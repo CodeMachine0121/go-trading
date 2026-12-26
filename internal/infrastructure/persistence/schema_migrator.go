@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -104,7 +105,7 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&connectorauthorization.ConnectorAuthorizationCode{},
 		&entities.PublishedStrategyScript{},
 		&telegramdelivery.TelegramDelivery{},
-		&entities.BinanceTradingKey{},
+		&binancetradingkey.BinanceTradingKey{},
 		&entities.TradingStrategy{},
 		&entities.StrategyBot{},
 		&entities.StrategyBotWatchedSymbol{},

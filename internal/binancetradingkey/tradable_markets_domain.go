@@ -1,4 +1,4 @@
-package domains
+package binancetradingkey
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/market"

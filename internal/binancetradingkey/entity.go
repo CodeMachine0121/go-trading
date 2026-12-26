@@ -1,9 +1,8 @@
-package entities
+package binancetradingkey
 
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -30,8 +29,8 @@ func (binanceTradingKey BinanceTradingKey) TableName() string {
 	return "BinanceTradingKeys"
 }
 
-func (binanceTradingKey BinanceTradingKey) ToDto() dto.BinanceTradingKeyDto {
-	return dto.BinanceTradingKeyDto{
+func (binanceTradingKey BinanceTradingKey) ToDto() BinanceTradingKeyDto {
+	return BinanceTradingKeyDto{
 		Configured:      true,
 		ApiKeyTail:      binanceTradingKey.ApiKeyTail,
 		TradableMarkets: binanceTradingKey.tradableMarkets(),
@@ -39,8 +38,8 @@ func (binanceTradingKey BinanceTradingKey) ToDto() dto.BinanceTradingKeyDto {
 	}
 }
 
-func (binanceTradingKey BinanceTradingKey) ToStatusDto() dto.BinanceTradingKeyStatusDto {
-	return dto.BinanceTradingKeyStatusDto{
+func (binanceTradingKey BinanceTradingKey) ToStatusDto() BinanceTradingKeyStatusDto {
+	return BinanceTradingKeyStatusDto{
 		Configured:      true,
 		TradableMarkets: binanceTradingKey.tradableMarkets(),
 		ConfiguredAt:    binanceTradingKey.UpdatedAt.UTC(),

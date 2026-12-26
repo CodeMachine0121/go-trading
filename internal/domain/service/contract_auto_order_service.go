@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -25,13 +26,13 @@ type ContractAutoOrderService struct {
 	contractAutoOrderRepository     domaininterface.IContractAutoOrderRepository
 	autoOrderBotReader              domaininterface.IAutoOrderBotReader
 	strategyBotRepository           domaininterface.IStrategyBotRepository
-	binanceTradingKeyRepository     domaininterface.IBinanceTradingKeyRepository
+	binanceTradingKeyRepository     binancetradingkey.IBinanceTradingKeyRepository
 	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
 	pendingMessageRepository        domaininterface.IPendingMessageRepository
 	transactionRepository           domaininterface.ITransactionRepository
-	secretSealProxy                 domaininterface.ISecretSealProxy
+	secretSealProxy                 binancetradingkey.ISecretSealProxy
 	contractOrderProxy              domaininterface.IContractOrderProxy
-	tradingKeyVerificationProxy     domaininterface.ITradingKeyVerificationProxy
+	tradingKeyVerificationProxy     binancetradingkey.ITradingKeyVerificationProxy
 	clockProxy                      domaininterface.IClockProxy
 	replicaName                     string
 	// executionTimeout is how long a replica holds an order it is carrying out; past it, another replica resumes it.
@@ -43,13 +44,13 @@ func NewContractAutoOrderService(
 	contractAutoOrderRepository domaininterface.IContractAutoOrderRepository,
 	autoOrderBotReader domaininterface.IAutoOrderBotReader,
 	strategyBotRepository domaininterface.IStrategyBotRepository,
-	binanceTradingKeyRepository domaininterface.IBinanceTradingKeyRepository,
+	binanceTradingKeyRepository binancetradingkey.IBinanceTradingKeyRepository,
 	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
 	pendingMessageRepository domaininterface.IPendingMessageRepository,
 	transactionRepository domaininterface.ITransactionRepository,
-	secretSealProxy domaininterface.ISecretSealProxy,
+	secretSealProxy binancetradingkey.ISecretSealProxy,
 	contractOrderProxy domaininterface.IContractOrderProxy,
-	tradingKeyVerificationProxy domaininterface.ITradingKeyVerificationProxy,
+	tradingKeyVerificationProxy binancetradingkey.ITradingKeyVerificationProxy,
 	clockProxy domaininterface.IClockProxy,
 	replicaName string,
 	executionTimeout time.Duration,
@@ -197,7 +198,7 @@ func (contractAutoOrderService *ContractAutoOrderService) prepare(
 
 	binanceTradingKey, findKeyError := contractAutoOrderService.binanceTradingKeyRepository.FindOneByUser(
 		executionContext, order.OwnerUserID())
-	if errors.Is(findKeyError, domains.ErrBinanceTradingKeyNotConfigured) {
+	if errors.Is(findKeyError, binancetradingkey.ErrBinanceTradingKeyNotConfigured) {
 		return run, nil
 	}
 	if findKeyError != nil {
@@ -216,7 +217,7 @@ func (contractAutoOrderService *ContractAutoOrderService) prepare(
 		return run, nil
 	}
 
-	run.credential = vo.TradingKeyCredentialVo{ApiKey: apiKey, SecretKey: secretKey}
+	run.credential = binancetradingkey.TradingKeyCredentialVo{ApiKey: apiKey, SecretKey: secretKey}
 	run.hasCredential = true
 
 	return run, nil
@@ -491,12 +492,12 @@ func (contractAutoOrderService *ContractAutoOrderService) fail(
 			callContext, run.credential)
 		switch {
 		case verifyError != nil ||
-			verification.FailureReason == vo.TradingKeyVerificationFailureUnreachable ||
-			verification.FailureReason == vo.TradingKeyVerificationFailureTimedOut:
+			verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureUnreachable ||
+			verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureTimedOut:
 			return stepWaits, contractAutoOrderService.reschedule(callContext, run)
-		case verification.FailureReason == vo.TradingKeyVerificationFailureNone && !verification.ContractTradingEnabled:
+		case verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureNone && !verification.ContractTradingEnabled:
 			call.Failure = vo.ContractOrderFailureNoContractPermission
-		case verification.FailureReason == vo.TradingKeyVerificationFailureNone:
+		case verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureNone:
 			// The key works and may trade contracts, so this refusal says nothing about the key; switching every bot off on it would punish a good key.
 			call.Failure = vo.ContractOrderFailureOtherRefusal
 		}

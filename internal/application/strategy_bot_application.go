@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
@@ -14,7 +15,7 @@ type StrategyBotApplication struct {
 	strategyBotService       *service.StrategyBotService
 	tradingStrategyService   *service.TradingStrategyService
 	telegramDeliveryService  *telegramdelivery.TelegramDeliveryService
-	binanceTradingKeyService *service.BinanceTradingKeyService
+	binanceTradingKeyService *binancetradingkey.BinanceTradingKeyService
 	pendingMessageService    *service.PendingMessageService
 }
 
@@ -22,7 +23,7 @@ func NewStrategyBotApplication(
 	strategyBotService *service.StrategyBotService,
 	tradingStrategyService *service.TradingStrategyService,
 	telegramDeliveryService *telegramdelivery.TelegramDeliveryService,
-	binanceTradingKeyService *service.BinanceTradingKeyService,
+	binanceTradingKeyService *binancetradingkey.BinanceTradingKeyService,
 	pendingMessageService *service.PendingMessageService,
 ) *StrategyBotApplication {
 	return &StrategyBotApplication{

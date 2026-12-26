@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
@@ -37,7 +38,7 @@ func TestDeletingAUserDeletesWhatOnlyThatUserOwned(t *testing.T) {
 		ownerColumn string
 	}{
 		{"telegram delivery", &telegramdelivery.TelegramDelivery{}, "user_id"},
-		{"binance trading key", &entities.BinanceTradingKey{}, "user_id"},
+		{"binance trading key", &binancetradingkey.BinanceTradingKey{}, "user_id"},
 		{"connector authorization code", &connectorauthorization.ConnectorAuthorizationCode{}, "user_id"},
 		{"backtest run", &entities.BacktestRun{}, "owner_id"},
 	}

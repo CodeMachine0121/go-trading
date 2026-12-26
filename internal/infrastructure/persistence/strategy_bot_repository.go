@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -310,7 +311,7 @@ func (strategyBotRepository *StrategyBotRepository) EnableAutoOrder(
 ) error {
 	return strategyBotRepository.database.within(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
-			heldKeys := []entities.BinanceTradingKey{}
+			heldKeys := []binancetradingkey.BinanceTradingKey{}
 			lockResult := transaction.
 				Clauses(clause.Locking{Strength: clause.LockingStrengthShare}).
 				Where(clause.Eq{Column: "user_id", Value: ownerID}).

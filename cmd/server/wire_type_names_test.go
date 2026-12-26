@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
@@ -79,7 +80,7 @@ var bodyReadingRoutes = []struct {
 	{"POST /trading-strategies/:id/backtests", models.TradingStrategyBacktestRequest{}},
 	{"POST /trading-strategies/:id/contract-backtests", models.ContractTradingStrategyBacktestRequest{}},
 	{"POST /users", user.UserRegistrationRequest{}},
-	{"PUT /users/me/binance-trading-key", models.BinanceTradingKeyRequest{}},
+	{"PUT /users/me/binance-trading-key", binancetradingkey.BinanceTradingKeyRequest{}},
 	{"PUT /users/me/chart-drawings/:market/:symbol", models.ChartDrawingBoardRequest{}},
 	{"POST /users/me/chart-drawings/:market/:symbol/assistant-drawings", models.AssistantChartDrawingBatchRequest{}},
 	{"POST /users/me/password", user.PasswordChangeRequest{}},

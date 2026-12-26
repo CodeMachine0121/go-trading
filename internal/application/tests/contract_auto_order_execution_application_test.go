@@ -12,8 +12,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -38,12 +38,12 @@ const (
 // autoOrderRoundRanAt is when the order's round ran; the deadline is two minutes later.
 var autoOrderRoundRanAt = time.Date(2026, 10, 4, 6, 30, 0, 0, time.UTC)
 
-var theCredential = vo.TradingKeyCredentialVo{ApiKey: "the-api-key", SecretKey: "the-secret-key"}
+var theCredential = binancetradingkey.TradingKeyCredentialVo{ApiKey: "the-api-key", SecretKey: "the-secret-key"}
 
 type autoOrderExecutionUnderTest struct {
 	executionApplication  *application.ContractAutoOrderExecutionApplication
 	contractOrderProxy    *mocks.MockIContractOrderProxy
-	verificationProxy     *mocks.MockITradingKeyVerificationProxy
+	verificationProxy     *binancetradingkey.MockTradingKeyVerificationProxy
 	strategyBotRepository *mocks.MockIStrategyBotRepository
 	// now is what the clock answers; a test moves it.
 	now *time.Time
@@ -60,7 +60,7 @@ type autoOrderExecutionUnderTest struct {
 	// failures makes a storage read or write fail, or the claim be lost, at that point.
 	failures *autoOrderStorageFailures
 	// key is the owner's stored trading key; nil means none is stored.
-	key *entities.BinanceTradingKey
+	key *binancetradingkey.BinanceTradingKey
 	// unsealFailure makes the stored key impossible to open.
 	unsealFailure *error
 	// laterOrderQueued is whether the bot has a newer order waiting behind this one.
@@ -155,24 +155,24 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 			return nil
 		}).AnyTimes()
 
-	key := &entities.BinanceTradingKey{
+	key := &binancetradingkey.BinanceTradingKey{
 		UserID: autoOrderOwnerID, SealedApiKey: "sealed-api", SealedSecretKey: "sealed-secret",
 		ContractTradingEnabled: true,
 	}
-	binanceTradingKeyRepository := mocks.NewMockIBinanceTradingKeyRepository(controller)
+	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(controller)
 	binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), autoOrderOwnerID).
-		DoAndReturn(func(context.Context, uint) (entities.BinanceTradingKey, error) {
+		DoAndReturn(func(context.Context, uint) (binancetradingkey.BinanceTradingKey, error) {
 			if failures.findKey != nil {
-				return entities.BinanceTradingKey{}, failures.findKey
+				return binancetradingkey.BinanceTradingKey{}, failures.findKey
 			}
 			if key == nil {
-				return entities.BinanceTradingKey{}, domains.ErrBinanceTradingKeyNotConfigured
+				return binancetradingkey.BinanceTradingKey{}, binancetradingkey.ErrBinanceTradingKeyNotConfigured
 			}
 
 			return *key, nil
 		}).AnyTimes()
 	unsealFailure := error(nil)
-	secretSealProxy := mocks.NewMockISecretSealProxy(controller)
+	secretSealProxy := binancetradingkey.NewMockSecretSealProxy(controller)
 	secretSealProxy.EXPECT().Unseal("sealed-api").DoAndReturn(func(string) (string, error) {
 		return "the-api-key", unsealFailure
 	}).AnyTimes()
@@ -205,7 +205,7 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 		}).AnyTimes()
 
 	contractOrderProxy := mocks.NewMockIContractOrderProxy(controller)
-	verificationProxy := mocks.NewMockITradingKeyVerificationProxy(controller)
+	verificationProxy := binancetradingkey.NewMockTradingKeyVerificationProxy(controller)
 
 	return autoOrderExecutionUnderTest{
 		executionApplication: application.NewContractAutoOrderExecutionApplication(service.NewContractAutoOrderService(
@@ -315,7 +315,7 @@ func (underTest autoOrderExecutionUnderTest) entryOrderStands(
 	t *testing.T, side vo.ContractOrderSideVo, quantity string, state vo.ContractOrderStateVo,
 ) *gomock.Call {
 	return underTest.contractOrderProxy.EXPECT().PlaceLimitOrder(gomock.Any(), theCredential, gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ vo.TradingKeyCredentialVo, order vo.ContractLimitOrderVo) (vo.ContractOrderStateVo, vo.ContractOrderCallVo) {
+		DoAndReturn(func(_ context.Context, _ binancetradingkey.TradingKeyCredentialVo, order vo.ContractLimitOrderVo) (vo.ContractOrderStateVo, vo.ContractOrderCallVo) {
 			assert.Equal(t, "BTCUSDT", order.Symbol)
 			assert.Equal(t, side, order.Side)
 			assert.True(t, order.Quantity.Equal(decimal.RequireFromString(quantity)), "數量 %s", order.Quantity)
@@ -357,7 +357,7 @@ func (underTest autoOrderExecutionUnderTest) marketOrderFills(
 	filledQuantity string, averagePrice string,
 ) *gomock.Call {
 	return underTest.contractOrderProxy.EXPECT().PlaceMarketOrder(gomock.Any(), theCredential, gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ vo.TradingKeyCredentialVo, order vo.ContractMarketOrderVo) (vo.ContractOrderFillVo, vo.ContractOrderCallVo) {
+		DoAndReturn(func(_ context.Context, _ binancetradingkey.TradingKeyCredentialVo, order vo.ContractMarketOrderVo) (vo.ContractOrderFillVo, vo.ContractOrderCallVo) {
 			assert.Equal(t, "BTCUSDT", order.Symbol)
 			assert.Equal(t, side, order.Side)
 			assert.True(t, order.Quantity.Equal(decimal.RequireFromString(quantity)), "數量 %s", order.Quantity)
@@ -384,7 +384,7 @@ func (underTest autoOrderExecutionUnderTest) protectiveOrderAnswers(
 	underTest.contractOrderProxy.EXPECT().FindProtectiveOrder(gomock.Any(), theCredential, "BTCUSDT", clientOrderID).
 		Return(vo.ContractOrderCallVo{Failure: vo.ContractOrderFailureNotFound})
 	underTest.contractOrderProxy.EXPECT().PlaceProtectiveOrder(gomock.Any(), theCredential, gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ vo.TradingKeyCredentialVo, order vo.ContractProtectiveOrderVo) vo.ContractOrderCallVo {
+		DoAndReturn(func(_ context.Context, _ binancetradingkey.TradingKeyCredentialVo, order vo.ContractProtectiveOrderVo) vo.ContractOrderCallVo {
 			assert.Equal(t, kind, order.Kind)
 			assert.Equal(t, side, order.Side)
 			assert.True(t, order.TriggerPrice.Equal(decimal.RequireFromString(triggerPrice)), "觸發價 %s", order.TriggerPrice)
@@ -808,7 +808,7 @@ func TestAKeyTheVenueRejectsSwitchesOffEveryAutoOrder(t *testing.T) {
 	underTest.leverageIsSet()
 	underTest.entryOrderAnswers(vo.ContractOrderCallVo{Failure: vo.ContractOrderFailureKeyRejected})
 	underTest.verificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), theCredential).
-		Return(vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureKeyRejected}, nil)
+		Return(binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected}, nil)
 
 	underTest.execute(t)
 
@@ -827,7 +827,7 @@ func TestAKeyWithoutContractTradingSwitchesOffOnlyContractBots(t *testing.T) {
 	underTest.leverageIsSet()
 	underTest.entryOrderAnswers(vo.ContractOrderCallVo{Failure: vo.ContractOrderFailureKeyRejected})
 	underTest.verificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), theCredential).
-		Return(vo.TradingKeyVerificationVo{SpotTradingEnabled: true}, nil)
+		Return(binancetradingkey.TradingKeyVerificationVo{SpotTradingEnabled: true}, nil)
 
 	underTest.execute(t)
 
@@ -844,7 +844,7 @@ func TestARejectionAGoodKeyContradictsSwitchesNothingOff(t *testing.T) {
 	underTest.entryOrderAnswers(vo.ContractOrderCallVo{
 		Failure: vo.ContractOrderFailureKeyRejected, ExchangeMessage: "Invalid API-key, IP, or permissions for action."})
 	underTest.verificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), theCredential).
-		Return(vo.TradingKeyVerificationVo{SpotTradingEnabled: true, ContractTradingEnabled: true}, nil)
+		Return(binancetradingkey.TradingKeyVerificationVo{SpotTradingEnabled: true, ContractTradingEnabled: true}, nil)
 
 	underTest.execute(t)
 

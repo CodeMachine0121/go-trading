@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
@@ -18,8 +19,8 @@ import (
 
 const otherBotOwnerID = uint(2)
 
-func aTradingKeyOf(userID uint, tail string, spot bool, contract bool) entities.BinanceTradingKey {
-	return entities.BinanceTradingKey{
+func aTradingKeyOf(userID uint, tail string, spot bool, contract bool) binancetradingkey.BinanceTradingKey {
+	return binancetradingkey.BinanceTradingKey{
 		UserID: userID, SealedApiKey: "sealed-api-" + tail, SealedSecretKey: "sealed-secret-" + tail,
 		ApiKeyTail: tail, SpotTradingEnabled: spot, ContractTradingEnabled: contract,
 	}
@@ -76,7 +77,7 @@ func TestBinanceTradingKeyRepositoryReplaceKeepsOneKeyPerPerson(t *testing.T) {
 	assert.False(t, storedKey.UpdatedAt.IsZero())
 
 	keyCount := int64(0)
-	require.NoError(t, database.Model(&entities.BinanceTradingKey{}).
+	require.NoError(t, database.Model(&binancetradingkey.BinanceTradingKey{}).
 		Where(clause.Eq{Column: "user_id", Value: botRowOwnerID}).Count(&keyCount).Error)
 	assert.Equal(t, int64(1), keyCount)
 }
@@ -89,7 +90,7 @@ func TestBinanceTradingKeyRepositoryFindOneByUserSaysNothingIsThere(t *testing.T
 
 	_, findError := repository.FindOneByUser(t.Context(), otherBotOwnerID)
 
-	require.ErrorIs(t, findError, domains.ErrBinanceTradingKeyNotConfigured)
+	require.ErrorIs(t, findError, binancetradingkey.ErrBinanceTradingKeyNotConfigured)
 }
 
 func TestBinanceTradingKeyRepositoryReplaceSwitchesOffOnlyTheOwnersUncoveredBots(t *testing.T) {
@@ -100,7 +101,7 @@ func TestBinanceTradingKeyRepositoryReplaceSwitchesOffOnlyTheOwnersUncoveredBots
 
 	_, replaceError := persistence.NewBinanceTradingKeyRepository(database).Replace(t.Context(),
 		aTradingKeyOf(botRowOwnerID, "c3d4", true, false),
-		domains.NewTradableMarketsDomain(true, false).UncoveredBotMarketDataKinds())
+		binancetradingkey.NewTradableMarketsDomain(true, false).UncoveredBotMarketDataKinds())
 
 	require.NoError(t, replaceError)
 	assert.False(t, autoOrderOf(t, database, contractBot))
@@ -115,7 +116,7 @@ func TestBinanceTradingKeyRepositoryReplaceSwitchesOffOldBlankKindSpotBots(t *te
 
 	_, replaceError := persistence.NewBinanceTradingKeyRepository(database).Replace(t.Context(),
 		aTradingKeyOf(botRowOwnerID, "c3d4", false, true),
-		domains.NewTradableMarketsDomain(false, true).UncoveredBotMarketDataKinds())
+		binancetradingkey.NewTradableMarketsDomain(false, true).UncoveredBotMarketDataKinds())
 
 	require.NoError(t, replaceError)
 	assert.False(t, autoOrderOf(t, database, oldSpotBot))
@@ -134,7 +135,7 @@ func TestBinanceTradingKeyRepositoryDeleteByUserSwitchesEveryOneOfTheirBotsOff(t
 	require.NoError(t, repository.DeleteByUser(t.Context(), botRowOwnerID))
 
 	_, findError := repository.FindOneByUser(t.Context(), botRowOwnerID)
-	require.ErrorIs(t, findError, domains.ErrBinanceTradingKeyNotConfigured)
+	require.ErrorIs(t, findError, binancetradingkey.ErrBinanceTradingKeyNotConfigured)
 	assert.False(t, autoOrderOf(t, database, spotBot))
 	assert.False(t, autoOrderOf(t, database, contractBot))
 	assert.True(t, autoOrderOf(t, database, strangersBot))
@@ -211,7 +212,7 @@ func TestStrategyBotRepositoryEnableAutoOrderWaitsOutAReplacementInFlight(t *tes
 
 	replacement := database.WithContext(t.Context()).Begin()
 	require.NoError(t, replacement.Error)
-	require.NoError(t, replacement.Model(&entities.BinanceTradingKey{}).
+	require.NoError(t, replacement.Model(&binancetradingkey.BinanceTradingKey{}).
 		Where(clause.Eq{Column: "user_id", Value: botRowOwnerID}).
 		UpdateColumn("updated_at", checkedKey.UpdatedAt.Add(time.Second)).Error)
 
@@ -247,7 +248,7 @@ func TestBinanceTradingKeyRepositoriesSaySoWhenStorageIsUnreachable(t *testing.T
 	disableError := strategyBotRepository.DisableAutoOrder(t.Context(), 1)
 
 	require.Error(t, findError)
-	assert.NotErrorIs(t, findError, domains.ErrBinanceTradingKeyNotConfigured)
+	assert.NotErrorIs(t, findError, binancetradingkey.ErrBinanceTradingKeyNotConfigured)
 	require.Error(t, replaceError)
 	require.Error(t, deleteError)
 	require.Error(t, enableError)

@@ -1,6 +1,6 @@
-package _interface
+package binancetradingkey
 
-//go:generate go tool mockgen -source=i_secret_seal_proxy.go -destination=mocks/mock_i_secret_seal_proxy.go -package=mocks
+//go:generate go tool mockgen -source=i_secret_seal_proxy.go -destination=i_secret_seal_proxy_mock.go -package=binancetradingkey -self_package=github.com/CodeMachine0121/go-trading/internal/binancetradingkey -mock_names=ISecretSealProxy=MockSecretSealProxy
 
 // ISecretSealProxy reversibly encrypts secrets such as bot tokens, unlike IPasswordProofProxy's one-way hashing.
 // Without a key both methods return ErrSecretSealUnavailable; there is deliberately no fallback that stores a secret unencrypted.

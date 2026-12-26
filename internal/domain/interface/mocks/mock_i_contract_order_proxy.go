@@ -13,6 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
+	binancetradingkey "github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -42,7 +43,7 @@ func (m *MockIContractOrderProxy) EXPECT() *MockIContractOrderProxyMockRecorder 
 }
 
 // CancelOrder mocks base method.
-func (m *MockIContractOrderProxy) CancelOrder(executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol, clientOrderID string) (vo.ContractOrderStateVo, vo.ContractOrderCallVo) {
+func (m *MockIContractOrderProxy) CancelOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol, clientOrderID string) (vo.ContractOrderStateVo, vo.ContractOrderCallVo) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "CancelOrder", executionContext, credential, symbol, clientOrderID)
 	ret0, _ := ret[0].(vo.ContractOrderStateVo)
@@ -57,7 +58,7 @@ func (mr *MockIContractOrderProxyMockRecorder) CancelOrder(executionContext, cre
 }
 
 // CancelProtectiveOrder mocks base method.
-func (m *MockIContractOrderProxy) CancelProtectiveOrder(executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol, clientOrderID string) vo.ContractOrderCallVo {
+func (m *MockIContractOrderProxy) CancelProtectiveOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol, clientOrderID string) vo.ContractOrderCallVo {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "CancelProtectiveOrder", executionContext, credential, symbol, clientOrderID)
 	ret0, _ := ret[0].(vo.ContractOrderCallVo)
@@ -71,7 +72,7 @@ func (mr *MockIContractOrderProxyMockRecorder) CancelProtectiveOrder(executionCo
 }
 
 // FindMarketOrder mocks base method.
-func (m *MockIContractOrderProxy) FindMarketOrder(executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol, clientOrderID string) (vo.ContractOrderFillVo, vo.ContractOrderCallVo) {
+func (m *MockIContractOrderProxy) FindMarketOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol, clientOrderID string) (vo.ContractOrderFillVo, vo.ContractOrderCallVo) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindMarketOrder", executionContext, credential, symbol, clientOrderID)
 	ret0, _ := ret[0].(vo.ContractOrderFillVo)
@@ -86,7 +87,7 @@ func (mr *MockIContractOrderProxyMockRecorder) FindMarketOrder(executionContext,
 }
 
 // FindOrder mocks base method.
-func (m *MockIContractOrderProxy) FindOrder(executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol, clientOrderID string) (vo.ContractOrderStateVo, vo.ContractOrderCallVo) {
+func (m *MockIContractOrderProxy) FindOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol, clientOrderID string) (vo.ContractOrderStateVo, vo.ContractOrderCallVo) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindOrder", executionContext, credential, symbol, clientOrderID)
 	ret0, _ := ret[0].(vo.ContractOrderStateVo)
@@ -101,7 +102,7 @@ func (mr *MockIContractOrderProxyMockRecorder) FindOrder(executionContext, crede
 }
 
 // FindProtectiveOrder mocks base method.
-func (m *MockIContractOrderProxy) FindProtectiveOrder(executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol, clientOrderID string) vo.ContractOrderCallVo {
+func (m *MockIContractOrderProxy) FindProtectiveOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol, clientOrderID string) vo.ContractOrderCallVo {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindProtectiveOrder", executionContext, credential, symbol, clientOrderID)
 	ret0, _ := ret[0].(vo.ContractOrderCallVo)
@@ -115,7 +116,7 @@ func (mr *MockIContractOrderProxyMockRecorder) FindProtectiveOrder(executionCont
 }
 
 // PlaceLimitOrder mocks base method.
-func (m *MockIContractOrderProxy) PlaceLimitOrder(executionContext context.Context, credential vo.TradingKeyCredentialVo, order vo.ContractLimitOrderVo) (vo.ContractOrderStateVo, vo.ContractOrderCallVo) {
+func (m *MockIContractOrderProxy) PlaceLimitOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order vo.ContractLimitOrderVo) (vo.ContractOrderStateVo, vo.ContractOrderCallVo) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "PlaceLimitOrder", executionContext, credential, order)
 	ret0, _ := ret[0].(vo.ContractOrderStateVo)
@@ -130,7 +131,7 @@ func (mr *MockIContractOrderProxyMockRecorder) PlaceLimitOrder(executionContext,
 }
 
 // PlaceMarketOrder mocks base method.
-func (m *MockIContractOrderProxy) PlaceMarketOrder(executionContext context.Context, credential vo.TradingKeyCredentialVo, order vo.ContractMarketOrderVo) (vo.ContractOrderFillVo, vo.ContractOrderCallVo) {
+func (m *MockIContractOrderProxy) PlaceMarketOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order vo.ContractMarketOrderVo) (vo.ContractOrderFillVo, vo.ContractOrderCallVo) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "PlaceMarketOrder", executionContext, credential, order)
 	ret0, _ := ret[0].(vo.ContractOrderFillVo)
@@ -145,7 +146,7 @@ func (mr *MockIContractOrderProxyMockRecorder) PlaceMarketOrder(executionContext
 }
 
 // PlaceProtectiveOrder mocks base method.
-func (m *MockIContractOrderProxy) PlaceProtectiveOrder(executionContext context.Context, credential vo.TradingKeyCredentialVo, order vo.ContractProtectiveOrderVo) vo.ContractOrderCallVo {
+func (m *MockIContractOrderProxy) PlaceProtectiveOrder(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order vo.ContractProtectiveOrderVo) vo.ContractOrderCallVo {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "PlaceProtectiveOrder", executionContext, credential, order)
 	ret0, _ := ret[0].(vo.ContractOrderCallVo)
@@ -159,7 +160,7 @@ func (mr *MockIContractOrderProxyMockRecorder) PlaceProtectiveOrder(executionCon
 }
 
 // PrepareIsolatedLeverage mocks base method.
-func (m *MockIContractOrderProxy) PrepareIsolatedLeverage(executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol string, leverage int) vo.ContractOrderCallVo {
+func (m *MockIContractOrderProxy) PrepareIsolatedLeverage(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, leverage int) vo.ContractOrderCallVo {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "PrepareIsolatedLeverage", executionContext, credential, symbol, leverage)
 	ret0, _ := ret[0].(vo.ContractOrderCallVo)
@@ -173,7 +174,7 @@ func (mr *MockIContractOrderProxyMockRecorder) PrepareIsolatedLeverage(execution
 }
 
 // ReadPosition mocks base method.
-func (m *MockIContractOrderProxy) ReadPosition(executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol string) (vo.ContractExchangePositionVo, vo.ContractOrderCallVo) {
+func (m *MockIContractOrderProxy) ReadPosition(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string) (vo.ContractExchangePositionVo, vo.ContractOrderCallVo) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ReadPosition", executionContext, credential, symbol)
 	ret0, _ := ret[0].(vo.ContractExchangePositionVo)
@@ -188,7 +189,7 @@ func (mr *MockIContractOrderProxyMockRecorder) ReadPosition(executionContext, cr
 }
 
 // ReadPositionMode mocks base method.
-func (m *MockIContractOrderProxy) ReadPositionMode(executionContext context.Context, credential vo.TradingKeyCredentialVo) (bool, vo.ContractOrderCallVo) {
+func (m *MockIContractOrderProxy) ReadPositionMode(executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo) (bool, vo.ContractOrderCallVo) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ReadPositionMode", executionContext, credential)
 	ret0, _ := ret[0].(bool)

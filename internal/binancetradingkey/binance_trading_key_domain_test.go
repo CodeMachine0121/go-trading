@@ -1,17 +1,14 @@
-package domains_test
+package binancetradingkey
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 func TestNewBinanceTradingKeyDomainTrimsBothStrings(t *testing.T) {
-	tradingKey, err := domains.NewBinanceTradingKeyDomain(dto.BinanceTradingKeyWriteDto{
+	tradingKey, err := NewBinanceTradingKeyDomain(BinanceTradingKeyWriteDto{
 		ApiKey: "  the-api-key-a1b2\n", SecretKey: "\tthe-secret-key ",
 	})
 
@@ -20,7 +17,7 @@ func TestNewBinanceTradingKeyDomainTrimsBothStrings(t *testing.T) {
 	assert.Equal(t, "the-api-key-a1b2", credential.ApiKey)
 	assert.Equal(t, "the-secret-key", credential.SecretKey)
 	assert.Equal(t, "a1b2", tradingKey.ToEntity(
-		1, "sealed-api", "sealed-secret", domains.NewTradableMarketsDomain(true, false)).ApiKeyTail)
+		1, "sealed-api", "sealed-secret", NewTradableMarketsDomain(true, false)).ApiKeyTail)
 }
 
 func TestNewBinanceTradingKeyDomainRefusesBlankStrings(t *testing.T) {
@@ -40,11 +37,11 @@ func TestNewBinanceTradingKeyDomainRefusesBlankStrings(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, err := domains.NewBinanceTradingKeyDomain(dto.BinanceTradingKeyWriteDto{
+			_, err := NewBinanceTradingKeyDomain(BinanceTradingKeyWriteDto{
 				ApiKey: testCase.apiKey, SecretKey: testCase.secretKey,
 			})
 
-			require.ErrorIs(t, err, domains.ErrBinanceTradingKeyValidation)
+			require.ErrorIs(t, err, ErrBinanceTradingKeyValidation)
 			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
@@ -54,32 +51,32 @@ func TestBinanceTradingKeyDomainToEntityKeepsNoPlainStringAndRecordsMarkets(t *t
 	testCases := []struct {
 		name             string
 		apiKey           string
-		tradableMarkets  domains.TradableMarketsDomain
+		tradableMarkets  TradableMarketsDomain
 		expectedTail     string
 		expectedSpot     bool
 		expectedContract bool
 	}{
 		{
 			name: "spot only", apiKey: "the-api-key-a1b2",
-			tradableMarkets: domains.NewTradableMarketsDomain(true, false),
+			tradableMarkets: NewTradableMarketsDomain(true, false),
 			expectedTail:    "a1b2", expectedSpot: true, expectedContract: false,
 		},
 		{
 			name: "both markets", apiKey: "the-api-key-c3d4",
-			tradableMarkets: domains.NewTradableMarketsDomain(true, true),
+			tradableMarkets: NewTradableMarketsDomain(true, true),
 			expectedTail:    "c3d4", expectedSpot: true, expectedContract: true,
 		},
 		{
 			// A key no longer than the tail would be shown whole, so nothing is shown.
 			name: "a four-character key shows no tail", apiKey: "a1b2",
-			tradableMarkets: domains.NewTradableMarketsDomain(false, true),
+			tradableMarkets: NewTradableMarketsDomain(false, true),
 			expectedTail:    "", expectedSpot: false, expectedContract: true,
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			tradingKey, err := domains.NewBinanceTradingKeyDomain(dto.BinanceTradingKeyWriteDto{
+			tradingKey, err := NewBinanceTradingKeyDomain(BinanceTradingKeyWriteDto{
 				ApiKey: testCase.apiKey, SecretKey: "the-secret-key",
 			})
 			require.NoError(t, err)

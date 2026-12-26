@@ -15,6 +15,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
@@ -51,7 +52,7 @@ func NewBinanceContractOrderProxy(
 }
 
 func (contractOrderProxy *BinanceContractOrderProxy) ReadPositionMode(
-	executionContext context.Context, credential vo.TradingKeyCredentialVo,
+	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo,
 ) (bool, vo.ContractOrderCallVo) {
 	body, call := contractOrderProxy.send(executionContext, credential, http.MethodGet, positionModePath,
 		url.Values{})
@@ -69,7 +70,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) ReadPositionMode(
 
 // ReadPosition adds up every row on each side, so a one-way net position and a hedge-mode pair read the same.
 func (contractOrderProxy *BinanceContractOrderProxy) ReadPosition(
-	executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol string,
+	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string,
 ) (vo.ContractExchangePositionVo, vo.ContractOrderCallVo) {
 	body, call := contractOrderProxy.send(executionContext, credential, http.MethodGet, positionRiskPath,
 		url.Values{"symbol": {symbol}})
@@ -102,7 +103,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) ReadPosition(
 }
 
 func (contractOrderProxy *BinanceContractOrderProxy) PrepareIsolatedLeverage(
-	executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol string, leverage int,
+	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, leverage int,
 ) vo.ContractOrderCallVo {
 	_, marginTypeCall := contractOrderProxy.send(executionContext, credential, http.MethodPost, marginTypePath,
 		url.Values{"symbol": {symbol}, "marginType": {"ISOLATED"}})
@@ -117,7 +118,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) PrepareIsolatedLeverage(
 }
 
 func (contractOrderProxy *BinanceContractOrderProxy) PlaceMarketOrder(
-	executionContext context.Context, credential vo.TradingKeyCredentialVo, order vo.ContractMarketOrderVo,
+	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order vo.ContractMarketOrderVo,
 ) (vo.ContractOrderFillVo, vo.ContractOrderCallVo) {
 	parameters := url.Values{
 		"symbol":           {order.Symbol},
@@ -141,7 +142,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) PlaceMarketOrder(
 }
 
 func (contractOrderProxy *BinanceContractOrderProxy) FindMarketOrder(
-	executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol string, clientOrderID string,
+	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string,
 ) (vo.ContractOrderFillVo, vo.ContractOrderCallVo) {
 	body, call := contractOrderProxy.send(executionContext, credential, http.MethodGet, contractOrderPath,
 		url.Values{"symbol": {symbol}, "origClientOrderId": {clientOrderID}})
@@ -153,7 +154,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) FindMarketOrder(
 }
 
 func (contractOrderProxy *BinanceContractOrderProxy) PlaceLimitOrder(
-	executionContext context.Context, credential vo.TradingKeyCredentialVo, order vo.ContractLimitOrderVo,
+	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order vo.ContractLimitOrderVo,
 ) (vo.ContractOrderStateVo, vo.ContractOrderCallVo) {
 	body, call := contractOrderProxy.send(executionContext, credential, http.MethodPost, contractOrderPath, url.Values{
 		"symbol":           {order.Symbol},
@@ -173,7 +174,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) PlaceLimitOrder(
 }
 
 func (contractOrderProxy *BinanceContractOrderProxy) FindOrder(
-	executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol string, clientOrderID string,
+	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string,
 ) (vo.ContractOrderStateVo, vo.ContractOrderCallVo) {
 	body, call := contractOrderProxy.send(executionContext, credential, http.MethodGet, contractOrderPath,
 		url.Values{"symbol": {symbol}, "origClientOrderId": {clientOrderID}})
@@ -185,7 +186,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) FindOrder(
 }
 
 func (contractOrderProxy *BinanceContractOrderProxy) CancelOrder(
-	executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol string, clientOrderID string,
+	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string,
 ) (vo.ContractOrderStateVo, vo.ContractOrderCallVo) {
 	body, call := contractOrderProxy.send(executionContext, credential, http.MethodDelete, contractOrderPath,
 		url.Values{"symbol": {symbol}, "origClientOrderId": {clientOrderID}})
@@ -198,7 +199,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) CancelOrder(
 
 // PlaceProtectiveOrder triggers on the mark price, so a momentary spike in the last trade does not close the position.
 func (contractOrderProxy *BinanceContractOrderProxy) PlaceProtectiveOrder(
-	executionContext context.Context, credential vo.TradingKeyCredentialVo, order vo.ContractProtectiveOrderVo,
+	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, order vo.ContractProtectiveOrderVo,
 ) vo.ContractOrderCallVo {
 	orderType := "STOP_MARKET"
 	if order.Kind == vo.ContractProtectiveOrderTakeProfit {
@@ -221,7 +222,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) PlaceProtectiveOrder(
 }
 
 func (contractOrderProxy *BinanceContractOrderProxy) FindProtectiveOrder(
-	executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol string, clientOrderID string,
+	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string,
 ) vo.ContractOrderCallVo {
 	_, call := contractOrderProxy.send(executionContext, credential, http.MethodGet, algoOrderPath,
 		url.Values{"symbol": {symbol}, "clientAlgoId": {clientOrderID}})
@@ -230,7 +231,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) FindProtectiveOrder(
 }
 
 func (contractOrderProxy *BinanceContractOrderProxy) CancelProtectiveOrder(
-	executionContext context.Context, credential vo.TradingKeyCredentialVo, symbol string, clientOrderID string,
+	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, symbol string, clientOrderID string,
 ) vo.ContractOrderCallVo {
 	_, call := contractOrderProxy.send(executionContext, credential, http.MethodDelete, algoOrderPath,
 		url.Values{"symbol": {symbol}, "clientAlgoId": {clientOrderID}})
@@ -302,7 +303,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) stateOf(body []byte) (vo.Co
 // send signs the parameters into the query string, which the venue accepts for every method, and sorts whatever comes back by what can be done about it.
 // A request that may have reached the venue without a clear answer is uncertain, never failed, since what it asked for may have happened.
 func (contractOrderProxy *BinanceContractOrderProxy) send(
-	executionContext context.Context, credential vo.TradingKeyCredentialVo, method string, path string,
+	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, method string, path string,
 	parameters url.Values,
 ) ([]byte, vo.ContractOrderCallVo) {
 	parameters.Set("timestamp", strconv.FormatInt(contractOrderProxy.clockProxy.Now().UnixMilli(), 10))

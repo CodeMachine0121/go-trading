@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -351,7 +352,7 @@ func (strategyBotService *StrategyBotService) StopStrategyBot(
 // EnableAutoOrder switches the viewer's bot's auto order on when the caller-read key covers its kind; already on is not a failure, and running or stopped makes no difference.
 func (strategyBotService *StrategyBotService) EnableAutoOrder(
 	executionContext context.Context, viewerID uint, id uint,
-	binanceTradingKeyStatus dto.BinanceTradingKeyStatusDto,
+	binanceTradingKeyStatus binancetradingkey.BinanceTradingKeyStatusDto,
 ) (dto.StrategyBotDto, error) {
 	storedBot, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {

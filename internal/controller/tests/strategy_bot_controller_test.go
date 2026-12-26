@@ -18,6 +18,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -36,7 +37,7 @@ type strategyBotRouterUnderTest struct {
 	strategyScriptRepository    *mocks.MockIStrategyScriptRepository
 	tradingStrategyRepository   *mocks.MockITradingStrategyRepository
 	telegramDeliveryRepository  *telegramdelivery.MockTelegramDeliveryRepository
-	binanceTradingKeyRepository *mocks.MockIBinanceTradingKeyRepository
+	binanceTradingKeyRepository *binancetradingkey.MockBinanceTradingKeyRepository
 	// contractTradingSymbolRepository and contractMaintenanceMarginTierRepository validate contract bots on save.
 	contractTradingSymbolRepository         *mocks.MockIContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *mocks.MockIContractMaintenanceMarginTierRepository
@@ -73,7 +74,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC)).AnyTimes()
 
-	secretSealProxy := mocks.NewMockISecretSealProxy(mockController)
+	secretSealProxy := binancetradingkey.NewMockSecretSealProxy(mockController)
 	secretSealProxy.EXPECT().Unseal(gomock.Any()).Return("the-token", nil).AnyTimes()
 	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(mockController)
 	// 啟停會寫一則待送通知；這些測試只關心路由與狀態碼，故一律放行。
@@ -120,10 +121,10 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	telegramDeliveryService := telegramdelivery.NewTelegramDeliveryService(
 		telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy)
 
-	binanceTradingKeyRepository := mocks.NewMockIBinanceTradingKeyRepository(mockController)
-	binanceTradingKeyService := service.NewBinanceTradingKeyService(
+	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(mockController)
+	binanceTradingKeyService := binancetradingkey.NewBinanceTradingKeyService(
 		binanceTradingKeyRepository, secretSealProxy,
-		mocks.NewMockITradingKeyVerificationProxy(mockController))
+		binancetradingkey.NewMockTradingKeyVerificationProxy(mockController))
 
 	strategyBotController := controller.NewStrategyBotController(
 		application.NewStrategyBotApplication(
@@ -760,7 +761,7 @@ func TestStrategyBotRouterAutoOrder(t *testing.T) {
 	t.Run("switching on answers with the bot showing it on", func(t *testing.T) {
 		fixture := newStrategyBotRouterUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-			Return(entities.BinanceTradingKey{SpotTradingEnabled: true, UpdatedAt: keyConfiguredAt}, nil)
+			Return(binancetradingkey.BinanceTradingKey{SpotTradingEnabled: true, UpdatedAt: keyConfiguredAt}, nil)
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
 			Return(aStoredStrategyBotRow(vo.StrategyBotStopped), nil)
 		fixture.strategyBotRepository.EXPECT().
@@ -782,7 +783,7 @@ func TestStrategyBotRouterAutoOrder(t *testing.T) {
 				name: "no trading key",
 				arrange: func(fixture strategyBotRouterUnderTest) {
 					fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-						Return(entities.BinanceTradingKey{}, domains.ErrBinanceTradingKeyNotConfigured)
+						Return(binancetradingkey.BinanceTradingKey{}, binancetradingkey.ErrBinanceTradingKeyNotConfigured)
 				},
 				expectedReason: "binanceTradingKeyNotConfigured",
 			},
@@ -790,7 +791,7 @@ func TestStrategyBotRouterAutoOrder(t *testing.T) {
 				name: "the key cannot trade spot",
 				arrange: func(fixture strategyBotRouterUnderTest) {
 					fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-						Return(entities.BinanceTradingKey{ContractTradingEnabled: true, UpdatedAt: keyConfiguredAt}, nil)
+						Return(binancetradingkey.BinanceTradingKey{ContractTradingEnabled: true, UpdatedAt: keyConfiguredAt}, nil)
 				},
 				expectedReason: "tradableMarketNotCovered",
 			},
@@ -798,7 +799,7 @@ func TestStrategyBotRouterAutoOrder(t *testing.T) {
 				name: "the key changed meanwhile",
 				arrange: func(fixture strategyBotRouterUnderTest) {
 					fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-						Return(entities.BinanceTradingKey{SpotTradingEnabled: true, UpdatedAt: keyConfiguredAt}, nil)
+						Return(binancetradingkey.BinanceTradingKey{SpotTradingEnabled: true, UpdatedAt: keyConfiguredAt}, nil)
 					fixture.strategyBotRepository.EXPECT().
 						EnableAutoOrder(gomock.Any(), uint(3), testsupport.SignedInViewerID, keyConfiguredAt).
 						Return(domains.ErrStrategyBotAutoOrderKeyChanged)
@@ -839,7 +840,7 @@ func TestStrategyBotRouterAutoOrder(t *testing.T) {
 		for _, method := range []string{http.MethodPost, http.MethodDelete} {
 			fixture := newStrategyBotRouterUnderTest(t)
 			fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-				Return(entities.BinanceTradingKey{SpotTradingEnabled: true, UpdatedAt: keyConfiguredAt}, nil).AnyTimes()
+				Return(binancetradingkey.BinanceTradingKey{SpotTradingEnabled: true, UpdatedAt: keyConfiguredAt}, nil).AnyTimes()
 			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
 				Return(entities.StrategyBot{}, domains.StrategyBotNotFound(3))
 

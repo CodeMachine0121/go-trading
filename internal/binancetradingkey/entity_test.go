@@ -1,4 +1,4 @@
-package entities_test
+package binancetradingkey
 
 import (
 	"encoding/json"
@@ -7,12 +7,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
-func aStoredBinanceTradingKey(spotTradingEnabled bool, contractTradingEnabled bool) entities.BinanceTradingKey {
-	return entities.BinanceTradingKey{
+func aStoredBinanceTradingKey(spotTradingEnabled bool, contractTradingEnabled bool) BinanceTradingKey {
+	return BinanceTradingKey{
 		ID: 1, UserID: 7,
 		SealedApiKey: "sealed-api-key", SealedSecretKey: "sealed-secret-key",
 		ApiKeyTail:             "a1b2",

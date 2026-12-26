@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
@@ -15,37 +15,37 @@ func TestStrategyBotAutoOrderDomainRequireEnableable(t *testing.T) {
 	testCases := []struct {
 		name            string
 		marketDataKind  string
-		keyStatus       dto.BinanceTradingKeyStatusDto
+		keyStatus       binancetradingkey.BinanceTradingKeyStatusDto
 		expectedError   error
 		expectedMessage string
 	}{
 		{
 			name: "a spot bot with a spot key", marketDataKind: "kCandle",
-			keyStatus: dto.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: []string{"spot"}},
+			keyStatus: binancetradingkey.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: []string{"spot"}},
 		},
 		{
 			name: "an old blank-kind bot is a spot bot", marketDataKind: "",
-			keyStatus: dto.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: []string{"spot"}},
+			keyStatus: binancetradingkey.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: []string{"spot"}},
 		},
 		{
 			name: "a contract bot with a contract key", marketDataKind: "contractKCandle",
-			keyStatus: dto.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: []string{"contract"}},
+			keyStatus: binancetradingkey.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: []string{"contract"}},
 		},
 		{
 			name: "no key at all", marketDataKind: "kCandle",
-			keyStatus:       dto.BinanceTradingKeyStatusDto{Configured: false, TradableMarkets: []string{}},
+			keyStatus:       binancetradingkey.BinanceTradingKeyStatusDto{Configured: false, TradableMarkets: []string{}},
 			expectedError:   domains.ErrStrategyBotAutoOrderKeyNotConfigured,
 			expectedMessage: "請先完成幣安交易金鑰設定",
 		},
 		{
 			name: "a contract bot with a spot-only key", marketDataKind: "contractKCandle",
-			keyStatus:       dto.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: []string{"spot"}},
+			keyStatus:       binancetradingkey.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: []string{"spot"}},
 			expectedError:   domains.ErrStrategyBotAutoOrderMarketNotCovered,
 			expectedMessage: "這組幣安交易金鑰沒有合約交易權限",
 		},
 		{
 			name: "a spot bot with a contract-only key", marketDataKind: "kCandle",
-			keyStatus:       dto.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: []string{"contract"}},
+			keyStatus:       binancetradingkey.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: []string{"contract"}},
 			expectedError:   domains.ErrStrategyBotAutoOrderMarketNotCovered,
 			expectedMessage: "這組幣安交易金鑰沒有現貨交易權限",
 		},
@@ -89,7 +89,7 @@ func TestTradableMarketsDomainRequireCovering(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			err := domains.NewStrategyBotAutoOrderDomain(entities.StrategyBot{MarketDataKind: testCase.botKind}).
-				RequireEnableable(dto.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: testCase.tradableMarkets})
+				RequireEnableable(binancetradingkey.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: testCase.tradableMarkets})
 
 			if testCase.expectedMessage == "" {
 				assert.NoError(t, err)

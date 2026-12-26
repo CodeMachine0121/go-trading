@@ -14,12 +14,12 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
 )
 
-var aTradingKeyCredential = vo.TradingKeyCredentialVo{ApiKey: "the-api-key", SecretKey: "the-secret-key"}
+var aTradingKeyCredential = binancetradingkey.TradingKeyCredentialVo{ApiKey: "the-api-key", SecretKey: "the-secret-key"}
 
 var verificationMoment = time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC)
 
@@ -88,7 +88,7 @@ func TestBinanceTradingKeyVerificationProxyReadsTheTradingPermissions(t *testing
 				VerifyTradingKey(t.Context(), aTradingKeyCredential)
 
 			require.NoError(t, err)
-			assert.Equal(t, vo.TradingKeyVerificationFailureNone, verification.FailureReason)
+			assert.Equal(t, binancetradingkey.TradingKeyVerificationFailureNone, verification.FailureReason)
 			assert.Equal(t, testCase.expectedSpot, verification.SpotTradingEnabled)
 			assert.Equal(t, testCase.expectedContract, verification.ContractTradingEnabled)
 		})
@@ -100,17 +100,17 @@ func TestBinanceTradingKeyVerificationProxySortsEveryRefusal(t *testing.T) {
 		name           string
 		statusCode     int
 		body           string
-		expectedReason vo.TradingKeyVerificationFailureVo
+		expectedReason binancetradingkey.TradingKeyVerificationFailureVo
 	}{
-		{name: "an unknown key", statusCode: http.StatusUnauthorized, body: `{"code":-2015,"msg":"Invalid API-key, IP, or permissions for action."}`, expectedReason: vo.TradingKeyVerificationFailureKeyRejected},
-		{name: "a malformed key", statusCode: http.StatusBadRequest, body: `{"code":-2014,"msg":"API-key format invalid."}`, expectedReason: vo.TradingKeyVerificationFailureKeyRejected},
-		{name: "a wrong secret key", statusCode: http.StatusBadRequest, body: `{"code":-1022,"msg":"Signature for this request is not valid."}`, expectedReason: vo.TradingKeyVerificationFailureKeyRejected},
-		{name: "an unauthorized answer without a body", statusCode: http.StatusUnauthorized, body: ``, expectedReason: vo.TradingKeyVerificationFailureKeyRejected},
+		{name: "an unknown key", statusCode: http.StatusUnauthorized, body: `{"code":-2015,"msg":"Invalid API-key, IP, or permissions for action."}`, expectedReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected},
+		{name: "a malformed key", statusCode: http.StatusBadRequest, body: `{"code":-2014,"msg":"API-key format invalid."}`, expectedReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected},
+		{name: "a wrong secret key", statusCode: http.StatusBadRequest, body: `{"code":-1022,"msg":"Signature for this request is not valid."}`, expectedReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected},
+		{name: "an unauthorized answer without a body", statusCode: http.StatusUnauthorized, body: ``, expectedReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected},
 		// Our clock being off is not the key's fault, so nobody is sent to regenerate it.
-		{name: "a timestamp outside the window", statusCode: http.StatusBadRequest, body: `{"code":-1021,"msg":"Timestamp for this request is outside of the recvWindow."}`, expectedReason: vo.TradingKeyVerificationFailureUnreachable},
-		{name: "being rate limited", statusCode: http.StatusTooManyRequests, body: `{"code":-1003,"msg":"Too many requests"}`, expectedReason: vo.TradingKeyVerificationFailureUnreachable},
-		{name: "a server failure", statusCode: http.StatusInternalServerError, body: `oops`, expectedReason: vo.TradingKeyVerificationFailureUnreachable},
-		{name: "an unreadable success", statusCode: http.StatusOK, body: `<html>`, expectedReason: vo.TradingKeyVerificationFailureUnreachable},
+		{name: "a timestamp outside the window", statusCode: http.StatusBadRequest, body: `{"code":-1021,"msg":"Timestamp for this request is outside of the recvWindow."}`, expectedReason: binancetradingkey.TradingKeyVerificationFailureUnreachable},
+		{name: "being rate limited", statusCode: http.StatusTooManyRequests, body: `{"code":-1003,"msg":"Too many requests"}`, expectedReason: binancetradingkey.TradingKeyVerificationFailureUnreachable},
+		{name: "a server failure", statusCode: http.StatusInternalServerError, body: `oops`, expectedReason: binancetradingkey.TradingKeyVerificationFailureUnreachable},
+		{name: "an unreadable success", statusCode: http.StatusOK, body: `<html>`, expectedReason: binancetradingkey.TradingKeyVerificationFailureUnreachable},
 	}
 
 	for _, testCase := range testCases {
@@ -134,7 +134,7 @@ func TestBinanceTradingKeyVerificationProxyReportsUnreachableBinance(t *testing.
 	).VerifyTradingKey(t.Context(), aTradingKeyCredential)
 
 	require.NoError(t, err)
-	assert.Equal(t, vo.TradingKeyVerificationFailureUnreachable, verification.FailureReason)
+	assert.Equal(t, binancetradingkey.TradingKeyVerificationFailureUnreachable, verification.FailureReason)
 }
 
 func TestBinanceTradingKeyVerificationProxyReportsAnUnusableAddressAsUnreachable(t *testing.T) {
@@ -143,7 +143,7 @@ func TestBinanceTradingKeyVerificationProxyReportsAnUnusableAddressAsUnreachable
 	).VerifyTradingKey(t.Context(), aTradingKeyCredential)
 
 	require.NoError(t, err)
-	assert.Equal(t, vo.TradingKeyVerificationFailureUnreachable, verification.FailureReason)
+	assert.Equal(t, binancetradingkey.TradingKeyVerificationFailureUnreachable, verification.FailureReason)
 }
 
 func TestBinanceTradingKeyVerificationProxyReportsASlowBinanceAsTimedOut(t *testing.T) {
@@ -175,7 +175,7 @@ func TestBinanceTradingKeyVerificationProxyReportsASlowBinanceAsTimedOut(t *test
 			).VerifyTradingKey(t.Context(), aTradingKeyCredential)
 
 			require.NoError(t, err)
-			assert.Equal(t, vo.TradingKeyVerificationFailureTimedOut, verification.FailureReason)
+			assert.Equal(t, binancetradingkey.TradingKeyVerificationFailureTimedOut, verification.FailureReason)
 		})
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -40,7 +41,7 @@ type strategyBotApplicationUnderTest struct {
 	enqueueFailure              *error
 	tradingStrategyRepository   *mocks.MockITradingStrategyRepository
 	telegramDeliveryRepository  *telegramdelivery.MockTelegramDeliveryRepository
-	binanceTradingKeyRepository *mocks.MockIBinanceTradingKeyRepository
+	binanceTradingKeyRepository *binancetradingkey.MockBinanceTradingKeyRepository
 	clockProxy                  *mocks.MockIClockProxy
 	// Consulted when saving a contract bot: is the contract followed, and how much leverage may it carry.
 	contractTradingSymbolRepository         *mocks.MockIContractTradingSymbolRepository
@@ -64,13 +65,13 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 	strategyBotRunRecordRepository.EXPECT().Append(gomock.Any(), gomock.Any()).Return(1, nil).AnyTimes()
 	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
 	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(controller)
-	binanceTradingKeyRepository := mocks.NewMockIBinanceTradingKeyRepository(controller)
+	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 
 	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC)).AnyTimes()
 
 	// 啟動與停止會寫一則待送通知；寄送是郵差的事，這裡一則都不該直接送出。
-	secretSealProxy := mocks.NewMockISecretSealProxy(controller)
+	secretSealProxy := binancetradingkey.NewMockSecretSealProxy(controller)
 	secretSealProxy.EXPECT().Unseal(gomock.Any()).Return("the-token", nil).AnyTimes()
 	announcements := &[]string{}
 	queuedAnnouncements := &[]entities.PendingMessage{}
@@ -133,9 +134,9 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 				contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, clockProxy),
 			service.NewTradingStrategyService(tradingStrategyRepository),
 			telegramDeliveryService,
-			service.NewBinanceTradingKeyService(
+			binancetradingkey.NewBinanceTradingKeyService(
 				binanceTradingKeyRepository, secretSealProxy,
-				mocks.NewMockITradingKeyVerificationProxy(controller)),
+				binancetradingkey.NewMockTradingKeyVerificationProxy(controller)),
 			service.NewPendingMessageService(
 				pendingMessageRepository, nil, nil, telegramDeliveryService, clockProxy,
 				"replica-under-test", 2*time.Minute, 8),

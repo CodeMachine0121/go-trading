@@ -3,6 +3,7 @@ package service
 import (
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
@@ -12,7 +13,7 @@ type orderRun struct {
 	order         domains.ContractAutoOrderDomain
 	position      vo.AutoOrderPositionVo
 	bot           vo.AutoOrderBotVo
-	credential    vo.TradingKeyCredentialVo
+	credential    binancetradingkey.TradingKeyCredentialVo
 	hasCredential bool
 	// unsealable is a stored key this system could not open, which no retry fixes.
 	unsealable     bool

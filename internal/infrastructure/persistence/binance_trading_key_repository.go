@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
@@ -23,17 +23,17 @@ func NewBinanceTradingKeyRepository(database *gorm.DB) *BinanceTradingKeyReposit
 
 func (binanceTradingKeyRepository *BinanceTradingKeyRepository) FindOneByUser(
 	executionContext context.Context, userID uint,
-) (entities.BinanceTradingKey, error) {
-	binanceTradingKey := entities.BinanceTradingKey{}
+) (binancetradingkey.BinanceTradingKey, error) {
+	binanceTradingKey := binancetradingkey.BinanceTradingKey{}
 
 	result := binanceTradingKeyRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "user_id", Value: userID}).
 		First(&binanceTradingKey)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.BinanceTradingKey{}, domains.ErrBinanceTradingKeyNotConfigured
+		return binancetradingkey.BinanceTradingKey{}, binancetradingkey.ErrBinanceTradingKeyNotConfigured
 	}
 	if result.Error != nil {
-		return entities.BinanceTradingKey{}, fmt.Errorf("find binance trading key: %w", result.Error)
+		return binancetradingkey.BinanceTradingKey{}, fmt.Errorf("find binance trading key: %w", result.Error)
 	}
 
 	return binanceTradingKey, nil
@@ -42,9 +42,9 @@ func (binanceTradingKeyRepository *BinanceTradingKeyRepository) FindOneByUser(
 // Replace upserts on the unique user index, so concurrent saves cannot create two rows, and the row lock it takes waits out any switch being turned on against the old key.
 func (binanceTradingKeyRepository *BinanceTradingKeyRepository) Replace(
 	executionContext context.Context,
-	binanceTradingKey entities.BinanceTradingKey,
+	binanceTradingKey binancetradingkey.BinanceTradingKey,
 	uncoveredBotMarketDataKinds []string,
-) (entities.BinanceTradingKey, error) {
+) (binancetradingkey.BinanceTradingKey, error) {
 	transactionError := binanceTradingKeyRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			upsertResult := transaction.
@@ -81,7 +81,7 @@ func (binanceTradingKeyRepository *BinanceTradingKeyRepository) Replace(
 			return nil
 		})
 	if transactionError != nil {
-		return entities.BinanceTradingKey{}, transactionError
+		return binancetradingkey.BinanceTradingKey{}, transactionError
 	}
 
 	return binanceTradingKey, nil
@@ -95,7 +95,7 @@ func (binanceTradingKeyRepository *BinanceTradingKeyRepository) DeleteByUser(
 		func(transaction *gorm.DB) error {
 			deleteResult := transaction.
 				Where(clause.Eq{Column: "user_id", Value: userID}).
-				Delete(&entities.BinanceTradingKey{})
+				Delete(&binancetradingkey.BinanceTradingKey{})
 			if deleteResult.Error != nil {
 				return fmt.Errorf("delete binance trading key: %w", deleteResult.Error)
 			}

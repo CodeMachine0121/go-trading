@@ -1,4 +1,4 @@
-package controller
+package binancetradingkey
 
 import (
 	"errors"
@@ -6,20 +6,16 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type BinanceTradingKeyController struct {
-	binanceTradingKeyApplication *application.BinanceTradingKeyApplication
+	binanceTradingKeyApplication *BinanceTradingKeyApplication
 }
 
 func NewBinanceTradingKeyController(
-	binanceTradingKeyApplication *application.BinanceTradingKeyApplication,
+	binanceTradingKeyApplication *BinanceTradingKeyApplication,
 ) *BinanceTradingKeyController {
 	return &BinanceTradingKeyController{binanceTradingKeyApplication: binanceTradingKeyApplication}
 }
@@ -50,7 +46,7 @@ func (binanceTradingKeyController *BinanceTradingKeyController) GetTradingKeySta
 
 // SaveTradingKey handles PUT /users/me/binance-trading-key; PUT because each person has at most one key.
 func (binanceTradingKeyController *BinanceTradingKeyController) SaveTradingKey(ginContext *gin.Context) {
-	var binanceTradingKeyRequest models.BinanceTradingKeyRequest
+	var binanceTradingKeyRequest BinanceTradingKeyRequest
 
 	if bindError := ginContext.ShouldBindJSON(&binanceTradingKeyRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
@@ -84,22 +80,22 @@ func (binanceTradingKeyController *BinanceTradingKeyController) RemoveTradingKey
 func (binanceTradingKeyController *BinanceTradingKeyController) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
-	if errors.Is(err, domains.ErrBinanceTradingKeyValidation) {
+	if errors.Is(err, ErrBinanceTradingKeyValidation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrBinanceTradingKeySealUnavailable) {
+	if errors.Is(err, ErrBinanceTradingKeySealUnavailable) {
 		ginContext.JSON(http.StatusServiceUnavailable, gin.H{"message": err.Error()})
 		return
 	}
 
-	verificationError, isVerificationError := errors.AsType[domains.BinanceTradingKeyVerificationError](err)
+	verificationError, isVerificationError := errors.AsType[BinanceTradingKeyVerificationError](err)
 	if isVerificationError {
 		statusCode := http.StatusUnprocessableEntity
 		switch verificationError.Reason {
-		case vo.TradingKeyVerificationFailureUnreachable:
+		case TradingKeyVerificationFailureUnreachable:
 			statusCode = http.StatusBadGateway
-		case vo.TradingKeyVerificationFailureTimedOut:
+		case TradingKeyVerificationFailureTimedOut:
 			statusCode = http.StatusGatewayTimeout
 		}
 

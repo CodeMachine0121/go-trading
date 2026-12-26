@@ -1,26 +1,23 @@
-package service
+package binancetradingkey
 
 import (
 	"context"
 	"errors"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 )
 
 // BinanceTradingKeyService is the application layer's only entry point for trading keys; nothing in it ever unseals one.
 type BinanceTradingKeyService struct {
-	binanceTradingKeyRepository domaininterface.IBinanceTradingKeyRepository
-	secretSealProxy             domaininterface.ISecretSealProxy
-	tradingKeyVerificationProxy domaininterface.ITradingKeyVerificationProxy
+	binanceTradingKeyRepository IBinanceTradingKeyRepository
+	secretSealProxy             ISecretSealProxy
+	tradingKeyVerificationProxy ITradingKeyVerificationProxy
 }
 
 func NewBinanceTradingKeyService(
-	binanceTradingKeyRepository domaininterface.IBinanceTradingKeyRepository,
-	secretSealProxy domaininterface.ISecretSealProxy,
-	tradingKeyVerificationProxy domaininterface.ITradingKeyVerificationProxy,
+	binanceTradingKeyRepository IBinanceTradingKeyRepository,
+	secretSealProxy ISecretSealProxy,
+	tradingKeyVerificationProxy ITradingKeyVerificationProxy,
 ) *BinanceTradingKeyService {
 	return &BinanceTradingKeyService{
 		binanceTradingKeyRepository: binanceTradingKeyRepository,
@@ -32,14 +29,14 @@ func NewBinanceTradingKeyService(
 // GetTradingKey returns the owner's view with the API key tail, or Configured=false when none is stored.
 func (binanceTradingKeyService *BinanceTradingKeyService) GetTradingKey(
 	executionContext context.Context, userID uint,
-) (dto.BinanceTradingKeyDto, error) {
+) (BinanceTradingKeyDto, error) {
 	binanceTradingKey, findError := binanceTradingKeyService.binanceTradingKeyRepository.FindOneByUser(
 		executionContext, userID)
-	if errors.Is(findError, domains.ErrBinanceTradingKeyNotConfigured) {
-		return dto.BinanceTradingKeyDto{Configured: false, TradableMarkets: []string{}}, nil
+	if errors.Is(findError, ErrBinanceTradingKeyNotConfigured) {
+		return BinanceTradingKeyDto{Configured: false, TradableMarkets: []string{}}, nil
 	}
 	if findError != nil {
-		return dto.BinanceTradingKeyDto{}, findError
+		return BinanceTradingKeyDto{}, findError
 	}
 
 	return binanceTradingKey.ToDto(), nil
@@ -48,14 +45,14 @@ func (binanceTradingKeyService *BinanceTradingKeyService) GetTradingKey(
 // GetTradingKeyStatus returns only whether a key is stored and what it may trade, for readers such as connectors that must see no part of the key.
 func (binanceTradingKeyService *BinanceTradingKeyService) GetTradingKeyStatus(
 	executionContext context.Context, userID uint,
-) (dto.BinanceTradingKeyStatusDto, error) {
+) (BinanceTradingKeyStatusDto, error) {
 	binanceTradingKey, findError := binanceTradingKeyService.binanceTradingKeyRepository.FindOneByUser(
 		executionContext, userID)
-	if errors.Is(findError, domains.ErrBinanceTradingKeyNotConfigured) {
-		return dto.BinanceTradingKeyStatusDto{Configured: false, TradableMarkets: []string{}}, nil
+	if errors.Is(findError, ErrBinanceTradingKeyNotConfigured) {
+		return BinanceTradingKeyStatusDto{Configured: false, TradableMarkets: []string{}}, nil
 	}
 	if findError != nil {
-		return dto.BinanceTradingKeyStatusDto{}, findError
+		return BinanceTradingKeyStatusDto{}, findError
 	}
 
 	return binanceTradingKey.ToStatusDto(), nil
@@ -63,11 +60,11 @@ func (binanceTradingKeyService *BinanceTradingKeyService) GetTradingKeyStatus(
 
 // SaveTradingKey seals before asking Binance so a system that cannot store safely refuses without a network round trip; any refusal leaves the stored key and every switch untouched.
 func (binanceTradingKeyService *BinanceTradingKeyService) SaveTradingKey(
-	executionContext context.Context, userID uint, writeDto dto.BinanceTradingKeyWriteDto,
-) (dto.BinanceTradingKeyDto, error) {
-	tradingKey, validationError := domains.NewBinanceTradingKeyDomain(writeDto)
+	executionContext context.Context, userID uint, writeDto BinanceTradingKeyWriteDto,
+) (BinanceTradingKeyDto, error) {
+	tradingKey, validationError := NewBinanceTradingKeyDomain(writeDto)
 	if validationError != nil {
-		return dto.BinanceTradingKeyDto{}, validationError
+		return BinanceTradingKeyDto{}, validationError
 	}
 
 	credential := tradingKey.ToCredentialVo()
@@ -77,21 +74,21 @@ func (binanceTradingKeyService *BinanceTradingKeyService) SaveTradingKey(
 	if sealError := errors.Join(sealApiKeyError, sealSecretKeyError); sealError != nil {
 		// Restated in this feature's words, since the shared sentinel names the Telegram bot key.
 		if errors.Is(sealError, domainerror.ErrSecretSealUnavailable) {
-			return dto.BinanceTradingKeyDto{}, domains.ErrBinanceTradingKeySealUnavailable
+			return BinanceTradingKeyDto{}, ErrBinanceTradingKeySealUnavailable
 		}
 
-		return dto.BinanceTradingKeyDto{}, sealError
+		return BinanceTradingKeyDto{}, sealError
 	}
 
 	verification, verifyError := binanceTradingKeyService.tradingKeyVerificationProxy.VerifyTradingKey(
 		executionContext, credential)
 	if verifyError != nil {
-		return dto.BinanceTradingKeyDto{}, verifyError
+		return BinanceTradingKeyDto{}, verifyError
 	}
 
-	tradableMarkets, refusal := domains.NewBinanceTradingKeyVerificationDomain(verification).TradableMarkets()
+	tradableMarkets, refusal := NewBinanceTradingKeyVerificationDomain(verification).TradableMarkets()
 	if refusal != nil {
-		return dto.BinanceTradingKeyDto{}, refusal
+		return BinanceTradingKeyDto{}, refusal
 	}
 
 	savedTradingKey, saveError := binanceTradingKeyService.binanceTradingKeyRepository.Replace(
@@ -99,7 +96,7 @@ func (binanceTradingKeyService *BinanceTradingKeyService) SaveTradingKey(
 		tradingKey.ToEntity(userID, sealedApiKey, sealedSecretKey, tradableMarkets),
 		tradableMarkets.UncoveredBotMarketDataKinds())
 	if saveError != nil {
-		return dto.BinanceTradingKeyDto{}, saveError
+		return BinanceTradingKeyDto{}, saveError
 	}
 
 	return savedTradingKey.ToDto(), nil

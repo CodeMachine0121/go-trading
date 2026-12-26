@@ -1,13 +1,10 @@
-package domains
+package binancetradingkey
 
 import (
 	"fmt"
 	"strings"
 	"unicode"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -21,7 +18,7 @@ type BinanceTradingKeyDomain struct {
 }
 
 func NewBinanceTradingKeyDomain(
-	binanceTradingKeyWriteDto dto.BinanceTradingKeyWriteDto,
+	binanceTradingKeyWriteDto BinanceTradingKeyWriteDto,
 ) (BinanceTradingKeyDomain, error) {
 	apiKey := strings.TrimSpace(binanceTradingKeyWriteDto.ApiKey)
 	if apiKey == "" {
@@ -49,8 +46,8 @@ func NewBinanceTradingKeyDomain(
 	return BinanceTradingKeyDomain{apiKey: apiKey, secretKey: secretKey}, nil
 }
 
-func (binanceTradingKeyDomain BinanceTradingKeyDomain) ToCredentialVo() vo.TradingKeyCredentialVo {
-	return vo.TradingKeyCredentialVo{
+func (binanceTradingKeyDomain BinanceTradingKeyDomain) ToCredentialVo() TradingKeyCredentialVo {
+	return TradingKeyCredentialVo{
 		ApiKey:    binanceTradingKeyDomain.apiKey,
 		SecretKey: binanceTradingKeyDomain.secretKey,
 	}
@@ -59,13 +56,13 @@ func (binanceTradingKeyDomain BinanceTradingKeyDomain) ToCredentialVo() vo.Tradi
 // ToEntity takes already-sealed strings because sealing is crypto the domain must not know; a key no longer than the tail shows no tail, so the mask never reveals a whole key.
 func (binanceTradingKeyDomain BinanceTradingKeyDomain) ToEntity(
 	userID uint, sealedApiKey string, sealedSecretKey string, tradableMarkets TradableMarketsDomain,
-) entities.BinanceTradingKey {
+) BinanceTradingKey {
 	apiKeyTail := ""
 	if len(binanceTradingKeyDomain.apiKey) > apiKeyTailLength {
 		apiKeyTail = binanceTradingKeyDomain.apiKey[len(binanceTradingKeyDomain.apiKey)-apiKeyTailLength:]
 	}
 
-	return entities.BinanceTradingKey{
+	return BinanceTradingKey{
 		UserID:                 userID,
 		SealedApiKey:           sealedApiKey,
 		SealedSecretKey:        sealedSecretKey,

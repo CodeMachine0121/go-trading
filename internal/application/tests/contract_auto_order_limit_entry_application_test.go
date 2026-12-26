@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
@@ -78,7 +79,7 @@ func TestAnEntryOrderIsPricedFromTheReferenceWithinTheTolerance(t *testing.T) {
 			leverage := underTest.contractOrderProxy.EXPECT().PrepareIsolatedLeverage(gomock.Any(), theCredential, "BTCUSDT", 3).
 				Return(vo.ContractOrderCallVo{})
 			placing := underTest.contractOrderProxy.EXPECT().PlaceLimitOrder(gomock.Any(), theCredential, gomock.Any()).
-				DoAndReturn(func(_ any, _ vo.TradingKeyCredentialVo, entryOrder vo.ContractLimitOrderVo) (vo.ContractOrderStateVo, vo.ContractOrderCallVo) {
+				DoAndReturn(func(_ any, _ binancetradingkey.TradingKeyCredentialVo, entryOrder vo.ContractLimitOrderVo) (vo.ContractOrderStateVo, vo.ContractOrderCallVo) {
 					assert.Equal(t, testCase.expectedSide, entryOrder.Side)
 					assert.True(t, entryOrder.Price.Equal(decimal.RequireFromString(testCase.expectedPrice)), "限價 %s", entryOrder.Price)
 					assert.True(t, entryOrder.Quantity.Equal(decimal.RequireFromString("0.002")))
@@ -395,7 +396,7 @@ func TestAWorkingEntryOrderWhoseKeyIsGoneIsHandedToTheOwner(t *testing.T) {
 			underTest.contractOrderProxy.EXPECT().FindOrder(gomock.Any(), theCredential, "BTCUSDT", openClientOrderID).
 				Return(vo.ContractOrderStateVo{}, vo.ContractOrderCallVo{Failure: vo.ContractOrderFailureKeyRejected})
 			underTest.verificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), theCredential).
-				Return(vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureKeyRejected}, nil)
+				Return(binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected}, nil)
 		}, expectedReason: "幣安不接受你的交易金鑰，已關掉你所有機器人的自動下單，請重存金鑰；進場單可能還掛在幣安上，請自己到幣安撤單"},
 	}
 

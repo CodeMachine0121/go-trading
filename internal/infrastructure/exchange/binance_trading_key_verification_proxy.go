@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // signedRequestWindow is Binance's default recvWindow, stated explicitly.
@@ -42,8 +42,8 @@ func NewBinanceTradingKeyVerificationProxy(
 
 // VerifyTradingKey maps every Binance outcome, including unrecognised ones, to a verification; it never returns an error because nothing it can fail on is the caller's to fix.
 func (verificationProxy *BinanceTradingKeyVerificationProxy) VerifyTradingKey(
-	executionContext context.Context, credential vo.TradingKeyCredentialVo,
-) (vo.TradingKeyVerificationVo, error) {
+	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo,
+) (binancetradingkey.TradingKeyVerificationVo, error) {
 	queryValues := url.Values{}
 	queryValues.Set("timestamp", strconv.FormatInt(verificationProxy.clockProxy.Now().UnixMilli(), 10))
 	queryValues.Set("recvWindow", strconv.FormatInt(signedRequestWindow.Milliseconds(), 10))
@@ -55,7 +55,7 @@ func (verificationProxy *BinanceTradingKeyVerificationProxy) VerifyTradingKey(
 	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet,
 		verificationProxy.apiBaseUrl+apiRestrictionsPath+"?"+signedQuery, nil)
 	if buildError != nil {
-		return vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureUnreachable}, nil
+		return binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureUnreachable}, nil
 	}
 	request.Header.Set("X-MBX-APIKEY", credential.ApiKey)
 
@@ -63,10 +63,10 @@ func (verificationProxy *BinanceTradingKeyVerificationProxy) VerifyTradingKey(
 	if requestError != nil {
 		timeoutError, isNetworkError := errors.AsType[net.Error](requestError)
 		if errors.Is(requestError, context.DeadlineExceeded) || (isNetworkError && timeoutError.Timeout()) {
-			return vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureTimedOut}, nil
+			return binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureTimedOut}, nil
 		}
 
-		return vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureUnreachable}, nil
+		return binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureUnreachable}, nil
 	}
 	defer func() { _ = response.Body.Close() }()
 
@@ -75,24 +75,24 @@ func (verificationProxy *BinanceTradingKeyVerificationProxy) VerifyTradingKey(
 		decodeError := json.NewDecoder(response.Body).Decode(&errorResponse)
 		if (decodeError == nil && errorResponse.BlamesTheKey()) ||
 			response.StatusCode == http.StatusUnauthorized {
-			return vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureKeyRejected}, nil
+			return binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected}, nil
 		}
 
-		return vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureUnreachable}, nil
+		return binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureUnreachable}, nil
 	}
 
 	restrictions := binanceApiRestrictionsResponse{}
 	if decodeError := json.NewDecoder(response.Body).Decode(&restrictions); decodeError != nil {
 		timeoutError, isNetworkError := errors.AsType[net.Error](decodeError)
 		if isNetworkError && timeoutError.Timeout() {
-			return vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureTimedOut}, nil
+			return binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureTimedOut}, nil
 		}
 
-		return vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureUnreachable}, nil
+		return binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureUnreachable}, nil
 	}
 
-	return vo.TradingKeyVerificationVo{
-		FailureReason:          vo.TradingKeyVerificationFailureNone,
+	return binancetradingkey.TradingKeyVerificationVo{
+		FailureReason:          binancetradingkey.TradingKeyVerificationFailureNone,
 		SpotTradingEnabled:     restrictions.EnableSpotAndMarginTrading,
 		ContractTradingEnabled: restrictions.EnableFutures,
 	}, nil

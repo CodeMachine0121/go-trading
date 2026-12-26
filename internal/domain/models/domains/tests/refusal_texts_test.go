@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -49,7 +49,7 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 	_, missingSpecification := domains.NewReplayContractTradingRulesDomain(entities.ContractTradingSymbol{}, false, nil)
 	enablingAutoOrderWithoutMarkets := func(botMarketDataKind string) error {
 		return domains.NewStrategyBotAutoOrderDomain(entities.StrategyBot{MarketDataKind: botMarketDataKind}).
-			RequireEnableable(dto.BinanceTradingKeyStatusDto{Configured: true})
+			RequireEnableable(binancetradingkey.BinanceTradingKeyStatusDto{Configured: true})
 	}
 
 	testCases := []struct {

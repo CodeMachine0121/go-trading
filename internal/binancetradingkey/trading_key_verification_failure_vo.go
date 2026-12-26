@@ -1,4 +1,4 @@
-package vo
+package binancetradingkey
 
 // TradingKeyVerificationFailureVo is why the exchange would not take a trading key; the four stay distinct because each calls for a different fix.
 type TradingKeyVerificationFailureVo string

@@ -1,9 +1,7 @@
-package domains
+package binancetradingkey
 
 import (
 	"errors"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // ErrBinanceTradingKeyValidation wraps a message naming the broken rule of a trading key.
@@ -26,16 +24,16 @@ var ErrBinanceTradingKeyVerificationFailed = errors.New("binance trading key ver
 
 // BinanceTradingKeyVerificationError carries the named reason to the HTTP layer so callers can tell the four refusals apart without parsing text.
 type BinanceTradingKeyVerificationError struct {
-	Reason vo.TradingKeyVerificationFailureVo
+	Reason TradingKeyVerificationFailureVo
 }
 
 func (verificationError BinanceTradingKeyVerificationError) Error() string {
 	switch verificationError.Reason {
-	case vo.TradingKeyVerificationFailureKeyRejected:
+	case TradingKeyVerificationFailureKeyRejected:
 		return "幣安不接受這組金鑰，請確認 API Key 與 Secret Key 後重新填寫"
-	case vo.TradingKeyVerificationFailureTimedOut:
+	case TradingKeyVerificationFailureTimedOut:
 		return "等幣安回答等太久，這次沒有存成，請稍後再試"
-	case vo.TradingKeyVerificationFailureNoTradingPermission:
+	case TradingKeyVerificationFailureNoTradingPermission:
 		return "這組幣安交易金鑰沒有任何交易權限，請到幣安開啟現貨或合約交易權限"
 	default:
 		return "連不上幣安，請稍後再試"

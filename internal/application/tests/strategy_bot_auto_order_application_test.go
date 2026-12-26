@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -27,7 +28,7 @@ func storedBotOfKind(runState vo.StrategyBotRunStateVo, marketDataKind market.Ma
 
 func (underTest strategyBotApplicationUnderTest) theOwnerHasATradingKeyFor(spot bool, contract bool) {
 	underTest.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), strategyBotOwnerID).
-		Return(entities.BinanceTradingKey{
+		Return(binancetradingkey.BinanceTradingKey{
 			UserID: strategyBotOwnerID, ApiKeyTail: "a1b2",
 			SpotTradingEnabled: spot, ContractTradingEnabled: contract,
 			UpdatedAt: autoOrderKeyConfiguredAt,
@@ -36,7 +37,7 @@ func (underTest strategyBotApplicationUnderTest) theOwnerHasATradingKeyFor(spot 
 
 func (underTest strategyBotApplicationUnderTest) theOwnerHasNoTradingKey() {
 	underTest.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).
-		Return(entities.BinanceTradingKey{}, domains.ErrBinanceTradingKeyNotConfigured).AnyTimes()
+		Return(binancetradingkey.BinanceTradingKey{}, binancetradingkey.ErrBinanceTradingKeyNotConfigured).AnyTimes()
 }
 
 func TestStrategyBotApplicationEnableAutoOrder(t *testing.T) {
@@ -121,7 +122,7 @@ func TestStrategyBotApplicationEnableAutoOrder(t *testing.T) {
 	t.Run("a stranger's bot is not found", func(t *testing.T) {
 		underTest := newStrategyBotApplicationUnderTest(t)
 		underTest.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), strategyBotStrangerID).
-			Return(entities.BinanceTradingKey{
+			Return(binancetradingkey.BinanceTradingKey{
 				UserID: strategyBotStrangerID, SpotTradingEnabled: true, UpdatedAt: autoOrderKeyConfiguredAt,
 			}, nil)
 		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
@@ -152,7 +153,7 @@ func TestStrategyBotApplicationEnableAutoOrder(t *testing.T) {
 		underTest := newStrategyBotApplicationUnderTest(t)
 		storageFailure := errors.New("the database went away")
 		underTest.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), strategyBotOwnerID).
-			Return(entities.BinanceTradingKey{}, storageFailure)
+			Return(binancetradingkey.BinanceTradingKey{}, storageFailure)
 
 		_, err := underTest.strategyBotApplication.EnableAutoOrder(
 			context.Background(), strategyBotOwnerID, strategyBotID)

@@ -3,9 +3,7 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 )
 
 // binanceTradingKeyDeps is what the Binance trading key feature needs of the rest of the program.
@@ -16,18 +14,18 @@ type binanceTradingKeyDeps struct {
 
 // binanceTradingKeyFeature is what the Binance trading key feature offers to the others.
 type binanceTradingKeyFeature struct {
-	service *service.BinanceTradingKeyService
+	service *binancetradingkey.BinanceTradingKeyService
 }
 
 func (deps binanceTradingKeyDeps) register(engine gin.IRouter) binanceTradingKeyFeature {
-	binanceTradingKeyService := service.NewBinanceTradingKeyService(
+	binanceTradingKeyService := binancetradingkey.NewBinanceTradingKeyService(
 		deps.stored.binanceTradingKey,
 		deps.outside.secretSeal,
 		deps.outside.tradingKeyVerification,
 	)
 
-	binanceTradingKeyController := controller.NewBinanceTradingKeyController(
-		application.NewBinanceTradingKeyApplication(binanceTradingKeyService),
+	binanceTradingKeyController := binancetradingkey.NewBinanceTradingKeyController(
+		binancetradingkey.NewBinanceTradingKeyApplication(binanceTradingKeyService),
 	)
 
 	// Only the user in the browser may see the key tail or change anything: a trading key must never pass through an AI conversation.

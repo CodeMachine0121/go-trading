@@ -1,4 +1,4 @@
-package controller_test
+package binancetradingkey
 
 import (
 	"context"
@@ -14,34 +14,27 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 type binanceTradingKeyRouterUnderTest struct {
 	engine                      *gin.Engine
-	binanceTradingKeyRepository *mocks.MockIBinanceTradingKeyRepository
-	secretSealProxy             *mocks.MockISecretSealProxy
-	tradingKeyVerificationProxy *mocks.MockITradingKeyVerificationProxy
+	binanceTradingKeyRepository *MockBinanceTradingKeyRepository
+	secretSealProxy             *MockSecretSealProxy
+	tradingKeyVerificationProxy *MockTradingKeyVerificationProxy
 }
 
 func newBinanceTradingKeyRouterUnderTest(t *testing.T) binanceTradingKeyRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	binanceTradingKeyRepository := mocks.NewMockIBinanceTradingKeyRepository(mockController)
-	secretSealProxy := mocks.NewMockISecretSealProxy(mockController)
-	tradingKeyVerificationProxy := mocks.NewMockITradingKeyVerificationProxy(mockController)
+	binanceTradingKeyRepository := NewMockBinanceTradingKeyRepository(mockController)
+	secretSealProxy := NewMockSecretSealProxy(mockController)
+	tradingKeyVerificationProxy := NewMockTradingKeyVerificationProxy(mockController)
 
-	binanceTradingKeyController := controller.NewBinanceTradingKeyController(
-		application.NewBinanceTradingKeyApplication(
-			service.NewBinanceTradingKeyService(
+	binanceTradingKeyController := NewBinanceTradingKeyController(
+		NewBinanceTradingKeyApplication(
+			NewBinanceTradingKeyService(
 				binanceTradingKeyRepository, secretSealProxy, tradingKeyVerificationProxy)))
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
@@ -81,8 +74,8 @@ func (fixture binanceTradingKeyRouterUnderTest) expectSealing() {
 
 const aTradingKeyBody = `{"apiKey":"the-api-key-a1b2","secretKey":"the-secret-key"}`
 
-func aStoredBinanceTradingKeyFor(userID uint) entities.BinanceTradingKey {
-	return entities.BinanceTradingKey{
+func aStoredBinanceTradingKeyFor(userID uint) BinanceTradingKey {
+	return BinanceTradingKey{
 		ID: 1, UserID: userID, SealedApiKey: "the-sealed-api-key", SealedSecretKey: "the-sealed-secret-key",
 		ApiKeyTail: "a1b2", SpotTradingEnabled: true,
 		UpdatedAt: time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC),
@@ -119,7 +112,7 @@ func TestBinanceTradingKeyRouterReads(t *testing.T) {
 	t.Run("never having stored one answers 200 saying so", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-			Return(entities.BinanceTradingKey{}, domains.ErrBinanceTradingKeyNotConfigured)
+			Return(BinanceTradingKey{}, ErrBinanceTradingKeyNotConfigured)
 
 		response := fixture.send(http.MethodGet, "/users/me/binance-trading-key", "", true)
 
@@ -131,7 +124,7 @@ func TestBinanceTradingKeyRouterReads(t *testing.T) {
 	t.Run("storage failing is the system's problem on both reads", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-			Return(entities.BinanceTradingKey{}, errors.New("the database is not there")).Times(2)
+			Return(BinanceTradingKey{}, errors.New("the database is not there")).Times(2)
 
 		assert.Equal(t, http.StatusBadGateway,
 			fixture.send(http.MethodGet, "/users/me/binance-trading-key", "", true).Code)
@@ -154,9 +147,9 @@ func TestBinanceTradingKeyRouterSaveTradingKey(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
 		fixture.expectSealing()
 		fixture.tradingKeyVerificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), gomock.Any()).
-			Return(vo.TradingKeyVerificationVo{SpotTradingEnabled: true, ContractTradingEnabled: true}, nil)
+			Return(TradingKeyVerificationVo{SpotTradingEnabled: true, ContractTradingEnabled: true}, nil)
 		fixture.binanceTradingKeyRepository.EXPECT().Replace(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, binanceTradingKey entities.BinanceTradingKey, _ []string) (entities.BinanceTradingKey, error) {
+			DoAndReturn(func(_ context.Context, binanceTradingKey BinanceTradingKey, _ []string) (BinanceTradingKey, error) {
 				return binanceTradingKey, nil
 			})
 
@@ -200,14 +193,14 @@ func TestBinanceTradingKeyRouterSaveTradingKey(t *testing.T) {
 	t.Run("each Binance refusal has its own status and named reason", func(t *testing.T) {
 		testCases := []struct {
 			name           string
-			verification   vo.TradingKeyVerificationVo
+			verification   TradingKeyVerificationVo
 			expectedStatus int
 			expectedReason string
 		}{
-			{name: "key rejected", verification: vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureKeyRejected}, expectedStatus: http.StatusUnprocessableEntity, expectedReason: "keyRejected"},
-			{name: "no trading permission", verification: vo.TradingKeyVerificationVo{}, expectedStatus: http.StatusUnprocessableEntity, expectedReason: "noTradingPermission"},
-			{name: "unreachable", verification: vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureUnreachable}, expectedStatus: http.StatusBadGateway, expectedReason: "unreachable"},
-			{name: "timed out", verification: vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureTimedOut}, expectedStatus: http.StatusGatewayTimeout, expectedReason: "timedOut"},
+			{name: "key rejected", verification: TradingKeyVerificationVo{FailureReason: TradingKeyVerificationFailureKeyRejected}, expectedStatus: http.StatusUnprocessableEntity, expectedReason: "keyRejected"},
+			{name: "no trading permission", verification: TradingKeyVerificationVo{}, expectedStatus: http.StatusUnprocessableEntity, expectedReason: "noTradingPermission"},
+			{name: "unreachable", verification: TradingKeyVerificationVo{FailureReason: TradingKeyVerificationFailureUnreachable}, expectedStatus: http.StatusBadGateway, expectedReason: "unreachable"},
+			{name: "timed out", verification: TradingKeyVerificationVo{FailureReason: TradingKeyVerificationFailureTimedOut}, expectedStatus: http.StatusGatewayTimeout, expectedReason: "timedOut"},
 		}
 
 		for _, testCase := range testCases {

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
@@ -67,7 +67,7 @@ func TestAnAutoOrderWithoutAContractTradingKeySendsNothing(t *testing.T) {
 		withdraw func(underTest autoOrderExecutionUnderTest)
 	}{
 		{name: "沒有金鑰", withdraw: func(underTest autoOrderExecutionUnderTest) {
-			underTest.failures.findKey = domains.ErrBinanceTradingKeyNotConfigured
+			underTest.failures.findKey = binancetradingkey.ErrBinanceTradingKeyNotConfigured
 		}},
 		{name: "金鑰沒有合約權限", withdraw: func(underTest autoOrderExecutionUnderTest) {
 			underTest.key.ContractTradingEnabled = false
@@ -264,11 +264,11 @@ func TestACloseTheVenueRefusesIsReported(t *testing.T) {
 func TestARejectedKeyThatCannotBeAskedAboutAgainWaits(t *testing.T) {
 	testCases := []struct {
 		name         string
-		verification vo.TradingKeyVerificationVo
+		verification binancetradingkey.TradingKeyVerificationVo
 		verifyError  error
 	}{
-		{name: "連不上", verification: vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureUnreachable}},
-		{name: "等太久", verification: vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureTimedOut}},
+		{name: "連不上", verification: binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureUnreachable}},
+		{name: "等太久", verification: binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureTimedOut}},
 		{name: "本地失敗", verifyError: errors.New("could not build the request")},
 	}
 
@@ -410,7 +410,7 @@ func TestAnOpenedPositionWhoseKeyIsGoneIsHandedToTheOwner(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anOpenedOrder())
 	underTest.botHolds("long", "0.002", "", "")
-	underTest.failures.findKey = domains.ErrBinanceTradingKeyNotConfigured
+	underTest.failures.findKey = binancetradingkey.ErrBinanceTradingKeyNotConfigured
 
 	underTest.execute(t)
 
@@ -427,7 +427,7 @@ func TestAnAutoOrderWhoseSwitchesCannotBeTurnedOffIsNotSettled(t *testing.T) {
 	underTest.leverageIsSet()
 	underTest.entryOrderAnswers(vo.ContractOrderCallVo{Failure: vo.ContractOrderFailureKeyRejected})
 	underTest.verificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), theCredential).
-		Return(vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureKeyRejected}, nil)
+		Return(binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected}, nil)
 	underTest.failures.switchOff = errStorageWentAway
 
 	settledCount, executeError := underTest.executionApplication.ExecuteDueAutoOrders(t.Context())
