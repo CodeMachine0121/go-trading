@@ -756,7 +756,6 @@ internal/
 ├── job/                 背景工作：一工作一檔，統一由 BackgroundJobManager 啟動與停止
 │   └── tests/
 └── infrastructure/
-    ├── clock/           系統時鐘（讓「不得指向未來」這條規則可被測試）
     ├── marketdata/      行情來源的呼叫與電報格式正規化
     ├── persistence/     GORM 連線、schema migrator 與 repository 實作
     └── script/          指標算式的執行環境（內嵌直譯器與白名單）

@@ -1,18 +1,19 @@
 package main
 
 import (
+	"time"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/requestadmission"
 )
 
 // requestAdmissionDeps is what the request admission feature needs of the rest of the program.
 type requestAdmissionDeps struct {
 	settings     config.RequestLimitConfig
-	clock        domaininterface.IClockProxy
+	now          func() time.Time
 	accessTokens requestadmission.IAccessTokenReader
 }
 
@@ -30,7 +31,7 @@ func (deps requestAdmissionDeps) register(engine *gin.Engine) (requestGuards, er
 
 	requestRateLimitMiddleware, liveStreamLimitMiddleware, refusal := requestadmission.Register(engine, requestadmission.Deps{
 		AccessTokens:         deps.accessTokens,
-		Now:                  deps.clock.Now,
+		Now:                  deps.now,
 		TrustedProxyRanges:   requestLimit.TrustedProxyCidrs,
 		ClientAddressHeaders: requestLimit.ClientIpHeaders,
 		IntrospectionPath:    connectorauthorization.IntrospectionPath,

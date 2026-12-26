@@ -36,7 +36,7 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 		Backtests:                      deps.backtests.Service,
 		ContractBacktests:              deps.backtests.ContractService,
 		BacktestTimeAllowance:          deps.settings.BacktestTimeAllowance,
-		Now:                            deps.clock.Now,
+		Now:                            deps.now,
 		RequiresSignIn:                 deps.requiresSignIn,
 	})
 }

@@ -12,7 +12,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
@@ -50,10 +49,9 @@ func registerRoutes(
 	engine *gin.Engine, database *gorm.DB, applicationConfig config.ApplicationConfig,
 ) (registeredFeatures, error) {
 	stored := newRepositories(database)
-	systemClock := clock.NewSystemClockProxy()
 	accessTokens := security.NewCachingAccessTokenProxy(
 		security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey),
-		systemClock.Now,
+		currentTime,
 		accessTokenCacheTtl,
 		accessTokenCacheCapacity,
 	)
@@ -61,7 +59,7 @@ func registerRoutes(
 	engine.Use(middlewares.NewCorsMiddleware(applicationConfig.CorsAllowedOrigins).Handle)
 	requestGuards, refusal := requestAdmissionDeps{
 		settings:     applicationConfig.RequestLimit,
-		clock:        systemClock,
+		now:          currentTime,
 		accessTokens: accessTokens,
 	}.register(engine)
 	if refusal != nil {
@@ -69,7 +67,7 @@ func registerRoutes(
 	}
 
 	// After the request guards, so that unreadable proxy ranges are the reason given when both refuse.
-	outside, refusal := newProxies(applicationConfig, systemClock, accessTokens)
+	outside, refusal := newProxies(applicationConfig, accessTokens)
 	if refusal != nil {
 		return registeredFeatures{}, refusal
 	}
@@ -80,7 +78,7 @@ func registerRoutes(
 
 	base := foundation{
 		settings: applicationConfig,
-		clock:    systemClock,
+		now:      currentTime,
 		markets:  market.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		stored:   stored,
 		outside:  outside,

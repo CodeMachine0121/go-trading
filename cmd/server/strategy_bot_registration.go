@@ -48,7 +48,7 @@ func (deps strategyBotDeps) register(engine gin.IRouter) strategybot.Feature {
 		ContractOrderFlow:              deps.orderFlow.service,
 		SpotScripts:                    deps.outside.strategyBotScripts.spot,
 		ContractScripts:                deps.outside.strategyBotScripts.contract,
-		Now:                            deps.clock.Now,
+		Now:                            deps.now,
 		Markets:                        deps.markets,
 		MaxCandleCount:                 deps.settings.KCandleQueryMaxResults,
 		ReplicaName:                    deps.settings.Replica.Name,

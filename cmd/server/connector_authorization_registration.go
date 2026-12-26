@@ -28,7 +28,7 @@ func (deps connectorAuthorizationDeps) register(engine gin.IRouter) {
 		AccessTokens:          deps.outside.accessToken,
 		RefreshTokens:         deps.outside.refreshToken,
 		OpaqueIdentifiers:     deps.outside.opaqueIdentifier,
-		Now:                   deps.clock.Now,
+		Now:                   deps.now,
 		SessionLifetimes:      deps.users.sessionLifetimes,
 		AuthorizationPolicy: connectorauthorization.ConnectorAuthorizationPolicyVo{
 			PublicBaseUrl:       deps.settings.ConnectorAuthorization.PublicBaseUrl,

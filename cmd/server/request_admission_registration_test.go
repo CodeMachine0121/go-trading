@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -66,7 +65,7 @@ func TestClientAddressIsBelievedOnlyFromTrustedProxies(t *testing.T) {
 			applicationConfig := config.Load()
 			_, refusal := requestAdmissionDeps{
 				settings:     applicationConfig.RequestLimit,
-				clock:        clock.NewSystemClockProxy(),
+				now:          currentTime,
 				accessTokens: security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey),
 			}.register(engine)
 			require.NoError(t, refusal)

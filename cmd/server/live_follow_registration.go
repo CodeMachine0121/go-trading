@@ -22,7 +22,7 @@ func (deps liveFollowDeps) register(engine gin.IRouter) livefollow.Feature {
 		// The spot stream proxy at the contract address.
 		ContractLiveMarketData: deps.outside.contractLiveMarketData,
 		ContractTradingSymbols: deps.stored.contractTradingSymbol,
-		Now:                    deps.clock.Now,
+		Now:                    deps.now,
 		Markets:                deps.markets,
 		UpdateIntervalCeiling:  deps.settings.LiveFollow.UpdateIntervalCeiling,
 		QuietTimeout:           deps.settings.LiveFollow.QuietTimeout,

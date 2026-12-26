@@ -21,7 +21,7 @@ func (deps strategyScriptDeps) register(engine gin.IRouter) strategyscript.Featu
 		StrategyBots:      deps.above.strategyBot,
 		TradingStrategies: deps.above.tradingStrategy,
 		ScreeningProfiles: deps.above.symbolScreeningProfile,
-		Now:               deps.clock.Now,
+		Now:               deps.now,
 		RequiresSignIn:    deps.requiresSignIn,
 	})
 }

@@ -1,8 +1,9 @@
 package main
 
 import (
+	"time"
+
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -10,7 +11,7 @@ import (
 // beside it in the feature's own Deps.
 type foundation struct {
 	settings config.ApplicationConfig
-	clock    *clock.SystemClockProxy
+	now      func() time.Time
 	markets  market.MarketCatalogDomain
 	stored   repositories
 	outside  proxies

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"time"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
@@ -28,8 +30,8 @@ func (deps symbolScreeningDeps) register(engine gin.IRouter) symbolscreening.Fea
 		ContractFundingRates:           deps.outside.contractFundingRate,
 		ContractMaintenanceMarginTiers: deps.outside.contractMaintenanceMarginTier,
 		ContractBacktests:              deps.backtests.ContractService,
-		Now:                            deps.clock.Now,
-		Sleep:                          deps.clock.Sleep,
+		Now:                            deps.now,
+		Sleep:                          time.Sleep,
 		ReplicaName:                    deps.settings.Replica.Name,
 		MaximumCandidatesPerRun:        deps.settings.SymbolScreening.MaximumCandidatesPerRun,
 		TimeAllowance:                  deps.settings.SymbolScreening.TimeAllowance,

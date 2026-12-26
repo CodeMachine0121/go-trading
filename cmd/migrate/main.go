@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"time"
 
 	"github.com/joho/godotenv"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -23,6 +23,7 @@ func main() {
 	}
 
 	applicationConfig := config.Load()
+	currentTime := func() time.Time { return time.Now().UTC() }
 
 	database, databaseError := persistence.NewDatabaseWithPool(
 		applicationConfig.Database.DataSourceName(),
@@ -63,7 +64,7 @@ func main() {
 				persistence.NewTradingSymbolRepository(database),
 				persistence.NewKCandleRepository(database),
 				marketdata.NewMarketRoutedSymbolLookupProxy(nil),
-				clock.NewSystemClockProxy().Now,
+				currentTime,
 				market.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			),
 		)
@@ -103,7 +104,7 @@ func main() {
 				persistence.NewContractTradingSymbolRepository(database),
 				persistence.NewKCandleContractRepository(database),
 				nil,
-				clock.NewSystemClockProxy().Now,
+				currentTime,
 			),
 		)
 		backfilledContracts, contractBackfillError := contractTradingSymbolApplication.

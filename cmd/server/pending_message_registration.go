@@ -25,7 +25,7 @@ func (deps pendingMessageDeps) register() pendingMessageFeature {
 		deps.above.strategyBot,
 		deps.above.strategyBot,
 		deps.telegram.service,
-		deps.clock.Now,
+		deps.now,
 		deps.settings.Replica.Name,
 		deps.settings.PendingMessage.SendTimeout,
 		deps.settings.PendingMessage.MaxConcurrentDeliveries,

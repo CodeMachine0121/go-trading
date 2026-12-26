@@ -34,7 +34,7 @@ func (deps indicatorDeps) register(engine gin.IRouter) indicator.Feature {
 		ContractOrderFlow:              deps.orderFlow.service,
 		SpotScripts:                    deps.outside.interactiveScripts.spot,
 		ContractScripts:                deps.outside.interactiveScripts.contract,
-		Now:                            deps.clock.Now,
+		Now:                            deps.now,
 		Markets:                        deps.markets,
 		MaxCandleCount:                 deps.settings.KCandleQueryMaxResults,
 		RequiresSignIn:                 deps.requiresSignIn,

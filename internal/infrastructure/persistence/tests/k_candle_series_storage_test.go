@@ -2,15 +2,14 @@ package persistence_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 )
 
@@ -26,12 +25,9 @@ func TestGetKCandleSeriesAgainstStorage(t *testing.T) {
 		_, saveError = kCandleRepository.Save(t.Context(), kCandleAt("BTCUSDT", at(10, 0), "250"))
 		require.NoError(t, saveError)
 
-		clockProxy := mocks.NewMockIClockProxy(gomock.NewController(t))
-		clockProxy.EXPECT().Now().Return(at(12, 0)).AnyTimes()
-
 		// 未登錄的交易標的視為永不收盤的市場，所以每一分鐘都算數。
 		return kcandle.NewKCandleService(
-			kCandleRepository, persistence.NewKCandleSummaryDayRepository(database), persistence.NewTradingSymbolRepository(database), persistence.NewTradingSymbolRepository(database), clockProxy.Now,
+			kCandleRepository, persistence.NewKCandleSummaryDayRepository(database), persistence.NewTradingSymbolRepository(database), persistence.NewTradingSymbolRepository(database), func() time.Time { return at(12, 0) },
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			1000, nil)
 	}

@@ -39,7 +39,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistant.Feature {
 		TradingStrategies:        deps.strategies.Application,
 		TradingStrategyBacktests: deps.backtests.TradingStrategyBacktest,
 		ChartDrawings:            deps.drawings.Application,
-		Now:                      deps.clock.Now,
+		Now:                      deps.now,
 		CandleLimit:              deps.settings.Assistant.CandleLimit,
 		ChartDrawingLimits:       deps.settings.ChartDrawingLimits,
 		RecentMessageLimit:       deps.settings.Assistant.RecentMessageLimit,

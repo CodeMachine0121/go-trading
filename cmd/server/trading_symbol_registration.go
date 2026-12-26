@@ -20,7 +20,7 @@ func (deps tradingSymbolDeps) register(engine gin.IRouter) tradingsymbol.Feature
 		HeldContractSymbols:    deps.stored.kCandleContract,
 		SymbolLookup:           deps.outside.symbolLookup,
 		ContractSymbolLookup:   deps.outside.contractSymbolLookup,
-		Now:                    deps.clock.Now,
+		Now:                    deps.now,
 		Markets:                deps.markets,
 		RequiresSignIn:         deps.requiresSignIn,
 	})

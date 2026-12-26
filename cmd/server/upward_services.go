@@ -34,7 +34,7 @@ func newUpwardServices(base foundation) upwardServices {
 		base.stored.pendingMessage,
 		base.stored.contractAutoOrder,
 		base.stored.transaction,
-		base.clock.Now,
+		base.now,
 	)
 
 	tradingStrategyService := tradingstrategy.NewTradingStrategyService(

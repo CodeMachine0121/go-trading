@@ -1,6 +1,8 @@
 package main
 
 import (
+	"time"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
@@ -23,8 +25,8 @@ func (deps contractKCandleDeps) register(engine gin.IRouter) contractkcandle.Fea
 		TradingSymbols:                deps.stored.contractTradingSymbol,
 		TradingSymbolRegistrar:        deps.stored.contractTradingSymbol,
 		PositionStatistics:            deps.contractMarketData.PositionStatisticService,
-		Now:                           deps.clock.Now,
-		Sleep:                         deps.clock.Sleep,
+		Now:                           deps.now,
+		Sleep:                         time.Sleep,
 		Markets:                       deps.markets,
 		ReplicaName:                   deps.settings.Replica.Name,
 		QueryMaxResults:               deps.settings.KCandleQueryMaxResults,

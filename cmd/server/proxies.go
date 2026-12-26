@@ -7,7 +7,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	claude "github.com/CodeMachine0121/go-trading/internal/infrastructure/assistant"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/messaging"
@@ -76,7 +75,6 @@ func newIndicatorScriptProxies(
 // newProxies refuses when the program cannot find its own binary, without which no script can run.
 func newProxies(
 	applicationConfig config.ApplicationConfig,
-	systemClock *clock.SystemClockProxy,
 	accessTokens *security.CachingAccessTokenProxy,
 ) (proxies, error) {
 	// Each script runs in this binary re-launched as a memory-capped worker, so a runaway script
@@ -118,7 +116,7 @@ func newProxies(
 					taiwanStock.ApiKey,
 					// 給市場本身而不是時段，讓它能跳過窗口中間的休市日。
 					market.NewMarketCatalogDomain(applicationConfig.MarketRules).MarketOf(string(market.MarketTaiwanStock)),
-					systemClock.Now,
+					currentTime,
 					taiwanStock.RequestTimeout,
 					venuePacers.taiwanStock,
 				),
@@ -163,7 +161,7 @@ func newProxies(
 			contractIngestion.AccountApiSecret,
 			contractIngestion.RequestTimeout,
 			venuePacers.cryptoContract,
-			systemClock.Now,
+			currentTime,
 		),
 		contractPositionStatistic: marketdata.NewBinanceContractPositionStatisticProxy(
 			contractIngestion.StatisticsBaseUrl, contractIngestion.RequestTimeout, venuePacers.cryptoContractStatistics),
@@ -185,7 +183,7 @@ func newProxies(
 			contractIngestion.RequestTimeout,
 			venuePacers.cryptoContract,
 			contractIngestion.SymbolCatalogueCacheTTL,
-			systemClock.Now,
+			currentTime,
 		),
 
 		interactiveScripts: newIndicatorScriptProxies(scriptIsolation, script.InteractiveIndicatorScriptWorkload),
@@ -200,12 +198,12 @@ func newProxies(
 		tradingKeyVerification: exchange.NewBinanceTradingKeyVerificationProxy(
 			applicationConfig.BinanceTrading.ApiBaseUrl,
 			&http.Client{Timeout: applicationConfig.BinanceTrading.RequestTimeout, Transport: outboundTransport},
-			systemClock.Now,
+			currentTime,
 		),
 		contractOrder: exchange.NewBinanceContractOrderProxy(
 			applicationConfig.AutoOrder.ContractApiBaseUrl,
 			&http.Client{Timeout: applicationConfig.AutoOrder.RequestTimeout, Transport: outboundTransport},
-			systemClock.Now,
+			currentTime,
 		),
 		assistant: claude.NewClaudeAssistantProxy(
 			applicationConfig.Assistant.ApiKey,

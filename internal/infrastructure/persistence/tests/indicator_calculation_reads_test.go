@@ -16,7 +16,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -175,8 +174,6 @@ type contractReadsUnderTest struct {
 
 func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) contractReadsUnderTest {
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(now).AnyTimes()
 	handedBars := &[]contractkcandle.ContractKCandleVo{}
 	scriptProxy := indicator.NewMockContractIndicatorScriptProxy(controller)
 	scriptProxy.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -196,9 +193,9 @@ func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) c
 			persistence.NewContractFundingRateSettlementRepository(database),
 			persistence.NewContractPositionStatisticRepository(database),
 			scriptProxy,
-			contractorderflow.NewContractOrderFlowService(contractorderflow.NewMockContractTradeHistoryProxy(controller), clockProxy.Now,
+			contractorderflow.NewContractOrderFlowService(contractorderflow.NewMockContractTradeHistoryProxy(controller), func() time.Time { return now },
 				contractorderflow.NewContractOrderFlowMemory(1<<20)),
-			clockProxy.Now, readsMarketCatalog(), readsMaxCandleCount, nil),
+			func() time.Time { return now }, readsMarketCatalog(), readsMaxCandleCount, nil),
 		handedBars: handedBars,
 	}
 }
@@ -336,8 +333,6 @@ type spotReadsUnderTest struct {
 
 func newSpotReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) spotReadsUnderTest {
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(now).AnyTimes()
 	handedCandles := &[]kcandle.KCandleVo{}
 	scriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	scriptProxy.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -353,7 +348,7 @@ func newSpotReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) spotR
 		database: database,
 		calculationService: indicator.NewIndicatorCalculationService(
 			persistence.NewKCandleRepository(database), persistence.NewKCandleSummaryDayRepository(database),
-			persistence.NewTradingSymbolRepository(database), scriptProxy, clockProxy.Now,
+			persistence.NewTradingSymbolRepository(database), scriptProxy, func() time.Time { return now },
 			readsMarketCatalog(), readsMaxCandleCount, nil),
 		handedCandles: handedCandles,
 	}

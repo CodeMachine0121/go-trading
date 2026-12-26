@@ -7,7 +7,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
@@ -33,7 +32,7 @@ type replicaFeature struct {
 func (deps replicaDeps) register() replicaFeature {
 	interruptedWorkApplication := replica.NewInterruptedWorkApplication(
 		replica.NewReplicaPresenceService(
-			deps.stored.replicaHeartbeat, deps.clock.Now,
+			deps.stored.replicaHeartbeat, deps.now,
 			deps.settings.Replica.Name, deps.settings.Replica.HeartbeatInterval),
 		deps.assistants.ConversationService, deps.candles.IngestionService, deps.contractCandles.IngestionService,
 		deps.backtests.RunService, deps.screenings.RunService)
@@ -49,7 +48,7 @@ func jobLeadershipApplicationFor(
 ) *replica.JobLeadershipApplication {
 	return replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
 		persistence.NewJobLeadershipLeaseRepository(database),
-		clock.NewSystemClockProxy().Now,
+		currentTime,
 		replica.NewJobLeadershipTermDomain(
 			applicationConfig.JobLeadership.LeaseDuration, applicationConfig.JobLeadership.SafetyMargin),
 		applicationConfig.Replica.Name))

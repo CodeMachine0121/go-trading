@@ -39,7 +39,7 @@ func (deps userDeps) register(engine gin.IRouter) userFeature {
 		PasswordProofs:   deps.outside.passwordProof,
 		AccessTokens:     deps.outside.accessToken,
 		RefreshTokens:    deps.outside.refreshToken,
-		Now:              deps.clock.Now,
+		Now:              deps.now,
 		SessionLifetimes: sessionLifetimes,
 		AccountActivationPolicy: user.AccountActivationPolicyVo{
 			RequestMailbox: deps.settings.AccountActivation.RequestMailbox,

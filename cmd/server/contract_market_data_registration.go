@@ -22,7 +22,7 @@ func (deps contractMarketDataDeps) register(engine gin.IRouter) contractmarketda
 		PositionStatisticSource:  deps.outside.contractPositionStatistic,
 		PositionStatisticArchive: deps.outside.contractPositionStatisticArchive,
 		MaintenanceMarginSource:  deps.outside.contractMaintenanceMarginTier,
-		Now:                      deps.clock.Now,
+		Now:                      deps.now,
 		QueryMaxResults:          deps.settings.KCandleQueryMaxResults,
 		RequiresSignIn:           deps.requiresSignIn,
 	})

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"time"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
@@ -34,8 +36,8 @@ func (deps backtestDeps) register(engine gin.IRouter) backtest.Feature {
 		Runs:                           deps.stored.backtestRun,
 		RunResults:                     deps.stored.backtestRunResult,
 		Transactions:                   deps.stored.transaction,
-		Now:                            deps.clock.Now,
-		Sleep:                          deps.clock.Sleep,
+		Now:                            deps.now,
+		Sleep:                          time.Sleep,
 		Markets:                        deps.markets,
 		ReplicaName:                    deps.settings.Replica.Name,
 		MaxCandleCount:                 deps.settings.BacktestMaxCandleCount,
