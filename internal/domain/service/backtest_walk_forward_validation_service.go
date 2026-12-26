@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 )
 
 // BacktestWalkForwardValidationService rolls a sweep through windows: each window sweeps its tuning stretch, chooses a cell, and replays only that cell over its validation stretch. Every replay goes through the sweep; this service only cuts, chooses and adds up.
@@ -52,7 +53,7 @@ func (walkForwardService *BacktestWalkForwardValidationService) ValidateWalkForw
 func (walkForwardService *BacktestWalkForwardValidationService) RunWalkForwardValidation(
 	executionContext context.Context,
 	requestDto dto.WalkForwardValidationRequestDto,
-	progress domaininterface.IReplayProgressSink,
+	progress indicator.IReplayProgressSink,
 ) (dto.WalkForwardValidationResultDto, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	walkForwardContext, stopValidating := allowance.Bound(executionContext)

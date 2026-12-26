@@ -12,11 +12,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -49,16 +48,16 @@ func riskAdjustedStoredCandles() []kcandle.KCandle {
 // buyingFirstThenHolding buys on the first candle and holds afterwards.
 func buyingFirstThenHolding(
 	_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
-	kCandles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-) ([]map[string]vo.IndicatorValueVo, error) {
-	perCandleIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(kCandles))
+	kCandles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+) ([]map[string]indicator.IndicatorValueVo, error) {
+	perCandleIndicatorValues := make([]map[string]indicator.IndicatorValueVo, 0, len(kCandles))
 	for candleIndex := range kCandles {
 		signal := position.SignalHold
 		if candleIndex == 0 {
 			signal = position.SignalBuy
 		}
 		perCandleIndicatorValues = append(perCandleIndicatorValues,
-			map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}})
+			map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}})
 	}
 
 	return perCandleIndicatorValues, nil
@@ -78,7 +77,7 @@ func riskAdjustedBacktestService(
 
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	if readsCandles {
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(riskAdjustedStoredCandles(), nil)

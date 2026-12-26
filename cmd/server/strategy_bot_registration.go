@@ -6,7 +6,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -36,7 +36,7 @@ func (deps strategyBotDeps) register(engine gin.IRouter) strategyBotFeature {
 		deps.above.strategyBot,
 		deps.strategies.service,
 		deps.scripts.Service,
-		service.NewIndicatorCalculationService(
+		indicator.NewIndicatorCalculationService(
 			deps.stored.kCandle,
 			deps.stored.kCandleSummaryDay,
 			deps.stored.tradingSymbol,
@@ -46,7 +46,7 @@ func (deps strategyBotDeps) register(engine gin.IRouter) strategyBotFeature {
 			deps.settings.KCandleQueryMaxResults,
 			deps.candles.SummaryFlight,
 		),
-		service.NewContractIndicatorCalculationService(
+		indicator.NewContractIndicatorCalculationService(
 			deps.stored.kCandleContract,
 			deps.stored.kCandleContractSummaryDay,
 			deps.stored.contractFundingRateSettlement,

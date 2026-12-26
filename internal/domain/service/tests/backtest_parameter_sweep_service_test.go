@@ -14,12 +14,11 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -29,8 +28,8 @@ import (
 
 // sweptScriptReplay stands in for the script proxy, seeing the threshold the cell sets.
 type sweptScriptReplay func(
-	executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
-) ([]map[string]vo.IndicatorValueVo, error)
+	executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+) ([]map[string]indicator.IndicatorValueVo, error)
 
 type parameterSweepServiceUnderTest struct {
 	sweepService    *service.BacktestParameterSweepService
@@ -57,13 +56,13 @@ func newParameterSweepServiceUnderTest(
 			}
 			return kCandles, nil
 		}).AnyTimes()
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
-			kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
-		) ([]map[string]vo.IndicatorValueVo, error) {
+			kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
 			threshold, _ := parameters.NumberOf("門檻")
 			return replay(executionContext, threshold, kCandles, progress)
 		}).AnyTimes()
@@ -79,8 +78,8 @@ func newParameterSweepServiceUnderTest(
 
 // sellingAfterThreshold buys on the first bar and sells on the bar the threshold names (10 → second, 30 → third), reporting every bar; 20 makes the script fail.
 func sellingAfterThreshold(
-	_ context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
-) ([]map[string]vo.IndicatorValueVo, error) {
+	_ context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+) ([]map[string]indicator.IndicatorValueVo, error) {
 	if threshold == 20 {
 		return nil, errors.New("腳本在第 2 根 K 線出錯")
 	}
@@ -88,7 +87,7 @@ func sellingAfterThreshold(
 	if threshold >= 30 {
 		sellingBar = 2
 	}
-	perBar := make([]map[string]vo.IndicatorValueVo, 0, len(kCandles))
+	perBar := make([]map[string]indicator.IndicatorValueVo, 0, len(kCandles))
 	for barIndex := range kCandles {
 		signal := position.SignalHold
 		switch barIndex {
@@ -97,7 +96,7 @@ func sellingAfterThreshold(
 		case sellingBar:
 			signal = position.SignalSell
 		}
-		perBar = append(perBar, map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}})
+		perBar = append(perBar, map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}})
 		if progress != nil {
 			progress.ReplayAdvanced(barIndex+1, len(kCandles))
 		}
@@ -288,8 +287,8 @@ func TestParameterSweepServiceRefusesASweepItCannotRead(t *testing.T) {
 func TestParameterSweepServiceReplaysOneCellAtATime(t *testing.T) {
 	replaying, mostAtOnce := atomic.Int32{}, atomic.Int32{}
 	fixture := newParameterSweepServiceUnderTest(t, func(
-		executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
-	) ([]map[string]vo.IndicatorValueVo, error) {
+		executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+	) ([]map[string]indicator.IndicatorValueVo, error) {
 		now := replaying.Add(1)
 		defer replaying.Add(-1)
 		if now > mostAtOnce.Load() {
@@ -311,7 +310,7 @@ func TestParameterSweepServiceReplaysOneCellAtATime(t *testing.T) {
 
 func TestParameterSweepServiceReportsProgressAsAShareOfEveryCell(t *testing.T) {
 	controller := gomock.NewController(t)
-	progress := mocks.NewMockIReplayProgressSink(controller)
+	progress := indicator.NewMockReplayProgressSink(controller)
 	reportsMutex := sync.Mutex{}
 	reports := [][2]int{}
 	progress.EXPECT().ReplayAdvanced(gomock.Any(), gomock.Any()).Do(func(completed int, total int) {
@@ -341,8 +340,8 @@ func TestParameterSweepServiceReportsProgressAsAShareOfEveryCell(t *testing.T) {
 
 func TestParameterSweepServiceEndsWithNoMatrixWhenStopped(t *testing.T) {
 	blockedUntilTheEnd := func(
-		executionContext context.Context, _ float64, _ []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink,
-	) ([]map[string]vo.IndicatorValueVo, error) {
+		executionContext context.Context, _ float64, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink,
+	) ([]map[string]indicator.IndicatorValueVo, error) {
 		<-executionContext.Done()
 		return nil, errors.New("算式已中止")
 	}

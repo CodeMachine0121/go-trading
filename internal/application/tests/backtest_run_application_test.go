@@ -11,13 +11,13 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -40,13 +40,13 @@ func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWo
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil).AnyTimes()
 	finishOne := make(chan struct{})
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
-			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-		) ([]map[string]vo.IndicatorValueVo, error) {
+			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
 			select {
 			case <-finishOne:
 				return nil, errors.New("算式執行失敗")

@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -33,7 +34,7 @@ type liveComparisonUnderTest struct {
 	strategyScriptRepository        *strategyscript.MockStrategyScriptRepository
 	contractTradingSymbolRepository *tradingsymbol.MockContractTradingSymbolRepository
 	kCandleContractRepository       *contractkcandle.MockKCandleContractRepository
-	contractIndicatorScriptProxy    *mocks.MockIContractIndicatorScriptProxy
+	contractIndicatorScriptProxy    *indicator.MockContractIndicatorScriptProxy
 }
 
 func newLiveComparisonUnderTest(t *testing.T) liveComparisonUnderTest {
@@ -50,7 +51,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 		strategyScriptRepository:        strategyscript.NewMockStrategyScriptRepository(controller),
 		contractTradingSymbolRepository: tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		kCandleContractRepository:       contractkcandle.NewMockKCandleContractRepository(controller),
-		contractIndicatorScriptProxy:    mocks.NewMockIContractIndicatorScriptProxy(controller),
+		contractIndicatorScriptProxy:    indicator.NewMockContractIndicatorScriptProxy(controller),
 	}
 	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	fundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).

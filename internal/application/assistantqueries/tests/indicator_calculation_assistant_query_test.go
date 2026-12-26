@@ -7,12 +7,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -22,7 +20,7 @@ import (
 type indicatorCalculationAssistantQueryUnderTest struct {
 	assistantQuery           *assistantqueries.IndicatorCalculationAssistantQuery
 	kCandleRepository        *kcandle.MockKCandleRepository
-	indicatorScriptProxy     *mocks.MockIIndicatorScriptProxy
+	indicatorScriptProxy     *indicator.MockIndicatorScriptProxy
 	strategyScriptRepository *strategyscript.MockStrategyScriptRepository
 }
 
@@ -33,7 +31,7 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -43,9 +41,9 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 
 	return indicatorCalculationAssistantQueryUnderTest{
 		assistantQuery: assistantqueries.NewIndicatorCalculationAssistantQuery(
-			application.NewIndicatorCalculationApplication(
+			indicator.NewIndicatorCalculationApplication(
 				strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
-				service.NewIndicatorCalculationService(
+				indicator.NewIndicatorCalculationService(
 					kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy.Now,
 					market.NewMarketCatalogDomain(
 						map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
@@ -76,7 +74,7 @@ func TestIndicatorCalculationAssistantQueryRunsAnAlgorithmTheAssistantBrought(t 
 	fixture.expectMarketRead(40)
 	fixture.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), "func Calculate() {}", gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(map[string]vo.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+		Return(map[string]indicator.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
 
 	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","script":"func Calculate() {}"}`)
@@ -94,7 +92,7 @@ func TestIndicatorCalculationAssistantQueryRunsTheStrategyScriptItNames(t *testi
 	fixture.expectMarketRead(40)
 	fixture.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), aStoredStrategyScriptWithKnobs(1, "二十根均線").Script, gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(map[string]vo.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+		Return(map[string]indicator.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
 
 	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","strategyScriptId":1,`+
@@ -134,7 +132,7 @@ func TestIndicatorCalculationAssistantQueryReadsUpToTheMomentItWasGiven(t *testi
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(map[string]vo.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+		Return(map[string]indicator.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
 
 	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T08:58:00Z","script":"func Calculate() {}",`+
@@ -160,7 +158,7 @@ func TestIndicatorCalculationAssistantQueryIsBoundByTheRulesTheCalculationAlread
 	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:15:00Z","script":"func Calculate() {}"}`)
 
-	require.ErrorIs(t, runError, domains.ErrIndicatorCalculationValidation)
+	require.ErrorIs(t, runError, indicator.ErrIndicatorCalculationValidation)
 	assert.Contains(t, runError.Error(), "起點必須早於終點")
 }
 

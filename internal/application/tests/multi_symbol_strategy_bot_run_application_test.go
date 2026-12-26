@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -68,7 +69,7 @@ func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol
 		DoAndReturn(func(
 			_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
 			candles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain,
-		) (map[string]vo.IndicatorValueVo, error) {
+		) (map[string]indicator.IndicatorValueVo, error) {
 			symbol := candles[len(candles)-1].Symbol
 			for _, failingSymbol := range failingSymbols {
 				if symbol == failingSymbol {
@@ -80,7 +81,7 @@ func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol
 				sourceIndex = 1
 			}
 
-			return map[string]vo.IndicatorValueVo{
+			return map[string]indicator.IndicatorValueVo{
 				position.SignalIndicatorKey: {Signal: signals[symbol][sourceIndex]},
 			}, nil
 		}).AnyTimes()
@@ -323,10 +324,10 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 		DoAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			bars []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
-		) (map[string]vo.IndicatorValueVo, error) {
+		) (map[string]indicator.IndicatorValueVo, error) {
 			closePrice := decimal.NewFromFloat(bars[len(bars)-1].Close).String()
 
-			return map[string]vo.IndicatorValueVo{
+			return map[string]indicator.IndicatorValueVo{
 				position.SignalIndicatorKey: {Signal: signalsByClosePrice[closePrice]},
 			}, nil
 		}).AnyTimes()

@@ -12,12 +12,11 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -41,7 +40,7 @@ type backtestUnderTest struct {
 	backtestService      *service.BacktestService
 	runQueue             backtestRunQueue
 	kCandleRepository    *kcandle.MockKCandleRepository
-	indicatorScriptProxy *mocks.MockIIndicatorScriptProxy
+	indicatorScriptProxy *indicator.MockIndicatorScriptProxy
 }
 
 // newBacktestUnderTest wires the real domain services and models, mocking only storage and script
@@ -49,7 +48,7 @@ type backtestUnderTest struct {
 func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
 
@@ -111,11 +110,11 @@ func storedHourlyCandle(hour int, closePrice string) kcandle.KCandle {
 
 // signalsSaying builds one signal per candle, filed under the well-known key, as a signal-kind
 // script would.
-func signalsSaying(signals ...position.SignalVo) []map[string]vo.IndicatorValueVo {
-	perCandleIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(signals))
+func signalsSaying(signals ...position.SignalVo) []map[string]indicator.IndicatorValueVo {
+	perCandleIndicatorValues := make([]map[string]indicator.IndicatorValueVo, 0, len(signals))
 	for _, signal := range signals {
 		perCandleIndicatorValues = append(perCandleIndicatorValues,
-			map[string]vo.IndicatorValueVo{
+			map[string]indicator.IndicatorValueVo{
 				position.SignalIndicatorKey: {Signal: signal},
 			})
 	}
@@ -286,8 +285,8 @@ func TestRunBacktest(t *testing.T) {
 				resultType strategyscript.IndicatorResultTypeDomain,
 				kCandleVos []kcandle.KCandleVo,
 				_ strategyscript.StrategyScriptParametersDomain,
-				_ domaininterface.IReplayProgressSink,
-			) ([]map[string]vo.IndicatorValueVo, error) {
+				_ indicator.IReplayProgressSink,
+			) ([]map[string]indicator.IndicatorValueVo, error) {
 				// A replay always runs the script under the signal kind.
 				assert.True(t, resultType.IsSignal())
 				require.Len(t, kCandleVos, 3)
@@ -396,11 +395,11 @@ func TestRunBacktest(t *testing.T) {
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, domains.UndeclaredParameter("period"))
+			Return(nil, indicator.UndeclaredParameter("period"))
 
 		_, err := fixture.backtestService.RunBacktest(t.Context(), replayRequestDto(), nil)
 
-		parameterName, isUndeclared := domains.UndeclaredParameterName(err)
+		parameterName, isUndeclared := indicator.UndeclaredParameterName(err)
 		assert.True(t, isUndeclared)
 		assert.Equal(t, "period", parameterName)
 	})
@@ -471,7 +470,7 @@ const backtestStrangerID = uint(2)
 func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) backtestUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
 

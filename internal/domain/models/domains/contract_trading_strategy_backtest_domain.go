@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -89,7 +90,7 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceIsAtPa
 // contract K candles; false when not one of its bars has finished within what was read.
 func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceAlignment(
 	index int, kCandleContracts []contractkcandle.KCandleContract,
-) (ContractKCandleAlignmentDomain, bool) {
+) (indicator.ContractKCandleAlignmentDomain, bool) {
 	return strategyBacktestDomain.contractBacktest.FinishedAlignmentAt(
 		strategyBacktestDomain.sources.SourceInterval(index), kCandleContracts)
 }
@@ -97,9 +98,9 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceAlignm
 // SignalsAtPace lets a coarser source speak on each pace bar with its last finished bar only.
 func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SignalsAtPace(
 	index int,
-	sourceAlignment ContractKCandleAlignmentDomain,
+	sourceAlignment indicator.ContractKCandleAlignmentDomain,
 	sourceSignals []position.SignalDomain,
-	paceAlignment ContractKCandleAlignmentDomain,
+	paceAlignment indicator.ContractKCandleAlignmentDomain,
 ) []position.SignalDomain {
 	return strategyBacktestDomain.sources.Pace().SignalsAtPace(
 		strategyBacktestDomain.sources.SourceInterval(index),
@@ -110,7 +111,7 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SignalsAtPac
 
 // ReplayOver combines each bar's source signals into one verdict and replays the contract account over them, recording conflicted bars.
 func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) ReplayOver(
-	alignment ContractKCandleAlignmentDomain,
+	alignment indicator.ContractKCandleAlignmentDomain,
 	signalsBySource [][]position.SignalDomain,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 ) dto.ContractBacktestResultDto {

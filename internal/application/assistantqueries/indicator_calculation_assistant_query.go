@@ -6,10 +6,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -39,11 +38,11 @@ type strategyScriptParameterValueAssistantArgument struct {
 // (which wins over a sent algorithm) or from an algorithm the assistant wrote; fetching the script
 // is left to the application so this never holds a script it did not write.
 type IndicatorCalculationAssistantQuery struct {
-	indicatorCalculationApplication *application.IndicatorCalculationApplication
+	indicatorCalculationApplication *indicator.IndicatorCalculationApplication
 }
 
 func NewIndicatorCalculationAssistantQuery(
-	indicatorCalculationApplication *application.IndicatorCalculationApplication,
+	indicatorCalculationApplication *indicator.IndicatorCalculationApplication,
 ) *IndicatorCalculationAssistantQuery {
 	return &IndicatorCalculationAssistantQuery{
 		indicatorCalculationApplication: indicatorCalculationApplication,
@@ -123,7 +122,7 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) re
 	calculationArguments indicatorCalculationAssistantArguments,
 	startTime time.Time,
 	endTime time.Time,
-) dto.IndicatorCalculationRequestDto {
+) indicator.IndicatorCalculationRequestDto {
 	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(calculationArguments.ParameterValues))
 	for _, parameterValue := range calculationArguments.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, strategyscript.StrategyScriptParameterValueDto{
@@ -132,7 +131,7 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) re
 		})
 	}
 
-	return dto.IndicatorCalculationRequestDto{
+	return indicator.IndicatorCalculationRequestDto{
 		Symbol:              calculationArguments.Symbol,
 		StartTime:           startTime,
 		AggregationInterval: calculationArguments.Interval,
@@ -148,13 +147,13 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) ca
 	executionContext context.Context,
 	viewerID uint,
 	calculationArguments indicatorCalculationAssistantArguments,
-	requestDto dto.IndicatorCalculationRequestDto,
-) (dto.IndicatorCalculationResultDto, error) {
+	requestDto indicator.IndicatorCalculationRequestDto,
+) (indicator.IndicatorCalculationResultDto, error) {
 	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(
 		calculationArguments.StrategyScriptID, calculationArguments.Script,
 		calculationArguments.ResultType, nil)
 	if subjectError != nil {
-		return dto.IndicatorCalculationResultDto{}, subjectError
+		return indicator.IndicatorCalculationResultDto{}, subjectError
 	}
 
 	return indicatorCalculationAssistantQuery.indicatorCalculationApplication.CalculateIndicator(

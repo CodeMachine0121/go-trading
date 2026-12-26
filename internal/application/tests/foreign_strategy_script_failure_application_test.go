@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -52,7 +53,7 @@ func TestTradingStrategyBacktestApplicationMarksAReplayWithAnyForeignSourceAsFor
 			kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 			kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 				Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil)
-			indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+			indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 			scriptFailure := fmt.Errorf("%w: 算式執行失敗：%s", strategyscript.ErrIndicatorScriptFailed, injectedFailureWording)
 			indicatorScriptProxy.EXPECT().
 				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -108,7 +109,7 @@ func TestTradingStrategyBacktestApplicationRefusesToReplaySomeoneElsesScript(t *
 		service.NewTradingStrategyService(tradingStrategyRepository),
 		service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(withPublication, publishedStrategyScriptRepository)),
 		service.NewBacktestService(
-			kcandle.NewMockKCandleRepository(controller), mocks.NewMockIIndicatorScriptProxy(controller),
+			kcandle.NewMockKCandleRepository(controller), indicator.NewMockIndicatorScriptProxy(controller),
 			mocks.NewMockIClockProxy(controller), tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0),
 		nil, nil, nil, nil, nil, time.Minute)
 

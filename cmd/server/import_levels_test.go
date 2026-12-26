@@ -43,7 +43,8 @@ var (
 	// exactly those folders. Such a test would close a circle inside its package. An entry nobody needs any more fails,
 	// so the list ends empty.
 	externalTestImports = map[string][]string{
-		"strategyscript/authorship_domain_test.go": {"domain/models/domains"},
+		"indicator/script_failure_delivery_test.go": {"infrastructure/script"},
+		"strategyscript/authorship_domain_test.go":  {"domain/models/domains", "indicator"},
 		"strategyscript/usecase_test.go": {
 			"domain/interface/mocks", "domain/models/entities", "domain/models/vo", "domain/service",
 		},

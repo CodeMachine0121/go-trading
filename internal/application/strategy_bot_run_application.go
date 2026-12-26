@@ -12,6 +12,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -32,8 +33,8 @@ type StrategyBotRunApplication struct {
 	strategyBotService                  *service.StrategyBotService
 	tradingStrategyService              *service.TradingStrategyService
 	strategyScriptService               *strategyscript.StrategyScriptService
-	indicatorCalculationService         *service.IndicatorCalculationService
-	contractIndicatorCalculationService *service.ContractIndicatorCalculationService
+	indicatorCalculationService         *indicator.IndicatorCalculationService
+	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService
 	kCandleService                      *kcandle.KCandleService
 	kCandleContractService              *contractkcandle.KCandleContractService
 	tradeJournalLinkService             *service.TradeJournalLinkService
@@ -50,8 +51,8 @@ func NewStrategyBotRunApplication(
 	strategyBotService *service.StrategyBotService,
 	tradingStrategyService *service.TradingStrategyService,
 	strategyScriptService *strategyscript.StrategyScriptService,
-	indicatorCalculationService *service.IndicatorCalculationService,
-	contractIndicatorCalculationService *service.ContractIndicatorCalculationService,
+	indicatorCalculationService *indicator.IndicatorCalculationService,
+	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService,
 	kCandleService *kcandle.KCandleService,
 	kCandleContractService *contractkcandle.KCandleContractService,
 	tradeJournalLinkService *service.TradeJournalLinkService,
@@ -402,7 +403,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) readSignals(
 
 			runnableStrategyScript := runnableStrategyScripts[resultIndex]
 			result, calculateError := calculateSignal(
-				executionContext, dto.IndicatorCalculationRequestDto{
+				executionContext, indicator.IndicatorCalculationRequestDto{
 					Symbol:              symbol,
 					StartTime:           startTime,
 					EndTime:             endTime,

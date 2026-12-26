@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -89,16 +90,16 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 				mocks.NewMockITradingStrategyRepository(mockController)),
 			strategyscript.NewStrategyScriptService(
 				strategyscript.NewMockStrategyScriptRepository(mockController), publishedStrategyScriptRepository),
-			service.NewIndicatorCalculationService(
+			indicator.NewIndicatorCalculationService(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
-				mocks.NewMockIIndicatorScriptProxy(mockController), clockProxy.Now,
+				indicator.NewMockIndicatorScriptProxy(mockController), clockProxy.Now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
-			service.NewContractIndicatorCalculationService(
+			indicator.NewContractIndicatorCalculationService(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 				contractmarketdata.NewMockContractPositionStatisticRepository(mockController),
-				mocks.NewMockIContractIndicatorScriptProxy(mockController), contractorderflowtest.NoOrderFlow(t), clockProxy.Now,
+				indicator.NewMockContractIndicatorScriptProxy(mockController), contractorderflowtest.NoOrderFlow(t), clockProxy.Now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			kcandle.NewKCandleService(

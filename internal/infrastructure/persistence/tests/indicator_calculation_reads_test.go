@@ -17,10 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -172,7 +169,7 @@ func seedPositioningAndFunding(
 
 type contractReadsUnderTest struct {
 	database           *gorm.DB
-	calculationService *service.ContractIndicatorCalculationService
+	calculationService *indicator.ContractIndicatorCalculationService
 	handedBars         *[]contractkcandle.ContractKCandleVo
 }
 
@@ -181,19 +178,19 @@ func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) c
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(now).AnyTimes()
 	handedBars := &[]contractkcandle.ContractKCandleVo{}
-	scriptProxy := mocks.NewMockIContractIndicatorScriptProxy(controller)
+	scriptProxy := indicator.NewMockContractIndicatorScriptProxy(controller)
 	scriptProxy.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			bars []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
-		) (map[string]vo.IndicatorValueVo, error) {
+		) (map[string]indicator.IndicatorValueVo, error) {
 			*handedBars = bars
-			return map[string]vo.IndicatorValueVo{}, nil
+			return map[string]indicator.IndicatorValueVo{}, nil
 		}).AnyTimes()
 
 	return contractReadsUnderTest{
 		database: database,
-		calculationService: service.NewContractIndicatorCalculationService(
+		calculationService: indicator.NewContractIndicatorCalculationService(
 			persistence.NewKCandleContractRepository(database),
 			persistence.NewKCandleContractSummaryDayRepository(database),
 			persistence.NewContractFundingRateSettlementRepository(database),
@@ -208,7 +205,7 @@ func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) c
 
 // barsFromSummaries is the calculation as it now reads.
 func (underTest contractReadsUnderTest) barsFromSummaries(
-	executionContext context.Context, requestDto dto.IndicatorCalculationRequestDto,
+	executionContext context.Context, requestDto indicator.IndicatorCalculationRequestDto,
 ) ([]contractkcandle.ContractKCandleVo, error) {
 	*underTest.handedBars = nil
 	_, calculationError := underTest.calculationService.CalculateContractIndicator(executionContext, requestDto)
@@ -218,9 +215,9 @@ func (underTest contractReadsUnderTest) barsFromSummaries(
 
 // barsFromMinutes is the calculation as it read before: the latest minutes by count and every statistic over the stretch, one read after another.
 func (underTest contractReadsUnderTest) barsFromMinutes(
-	executionContext context.Context, requestDto dto.IndicatorCalculationRequestDto, now time.Time,
+	executionContext context.Context, requestDto indicator.IndicatorCalculationRequestDto, now time.Time,
 ) ([]contractkcandle.ContractKCandleVo, error) {
-	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
+	calculationDomain, validationError := indicator.NewIndicatorCalculationDomain(
 		requestDto, readsMarketCatalog().MarketOf(string(market.MarketCrypto)), readsMaxCandleCount, now)
 	if validationError != nil {
 		return nil, validationError
@@ -266,8 +263,8 @@ type readsCase struct {
 	lookbackCount float64
 }
 
-func (readsCase readsCase) request() dto.IndicatorCalculationRequestDto {
-	requestDto := dto.IndicatorCalculationRequestDto{
+func (readsCase readsCase) request() indicator.IndicatorCalculationRequestDto {
+	requestDto := indicator.IndicatorCalculationRequestDto{
 		Symbol: readsCase.symbol, AggregationInterval: readsCase.interval,
 		StartTime: readsCase.startTime, EndTime: readsCase.endTime, Script: "the script",
 	}
@@ -333,7 +330,7 @@ func TestContractIndicatorCalculationReadsTheSameBarsFromSummariesAsFromMinutes(
 
 type spotReadsUnderTest struct {
 	database           *gorm.DB
-	calculationService *service.IndicatorCalculationService
+	calculationService *indicator.IndicatorCalculationService
 	handedCandles      *[]kcandle.KCandleVo
 }
 
@@ -342,19 +339,19 @@ func newSpotReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) spotR
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(now).AnyTimes()
 	handedCandles := &[]kcandle.KCandleVo{}
-	scriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	scriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	scriptProxy.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			kCandleVos []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain,
-		) (map[string]vo.IndicatorValueVo, error) {
+		) (map[string]indicator.IndicatorValueVo, error) {
 			*handedCandles = kCandleVos
-			return map[string]vo.IndicatorValueVo{}, nil
+			return map[string]indicator.IndicatorValueVo{}, nil
 		}).AnyTimes()
 
 	return spotReadsUnderTest{
 		database: database,
-		calculationService: service.NewIndicatorCalculationService(
+		calculationService: indicator.NewIndicatorCalculationService(
 			persistence.NewKCandleRepository(database), persistence.NewKCandleSummaryDayRepository(database),
 			persistence.NewTradingSymbolRepository(database), scriptProxy, clockProxy.Now,
 			readsMarketCatalog(), readsMaxCandleCount, nil),
@@ -363,7 +360,7 @@ func newSpotReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) spotR
 }
 
 func (underTest spotReadsUnderTest) candlesFromSummaries(
-	executionContext context.Context, requestDto dto.IndicatorCalculationRequestDto,
+	executionContext context.Context, requestDto indicator.IndicatorCalculationRequestDto,
 ) ([]kcandle.KCandleVo, error) {
 	*underTest.handedCandles = nil
 	_, calculationError := underTest.calculationService.CalculateIndicator(executionContext, requestDto)
@@ -372,9 +369,9 @@ func (underTest spotReadsUnderTest) candlesFromSummaries(
 }
 
 func (underTest spotReadsUnderTest) candlesFromMinutes(
-	executionContext context.Context, requestDto dto.IndicatorCalculationRequestDto, market market.MarketVo, now time.Time,
+	executionContext context.Context, requestDto indicator.IndicatorCalculationRequestDto, market market.MarketVo, now time.Time,
 ) ([]kcandle.KCandleVo, error) {
-	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
+	calculationDomain, validationError := indicator.NewIndicatorCalculationDomain(
 		requestDto, readsMarketCatalog().MarketOf(string(market)), readsMaxCandleCount, now)
 	if validationError != nil {
 		return nil, validationError

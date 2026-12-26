@@ -10,6 +10,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -22,7 +23,7 @@ type ContractBacktestService struct {
 	contractPositionStatisticRepository     contractmarketdata.IContractPositionStatisticRepository
 	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
-	contractIndicatorScriptProxy            domaininterface.IContractIndicatorScriptProxy
+	contractIndicatorScriptProxy            indicator.IContractIndicatorScriptProxy
 	contractOrderFlowService                *contractorderflow.ContractOrderFlowService
 	clockProxy                              domaininterface.IClockProxy
 	maxCandleCount                          int
@@ -35,7 +36,7 @@ func NewContractBacktestService(
 	contractPositionStatisticRepository contractmarketdata.IContractPositionStatisticRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
-	contractIndicatorScriptProxy domaininterface.IContractIndicatorScriptProxy,
+	contractIndicatorScriptProxy indicator.IContractIndicatorScriptProxy,
 	contractOrderFlowService *contractorderflow.ContractOrderFlowService,
 	clockProxy domaininterface.IClockProxy,
 	maxCandleCount int,
@@ -136,7 +137,7 @@ func (contractBacktestService *ContractBacktestService) ValidateContractTradingS
 func (contractBacktestService *ContractBacktestService) RunContractBacktest(
 	executionContext context.Context,
 	requestDto dto.ContractBacktestRequestDto,
-	progress domaininterface.IReplayProgressSink,
+	progress indicator.IReplayProgressSink,
 ) (dto.ContractBacktestResultDto, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	replayContext, stopReplaying := allowance.Bound(executionContext)
@@ -169,7 +170,7 @@ func (contractBacktestService *ContractBacktestService) RunContractBacktestOn(
 	executionContext context.Context,
 	requestDto dto.ContractBacktestRequestDto,
 	replayInput domains.ContractReplayInputDomain,
-	progress domaininterface.IReplayProgressSink,
+	progress indicator.IReplayProgressSink,
 ) (dto.ContractBacktestResultDto, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	replayContext, stopReplaying := allowance.Bound(executionContext)
@@ -209,10 +210,10 @@ func (contractBacktestService *ContractBacktestService) replayContractScript(
 	allowance domains.ReplayAllowanceDomain,
 	script string,
 	contractBacktestDomain domains.ContractBacktestDomain,
-	alignment domains.ContractKCandleAlignmentDomain,
+	alignment indicator.ContractKCandleAlignmentDomain,
 	alignedBars []contractkcandle.ContractKCandleVo,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
-	progress domaininterface.IReplayProgressSink,
+	progress indicator.IReplayProgressSink,
 ) (dto.ContractBacktestResultDto, error) {
 	orderFlowReach, reachError := alignment.DeclaredOrderFlowReach(contractBacktestDomain.Parameters())
 	if reachError != nil {
@@ -244,7 +245,7 @@ func (contractBacktestService *ContractBacktestService) replayContractScript(
 func (contractBacktestService *ContractBacktestService) RunContractTradingStrategyBacktest(
 	executionContext context.Context,
 	requestDto dto.ContractTradingStrategyBacktestRequestDto,
-	progress domaininterface.IReplayProgressSink,
+	progress indicator.IReplayProgressSink,
 ) (dto.ContractBacktestResultDto, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	replayContext, stopReplaying := allowance.Bound(executionContext)
@@ -347,7 +348,7 @@ func (contractBacktestService *ContractBacktestService) readTradingRules(
 func (contractBacktestService *ContractBacktestService) readReplayBars(
 	executionContext context.Context, contractBacktestDomain domains.ContractBacktestDomain,
 ) (
-	domains.ContractKCandleAlignmentDomain,
+	indicator.ContractKCandleAlignmentDomain,
 	[]contractkcandle.ContractKCandleVo,
 	[]contractmarketdata.ContractFundingRateSettlement,
 	[]contractmarketdata.ContractPositionStatistic,
@@ -357,25 +358,25 @@ func (contractBacktestService *ContractBacktestService) readReplayBars(
 	kCandleContracts, findCandlesError := contractBacktestService.kCandleContractRepository.FindInRange(
 		executionContext, contractBacktestDomain.KCandleQuery(), contractBacktestDomain.SourceCandleLimit())
 	if findCandlesError != nil {
-		return domains.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, findCandlesError
+		return indicator.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, findCandlesError
 	}
 
 	alignment, selectionError := contractBacktestDomain.SelectInput(kCandleContracts)
 	if selectionError != nil {
-		return domains.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, selectionError
+		return indicator.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, selectionError
 	}
 
 	settlements, findSettlementsError := contractBacktestService.contractFundingRateSettlementRepository.
 		FindInRange(executionContext, alignment.SettlementQuery(), alignment.SettlementReadLimit())
 	if findSettlementsError != nil {
-		return domains.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, findSettlementsError
+		return indicator.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, findSettlementsError
 	}
 
 	leadInSettlement, hasLeadIn, findLeadInError := contractBacktestService.
 		contractFundingRateSettlementRepository.
 		FindLatestBefore(executionContext, contractBacktestDomain.Symbol(), alignment.SettlementLeadInCutoff())
 	if findLeadInError != nil {
-		return domains.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, findLeadInError
+		return indicator.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, findLeadInError
 	}
 	if hasLeadIn {
 		settlements = append(settlements, leadInSettlement)
@@ -384,7 +385,7 @@ func (contractBacktestService *ContractBacktestService) readReplayBars(
 	statistics, findStatisticsError := contractBacktestService.contractPositionStatisticRepository.
 		FindInRange(executionContext, alignment.StatisticQuery(), alignment.StatisticReadLimit())
 	if findStatisticsError != nil {
-		return domains.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, findStatisticsError
+		return indicator.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, findStatisticsError
 	}
 
 	return alignment, alignment.Aligning(settlements, statistics), settlements, statistics, kCandleContracts, nil

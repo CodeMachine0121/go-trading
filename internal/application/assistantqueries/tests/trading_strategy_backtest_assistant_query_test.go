@@ -15,12 +15,11 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -38,7 +37,7 @@ type tradingStrategyBacktestAssistantQueryUnderTest struct {
 	backtestAssistantQuery    *assistantqueries.TradingStrategyBacktestAssistantQuery
 	tradingStrategyRepository *mocks.MockITradingStrategyRepository
 	kCandleRepository         *kcandle.MockKCandleRepository
-	indicatorScriptProxy      *mocks.MockIIndicatorScriptProxy
+	indicatorScriptProxy      *indicator.MockIndicatorScriptProxy
 }
 
 // newTradingStrategyBacktestAssistantQueryUnderTest mocks only storage and script execution, so the assistant runs the same replay a person does.
@@ -54,7 +53,7 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 	controller := gomock.NewController(t)
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(replayNow).AnyTimes()
 
@@ -121,11 +120,11 @@ func replayedCandle(hour int, closePrice string) kcandle.KCandle {
 }
 
 // replaySignals is what one source's script said, one signal per candle.
-func replaySignals(signals ...position.SignalVo) []map[string]vo.IndicatorValueVo {
-	perCandleIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(signals))
+func replaySignals(signals ...position.SignalVo) []map[string]indicator.IndicatorValueVo {
+	perCandleIndicatorValues := make([]map[string]indicator.IndicatorValueVo, 0, len(signals))
 	for _, signal := range signals {
 		perCandleIndicatorValues = append(perCandleIndicatorValues,
-			map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}})
+			map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}})
 	}
 
 	return perCandleIndicatorValues
@@ -269,8 +268,8 @@ func TestTradingStrategyBacktestAssistantQueryIsCutOffByTheOnDemandAllowance(t *
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, _ []kcandle.KCandleVo,
-			_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-		) ([]map[string]vo.IndicatorValueVo, error) {
+			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
 			<-executionContext.Done()
 			return nil, errors.New("算式已中止，因為發動它的請求已經結束")
 		})

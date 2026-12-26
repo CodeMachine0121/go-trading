@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -67,8 +68,8 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 		DoAndReturn(func(
 			_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
 			_ []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
-		) (map[string]vo.IndicatorValueVo, error) {
-			return map[string]vo.IndicatorValueVo{
+		) (map[string]indicator.IndicatorValueVo, error) {
+			return map[string]indicator.IndicatorValueVo{
 				position.SignalIndicatorKey: {Signal: signalsByScript[script]},
 			}, nil
 		}).AnyTimes()
@@ -390,7 +391,7 @@ func TestStrategyBotRunApplicationReadsTheContractMarketOncePerSource(t *testing
 		contractkcandletest.StoredAt(at(8, 10), at(9, 10)))
 	underTest.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, nil).Times(2)
+		Return(map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, nil).Times(2)
 	underTest.expectTheContractsLatestCandle("100")
 	underTest.expectQueuedMessage(func(string) {})
 
@@ -508,12 +509,12 @@ func TestAContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
 	underTest.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-			_ strategyscript.StrategyScriptParametersDomain) (map[string]vo.IndicatorValueVo, error) {
+			_ strategyscript.StrategyScriptParametersDomain) (map[string]indicator.IndicatorValueVo, error) {
 			footprintsLock.Lock()
 			defer footprintsLock.Unlock()
 			footprintsSeen = append(footprintsSeen, bars[len(bars)-1].Footprint)
 
-			return map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalSell}}, nil
+			return map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalSell}}, nil
 		}).Times(2)
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "合約突破 · BTCUSDT 永續合約")

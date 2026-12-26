@@ -15,11 +15,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -46,21 +45,21 @@ func goldenReportService(t *testing.T) *service.BacktestService {
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(kCandles, nil)
 
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, replayedKCandles []kcandle.KCandleVo,
-			_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-		) ([]map[string]vo.IndicatorValueVo, error) {
+			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
 			signals := []position.SignalVo{
 				position.SignalBuy, position.SignalHold, position.SignalSell, position.SignalHold,
 				position.SignalBuy, position.SignalBuy, position.SignalHold, position.SignalHold,
 			}
-			perCandleIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(replayedKCandles))
+			perCandleIndicatorValues := make([]map[string]indicator.IndicatorValueVo, 0, len(replayedKCandles))
 			for candleIndex := range replayedKCandles {
 				perCandleIndicatorValues = append(perCandleIndicatorValues,
-					map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signals[candleIndex]}})
+					map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signals[candleIndex]}})
 			}
 
 			return perCandleIndicatorValues, nil

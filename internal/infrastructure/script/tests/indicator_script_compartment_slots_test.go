@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -104,7 +104,7 @@ func occupyWorkloads(
 		probeContext, stopProbing := context.WithTimeout(t.Context(), 20*time.Millisecond)
 		_, probeError := calculateLastClosePrice(probeContext, t, isolationWithWorkload(time.Minute, slots, probeWorkload))
 		stopProbing()
-		if errors.Is(probeError, domains.ErrIndicatorScriptCompartmentsBusy) {
+		if errors.Is(probeError, indicator.ErrIndicatorScriptCompartmentsBusy) {
 			return leaves
 		}
 	}
@@ -171,7 +171,7 @@ func TestCompartmentSlotsReportBusyWhenTheCallerStopsWaiting(t *testing.T) {
 	startedAt := time.Now()
 	_, err := calculateLastClosePrice(callerContext, t, isolationWithSlots(time.Minute, slots))
 
-	require.ErrorIs(t, err, domains.ErrIndicatorScriptCompartmentsBusy)
+	require.ErrorIs(t, err, indicator.ErrIndicatorScriptCompartmentsBusy)
 	assert.NotErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	assert.Contains(t, err.Error(), "算式隔間目前全數忙碌中，請稍後再試")
 	waited := time.Since(startedAt)
@@ -227,7 +227,7 @@ func TestCompartmentSlotsAreReturnedHoweverACalculationEnds(t *testing.T) {
 				_, err := calculateLastClosePrice(callerContext, t, isolationWithSlots(time.Minute, slots))
 				return err
 			},
-			expectedError: domains.ErrIndicatorScriptCompartmentsBusy,
+			expectedError: indicator.ErrIndicatorScriptCompartmentsBusy,
 		},
 	}
 
@@ -392,7 +392,7 @@ func TestCompartmentAbortsAlreadyCanceledRequestBeforeClaimingSlotOrForking(t *t
 			elapsed := time.Since(startedAt)
 
 			require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
-			assert.NotErrorIs(t, err, domains.ErrIndicatorScriptCompartmentsBusy)
+			assert.NotErrorIs(t, err, indicator.ErrIndicatorScriptCompartmentsBusy)
 			assert.Contains(t, err.Error(), "發動它的請求已經結束")
 			assert.Less(t, elapsed, 500*time.Millisecond)
 		})

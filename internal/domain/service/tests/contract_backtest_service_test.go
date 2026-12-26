@@ -14,12 +14,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -37,7 +36,7 @@ type contractBacktestServiceMocks struct {
 	statisticRepository          *contractmarketdata.MockContractPositionStatisticRepository
 	tradingSymbolRepository      *tradingsymbol.MockContractTradingSymbolRepository
 	tierRepository               *contractmarketdata.MockContractMaintenanceMarginTierRepository
-	contractIndicatorScriptProxy *mocks.MockIContractIndicatorScriptProxy
+	contractIndicatorScriptProxy *indicator.MockContractIndicatorScriptProxy
 	tradeHistoryProxy            *contractorderflow.MockContractTradeHistoryProxy
 }
 
@@ -63,7 +62,7 @@ func newContractBacktestServiceWarmingUp(
 		statisticRepository:          contractmarketdata.NewMockContractPositionStatisticRepository(controller),
 		tradingSymbolRepository:      tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		tierRepository:               contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
-		contractIndicatorScriptProxy: mocks.NewMockIContractIndicatorScriptProxy(controller),
+		contractIndicatorScriptProxy: indicator.NewMockContractIndicatorScriptProxy(controller),
 		tradeHistoryProxy:            contractorderflow.NewMockContractTradeHistoryProxy(controller),
 	}
 	failure(boundaries)
@@ -99,7 +98,7 @@ func newContractBacktestServiceWarmingUp(
 		Return([]contractmarketdata.ContractPositionStatistic{}, nil).AnyTimes()
 	boundaries.contractIndicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]map[string]vo.IndicatorValueVo{
+		Return([]map[string]indicator.IndicatorValueVo{
 			{position.SignalIndicatorKey: {Signal: position.SignalBuy}},
 			{position.SignalIndicatorKey: {Signal: position.SignalHold}},
 		}, nil).AnyTimes()
@@ -286,10 +285,10 @@ func TestAContractReplayHandsEveryBarItsFootprint(t *testing.T) {
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-				_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+				_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 				replayedBars = bars
 
-				return []map[string]vo.IndicatorValueVo{
+				return []map[string]indicator.IndicatorValueVo{
 					{position.SignalIndicatorKey: {Signal: position.SignalHold}}, {position.SignalIndicatorKey: {Signal: position.SignalHold}},
 				}, nil
 			})
@@ -311,14 +310,14 @@ func TestAContractReplayHandsEveryBarItsFootprint(t *testing.T) {
 
 // replayingWith captures the bars each replay of a source is handed, holding every bar.
 func replayingWith(captured *[][]contractkcandle.ContractKCandleVo) func(context.Context, string, strategyscript.IndicatorResultTypeDomain,
-	[]contractkcandle.ContractKCandleVo, strategyscript.StrategyScriptParametersDomain, domaininterface.IReplayProgressSink,
-) ([]map[string]vo.IndicatorValueVo, error) {
+	[]contractkcandle.ContractKCandleVo, strategyscript.StrategyScriptParametersDomain, indicator.IReplayProgressSink,
+) ([]map[string]indicator.IndicatorValueVo, error) {
 	return func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-		_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-	) ([]map[string]vo.IndicatorValueVo, error) {
+		_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+	) ([]map[string]indicator.IndicatorValueVo, error) {
 		*captured = append(*captured, bars)
 
-		return []map[string]vo.IndicatorValueVo{
+		return []map[string]indicator.IndicatorValueVo{
 			{position.SignalIndicatorKey: {Signal: position.SignalHold}}, {position.SignalIndicatorKey: {Signal: position.SignalHold}},
 		}, nil
 	}
@@ -452,13 +451,13 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-				_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-			) ([]map[string]vo.IndicatorValueVo, error) {
+				_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+			) ([]map[string]indicator.IndicatorValueVo, error) {
 				answer := answers[len(barCountsBySource)]
 				barCountsBySource = append(barCountsBySource, len(bars))
-				perBarIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(answer))
+				perBarIndicatorValues := make([]map[string]indicator.IndicatorValueVo, 0, len(answer))
 				for _, signal := range answer {
-					perBarIndicatorValues = append(perBarIndicatorValues, map[string]vo.IndicatorValueVo{
+					perBarIndicatorValues = append(perBarIndicatorValues, map[string]indicator.IndicatorValueVo{
 						position.SignalIndicatorKey: {Signal: signal},
 					})
 				}
@@ -494,11 +493,11 @@ func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-				_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-			) ([]map[string]vo.IndicatorValueVo, error) {
+				_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+			) ([]map[string]indicator.IndicatorValueVo, error) {
 				executedBarCounts = append(executedBarCounts, len(bars))
 
-				return []map[string]vo.IndicatorValueVo{
+				return []map[string]indicator.IndicatorValueVo{
 					{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, {position.SignalIndicatorKey: {Signal: position.SignalBuy}},
 				}, nil
 			}).Times(1)
@@ -557,12 +556,12 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-				_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-			) ([]map[string]vo.IndicatorValueVo, error) {
+				_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+			) ([]map[string]indicator.IndicatorValueVo, error) {
 				captured = append(captured, bars)
-				perBarIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(bars))
+				perBarIndicatorValues := make([]map[string]indicator.IndicatorValueVo, 0, len(bars))
 				for range bars {
-					perBarIndicatorValues = append(perBarIndicatorValues, map[string]vo.IndicatorValueVo{
+					perBarIndicatorValues = append(perBarIndicatorValues, map[string]indicator.IndicatorValueVo{
 						position.SignalIndicatorKey: {Signal: position.SignalHold},
 					})
 				}
@@ -615,17 +614,17 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-				_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-			) ([]map[string]vo.IndicatorValueVo, error) {
+				_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+			) ([]map[string]indicator.IndicatorValueVo, error) {
 				isPaceSource := len(barCountsBySource) == 0
 				barCountsBySource = append(barCountsBySource, len(bars))
-				perBarIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(bars))
+				perBarIndicatorValues := make([]map[string]indicator.IndicatorValueVo, 0, len(bars))
 				for barIndex := range bars {
 					signal := position.SignalBuy
 					if isPaceSource && barIndex == len(bars)-1 {
 						signal = position.SignalSell
 					}
-					perBarIndicatorValues = append(perBarIndicatorValues, map[string]vo.IndicatorValueVo{
+					perBarIndicatorValues = append(perBarIndicatorValues, map[string]indicator.IndicatorValueVo{
 						position.SignalIndicatorKey: {Signal: signal},
 					})
 				}

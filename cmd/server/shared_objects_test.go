@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
@@ -51,7 +52,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*controller.ContractTradeRecordController](),
 	reflect.TypeFor[*tradingsymbol.ContractTradingSymbolHandler](),
 	reflect.TypeFor[*watchlist.ContractWatchlistHandler](),
-	reflect.TypeFor[*controller.IndicatorCalculationController](),
+	reflect.TypeFor[*indicator.IndicatorCalculationController](),
 	reflect.TypeFor[*kcandle.KCandleBackfillHandler](),
 	reflect.TypeFor[*contractkcandle.KCandleContractBackfillHandler](),
 	reflect.TypeFor[*contractkcandle.KCandleContractHandler](),

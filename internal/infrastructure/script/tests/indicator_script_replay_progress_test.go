@@ -9,13 +9,13 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 func TestReplayReportsEveryBarAsItIsComputed(t *testing.T) {
-	progress := mocks.NewMockIReplayProgressSink(gomock.NewController(t))
+	progress := indicator.NewMockReplayProgressSink(gomock.NewController(t))
 	reportsMutex := sync.Mutex{}
 	completedCounts := []int{}
 	progress.EXPECT().ReplayAdvanced(gomock.Any(), 50).

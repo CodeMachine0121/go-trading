@@ -8,8 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -35,7 +34,7 @@ func resultTypeOf(t *testing.T, declared string) strategyscript.IndicatorResultT
 	return resultType
 }
 
-func numberOf(indicatorValues map[string]vo.IndicatorValueVo, indicatorName string) float64 {
+func numberOf(indicatorValues map[string]indicator.IndicatorValueVo, indicatorName string) float64 {
 	return indicatorValues[indicatorName].Numbers[0]
 }
 
@@ -1009,7 +1008,7 @@ func TestAScriptReadsABooleanAsAYesOrNo(t *testing.T) {
 				Name: "看最舊", Kind: "boolean", DefaultValue: 1,
 			}))
 
-		missingName, isUndeclared := domains.UndeclaredParameterName(err)
+		missingName, isUndeclared := indicator.UndeclaredParameterName(err)
 		require.True(t, isUndeclared)
 		assert.Equal(t, "看最舊那一根", missingName)
 	})

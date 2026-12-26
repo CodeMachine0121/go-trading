@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strings"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 )
 
 // BacktestParameterSweepService replays one request once per combination of one or two varied numbers; it knows nothing of backtest runs, so any caller can sweep any stretch.
@@ -117,7 +117,7 @@ func (sweepService *BacktestParameterSweepService) ValidateSweep(
 
 // RunSweep replays the cells one after another, each exactly as a single replay of that request would run; a failing cell is recorded and the rest still run, while a cancel or the sweep's own allowance running out ends it with no matrix. It checks no cell cap and judges no value: callers run only a sweep ValidateSweep accepted when it was submitted.
 func (sweepService *BacktestParameterSweepService) RunSweep(
-	executionContext context.Context, requestDto dto.ParameterSweepRequestDto, progress domaininterface.IReplayProgressSink,
+	executionContext context.Context, requestDto dto.ParameterSweepRequestDto, progress indicator.IReplayProgressSink,
 ) (dto.ParameterSweepResultDto, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	sweepContext, stopSweeping := allowance.Bound(executionContext)

@@ -15,8 +15,7 @@ import (
 	"github.com/traefik/yaegi/interp"
 	"github.com/traefik/yaegi/stdlib"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -50,7 +49,7 @@ func (runner indicatorScriptRunner[Input]) execute(
 	resultType strategyscript.IndicatorResultTypeDomain,
 	input []Input,
 	parameters strategyscript.StrategyScriptParametersDomain,
-) (map[string]vo.IndicatorValueVo, error) {
+) (map[string]indicator.IndicatorValueVo, error) {
 	preparedScript, prepareError := runner.prepare(script, resultType, parameters)
 	if prepareError != nil {
 		return nil, prepareError
@@ -70,7 +69,7 @@ func (runner indicatorScriptRunner[Input]) executeForEachElement(
 	resultType strategyscript.IndicatorResultTypeDomain,
 	input []Input,
 	parameters strategyscript.StrategyScriptParametersDomain,
-	onElement func(map[string]vo.IndicatorValueVo) error,
+	onElement func(map[string]indicator.IndicatorValueVo) error,
 ) error {
 	preparedScript, prepareError := runner.prepare(script, resultType, parameters)
 	if prepareError != nil {
@@ -206,7 +205,7 @@ type preparedScript[Input any] struct {
 // runOver runs the prepared script through the interpreter, which turns every failure, including panics, into an error.
 func (preparedScript *preparedScript[Input]) runOver(
 	executionContext context.Context, input []Input,
-) (map[string]vo.IndicatorValueVo, error) {
+) (map[string]indicator.IndicatorValueVo, error) {
 	preparedScript.visibleInput = input
 
 	// Derived from the caller's context so a departed caller stops the script too.
@@ -218,7 +217,7 @@ func (preparedScript *preparedScript[Input]) runOver(
 
 	// Checked first so an undeclared parameter is reported as such rather than as whatever error it caused.
 	if missingName, isMissing := preparedScript.parameterReader.missingName(); isMissing {
-		return nil, domains.UndeclaredParameter(missingName)
+		return nil, indicator.UndeclaredParameter(missingName)
 	}
 
 	if errors.Is(context.Cause(allowanceContext), errScriptAllowanceSpent) {
@@ -266,7 +265,7 @@ func (runner indicatorScriptRunner[Input]) answer(
 	if request.ForEachElement {
 		replayError := runner.executeForEachElement(
 			context.Background(), request.Script, resultType, request.Input, parameters,
-			func(indicatorValues map[string]vo.IndicatorValueVo) error {
+			func(indicatorValues map[string]indicator.IndicatorValueVo) error {
 				return emitElement(newElementIndicatorScriptResponse(indicatorValues))
 			})
 		if replayError != nil {

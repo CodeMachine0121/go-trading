@@ -11,11 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -76,11 +76,11 @@ func TestBacktestRunnerStoresAWalkForwardValidationsWindowsInPlaceOfAReport(t *t
 
 func TestBacktestRunnerCompletesAWalkForwardValidationWithNothingToChoose(t *testing.T) {
 	holdingThroughout := func(
-		_ context.Context, kCandles []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink,
-	) ([]map[string]vo.IndicatorValueVo, error) {
-		perBar := make([]map[string]vo.IndicatorValueVo, 0, len(kCandles))
+		_ context.Context, kCandles []kcandle.KCandleVo, _ indicator.IReplayProgressSink,
+	) ([]map[string]indicator.IndicatorValueVo, error) {
+		perBar := make([]map[string]indicator.IndicatorValueVo, 0, len(kCandles))
 		for range kCandles {
-			perBar = append(perBar, map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalHold}})
+			perBar = append(perBar, map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalHold}})
 		}
 		return perBar, nil
 	}
@@ -111,8 +111,8 @@ func TestBacktestRunnerWritesProgressByFinishedWindows(t *testing.T) {
 	replayed := atomic.Int32{}
 	// Each window replays its tuning day then its validation day; the seventh replay is the fourth window's tuning day.
 	fixture := newBacktestRunServiceReading(t, time.Minute, time.Minute, time.Minute, 100, func(
-		executionContext context.Context, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
-	) ([]map[string]vo.IndicatorValueVo, error) {
+		executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+	) ([]map[string]indicator.IndicatorValueVo, error) {
 		if replayed.Add(1) == 7 {
 			<-released
 		}
@@ -134,8 +134,8 @@ func TestBacktestRunnerWritesProgressByFinishedWindows(t *testing.T) {
 
 // waitingOutTheWindow holds a replay until its context ends; a walk-forward validation's replays report no bars.
 func waitingOutTheWindow(
-	executionContext context.Context, _ []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink,
-) ([]map[string]vo.IndicatorValueVo, error) {
+	executionContext context.Context, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink,
+) ([]map[string]indicator.IndicatorValueVo, error) {
 	<-executionContext.Done()
 
 	return nil, executionContext.Err()

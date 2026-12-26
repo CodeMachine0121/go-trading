@@ -11,12 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -67,13 +66,13 @@ func newPortfolioService(
 			}
 			return kCandles, nil
 		}).AnyTimes()
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
-			kCandles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
-		) ([]map[string]vo.IndicatorValueVo, error) {
+			kCandles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, progress indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
 			return replay(executionContext, kCandles, progress)
 		}).AnyTimes()
 	backtestService := service.NewBacktestService(
@@ -84,8 +83,8 @@ func newPortfolioService(
 
 // buyingAndHolding reports every bar to the sink, so progress can be followed.
 func buyingAndHolding(
-	executionContext context.Context, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
-) ([]map[string]vo.IndicatorValueVo, error) {
+	executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+) ([]map[string]indicator.IndicatorValueVo, error) {
 	if progress != nil {
 		progress.ReplayAdvanced(len(kCandles), len(kCandles))
 	}
@@ -133,7 +132,7 @@ func TestPortfolioReplaysEverySymbolIntoOneReport(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			portfolioService := newPortfolioService(t, portfolioCloses, portfolioSymbolRepository(t, nil, nil), buyingAndHolding)
-			progress := mocks.NewMockIReplayProgressSink(gomock.NewController(t))
+			progress := indicator.NewMockReplayProgressSink(gomock.NewController(t))
 			gomock.InOrder(progress.EXPECT().ReplayAdvanced(3, 9), progress.EXPECT().ReplayAdvanced(6, 9),
 				progress.EXPECT().ReplayAdvanced(9, 9))
 
@@ -178,7 +177,7 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 		{"no candles, on a trading strategy", strategyPortfolioRun("0050", "2454"),
 			map[string][]int64{"0050": {100, 100}}, buyingAndHolding, nil, "2454"},
 		{"its script fails", scriptPortfolioRun("0050", "2454"), portfolioCloses,
-			func(_ context.Context, kCandles []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+			func(_ context.Context, kCandles []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 				if kCandles[0].Symbol == "2454" {
 					return nil, scriptFailure
 				}
@@ -207,7 +206,7 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 func TestOneAllowanceBoundsTheWholePortfolio(t *testing.T) {
 	replayedSymbols := make([]string, 0)
 	portfolioService := newPortfolioService(t, portfolioCloses, portfolioSymbolRepository(t, nil, nil),
-		func(executionContext context.Context, kCandles []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+		func(executionContext context.Context, kCandles []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 			replayedSymbols = append(replayedSymbols, kCandles[0].Symbol)
 			if kCandles[0].Symbol == "2330" {
 				<-executionContext.Done()

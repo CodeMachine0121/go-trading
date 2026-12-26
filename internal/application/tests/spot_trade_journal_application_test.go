@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -725,7 +726,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 
 	newComparison := func(t *testing.T, onDemandAllowance time.Duration) (*application.SpotTradeLiveComparisonApplication, *mocks.MockISpotTradeRecordRepository,
 		*mocks.MockITradingStrategyRepository, *strategyscript.MockStrategyScriptRepository, *kcandle.MockKCandleRepository,
-		*mocks.MockIIndicatorScriptProxy) {
+		*indicator.MockIndicatorScriptProxy) {
 		controller := gomock.NewController(t)
 		clockProxy := mocks.NewMockIClockProxy(controller)
 		clockProxy.EXPECT().Now().Return(backtestStart.Add(30 * 24 * time.Hour)).AnyTimes()
@@ -733,7 +734,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 		tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
 		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-		indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+		indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 		publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 		publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 			Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()

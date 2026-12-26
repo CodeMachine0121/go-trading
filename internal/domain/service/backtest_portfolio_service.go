@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -70,7 +70,7 @@ func (portfolioService *BacktestPortfolioService) ValidatePortfolioBacktest(
 func (portfolioService *BacktestPortfolioService) RunPortfolioBacktest(
 	executionContext context.Context,
 	requestDto dto.BacktestPortfolioRequestDto,
-	progress domaininterface.IReplayProgressSink,
+	progress indicator.IReplayProgressSink,
 ) (dto.BacktestResultDto, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	portfolioContext, stopReplaying := allowance.Bound(executionContext)

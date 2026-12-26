@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -42,12 +42,12 @@ func (indicatorScriptShape indicatorScriptShape) entryPointType() reflect.Type {
 // readValues relies on the signature check for shape; an empty result is valid.
 func (indicatorScriptShape indicatorScriptShape) readValues(
 	calculated reflect.Value,
-) (map[string]vo.IndicatorValueVo, error) {
+) (map[string]indicator.IndicatorValueVo, error) {
 	if indicatorScriptShape.resultType.IsSignal() {
 		return indicatorScriptShape.readSignal(calculated)
 	}
 
-	indicatorValues := map[string]vo.IndicatorValueVo{}
+	indicatorValues := map[string]indicator.IndicatorValueVo{}
 
 	calculatedValues := reflect.ValueOf(calculated.Interface())
 	if calculatedValues.IsNil() {
@@ -66,12 +66,12 @@ func (indicatorScriptShape indicatorScriptShape) readValues(
 // readSignal rejects an unset (zero) signal as the script's mistake.
 func (indicatorScriptShape indicatorScriptShape) readSignal(
 	calculated reflect.Value,
-) (map[string]vo.IndicatorValueVo, error) {
+) (map[string]indicator.IndicatorValueVo, error) {
 	signal := position.SignalVo(reflect.ValueOf(calculated.Interface()).String())
 
 	switch signal {
 	case position.SignalBuy, position.SignalSell, position.SignalHold:
-		return map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}}, nil
+		return map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}}, nil
 	case "":
 		return nil, fmt.Errorf(
 			"%w: 算式產出了信號，但沒有設定方向——必須是 indicator.Buy、indicator.Sell 或 indicator.Hold 其中一個",
@@ -86,7 +86,7 @@ func (indicatorScriptShape indicatorScriptShape) readSignal(
 // valueOf stores a single value and a series alike.
 func (indicatorScriptShape indicatorScriptShape) valueOf(
 	calculatedValue reflect.Value,
-) vo.IndicatorValueVo {
+) indicator.IndicatorValueVo {
 	elements := []reflect.Value{calculatedValue}
 	if indicatorScriptShape.resultType.IsList() {
 		elements = make([]reflect.Value, 0, calculatedValue.Len())
@@ -101,7 +101,7 @@ func (indicatorScriptShape indicatorScriptShape) valueOf(
 			booleans = append(booleans, element.Bool())
 		}
 
-		return vo.IndicatorValueVo{IsList: indicatorScriptShape.resultType.IsList(), Booleans: booleans}
+		return indicator.IndicatorValueVo{IsList: indicatorScriptShape.resultType.IsList(), Booleans: booleans}
 	}
 
 	numbers := make([]float64, 0, len(elements))
@@ -109,5 +109,5 @@ func (indicatorScriptShape indicatorScriptShape) valueOf(
 		numbers = append(numbers, element.Float())
 	}
 
-	return vo.IndicatorValueVo{IsList: indicatorScriptShape.resultType.IsList(), Numbers: numbers}
+	return indicator.IndicatorValueVo{IsList: indicatorScriptShape.resultType.IsList(), Numbers: numbers}
 }

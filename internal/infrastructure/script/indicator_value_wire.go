@@ -1,7 +1,7 @@
 package script
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
@@ -15,7 +15,7 @@ type indicatorValueWire struct {
 	Signal      position.SignalVo
 }
 
-func newIndicatorValueWire(indicatorValue vo.IndicatorValueVo) indicatorValueWire {
+func newIndicatorValueWire(indicatorValue indicator.IndicatorValueVo) indicatorValueWire {
 	return indicatorValueWire{
 		IsList:      indicatorValue.IsList,
 		Numbers:     indicatorValue.Numbers,
@@ -26,8 +26,8 @@ func newIndicatorValueWire(indicatorValue vo.IndicatorValueVo) indicatorValueWir
 	}
 }
 
-func (indicatorValueWire indicatorValueWire) toIndicatorValue() vo.IndicatorValueVo {
-	indicatorValue := vo.IndicatorValueVo{IsList: indicatorValueWire.IsList, Signal: indicatorValueWire.Signal}
+func (indicatorValueWire indicatorValueWire) toIndicatorValue() indicator.IndicatorValueVo {
+	indicatorValue := indicator.IndicatorValueVo{IsList: indicatorValueWire.IsList, Signal: indicatorValueWire.Signal}
 	if indicatorValueWire.HasNumbers {
 		indicatorValue.Numbers = append(make([]float64, 0, len(indicatorValueWire.Numbers)), indicatorValueWire.Numbers...)
 	}

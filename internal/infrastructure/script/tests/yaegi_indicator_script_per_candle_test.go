@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -245,7 +245,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 				candlesWithClosePrices(100, 110), noStrategyScriptParameters(t), nil)
 
 		require.ErrorIs(t, err, strategyscript.ErrIndicatorParameterNotDeclared)
-		parameterName, isUndeclared := domains.UndeclaredParameterName(err)
+		parameterName, isUndeclared := indicator.UndeclaredParameterName(err)
 		assert.True(t, isUndeclared)
 		assert.Equal(t, "period", parameterName)
 	})

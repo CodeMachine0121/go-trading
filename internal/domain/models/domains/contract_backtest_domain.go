@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -111,7 +112,7 @@ func (contractBacktestDomain ContractBacktestDomain) SourceCandleLimit() int {
 // SelectInput merges contract K candles into finished bars, earliest first, returning the alignment for funding and positioning; fewer than two bars is refused.
 func (contractBacktestDomain ContractBacktestDomain) SelectInput(
 	kCandleContracts []contractkcandle.KCandleContract,
-) (ContractKCandleAlignmentDomain, error) {
+) (indicator.ContractKCandleAlignmentDomain, error) {
 	mergedBuckets := contractkcandle.NewKCandleContractSeriesDomain(
 		contractBacktestDomain.backtest.symbol,
 		contractBacktestDomain.backtest.interval,
@@ -127,21 +128,21 @@ func (contractBacktestDomain ContractBacktestDomain) SelectInput(
 
 	tradedBuckets := finishedBuckets[contractBacktestDomain.tradeStartIndex(finishedBuckets):]
 	if len(tradedBuckets) < minimumBacktestKCandleCount {
-		return ContractKCandleAlignmentDomain{}, notEnoughKCandlesForBacktest(len(tradedBuckets))
+		return indicator.ContractKCandleAlignmentDomain{}, notEnoughKCandlesForBacktest(len(tradedBuckets))
 	}
 
 	// Refuse a split lacking a bar on either side before any script runs.
 	if _, splitError := contractBacktestDomain.splitIndexOf(tradedBuckets); splitError != nil {
-		return ContractKCandleAlignmentDomain{}, splitError
+		return indicator.ContractKCandleAlignmentDomain{}, splitError
 	}
 
-	return NewContractKCandleAlignmentDomain(contractBacktestDomain.backtest.interval, finishedBuckets), nil
+	return indicator.NewContractKCandleAlignmentDomain(contractBacktestDomain.backtest.interval, finishedBuckets), nil
 }
 
 // FinishedAlignmentAt merges the read contract K candles into another interval, keeping only finished buckets.
 func (contractBacktestDomain ContractBacktestDomain) FinishedAlignmentAt(
 	interval market.AggregationIntervalDomain, kCandleContracts []contractkcandle.KCandleContract,
-) (ContractKCandleAlignmentDomain, bool) {
+) (indicator.ContractKCandleAlignmentDomain, bool) {
 	mergedBuckets := contractkcandle.NewKCandleContractSeriesDomain(
 		contractBacktestDomain.backtest.symbol, interval, kCandleContracts).ToDto().KCandles
 
@@ -153,10 +154,10 @@ func (contractBacktestDomain ContractBacktestDomain) FinishedAlignmentAt(
 	}
 
 	if len(finishedBuckets) == 0 {
-		return ContractKCandleAlignmentDomain{}, false
+		return indicator.ContractKCandleAlignmentDomain{}, false
 	}
 
-	return NewContractKCandleAlignmentDomain(interval, finishedBuckets), true
+	return indicator.NewContractKCandleAlignmentDomain(interval, finishedBuckets), true
 }
 
 func (contractBacktestDomain ContractBacktestDomain) tradeStartIndex(buckets []contractkcandle.KCandleContractDto) int {
@@ -184,7 +185,7 @@ func (contractBacktestDomain ContractBacktestDomain) openTimesOf(buckets []contr
 // ReplayOver replays the bars with funding settlements and, when split, each part again from the initial capital and flat.
 // conflictedFlags marks bars where both of a trading strategy's trees held; strategy script replays pass nil.
 func (contractBacktestDomain ContractBacktestDomain) ReplayOver(
-	alignment ContractKCandleAlignmentDomain,
+	alignment indicator.ContractKCandleAlignmentDomain,
 	signals []position.SignalDomain,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 	conflictedFlags []bool,

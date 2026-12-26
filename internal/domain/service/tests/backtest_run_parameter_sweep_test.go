@@ -11,10 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -85,8 +85,8 @@ func TestBacktestRunnerStoresNoMatrixForACancelledSweep(t *testing.T) {
 
 func TestBacktestRunnerGivesASweepItsOwnAllowanceRatherThanASingleRuns(t *testing.T) {
 	fixture := newBacktestRunServiceAllowing(t, time.Minute, 30*time.Millisecond, time.Minute, 1,
-		func(executionContext context.Context, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
-		) ([]map[string]vo.IndicatorValueVo, error) {
+		func(executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
 			time.Sleep(40 * time.Millisecond)
 			return buyingThenSelling(executionContext, kCandles, progress)
 		})
@@ -111,8 +111,8 @@ func TestBacktestRunnerCompletesASweepWhoseCellsFail(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			replayed := atomic.Int32{}
 			fixture := newBacktestRunServiceUnderTest(t, time.Minute, 1, func(
-				executionContext context.Context, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
-			) ([]map[string]vo.IndicatorValueVo, error) {
+				executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
+			) ([]map[string]indicator.IndicatorValueVo, error) {
 				stopLoss := []string{"50", "60"}[replayed.Add(1)-1]
 				if testCase.failingStopLoss[stopLoss] {
 					return nil, errors.New("腳本在第 2 根 K 線出錯")

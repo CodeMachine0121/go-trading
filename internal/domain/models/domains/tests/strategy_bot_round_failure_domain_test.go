@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -49,25 +50,25 @@ func TestNewStrategyBotRoundFailureDomainReadsWhatAFailedRoundMeans(t *testing.T
 		},
 		{
 			name:               "a script reaching for a knob nobody declared stops watching that symbol",
-			roundError:         domains.UndeclaredParameter("週期"),
+			roundError:         indicator.UndeclaredParameter("週期"),
 			expectedKind:       "watchedSymbolHalted",
 			expectedHaltReason: vo.StrategyBotHaltScriptFailed,
 		},
 		{
 			// Closed markets reopen, so halting would switch off every bot each weekend.
 			name:         "a market that is not trading only skips the round",
-			roundError:   domains.ObservationWindowHoldsNoTrading(market.MarketVo("taiwanStock")),
+			roundError:   indicator.ObservationWindowHoldsNoTrading(market.MarketVo("taiwanStock")),
 			expectedKind: "skipped",
 		},
 		{
 			name:         "candles that have not arrived yet only skip the round",
-			roundError:   domains.CandleCoverageTooThin(10, 60),
+			roundError:   indicator.CandleCoverageTooThin(10, 60),
 			expectedKind: "skipped",
 		},
 		{
 			// Waiting for a compartment is nobody's fault, so the next round simply tries again.
 			name:         "every script compartment staying busy only skips the round",
-			roundError:   fmt.Errorf("%w: every slot stayed taken", domains.ErrIndicatorScriptCompartmentsBusy),
+			roundError:   fmt.Errorf("%w: every slot stayed taken", indicator.ErrIndicatorScriptCompartmentsBusy),
 			expectedKind: "skipped",
 		},
 		{

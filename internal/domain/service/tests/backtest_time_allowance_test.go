@@ -14,12 +14,11 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -32,8 +31,8 @@ const replayTimeAllowanceUnderTest = 20 * time.Millisecond
 // aScriptOutlastingItsAllowance blocks until the caller stops waiting, like a script over a very long stretch.
 func aScriptOutlastingItsAllowance[Input any](
 	executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
-	_ []Input, _ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-) ([]map[string]vo.IndicatorValueVo, error) {
+	_ []Input, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+) ([]map[string]indicator.IndicatorValueVo, error) {
 	<-executionContext.Done()
 
 	return nil, errors.New("stopped because the request ended")
@@ -57,7 +56,7 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(spotStoredCandles(), nil).AnyTimes()
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(aScriptOutlastingItsAllowance[kcandle.KCandleVo]).AnyTimes()
@@ -149,17 +148,17 @@ func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 				DoAndReturn(func(
 					executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 					contractKCandles []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
-					_ domaininterface.IReplayProgressSink,
-				) ([]map[string]vo.IndicatorValueVo, error) {
+					_ indicator.IReplayProgressSink,
+				) ([]map[string]indicator.IndicatorValueVo, error) {
 					select {
 					case <-executionContext.Done():
 						return nil, errors.New("stopped because the request ended")
 					case <-time.After(15 * time.Millisecond):
 					}
 
-					perBar := make([]map[string]vo.IndicatorValueVo, 0, len(contractKCandles))
+					perBar := make([]map[string]indicator.IndicatorValueVo, 0, len(contractKCandles))
 					for range contractKCandles {
-						perBar = append(perBar, map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalHold}})
+						perBar = append(perBar, map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalHold}})
 					}
 
 					return perBar, nil
@@ -183,7 +182,7 @@ func TestContractSplitReplayRunsTheScriptOnceOverTheWholeHistory(t *testing.T) {
 	onceOverEveryBar := func(boundaries contractBacktestServiceMocks) {
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Len(2), gomock.Any(), gomock.Any()).
-			Return([]map[string]vo.IndicatorValueVo{
+			Return([]map[string]indicator.IndicatorValueVo{
 				{position.SignalIndicatorKey: {Signal: position.SignalHold}},
 				{position.SignalIndicatorKey: {Signal: position.SignalHold}},
 			}, nil).Times(1)
@@ -211,7 +210,7 @@ func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(contractBacktestServiceStart.Add(24 * time.Hour)).AnyTimes()
 	backtestService := service.NewBacktestService(
-		kCandleRepository, mocks.NewMockIIndicatorScriptProxy(controller), clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
+		kCandleRepository, indicator.NewMockIndicatorScriptProxy(controller), clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 
 	_, err := backtestService.RunBacktest(context.Background(), dto.BacktestRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
@@ -244,11 +243,11 @@ func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 // neverGivenACompartment waits out the allowance for a compartment slot, as the script proxy does when every slot stays taken.
 func neverGivenACompartment[Input any](
 	executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
-	_ []Input, _ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-) ([]map[string]vo.IndicatorValueVo, error) {
+	_ []Input, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+) ([]map[string]indicator.IndicatorValueVo, error) {
 	<-executionContext.Done()
 
-	return nil, fmt.Errorf("%w: every slot stayed taken", domains.ErrIndicatorScriptCompartmentsBusy)
+	return nil, fmt.Errorf("%w: every slot stayed taken", indicator.ErrIndicatorScriptCompartmentsBusy)
 }
 
 func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.T) {
@@ -257,7 +256,7 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(spotStoredCandles(), nil)
-		indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+		indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 		indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(neverGivenACompartment[kcandle.KCandleVo])
@@ -302,13 +301,13 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 		unexpected    error
 	}{
 		{name: "a spot replay that waits out its allowance", replay: spotReplay, caller: callerWaiting,
-			expectedError: domains.ErrBacktestTimeAllowanceSpent, unexpected: domains.ErrIndicatorScriptCompartmentsBusy},
+			expectedError: domains.ErrBacktestTimeAllowanceSpent, unexpected: indicator.ErrIndicatorScriptCompartmentsBusy},
 		{name: "a contract replay that waits out its allowance", replay: contractReplay, caller: callerWaiting,
-			expectedError: domains.ErrBacktestTimeAllowanceSpent, unexpected: domains.ErrIndicatorScriptCompartmentsBusy},
+			expectedError: domains.ErrBacktestTimeAllowanceSpent, unexpected: indicator.ErrIndicatorScriptCompartmentsBusy},
 		{name: "a spot replay whose caller gives up waiting", replay: spotReplay, caller: callerGivingUpFirst,
-			expectedError: domains.ErrIndicatorScriptCompartmentsBusy, unexpected: domains.ErrBacktestTimeAllowanceSpent},
+			expectedError: indicator.ErrIndicatorScriptCompartmentsBusy, unexpected: domains.ErrBacktestTimeAllowanceSpent},
 		{name: "a contract replay whose caller gives up waiting", replay: contractReplay, caller: callerGivingUpFirst,
-			expectedError: domains.ErrIndicatorScriptCompartmentsBusy, unexpected: domains.ErrBacktestTimeAllowanceSpent},
+			expectedError: indicator.ErrIndicatorScriptCompartmentsBusy, unexpected: domains.ErrBacktestTimeAllowanceSpent},
 	}
 
 	for _, testCase := range testCases {

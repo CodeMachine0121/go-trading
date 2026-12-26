@@ -6,7 +6,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 )
 
 // IndicatorScriptCompartmentSlots caps compartments running at once service-wide while reserving slots for interactive calculations so bots and background batches cannot starve them.
@@ -94,7 +94,7 @@ func (slots *IndicatorScriptCompartmentSlots) take(
 		slots.release(normalizedWorkload)
 	}
 
-	return fmt.Errorf("%w: 算式隔間目前全數忙碌中，請稍後再試", domains.ErrIndicatorScriptCompartmentsBusy)
+	return fmt.Errorf("%w: 算式隔間目前全數忙碌中，請稍後再試", indicator.ErrIndicatorScriptCompartmentsBusy)
 }
 
 func (slots *IndicatorScriptCompartmentSlots) release(workload IndicatorScriptWorkload) {

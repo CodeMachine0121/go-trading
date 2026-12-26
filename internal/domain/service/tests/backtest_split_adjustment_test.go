@@ -11,11 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -40,14 +39,14 @@ func splitBacktestService(t *testing.T, registeredMarket market.MarketVo, seenCl
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(kCandles, nil)
 
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain,
 			replayedKCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain,
-			progress domaininterface.IReplayProgressSink,
-		) ([]map[string]vo.IndicatorValueVo, error) {
+			progress indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
 			for _, kCandle := range replayedKCandles {
 				*seenCloses = append(*seenCloses, kCandle.Close)
 			}
@@ -121,14 +120,14 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 			kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 			kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(kCandles, nil)
 			seenCloses := make([]float64, 0)
-			indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+			indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 			indicatorScriptProxy.EXPECT().
 				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				DoAndReturn(func(
 					executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain,
 					replayedKCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain,
-					progress domaininterface.IReplayProgressSink,
-				) ([]map[string]vo.IndicatorValueVo, error) {
+					progress indicator.IReplayProgressSink,
+				) ([]map[string]indicator.IndicatorValueVo, error) {
 					for _, kCandle := range replayedKCandles {
 						seenCloses = append(seenCloses, kCandle.Close)
 					}

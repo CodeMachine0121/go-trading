@@ -10,8 +10,7 @@ import (
 	"strings"
 	"time"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
@@ -33,7 +32,7 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) execute(
 	resultType strategyscript.IndicatorResultTypeDomain,
 	input []Input,
 	parameters strategyscript.StrategyScriptParametersDomain,
-) (map[string]vo.IndicatorValueVo, error) {
+) (map[string]indicator.IndicatorValueVo, error) {
 	outcome, runError := indicatorScriptCompartment.run(executionContext, indicatorScriptRequest[Input]{
 		Script:     script,
 		ResultType: string(resultType.Value()),
@@ -54,8 +53,8 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) executeForEa
 	resultType strategyscript.IndicatorResultTypeDomain,
 	input []Input,
 	parameters strategyscript.StrategyScriptParametersDomain,
-	progress domaininterface.IReplayProgressSink,
-) ([]map[string]vo.IndicatorValueVo, error) {
+	progress indicator.IReplayProgressSink,
+) ([]map[string]indicator.IndicatorValueVo, error) {
 	outcome, runError := indicatorScriptCompartment.run(executionContext, indicatorScriptRequest[Input]{
 		Script:         script,
 		ResultType:     string(resultType.Value()),
@@ -76,7 +75,7 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) executeForEa
 }
 
 type compartmentOutcome struct {
-	perElementValues []map[string]vo.IndicatorValueVo
+	perElementValues []map[string]indicator.IndicatorValueVo
 	closing          indicatorScriptResponse
 	readError        error
 }
@@ -86,7 +85,7 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) run(
 	executionContext context.Context,
 	request indicatorScriptRequest[Input],
 	runCount int,
-	progress domaininterface.IReplayProgressSink,
+	progress indicator.IReplayProgressSink,
 ) (compartmentOutcome, error) {
 	if executionContext.Err() != nil {
 		return compartmentOutcome{}, fmt.Errorf(
@@ -140,7 +139,7 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) run(
 	outcomes := make(chan compartmentOutcome, 1)
 	go func() {
 		decoder := gob.NewDecoder(answerPipe)
-		outcome := compartmentOutcome{perElementValues: make([]map[string]vo.IndicatorValueVo, 0, runCount)}
+		outcome := compartmentOutcome{perElementValues: make([]map[string]indicator.IndicatorValueVo, 0, runCount)}
 		for {
 			var message indicatorScriptResponse
 			if outcome.readError = decoder.Decode(&message); outcome.readError != nil || !message.IsElement {

@@ -12,12 +12,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -52,7 +51,7 @@ type symbolScreeningUnderTest struct {
 	symbolLookupProxy    *tradingsymbol.MockContractSymbolLookupProxy
 	fundingRateProxy     *contractmarketdata.MockContractFundingRateProxy
 	marginTierProxy      *contractmarketdata.MockContractMaintenanceMarginTierProxy
-	contractScriptProxy  *mocks.MockIContractIndicatorScriptProxy
+	contractScriptProxy  *indicator.MockContractIndicatorScriptProxy
 	savedCandidatesMutex *sync.Mutex
 	savedCandidates      map[string]entities.SymbolScreeningCandidate
 	runWritesMutex       *sync.Mutex
@@ -83,7 +82,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		symbolLookupProxy:    tradingsymbol.NewMockContractSymbolLookupProxy(controller),
 		fundingRateProxy:     contractmarketdata.NewMockContractFundingRateProxy(controller),
 		marginTierProxy:      contractmarketdata.NewMockContractMaintenanceMarginTierProxy(controller),
-		contractScriptProxy:  mocks.NewMockIContractIndicatorScriptProxy(controller),
+		contractScriptProxy:  indicator.NewMockContractIndicatorScriptProxy(controller),
 		savedCandidatesMutex: &sync.Mutex{},
 		savedCandidates:      map[string]entities.SymbolScreeningCandidate{},
 		runWritesMutex:       &sync.Mutex{},
@@ -267,8 +266,8 @@ func (underTest symbolScreeningUnderTest) scriptTradesEveryTenBars() {
 		ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-			_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-		) ([]map[string]vo.IndicatorValueVo, error) {
+			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
 			signals := make([]position.SignalVo, 0, len(bars))
 			for index := range bars {
 				signal := position.SignalHold

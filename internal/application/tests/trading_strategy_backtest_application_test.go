@@ -11,13 +11,13 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -30,7 +30,7 @@ const replayedTradingStrategyID = uint(11)
 type tradingStrategyBacktestUnderTest struct {
 	application               *application.TradingStrategyBacktestApplication
 	kCandleRepository         *kcandle.MockKCandleRepository
-	indicatorScriptProxy      *mocks.MockIIndicatorScriptProxy
+	indicatorScriptProxy      *indicator.MockIndicatorScriptProxy
 	tradingStrategyRepository *mocks.MockITradingStrategyRepository
 	strategyScriptRepository  *strategyscript.MockStrategyScriptRepository
 }
@@ -40,7 +40,7 @@ type tradingStrategyBacktestUnderTest struct {
 func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
 
@@ -336,7 +336,7 @@ func TestTradingStrategyBacktestAnswersTheSameForOneThatIsNotThere(t *testing.T)
 func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing.T) {
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
 
@@ -391,8 +391,8 @@ func TestTradingStrategyBacktestForTheAssistantRunsUnderTheOnDemandAllowance(t *
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), nil).
 		DoAndReturn(func(
 			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
-			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-		) ([]map[string]vo.IndicatorValueVo, error) {
+			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
 			deadline, hasDeadline := executionContext.Deadline()
 			assert.True(t, hasDeadline)
 			assert.WithinDuration(t, calledAt.Add(time.Minute), deadline, 5*time.Second)

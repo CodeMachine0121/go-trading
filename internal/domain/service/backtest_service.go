@@ -6,7 +6,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -16,7 +16,7 @@ import (
 // BacktestService is the application layer's only entry point for replaying strategy scripts over past market data; it only sequences the domain steps.
 type BacktestService struct {
 	kCandleRepository    kcandle.IKCandleRepository
-	indicatorScriptProxy domaininterface.IIndicatorScriptProxy
+	indicatorScriptProxy indicator.IIndicatorScriptProxy
 	clockProxy           domaininterface.IClockProxy
 	// tradingSymbolRepository and marketCatalogDomain only tell a replay which market's year to annualise by.
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
@@ -27,7 +27,7 @@ type BacktestService struct {
 
 func NewBacktestService(
 	kCandleRepository kcandle.IKCandleRepository,
-	indicatorScriptProxy domaininterface.IIndicatorScriptProxy,
+	indicatorScriptProxy indicator.IIndicatorScriptProxy,
 	clockProxy domaininterface.IClockProxy,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	marketCatalogDomain market.MarketCatalogDomain,
@@ -69,7 +69,7 @@ func (backtestService *BacktestService) ValidateTradingStrategyBacktest(
 func (backtestService *BacktestService) RunBacktest(
 	executionContext context.Context,
 	requestDto dto.BacktestRequestDto,
-	progress domaininterface.IReplayProgressSink,
+	progress indicator.IReplayProgressSink,
 ) (dto.BacktestResultDto, error) {
 	replay, replayError := backtestService.replayScript(executionContext, requestDto, progress)
 	if replayError != nil {
@@ -83,7 +83,7 @@ func (backtestService *BacktestService) RunBacktest(
 func (backtestService *BacktestService) RunBacktestSleeve(
 	executionContext context.Context,
 	requestDto dto.BacktestRequestDto,
-	progress domaininterface.IReplayProgressSink,
+	progress indicator.IReplayProgressSink,
 ) (domains.BacktestSleeveDomain, error) {
 	replay, replayError := backtestService.replayScript(executionContext, requestDto, progress)
 	if replayError != nil {
@@ -97,7 +97,7 @@ func (backtestService *BacktestService) RunBacktestSleeve(
 func (backtestService *BacktestService) RunTradingStrategyBacktest(
 	executionContext context.Context,
 	requestDto dto.TradingStrategyBacktestRequestDto,
-	progress domaininterface.IReplayProgressSink,
+	progress indicator.IReplayProgressSink,
 ) (dto.BacktestResultDto, error) {
 	replay, replayError := backtestService.replayTradingStrategy(executionContext, requestDto, progress)
 	if replayError != nil {
@@ -111,7 +111,7 @@ func (backtestService *BacktestService) RunTradingStrategyBacktest(
 func (backtestService *BacktestService) RunTradingStrategyBacktestSleeve(
 	executionContext context.Context,
 	requestDto dto.TradingStrategyBacktestRequestDto,
-	progress domaininterface.IReplayProgressSink,
+	progress indicator.IReplayProgressSink,
 ) (domains.BacktestSleeveDomain, error) {
 	replay, replayError := backtestService.replayTradingStrategy(executionContext, requestDto, progress)
 	if replayError != nil {
@@ -124,7 +124,7 @@ func (backtestService *BacktestService) RunTradingStrategyBacktestSleeve(
 func (backtestService *BacktestService) replayScript(
 	executionContext context.Context,
 	requestDto dto.BacktestRequestDto,
-	progress domaininterface.IReplayProgressSink,
+	progress indicator.IReplayProgressSink,
 ) (domains.BacktestReplayDomain, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	replayContext, stopReplaying := allowance.Bound(executionContext)
@@ -179,7 +179,7 @@ func (backtestService *BacktestService) replayScript(
 func (backtestService *BacktestService) replayTradingStrategy(
 	executionContext context.Context,
 	requestDto dto.TradingStrategyBacktestRequestDto,
-	progress domaininterface.IReplayProgressSink,
+	progress indicator.IReplayProgressSink,
 ) (domains.BacktestReplayDomain, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	replayContext, stopReplaying := allowance.Bound(executionContext)
@@ -266,7 +266,7 @@ func (backtestService *BacktestService) marketOf(
 	return backtestService.marketCatalogDomain.MarketOf(registeredSymbol.Market), nil
 }
 
-func signalsOf(perCandleIndicatorValues []map[string]vo.IndicatorValueVo) []position.SignalDomain {
+func signalsOf(perCandleIndicatorValues []map[string]indicator.IndicatorValueVo) []position.SignalDomain {
 	signals := make([]position.SignalDomain, 0, len(perCandleIndicatorValues))
 	for _, indicatorValues := range perCandleIndicatorValues {
 		signals = append(signals, position.NewSignalDomain(indicatorValues[position.SignalIndicatorKey].Signal))

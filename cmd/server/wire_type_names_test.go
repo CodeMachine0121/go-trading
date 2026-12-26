@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
@@ -39,7 +40,7 @@ var bodyReadingRoutes = []struct {
 	{"POST /backtests", models.BacktestRequest{}},
 	{"POST /chat", models.AssistantAskRequest{}},
 	{"POST /contract-backtests", models.ContractBacktestRequest{}},
-	{"POST /contract-indicator-calculations", models.IndicatorCalculationRequest{}},
+	{"POST /contract-indicator-calculations", indicator.IndicatorCalculationRequest{}},
 	{"POST /contract-k-candles", contractkcandle.KCandleContractRequest{}},
 	{"PUT /contract-k-candles/:symbol/:openTime", contractkcandle.KCandleContractRequest{}},
 	{"POST /contract-k-candles/backfill", kcandle.KCandleBackfillRequest{}},
@@ -53,7 +54,7 @@ var bodyReadingRoutes = []struct {
 	{"PUT /contract-trade-records/:id/review", models.ContractTradeReviewRequest{}},
 	{"PUT /contract-trade-records/:id/setup-tags", models.ContractTradeSetupTagsRequest{}},
 	{"POST /contract-watchlist", watchlist.ContractWatchlistEntryRequest{}},
-	{"POST /indicator-calculations", models.IndicatorCalculationRequest{}},
+	{"POST /indicator-calculations", indicator.IndicatorCalculationRequest{}},
 	{"POST /k-candles", kcandle.KCandleRequest{}},
 	{"PUT /k-candles/:symbol/:openTime", kcandle.KCandleRequest{}},
 	{"POST /k-candles/backfill", kcandle.KCandleBackfillRequest{}},

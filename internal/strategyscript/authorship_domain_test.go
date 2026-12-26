@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -52,7 +53,7 @@ func TestStrategyScriptAuthorshipDomainTellsTheAssistantOnlyWhatIsSafeToRead(t *
 		{
 			name:                  "someone else's script reading an undeclared parameter hides its name",
 			runnableScripts:       scriptsOwned(false),
-			runError:              domains.UndeclaredParameter(injectedWording),
+			runError:              indicator.UndeclaredParameter(injectedWording),
 			expectedForAssistant:  foreignStrategyScriptFailedSentence,
 			expectedMarkedForeign: true,
 		},
@@ -67,15 +68,15 @@ func TestStrategyScriptAuthorshipDomainTellsTheAssistantOnlyWhatIsSafeToRead(t *
 		{
 			name:                  "a refusal the system makes before the script runs is kept",
 			runnableScripts:       scriptsOwned(false),
-			runError:              domains.ObservationWindowHoldsNoTrading(market.MarketTaiwanStock),
-			expectedForAssistant:  domains.ObservationWindowHoldsNoTrading(market.MarketTaiwanStock).Error(),
+			runError:              indicator.ObservationWindowHoldsNoTrading(market.MarketTaiwanStock),
+			expectedForAssistant:  indicator.ObservationWindowHoldsNoTrading(market.MarketTaiwanStock).Error(),
 			expectedMarkedForeign: false,
 		},
 		{
 			name:            "busy compartments are the system's words and are kept",
 			runnableScripts: scriptsOwned(false),
 			runError: fmt.Errorf("%w: 算式隔間目前全數忙碌中，請稍後再試",
-				domains.ErrIndicatorScriptCompartmentsBusy),
+				indicator.ErrIndicatorScriptCompartmentsBusy),
 			expectedForAssistant:  "indicator script compartments busy: 算式隔間目前全數忙碌中，請稍後再試",
 			expectedMarkedForeign: false,
 		},
@@ -123,9 +124,9 @@ func TestStrategyScriptAuthorshipDomainLeavesASuccessAlone(t *testing.T) {
 
 func TestStrategyScriptAuthorshipDomainKeepsTheUndeclaredParameterReadableForPeople(t *testing.T) {
 	attributed := strategyscript.NewStrategyScriptAuthorshipDomain(scriptsOwned(false)).
-		AttributeFailure(domains.UndeclaredParameter("回看根數"))
+		AttributeFailure(indicator.UndeclaredParameter("回看根數"))
 
-	parameterName, isUndeclared := domains.UndeclaredParameterName(attributed)
+	parameterName, isUndeclared := indicator.UndeclaredParameterName(attributed)
 
 	assert.True(t, isUndeclared)
 	assert.Equal(t, "回看根數", parameterName)

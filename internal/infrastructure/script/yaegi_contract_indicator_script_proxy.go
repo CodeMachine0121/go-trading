@@ -4,8 +4,7 @@ import (
 	"context"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
@@ -29,7 +28,7 @@ func (yaegiContractIndicatorScriptProxy *YaegiContractIndicatorScriptProxy) Exec
 	resultType strategyscript.IndicatorResultTypeDomain,
 	contractKCandles []contractkcandle.ContractKCandleVo,
 	parameters strategyscript.StrategyScriptParametersDomain,
-) (map[string]vo.IndicatorValueVo, error) {
+) (map[string]indicator.IndicatorValueVo, error) {
 	return yaegiContractIndicatorScriptProxy.compartment.execute(
 		executionContext, script, resultType, contractKCandles, parameters)
 }
@@ -41,8 +40,8 @@ func (yaegiContractIndicatorScriptProxy *YaegiContractIndicatorScriptProxy) Exec
 	resultType strategyscript.IndicatorResultTypeDomain,
 	contractKCandles []contractkcandle.ContractKCandleVo,
 	parameters strategyscript.StrategyScriptParametersDomain,
-	progress domaininterface.IReplayProgressSink,
-) ([]map[string]vo.IndicatorValueVo, error) {
+	progress indicator.IReplayProgressSink,
+) ([]map[string]indicator.IndicatorValueVo, error) {
 	return yaegiContractIndicatorScriptProxy.compartment.executeForEachElement(
 		executionContext, script, resultType, contractKCandles, parameters, progress)
 }

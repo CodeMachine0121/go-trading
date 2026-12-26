@@ -3,10 +3,8 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -23,11 +21,11 @@ type indicatorDeps struct {
 
 // indicatorFeature is what the indicator feature offers to the others.
 type indicatorFeature struct {
-	application *application.IndicatorCalculationApplication
+	application *indicator.IndicatorCalculationApplication
 }
 
 func (deps indicatorDeps) register(engine gin.IRouter) indicatorFeature {
-	indicatorCalculationService := service.NewIndicatorCalculationService(
+	indicatorCalculationService := indicator.NewIndicatorCalculationService(
 		deps.stored.kCandle,
 		deps.stored.kCandleSummaryDay,
 		deps.stored.tradingSymbol,
@@ -38,7 +36,7 @@ func (deps indicatorDeps) register(engine gin.IRouter) indicatorFeature {
 		deps.candles.SummaryFlight,
 	)
 
-	contractIndicatorCalculationService := service.NewContractIndicatorCalculationService(
+	contractIndicatorCalculationService := indicator.NewContractIndicatorCalculationService(
 		deps.stored.kCandleContract,
 		deps.stored.kCandleContractSummaryDay,
 		deps.stored.contractFundingRateSettlement,
@@ -51,13 +49,13 @@ func (deps indicatorDeps) register(engine gin.IRouter) indicatorFeature {
 		deps.contractCandles.SummaryFlight,
 	)
 
-	indicatorCalculationApplication := application.NewIndicatorCalculationApplication(
+	indicatorCalculationApplication := indicator.NewIndicatorCalculationApplication(
 		deps.scripts.Service,
 		indicatorCalculationService,
 		contractIndicatorCalculationService,
 	)
 
-	indicatorCalculationController := controller.NewIndicatorCalculationController(indicatorCalculationApplication)
+	indicatorCalculationController := indicator.NewIndicatorCalculationController(indicatorCalculationApplication)
 	engine.POST("/indicator-calculations", deps.requiresSignIn, indicatorCalculationController.CalculateIndicator)
 	engine.POST("/contract-indicator-calculations", deps.requiresSignIn,
 		indicatorCalculationController.CalculateContractIndicator)

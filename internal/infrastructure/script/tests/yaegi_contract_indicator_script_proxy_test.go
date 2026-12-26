@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -127,7 +127,7 @@ func Calculate(data []indicator.ContractKCandle) map[string]float64 {
 		Execute(t.Context(), undeclaredKnobScript, resultTypeOf(t, "float"),
 			contractBarsWithClosePrices(100), noStrategyScriptParameters(t))
 
-	parameterName, isUndeclared := domains.UndeclaredParameterName(err)
+	parameterName, isUndeclared := indicator.UndeclaredParameterName(err)
 	require.True(t, isUndeclared)
 	assert.Equal(t, "週期", parameterName)
 }

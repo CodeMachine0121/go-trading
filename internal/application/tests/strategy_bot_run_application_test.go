@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -100,11 +101,11 @@ type strategyBotRunUnderTest struct {
 	strategyBotRepository                   *mocks.MockIStrategyBotRepository
 	kCandleRepository                       *kcandle.MockKCandleRepository
 	kCandleSummaryDayRepository             *kcandle.MockKCandleSummaryDayRepository
-	indicatorScriptProxy                    *mocks.MockIIndicatorScriptProxy
+	indicatorScriptProxy                    *indicator.MockIndicatorScriptProxy
 	strategyScriptRepository                *strategyscript.MockStrategyScriptRepository
 	kCandleContractRepository               *contractkcandle.MockKCandleContractRepository
 	kCandleContractSummaryDayRepository     *contractkcandle.MockKCandleContractSummaryDayRepository
-	contractIndicatorScriptProxy            *mocks.MockIContractIndicatorScriptProxy
+	contractIndicatorScriptProxy            *indicator.MockContractIndicatorScriptProxy
 	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository *contractmarketdata.MockContractFundingRateSettlementRepository
@@ -157,7 +158,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 		}).AnyTimes()
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(controller)
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	queue := newRoundMessageQueue(t)
 	pendingMessageRepository := mocks.NewMockIPendingMessageRepository(controller)
@@ -255,7 +256,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 		Return(nil, nil).AnyTimes()
 	contractPositionStatisticRepository.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
-	contractIndicatorScriptProxy := mocks.NewMockIContractIndicatorScriptProxy(controller)
+	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(controller)
 	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(controller)
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
@@ -284,10 +285,10 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 				contractFundingRateSettlementRepository, pendingMessageRepository, contractAutoOrderRepository, transactionRepository, clockProxy),
 			service.NewTradingStrategyService(tradingStrategyRepository),
 			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
-			service.NewIndicatorCalculationService(
+			indicator.NewIndicatorCalculationService(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy.Now,
 				marketCatalog, queryMaxResults, nil),
-			service.NewContractIndicatorCalculationService(
+			indicator.NewContractIndicatorCalculationService(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository,
 				contractPositionStatisticRepository, contractIndicatorScriptProxy,
 				contractorderflow.NewContractOrderFlowService(tradeHistoryProxy, clockProxy.Now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
@@ -421,8 +422,8 @@ func (underTest strategyBotRunUnderTest) expectSources(
 		DoAndReturn(func(
 			_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
 			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain,
-		) (map[string]vo.IndicatorValueVo, error) {
-			return map[string]vo.IndicatorValueVo{
+		) (map[string]indicator.IndicatorValueVo, error) {
+			return map[string]indicator.IndicatorValueVo{
 				position.SignalIndicatorKey: {Signal: signalsByScript[script]},
 			}, nil
 		}).AnyTimes()
@@ -842,7 +843,7 @@ func TestStrategyBotRunApplicationReadsEachSourceAtItsOwnCoarseness(t *testing.T
 		}).AnyTimes()
 	underTest.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(map[string]vo.IndicatorValueVo{
+		Return(map[string]indicator.IndicatorValueVo{
 			position.SignalIndicatorKey: {Signal: position.SignalHold},
 		}, nil).AnyTimes()
 

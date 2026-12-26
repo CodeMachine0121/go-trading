@@ -12,12 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -42,7 +41,7 @@ type walkForwardReplay struct {
 // walkForwardScript decides a replay's per-bar values from the cell's threshold and the bars it reads.
 type walkForwardScript func(
 	executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo,
-) ([]map[string]vo.IndicatorValueVo, error)
+) ([]map[string]indicator.IndicatorValueVo, error)
 
 type walkForwardServiceUnderTest struct {
 	walkForwardService *service.BacktestWalkForwardValidationService
@@ -69,13 +68,13 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 			return kCandles, nil
 		}).AnyTimes()
 	fixture := &walkForwardServiceUnderTest{}
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
-			kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-		) ([]map[string]vo.IndicatorValueVo, error) {
+			kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
 			threshold, _ := parameters.NumberOf("門檻")
 			tradedBarTimes := []time.Time{}
 			for _, kCandle := range kCandles[walkForwardWarmupBarCount:] {
@@ -107,8 +106,8 @@ func (fixture *walkForwardServiceUnderTest) replaysSoFar() []walkForwardReplay {
 }
 
 // holdingForThreshold buys on the first traded bar and sells after as many bars as the threshold's tens (10 → 1, 20 → 2); 30 never trades.
-func holdingForThreshold(_ context.Context, threshold float64, kCandles []kcandle.KCandleVo) ([]map[string]vo.IndicatorValueVo, error) {
-	perBar := make([]map[string]vo.IndicatorValueVo, 0, len(kCandles))
+func holdingForThreshold(_ context.Context, threshold float64, kCandles []kcandle.KCandleVo) ([]map[string]indicator.IndicatorValueVo, error) {
+	perBar := make([]map[string]indicator.IndicatorValueVo, 0, len(kCandles))
 	heldBarCount := int(threshold / 10)
 	for barIndex := range kCandles {
 		signal := position.SignalHold
@@ -119,7 +118,7 @@ func holdingForThreshold(_ context.Context, threshold float64, kCandles []kcandl
 		case barIndex == walkForwardWarmupBarCount+heldBarCount:
 			signal = position.SignalSell
 		}
-		perBar = append(perBar, map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}})
+		perBar = append(perBar, map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}})
 	}
 
 	return perBar, nil
@@ -151,7 +150,7 @@ func walkForwardRequest(run dto.BacktestRunRequestDto) dto.WalkForwardValidation
 func TestWalkForwardValidationChoosesOnTuningAndReplaysTheChoiceOnValidation(t *testing.T) {
 	fixture := newWalkForwardServiceUnderTest(t, holdingForThreshold)
 	controller := gomock.NewController(t)
-	progress := mocks.NewMockIReplayProgressSink(controller)
+	progress := indicator.NewMockReplayProgressSink(controller)
 	gomock.InOrder(progress.EXPECT().ReplayAdvanced(1, 2), progress.EXPECT().ReplayAdvanced(2, 2))
 
 	resultDto, err := fixture.walkForwardService.RunWalkForwardValidation(
@@ -299,7 +298,7 @@ func TestWalkForwardValidationRecordsAFailedValidationOnItsWindowOnly(t *testing
 	secondValidationStart := walkForwardFirstDay.AddDate(0, 0, 3)
 	fixture := newWalkForwardServiceUnderTest(t, func(
 		executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo,
-	) ([]map[string]vo.IndicatorValueVo, error) {
+	) ([]map[string]indicator.IndicatorValueVo, error) {
 		if time.Unix(kCandles[walkForwardWarmupBarCount].OpenTimeUnixSeconds, 0).UTC().Equal(secondValidationStart) {
 			return nil, errors.New("腳本在第 7 根 K 線出錯")
 		}
@@ -322,7 +321,7 @@ func TestWalkForwardValidationRecordsAFailedValidationOnItsWindowOnly(t *testing
 
 func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 	// waitingOutTheReplay holds every replay until its context ends.
-	waitingOutTheReplay := func(executionContext context.Context, _ float64, _ []kcandle.KCandleVo) ([]map[string]vo.IndicatorValueVo, error) {
+	waitingOutTheReplay := func(executionContext context.Context, _ float64, _ []kcandle.KCandleVo) ([]map[string]indicator.IndicatorValueVo, error) {
 		<-executionContext.Done()
 		return nil, executionContext.Err()
 	}
@@ -352,7 +351,7 @@ func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 		started := time.Now()
 		fixture := newWalkForwardServiceUnderTest(t, func(
 			executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo,
-		) ([]map[string]vo.IndicatorValueVo, error) {
+		) ([]map[string]indicator.IndicatorValueVo, error) {
 			if time.Unix(kCandles[walkForwardWarmupBarCount].OpenTimeUnixSeconds, 0).UTC().Equal(walkForwardFirstDay.AddDate(0, 0, 2)) {
 				return waitingOutTheReplay(executionContext, threshold, kCandles)
 			}

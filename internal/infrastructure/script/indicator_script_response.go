@@ -7,8 +7,7 @@ import (
 	"strings"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -36,7 +35,7 @@ type indicatorScriptResponse struct {
 // failure rebuilds the compartment's error as the service's sentinel; nil means success.
 func (response indicatorScriptResponse) failure() error {
 	if response.HasUndeclaredParameter {
-		return domains.UndeclaredParameter(response.UndeclaredParameterName)
+		return indicator.UndeclaredParameter(response.UndeclaredParameterName)
 	}
 	if !response.HasFailure {
 		return nil
@@ -47,16 +46,16 @@ func (response indicatorScriptResponse) failure() error {
 		strings.TrimPrefix(response.FailureMessage, strategyscript.ErrIndicatorScriptFailed.Error()))
 }
 
-func (response indicatorScriptResponse) values() map[string]vo.IndicatorValueVo {
+func (response indicatorScriptResponse) values() map[string]indicator.IndicatorValueVo {
 	return response.Values.toIndicatorValues()
 }
 
-func newElementIndicatorScriptResponse(indicatorValues map[string]vo.IndicatorValueVo) indicatorScriptResponse {
+func newElementIndicatorScriptResponse(indicatorValues map[string]indicator.IndicatorValueVo) indicatorScriptResponse {
 	return indicatorScriptResponse{ElementValues: newIndicatorValuesWire(indicatorValues), IsElement: true}
 }
 
 func newFailedIndicatorScriptResponse(runError error) indicatorScriptResponse {
-	if parameterName, isUndeclared := domains.UndeclaredParameterName(runError); isUndeclared {
+	if parameterName, isUndeclared := indicator.UndeclaredParameterName(runError); isUndeclared {
 		return indicatorScriptResponse{UndeclaredParameterName: parameterName, HasUndeclaredParameter: true}
 	}
 	if !errors.Is(runError, strategyscript.ErrIndicatorScriptFailed) {

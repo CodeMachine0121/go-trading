@@ -1,10 +1,10 @@
 package script
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+import "github.com/CodeMachine0121/go-trading/internal/indicator"
 
 type indicatorValuesWire map[string]indicatorValueWire
 
-func newIndicatorValuesWire(indicatorValues map[string]vo.IndicatorValueVo) indicatorValuesWire {
+func newIndicatorValuesWire(indicatorValues map[string]indicator.IndicatorValueVo) indicatorValuesWire {
 	valuesWire := make(indicatorValuesWire, len(indicatorValues))
 	for indicatorName, indicatorValue := range indicatorValues {
 		valuesWire[indicatorName] = newIndicatorValueWire(indicatorValue)
@@ -14,8 +14,8 @@ func newIndicatorValuesWire(indicatorValues map[string]vo.IndicatorValueVo) indi
 }
 
 // toIndicatorValues returns an empty map, never nil, for an empty set.
-func (indicatorValuesWire indicatorValuesWire) toIndicatorValues() map[string]vo.IndicatorValueVo {
-	indicatorValues := make(map[string]vo.IndicatorValueVo, len(indicatorValuesWire))
+func (indicatorValuesWire indicatorValuesWire) toIndicatorValues() map[string]indicator.IndicatorValueVo {
+	indicatorValues := make(map[string]indicator.IndicatorValueVo, len(indicatorValuesWire))
 	for indicatorName, indicatorValue := range indicatorValuesWire {
 		indicatorValues[indicatorName] = indicatorValue.toIndicatorValue()
 	}
