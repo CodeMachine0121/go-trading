@@ -47,8 +47,6 @@ func NewSubmittedBacktestRunDomain(
 		SubmittedAt:       submittedAt.UTC(),
 	}
 
-	strategySources := []ResolvedSignalSourceDto{}
-
 	switch NewBacktestRunKindVo(submission.Kind) {
 	case BacktestRunSpotScript:
 		request := submission.Request.SpotScript
@@ -64,38 +62,32 @@ func NewSubmittedBacktestRunDomain(
 		}
 		backtestRun.Symbol, backtestRun.Interval = request.Symbol, request.AggregationInterval
 		backtestRun.StartTime, backtestRun.EndTime = request.StartTime.UTC(), request.EndTime.UTC()
-		backtestRun.Leverage = decimal.NewNullDecimal(request.Leverage)
-		if request.Leverage.IsZero() {
-			backtestRun.Leverage = decimal.NewNullDecimal(smallestBacktestLeverage)
+		terms, termsError := NewContractRunTermsDomain(request.Leverage, request.TradingMode)
+		if termsError != nil {
+			return BacktestRunDomain{}, termsError
 		}
-		tradingMode, tradingModeError := position.NewContractTradingModeDomain(request.TradingMode)
-		if tradingModeError != nil {
-			return BacktestRunDomain{}, BacktestValidationFailure(BacktestTradingModeField, tradingModeError.Error())
-		}
-		backtestRun.TradingMode = string(tradingMode.Value())
+		backtestRun.Leverage, backtestRun.TradingMode = terms.Leverage(), terms.TradingMode()
 	case BacktestRunSpotTradingStrategy:
 		request := submission.Request.SpotTradingStrategy
 		if request == nil || len(request.SignalSources) == 0 {
 			return BacktestRunDomain{}, fmt.Errorf("%w: 現貨交易策略回測沒有帶請求", ErrBacktestValidation)
 		}
-		backtestRun.Symbol, strategySources = request.Symbol, request.SignalSources
+		backtestRun.Symbol = request.Symbol
+		backtestRun.Interval = NewSignalSourceIntervalsDomain(request.SignalSources).Finest()
 		backtestRun.StartTime, backtestRun.EndTime = request.StartTime.UTC(), request.EndTime.UTC()
 	case BacktestRunContractTradingStrategy:
 		request := submission.Request.ContractTradingStrategy
 		if request == nil || len(request.SignalSources) == 0 {
 			return BacktestRunDomain{}, fmt.Errorf("%w: 合約交易策略回測沒有帶請求", ErrBacktestValidation)
 		}
-		backtestRun.Symbol, strategySources = request.Symbol, request.SignalSources
+		backtestRun.Symbol = request.Symbol
+		backtestRun.Interval = NewSignalSourceIntervalsDomain(request.SignalSources).Finest()
 		backtestRun.StartTime, backtestRun.EndTime = request.StartTime.UTC(), request.EndTime.UTC()
-		backtestRun.Leverage = decimal.NewNullDecimal(request.Leverage)
-		if request.Leverage.IsZero() {
-			backtestRun.Leverage = decimal.NewNullDecimal(smallestBacktestLeverage)
+		terms, termsError := NewContractRunTermsDomain(request.Leverage, request.TradingMode)
+		if termsError != nil {
+			return BacktestRunDomain{}, termsError
 		}
-		tradingMode, tradingModeError := position.NewContractTradingModeDomain(request.TradingMode)
-		if tradingModeError != nil {
-			return BacktestRunDomain{}, BacktestValidationFailure(BacktestTradingModeField, tradingModeError.Error())
-		}
-		backtestRun.TradingMode = string(tradingMode.Value())
+		backtestRun.Leverage, backtestRun.TradingMode = terms.Leverage(), terms.TradingMode()
 	default:
 		return BacktestRunDomain{}, fmt.Errorf("%w: 認不得的回測種類 %q", ErrBacktestValidation, submission.Kind)
 	}
@@ -108,21 +100,63 @@ func NewSubmittedBacktestRunDomain(
 		backtestRun.Symbol = portfolio.JoinedSymbol()
 	}
 
-	// A trading strategy replays at its finest source interval; an unreadable one is refused when the replay starts.
-	readableIntervals := make([]market.AggregationIntervalDomain, 0, len(strategySources))
-	for _, source := range strategySources {
-		if sourceInterval, intervalError := market.NewAggregationIntervalDomain(source.AggregationInterval); intervalError == nil {
-			readableIntervals = append(readableIntervals, sourceInterval)
-		}
+	return NewBacktestRunDomain(backtestRun), nil
+}
+
+// ContractRunTermsDomain is what a contract run was submitted with, the undeclared settled to what the replay will use.
+type ContractRunTermsDomain struct {
+	leverage    decimal.Decimal
+	tradingMode position.ContractTradingModeDomain
+}
+
+func NewContractRunTermsDomain(
+	declaredLeverage decimal.Decimal, declaredTradingMode string,
+) (ContractRunTermsDomain, error) {
+	tradingMode, tradingModeError := position.NewContractTradingModeDomain(declaredTradingMode)
+	if tradingModeError != nil {
+		return ContractRunTermsDomain{}, BacktestValidationFailure(BacktestTradingModeField, tradingModeError.Error())
 	}
-	switch {
-	case len(readableIntervals) > 0:
-		backtestRun.Interval = string(NewReplayPaceDomain(readableIntervals, make([]int, len(readableIntervals))).Interval().Value())
-	case len(strategySources) > 0:
-		backtestRun.Interval = strategySources[0].AggregationInterval
+	if declaredLeverage.IsZero() {
+		declaredLeverage = smallestBacktestLeverage
 	}
 
-	return NewBacktestRunDomain(backtestRun), nil
+	return ContractRunTermsDomain{leverage: declaredLeverage, tradingMode: tradingMode}, nil
+}
+
+func (termsDomain ContractRunTermsDomain) Leverage() decimal.NullDecimal {
+	return decimal.NewNullDecimal(termsDomain.leverage)
+}
+
+func (termsDomain ContractRunTermsDomain) TradingMode() string {
+	return string(termsDomain.tradingMode.Value())
+}
+
+// SignalSourceIntervalsDomain is the intervals a trading strategy's sources declare; it expects at least one source.
+type SignalSourceIntervalsDomain struct {
+	readable []market.AggregationIntervalDomain
+	// firstDeclared stands in when none is readable, which is refused when the replay starts.
+	firstDeclared string
+}
+
+func NewSignalSourceIntervalsDomain(signalSources []ResolvedSignalSourceDto) SignalSourceIntervalsDomain {
+	readable := make([]market.AggregationIntervalDomain, 0, len(signalSources))
+	for _, source := range signalSources {
+		if sourceInterval, intervalError := market.NewAggregationIntervalDomain(source.AggregationInterval); intervalError == nil {
+			readable = append(readable, sourceInterval)
+		}
+	}
+
+	return SignalSourceIntervalsDomain{readable: readable, firstDeclared: signalSources[0].AggregationInterval}
+}
+
+// Finest is the interval the trading strategy replays at.
+func (intervalsDomain SignalSourceIntervalsDomain) Finest() string {
+	if len(intervalsDomain.readable) == 0 {
+		return intervalsDomain.firstDeclared
+	}
+
+	return string(NewReplayPaceDomain(
+		intervalsDomain.readable, make([]int, len(intervalsDomain.readable))).Interval().Value())
 }
 
 func (backtestRunDomain BacktestRunDomain) Kind() BacktestRunKindVo {
@@ -240,37 +274,12 @@ func (backtestRunDomain BacktestRunDomain) ToDto() BacktestRunDto {
 		tradingModeValue := backtestRun.TradingMode
 		tradingMode = &tradingModeValue
 	}
-	startedAt := (*time.Time)(nil)
-	if backtestRun.StartedAt != nil {
-		startedAtUtc := backtestRun.StartedAt.UTC()
-		startedAt = &startedAtUtc
-	}
-	finishedAt := (*time.Time)(nil)
-	if backtestRun.FinishedAt != nil {
-		finishedAtUtc := backtestRun.FinishedAt.UTC()
-		finishedAt = &finishedAtUtc
-	}
 
 	// A sweep has no single report, so it carries its description instead of the headline figures.
-	parameterSweep := (*ParameterSweepDescriptionDto)(nil)
-	walkForwardValidation := (*WalkForwardValidationDescriptionDto)(nil)
+	sweep := NewSweptRunDomain(backtestRunDomain)
 	totalReturnRate, maximumDrawdown, tradeCount := backtestRun.TotalReturnRate, backtestRun.MaximumDrawdown, backtestRun.TradeCount
 	if backtestRun.Request.ParameterSweep != nil {
 		totalReturnRate, maximumDrawdown, tradeCount = nil, nil, nil
-		if sweepDomain, sweepError := NewParameterSweepDomain(
-			backtestRunDomain.kind, backtestRun.Request, *backtestRun.Request.ParameterSweep, 0); sweepError == nil {
-			description := sweepDomain.ToDescriptionDto()
-			parameterSweep = &description
-			// A walk-forward validation is cut at its submit, so the list shows the windows it ran.
-			if backtestRun.Request.WalkForwardValidation != nil {
-				if walkForwardDomain, walkForwardError := NewWalkForwardValidationDomain(backtestRunDomain.kind,
-					backtestRun.Request, description.CellCount, 0, backtestRun.SubmittedAt); walkForwardError == nil {
-					walkForwardDescription := walkForwardDomain.ToDescriptionDto(
-						backtestRun.WalkForwardEfficiency, backtestRun.CombinedValidationReturnRate)
-					walkForwardValidation = &walkForwardDescription
-				}
-			}
-		}
 	}
 
 	// Only a request already judged is stored, so an unreadable execution can only be the default.
@@ -292,15 +301,65 @@ func (backtestRunDomain BacktestRunDomain) ToDto() BacktestRunDto {
 		TradingStrategyID:     backtestRun.TradingStrategyID,
 		SubjectName:           backtestRun.SubjectName,
 		SubmittedAt:           backtestRun.SubmittedAt.UTC(),
-		StartedAt:             startedAt,
-		FinishedAt:            finishedAt,
-		ParameterSweep:        parameterSweep,
-		WalkForwardValidation: walkForwardValidation,
+		StartedAt:             momentInUtc(backtestRun.StartedAt),
+		FinishedAt:            momentInUtc(backtestRun.FinishedAt),
+		ParameterSweep:        sweep.ParameterSweepDto(),
+		WalkForwardValidation: sweep.WalkForwardValidationDto(),
 		TotalReturnRate:       totalReturnRate,
 		MaximumDrawdown:       maximumDrawdown,
 		TradeCount:            tradeCount,
 		FailureReason:         backtestRun.FailureReason,
 	}
+}
+
+func momentInUtc(moment *time.Time) *time.Time {
+	if moment == nil {
+		return nil
+	}
+	momentUtc := moment.UTC()
+
+	return &momentUtc
+}
+
+// SweptRunDomain describes what a run swept; both descriptions are nil for a run that swept nothing.
+type SweptRunDomain struct {
+	run         BacktestRunDomain
+	description *ParameterSweepDescriptionDto
+}
+
+func NewSweptRunDomain(run BacktestRunDomain) SweptRunDomain {
+	request := run.backtestRun.Request
+	if request.ParameterSweep == nil {
+		return SweptRunDomain{run: run}
+	}
+	sweepDomain, sweepError := NewParameterSweepDomain(run.kind, request, *request.ParameterSweep, 0)
+	if sweepError != nil {
+		return SweptRunDomain{run: run}
+	}
+	description := sweepDomain.ToDescriptionDto()
+
+	return SweptRunDomain{run: run, description: &description}
+}
+
+func (sweptRunDomain SweptRunDomain) ParameterSweepDto() *ParameterSweepDescriptionDto {
+	return sweptRunDomain.description
+}
+
+// WalkForwardValidationDto cuts the windows as of the submit, so a list shows the ones the run went through.
+func (sweptRunDomain SweptRunDomain) WalkForwardValidationDto() *WalkForwardValidationDescriptionDto {
+	backtestRun := sweptRunDomain.run.backtestRun
+	if sweptRunDomain.description == nil || backtestRun.Request.WalkForwardValidation == nil {
+		return nil
+	}
+	walkForwardDomain, walkForwardError := NewWalkForwardValidationDomain(sweptRunDomain.run.kind,
+		backtestRun.Request, sweptRunDomain.description.CellCount, 0, backtestRun.SubmittedAt)
+	if walkForwardError != nil {
+		return nil
+	}
+	walkForwardDescription := walkForwardDomain.ToDescriptionDto(
+		backtestRun.WalkForwardEfficiency, backtestRun.CombinedValidationReturnRate)
+
+	return &walkForwardDescription
 }
 
 func (backtestRunDomain BacktestRunDomain) ToDetailDto(result *BacktestRunResultDto) BacktestRunDetailDto {
