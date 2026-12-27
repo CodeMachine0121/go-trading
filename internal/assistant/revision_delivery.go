@@ -37,13 +37,13 @@ var pendingRevisionRefusals = refusalStatuses{
 }
 
 type AssistantPendingRevisionHandler struct {
-	assistantRevisionApplication *AssistantRevisionApplication
+	assistantRevisionUseCase *AssistantRevisionUseCase
 }
 
 func NewAssistantPendingRevisionHandler(
-	assistantRevisionApplication *AssistantRevisionApplication,
+	assistantRevisionUseCase *AssistantRevisionUseCase,
 ) *AssistantPendingRevisionHandler {
-	return &AssistantPendingRevisionHandler{assistantRevisionApplication: assistantRevisionApplication}
+	return &AssistantPendingRevisionHandler{assistantRevisionUseCase: assistantRevisionUseCase}
 }
 
 // ConfirmPendingRevision handles POST /chat/pending-revisions/:id/confirm.
@@ -51,7 +51,7 @@ func (assistantPendingRevisionHandler *AssistantPendingRevisionHandler) ConfirmP
 	ginContext *gin.Context,
 ) {
 	assistantPendingRevisionHandler.resolve(ginContext,
-		assistantPendingRevisionHandler.assistantRevisionApplication.ConfirmPendingRevision)
+		assistantPendingRevisionHandler.assistantRevisionUseCase.ConfirmPendingRevision)
 }
 
 // RejectPendingRevision handles POST /chat/pending-revisions/:id/reject.
@@ -59,7 +59,7 @@ func (assistantPendingRevisionHandler *AssistantPendingRevisionHandler) RejectPe
 	ginContext *gin.Context,
 ) {
 	assistantPendingRevisionHandler.resolve(ginContext,
-		assistantPendingRevisionHandler.assistantRevisionApplication.RejectPendingRevision)
+		assistantPendingRevisionHandler.assistantRevisionUseCase.RejectPendingRevision)
 }
 
 // resolve is shared by confirming and rejecting, which differ only in the use case they call.

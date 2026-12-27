@@ -134,17 +134,17 @@ func (tradingStrategyGetAssistantQuery *TradingStrategyGetAssistantQuery) Run(
 // TradingStrategyCreateAssistantQuery lets the assistant assemble scripts and buy/sell trees into
 // a saved trading strategy; deleting is not offered, and domain refusals go back for it to fix.
 type TradingStrategyCreateAssistantQuery struct {
-	tradingStrategyUseCase       *tradingstrategy.TradingStrategyUseCase
-	assistantRevisionApplication *AssistantRevisionApplication
+	tradingStrategyUseCase   *tradingstrategy.TradingStrategyUseCase
+	assistantRevisionUseCase *AssistantRevisionUseCase
 }
 
 func NewTradingStrategyCreateAssistantQuery(
 	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
-	assistantRevisionApplication *AssistantRevisionApplication,
+	assistantRevisionUseCase *AssistantRevisionUseCase,
 ) *TradingStrategyCreateAssistantQuery {
 	return &TradingStrategyCreateAssistantQuery{
-		tradingStrategyUseCase:       tradingStrategyUseCase,
-		assistantRevisionApplication: assistantRevisionApplication,
+		tradingStrategyUseCase:   tradingStrategyUseCase,
+		assistantRevisionUseCase: assistantRevisionUseCase,
 	}
 }
 
@@ -178,7 +178,7 @@ func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) 
 		return "", createError
 	}
 
-	tradingStrategyCreateAssistantQuery.assistantRevisionApplication.RecordCreation(
+	tradingStrategyCreateAssistantQuery.assistantRevisionUseCase.RecordCreation(
 		executionContext, origin, AssistantRevisionSubjectTradingStrategy, tradingStrategyDto.ID)
 
 	return renderedOutcome("trading strategy", tradingStrategyDto)
@@ -187,13 +187,13 @@ func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) 
 // TradingStrategyUpdateAssistantQuery lets the assistant rewrite a trading strategy, which replaces every field
 // (so it must read first); a strategy the person already had is only proposed, for the person to confirm.
 type TradingStrategyUpdateAssistantQuery struct {
-	assistantRevisionApplication *AssistantRevisionApplication
+	assistantRevisionUseCase *AssistantRevisionUseCase
 }
 
 func NewTradingStrategyUpdateAssistantQuery(
-	assistantRevisionApplication *AssistantRevisionApplication,
+	assistantRevisionUseCase *AssistantRevisionUseCase,
 ) *TradingStrategyUpdateAssistantQuery {
-	return &TradingStrategyUpdateAssistantQuery{assistantRevisionApplication: assistantRevisionApplication}
+	return &TradingStrategyUpdateAssistantQuery{assistantRevisionUseCase: assistantRevisionUseCase}
 }
 
 func (tradingStrategyUpdateAssistantQuery *TradingStrategyUpdateAssistantQuery) Name() string {
@@ -221,7 +221,7 @@ func (tradingStrategyUpdateAssistantQuery *TradingStrategyUpdateAssistantQuery) 
 func (tradingStrategyUpdateAssistantQuery *TradingStrategyUpdateAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	return tradingStrategyUpdateAssistantQuery.assistantRevisionApplication.Revise(
+	return tradingStrategyUpdateAssistantQuery.assistantRevisionUseCase.Revise(
 		executionContext, origin, AssistantRevisionSubjectTradingStrategy, arguments)
 }
 

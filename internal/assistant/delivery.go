@@ -46,29 +46,27 @@ type Deps struct {
 
 // Feature is what the assistant feature offers to the others.
 type Feature struct {
-	// ConversationService is the one the routes use: what a vanished replica left unanswered is failed through it.
-	ConversationService *AssistantConversationService
+	// ConversationUseCase is the one the routes use: what a vanished replica left unanswered is failed through it.
+	ConversationUseCase *AssistantConversationUseCase
 }
 
 // Register builds the feature once and registers its routes.
 func Register(router gin.IRouter, deps Deps) Feature {
 	// Rewrites of what a person already has wait for their confirmation; each applier carries out one kind.
-	assistantRevisionApplication := NewAssistantRevisionApplication(
-		NewAssistantRevisionService(
-			deps.PendingRevisions,
-			deps.CreatedSubjects,
-			[]IAssistantRevisionApplier{
-				NewStrategyScriptRevisionApplier(deps.StrategyScripts),
-				NewTradingStrategyRevisionApplier(deps.TradingStrategies),
-			},
-			deps.Now,
-		),
+	assistantRevisionUseCase := NewAssistantRevisionUseCase(
+		deps.PendingRevisions,
+		deps.CreatedSubjects,
+		[]IAssistantRevisionApplier{
+			NewStrategyScriptRevisionApplier(deps.StrategyScripts),
+			NewTradingStrategyRevisionApplier(deps.TradingStrategies),
+		},
+		deps.Now,
 	)
 
-	feature := Feature{ConversationService: NewAssistantConversationService(
+	feature := Feature{ConversationUseCase: NewAssistantConversationUseCase(
 		deps.Conversations,
 		deps.Assistant,
-		deps.queriesOffered(assistantRevisionApplication),
+		deps.queriesOffered(assistantRevisionUseCase),
 		deps.Now,
 		deps.RecentMessageLimit,
 		deps.QueryLimit,
@@ -77,14 +75,13 @@ func Register(router gin.IRouter, deps Deps) Feature {
 		deps.ReplicaName,
 	)}
 
-	assistantConversationHandler := NewAssistantConversationHandler(
-		NewAssistantConversationApplication(feature.ConversationService))
+	assistantConversationHandler := NewAssistantConversationHandler(feature.ConversationUseCase)
 	// Behind sign-in because the assistant acts as the caller, so every script it saves has an owner.
 	router.POST("/chat", deps.RequiresSignIn, assistantConversationHandler.Ask)
 	router.GET("/chat/conversations", deps.RequiresSignIn, assistantConversationHandler.ListConversations)
 	router.GET("/chat/conversations/:id", deps.RequiresSignIn, assistantConversationHandler.GetConversation)
 
-	assistantPendingRevisionHandler := NewAssistantPendingRevisionHandler(assistantRevisionApplication)
+	assistantPendingRevisionHandler := NewAssistantPendingRevisionHandler(assistantRevisionUseCase)
 	router.POST("/chat/pending-revisions/:id/confirm", deps.RequiresSignIn,
 		assistantPendingRevisionHandler.ConfirmPendingRevision)
 	router.POST("/chat/pending-revisions/:id/reject", deps.RequiresSignIn,
@@ -95,7 +92,7 @@ func Register(router gin.IRouter, deps Deps) Feature {
 
 // queriesOffered is the complete list of what the assistant may do; deleting scripts and strategies and bot
 // control are absent by design (removing chart drawings reaches only the assistant's own), and each query calls the same use case a person does.
-func (deps Deps) queriesOffered(assistantRevisionApplication *AssistantRevisionApplication) []IAssistantQuery {
+func (deps Deps) queriesOffered(assistantRevisionUseCase *AssistantRevisionUseCase) []IAssistantQuery {
 	return []IAssistantQuery{
 		NewTradingSymbolListAssistantQuery(deps.TradingSymbols),
 		NewKCandleSeriesAssistantQuery(deps.KCandles, deps.CandleLimit),
@@ -103,12 +100,12 @@ func (deps Deps) queriesOffered(assistantRevisionApplication *AssistantRevisionA
 		NewIndicatorCalculationAssistantQuery(deps.Indicators),
 		NewStrategyScriptListAssistantQuery(deps.StrategyScripts),
 		NewStrategyScriptGetAssistantQuery(deps.StrategyScriptAccess),
-		NewStrategyScriptCreateAssistantQuery(deps.StrategyScripts, assistantRevisionApplication),
-		NewStrategyScriptUpdateAssistantQuery(assistantRevisionApplication),
+		NewStrategyScriptCreateAssistantQuery(deps.StrategyScripts, assistantRevisionUseCase),
+		NewStrategyScriptUpdateAssistantQuery(assistantRevisionUseCase),
 		NewTradingStrategyListAssistantQuery(deps.TradingStrategies),
 		NewTradingStrategyGetAssistantQuery(deps.TradingStrategies),
-		NewTradingStrategyCreateAssistantQuery(deps.TradingStrategies, assistantRevisionApplication),
-		NewTradingStrategyUpdateAssistantQuery(assistantRevisionApplication),
+		NewTradingStrategyCreateAssistantQuery(deps.TradingStrategies, assistantRevisionUseCase),
+		NewTradingStrategyUpdateAssistantQuery(assistantRevisionUseCase),
 		NewTradingStrategyBacktestAssistantQuery(deps.TradingStrategyBacktests),
 		NewChartDrawingCreateAssistantQuery(deps.ChartDrawings, deps.ChartDrawingLimits),
 		NewChartDrawingListAssistantQuery(deps.ChartDrawings),

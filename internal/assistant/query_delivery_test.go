@@ -79,7 +79,7 @@ var revisionProposedAt = time.Date(2026, 9, 26, 8, 0, 0, 0, time.UTC)
 // assistantRevisionUnderTest mocks only the storage of proposals and of what the assistant created, so the
 // proposal rules and the ordinary rewrite rules run for real.
 type assistantRevisionUnderTest struct {
-	application               *AssistantRevisionApplication
+	application               *AssistantRevisionUseCase
 	pendingRevisionRepository *MockAssistantPendingRevisionRepository
 	createdSubjectRepository  *MockAssistantCreatedSubjectRepository
 	// createdInConversation is what every "did the assistant create it here" lookup answers; false unless set.
@@ -117,14 +117,13 @@ func newAssistantRevisionUnderTest(
 	now := func() time.Time { return revisionProposedAt }
 
 	return assistantRevisionUnderTest{
-		application: NewAssistantRevisionApplication(
-			NewAssistantRevisionService(
-				pendingRevisionRepository, createdSubjectRepository,
-				[]IAssistantRevisionApplier{
-					NewStrategyScriptRevisionApplier(strategyScriptUseCase),
-					NewTradingStrategyRevisionApplier(tradingStrategyUseCase),
-				},
-				now)),
+		application: NewAssistantRevisionUseCase(
+			pendingRevisionRepository, createdSubjectRepository,
+			[]IAssistantRevisionApplier{
+				NewStrategyScriptRevisionApplier(strategyScriptUseCase),
+				NewTradingStrategyRevisionApplier(tradingStrategyUseCase),
+			},
+			now),
 		pendingRevisionRepository: pendingRevisionRepository,
 		createdSubjectRepository:  createdSubjectRepository,
 		createdInConversation:     createdInConversation,

@@ -305,7 +305,7 @@ type strategyScriptParameterValueAssistantArgument struct {
 
 // IndicatorCalculationAssistantQuery runs one indicator calculation from a saved strategy script
 // (which wins over a sent algorithm) or from an algorithm the assistant wrote; fetching the script
-// is left to the application so this never holds a script it did not write.
+// is left to the use case so this never holds a script it did not write.
 type IndicatorCalculationAssistantQuery struct {
 	indicatorCalculationUseCase *indicator.IndicatorCalculationUseCase
 }

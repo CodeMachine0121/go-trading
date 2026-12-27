@@ -31,12 +31,11 @@ func newPendingRevisionRouterUnderTest(t *testing.T) pendingRevisionRouterUnderT
 	applier.EXPECT().SubjectKind().Return(AssistantRevisionSubjectStrategyScript).AnyTimes()
 
 	pendingRevisionHandler := NewAssistantPendingRevisionHandler(
-		NewAssistantRevisionApplication(
-			NewAssistantRevisionService(
-				pendingRevisionRepository,
-				NewMockAssistantCreatedSubjectRepository(mockController),
-				[]IAssistantRevisionApplier{applier},
-				testsupport.NeverReadsTime(t))))
+		NewAssistantRevisionUseCase(
+			pendingRevisionRepository,
+			NewMockAssistantCreatedSubjectRepository(mockController),
+			[]IAssistantRevisionApplier{applier},
+			testsupport.NeverReadsTime(t)))
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)

@@ -45,14 +45,13 @@ func newChatRouterUnderTest(t *testing.T) chatRouterUnderTest {
 		}).AnyTimes()
 
 	assistantConversationHandler := NewAssistantConversationHandler(
-		NewAssistantConversationApplication(
-			NewAssistantConversationService(
-				conversationRepository,
-				assistantProxy,
-				[]IAssistantQuery{},
-				now,
-				20, 8, 300000, 2000, "replica-under-test",
-			)))
+		NewAssistantConversationUseCase(
+			conversationRepository,
+			assistantProxy,
+			[]IAssistantQuery{},
+			now,
+			20, 8, 300000, 2000, "replica-under-test",
+		))
 
 	// The auth middleware is mounted as in production, since a conversation belongs to whoever asked.
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)

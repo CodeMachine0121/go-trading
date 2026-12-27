@@ -19,14 +19,14 @@ var conversationRefusals = refusalStatuses{
 }
 
 type AssistantConversationHandler struct {
-	assistantConversationApplication *AssistantConversationApplication
+	assistantConversationUseCase *AssistantConversationUseCase
 }
 
 func NewAssistantConversationHandler(
-	assistantConversationApplication *AssistantConversationApplication,
+	assistantConversationUseCase *AssistantConversationUseCase,
 ) *AssistantConversationHandler {
 	return &AssistantConversationHandler{
-		assistantConversationApplication: assistantConversationApplication,
+		assistantConversationUseCase: assistantConversationUseCase,
 	}
 }
 
@@ -39,7 +39,7 @@ func (assistantConversationHandler *AssistantConversationHandler) Ask(ginContext
 		return
 	}
 
-	answerStartedDto, err := assistantConversationHandler.assistantConversationApplication.Ask(
+	answerStartedDto, err := assistantConversationHandler.assistantConversationUseCase.Ask(
 		ginContext.Request.Context(), assistantAskRequest.ToAskDto(user.CurrentUserID(ginContext)))
 	if err != nil {
 		conversationRefusals.respond(ginContext, err)
@@ -51,7 +51,7 @@ func (assistantConversationHandler *AssistantConversationHandler) Ask(ginContext
 
 // ListConversations handles GET /chat/conversations.
 func (assistantConversationHandler *AssistantConversationHandler) ListConversations(ginContext *gin.Context) {
-	summaryDtos, err := assistantConversationHandler.assistantConversationApplication.ListConversations(
+	summaryDtos, err := assistantConversationHandler.assistantConversationUseCase.ListConversations(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		conversationRefusals.respond(ginContext, err)
@@ -69,7 +69,7 @@ func (assistantConversationHandler *AssistantConversationHandler) GetConversatio
 		return
 	}
 
-	conversationDto, err := assistantConversationHandler.assistantConversationApplication.GetConversation(
+	conversationDto, err := assistantConversationHandler.assistantConversationUseCase.GetConversation(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		conversationRefusals.respond(ginContext, err)

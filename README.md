@@ -632,7 +632,7 @@ curl localhost:8080/chat/conversations
 `IAssistantProxy` 只做**一次**請求／回應：給它訊息，它回「一段回答」或「我要發動哪幾次查詢」，
 外加這次的用量。它不執行任何查詢、不迭代、不記狀態。
 
-迴圈、次數上限、截斷、額度結算、落地，全部住在 `AssistantConversationService` 裡。
+迴圈、次數上限、截斷、額度結算、落地，全部住在 `AssistantConversationUseCase` 裡。
 這樣切的理由是：那些全都是**業務規則**，得住在測得到的地方——交給 SDK 自帶的 tool runner，
 每一條就都搬進 infrastructure，唯一的驗證方式變成付錢買一次真的回答。
 

@@ -524,7 +524,7 @@ func registerFeatures(
 		replica.NewReplicaPresenceUseCase(
 			stored.replicaHeartbeat, currentTime,
 			settings.Replica.Name, settings.Replica.HeartbeatInterval),
-		assistants.ConversationService, candles.Ingestion, contractCandles.Ingestion,
+		assistants.ConversationUseCase, candles.Ingestion, contractCandles.Ingestion,
 		backtests.Runs, screenings.Runs)
 
 	return registeredFeatures{

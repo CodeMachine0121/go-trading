@@ -71,7 +71,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 	return interruptedWorkJobsUnderTest{
 		application: replica.NewInterruptedWorkUseCase(
 			replica.NewReplicaPresenceUseCase(heartbeatRepository, now, "replica-a", 10*time.Second),
-			assistant.NewAssistantConversationService(conversationRepository, assistant.NewMockAssistantProxy(controller),
+			assistant.NewAssistantConversationUseCase(conversationRepository, assistant.NewMockAssistantProxy(controller),
 				[]assistant.IAssistantQuery{}, now, 20, 8, 300000, 2000, "replica-a"),
 			kcandle.NewKCandleIngestionUseCase(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
 				tradingsymbol.NewMockTradingSymbolRepository(controller), kcandle.NewMockMarketDataProxy(controller), now, testsupport.NeverSleeps(t),

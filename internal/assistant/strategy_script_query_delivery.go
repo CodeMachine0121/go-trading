@@ -140,17 +140,17 @@ func (strategyScriptGetAssistantQuery *StrategyScriptGetAssistantQuery) Run(
 // StrategyScriptCreateAssistantQuery lets the assistant save a new algorithm; deleting is
 // deliberately not offered, since a mistaken delete loses work that cannot be recovered.
 type StrategyScriptCreateAssistantQuery struct {
-	strategyScriptUseCase        *strategyscript.StrategyScriptUseCase
-	assistantRevisionApplication *AssistantRevisionApplication
+	strategyScriptUseCase    *strategyscript.StrategyScriptUseCase
+	assistantRevisionUseCase *AssistantRevisionUseCase
 }
 
 func NewStrategyScriptCreateAssistantQuery(
 	strategyScriptUseCase *strategyscript.StrategyScriptUseCase,
-	assistantRevisionApplication *AssistantRevisionApplication,
+	assistantRevisionUseCase *AssistantRevisionUseCase,
 ) *StrategyScriptCreateAssistantQuery {
 	return &StrategyScriptCreateAssistantQuery{
-		strategyScriptUseCase:        strategyScriptUseCase,
-		assistantRevisionApplication: assistantRevisionApplication,
+		strategyScriptUseCase:    strategyScriptUseCase,
+		assistantRevisionUseCase: assistantRevisionUseCase,
 	}
 }
 
@@ -182,7 +182,7 @@ func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Ru
 		return "", createError
 	}
 
-	strategyScriptCreateAssistantQuery.assistantRevisionApplication.RecordCreation(
+	strategyScriptCreateAssistantQuery.assistantRevisionUseCase.RecordCreation(
 		executionContext, origin, AssistantRevisionSubjectStrategyScript, strategyScriptDto.ID)
 
 	return renderedOutcome("strategy script", strategyScriptDto)
@@ -191,13 +191,13 @@ func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Ru
 // StrategyScriptUpdateAssistantQuery lets the assistant rewrite a saved algorithm; a rewrite replaces every field,
 // so the assistant is told to read the script first, and a script the person already had is only proposed.
 type StrategyScriptUpdateAssistantQuery struct {
-	assistantRevisionApplication *AssistantRevisionApplication
+	assistantRevisionUseCase *AssistantRevisionUseCase
 }
 
 func NewStrategyScriptUpdateAssistantQuery(
-	assistantRevisionApplication *AssistantRevisionApplication,
+	assistantRevisionUseCase *AssistantRevisionUseCase,
 ) *StrategyScriptUpdateAssistantQuery {
-	return &StrategyScriptUpdateAssistantQuery{assistantRevisionApplication: assistantRevisionApplication}
+	return &StrategyScriptUpdateAssistantQuery{assistantRevisionUseCase: assistantRevisionUseCase}
 }
 
 func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) Name() string {
@@ -224,7 +224,7 @@ func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) Ar
 func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	return strategyScriptUpdateAssistantQuery.assistantRevisionApplication.Revise(
+	return strategyScriptUpdateAssistantQuery.assistantRevisionUseCase.Revise(
 		executionContext, origin, AssistantRevisionSubjectStrategyScript, arguments)
 }
 
