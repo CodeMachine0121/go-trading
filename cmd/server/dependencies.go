@@ -192,7 +192,7 @@ func registerFeatures(
 		Markets:                markets,
 		RequiresSignIn:         requiresSignIn,
 	})
-	binanceTradingKeyService := binancetradingkey.Register(engine, binancetradingkey.Deps{
+	binanceTradingKeyUseCase := binancetradingkey.Register(engine, binancetradingkey.Deps{
 		TradingKeys:       stored.binanceTradingKey,
 		SecretSeal:        outside.secretSeal,
 		Verifications:     outside.tradingKeyVerification,
@@ -430,7 +430,7 @@ func registerFeatures(
 		Strategies:                     strategies.Service,
 		JournalLinks:                   tradeJournalLinkService,
 		TelegramDelivery:               telegramDeliveryUseCase,
-		TradingKeys:                    binanceTradingKeyService,
+		TradingKeys:                    binanceTradingKeyUseCase,
 		PendingMessages:                pendingMessageService,
 		TradingSymbols:                 stored.tradingSymbol,
 		KCandleService:                 candles.Service,

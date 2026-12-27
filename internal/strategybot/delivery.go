@@ -35,7 +35,7 @@ type Deps struct {
 	JournalLinks IJournalLinkOfferer
 
 	TelegramDelivery *telegramdelivery.TelegramDeliveryUseCase
-	TradingKeys      *binancetradingkey.BinanceTradingKeyService
+	TradingKeys      *binancetradingkey.BinanceTradingKeyUseCase
 	PendingMessages  *pendingmessage.PendingMessageService
 
 	TradingSymbols       indicator.ITradingSymbolReader

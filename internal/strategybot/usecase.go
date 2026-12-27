@@ -865,7 +865,7 @@ type StrategyBotApplication struct {
 	strategyBotService       *StrategyBotService
 	tradingStrategyService   *tradingstrategy.TradingStrategyService
 	telegramDeliveryUseCase  *telegramdelivery.TelegramDeliveryUseCase
-	binanceTradingKeyService *binancetradingkey.BinanceTradingKeyService
+	binanceTradingKeyUseCase *binancetradingkey.BinanceTradingKeyUseCase
 	pendingMessageService    *pendingmessage.PendingMessageService
 }
 
@@ -873,14 +873,14 @@ func NewStrategyBotApplication(
 	strategyBotService *StrategyBotService,
 	tradingStrategyService *tradingstrategy.TradingStrategyService,
 	telegramDeliveryUseCase *telegramdelivery.TelegramDeliveryUseCase,
-	binanceTradingKeyService *binancetradingkey.BinanceTradingKeyService,
+	binanceTradingKeyUseCase *binancetradingkey.BinanceTradingKeyUseCase,
 	pendingMessageService *pendingmessage.PendingMessageService,
 ) *StrategyBotApplication {
 	return &StrategyBotApplication{
 		strategyBotService:       strategyBotService,
 		tradingStrategyService:   tradingStrategyService,
 		telegramDeliveryUseCase:  telegramDeliveryUseCase,
-		binanceTradingKeyService: binanceTradingKeyService,
+		binanceTradingKeyUseCase: binanceTradingKeyUseCase,
 		pendingMessageService:    pendingMessageService,
 	}
 }
@@ -978,7 +978,7 @@ func (strategyBotApplication *StrategyBotApplication) StopStrategyBot(
 func (strategyBotApplication *StrategyBotApplication) EnableAutoOrder(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	binanceTradingKeyStatus, statusError := strategyBotApplication.binanceTradingKeyService.
+	binanceTradingKeyStatus, statusError := strategyBotApplication.binanceTradingKeyUseCase.
 		GetTradingKeyStatus(executionContext, viewerID)
 	if statusError != nil {
 		return StrategyBotDto{}, statusError

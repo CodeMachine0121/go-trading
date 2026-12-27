@@ -33,9 +33,8 @@ func newBinanceTradingKeyRouterUnderTest(t *testing.T) binanceTradingKeyRouterUn
 	tradingKeyVerificationProxy := NewMockTradingKeyVerificationProxy(mockController)
 
 	binanceTradingKeyHandler := NewBinanceTradingKeyHandler(
-		NewBinanceTradingKeyApplication(
-			NewBinanceTradingKeyService(
-				binanceTradingKeyRepository, secretSealProxy, tradingKeyVerificationProxy)))
+		NewBinanceTradingKeyUseCase(
+			binanceTradingKeyRepository, secretSealProxy, tradingKeyVerificationProxy))
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 

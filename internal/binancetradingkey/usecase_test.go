@@ -17,24 +17,23 @@ const tradingKeyOwnerID = uint(7)
 
 var tradingKeyConfiguredAt = time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC)
 
-type binanceTradingKeyApplicationUnderTest struct {
-	binanceTradingKeyApplication *BinanceTradingKeyApplication
-	binanceTradingKeyRepository  *MockBinanceTradingKeyRepository
-	secretSealProxy              *MockSecretSealProxy
-	tradingKeyVerificationProxy  *MockTradingKeyVerificationProxy
+type binanceTradingKeyUseCaseUnderTest struct {
+	binanceTradingKeyUseCase    *BinanceTradingKeyUseCase
+	binanceTradingKeyRepository *MockBinanceTradingKeyRepository
+	secretSealProxy             *MockSecretSealProxy
+	tradingKeyVerificationProxy *MockTradingKeyVerificationProxy
 }
 
-// newBinanceTradingKeyApplicationUnderTest wires the real domain service and models, mocking only the store, the lock and Binance.
-func newBinanceTradingKeyApplicationUnderTest(t *testing.T) binanceTradingKeyApplicationUnderTest {
+// newBinanceTradingKeyUseCaseUnderTest wires the real domain service and models, mocking only the store, the lock and Binance.
+func newBinanceTradingKeyUseCaseUnderTest(t *testing.T) binanceTradingKeyUseCaseUnderTest {
 	mockController := gomock.NewController(t)
 	binanceTradingKeyRepository := NewMockBinanceTradingKeyRepository(mockController)
 	secretSealProxy := NewMockSecretSealProxy(mockController)
 	tradingKeyVerificationProxy := NewMockTradingKeyVerificationProxy(mockController)
 
-	return binanceTradingKeyApplicationUnderTest{
-		binanceTradingKeyApplication: NewBinanceTradingKeyApplication(
-			NewBinanceTradingKeyService(
-				binanceTradingKeyRepository, secretSealProxy, tradingKeyVerificationProxy)),
+	return binanceTradingKeyUseCaseUnderTest{
+		binanceTradingKeyUseCase: NewBinanceTradingKeyUseCase(
+			binanceTradingKeyRepository, secretSealProxy, tradingKeyVerificationProxy),
 		binanceTradingKeyRepository: binanceTradingKeyRepository,
 		secretSealProxy:             secretSealProxy,
 		tradingKeyVerificationProxy: tradingKeyVerificationProxy,
@@ -42,20 +41,20 @@ func newBinanceTradingKeyApplicationUnderTest(t *testing.T) binanceTradingKeyApp
 }
 
 // expectSealing seals each string into a recognisable stand-in, so the stored row can be checked for plain text.
-func (fixture binanceTradingKeyApplicationUnderTest) expectSealing() {
+func (fixture binanceTradingKeyUseCaseUnderTest) expectSealing() {
 	fixture.secretSealProxy.EXPECT().Seal(gomock.Any()).
 		DoAndReturn(func(plaintext string) (string, error) { return "sealed(" + plaintext + ")", nil }).
 		Times(2)
 }
 
-func (fixture binanceTradingKeyApplicationUnderTest) expectBinanceAnswers(verification TradingKeyVerificationVo) {
+func (fixture binanceTradingKeyUseCaseUnderTest) expectBinanceAnswers(verification TradingKeyVerificationVo) {
 	fixture.tradingKeyVerificationProxy.EXPECT().
 		VerifyTradingKey(gomock.Any(), gomock.Any()).
 		Return(verification, nil)
 }
 
 // expectReplaceHandingBackWhatWasStored records what was stored and which bot kinds were switched off.
-func (fixture binanceTradingKeyApplicationUnderTest) expectReplaceHandingBackWhatWasStored(
+func (fixture binanceTradingKeyUseCaseUnderTest) expectReplaceHandingBackWhatWasStored(
 	stored *BinanceTradingKey, switchedOffKinds *[]string,
 ) {
 	fixture.binanceTradingKeyRepository.EXPECT().
@@ -72,16 +71,16 @@ func (fixture binanceTradingKeyApplicationUnderTest) expectReplaceHandingBackWha
 		})
 }
 
-func TestBinanceTradingKeyApplicationSaveTradingKey(t *testing.T) {
+func TestBinanceTradingKeyUseCaseSaveTradingKey(t *testing.T) {
 	t.Run("a first key Binance accepts for spot is stored with its tail and markets", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.expectSealing()
 		fixture.expectBinanceAnswers(TradingKeyVerificationVo{SpotTradingEnabled: true})
 		stored := BinanceTradingKey{}
 		switchedOffKinds := []string{}
 		fixture.expectReplaceHandingBackWhatWasStored(&stored, &switchedOffKinds)
 
-		binanceTradingKeyDto, err := fixture.binanceTradingKeyApplication.SaveTradingKey(
+		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key-a1b2", SecretKey: "the-secret-key"})
 
@@ -97,14 +96,14 @@ func TestBinanceTradingKeyApplicationSaveTradingKey(t *testing.T) {
 	})
 
 	t.Run("a key with both markets switches no bot off", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.expectSealing()
 		fixture.expectBinanceAnswers(TradingKeyVerificationVo{SpotTradingEnabled: true, ContractTradingEnabled: true})
 		stored := BinanceTradingKey{}
 		switchedOffKinds := []string{"untouched"}
 		fixture.expectReplaceHandingBackWhatWasStored(&stored, &switchedOffKinds)
 
-		binanceTradingKeyDto, err := fixture.binanceTradingKeyApplication.SaveTradingKey(
+		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key-c3d4", SecretKey: "the-secret-key"})
 
@@ -114,14 +113,14 @@ func TestBinanceTradingKeyApplicationSaveTradingKey(t *testing.T) {
 	})
 
 	t.Run("a contract-only key switches the spot bots off, old blank-kind ones included", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.expectSealing()
 		fixture.expectBinanceAnswers(TradingKeyVerificationVo{ContractTradingEnabled: true})
 		stored := BinanceTradingKey{}
 		switchedOffKinds := []string{}
 		fixture.expectReplaceHandingBackWhatWasStored(&stored, &switchedOffKinds)
 
-		binanceTradingKeyDto, err := fixture.binanceTradingKeyApplication.SaveTradingKey(
+		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key-e5f6", SecretKey: "the-secret-key"})
 
@@ -131,7 +130,7 @@ func TestBinanceTradingKeyApplicationSaveTradingKey(t *testing.T) {
 	})
 
 	t.Run("Binance is asked with both strings trimmed", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.expectSealing()
 		fixture.tradingKeyVerificationProxy.EXPECT().
 			VerifyTradingKey(gomock.Any(), TradingKeyCredentialVo{ApiKey: "the-api-key-a1b2", SecretKey: "the-secret-key"}).
@@ -140,7 +139,7 @@ func TestBinanceTradingKeyApplicationSaveTradingKey(t *testing.T) {
 		switchedOffKinds := []string{}
 		fixture.expectReplaceHandingBackWhatWasStored(&stored, &switchedOffKinds)
 
-		binanceTradingKeyDto, err := fixture.binanceTradingKeyApplication.SaveTradingKey(
+		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "  the-api-key-a1b2 \n", SecretKey: "\tthe-secret-key  "})
 
@@ -162,9 +161,9 @@ func TestBinanceTradingKeyApplicationSaveTradingKey(t *testing.T) {
 
 		for _, testCase := range testCases {
 			t.Run(testCase.name, func(t *testing.T) {
-				fixture := newBinanceTradingKeyApplicationUnderTest(t)
+				fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 
-				_, err := fixture.binanceTradingKeyApplication.SaveTradingKey(
+				_, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
 					context.Background(), tradingKeyOwnerID, testCase.writeDto)
 
 				require.ErrorIs(t, err, ErrBinanceTradingKeyValidation)
@@ -174,11 +173,11 @@ func TestBinanceTradingKeyApplicationSaveTradingKey(t *testing.T) {
 	})
 
 	t.Run("without a sealing key it refuses before asking Binance and stores nothing", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.secretSealProxy.EXPECT().Seal(gomock.Any()).
 			Return("", domainerror.ErrSecretSealUnavailable).AnyTimes()
 
-		_, err := fixture.binanceTradingKeyApplication.SaveTradingKey(
+		_, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key", SecretKey: "the-secret-key"})
 
@@ -187,11 +186,11 @@ func TestBinanceTradingKeyApplicationSaveTradingKey(t *testing.T) {
 	})
 
 	t.Run("a sealing fault other than a missing key is reported as itself", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		sealFault := errors.New("no randomness left")
 		fixture.secretSealProxy.EXPECT().Seal(gomock.Any()).Return("", sealFault).AnyTimes()
 
-		_, err := fixture.binanceTradingKeyApplication.SaveTradingKey(
+		_, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key", SecretKey: "the-secret-key"})
 
@@ -214,11 +213,11 @@ func TestBinanceTradingKeyApplicationSaveTradingKey(t *testing.T) {
 
 		for _, testCase := range testCases {
 			t.Run(testCase.name, func(t *testing.T) {
-				fixture := newBinanceTradingKeyApplicationUnderTest(t)
+				fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 				fixture.expectSealing()
 				fixture.expectBinanceAnswers(testCase.verification)
 
-				_, err := fixture.binanceTradingKeyApplication.SaveTradingKey(
+				_, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
 					context.Background(), tradingKeyOwnerID,
 					BinanceTradingKeyWriteDto{ApiKey: "the-api-key-c3d4", SecretKey: "the-secret-key"})
 
@@ -230,13 +229,13 @@ func TestBinanceTradingKeyApplicationSaveTradingKey(t *testing.T) {
 	})
 
 	t.Run("a local fault while asking Binance stores nothing", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.expectSealing()
 		localFault := errors.New("cannot build the request")
 		fixture.tradingKeyVerificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), gomock.Any()).
 			Return(TradingKeyVerificationVo{}, localFault)
 
-		_, err := fixture.binanceTradingKeyApplication.SaveTradingKey(
+		_, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key", SecretKey: "the-secret-key"})
 
@@ -244,14 +243,14 @@ func TestBinanceTradingKeyApplicationSaveTradingKey(t *testing.T) {
 	})
 
 	t.Run("a store failure is reported as itself", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.expectSealing()
 		fixture.expectBinanceAnswers(TradingKeyVerificationVo{SpotTradingEnabled: true})
 		storageFailure := errors.New("the database is not there")
 		fixture.binanceTradingKeyRepository.EXPECT().Replace(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(BinanceTradingKey{}, storageFailure)
 
-		_, err := fixture.binanceTradingKeyApplication.SaveTradingKey(
+		_, err := fixture.binanceTradingKeyUseCase.SaveTradingKey(
 			context.Background(), tradingKeyOwnerID,
 			BinanceTradingKeyWriteDto{ApiKey: "the-api-key", SecretKey: "the-secret-key"})
 
@@ -269,13 +268,13 @@ func aStoredBinanceTradingKeyOf(userID uint) BinanceTradingKey {
 }
 
 // Reading never opens anything: the lock is not set up, so touching it fails the test.
-func TestBinanceTradingKeyApplicationReads(t *testing.T) {
+func TestBinanceTradingKeyUseCaseReads(t *testing.T) {
 	t.Run("the owner reads the tail, markets and time", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), tradingKeyOwnerID).
 			Return(aStoredBinanceTradingKeyOf(tradingKeyOwnerID), nil)
 
-		binanceTradingKeyDto, err := fixture.binanceTradingKeyApplication.GetTradingKey(
+		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.GetTradingKey(
 			context.Background(), tradingKeyOwnerID)
 
 		require.NoError(t, err)
@@ -286,11 +285,11 @@ func TestBinanceTradingKeyApplicationReads(t *testing.T) {
 	})
 
 	t.Run("never having stored one is not a failure", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), tradingKeyOwnerID).
 			Return(BinanceTradingKey{}, ErrBinanceTradingKeyNotConfigured)
 
-		binanceTradingKeyDto, err := fixture.binanceTradingKeyApplication.GetTradingKey(
+		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.GetTradingKey(
 			context.Background(), tradingKeyOwnerID)
 
 		require.NoError(t, err)
@@ -300,11 +299,11 @@ func TestBinanceTradingKeyApplicationReads(t *testing.T) {
 	})
 
 	t.Run("the status shows markets and no part of the key", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), tradingKeyOwnerID).
 			Return(aStoredBinanceTradingKeyOf(tradingKeyOwnerID), nil)
 
-		statusDto, err := fixture.binanceTradingKeyApplication.GetTradingKeyStatus(
+		statusDto, err := fixture.binanceTradingKeyUseCase.GetTradingKeyStatus(
 			context.Background(), tradingKeyOwnerID)
 
 		require.NoError(t, err)
@@ -314,11 +313,11 @@ func TestBinanceTradingKeyApplicationReads(t *testing.T) {
 	})
 
 	t.Run("the status of never having stored one is not a failure", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), tradingKeyOwnerID).
 			Return(BinanceTradingKey{}, ErrBinanceTradingKeyNotConfigured)
 
-		statusDto, err := fixture.binanceTradingKeyApplication.GetTradingKeyStatus(
+		statusDto, err := fixture.binanceTradingKeyUseCase.GetTradingKeyStatus(
 			context.Background(), tradingKeyOwnerID)
 
 		require.NoError(t, err)
@@ -328,34 +327,34 @@ func TestBinanceTradingKeyApplicationReads(t *testing.T) {
 
 	t.Run("storage failing is reported, not read as not configured", func(t *testing.T) {
 		storageFailure := errors.New("the database is not there")
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), tradingKeyOwnerID).
 			Return(BinanceTradingKey{}, storageFailure).Times(2)
 
-		_, getError := fixture.binanceTradingKeyApplication.GetTradingKey(context.Background(), tradingKeyOwnerID)
-		_, statusError := fixture.binanceTradingKeyApplication.GetTradingKeyStatus(context.Background(), tradingKeyOwnerID)
+		_, getError := fixture.binanceTradingKeyUseCase.GetTradingKey(context.Background(), tradingKeyOwnerID)
+		_, statusError := fixture.binanceTradingKeyUseCase.GetTradingKeyStatus(context.Background(), tradingKeyOwnerID)
 
 		require.ErrorIs(t, getError, storageFailure)
 		require.ErrorIs(t, statusError, storageFailure)
 	})
 }
 
-func TestBinanceTradingKeyApplicationRemoveTradingKey(t *testing.T) {
+func TestBinanceTradingKeyUseCaseRemoveTradingKey(t *testing.T) {
 	t.Run("removing asks the store to drop the key and switch every bot off", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().DeleteByUser(gomock.Any(), tradingKeyOwnerID).Return(nil)
 
-		require.NoError(t, fixture.binanceTradingKeyApplication.RemoveTradingKey(
+		require.NoError(t, fixture.binanceTradingKeyUseCase.RemoveTradingKey(
 			context.Background(), tradingKeyOwnerID))
 	})
 
 	t.Run("a store failure is reported", func(t *testing.T) {
-		fixture := newBinanceTradingKeyApplicationUnderTest(t)
+		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
 		storageFailure := errors.New("the database is not there")
 		fixture.binanceTradingKeyRepository.EXPECT().DeleteByUser(gomock.Any(), tradingKeyOwnerID).
 			Return(storageFailure)
 
-		require.ErrorIs(t, fixture.binanceTradingKeyApplication.RemoveTradingKey(
+		require.ErrorIs(t, fixture.binanceTradingKeyUseCase.RemoveTradingKey(
 			context.Background(), tradingKeyOwnerID), storageFailure)
 	})
 }

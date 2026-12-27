@@ -21,9 +21,9 @@ type Deps struct {
 }
 
 // Register builds the feature once and registers its routes. It returns the service, which the strategy bots share.
-func Register(router gin.IRouter, deps Deps) *BinanceTradingKeyService {
-	binanceTradingKeyService := NewBinanceTradingKeyService(deps.TradingKeys, deps.SecretSeal, deps.Verifications)
-	binanceTradingKeyHandler := NewBinanceTradingKeyHandler(NewBinanceTradingKeyApplication(binanceTradingKeyService))
+func Register(router gin.IRouter, deps Deps) *BinanceTradingKeyUseCase {
+	binanceTradingKeyUseCase := NewBinanceTradingKeyUseCase(deps.TradingKeys, deps.SecretSeal, deps.Verifications)
+	binanceTradingKeyHandler := NewBinanceTradingKeyHandler(binanceTradingKeyUseCase)
 
 	// Only the user in the browser may see the key tail or change anything: a trading key must never pass through an AI conversation.
 	router.GET("/users/me/binance-trading-key",
@@ -35,22 +35,22 @@ func Register(router gin.IRouter, deps Deps) *BinanceTradingKeyService {
 	router.DELETE("/users/me/binance-trading-key",
 		deps.RequiresWebSignIn, binanceTradingKeyHandler.RemoveTradingKey)
 
-	return binanceTradingKeyService
+	return binanceTradingKeyUseCase
 }
 
 type BinanceTradingKeyHandler struct {
-	binanceTradingKeyApplication *BinanceTradingKeyApplication
+	binanceTradingKeyUseCase *BinanceTradingKeyUseCase
 }
 
 func NewBinanceTradingKeyHandler(
-	binanceTradingKeyApplication *BinanceTradingKeyApplication,
+	binanceTradingKeyUseCase *BinanceTradingKeyUseCase,
 ) *BinanceTradingKeyHandler {
-	return &BinanceTradingKeyHandler{binanceTradingKeyApplication: binanceTradingKeyApplication}
+	return &BinanceTradingKeyHandler{binanceTradingKeyUseCase: binanceTradingKeyUseCase}
 }
 
 // GetTradingKey handles GET /users/me/binance-trading-key; no key answers 200 saying so, since that is the resource's ordinary state.
 func (binanceTradingKeyHandler *BinanceTradingKeyHandler) GetTradingKey(ginContext *gin.Context) {
-	binanceTradingKeyDto, err := binanceTradingKeyHandler.binanceTradingKeyApplication.GetTradingKey(
+	binanceTradingKeyDto, err := binanceTradingKeyHandler.binanceTradingKeyUseCase.GetTradingKey(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		binanceTradingKeyHandler.respondWithError(ginContext, err)
@@ -62,7 +62,7 @@ func (binanceTradingKeyHandler *BinanceTradingKeyHandler) GetTradingKey(ginConte
 
 // GetTradingKeyStatus handles GET /users/me/binance-trading-key/status, the one view a connector may read.
 func (binanceTradingKeyHandler *BinanceTradingKeyHandler) GetTradingKeyStatus(ginContext *gin.Context) {
-	statusDto, err := binanceTradingKeyHandler.binanceTradingKeyApplication.GetTradingKeyStatus(
+	statusDto, err := binanceTradingKeyHandler.binanceTradingKeyUseCase.GetTradingKeyStatus(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		binanceTradingKeyHandler.respondWithError(ginContext, err)
@@ -81,7 +81,7 @@ func (binanceTradingKeyHandler *BinanceTradingKeyHandler) SaveTradingKey(ginCont
 		return
 	}
 
-	binanceTradingKeyDto, err := binanceTradingKeyHandler.binanceTradingKeyApplication.SaveTradingKey(
+	binanceTradingKeyDto, err := binanceTradingKeyHandler.binanceTradingKeyUseCase.SaveTradingKey(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		binanceTradingKeyRequest.ToBinanceTradingKeyWriteDto())
@@ -95,7 +95,7 @@ func (binanceTradingKeyHandler *BinanceTradingKeyHandler) SaveTradingKey(ginCont
 
 // RemoveTradingKey handles DELETE /users/me/binance-trading-key; 204 whether or not a key existed, since the requested state holds either way.
 func (binanceTradingKeyHandler *BinanceTradingKeyHandler) RemoveTradingKey(ginContext *gin.Context) {
-	if err := binanceTradingKeyHandler.binanceTradingKeyApplication.RemoveTradingKey(
+	if err := binanceTradingKeyHandler.binanceTradingKeyUseCase.RemoveTradingKey(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext)); err != nil {
 		binanceTradingKeyHandler.respondWithError(ginContext, err)
 		return

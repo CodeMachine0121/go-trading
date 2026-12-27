@@ -124,14 +124,14 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy)
 
 	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(mockController)
-	binanceTradingKeyService := binancetradingkey.NewBinanceTradingKeyService(
+	binanceTradingKeyUseCase := binancetradingkey.NewBinanceTradingKeyUseCase(
 		binanceTradingKeyRepository, secretSealProxy,
 		binancetradingkey.NewMockTradingKeyVerificationProxy(mockController))
 
 	strategyBotHandler := NewStrategyBotHandler(
 		NewStrategyBotApplication(
 			strategyBotService, tradingStrategyService, telegramDeliveryUseCase,
-			binanceTradingKeyService,
+			binanceTradingKeyUseCase,
 			pendingmessage.NewPendingMessageService(
 				pendingMessageRepository, strategyBotService, strategyBotService, telegramDeliveryUseCase, now,
 				"replica-under-test", 2*time.Minute, 8)),
