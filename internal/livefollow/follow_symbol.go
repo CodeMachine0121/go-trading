@@ -44,7 +44,7 @@ func newKCandleFollowSymbol(
 }
 
 // join adds a viewer and, under the same lock, catches them up so no update can be missed in between.
-func (followSymbol *kCandleFollowSymbol) join() (int, chan KCandleFollowUpdateDto) {
+func (followSymbol *kCandleFollowSymbol) join() kCandleFollowViewer {
 	followSymbol.mutex.Lock()
 	defer followSymbol.mutex.Unlock()
 
@@ -62,7 +62,7 @@ func (followSymbol *kCandleFollowSymbol) join() (int, chan KCandleFollowUpdateDt
 		updates <- followSymbol.stalledUpdate()
 	}
 
-	return viewerId, updates
+	return kCandleFollowViewer{follow: followSymbol, id: viewerId, updates: updates}
 }
 
 // leave removes a viewer and reports whether that ends the follow; rostered follows never end this way.
@@ -143,20 +143,9 @@ func (followSymbol *kCandleFollowSymbol) stalledUpdate() KCandleFollowUpdateDto 
 	}
 }
 
-// publishUnavailable tells viewers the symbol's roster place went to another symbol, before the follow ends and closes their channels without a reason.
-func (followSymbol *kCandleFollowSymbol) publishUnavailable() {
-	followSymbol.publish(KCandleFollowUpdateDto{
-		Symbol: followSymbol.symbol,
-		Status: KCandleFollowStatusUnavailable,
-	})
-}
-
-// publishMarketClosed tells viewers the market has shut, so the silence that follows is not mistaken for a fault.
-func (followSymbol *kCandleFollowSymbol) publishMarketClosed() {
-	followSymbol.publish(KCandleFollowUpdateDto{
-		Symbol: followSymbol.symbol,
-		Status: KCandleFollowStatusMarketClosed,
-	})
+// publishWithoutPlace tells viewers why the symbol lost its live place, before the follow ends and closes their channels without a reason.
+func (followSymbol *kCandleFollowSymbol) publishWithoutPlace(status string) {
+	followSymbol.publish(KCandleFollowUpdateDto{Symbol: followSymbol.symbol, Status: status})
 }
 
 // end closes every viewer's updates; the channel has already stopped publishing into them.

@@ -2,7 +2,6 @@ package livefollow
 
 import (
 	"context"
-	"sync"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -17,10 +16,7 @@ type kCandleSnapshotRelay struct {
 	interval                      time.Duration
 	// freshFor is how recent a snapshot must be to count as live; older ones are what an outage left behind.
 	freshFor time.Duration
-
-	// passedUntil remembers, per line, the newest sighting already passed on, across reconnects.
-	mutex       *sync.Mutex
-	passedUntil map[string]time.Time
+	cursor   *kCandleSnapshotCursor
 }
 
 func newKCandleSnapshotRelay(
@@ -34,8 +30,7 @@ func newKCandleSnapshotRelay(
 		now:                           now,
 		interval:                      interval,
 		freshFor:                      freshFor,
-		mutex:                         &sync.Mutex{},
-		passedUntil:                   map[string]time.Time{},
+		cursor:                        newKCandleSnapshotCursor(),
 	}
 }
 
@@ -51,7 +46,8 @@ func (kCandleSnapshotRelay kCandleSnapshotRelay) FollowKCandles(
 		defer ticker.Stop()
 
 		for {
-			since := kCandleSnapshotRelay.cursorOf(channel.Key)
+			since := kCandleSnapshotRelay.cursor.of(
+				channel.Key, kCandleSnapshotRelay.now().Add(-kCandleSnapshotRelay.freshFor))
 			snapshots, findError := kCandleSnapshotRelay.liveKCandleSnapshotRepository.FindObservedAfter(
 				executionContext, channel.Symbols, since)
 			// A read that fails ends the line, so the feed reconnects with its usual back-off.
@@ -60,7 +56,7 @@ func (kCandleSnapshotRelay kCandleSnapshotRelay) FollowKCandles(
 			}
 
 			for _, snapshot := range snapshots {
-				kCandleSnapshotRelay.advance(channel.Key, snapshot.ObservedAt)
+				kCandleSnapshotRelay.cursor.advance(channel.Key, snapshot.ObservedAt)
 
 				select {
 				case liveKCandles <- snapshot.ToLiveKCandleVo():
@@ -78,30 +74,4 @@ func (kCandleSnapshotRelay kCandleSnapshotRelay) FollowKCandles(
 	}()
 
 	return liveKCandles, nil
-}
-
-// cursorOf is the newest sighting already passed on for this line, or the oldest one still fresh, whichever is later.
-// It and advance exist to scope the cursor lock with defer, since lines of the same relay read and move it from their own goroutines.
-func (kCandleSnapshotRelay kCandleSnapshotRelay) cursorOf(channelKey string) time.Time {
-	freshSince := kCandleSnapshotRelay.now().Add(-kCandleSnapshotRelay.freshFor)
-
-	kCandleSnapshotRelay.mutex.Lock()
-	defer kCandleSnapshotRelay.mutex.Unlock()
-
-	passedUntil := kCandleSnapshotRelay.passedUntil[channelKey]
-	if passedUntil.After(freshSince) {
-		return passedUntil
-	}
-
-	return freshSince
-}
-
-// advance records a sighting as passed on.
-func (kCandleSnapshotRelay kCandleSnapshotRelay) advance(channelKey string, observedAt time.Time) {
-	kCandleSnapshotRelay.mutex.Lock()
-	defer kCandleSnapshotRelay.mutex.Unlock()
-
-	if observedAt.After(kCandleSnapshotRelay.passedUntil[channelKey]) {
-		kCandleSnapshotRelay.passedUntil[channelKey] = observedAt
-	}
 }

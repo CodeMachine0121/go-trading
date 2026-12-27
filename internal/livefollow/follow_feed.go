@@ -14,7 +14,7 @@ type kCandleFollowFeed struct {
 	now                 func() time.Time
 	quietTimeout        time.Duration
 	maximumRetryDelay   time.Duration
-	report              func(context.Context, *kCandleFollowSymbol, LiveKCandleVo)
+	report              func(*kCandleFollowSymbol, LiveKCandleVo)
 }
 
 func newKCandleFollowFeed(
@@ -23,7 +23,7 @@ func newKCandleFollowFeed(
 	now func() time.Time,
 	quietTimeout time.Duration,
 	maximumRetryDelay time.Duration,
-	report func(context.Context, *kCandleFollowSymbol, LiveKCandleVo),
+	report func(*kCandleFollowSymbol, LiveKCandleVo),
 ) *kCandleFollowFeed {
 	return &kCandleFollowFeed{
 		feedName:            feedName,
@@ -55,7 +55,7 @@ func (kCandleFollowFeed *kCandleFollowFeed) keep(
 			FollowKCandles(attemptContext, openChannel.channel)
 		if followError == nil {
 			healthDomain.MarkConnected(kCandleFollowFeed.now())
-			kCandleFollowFeed.consume(attemptContext, openChannel, healthDomain, liveKCandles)
+			openChannel.deliver(attemptContext, healthDomain, liveKCandles)
 		} else {
 			log.Printf("live k candle follow: %s %s could not be followed: %v",
 				kCandleFollowFeed.feedName, openChannel.channel.Key, followError)
@@ -75,65 +75,10 @@ func (kCandleFollowFeed *kCandleFollowFeed) keep(
 		log.Printf("live k candle follow: %s %s is not delivering; trying again in %s",
 			kCandleFollowFeed.feedName, openChannel.channel.Key, retryDelay)
 
-		if !kCandleFollowFeed.waitOrDone(executionContext, retryDelay) {
-			return
-		}
-	}
-}
-
-// consume reads candles until the feed ends or goes quiet, since an open-looking but silent connection is this feed's usual failure mode.
-// It is a separate method so the quiet-check ticker's defer Stop scopes it to one attempt instead of leaking one per outage.
-func (kCandleFollowFeed *kCandleFollowFeed) consume(
-	executionContext context.Context,
-	openChannel *kCandleFollowChannel,
-	healthDomain *LiveChannelHealthDomain,
-	liveKCandles <-chan LiveKCandleVo,
-) {
-	quietCheck := time.NewTicker(healthDomain.QuietCheckInterval())
-	defer quietCheck.Stop()
-
-	for {
 		select {
 		case <-executionContext.Done():
 			return
-
-		case liveKCandle, isDelivering := <-liveKCandles:
-			if !isDelivering {
-				return
-			}
-
-			// Any candle proves the line is alive; silence belongs to the line, not to a symbol.
-			healthDomain.MarkReceived(kCandleFollowFeed.now())
-
-			follow, isCarried := openChannel.followOf(liveKCandle.Symbol)
-			if !isCarried {
-				// Logged because a mismatched symbol name (case, suffix) otherwise looks exactly like a quiet market.
-				log.Printf("live k candle follow: %s %s carries no %s, dropping its candle",
-					kCandleFollowFeed.feedName, openChannel.channel.Key, liveKCandle.Symbol)
-
-				continue
-			}
-			kCandleFollowFeed.report(executionContext, follow, liveKCandle)
-
-		case <-quietCheck.C:
-			if healthDomain.HasGoneQuiet(kCandleFollowFeed.now()) {
-				return
-			}
+		case <-time.After(retryDelay):
 		}
-	}
-}
-
-// waitOrDone waits out the retry gap, returning false if the follow ended first.
-func (kCandleFollowFeed *kCandleFollowFeed) waitOrDone(
-	executionContext context.Context, delay time.Duration,
-) bool {
-	timer := time.NewTimer(delay)
-	defer timer.Stop()
-
-	select {
-	case <-executionContext.Done():
-		return false
-	case <-timer.C:
-		return true
 	}
 }

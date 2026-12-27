@@ -2,6 +2,8 @@ package livefollow
 
 import (
 	"context"
+	"log"
+	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -12,32 +14,23 @@ type kCandleFollowChannel struct {
 	follows  map[string]*kCandleFollowSymbol
 	cancel   context.CancelFunc
 	finished chan struct{}
-	// relayed lines read what the replica on duty saw instead of asking the source.
-	relayed bool
+	// feed is where the line's candles come from: the source, or what the replica on duty saw.
+	feed *kCandleFollowFeed
 }
 
 func newKCandleFollowChannel(
 	channel tradingsymbol.LiveFollowChannelVo,
 	follows map[string]*kCandleFollowSymbol,
 	cancel context.CancelFunc,
-	relayed bool,
+	feed *kCandleFollowFeed,
 ) *kCandleFollowChannel {
 	return &kCandleFollowChannel{
 		channel:  channel,
 		follows:  follows,
 		cancel:   cancel,
 		finished: make(chan struct{}),
-		relayed:  relayed,
+		feed:     feed,
 	}
-}
-
-// followOf returns the symbol's registry, or false for a symbol nobody subscribed to on this channel.
-func (followChannel *kCandleFollowChannel) followOf(
-	symbol string,
-) (*kCandleFollowSymbol, bool) {
-	follow, isCarried := followChannel.follows[symbol]
-
-	return follow, isCarried
 }
 
 // isRostered reports whether the channel exists because of a market roster rather than a viewer; only those are the roster's to retire.
@@ -49,6 +42,45 @@ func (followChannel *kCandleFollowChannel) isRostered() bool {
 	}
 
 	return false
+}
+
+// deliver hands the line's candles to their symbols until the connection ends or goes quiet, since an open-looking but silent connection is a feed's usual failure mode.
+func (followChannel *kCandleFollowChannel) deliver(
+	attemptContext context.Context, healthDomain *LiveChannelHealthDomain, liveKCandles <-chan LiveKCandleVo,
+) {
+	feed := followChannel.feed
+	quietCheck := time.NewTicker(healthDomain.QuietCheckInterval())
+	defer quietCheck.Stop()
+
+	for {
+		select {
+		case <-attemptContext.Done():
+			return
+
+		case liveKCandle, isDelivering := <-liveKCandles:
+			if !isDelivering {
+				return
+			}
+
+			// Any candle proves the line is alive; silence belongs to the line, not to a symbol.
+			healthDomain.MarkReceived(feed.now())
+
+			follow, isCarried := followChannel.follows[liveKCandle.Symbol]
+			if !isCarried {
+				// Logged because a mismatched symbol name (case, suffix) otherwise looks exactly like a quiet market.
+				log.Printf("live k candle follow: %s %s carries no %s, dropping its candle",
+					feed.feedName, followChannel.channel.Key, liveKCandle.Symbol)
+
+				continue
+			}
+			feed.report(follow, liveKCandle)
+
+		case <-quietCheck.C:
+			if healthDomain.HasGoneQuiet(feed.now()) {
+				return
+			}
+		}
+	}
 }
 
 // publishStalled tells every symbol on the channel that live updates stopped, skipping retired ones, which are owed their real reason instead.
