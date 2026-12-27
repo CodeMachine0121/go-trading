@@ -41,7 +41,7 @@ var autoOrderRoundRanAt = time.Date(2026, 10, 4, 6, 30, 0, 0, time.UTC)
 var theCredential = binancetradingkey.TradingKeyCredentialVo{ApiKey: "the-api-key", SecretKey: "the-secret-key"}
 
 type autoOrderExecutionUnderTest struct {
-	executionApplication  *autoorder.ContractAutoOrderExecutionApplication
+	executionUseCase      *autoorder.ContractAutoOrderUseCase
 	contractOrderProxy    *autoorder.MockContractOrderProxy
 	verificationProxy     *binancetradingkey.MockTradingKeyVerificationProxy
 	strategyBotRepository *strategybot.MockStrategyBotRepository
@@ -206,12 +206,12 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	verificationProxy := binancetradingkey.NewMockTradingKeyVerificationProxy(controller)
 
 	return autoOrderExecutionUnderTest{
-		executionApplication: autoorder.NewContractAutoOrderExecutionApplication(autoorder.NewContractAutoOrderService(
+		executionUseCase: autoorder.NewContractAutoOrderUseCase(
 			contractAutoOrderRepository,
 			strategybot.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, nil, nil),
 			strategyBotRepository, strategyBotRepository, binanceTradingKeyRepository,
 			contractTradingSymbolRepository, pendingMessageRepository, transactionRepository, secretSealProxy,
-			contractOrderProxy, verificationProxy, func() time.Time { return now }, autoOrderReplica, 2*time.Minute, 4)),
+			contractOrderProxy, verificationProxy, func() time.Time { return now }, autoOrderReplica, 2*time.Minute, 4),
 		contractOrderProxy:    contractOrderProxy,
 		verificationProxy:     verificationProxy,
 		strategyBotRepository: strategyBotRepository,
@@ -266,7 +266,7 @@ func (underTest autoOrderExecutionUnderTest) botHolds(direction string, quantity
 }
 
 func (underTest autoOrderExecutionUnderTest) execute(t *testing.T) {
-	_, executeError := underTest.executionApplication.ExecuteDueAutoOrders(t.Context())
+	_, executeError := underTest.executionUseCase.ExecuteDueAutoOrders(t.Context())
 
 	require.NoError(t, executeError)
 }

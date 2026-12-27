@@ -8,5 +8,5 @@ type settleStep struct {
 }
 
 func (step settleStep) take(callContext context.Context) (contractAutoOrderStepOutcome, error) {
-	return step.run.settle(callContext, step.run.order.Settled(step.run.position, step.run.service.now()))
+	return step.run.settle(callContext, step.run.order.Settled(step.run.position, step.run.useCase.now()))
 }

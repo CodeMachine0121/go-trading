@@ -12,11 +12,11 @@ type ContractAutoOrderExecutionJob struct {
 }
 
 func NewContractAutoOrderExecutionJob(
-	contractAutoOrderExecutionApplication IContractAutoOrderExecutor, interval time.Duration,
+	contractAutoOrderExecutor IContractAutoOrderExecutor, interval time.Duration,
 ) *ContractAutoOrderExecutionJob {
 	return &ContractAutoOrderExecutionJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {
-			if _, executeError := contractAutoOrderExecutionApplication.ExecuteDueAutoOrders(
+			if _, executeError := contractAutoOrderExecutor.ExecuteDueAutoOrders(
 				executionContext); executeError != nil {
 				log.Printf("contract auto orders could not be carried out this round: %v", executeError)
 			}

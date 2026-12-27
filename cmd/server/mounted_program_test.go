@@ -26,7 +26,7 @@ type mountedProgram struct {
 	screenings      *symbolscreening.SymbolScreeningRunUseCase
 	botRounds       *strategybot.StrategyBotRunApplication
 	pendingMessages *pendingmessage.PendingMessageUseCase
-	autoOrders      *autoorder.ContractAutoOrderExecutionApplication
+	autoOrders      *autoorder.ContractAutoOrderUseCase
 	interrupted     *replica.InterruptedWorkUseCase
 }
 

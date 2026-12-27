@@ -59,7 +59,7 @@ func TestAnAutoOrdersEndingIsWrittenWhollyOrNotAtAll(t *testing.T) {
 			now := func() time.Time { return autoOrderQueuedAt.Add(10 * time.Second) }
 			bots := strategybot.NewStrategyBotService(botRepository, nil, nil, nil, nil, nil, nil, NewTransactionRepository(database), now)
 			// No expectation on the venue: nothing may be asked without a key.
-			autoOrders := autoorder.NewContractAutoOrderService(orderRepository, bots, botRepository, botRepository,
+			autoOrders := autoorder.NewContractAutoOrderUseCase(orderRepository, bots, botRepository, botRepository,
 				NewBinanceTradingKeyRepository(database), NewContractTradingSymbolRepository(database), NewPendingMessageRepository(database),
 				NewTransactionRepository(database), nil, autoorder.NewMockContractOrderProxy(controller), nil,
 				now, "replica-a", time.Minute, 1)

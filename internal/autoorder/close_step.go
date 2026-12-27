@@ -14,7 +14,7 @@ type closeStep struct {
 func (step closeStep) take(callContext context.Context) (contractAutoOrderStepOutcome, error) {
 	run := step.run
 	if run.hasCredential {
-		fill, findCall := run.service.contractOrderProxy.FindMarketOrder(
+		fill, findCall := run.useCase.contractOrderProxy.FindMarketOrder(
 			callContext, run.credential, run.order.Symbol(), run.order.CloseClientOrderID())
 		if findCall.Failure == ContractOrderFailureNone {
 			closedOrder, closedPosition := run.order.AfterClose(run.position, fill)
@@ -30,7 +30,7 @@ func (step closeStep) take(callContext context.Context) (contractAutoOrderStepOu
 		return outcome, refuseError
 	}
 
-	exchangePosition, positionCall := run.service.contractOrderProxy.ReadPosition(callContext, run.credential, run.order.Symbol())
+	exchangePosition, positionCall := run.useCase.contractOrderProxy.ReadPosition(callContext, run.credential, run.order.Symbol())
 	if positionCall.Failure != ContractOrderFailureNone {
 		return run.fail(callContext, positionCall)
 	}
@@ -42,7 +42,7 @@ func (step closeStep) take(callContext context.Context) (contractAutoOrderStepOu
 		return step.takeDownGuards(callContext, closedOrder, closedPosition)
 	}
 
-	fill, placeCall := run.service.contractOrderProxy.PlaceMarketOrder(callContext, run.credential, closeOrder)
+	fill, placeCall := run.useCase.contractOrderProxy.PlaceMarketOrder(callContext, run.credential, closeOrder)
 	if placeCall.Failure != ContractOrderFailureNone {
 		return run.fail(callContext, placeCall)
 	}
@@ -59,7 +59,7 @@ func (step closeStep) takeDownGuards(
 ) (contractAutoOrderStepOutcome, error) {
 	run := step.run
 	for _, clientID := range run.order.ProtectiveClientIDsOf(run.position) {
-		cancelCall := run.service.contractOrderProxy.CancelProtectiveOrder(callContext, run.credential, run.order.Symbol(), clientID)
+		cancelCall := run.useCase.contractOrderProxy.CancelProtectiveOrder(callContext, run.credential, run.order.Symbol(), clientID)
 		if cancelCall.Failure == ContractOrderFailureUncertain {
 			return run.reschedule(callContext)
 		}

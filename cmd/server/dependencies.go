@@ -52,7 +52,7 @@ type registeredFeatures struct {
 	summaries          *kcandlesummary.KCandleSummaryUseCase
 	follows            livefollow.Feature
 	pendingMessages    *pendingmessage.PendingMessageUseCase
-	autoOrders         *autoorder.ContractAutoOrderExecutionApplication
+	autoOrders         *autoorder.ContractAutoOrderUseCase
 	backtests          backtest.Feature
 	bots               strategybot.Feature
 	screenings         symbolscreening.Feature
@@ -347,24 +347,23 @@ func registerFeatures(
 		RequiresSignIn:    requiresSignIn,
 	})
 	// Every replica carries out queued auto orders; the queue hands each one to a single replica at a time.
-	contractAutoOrderExecutionApplication := autoorder.NewContractAutoOrderExecutionApplication(
-		autoorder.NewContractAutoOrderService(
-			stored.contractAutoOrder,
-			strategyBotService,
-			stored.strategyBot,
-			stored.strategyBot,
-			stored.binanceTradingKey,
-			stored.contractTradingSymbol,
-			stored.pendingMessage,
-			stored.transaction,
-			outside.secretSeal,
-			outside.contractOrder,
-			outside.tradingKeyVerification,
-			currentTime,
-			settings.Replica.Name,
-			settings.AutoOrder.ExecutionTimeout,
-			settings.AutoOrder.MaxConcurrentExecutions,
-		))
+	contractAutoOrderUseCase := autoorder.NewContractAutoOrderUseCase(
+		stored.contractAutoOrder,
+		strategyBotService,
+		stored.strategyBot,
+		stored.strategyBot,
+		stored.binanceTradingKey,
+		stored.contractTradingSymbol,
+		stored.pendingMessage,
+		stored.transaction,
+		outside.secretSeal,
+		outside.contractOrder,
+		outside.tradingKeyVerification,
+		currentTime,
+		settings.Replica.Name,
+		settings.AutoOrder.ExecutionTimeout,
+		settings.AutoOrder.MaxConcurrentExecutions,
+	)
 	indicators := indicator.Register(engine, indicator.Deps{
 		Scripts:                        scripts.Access,
 		TradingSymbols:                 stored.tradingSymbol,
@@ -539,7 +538,7 @@ func registerFeatures(
 		summaries:          kCandleSummaryUseCase,
 		follows:            follows,
 		pendingMessages:    pendingMessageUseCase,
-		autoOrders:         contractAutoOrderExecutionApplication,
+		autoOrders:         contractAutoOrderUseCase,
 		backtests:          backtests,
 		bots:               bots,
 		screenings:         screenings,

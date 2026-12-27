@@ -21,16 +21,16 @@ func (step protectStep) take(callContext context.Context) (contractAutoOrderStep
 			continue
 		}
 
-		call := run.service.contractOrderProxy.FindProtectiveOrder(
+		call := run.useCase.contractOrderProxy.FindProtectiveOrder(
 			callContext, run.credential, protectiveOrder.Symbol, protectiveOrder.ClientOrderID)
 		if call.Failure == ContractOrderFailureNotFound {
-			call = run.service.contractOrderProxy.PlaceProtectiveOrder(callContext, run.credential, protectiveOrder)
+			call = run.useCase.contractOrderProxy.PlaceProtectiveOrder(callContext, run.credential, protectiveOrder)
 		}
 
 		switch {
 		case call.Failure == ContractOrderFailureNone:
 			placed[protectiveOrder.Kind] = true
-		case call.Failure == ContractOrderFailureUncertain && run.order.MayKeepTryingProtectionAt(run.service.now()):
+		case call.Failure == ContractOrderFailureUncertain && run.order.MayKeepTryingProtectionAt(run.useCase.now()):
 			return run.reschedule(callContext)
 		default:
 			unconfirmed[protectiveOrder.Kind] = call.Failure == ContractOrderFailureUncertain

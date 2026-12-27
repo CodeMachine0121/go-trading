@@ -12,7 +12,7 @@ func (step openStep) take(callContext context.Context) (contractAutoOrderStepOut
 	entryOrder, hasTickSize := run.order.EntryOrder(run.tickSize)
 
 	if run.hasCredential && hasTickSize {
-		state, findCall := run.service.contractOrderProxy.FindOrder(
+		state, findCall := run.useCase.contractOrderProxy.FindOrder(
 			callContext, run.credential, run.order.Symbol(), run.order.OpenClientOrderID())
 		if findCall.Failure == ContractOrderFailureNone {
 			return step.followPlaced(callContext, entryOrder, state)
@@ -26,16 +26,16 @@ func (step openStep) take(callContext context.Context) (contractAutoOrderStepOut
 		return outcome, refuseError
 	}
 	if !hasTickSize {
-		return run.settle(callContext, run.order.SettledWithoutTickSize(run.service.now()))
+		return run.settle(callContext, run.order.SettledWithoutTickSize(run.useCase.now()))
 	}
 
-	prepareCall := run.service.contractOrderProxy.PrepareIsolatedLeverage(
+	prepareCall := run.useCase.contractOrderProxy.PrepareIsolatedLeverage(
 		callContext, run.credential, run.order.Symbol(), run.order.OpenLeverage())
 	if prepareCall.Failure != ContractOrderFailureNone {
 		return run.fail(callContext, prepareCall)
 	}
 
-	state, placeCall := run.service.contractOrderProxy.PlaceLimitOrder(callContext, run.credential, entryOrder)
+	state, placeCall := run.useCase.contractOrderProxy.PlaceLimitOrder(callContext, run.credential, entryOrder)
 	if placeCall.Failure != ContractOrderFailureNone {
 		return run.fail(callContext, placeCall)
 	}
@@ -47,8 +47,8 @@ func (step openStep) take(callContext context.Context) (contractAutoOrderStepOut
 func (step openStep) followPlaced(
 	callContext context.Context, entryOrder ContractLimitOrderVo, state ContractOrderStateVo,
 ) (contractAutoOrderStepOutcome, error) {
-	step.run.order = step.run.order.AfterEntryPlaced(entryOrder, state, step.run.service.now())
-	if saveError := step.run.service.progressWriter.save(callContext, step.run.order); saveError != nil {
+	step.run.order = step.run.order.AfterEntryPlaced(entryOrder, state, step.run.useCase.now())
+	if saveError := step.run.useCase.progressWriter.save(callContext, step.run.order); saveError != nil {
 		return stepWaits, saveError
 	}
 

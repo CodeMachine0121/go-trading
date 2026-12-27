@@ -147,7 +147,7 @@ func journalState(progress ContractOrderProgressVo, executed string, averagePric
 	}
 }
 
-func (journal *journalledExecution) useCase() *ContractAutoOrderExecutionApplication {
+func (journal *journalledExecution) useCase() *ContractAutoOrderUseCase {
 	controller := gomock.NewController(journal.t)
 
 	orders := NewMockContractAutoOrderRepository(controller)
@@ -243,9 +243,9 @@ func (journal *journalledExecution) useCase() *ContractAutoOrderExecutionApplica
 			return journal.verification, nil
 		}).AnyTimes()
 
-	return NewContractAutoOrderExecutionApplication(NewContractAutoOrderService(
+	return NewContractAutoOrderUseCase(
 		orders, bots, positions, switches, keys, symbols, messages, transactions, seals, journal.contractOrderProxy(controller), keyChecks,
-		func() time.Time { return journal.now }, journalReplica, journalExecutionTimeout, 4))
+		func() time.Time { return journal.now }, journalReplica, journalExecutionTimeout, 4)
 }
 
 func (journal *journalledExecution) contractOrderProxy(controller *gomock.Controller) *MockContractOrderProxy {
@@ -811,8 +811,8 @@ func TestAutoOrdersAreCarriedOutSideBySideUpToTheLimit(t *testing.T) {
 		transactions := NewMockTransactionRepository(controller)
 		transactions.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(writeContext context.Context, work func(context.Context) error) error { return work(writeContext) }).Times(3)
-		useCase := NewContractAutoOrderExecutionApplication(NewContractAutoOrderService(
-			orders, bots, nil, nil, keys, symbols, messages, transactions, nil, nil, nil, time.Now, journalReplica, journalExecutionTimeout, 2))
+		useCase := NewContractAutoOrderUseCase(
+			orders, bots, nil, nil, keys, symbols, messages, transactions, nil, nil, nil, time.Now, journalReplica, journalExecutionTimeout, 2)
 
 		settled := make(chan int, 1)
 		go func() {

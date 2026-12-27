@@ -15,8 +15,8 @@ import (
 // contractAutoOrderReadLimit bounds one look at the queue; each bot contributes only its oldest order.
 const contractAutoOrderReadLimit = 200
 
-// ContractAutoOrderService carries out queued auto orders, from any replica, each step at most once at the venue.
-type ContractAutoOrderService struct {
+// ContractAutoOrderUseCase carries out queued auto orders, each step at most once at the venue; every replica runs it, and the queue makes sure each order is held by one at a time.
+type ContractAutoOrderUseCase struct {
 	contractAutoOrderRepository IContractAutoOrderRepository
 	contractOrderProxy          IContractOrderProxy
 	tradingKeyVerificationProxy binancetradingkey.ITradingKeyVerificationProxy
@@ -29,7 +29,7 @@ type ContractAutoOrderService struct {
 	progressWriter          contractAutoOrderProgressWriter
 }
 
-func NewContractAutoOrderService(
+func NewContractAutoOrderUseCase(
 	contractAutoOrderRepository IContractAutoOrderRepository,
 	autoOrderBotReader IAutoOrderBotReader,
 	strategyBotPositionRecorder IStrategyBotPositionRecorder,
@@ -45,8 +45,8 @@ func NewContractAutoOrderService(
 	replicaName string,
 	executionTimeout time.Duration,
 	maxConcurrentExecutions int,
-) *ContractAutoOrderService {
-	return &ContractAutoOrderService{
+) *ContractAutoOrderUseCase {
+	return &ContractAutoOrderUseCase{
 		contractAutoOrderRepository: contractAutoOrderRepository,
 		contractOrderProxy:          contractOrderProxy,
 		tradingKeyVerificationProxy: tradingKeyVerificationProxy,
@@ -75,19 +75,19 @@ func NewContractAutoOrderService(
 
 // ExecuteDueAutoOrders carries out each bot's oldest due order and reports how many it settled.
 // A failure on one order is logged and left for its claim to run out, so it never stops the others.
-func (contractAutoOrderService *ContractAutoOrderService) ExecuteDueAutoOrders(
+func (contractAutoOrderUseCase *ContractAutoOrderUseCase) ExecuteDueAutoOrders(
 	executionContext context.Context,
 ) (int, error) {
-	candidates, findError := contractAutoOrderService.contractAutoOrderRepository.FindDispatchCandidates(
+	candidates, findError := contractAutoOrderUseCase.contractAutoOrderRepository.FindDispatchCandidates(
 		executionContext, contractAutoOrderReadLimit)
 	if findError != nil {
 		return 0, findError
 	}
 
-	lookedAt := contractAutoOrderService.now()
+	lookedAt := contractAutoOrderUseCase.now()
 	settledCount := atomic.Int64{}
 	waitGroup := sync.WaitGroup{}
-	executionSlots := make(chan struct{}, contractAutoOrderService.maxConcurrentExecutions)
+	executionSlots := make(chan struct{}, contractAutoOrderUseCase.maxConcurrentExecutions)
 
 	for _, candidate := range candidates {
 		order := NewContractAutoOrderDomain(candidate)
@@ -102,7 +102,7 @@ func (contractAutoOrderService *ContractAutoOrderService) ExecuteDueAutoOrders(
 			defer waitGroup.Done()
 			defer func() { <-executionSlots }()
 
-			run := &orderRun{service: contractAutoOrderService, order: order}
+			run := &orderRun{useCase: contractAutoOrderUseCase, order: order}
 			settled, executeError := run.carryOut(executionContext)
 			if executeError != nil {
 				log.Printf("contract auto order %d stopped for now: %v", order.ID(), executeError)
@@ -118,21 +118,4 @@ func (contractAutoOrderService *ContractAutoOrderService) ExecuteDueAutoOrders(
 	waitGroup.Wait()
 
 	return int(settledCount.Load()), nil
-}
-
-// ContractAutoOrderExecutionApplication carries out queued auto orders; every replica runs it, and the queue makes sure each order is held by one at a time.
-type ContractAutoOrderExecutionApplication struct {
-	contractAutoOrderService *ContractAutoOrderService
-}
-
-func NewContractAutoOrderExecutionApplication(
-	contractAutoOrderService *ContractAutoOrderService,
-) *ContractAutoOrderExecutionApplication {
-	return &ContractAutoOrderExecutionApplication{contractAutoOrderService: contractAutoOrderService}
-}
-
-func (contractAutoOrderExecutionApplication *ContractAutoOrderExecutionApplication) ExecuteDueAutoOrders(
-	executionContext context.Context,
-) (int, error) {
-	return contractAutoOrderExecutionApplication.contractAutoOrderService.ExecuteDueAutoOrders(executionContext)
 }

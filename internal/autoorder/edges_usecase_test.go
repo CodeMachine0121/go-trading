@@ -24,7 +24,7 @@ func TestAnAutoOrderWaitingForItsRetryIsNotTakenEarly(t *testing.T) {
 	waiting.NextAttemptAt = autoOrderRoundRanAt.Add(15 * time.Second)
 	underTest.queues(waiting)
 
-	settledCount, executeError := underTest.executionApplication.ExecuteDueAutoOrders(t.Context())
+	settledCount, executeError := underTest.executionUseCase.ExecuteDueAutoOrders(t.Context())
 
 	require.NoError(t, executeError)
 	assert.Zero(t, settledCount)
@@ -296,7 +296,7 @@ func TestAnAutoOrderReportsAQueueThatCannotBeRead(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.failures.candidates = errStorageWentAway
 
-	_, executeError := underTest.executionApplication.ExecuteDueAutoOrders(t.Context())
+	_, executeError := underTest.executionUseCase.ExecuteDueAutoOrders(t.Context())
 
 	require.ErrorIs(t, executeError, errStorageWentAway)
 }
@@ -316,7 +316,7 @@ func TestAnAutoOrderThatCannotReadWhatItDecidesOnWritesNothing(t *testing.T) {
 			underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 			testCase.fail(underTest.failures)
 
-			settledCount, executeError := underTest.executionApplication.ExecuteDueAutoOrders(t.Context())
+			settledCount, executeError := underTest.executionUseCase.ExecuteDueAutoOrders(t.Context())
 
 			require.NoError(t, executeError)
 			assert.Zero(t, settledCount)
@@ -370,7 +370,7 @@ func TestAnAutoOrderTakenOverMidWayLeavesEverythingToItsNewHolder(t *testing.T) 
 			testCase.setUp(underTest)
 			testCase.fail(underTest.failures)
 
-			settledCount, executeError := underTest.executionApplication.ExecuteDueAutoOrders(t.Context())
+			settledCount, executeError := underTest.executionUseCase.ExecuteDueAutoOrders(t.Context())
 
 			require.NoError(t, executeError)
 			assert.Zero(t, settledCount)
@@ -431,7 +431,7 @@ func TestAnAutoOrderWhoseSwitchesCannotBeTurnedOffIsNotSettled(t *testing.T) {
 		Return(binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected}, nil)
 	underTest.failures.switchOff = errStorageWentAway
 
-	settledCount, executeError := underTest.executionApplication.ExecuteDueAutoOrders(t.Context())
+	settledCount, executeError := underTest.executionUseCase.ExecuteDueAutoOrders(t.Context())
 
 	require.NoError(t, executeError)
 	assert.Zero(t, settledCount)

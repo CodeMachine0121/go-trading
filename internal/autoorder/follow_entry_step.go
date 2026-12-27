@@ -9,7 +9,7 @@ type followEntryStep struct {
 
 func (step followEntryStep) take(callContext context.Context) (contractAutoOrderStepOutcome, error) {
 	run := step.run
-	now := run.service.now()
+	now := run.useCase.now()
 	if run.unsealable {
 		return run.settle(callContext, run.order.SettledUnsealable(now))
 	}
@@ -17,7 +17,7 @@ func (step followEntryStep) take(callContext context.Context) (contractAutoOrder
 		return run.settle(callContext, run.order.SettledWithoutKey(now))
 	}
 
-	state, findCall := run.service.contractOrderProxy.FindOrder(
+	state, findCall := run.useCase.contractOrderProxy.FindOrder(
 		callContext, run.credential, run.order.Symbol(), run.order.OpenClientOrderID())
 	if findCall.Failure != ContractOrderFailureNone {
 		return run.fail(callContext, findCall)
@@ -36,27 +36,27 @@ func (step followEntryStep) actOn(
 		return step.resolve(callContext, state)
 	}
 
-	now := run.service.now()
-	laterOrderQueued, laterError := run.service.contractAutoOrderRepository.ExistsUnsettledAfter(
+	now := run.useCase.now()
+	laterOrderQueued, laterError := run.useCase.contractAutoOrderRepository.ExistsUnsettledAfter(
 		callContext, run.order.StrategyBotID(), run.order.Symbol(), run.order.ID())
 	if laterError != nil {
 		return stepWaits, laterError
 	}
 	if !run.order.ShouldWithdrawEntryAt(now, laterOrderQueued, run.bot.IsRunning, run.bot.AutoOrderEnabled) {
-		return stepWaits, run.service.progressWriter.save(callContext, run.order.AwaitingEntry(state, now))
+		return stepWaits, run.useCase.progressWriter.save(callContext, run.order.AwaitingEntry(state, now))
 	}
 
-	cancelledState, cancelCall := run.service.contractOrderProxy.CancelOrder(
+	cancelledState, cancelCall := run.useCase.contractOrderProxy.CancelOrder(
 		callContext, run.credential, run.order.Symbol(), run.order.OpenClientOrderID())
 	if cancelCall.Failure == ContractOrderFailureNotFound {
-		cancelledState, cancelCall = run.service.contractOrderProxy.FindOrder(
+		cancelledState, cancelCall = run.useCase.contractOrderProxy.FindOrder(
 			callContext, run.credential, run.order.Symbol(), run.order.OpenClientOrderID())
 	}
 	if cancelCall.Failure != ContractOrderFailureNone {
 		return run.fail(callContext, cancelCall)
 	}
 	if cancelledState.Progress == ContractOrderWorking {
-		return stepWaits, run.service.progressWriter.save(callContext, run.order.AwaitingEntry(cancelledState, now))
+		return stepWaits, run.useCase.progressWriter.save(callContext, run.order.AwaitingEntry(cancelledState, now))
 	}
 
 	return step.resolve(callContext, cancelledState)
@@ -67,7 +67,7 @@ func (step followEntryStep) resolve(
 	callContext context.Context, state ContractOrderStateVo,
 ) (contractAutoOrderStepOutcome, error) {
 	run := step.run
-	resolvedOrder, resolvedPosition, settled := run.order.ResolveEntry(run.position, state, run.tickSize, run.service.now())
+	resolvedOrder, resolvedPosition, settled := run.order.ResolveEntry(run.position, state, run.tickSize, run.useCase.now())
 	if settled {
 		return run.settle(callContext, resolvedOrder)
 	}
