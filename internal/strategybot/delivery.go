@@ -465,7 +465,7 @@ func (positionPlanRequest PositionPlanRequest) ToSettingsDto() PositionPlanSetti
 	}
 }
 
-// ToWriteDto takes the bot ID from the argument (zero means new); the owner is set by the application.
+// ToWriteDto takes the bot ID from the argument (zero means new); the owner is set by the use case.
 func (strategyBotRequest StrategyBotRequest) ToWriteDto(id uint) StrategyBotWriteDto {
 	capitalAllocations := make([]StrategyBotCapitalAllocationDto, 0, len(strategyBotRequest.PositionPlan.CapitalAllocations))
 	for _, capitalAllocationRequest := range strategyBotRequest.PositionPlan.CapitalAllocations {

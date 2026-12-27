@@ -101,7 +101,7 @@ func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) ClearedForStart() Stra
 	return clearedSymbol
 }
 
-// Watched symbol round outcome kinds as carried on the application-layer DTO.
+// Watched symbol round outcome kinds as carried on the outcome DTO.
 const (
 	strategyBotRoundSkipped             = "skipped"
 	strategyBotRoundHalted              = "halted"

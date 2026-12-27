@@ -10,7 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// StrategyBotDomain is a validated bot being saved; it only checks that one trading strategy is named (ownership is the application's job) and knows nothing about run state (see StrategyBotRunStateDomain).
+// StrategyBotDomain is a validated bot being saved; it only checks that one trading strategy is named (ownership is the use case's job) and knows nothing about run state (see StrategyBotRunStateDomain).
 type StrategyBotDomain struct {
 	id                     uint
 	ownerID                uint
