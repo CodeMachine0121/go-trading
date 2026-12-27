@@ -13,7 +13,7 @@
 
 | 還不一樣的 | 現在 | 目標 |
 | :--- | :--- | :--- |
-| 角色後綴 | 多數 feature 仍是 `Service`、`Application`；`Handler` 已經改好 | 兩者合併成 `UseCase` |
+| 角色後綴 | 多數 feature 仍是 `Service`、`Application`；`Handler` 已經改好，`user`、`requestadmission`、`connectorauthorization`、`telegramdelivery`、`binancetradingkey`、`replica` 已經是 `UseCase` | 兩者合併成 `UseCase` |
 | mock | gomock，同資料夾的 `repository_mock.go` | testify/mock（Phase 7） |
 | 一個 function 最多五件事、`private` 門檻 | 舊帳列在 `tools/singleuse/exceptions.go` 的 baseline，只准變少 | 清空 |
 | feature 之間 import 彼此的 entity 與 domain model | 既有的幾十對還在 | 只 import DTO、VO 與哨兵錯誤（見差異表） |
