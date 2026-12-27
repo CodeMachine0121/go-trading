@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -111,8 +110,12 @@ func (strategyBotRepository *StrategyBotRepository) Save(
 
 			return nil
 		})
+	if violatesUniqueIndex(transactionError, StrategyBotNameIndex) {
+		return strategybot.StrategyBot{}, fmt.Errorf(
+			"%w: 機器人名稱「%s」已被使用", strategybot.ErrStrategyBotNameConflict, bot.Name)
+	}
 	if transactionError != nil {
-		return strategybot.StrategyBot{}, strategyBotRepository.writeFailureOf(transactionError, bot.Name)
+		return strategybot.StrategyBot{}, fmt.Errorf("save strategy bot: %w", transactionError)
 	}
 
 	return strategyBotRepository.FindOne(executionContext, botRow.ID)
@@ -127,20 +130,6 @@ func (strategyBotRepository *StrategyBotRepository) withWatchedSymbols(database 
 
 // StrategyBotNameIndex enforces unique bot names per owner; the write path recognises its violation as a name conflict.
 const StrategyBotNameIndex = "idx_strategy_bots_owner_name"
-
-// writeFailureOf maps a name-index violation to a name conflict; any other error stays a fault.
-func (strategyBotRepository *StrategyBotRepository) writeFailureOf(
-	writeError error, name string,
-) error {
-	postgresError, isPostgresError := errors.AsType[*pgconn.PgError](writeError)
-	if isPostgresError &&
-		postgresError.Code == uniqueViolationCode &&
-		postgresError.ConstraintName == StrategyBotNameIndex {
-		return fmt.Errorf("%w: 機器人名稱「%s」已被使用", strategybot.ErrStrategyBotNameConflict, name)
-	}
-
-	return fmt.Errorf("save strategy bot: %w", writeError)
-}
 
 func (strategyBotRepository *StrategyBotRepository) FindOne(
 	executionContext context.Context, id uint,

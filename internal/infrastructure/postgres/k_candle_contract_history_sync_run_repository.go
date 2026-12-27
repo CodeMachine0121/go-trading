@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -31,26 +30,14 @@ func (kCandleContractHistorySyncRunRepository *KCandleContractHistorySyncRunRepo
 	// Counts are named explicitly so zero values are written rather than skipped.
 	saved := kCandleContractHistorySyncRunRepository.database.WithContext(executionContext).
 		Select("*").Omit("ID").Save(&syncRun)
+	if violatesUniqueIndex(saved.Error, KCandleContractHistorySyncOneRunningPerSymbolIndex) {
+		return contractkcandle.KCandleContractHistorySyncRun{}, kcandle.KCandleHistorySyncInProgress(syncRun.Symbol)
+	}
 	if saved.Error != nil {
-		return contractkcandle.KCandleContractHistorySyncRun{},
-			kCandleContractHistorySyncRunRepository.writeFailureOf(saved.Error, syncRun.Symbol)
+		return contractkcandle.KCandleContractHistorySyncRun{}, fmt.Errorf("save contract k candle history sync run: %w", saved.Error)
 	}
 
 	return syncRun, nil
-}
-
-// writeFailureOf maps a unique-index violation (a concurrent start on the same symbol) to "already running"; the database, not a prior read, decides.
-func (kCandleContractHistorySyncRunRepository *KCandleContractHistorySyncRunRepository) writeFailureOf(
-	writeError error, symbol string,
-) error {
-	postgresError, isPostgresError := errors.AsType[*pgconn.PgError](writeError)
-	if isPostgresError &&
-		postgresError.Code == uniqueViolationCode &&
-		postgresError.ConstraintName == KCandleContractHistorySyncOneRunningPerSymbolIndex {
-		return kcandle.KCandleHistorySyncInProgress(symbol)
-	}
-
-	return fmt.Errorf("save contract k candle history sync run: %w", writeError)
 }
 
 func (kCandleContractHistorySyncRunRepository *KCandleContractHistorySyncRunRepository) FindOne(

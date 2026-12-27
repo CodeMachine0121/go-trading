@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -170,10 +169,7 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) writeChildre
 
 // writeFailureOf maps a broken open-position index to its business meaning; anything else stays a fault.
 func (contractTradeRecordRepository *ContractTradeRecordRepository) writeFailureOf(writeError error) error {
-	postgresError, isPostgresError := errors.AsType[*pgconn.PgError](writeError)
-	if isPostgresError &&
-		postgresError.Code == uniqueViolationCode &&
-		postgresError.ConstraintName == ContractTradeOneOpenPerSymbolDirectionIndex {
+	if violatesUniqueIndex(writeError, ContractTradeOneOpenPerSymbolDirectionIndex) {
 		return tradejournal.ContractTradeOpenPositionExists("這個合約標的", "這個方向", 0)
 	}
 

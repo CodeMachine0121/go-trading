@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -27,9 +26,7 @@ func (runRepository *SymbolScreeningRunRepository) Save(
 	executionContext context.Context, run symbolscreening.SymbolScreeningRun,
 ) (symbolscreening.SymbolScreeningRun, error) {
 	saved := runRepository.database.within(executionContext).Omit("Owner", "Profile").Create(&run)
-	postgresError, isPostgresError := errors.AsType[*pgconn.PgError](saved.Error)
-	if isPostgresError && postgresError.Code == uniqueViolationCode &&
-		postgresError.ConstraintName == SymbolScreeningOneActiveRunPerOwnerIndex {
+	if violatesUniqueIndex(saved.Error, SymbolScreeningOneActiveRunPerOwnerIndex) {
 		return symbolscreening.SymbolScreeningRun{}, symbolscreening.ErrSymbolScreeningRunAlreadyActive
 	}
 	if saved.Error != nil {

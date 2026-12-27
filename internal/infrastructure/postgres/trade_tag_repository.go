@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -130,10 +129,7 @@ func (tradeTagRepository *TradeTagRepository) Delete(executionContext context.Co
 
 // writeFailureOf maps a broken name index to a name conflict; anything else stays a fault.
 func (tradeTagRepository *TradeTagRepository) writeFailureOf(writeError error, name string) error {
-	postgresError, isPostgresError := errors.AsType[*pgconn.PgError](writeError)
-	if isPostgresError &&
-		postgresError.Code == uniqueViolationCode &&
-		postgresError.ConstraintName == TradeTagOwnerKindNameIndex {
+	if violatesUniqueIndex(writeError, TradeTagOwnerKindNameIndex) {
 		return fmt.Errorf("%w: 已有同名的標籤「%s」", tradejournal.ErrTradeTagNameConflict, name)
 	}
 

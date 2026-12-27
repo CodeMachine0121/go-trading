@@ -6,14 +6,13 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
 )
 
-// The association names are shared so every read preloads exchanges and their queries the same way.
+// The association names are kept in one place so every read preloads exchanges the same way.
 const (
 	conversationTurnsAssociation         = "Turns"
 	conversationTurnQueriesAssociation   = "Turns.Queries"
@@ -58,8 +57,12 @@ func (conversationRepository *ConversationRepository) AppendTurn(
 			}
 
 			turn.ConversationID = conversationId
-			if created := transaction.Create(&turn); created.Error != nil {
-				return conversationRepository.appendFailureOf(created.Error)
+			created := transaction.Create(&turn)
+			if violatesUniqueIndex(created.Error, AssistantTurnOneRunningPerConversationIndex) {
+				return assistant.AssistantAnswerInProgress()
+			}
+			if created.Error != nil {
+				return created.Error
 			}
 
 			appendedTurn = turn
@@ -78,18 +81,6 @@ func (conversationRepository *ConversationRepository) AppendTurn(
 	}
 
 	return appendedTurn, nil
-}
-
-// appendFailureOf maps a unique-index violation to the "answer already in flight" refusal; any other error stays a storage failure.
-func (conversationRepository *ConversationRepository) appendFailureOf(writeError error) error {
-	postgresError, isPostgresError := errors.AsType[*pgconn.PgError](writeError)
-	if isPostgresError &&
-		postgresError.Code == uniqueViolationCode &&
-		postgresError.ConstraintName == AssistantTurnOneRunningPerConversationIndex {
-		return assistant.AssistantAnswerInProgress()
-	}
-
-	return writeError
 }
 
 // CompleteTurn updates only the settling columns, so the question and its timestamp are not blanked, and creates the query records in the same transaction.
@@ -173,7 +164,23 @@ func (conversationRepository *ConversationRepository) FailRunningTurnsOutside(
 func (conversationRepository *ConversationRepository) FindOne(
 	executionContext context.Context, id uint,
 ) (assistant.Conversation, error) {
-	return readConversation(conversationRepository.database.WithContext(executionContext), id)
+	conversation := assistant.Conversation{}
+
+	result := conversationRepository.database.WithContext(executionContext).
+		Preload(conversationTurnsAssociation, orderedByIdentifier).
+		Preload(conversationTurnQueriesAssociation, func(queryRecords *gorm.DB) *gorm.DB {
+			return queryRecords.Order(clause.OrderByColumn{Column: clause.Column{Name: "sequence"}})
+		}).
+		Preload(conversationTurnRevisionsAssociation, orderedByIdentifier).
+		First(&conversation, id)
+	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+		return assistant.Conversation{}, assistant.ConversationNotFound(id)
+	}
+	if result.Error != nil {
+		return assistant.Conversation{}, fmt.Errorf("find conversation: %w", result.Error)
+	}
+
+	return conversation, nil
 }
 
 // FindAllOwnedBy returns conversations most recently active first, preloading turns for message counts but not their queries.
@@ -217,29 +224,6 @@ func (conversationRepository *ConversationRepository) SumUsageBetween(
 	return total, nil
 }
 
-// readConversation is shared by every read so a conversation always comes back in the same shape.
-func readConversation(database *gorm.DB, id uint) (assistant.Conversation, error) {
-	conversation := assistant.Conversation{}
-
-	result := database.
-		Preload(conversationTurnsAssociation, orderedByIdentifier).
-		Preload(conversationTurnQueriesAssociation, orderedQueryRecords).
-		Preload(conversationTurnRevisionsAssociation, orderedByIdentifier).
-		First(&conversation, id)
-	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return assistant.Conversation{}, assistant.ConversationNotFound(id)
-	}
-	if result.Error != nil {
-		return assistant.Conversation{}, fmt.Errorf("find conversation: %w", result.Error)
-	}
-
-	return conversation, nil
-}
-
 func orderedByIdentifier(database *gorm.DB) *gorm.DB {
 	return database.Order(clause.OrderByColumn{Column: clause.Column{Name: "id"}})
-}
-
-func orderedQueryRecords(database *gorm.DB) *gorm.DB {
-	return database.Order(clause.OrderByColumn{Column: clause.Column{Name: "sequence"}})
 }

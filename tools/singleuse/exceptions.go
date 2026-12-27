@@ -15,9 +15,6 @@ const baseline = "stood here on 2026-12-25"
 // own; one that is no longer needed fails the check.
 var agreedExceptions = []exceptionVo{
 	{function: "cmd/server.registerFeatures", reason: "the composition root: main calls it once, the tests call it to mount the whole program"},
-	{function: "internal/infrastructure/postgres.ConversationRepository.appendFailureOf", reason: baseline},
-	{function: "internal/infrastructure/postgres.KCandleContractHistorySyncRunRepository.writeFailureOf", reason: baseline},
-	{function: "internal/infrastructure/postgres.KCandleHistorySyncRunRepository.writeFailureOf", reason: baseline},
 	{function: "internal/infrastructure/postgres.SchemaMigrator.allocateWatchedSymbolCapital", reason: baseline},
 	{function: "internal/infrastructure/postgres.SchemaMigrator.clearOwnerlessRows", reason: baseline},
 	{function: "internal/infrastructure/postgres.SchemaMigrator.copyMarketplaceDependencies", reason: baseline},
@@ -30,11 +27,4 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/infrastructure/postgres.SchemaMigrator.prepareForTheMove", reason: baseline},
 	{function: "internal/infrastructure/postgres.SchemaMigrator.pushIdentifiersPastEveryBot", reason: baseline},
 	{function: "internal/infrastructure/postgres.SchemaMigrator.renameMovedRuleTables", reason: baseline},
-	{function: "internal/infrastructure/postgres.StrategyBotRepository.writeFailureOf", reason: baseline},
-	{function: "internal/infrastructure/postgres.StrategyScriptRepository.isNameAlreadyHeld", reason: baseline},
-	{function: "internal/infrastructure/postgres.StrategyScriptRepository.replaceParameters", reason: baseline},
-	{function: "internal/infrastructure/postgres.TradingStrategyRepository.writeFailureOf", reason: baseline},
-	{function: "internal/infrastructure/postgres.UserRepository.isEmailAlreadyHeld", reason: baseline},
-	{function: "internal/infrastructure/postgres.orderedQueryRecords", reason: baseline},
-	{function: "internal/infrastructure/postgres.readConversation", reason: baseline},
 }

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -28,7 +27,7 @@ func (userRepository *UserRepository) Save(
 	executionContext context.Context, newUser user.User,
 ) (user.User, error) {
 	result := userRepository.database.WithContext(executionContext).Create(&newUser)
-	if userRepository.isEmailAlreadyHeld(result.Error) {
+	if violatesUniqueIndex(result.Error, UserEmailIndex) {
 		return user.User{}, user.EmailAlreadyRegistered(newUser.Email)
 	}
 	if result.Error != nil {
@@ -72,17 +71,6 @@ func (userRepository *UserRepository) FindOne(
 	}
 
 	return storedUser, nil
-}
-
-// isEmailAlreadyHeld detects the email index specifically; other constraint violations stay storage failures.
-func (userRepository *UserRepository) isEmailAlreadyHeld(writeError error) bool {
-	postgresError, isPostgresError := errors.AsType[*pgconn.PgError](writeError)
-	if !isPostgresError {
-		return false
-	}
-
-	return postgresError.Code == uniqueViolationCode &&
-		postgresError.ConstraintName == UserEmailIndex
 }
 
 // ChangePasswordProof replaces the proof and revokes all open sessions in one transaction; already-ended sessions keep their original end time.

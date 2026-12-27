@@ -2,10 +2,8 @@ package postgres
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -51,9 +49,7 @@ func (chartDrawingBoardRepository *ChartDrawingBoardRepository) Save(
 		board.ID = 0
 		createError := chartDrawingBoardRepository.database.WithContext(executionContext).
 			Omit(clause.Associations).Create(&board).Error
-		postgresError, isPostgresError := errors.AsType[*pgconn.PgError](createError)
-		if isPostgresError && postgresError.Code == uniqueViolationCode &&
-			postgresError.ConstraintName == ChartDrawingBoardOwnerMarketSymbolIndex {
+		if violatesUniqueIndex(createError, ChartDrawingBoardOwnerMarketSymbolIndex) {
 			return chartdrawing.ChartDrawingBoard{}, chartdrawing.ErrChartDrawingBoardRevisionConflict
 		}
 		if createError != nil {

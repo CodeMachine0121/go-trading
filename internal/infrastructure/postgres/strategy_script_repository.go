@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -14,8 +13,6 @@ import (
 
 // StrategyScriptNameIndex repeats the entity's index tag (tags cannot hold constants); it is exported so a database-free test asserts the two spellings agree.
 const StrategyScriptNameIndex = "idx_strategies_owner_name"
-
-const uniqueViolationCode = "23505"
 
 // strategyScriptWritableColumns excludes the identifier, creation time and owner, so no update can change them.
 var strategyScriptWritableColumns = []string{
@@ -61,10 +58,22 @@ func (strategyScriptRepository *StrategyScriptRepository) Update(
 				return writeError
 			}
 
-			// Parameters have no identity of their own, so they are replaced outright.
-			if parametersError := strategyScriptRepository.replaceParameters(
-				transaction, strategyScript); parametersError != nil {
-				return parametersError
+			// Parameters have no identity to diff against, so they are replaced outright.
+			deleted := transaction.
+				Where(clause.Eq{Column: "strategy_id", Value: strategyScript.ID}).
+				Delete(&strategyscript.StrategyScriptParameter{})
+			if deleted.Error != nil {
+				return fmt.Errorf("replace strategy script parameters: %w", deleted.Error)
+			}
+			if len(strategyScript.Parameters) > 0 {
+				storedParameters := make([]strategyscript.StrategyScriptParameter, 0, len(strategyScript.Parameters))
+				for _, parameter := range strategyScript.Parameters {
+					parameter.StrategyScriptID = strategyScript.ID
+					storedParameters = append(storedParameters, parameter)
+				}
+				if created := transaction.Create(&storedParameters); created.Error != nil {
+					return fmt.Errorf("replace strategy script parameters: %w", created.Error)
+				}
 			}
 
 			// The read-back also reports a missing script as not found.
@@ -100,40 +109,11 @@ const (
 	publishedStrategyScriptOwnerAssociation      = "StrategyScript.Owner"
 )
 
-// replaceParameters deletes then inserts within the caller's transaction, since parameters have no identity to diff against.
-func (strategyScriptRepository *StrategyScriptRepository) replaceParameters(
-	transaction *gorm.DB, strategyScript strategyscript.StrategyScript,
-) error {
-	deleted := transaction.
-		Where(clause.Eq{Column: "strategy_id", Value: strategyScript.ID}).
-		Delete(&strategyscript.StrategyScriptParameter{})
-	if deleted.Error != nil {
-		return fmt.Errorf("replace strategy script parameters: %w", deleted.Error)
-	}
-
-	if len(strategyScript.Parameters) == 0 {
-		return nil
-	}
-
-	storedParameters := make([]strategyscript.StrategyScriptParameter, 0, len(strategyScript.Parameters))
-	for _, parameter := range strategyScript.Parameters {
-		parameter.StrategyScriptID = strategyScript.ID
-		storedParameters = append(storedParameters, parameter)
-	}
-
-	created := transaction.Create(&storedParameters)
-	if created.Error != nil {
-		return fmt.Errorf("replace strategy script parameters: %w", created.Error)
-	}
-
-	return nil
-}
-
 // writeFailureOf maps a broken name index to a name conflict; every other constraint violation stays a storage failure.
 func (strategyScriptRepository *StrategyScriptRepository) writeFailureOf(
 	writeError error, name string, attempt string,
 ) error {
-	if strategyScriptRepository.isNameAlreadyHeld(writeError) {
+	if violatesUniqueIndex(writeError, StrategyScriptNameIndex) {
 		return fmt.Errorf("%w: 策略腳本名稱「%s」已被使用", strategyscript.ErrStrategyScriptNameConflict, name)
 	}
 	if writeError != nil {
@@ -141,16 +121,6 @@ func (strategyScriptRepository *StrategyScriptRepository) writeFailureOf(
 	}
 
 	return nil
-}
-
-func (strategyScriptRepository *StrategyScriptRepository) isNameAlreadyHeld(writeError error) bool {
-	postgresError, isPostgresError := errors.AsType[*pgconn.PgError](writeError)
-	if !isPostgresError {
-		return false
-	}
-
-	return postgresError.Code == uniqueViolationCode &&
-		postgresError.ConstraintName == StrategyScriptNameIndex
 }
 
 func (strategyScriptRepository *StrategyScriptRepository) FindOne(executionContext context.Context, id uint) (strategyscript.StrategyScript, error) {

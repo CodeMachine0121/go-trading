@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -88,9 +87,12 @@ func (tradingStrategyRepository *TradingStrategyRepository) Save(
 
 			return nil
 		})
+	if violatesUniqueIndex(transactionError, TradingStrategyNameIndex) {
+		return tradingstrategy.TradingStrategy{}, fmt.Errorf(
+			"%w: 交易策略名稱「%s」已被使用", tradingstrategy.ErrTradingStrategyNameConflict, tradingStrategy.Name)
+	}
 	if transactionError != nil {
-		return tradingstrategy.TradingStrategy{}, tradingStrategyRepository.writeFailureOf(
-			transactionError, tradingStrategy.Name)
+		return tradingstrategy.TradingStrategy{}, fmt.Errorf("save trading strategy: %w", transactionError)
 	}
 
 	return tradingStrategyRepository.FindOne(executionContext, savedTradingStrategy.ID)
@@ -125,21 +127,6 @@ func (tradingStrategyRepository *TradingStrategyRepository) writeConditionSubtre
 }
 
 const TradingStrategyNameIndex = "idx_trading_strategies_owner_name"
-
-// writeFailureOf maps a broken name index to a name conflict; anything else stays a fault.
-func (tradingStrategyRepository *TradingStrategyRepository) writeFailureOf(
-	writeError error, name string,
-) error {
-	postgresError, isPostgresError := errors.AsType[*pgconn.PgError](writeError)
-	if isPostgresError &&
-		postgresError.Code == uniqueViolationCode &&
-		postgresError.ConstraintName == TradingStrategyNameIndex {
-		return fmt.Errorf(
-			"%w: 交易策略名稱「%s」已被使用", tradingstrategy.ErrTradingStrategyNameConflict, name)
-	}
-
-	return fmt.Errorf("save trading strategy: %w", writeError)
-}
 
 func (tradingStrategyRepository *TradingStrategyRepository) FindOne(
 	executionContext context.Context, id uint,

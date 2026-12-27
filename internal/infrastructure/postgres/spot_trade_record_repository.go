@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -170,10 +169,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) writeChildren(
 
 // writeFailureOf maps a broken open-holding index to its business meaning; anything else stays a fault.
 func (spotTradeRecordRepository *SpotTradeRecordRepository) writeFailureOf(writeError error) error {
-	postgresError, isPostgresError := errors.AsType[*pgconn.PgError](writeError)
-	if isPostgresError &&
-		postgresError.Code == uniqueViolationCode &&
-		postgresError.ConstraintName == SpotTradeOneOpenPerSymbolIndex {
+	if violatesUniqueIndex(writeError, SpotTradeOneOpenPerSymbolIndex) {
 		return tradejournal.SpotTradeOpenHoldingExists("這個標的", 0)
 	}
 
