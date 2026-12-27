@@ -3211,3 +3211,134 @@ None noted in this diff.
 ### Next
 
 Wave 21 (`strategyscript`, `indicator`, `tradingstrategy`, `symbolscreening`) **PASS** (0 Important, 1 Nit, 0 Pre-existing; CI green on `52091390143`; `backendanswers -check` 23/23 green on `5cf4b888`). Ready to proceed to Wave 22 (`pendingmessage`, `autoorder`).
+
+---
+
+## Wave 22 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `2e1f11f1..b88b55b4`, 14 commits, the first included. The commit of these sections comes after them and changes this document only.
+- **What changed shape:** `pendingmessage`, `autoorder`. In both the use case is called `UseCase`.
+- **Rows of the commit table in DESIGN that belong to these features** were done in wave 1a, nothing was left to do:
+  - B3: `180a72f0` (`AutoOrderBotVo`, `IAutoOrderBotReader`).
+  - B6: test first `430a2b22`, then `dbc9b87c` and `ab86b937`. I ran the test at `430a2b22`, on the old code: **green**, the case "a failure halfway leaves
+    the bot running and the message unsettled" included. The old code already found the bot locked, checked and updated it in one transaction; the row moved that
+    behind one call. This wave does not touch `HaltForRefusedMessage`. Forgetting the signal is still a call of its own, for expired messages only.
+- **No behaviour change was needed**, so nothing was asked of the lead.
+
+### The Nit of wave 21
+
+It was a real change. At `f8c9f709` a boolean given as `-0.0` was settled as `0`; after wave 21 it stayed `-0`. `2e1f11f1` restores the old behaviour, both when a
+parameter is declared and when a value is applied. Its test passes on `f8c9f709`, fails on `d257ca12` and passes now.
+
+### Commits
+
+| Commit | What was reshaped | Why behaviour is the same |
+|---|---|---|
+| `2e1f11f1` | The fix above, with its test | Restores what was there before wave 21 |
+| `a5d25dd8` | Tests only, `autoorder` and one storage test | No production line |
+| `b760bffd` | Tests only, `pendingmessage` | No production line |
+| `67baa283` | `trimSchedule` holds the time of the last trim and its lock | Same check and write in one hold; a trim that fails still counts as this minute's |
+| `40c93e1c` | `pendingMessageDispatch` takes, sends or gives up one message; `DispatchPendingMessages` was 146 lines, is 51 | Same calls, clock readings and log texts in the same order. The count is an atomic number instead of a number and a lock |
+| `372153ab` | `PendingMessageUseCase` | Names and one layer of forwarding |
+| `611a4abc` | `RoundMessageDto` (8 parameters → 2) and `LifecycleMessageDto` | Same fields into the same row |
+| `0b33d650` | `wantsProtection` stands where it is asked | Same expression |
+| `562e5447` | `contractAutoOrderProgressWriter` does the three kinds of write | See "Writes" below |
+| `3de466c5` | `orderRunPreparer` reads what the steps decide on | Same reads in the same order, moved |
+| `a8564b6b` | One type per step behind `IContractAutoOrderStep`; `orderRun.carryOut` claims, prepares and walks | See the table of steps |
+| `ebce34d9` | `ContractAutoOrderUseCase` | Names and one layer of forwarding; the 15 constructor arguments in `cmd/server/dependencies.go` keep their order |
+| `271e33bd` | `message_domain.go`; the step names go to `vo.go` | `declarationdiff`: 0 differ |
+| `b88b55b4` | Documents: `UL-MAP.md` and 「遷移狀態」 | No code |
+
+### `autoorder`: each step, before and after
+
+Every step gets the context of the venue calls, as before. The old branch is a method of `ContractAutoOrderService` at `d257ca12`.
+
+| Step | Old branch | New type | Order of what it does (the same in both) |
+|---|---|---|---|
+| Close | `close`, `takeDownGuards` | `closeStep` | Find the close by its id (only with a key) → brakes, then the position mode once → read the position → smaller of the bot's and the venue's quantity → place the reduce-only close → cancel the stop, then the target → order and position in one transaction |
+| Open | `open`, `recordEntryPlaced` | `openStep` | Work the limit out → find the entry by its id (only with a key and a tick) → brakes → settle without a tick → leverage → place the entry → write the order alone → act on the entry |
+| Follow entry | `followEntry`, `actOnEntry`, `resolveEntry` | `followEntryStep` | Clock → key that cannot be opened, no key → find the entry → resolve when it works no more; otherwise clock → later order → wait, or cancel → look once more when it is not found → resolve or wait |
+| Protect | `protect` | `protectStep` | Stop, then target: find, place when not found → an unclear answer within the window waits at once → otherwise log and go on → order and position in one transaction. Brakes are not asked |
+| Settle | `default` of the loop | `settleStep` | `Settled` at the clock → order, switches, message in one transaction |
+
+- **Shared by the steps** (`orderRun`): `refuseToSend`, `fail`, `reschedule`, `record`, `settle`. `refuseToSend` and `fail` are the old bodies.
+- **Which step comes next** is still `ContractAutoOrderDomain.NextStep`. It returns only the five names in the table of steps, so the old `default` is the row "settle".
+- **Writes:** `save` (old `saveProgress`), `saveWithPosition` (old `recordStep`) and `settle`. The check "saved, and still held" stood three times and is one method,
+  `saveWhileHeld`. Transactions begin and end where they did; the entry just placed is still written alone, outside one.
+
+### Lines of `autoorder` that changed by more than a move or a rename
+
+| Where | What | Reason |
+|---|---|---|
+| `settle_step.go` | Settling gets the context of the calls, not the one of the look | The writer strips deadline and cancellation (`WithoutCancel`) and sets its own; the two contexts carry the same values |
+| `close_step.go`, `protect_step.go`, `follow_entry_step.go` | The finished order and position are handed to `record` as values, not in a closure | `AfterClose`, `AfterCloseVanished` and `AfterProtection` only calculate. After a close they now run before the guards are cancelled, and are thrown away when a cancel is unclear |
+| `progress_writer.go` | `AutoOrderSwitchOffVo` instead of a list and a flag | Same list: empty for all bots, one kind for contract bots |
+| `protect_step.go` | One variable for the answer instead of two | Same answer |
+| `run.go` | A table of steps instead of a `switch`; the run is filled in by the preparer instead of returned | Same five names; a run that cannot be prepared ends as before |
+| `usecase.go` | The count is an atomic number | Same count |
+| `domain.go` | `wantsProtection` inlined; `SettledByFailure` returns the value above | Same texts, same kinds |
+
+No line that works out a quantity, price, rounding, leverage or client order id changed.
+
+### Old and new against each other
+
+A throw-away test gave the same **60,000 random orders** to the old code (`b760bffd`) and to the final one: random targets, holdings, brakes, keys, venue answers and
+storage failures, with a clock that moves at every reading. Compared were every venue call with its arguments, every write with the whole row and whether it stood in a
+transaction, every clock reading, every log line and the count. **No difference.** The runs reached every step, all kinds of refusal, lost claims and failed writes.
+
+### Characterization tests added
+
+- `autoorder`, by use case: `TestEveryStepOfAnAutoOrderActsAndWritesInItsOrder`, `TestAVenueCallThatFailsIsTheLastOneOfItsLook`,
+  `TestAGuardWithoutAClearAnswerHoldsBackTheNextOne`, `TestAnAutoOrderThatCannotBeWrittenStopsThereAndSaysWhy`,
+  `TestAStepOrAnEndingThatLostItsClaimIsRolledBackAlone`, `TestAnAutoOrderLogsWhatTheVenueRefusedWithoutStopping`,
+  `TestATickSizeThatCannotBeReadSendsNothing`, `TestWhatTheVenueDidIsWrittenDownAfterTheCallerHasGone`, `TestAutoOrdersAreCarriedOutSideBySideUpToTheLimit`.
+- `autoorder`, by domain model: queueing, next step, brakes, close quantity, withdrawing, exits, protection and the whole message text (8 tests).
+- `pendingmessage`: `TestAQueuedMessageIsHandledInOneOrderWhateverComesOfIt` (14 endings), `TestATrimThatFailedIsNotTriedAgainWithinTheMinute`,
+  `TestMessagesAreSentSideBySideUpToTheLimit`, `TestQueueingWhatABotSaysAboutItself`, `TestAnAutoOrderMessageIsWorthSendingForAnHour`.
+- Storage: `TestAnAutoOrdersEndingIsWrittenWhollyOrNotAtAll`.
+
+All were green on the old code first. To see that the ones by use case can fail, I broke the old code in seven ways (deadlines, one check of the account, an unclear guard,
+a lost claim, the switches, the limit): each was caught.
+
+### `singleuse`
+
+Baseline 97 → 89; the target was 96. Gone, by name: `autoorder.ContractAutoOrderDomain.wantsProtection`,
+`autoorder.ContractAutoOrderService.{close,execute,followEntry,open,prepare,protect}`, `pendingmessage.PendingMessageService.isTrimDue`.
+**No lock-framing exception was used.** `trimSchedule.takeTurn` is called from another type and has its own state: the time and the lock.
+
+### Functions with more than five outermost statements
+
+No function has more than five parameters (injected dependencies aside), three results or three levels.
+
+| Functions | Why they stay |
+|---|---|
+| `closeStep.take`, `openStep.take`, `followEntryStep.take` and `actOn`, `refuseToSend` | One order of questions and calls that must be read as one; most statements are the ways to stop early |
+| `carryOut` | Claim, deadline, prepare, table, loop |
+| `prepare` | Bot, tick, key, opening it |
+| `protectStep.take`, `ExecuteDueAutoOrders`, `DispatchPendingMessages` | One loop and what it needs |
+| `ContractAutoOrderDomain`: `NextStep`, `CloseOrderFor`, `EntryOrder`, `AfterEntryPlaced`, `ResolveEntry`, `AfterOpen`, `ProtectiveOrders`, `AfterProtection`, `Settled`, `settledAs`; `PendingMessageDomain.AfterAttempt` | One decision, one calculation, or one field to a line. **Left as they are on purpose:** they hold the prices and quantities |
+| `ContractAutoOrderMessageDomain.Text` | **The longest left:** one message, top to bottom, a line for each fact |
+
+### For the reviewer
+
+1. **Please read `a8564b6b` first**, with `usecase.go` of `d257ca12` beside it, then `562e5447`.
+2. `cmd/server/shared_objects_test.go`: the row "pending message" names `PendingMessageUseCase`; it still expects one.
+3. `IContractAutoOrderStep` stands in `step.go`, not in `repository.go`: it is no dependency from outside, and nothing mocks it.
+4. The domain models are still built with `NewXxxDomain(entity)`, not `entity.ToDomain()`, as in the waves before.
+5. `strategybot` and `job` changed only where they name or call these two features.
+
+## Wave 22 — checks
+
+- Every one of the 14 commits passed the whole gate by itself, checked out in a clone, one commit at a time: build, vet (also with the tags), lint, `singleuse`, all
+  mocks deleted and generated again without a difference, all tests with `-race`, storage on a PostgreSQL (495 tests, 0 skipped) and acceptance (20 passed; the one
+  that needs Linux skips on macOS and runs in CI). From `a5d25dd8` on, the parts of one gate ran side by side, `yaegi` and `cmd/server` in several processes, and
+  storage and acceptance each on a database of its own. The commit of these sections, documents only, is checked by CI.
+- Unit tests and subtests passed: 8,912 at `2e1f11f1`, 9,021 at `a5d25dd8`, 9,040 from `b760bffd` to the end. These count every `--- PASS` line, so they are not
+  comparable with the figures of wave 21. Test functions: 3,282 → 3,306: 24 new, none dropped or renamed.
+- The tests of `autoorder` and `pendingmessage` ran 150 times with `-race` on the final code: green.
+- Goldens, `testdata/`, `test/`, `postman/`, `go.mod`, `go.sum` and `.github/`: **no line changed**.
+- Assertions and mock expectations: every removed line of the tests that were there before was compared with the added ones, with the renamed types taken out. Only
+  the way the use cases and `RoundMessageDto` are built differs. No expected value was edited.
+- `go-trading-mcp` (`c751ce0`): `backendanswers -check` on `b88b55b4`: all 23 answers equal the recorded ones.
+- `singleuse` baseline: 97 → 89. The one agreed exception is still `cmd/server.registerFeatures`.
