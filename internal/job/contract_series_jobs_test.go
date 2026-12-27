@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -130,18 +131,18 @@ func newSpecificationRefreshJobUnderTest(
 	return seriesJobUnderTest{job: refreshJob, rounds: rounds}
 }
 
-func everySeriesJob(t *testing.T) map[string]func() seriesJobUnderTest {
-	return map[string]func() seriesJobUnderTest{
-		"資金費率":   func() seriesJobUnderTest { return newFundingRateJobUnderTest(t, onDuty(t), nil, nil) },
-		"持倉統計":   func() seriesJobUnderTest { return newPositionStatisticJobUnderTest(t, onDuty(t), nil) },
-		"交易規格刷新": func() seriesJobUnderTest { return newSpecificationRefreshJobUnderTest(t, onDuty(t), nil) },
+func everySeriesJob() map[string]func(t *testing.T) seriesJobUnderTest {
+	return map[string]func(t *testing.T) seriesJobUnderTest{
+		"資金費率":   func(t *testing.T) seriesJobUnderTest { return newFundingRateJobUnderTest(t, onDuty(t), nil, nil) },
+		"持倉統計":   func(t *testing.T) seriesJobUnderTest { return newPositionStatisticJobUnderTest(t, onDuty(t), nil) },
+		"交易規格刷新": func(t *testing.T) seriesJobUnderTest { return newSpecificationRefreshJobUnderTest(t, onDuty(t), nil) },
 	}
 }
 
 func TestEverySeriesJobRunsARoundOnStartAndThenEveryInterval(t *testing.T) {
-	for name, build := range everySeriesJob(t) {
+	for name, build := range everySeriesJob() {
 		t.Run(name, func(t *testing.T) {
-			underTest := build()
+			underTest := build(t)
 
 			underTest.job.Start(t.Context())
 
@@ -153,45 +154,51 @@ func TestEverySeriesJobRunsARoundOnStartAndThenEveryInterval(t *testing.T) {
 }
 
 func TestEverySeriesJobRunsTheStartRoundBeforeTheFirstTick(t *testing.T) {
-	underTest := newFundingRateJobUnderTest(t, onDuty(t), nil, nil)
-	started := time.Now()
+	synctest.Test(t, func(t *testing.T) {
+		underTest := newFundingRateJobUnderTest(t, onDuty(t), nil, nil)
+		started := time.Now()
 
-	underTest.job.Start(t.Context())
+		underTest.job.Start(t.Context())
 
-	require.Equal(t, "round", nextFrom(t, underTest.rounds))
-	assert.Less(t, time.Since(started), testInterval, "啟動那一輪不該等第一個間隔")
+		require.Equal(t, "round", nextFrom(t, underTest.rounds))
+		assert.Less(t, time.Since(started), testInterval, "啟動那一輪不該等第一個間隔")
+	})
 }
 
 func TestAStoppedSeriesJobRunsNoFurtherRounds(t *testing.T) {
-	for name, build := range everySeriesJob(t) {
+	for name, build := range everySeriesJob() {
 		t.Run(name, func(t *testing.T) {
-			underTest := build()
-			underTest.job.Start(t.Context())
-			require.Equal(t, "round", nextFrom(t, underTest.rounds))
+			synctest.Test(t, func(t *testing.T) {
+				underTest := build(t)
+				underTest.job.Start(t.Context())
+				require.Equal(t, "round", nextFrom(t, underTest.rounds))
 
-			underTest.job.Stop()
-			underTest.job.Stop()
-			time.Sleep(5 * testInterval)
-			drainedRounds := len(underTest.rounds)
-			time.Sleep(5 * testInterval)
+				underTest.job.Stop()
+				underTest.job.Stop()
+				time.Sleep(5 * testInterval)
+				drainedRounds := len(underTest.rounds)
+				time.Sleep(5 * testInterval)
 
-			assert.Equal(t, drainedRounds, len(underTest.rounds), "停下來之後不該再多跑任何一輪")
+				assert.Equal(t, drainedRounds, len(underTest.rounds), "停下來之後不該再多跑任何一輪")
+			})
 		})
 	}
 }
 
 func TestASeriesJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
-	underTest := newPositionStatisticJobUnderTest(t, onDuty(t), nil)
-	abandonedContext, abandon := context.WithCancel(t.Context())
+	synctest.Test(t, func(t *testing.T) {
+		underTest := newPositionStatisticJobUnderTest(t, onDuty(t), nil)
+		abandonedContext, abandon := context.WithCancel(t.Context())
 
-	underTest.job.Start(abandonedContext)
-	require.Equal(t, "round", nextFrom(t, underTest.rounds))
-	abandon()
-	time.Sleep(5 * testInterval)
-	drainedRounds := len(underTest.rounds)
-	time.Sleep(5 * testInterval)
+		underTest.job.Start(abandonedContext)
+		require.Equal(t, "round", nextFrom(t, underTest.rounds))
+		abandon()
+		time.Sleep(5 * testInterval)
+		drainedRounds := len(underTest.rounds)
+		time.Sleep(5 * testInterval)
 
-	assert.Equal(t, drainedRounds, len(underTest.rounds))
+		assert.Equal(t, drainedRounds, len(underTest.rounds))
+	})
 }
 
 func TestTheSeriesJobsWriteDownWhatWentWrongWithoutStopping(t *testing.T) {
@@ -274,21 +281,23 @@ func TestASeriesJobStoppedDuringALongRoundRunsNoRoundAfterIt(t *testing.T) {
 	for _, stopping := range stoppings {
 		t.Run(stopping.name, func(t *testing.T) {
 			for range 20 {
-				slowJob, rounds, release := fundingRateJobWithASlowRound(t)
-				jobContext, abandon := context.WithCancel(t.Context())
-				slowJob.Start(jobContext)
-				require.Equal(t, "round", nextFrom(t, rounds))
-				release <- struct{}{}
-				require.Equal(t, "round", nextFrom(t, rounds))
+				synctest.Test(t, func(t *testing.T) {
+					slowJob, rounds, release := fundingRateJobWithASlowRound(t)
+					jobContext, abandon := context.WithCancel(t.Context())
+					slowJob.Start(jobContext)
+					require.Equal(t, "round", nextFrom(t, rounds))
+					release <- struct{}{}
+					require.Equal(t, "round", nextFrom(t, rounds))
 
-				stopping.stop(slowJob, abandon)
-				time.Sleep(3 * testInterval)
-				close(release)
-				time.Sleep(3 * testInterval)
+					stopping.stop(slowJob, abandon)
+					time.Sleep(3 * testInterval)
+					close(release)
+					time.Sleep(3 * testInterval)
 
-				assert.Empty(t, rounds, "停下來之後不該再多跑任何一輪")
-				slowJob.Stop()
-				abandon()
+					assert.Empty(t, rounds, "停下來之後不該再多跑任何一輪")
+					slowJob.Stop()
+					abandon()
+				})
 			}
 		})
 	}

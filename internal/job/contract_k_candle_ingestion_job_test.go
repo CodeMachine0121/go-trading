@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -120,31 +121,35 @@ func TestTheContractJobWorksFromItsOwnCopyOfTheWatchlist(t *testing.T) {
 }
 
 func TestAStoppedContractJobRunsNoFurtherRounds(t *testing.T) {
-	underTest := newContractJobUnderTest(t, []string{"BTCUSDT"})
-	underTest.job.Start(t.Context())
-	require.Equal(t, "backfill", nextFrom(t, underTest.stages))
-	require.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
+	synctest.Test(t, func(t *testing.T) {
+		underTest := newContractJobUnderTest(t, []string{"BTCUSDT"})
+		underTest.job.Start(t.Context())
+		require.Equal(t, "backfill", nextFrom(t, underTest.stages))
+		require.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
 
-	underTest.job.Stop()
-	time.Sleep(5 * testInterval)
-	drainedRounds := len(underTest.stages)
-	time.Sleep(5 * testInterval)
+		underTest.job.Stop()
+		time.Sleep(5 * testInterval)
+		drainedRounds := len(underTest.stages)
+		time.Sleep(5 * testInterval)
 
-	assert.Equal(t, drainedRounds, len(underTest.stages), "停下來之後不該再多跑任何一輪")
+		assert.Equal(t, drainedRounds, len(underTest.stages), "停下來之後不該再多跑任何一輪")
+	})
 }
 
 func TestAContractJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
-	underTest := newContractJobUnderTest(t, []string{"BTCUSDT"})
-	abandonedContext, abandon := context.WithCancel(t.Context())
+	synctest.Test(t, func(t *testing.T) {
+		underTest := newContractJobUnderTest(t, []string{"BTCUSDT"})
+		abandonedContext, abandon := context.WithCancel(t.Context())
 
-	underTest.job.Start(abandonedContext)
-	require.Equal(t, "backfill", nextFrom(t, underTest.stages))
-	abandon()
-	time.Sleep(5 * testInterval)
-	drainedRounds := len(underTest.stages)
-	time.Sleep(5 * testInterval)
+		underTest.job.Start(abandonedContext)
+		require.Equal(t, "backfill", nextFrom(t, underTest.stages))
+		abandon()
+		time.Sleep(5 * testInterval)
+		drainedRounds := len(underTest.stages)
+		time.Sleep(5 * testInterval)
 
-	assert.Equal(t, drainedRounds, len(underTest.stages))
+		assert.Equal(t, drainedRounds, len(underTest.stages))
+	})
 }
 
 func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {

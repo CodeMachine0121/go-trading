@@ -4,6 +4,7 @@ import (
 	"context"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"go.uber.org/mock/gomock"
@@ -134,17 +135,19 @@ func TestTheJobWorksFromItsOwnCopyOfTheWatchlist(t *testing.T) {
 }
 
 func TestAStoppedJobRunsNoFurtherRounds(t *testing.T) {
-	underTest := newJobUnderTest(t, []string{"BTCUSDT"})
-	underTest.job.Start(t.Context())
-	require.Equal(t, "backfill", nextFrom(t, underTest.stages))
-	require.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
+	synctest.Test(t, func(t *testing.T) {
+		underTest := newJobUnderTest(t, []string{"BTCUSDT"})
+		underTest.job.Start(t.Context())
+		require.Equal(t, "backfill", nextFrom(t, underTest.stages))
+		require.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
 
-	underTest.job.Stop()
-	time.Sleep(5 * testInterval)
-	drain(underTest.stages)
-	time.Sleep(5 * testInterval)
+		underTest.job.Stop()
+		time.Sleep(5 * testInterval)
+		drain(underTest.stages)
+		time.Sleep(5 * testInterval)
 
-	assert.Empty(t, underTest.stages)
+		assert.Empty(t, underTest.stages)
+	})
 }
 
 func drain(events chan string) {
@@ -163,19 +166,21 @@ func TestTheIntervalBetweenRoundsIsTheLengthOneKCandleCovers(t *testing.T) {
 
 // A done context must stop the job on its own, for shutdowns that never call Stop.
 func TestAJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
-	underTest := newJobUnderTest(t, []string{"BTCUSDT"})
-	backgroundJobWork, giveUpOnBackgroundJobWork := context.WithCancel(t.Context())
+	synctest.Test(t, func(t *testing.T) {
+		underTest := newJobUnderTest(t, []string{"BTCUSDT"})
+		backgroundJobWork, giveUpOnBackgroundJobWork := context.WithCancel(t.Context())
 
-	underTest.job.Start(backgroundJobWork)
-	require.Equal(t, "backfill", nextFrom(t, underTest.stages))
-	require.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
+		underTest.job.Start(backgroundJobWork)
+		require.Equal(t, "backfill", nextFrom(t, underTest.stages))
+		require.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
 
-	giveUpOnBackgroundJobWork()
-	time.Sleep(5 * testInterval)
-	drain(underTest.stages)
-	time.Sleep(5 * testInterval)
+		giveUpOnBackgroundJobWork()
+		time.Sleep(5 * testInterval)
+		drain(underTest.stages)
+		time.Sleep(5 * testInterval)
 
-	assert.Empty(t, underTest.stages)
+		assert.Empty(t, underTest.stages)
+	})
 }
 
 // slowJobUnderTest holds a scheduled round open so the interval ticks past it.
@@ -235,19 +240,21 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 
 // A round outrunning the interval leaves a tick waiting, so a stop races it in select; the job must still start no further round.
 func TestAJobToldToStopStartsNoRoundFromATickThatWasAlreadyWaiting(t *testing.T) {
-	underTest := newSlowJobUnderTest(t)
+	synctest.Test(t, func(t *testing.T) {
+		underTest := newSlowJobUnderTest(t)
 
-	underTest.job.Start(t.Context())
-	require.Equal(t, "backfill", nextFrom(t, underTest.stages))
-	require.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
+		underTest.job.Start(t.Context())
+		require.Equal(t, "backfill", nextFrom(t, underTest.stages))
+		require.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
 
-	// Held well past the interval so a tick is certainly waiting; nothing is drained so a wrongly started round remains visible.
-	time.Sleep(10 * testInterval)
-	underTest.job.Stop()
-	underTest.releaseTheRound()
-	time.Sleep(10 * testInterval)
+		// Held well past the interval so a tick is certainly waiting; nothing is drained so a wrongly started round remains visible.
+		time.Sleep(10 * testInterval)
+		underTest.job.Stop()
+		underTest.releaseTheRound()
+		time.Sleep(10 * testInterval)
 
-	assert.Empty(t, underTest.stages, "a job told to stop began another round")
+		assert.Empty(t, underTest.stages, "a job told to stop began another round")
+	})
 }
 
 func TestTheJobFetchesNothingWhileThisReplicaIsOffDuty(t *testing.T) {
