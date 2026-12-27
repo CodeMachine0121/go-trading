@@ -14,7 +14,7 @@ import (
 
 // switchableDuty is a real leadership application over a mocked lease, so a test can put this replica on or off duty.
 type switchableDuty struct {
-	application *replica.JobLeadershipApplication
+	application *replica.JobLeadershipUseCase
 	held        *atomic.Bool
 	// clockReads ticks on every clock read, which every duty question makes, so a test can wait for real checks instead of sleeping.
 	clockReads chan struct{}
@@ -43,9 +43,9 @@ func newDuty(t *testing.T, onDuty bool) switchableDuty {
 
 	duty := switchableDuty{
 		clockReads: clockReads,
-		application: replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
+		application: replica.NewJobLeadershipUseCase(
 			leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second),
-			"replica-under-test")),
+			"replica-under-test"),
 		held: held,
 	}
 	duty.set(t, onDuty)
@@ -53,7 +53,7 @@ func newDuty(t *testing.T, onDuty bool) switchableDuty {
 	return duty
 }
 
-func onDuty(t *testing.T) *replica.JobLeadershipApplication {
+func onDuty(t *testing.T) *replica.JobLeadershipUseCase {
 	t.Helper()
 
 	return newDuty(t, true).application

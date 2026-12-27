@@ -15,12 +15,12 @@ type SymbolScreeningRunWorkerJob struct {
 
 func NewSymbolScreeningRunWorkerJob(
 	screeningApplication ISymbolScreeningRunner,
-	jobLeadershipApplication IJobLeadershipReader,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *SymbolScreeningRunWorkerJob {
 	return &SymbolScreeningRunWorkerJob{
 		repeatingRound: newRepeatingRound(interval, func(executionContext context.Context) {
-			if !jobLeadershipApplication.IsLeader() {
+			if !jobLeadershipUseCase.IsLeader() {
 				screeningApplication.StopRunner()
 				return
 			}

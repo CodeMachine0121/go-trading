@@ -84,8 +84,8 @@ func TestBackgroundJobsForRefreshesTheMaintenanceMarginLadderOnlyWithAnAccount(t
 	}
 }
 
-func TestJobLeadershipApplicationForStartsOffDuty(t *testing.T) {
-	jobLeadership := jobLeadershipApplicationFor(nil, config.Load())
+func TestJobLeadershipUseCaseForStartsOffDuty(t *testing.T) {
+	jobLeadership := jobLeadershipUseCaseFor(nil, config.Load())
 
 	assert.False(t, jobLeadership.IsLeader(), "a replica is on duty only once it has taken the lease")
 }

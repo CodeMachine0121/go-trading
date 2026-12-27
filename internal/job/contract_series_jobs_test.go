@@ -55,7 +55,7 @@ func watchlistSignalling(
 }
 
 func newFundingRateJobUnderTest(
-	t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication, venueError error, watchlistError error) seriesJobUnderTest {
+	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, venueError error, watchlistError error) seriesJobUnderTest {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
@@ -78,14 +78,14 @@ func newFundingRateJobUnderTest(
 		contractmarketdata.NewContractFundingRateApplication(contractmarketdata.NewContractFundingRateService(
 			settlementRepository, watchlistSignalling(mockController, rounds, watchlistError),
 			fundingRateProxy, now, 1000)),
-		jobLeadershipApplication, testInterval)
+		jobLeadershipUseCase, testInterval)
 	t.Cleanup(fundingRateJob.Stop)
 
 	return seriesJobUnderTest{job: fundingRateJob, rounds: rounds}
 }
 
 func newPositionStatisticJobUnderTest(
-	t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication, venueError error) seriesJobUnderTest {
+	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, venueError error) seriesJobUnderTest {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
@@ -103,14 +103,14 @@ func newPositionStatisticJobUnderTest(
 		contractmarketdata.NewContractPositionStatisticApplication(contractmarketdata.NewContractPositionStatisticService(
 			statisticRepository, watchlistSignalling(mockController, rounds, nil),
 			statisticProxy, contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)),
-		jobLeadershipApplication, testInterval)
+		jobLeadershipUseCase, testInterval)
 	t.Cleanup(positionStatisticJob.Stop)
 
 	return seriesJobUnderTest{job: positionStatisticJob, rounds: rounds}
 }
 
 func newSpecificationRefreshJobUnderTest(
-	t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication, catalogueError error) seriesJobUnderTest {
+	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, catalogueError error) seriesJobUnderTest {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
@@ -125,7 +125,7 @@ func newSpecificationRefreshJobUnderTest(
 				watchlistSignalling(mockController, rounds, nil),
 				tradingsymbol.NewMockContractKCandleSymbolLister(mockController), lookupProxy,
 				func() time.Time { return currentTime })),
-		jobLeadershipApplication, testInterval)
+		jobLeadershipUseCase, testInterval)
 	t.Cleanup(refreshJob.Stop)
 
 	return seriesJobUnderTest{job: refreshJob, rounds: rounds}
@@ -296,7 +296,7 @@ func TestASeriesJobStoppedDuringALongRoundRunsNoRoundAfterIt(t *testing.T) {
 }
 
 func newMarginTierRefreshJobUnderTest(
-	t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication, fetchError error, ladders []contractmarketdata.ContractMaintenanceMarginLadderVo) seriesJobUnderTest {
+	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, fetchError error, ladders []contractmarketdata.ContractMaintenanceMarginLadderVo) seriesJobUnderTest {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
@@ -318,7 +318,7 @@ func newMarginTierRefreshJobUnderTest(
 	refreshJob := NewContractMaintenanceMarginTierRefreshJob(
 		contractmarketdata.NewContractMaintenanceMarginTierApplication(contractmarketdata.NewContractMaintenanceMarginTierService(
 			tierRepository, symbolRepository, tierProxy, now)),
-		jobLeadershipApplication, testInterval)
+		jobLeadershipUseCase, testInterval)
 	t.Cleanup(refreshJob.Stop)
 
 	return seriesJobUnderTest{job: refreshJob, rounds: rounds}
@@ -359,17 +359,17 @@ func TestTheMaintenanceMarginJobRefreshesOnStartAndEveryIntervalAndSaysWhatHappe
 }
 
 func TestEverySeriesJobDoesNothingWhileThisReplicaIsOffDuty(t *testing.T) {
-	builders := map[string]func(*replica.JobLeadershipApplication) seriesJobUnderTest{
-		"資金費率": func(duty *replica.JobLeadershipApplication) seriesJobUnderTest {
+	builders := map[string]func(*replica.JobLeadershipUseCase) seriesJobUnderTest{
+		"資金費率": func(duty *replica.JobLeadershipUseCase) seriesJobUnderTest {
 			return newFundingRateJobUnderTest(t, duty, nil, nil)
 		},
-		"持倉統計": func(duty *replica.JobLeadershipApplication) seriesJobUnderTest {
+		"持倉統計": func(duty *replica.JobLeadershipUseCase) seriesJobUnderTest {
 			return newPositionStatisticJobUnderTest(t, duty, nil)
 		},
-		"交易規格刷新": func(duty *replica.JobLeadershipApplication) seriesJobUnderTest {
+		"交易規格刷新": func(duty *replica.JobLeadershipUseCase) seriesJobUnderTest {
 			return newSpecificationRefreshJobUnderTest(t, duty, nil)
 		},
-		"維持保證金分級": func(duty *replica.JobLeadershipApplication) seriesJobUnderTest {
+		"維持保證金分級": func(duty *replica.JobLeadershipUseCase) seriesJobUnderTest {
 			return newMarginTierRefreshJobUnderTest(t, duty, nil, nil)
 		},
 	}

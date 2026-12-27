@@ -27,7 +27,7 @@ type mountedProgram struct {
 	botRounds       *strategybot.StrategyBotRunApplication
 	pendingMessages *pendingmessage.PendingMessageDispatchApplication
 	autoOrders      *autoorder.ContractAutoOrderExecutionApplication
-	interrupted     *replica.InterruptedWorkApplication
+	interrupted     *replica.InterruptedWorkUseCase
 }
 
 // mountProgram puts every route on the engine the way main does, without a database, and assembles the background jobs.
@@ -39,7 +39,7 @@ func mountProgram(t *testing.T, engine *gin.Engine) mountedProgram {
 
 	return mountedProgram{
 		backgroundJobs: backgroundJobsFor(
-			applicationConfig, jobLeadershipApplicationFor(nil, applicationConfig), features),
+			applicationConfig, jobLeadershipUseCaseFor(nil, applicationConfig), features),
 		liveFollows:     features.follows,
 		backtestRuns:    features.backtests.Runs,
 		screenings:      features.screenings.Application,

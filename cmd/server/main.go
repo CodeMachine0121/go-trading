@@ -70,8 +70,8 @@ func main() {
 		context.Background(), os.Interrupt, syscall.SIGTERM)
 
 	// Only a replica that runs background jobs may hold the duty, or it would hold it while doing nothing.
-	jobLeadershipApplication := jobLeadershipApplicationFor(database, applicationConfig)
-	dutyHolder := jobLeadershipApplication
+	jobLeadershipUseCase := jobLeadershipUseCaseFor(database, applicationConfig)
+	dutyHolder := jobLeadershipUseCase
 	if !applicationConfig.BackgroundJobsEnabled {
 		dutyHolder = nil
 		// Bot messages and backtest runs are queued by any replica but handled only by one running background jobs.
@@ -89,7 +89,7 @@ func main() {
 		shutdownSignalled,
 		server,
 		job.NewJobScheduler(
-			backgroundJobsFor(applicationConfig, jobLeadershipApplication, features)),
+			backgroundJobsFor(applicationConfig, jobLeadershipUseCase, features)),
 		features.follows.Stop,
 		dutyHolder,
 	)

@@ -17,7 +17,7 @@ const KCandleIngestionInterval = market.KCandleInterval
 // It works only while this replica is on duty, and backfills again on every return to duty to close the handover gap.
 type KCandleIngestionJob struct {
 	kCandleIngestionApplication IKCandleIngestionRunner
-	jobLeadershipApplication    IJobLeadershipReader
+	jobLeadershipUseCase        IJobLeadershipReader
 	interval                    time.Duration
 	done                        chan struct{}
 	// finished closes when the job's goroutine has returned, in-flight round included.
@@ -30,14 +30,14 @@ type KCandleIngestionJob struct {
 // NewKCandleIngestionJob reads the watched markets afresh each round.
 func NewKCandleIngestionJob(
 	kCandleIngestionApplication IKCandleIngestionRunner,
-	jobLeadershipApplication IJobLeadershipReader,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *KCandleIngestionJob {
 	done := make(chan struct{})
 
 	return &KCandleIngestionJob{
 		kCandleIngestionApplication: kCandleIngestionApplication,
-		jobLeadershipApplication:    jobLeadershipApplication,
+		jobLeadershipUseCase:        jobLeadershipUseCase,
 		interval:                    interval,
 		done:                        done,
 		finished:                    make(chan struct{}),
@@ -89,7 +89,7 @@ func (kCandleIngestionJob *KCandleIngestionJob) run(executionContext context.Con
 
 // runRound, shared by the first round and every tick, backfills on the first round on duty and keeps up afterwards; off duty it only remembers to backfill.
 func (kCandleIngestionJob *KCandleIngestionJob) runRound(executionContext context.Context) {
-	if !kCandleIngestionJob.jobLeadershipApplication.IsLeader() {
+	if !kCandleIngestionJob.jobLeadershipUseCase.IsLeader() {
 		kCandleIngestionJob.needsBackfill = true
 
 		return

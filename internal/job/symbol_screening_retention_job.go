@@ -16,12 +16,12 @@ type SymbolScreeningRetentionJob struct {
 
 func NewSymbolScreeningRetentionJob(
 	screeningApplication IExpiredSymbolScreeningDeleter,
-	jobLeadershipApplication IJobLeadershipReader,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *SymbolScreeningRetentionJob {
 	return &SymbolScreeningRetentionJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {
-			if !jobLeadershipApplication.IsLeader() {
+			if !jobLeadershipUseCase.IsLeader() {
 				return
 			}
 			deletedRuns, deletedMarketData, deleteError := screeningApplication.DeleteExpired(executionContext)

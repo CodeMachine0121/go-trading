@@ -14,12 +14,12 @@ type ContractTradingSpecificationRefreshJob struct {
 
 func NewContractTradingSpecificationRefreshJob(
 	contractTradingSymbolApplication IContractTradingSpecificationRefresher,
-	jobLeadershipApplication IJobLeadershipReader,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *ContractTradingSpecificationRefreshJob {
 	return &ContractTradingSpecificationRefreshJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {
-			if !jobLeadershipApplication.IsLeader() {
+			if !jobLeadershipUseCase.IsLeader() {
 				return
 			}
 

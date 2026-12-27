@@ -13,14 +13,14 @@ type ContractPositionStatisticIngestionJob struct {
 
 func NewContractPositionStatisticIngestionJob(
 	positionStatisticApplication IContractSeriesIngestionRunner,
-	jobLeadershipApplication IJobLeadershipReader,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *ContractPositionStatisticIngestionJob {
 	roundReporter := contractSeriesRoundReporter{seriesName: "position statistic"}
 
 	return &ContractPositionStatisticIngestionJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {
-			if !jobLeadershipApplication.IsLeader() {
+			if !jobLeadershipUseCase.IsLeader() {
 				return
 			}
 

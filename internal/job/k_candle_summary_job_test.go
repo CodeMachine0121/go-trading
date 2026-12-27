@@ -19,7 +19,7 @@ import (
 
 // newSummaryJobUnderTest signals every round, which always starts by reading the spot watchlist.
 func newSummaryJobUnderTest(
-	t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication, watchlistError error,
+	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, watchlistError error,
 ) seriesJobUnderTest {
 	t.Helper()
 
@@ -43,7 +43,7 @@ func newSummaryJobUnderTest(
 			contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 			tradingSymbolRepository, contractTradingSymbolRepository, now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), nil, nil)),
-		jobLeadershipApplication, testInterval)
+		jobLeadershipUseCase, testInterval)
 	t.Cleanup(summaryJob.Stop)
 
 	return seriesJobUnderTest{job: summaryJob, rounds: rounds}

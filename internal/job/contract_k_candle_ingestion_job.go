@@ -13,7 +13,7 @@ import (
 // Like the spot job it works only on duty and backfills again on every return to duty.
 type ContractKCandleIngestionJob struct {
 	kCandleContractIngestionApplication IKCandleIngestionRunner
-	jobLeadershipApplication            IJobLeadershipReader
+	jobLeadershipUseCase                IJobLeadershipReader
 	interval                            time.Duration
 	done                                chan struct{}
 	// finished closes when the job's goroutine has returned, in-flight round included.
@@ -26,14 +26,14 @@ type ContractKCandleIngestionJob struct {
 // NewContractKCandleIngestionJob reads the watched contracts afresh each round.
 func NewContractKCandleIngestionJob(
 	kCandleContractIngestionApplication IKCandleIngestionRunner,
-	jobLeadershipApplication IJobLeadershipReader,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *ContractKCandleIngestionJob {
 	done := make(chan struct{})
 
 	return &ContractKCandleIngestionJob{
 		kCandleContractIngestionApplication: kCandleContractIngestionApplication,
-		jobLeadershipApplication:            jobLeadershipApplication,
+		jobLeadershipUseCase:                jobLeadershipUseCase,
 		interval:                            interval,
 		done:                                done,
 		finished:                            make(chan struct{}),
@@ -87,7 +87,7 @@ func (contractKCandleIngestionJob *ContractKCandleIngestionJob) run(
 
 // runRound, shared by the first round and every tick, backfills on the first round on duty and keeps up afterwards; off duty it only remembers to backfill.
 func (contractKCandleIngestionJob *ContractKCandleIngestionJob) runRound(executionContext context.Context) {
-	if !contractKCandleIngestionJob.jobLeadershipApplication.IsLeader() {
+	if !contractKCandleIngestionJob.jobLeadershipUseCase.IsLeader() {
 		contractKCandleIngestionJob.needsBackfill = true
 
 		return

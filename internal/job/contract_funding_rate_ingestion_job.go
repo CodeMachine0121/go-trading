@@ -13,14 +13,14 @@ type ContractFundingRateIngestionJob struct {
 
 func NewContractFundingRateIngestionJob(
 	contractFundingRateApplication IContractSeriesIngestionRunner,
-	jobLeadershipApplication IJobLeadershipReader,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *ContractFundingRateIngestionJob {
 	roundReporter := contractSeriesRoundReporter{seriesName: "funding rate"}
 
 	return &ContractFundingRateIngestionJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {
-			if !jobLeadershipApplication.IsLeader() {
+			if !jobLeadershipUseCase.IsLeader() {
 				return
 			}
 

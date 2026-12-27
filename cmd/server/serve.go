@@ -49,7 +49,7 @@ func serve(
 	server *http.Server,
 	jobScheduler *job.JobScheduler,
 	stopLiveFollows func(),
-	jobLeadership *replica.JobLeadershipApplication,
+	jobLeadership *replica.JobLeadershipUseCase,
 ) error {
 	backgroundJobWork, giveUpOnBackgroundJobWork := context.WithCancel(context.Background())
 	defer giveUpOnBackgroundJobWork()
@@ -94,7 +94,7 @@ func serve(
 
 // releaseLeadership cuts off the job rounds, waits until they have actually ended, and only then gives the duty back.
 func releaseLeadership(
-	jobLeadership *replica.JobLeadershipApplication,
+	jobLeadership *replica.JobLeadershipUseCase,
 	jobScheduler *job.JobScheduler,
 	giveUpOnBackgroundJobWork context.CancelFunc,
 ) {

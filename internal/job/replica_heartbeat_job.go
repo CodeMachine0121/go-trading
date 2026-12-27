@@ -13,11 +13,11 @@ type ReplicaHeartbeatJob struct {
 }
 
 func NewReplicaHeartbeatJob(
-	interruptedWorkApplication IReplicaHeartbeatRecorder, interval time.Duration,
+	interruptedWorkUseCase IReplicaHeartbeatRecorder, interval time.Duration,
 ) *ReplicaHeartbeatJob {
 	return &ReplicaHeartbeatJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {
-			if beatError := interruptedWorkApplication.BeatHeartbeat(executionContext); beatError != nil {
+			if beatError := interruptedWorkUseCase.BeatHeartbeat(executionContext); beatError != nil {
 				log.Printf("replica heartbeat could not be recorded: %v", beatError)
 			}
 		})}

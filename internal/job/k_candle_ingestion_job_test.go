@@ -44,7 +44,7 @@ func newJobUnderTest(t *testing.T, symbols []string) jobUnderTest {
 }
 
 func newJobUnderTestWith(
-	t *testing.T, symbols []string, jobLeadershipApplication *replica.JobLeadershipApplication,
+	t *testing.T, symbols []string, jobLeadershipUseCase *replica.JobLeadershipUseCase,
 ) jobUnderTest {
 	t.Helper()
 
@@ -87,7 +87,7 @@ func newJobUnderTestWith(
 				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, 2, "replica-under-test")),
-		jobLeadershipApplication, testInterval)
+		jobLeadershipUseCase, testInterval)
 	t.Cleanup(ingestionJob.Stop)
 
 	return jobUnderTest{job: ingestionJob, stages: stages, backfillSymbols: backfillSymbols}

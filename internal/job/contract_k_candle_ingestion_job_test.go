@@ -33,7 +33,7 @@ func newContractJobUnderTest(t *testing.T, symbols []string) contractJobUnderTes
 }
 
 func newContractJobUnderTestWith(
-	t *testing.T, symbols []string, jobLeadershipApplication *replica.JobLeadershipApplication,
+	t *testing.T, symbols []string, jobLeadershipUseCase *replica.JobLeadershipUseCase,
 ) contractJobUnderTest {
 	t.Helper()
 
@@ -82,7 +82,7 @@ func newContractJobUnderTestWith(
 				symbolRepository, marketDataProxy, now, sleep,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, nil, 2, "replica-under-test")),
-		jobLeadershipApplication, testInterval)
+		jobLeadershipUseCase, testInterval)
 	t.Cleanup(ingestionJob.Stop)
 
 	return contractJobUnderTest{

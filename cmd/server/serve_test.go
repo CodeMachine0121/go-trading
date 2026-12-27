@@ -197,8 +197,8 @@ func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *
 	})
 	backgroundJob.EXPECT().Stop()
 	backgroundJob.EXPECT().Finished().Return(roundEnded)
-	jobLeadership := replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
-		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+	jobLeadership := replica.NewJobLeadershipUseCase(
+		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
 
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
@@ -242,8 +242,8 @@ func TestServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.
 	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(true, nil)
 	leaseRepository.EXPECT().Release(gomock.Any(), gomock.Any(), gomock.Any()).Return(errors.New("storage unavailable"))
-	jobLeadership := replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
-		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+	jobLeadership := replica.NewJobLeadershipUseCase(
+		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
 
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
@@ -268,8 +268,8 @@ func TestServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
 	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(false, errors.New("storage unavailable"))
 	// No Release expectation: a replica that never held the duty has nothing to give back.
-	jobLeadership := replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
-		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+	jobLeadership := replica.NewJobLeadershipUseCase(
+		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
 
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
@@ -298,8 +298,8 @@ func TestServeKeepsTheDutyWhenARoundWillNotEnd(t *testing.T) {
 	backgroundJob.EXPECT().Start(gomock.Any())
 	backgroundJob.EXPECT().Stop()
 	backgroundJob.EXPECT().Finished().Return(make(chan struct{}))
-	jobLeadership := replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
-		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+	jobLeadership := replica.NewJobLeadershipUseCase(
+		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
 
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)

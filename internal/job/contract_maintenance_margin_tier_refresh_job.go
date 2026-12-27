@@ -14,12 +14,12 @@ type ContractMaintenanceMarginTierRefreshJob struct {
 
 func NewContractMaintenanceMarginTierRefreshJob(
 	tierApplication IContractMaintenanceMarginTierRefresher,
-	jobLeadershipApplication IJobLeadershipReader,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *ContractMaintenanceMarginTierRefreshJob {
 	return &ContractMaintenanceMarginTierRefreshJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {
-			if !jobLeadershipApplication.IsLeader() {
+			if !jobLeadershipUseCase.IsLeader() {
 				return
 			}
 

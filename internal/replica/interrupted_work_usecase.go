@@ -4,9 +4,9 @@ import (
 	"context"
 )
 
-// InterruptedWorkApplication marks as failed what a vanished replica was in the middle of: assistant answers and history syncs live only in the replica that started them.
-type InterruptedWorkApplication struct {
-	replicaPresenceService *ReplicaPresenceService
+// InterruptedWorkUseCase marks as failed what a vanished replica was in the middle of: assistant answers and history syncs live only in the replica that started them.
+type InterruptedWorkUseCase struct {
+	replicaPresenceUseCase *ReplicaPresenceUseCase
 	answers                IInterruptedWorkFailer
 	historySyncs           IInterruptedWorkFailer
 	contractHistorySyncs   IInterruptedWorkFailer
@@ -14,16 +14,16 @@ type InterruptedWorkApplication struct {
 	symbolScreeningRuns    IInterruptedWorkFailer
 }
 
-func NewInterruptedWorkApplication(
-	replicaPresenceService *ReplicaPresenceService,
+func NewInterruptedWorkUseCase(
+	replicaPresenceUseCase *ReplicaPresenceUseCase,
 	answers IInterruptedWorkFailer,
 	historySyncs IInterruptedWorkFailer,
 	contractHistorySyncs IInterruptedWorkFailer,
 	backtestRuns IInterruptedWorkFailer,
 	symbolScreeningRuns IInterruptedWorkFailer,
-) *InterruptedWorkApplication {
-	return &InterruptedWorkApplication{
-		replicaPresenceService: replicaPresenceService,
+) *InterruptedWorkUseCase {
+	return &InterruptedWorkUseCase{
+		replicaPresenceUseCase: replicaPresenceUseCase,
 		answers:                answers,
 		historySyncs:           historySyncs,
 		contractHistorySyncs:   contractHistorySyncs,
@@ -33,40 +33,40 @@ func NewInterruptedWorkApplication(
 }
 
 // BeatHeartbeat says this replica is still alive, so its own work is never taken for interrupted.
-func (interruptedWorkApplication *InterruptedWorkApplication) BeatHeartbeat(executionContext context.Context) error {
-	return interruptedWorkApplication.replicaPresenceService.Beat(executionContext)
+func (interruptedWorkUseCase *InterruptedWorkUseCase) BeatHeartbeat(executionContext context.Context) error {
+	return interruptedWorkUseCase.replicaPresenceUseCase.Beat(executionContext)
 }
 
 // FailWorkLeftByLastRun runs at startup and spares only other live replicas: with a fixed REPLICA_NAME, anything under this replica's own name was left by its previous run.
 // With the default name, which changes on every start, the previous run looks like another replica until it misses three beats; the sweep on duty catches it then.
-func (interruptedWorkApplication *InterruptedWorkApplication) FailWorkLeftByLastRun(
+func (interruptedWorkUseCase *InterruptedWorkUseCase) FailWorkLeftByLastRun(
 	executionContext context.Context,
 ) (InterruptedWorkDto, error) {
-	otherLiveReplicaNames, findError := interruptedWorkApplication.replicaPresenceService.
+	otherLiveReplicaNames, findError := interruptedWorkUseCase.replicaPresenceUseCase.
 		OtherLiveReplicaNames(executionContext)
 	if findError != nil {
 		return InterruptedWorkDto{}, findError
 	}
 
-	return interruptedWorkApplication.failWorkOutside(executionContext, otherLiveReplicaNames)
+	return interruptedWorkUseCase.failWorkOutside(executionContext, otherLiveReplicaNames)
 }
 
 // FailWorkOfVanishedReplicas runs while serving: this replica and every other one still beating are spared.
-func (interruptedWorkApplication *InterruptedWorkApplication) FailWorkOfVanishedReplicas(
+func (interruptedWorkUseCase *InterruptedWorkUseCase) FailWorkOfVanishedReplicas(
 	executionContext context.Context,
 ) (InterruptedWorkDto, error) {
-	otherLiveReplicaNames, findError := interruptedWorkApplication.replicaPresenceService.
+	otherLiveReplicaNames, findError := interruptedWorkUseCase.replicaPresenceUseCase.
 		OtherLiveReplicaNames(executionContext)
 	if findError != nil {
 		return InterruptedWorkDto{}, findError
 	}
 
-	return interruptedWorkApplication.failWorkOutside(executionContext,
-		append(otherLiveReplicaNames, interruptedWorkApplication.replicaPresenceService.ThisReplicaName()))
+	return interruptedWorkUseCase.failWorkOutside(executionContext,
+		append(otherLiveReplicaNames, interruptedWorkUseCase.replicaPresenceUseCase.ThisReplicaName()))
 }
 
 // failWorkOutside is shared by both sweeps, which differ only in whether this replica's own work is spared; it stops at the first kind that cannot be swept.
-func (interruptedWorkApplication *InterruptedWorkApplication) failWorkOutside(
+func (interruptedWorkUseCase *InterruptedWorkUseCase) failWorkOutside(
 	executionContext context.Context, liveReplicaNames []string,
 ) (InterruptedWorkDto, error) {
 	interrupted := InterruptedWorkDto{}
@@ -74,11 +74,11 @@ func (interruptedWorkApplication *InterruptedWorkApplication) failWorkOutside(
 		failer IInterruptedWorkFailer
 		count  *int
 	}{
-		{failer: interruptedWorkApplication.answers, count: &interrupted.Answers},
-		{failer: interruptedWorkApplication.historySyncs, count: &interrupted.HistorySyncs},
-		{failer: interruptedWorkApplication.contractHistorySyncs, count: &interrupted.ContractHistorySyncs},
-		{failer: interruptedWorkApplication.backtestRuns, count: &interrupted.BacktestRuns},
-		{failer: interruptedWorkApplication.symbolScreeningRuns, count: &interrupted.SymbolScreeningRuns},
+		{failer: interruptedWorkUseCase.answers, count: &interrupted.Answers},
+		{failer: interruptedWorkUseCase.historySyncs, count: &interrupted.HistorySyncs},
+		{failer: interruptedWorkUseCase.contractHistorySyncs, count: &interrupted.ContractHistorySyncs},
+		{failer: interruptedWorkUseCase.backtestRuns, count: &interrupted.BacktestRuns},
+		{failer: interruptedWorkUseCase.symbolScreeningRuns, count: &interrupted.SymbolScreeningRuns},
 	} {
 		failedCount, failError := kind.failer.FailInterruptedWork(executionContext, liveReplicaNames)
 		if failError != nil {

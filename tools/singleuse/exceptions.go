@@ -15,7 +15,7 @@ const baseline = "stood here on 2026-12-25"
 // own; one that is no longer needed fails the check.
 var agreedExceptions = []exceptionVo{
 	{function: "cmd/server.backgroundJobsFor", reason: baseline},
-	{function: "cmd/server.jobLeadershipApplicationFor", reason: baseline},
+	{function: "cmd/server.jobLeadershipUseCaseFor", reason: baseline},
 	{function: "cmd/server.registerFeatures", reason: "the composition root: main calls it once, the tests call it to mount the whole program"},
 	{function: "cmd/server.releaseLeadership", reason: baseline},
 	{function: "cmd/server.serve", reason: baseline},

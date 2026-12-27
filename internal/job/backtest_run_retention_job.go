@@ -16,12 +16,12 @@ type BacktestRunRetentionJob struct {
 
 func NewBacktestRunRetentionJob(
 	backtestRunApplication IExpiredBacktestRunDeleter,
-	jobLeadershipApplication IJobLeadershipReader,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *BacktestRunRetentionJob {
 	return &BacktestRunRetentionJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {
-			if !jobLeadershipApplication.IsLeader() {
+			if !jobLeadershipUseCase.IsLeader() {
 				return
 			}
 

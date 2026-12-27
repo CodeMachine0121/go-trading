@@ -13,12 +13,12 @@ type KCandleSummaryJob struct {
 
 func NewKCandleSummaryJob(
 	kCandleSummaryApplication IKCandleSummaryRunner,
-	jobLeadershipApplication IJobLeadershipReader,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *KCandleSummaryJob {
 	return &KCandleSummaryJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {
-			if !jobLeadershipApplication.IsLeader() {
+			if !jobLeadershipUseCase.IsLeader() {
 				return
 			}
 

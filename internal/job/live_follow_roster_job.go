@@ -14,7 +14,7 @@ const LiveFollowRosterInterval = 5 * time.Minute
 // Only the replica on duty follows the roster from the source, since a market caps how many symbols can be followed at once; the others relay what it saw.
 type LiveFollowRosterJob struct {
 	kCandleFollowApplication ILiveFollowRefresher
-	jobLeadershipApplication IJobLeadershipReader
+	jobLeadershipUseCase     IJobLeadershipReader
 	interval                 time.Duration
 	dutyCheckInterval        time.Duration
 	// followingRoster, followingAsRelay and lastRefreshedAt are touched only by the job's own goroutine.
@@ -29,7 +29,7 @@ type LiveFollowRosterJob struct {
 
 func NewLiveFollowRosterJob(
 	kCandleFollowApplication ILiveFollowRefresher,
-	jobLeadershipApplication IJobLeadershipReader,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 	dutyCheckInterval time.Duration,
 ) *LiveFollowRosterJob {
@@ -37,7 +37,7 @@ func NewLiveFollowRosterJob(
 
 	return &LiveFollowRosterJob{
 		kCandleFollowApplication: kCandleFollowApplication,
-		jobLeadershipApplication: jobLeadershipApplication,
+		jobLeadershipUseCase:     jobLeadershipUseCase,
 		interval:                 interval,
 		dutyCheckInterval:        min(interval, dutyCheckInterval),
 		done:                     done,
@@ -88,7 +88,7 @@ func (liveFollowRosterJob *LiveFollowRosterJob) run(executionContext context.Con
 // refresh, shared by the first pass and every tick, follows the roster from the source on duty and as a relay off duty,
 // switching at once when the duty changes so the places are let go before the next replica takes them, and otherwise every interval; it logs only failures.
 func (liveFollowRosterJob *LiveFollowRosterJob) refresh(executionContext context.Context) {
-	asRelay := !liveFollowRosterJob.jobLeadershipApplication.IsLeader()
+	asRelay := !liveFollowRosterJob.jobLeadershipUseCase.IsLeader()
 
 	if liveFollowRosterJob.followingRoster && liveFollowRosterJob.followingAsRelay == asRelay &&
 		time.Since(liveFollowRosterJob.lastRefreshedAt) < liveFollowRosterJob.interval {

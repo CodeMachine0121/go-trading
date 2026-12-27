@@ -56,7 +56,7 @@ type registeredFeatures struct {
 	backtests          backtest.Feature
 	bots               strategybot.Feature
 	screenings         symbolscreening.Feature
-	interruptedWork    *replica.InterruptedWorkApplication
+	interruptedWork    *replica.InterruptedWorkUseCase
 }
 
 // registerFeatures is the composition root: it builds every feature once, from the lowest to the highest, each after the
@@ -523,8 +523,8 @@ func registerFeatures(
 		RequiresSignIn:           requiresSignIn,
 	})
 	// Last, because a vanished replica may have left work of any of these features behind.
-	interruptedWorkApplication := replica.NewInterruptedWorkApplication(
-		replica.NewReplicaPresenceService(
+	interruptedWorkUseCase := replica.NewInterruptedWorkUseCase(
+		replica.NewReplicaPresenceUseCase(
 			stored.replicaHeartbeat, currentTime,
 			settings.Replica.Name, settings.Replica.HeartbeatInterval),
 		assistants.ConversationService, candles.IngestionService, contractCandles.IngestionService,
@@ -542,6 +542,6 @@ func registerFeatures(
 		backtests:          backtests,
 		bots:               bots,
 		screenings:         screenings,
-		interruptedWork:    interruptedWorkApplication,
+		interruptedWork:    interruptedWorkUseCase,
 	}, nil
 }

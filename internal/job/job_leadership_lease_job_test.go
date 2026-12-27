@@ -24,8 +24,8 @@ func TestJobLeadershipLeaseJobRenewsOnStartAndNeverReleasesOnStop(t *testing.T) 
 			return true, nil
 		}).AnyTimes()
 	// No Release expectation: stopping the job must leave giving the duty back to the server.
-	leadership := replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
-		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+	leadership := replica.NewJobLeadershipUseCase(
+		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
 
 	leaseJob := NewJobLeadershipLeaseJob(leadership, time.Hour)
 	leaseJob.Start(t.Context())
@@ -62,9 +62,8 @@ func TestJobLeadershipLeaseJobSaysWhenTheDutyIsLostOrCannotBeRenewed(t *testing.
 				Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(true, nil)
 			leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(false, testCase.acquireError).After(firstRenewal).AnyTimes()
-			leaseJob := NewJobLeadershipLeaseJob(replica.NewJobLeadershipApplication(
-				replica.NewJobLeadershipService(leaseRepository, now,
-					replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")),
+			leaseJob := NewJobLeadershipLeaseJob(replica.NewJobLeadershipUseCase(leaseRepository, now,
+				replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"),
 				testInterval)
 			t.Cleanup(leaseJob.Stop)
 

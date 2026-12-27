@@ -26,7 +26,7 @@ const thisSweepingReplica = "replica-this"
 var sweptAt = time.Date(2026, 10, 3, 8, 0, 0, 0, time.UTC)
 
 type interruptedWorkUnderTest struct {
-	interruptedWorkApplication    *replica.InterruptedWorkApplication
+	interruptedWorkUseCase        *replica.InterruptedWorkUseCase
 	replicaHeartbeatRepository    *replica.MockReplicaHeartbeatRepository
 	conversationRepository        *assistant.MockConversationRepository
 	historySyncRunRepository      *kcandle.MockKCandleHistorySyncRunRepository
@@ -54,8 +54,8 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 	catalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
 	return interruptedWorkUnderTest{
-		interruptedWorkApplication: replica.NewInterruptedWorkApplication(
-			replica.NewReplicaPresenceService(replicaHeartbeatRepository, now, thisSweepingReplica, 10*time.Second),
+		interruptedWorkUseCase: replica.NewInterruptedWorkUseCase(
+			replica.NewReplicaPresenceUseCase(replicaHeartbeatRepository, now, thisSweepingReplica, 10*time.Second),
 			assistant.NewAssistantConversationService(conversationRepository, assistant.NewMockAssistantProxy(controller),
 				[]assistant.IAssistantQuery{}, now, 20, 8, 300000, 2000, thisSweepingReplica),
 			kcandle.NewKCandleIngestionService(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
@@ -98,14 +98,14 @@ func (underTest interruptedWorkUnderTest) expectSweptOutside(liveReplicaNames []
 		CancelUnfinishedOfRuns(gomock.Any(), []uint{11, 12, 13, 14, 15}).Return(nil)
 }
 
-func TestInterruptedWorkApplicationAtStartupSparesOnlyOtherLiveReplicas(t *testing.T) {
+func TestInterruptedWorkUseCaseAtStartupSparesOnlyOtherLiveReplicas(t *testing.T) {
 	underTest := newInterruptedWorkUnderTest(t)
 	// Three missed beats of ten seconds make a replica gone; this one is left out of the spared list.
 	underTest.replicaHeartbeatRepository.EXPECT().FindSeenSince(gomock.Any(), sweptAt.Add(-30*time.Second)).
 		Return([]string{"replica-other", thisSweepingReplica}, nil)
 	underTest.expectSweptOutside([]string{"replica-other"})
 
-	interrupted, sweepError := underTest.interruptedWorkApplication.FailWorkLeftByLastRun(t.Context())
+	interrupted, sweepError := underTest.interruptedWorkUseCase.FailWorkLeftByLastRun(t.Context())
 
 	require.NoError(t, sweepError)
 	assert.Equal(t, replica.InterruptedWorkDto{
@@ -113,33 +113,33 @@ func TestInterruptedWorkApplicationAtStartupSparesOnlyOtherLiveReplicas(t *testi
 	}, interrupted)
 }
 
-func TestInterruptedWorkApplicationWhileServingSparesThisReplicaToo(t *testing.T) {
+func TestInterruptedWorkUseCaseWhileServingSparesThisReplicaToo(t *testing.T) {
 	underTest := newInterruptedWorkUnderTest(t)
 	underTest.replicaHeartbeatRepository.EXPECT().FindSeenSince(gomock.Any(), gomock.Any()).
 		Return([]string{"replica-other"}, nil)
 	underTest.expectSweptOutside([]string{"replica-other", thisSweepingReplica})
 
-	_, sweepError := underTest.interruptedWorkApplication.FailWorkOfVanishedReplicas(t.Context())
+	_, sweepError := underTest.interruptedWorkUseCase.FailWorkOfVanishedReplicas(t.Context())
 
 	require.NoError(t, sweepError)
 }
 
-func TestInterruptedWorkApplicationSweepsNothingWhenItCannotTellWhoIsAlive(t *testing.T) {
+func TestInterruptedWorkUseCaseSweepsNothingWhenItCannotTellWhoIsAlive(t *testing.T) {
 	underTest := newInterruptedWorkUnderTest(t)
 	underTest.replicaHeartbeatRepository.EXPECT().FindSeenSince(gomock.Any(), gomock.Any()).
 		Return(nil, errors.New("storage unavailable"))
 	// No sweep expectations: not knowing who is alive must never fail someone's work in flight.
 
-	_, startupError := underTest.interruptedWorkApplication.FailWorkLeftByLastRun(t.Context())
+	_, startupError := underTest.interruptedWorkUseCase.FailWorkLeftByLastRun(t.Context())
 	underTest.replicaHeartbeatRepository.EXPECT().FindSeenSince(gomock.Any(), gomock.Any()).
 		Return(nil, errors.New("storage unavailable"))
-	_, servingError := underTest.interruptedWorkApplication.FailWorkOfVanishedReplicas(t.Context())
+	_, servingError := underTest.interruptedWorkUseCase.FailWorkOfVanishedReplicas(t.Context())
 
 	assert.Error(t, startupError)
 	assert.Error(t, servingError)
 }
 
-func TestInterruptedWorkApplicationStopsAtTheFirstSweepThatFails(t *testing.T) {
+func TestInterruptedWorkUseCaseStopsAtTheFirstSweepThatFails(t *testing.T) {
 	testCases := []struct {
 		name     string
 		arrange  func(underTest interruptedWorkUnderTest)
@@ -231,7 +231,7 @@ func TestInterruptedWorkApplicationStopsAtTheFirstSweepThatFails(t *testing.T) {
 			underTest.replicaHeartbeatRepository.EXPECT().FindSeenSince(gomock.Any(), gomock.Any()).Return(nil, nil)
 			testCase.arrange(underTest)
 
-			interrupted, sweepError := underTest.interruptedWorkApplication.FailWorkOfVanishedReplicas(t.Context())
+			interrupted, sweepError := underTest.interruptedWorkUseCase.FailWorkOfVanishedReplicas(t.Context())
 
 			assert.Error(t, sweepError)
 			assert.Equal(t, testCase.expected, interrupted)
@@ -239,9 +239,9 @@ func TestInterruptedWorkApplicationStopsAtTheFirstSweepThatFails(t *testing.T) {
 	}
 }
 
-func TestInterruptedWorkApplicationBeatsUnderThisReplicasName(t *testing.T) {
+func TestInterruptedWorkUseCaseBeatsUnderThisReplicasName(t *testing.T) {
 	underTest := newInterruptedWorkUnderTest(t)
 	underTest.replicaHeartbeatRepository.EXPECT().Beat(gomock.Any(), thisSweepingReplica, sweptAt).Return(nil)
 
-	require.NoError(t, underTest.interruptedWorkApplication.BeatHeartbeat(t.Context()))
+	require.NoError(t, underTest.interruptedWorkUseCase.BeatHeartbeat(t.Context()))
 }

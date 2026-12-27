@@ -17,17 +17,17 @@ type InterruptedWorkSweepJob struct {
 }
 
 func NewInterruptedWorkSweepJob(
-	interruptedWorkApplication IInterruptedWorkSweeper,
-	jobLeadershipApplication IJobLeadershipReader,
+	interruptedWorkUseCase IInterruptedWorkSweeper,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *InterruptedWorkSweepJob {
 	return &InterruptedWorkSweepJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {
-			if !jobLeadershipApplication.IsLeader() {
+			if !jobLeadershipUseCase.IsLeader() {
 				return
 			}
 
-			interrupted, sweepError := interruptedWorkApplication.FailWorkOfVanishedReplicas(executionContext)
+			interrupted, sweepError := interruptedWorkUseCase.FailWorkOfVanishedReplicas(executionContext)
 			if sweepError != nil {
 				log.Printf("work of vanished replicas could not be swept: %v", sweepError)
 

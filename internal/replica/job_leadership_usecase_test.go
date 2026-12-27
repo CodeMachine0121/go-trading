@@ -21,8 +21,8 @@ var (
 	errLeaseStorage  = errors.New("storage unavailable")
 )
 
-type jobLeadershipApplicationUnderTest struct {
-	jobLeadershipApplication     *JobLeadershipApplication
+type jobLeadershipUseCaseUnderTest struct {
+	jobLeadershipUseCase         *JobLeadershipUseCase
 	jobLeadershipLeaseRepository *MockJobLeadershipLeaseRepository
 	clock                        *movableClock
 }
@@ -32,21 +32,21 @@ type movableClock struct {
 	now time.Time
 }
 
-func newJobLeadershipApplicationUnderTest(t *testing.T) jobLeadershipApplicationUnderTest {
+func newJobLeadershipUseCaseUnderTest(t *testing.T) jobLeadershipUseCaseUnderTest {
 	mockController := gomock.NewController(t)
 	jobLeadershipLeaseRepository := NewMockJobLeadershipLeaseRepository(mockController)
 	clock := &movableClock{now: renewedAt}
 
-	return jobLeadershipApplicationUnderTest{
-		jobLeadershipApplication: NewJobLeadershipApplication(NewJobLeadershipService(
+	return jobLeadershipUseCaseUnderTest{
+		jobLeadershipUseCase: NewJobLeadershipUseCase(
 			jobLeadershipLeaseRepository, func() time.Time { return clock.now },
-			NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), leadershipReplicaName)),
+			NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), leadershipReplicaName),
 		jobLeadershipLeaseRepository: jobLeadershipLeaseRepository,
 		clock:                        clock,
 	}
 }
 
-func TestJobLeadershipApplicationTrustsTheDutyUntilJustBeforeTheLeaseEnds(t *testing.T) {
+func TestJobLeadershipUseCaseTrustsTheDutyUntilJustBeforeTheLeaseEnds(t *testing.T) {
 	testCases := []struct {
 		name          string
 		askedAt       time.Time
@@ -59,21 +59,21 @@ func TestJobLeadershipApplicationTrustsTheDutyUntilJustBeforeTheLeaseEnds(t *tes
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newJobLeadershipApplicationUnderTest(t)
+			underTest := newJobLeadershipUseCaseUnderTest(t)
 			underTest.jobLeadershipLeaseRepository.EXPECT().
 				Acquire(gomock.Any(), gomock.Any(), leadershipReplicaName, renewedAt, leaseStoredUntil).
 				Return(true, nil)
 
-			_, renewError := underTest.jobLeadershipApplication.RenewLeadership(t.Context())
+			_, renewError := underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 			require.NoError(t, renewError)
 			underTest.clock.now = testCase.askedAt
 
-			assert.Equal(t, testCase.expectedReply, underTest.jobLeadershipApplication.IsLeader())
+			assert.Equal(t, testCase.expectedReply, underTest.jobLeadershipUseCase.IsLeader())
 		})
 	}
 }
 
-func TestJobLeadershipApplicationRenewal(t *testing.T) {
+func TestJobLeadershipUseCaseRenewal(t *testing.T) {
 	testCases := []struct {
 		name           string
 		previouslyHeld bool
@@ -106,98 +106,98 @@ func TestJobLeadershipApplicationRenewal(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newJobLeadershipApplicationUnderTest(t)
+			underTest := newJobLeadershipUseCaseUnderTest(t)
 			if testCase.previouslyHeld {
 				underTest.jobLeadershipLeaseRepository.EXPECT().
 					Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(true, nil)
-				_, _ = underTest.jobLeadershipApplication.RenewLeadership(t.Context())
+				_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 			}
 			underTest.jobLeadershipLeaseRepository.EXPECT().
 				Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(testCase.acquired, testCase.acquireError)
 
-			change, renewError := underTest.jobLeadershipApplication.RenewLeadership(t.Context())
+			change, renewError := underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 
 			assert.ErrorIs(t, renewError, testCase.acquireError)
 			assert.Equal(t, testCase.expectedChange, change)
-			assert.Equal(t, testCase.expectedLeader, underTest.jobLeadershipApplication.IsLeader())
+			assert.Equal(t, testCase.expectedLeader, underTest.jobLeadershipUseCase.IsLeader())
 		})
 	}
 }
 
-func TestJobLeadershipApplicationReleaseGivesTheDutyBack(t *testing.T) {
-	underTest := newJobLeadershipApplicationUnderTest(t)
+func TestJobLeadershipUseCaseReleaseGivesTheDutyBack(t *testing.T) {
+	underTest := newJobLeadershipUseCaseUnderTest(t)
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(true, nil)
-	_, _ = underTest.jobLeadershipApplication.RenewLeadership(t.Context())
+	_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Release(gomock.Any(), gomock.Any(), leadershipReplicaName).Return(nil)
 
-	released, releaseError := underTest.jobLeadershipApplication.ReleaseLeadership(t.Context())
+	released, releaseError := underTest.jobLeadershipUseCase.ReleaseLeadership(t.Context())
 
 	require.NoError(t, releaseError)
 	assert.True(t, released)
-	assert.False(t, underTest.jobLeadershipApplication.IsLeader())
+	assert.False(t, underTest.jobLeadershipUseCase.IsLeader())
 }
 
-func TestJobLeadershipApplicationReleaseDoesNothingWhenNeverOnDuty(t *testing.T) {
-	underTest := newJobLeadershipApplicationUnderTest(t)
+func TestJobLeadershipUseCaseReleaseDoesNothingWhenNeverOnDuty(t *testing.T) {
+	underTest := newJobLeadershipUseCaseUnderTest(t)
 	// No Release expectation: the mock fails the test if it is called.
 
-	released, releaseError := underTest.jobLeadershipApplication.ReleaseLeadership(t.Context())
+	released, releaseError := underTest.jobLeadershipUseCase.ReleaseLeadership(t.Context())
 
 	require.NoError(t, releaseError)
 	assert.False(t, released)
 }
 
-func TestJobLeadershipApplicationAFailedRenewalAfterTheCutoffReportsTheLoss(t *testing.T) {
-	underTest := newJobLeadershipApplicationUnderTest(t)
+func TestJobLeadershipUseCaseAFailedRenewalAfterTheCutoffReportsTheLoss(t *testing.T) {
+	underTest := newJobLeadershipUseCaseUnderTest(t)
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAt, gomock.Any()).Return(true, nil)
-	_, _ = underTest.jobLeadershipApplication.RenewLeadership(t.Context())
+	_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 	underTest.clock.now = renewedAtPlus26s
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAtPlus26s, gomock.Any()).Return(false, errLeaseStorage)
 
-	change, renewError := underTest.jobLeadershipApplication.RenewLeadership(t.Context())
+	change, renewError := underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 
 	assert.ErrorIs(t, renewError, errLeaseStorage)
 	assert.Equal(t, JobLeadershipChangeDto{Lost: true}, change)
-	assert.False(t, underTest.jobLeadershipApplication.IsLeader())
+	assert.False(t, underTest.jobLeadershipUseCase.IsLeader())
 }
 
-func TestJobLeadershipApplicationAFailedRenewalNeverExtendsTheDuty(t *testing.T) {
-	underTest := newJobLeadershipApplicationUnderTest(t)
+func TestJobLeadershipUseCaseAFailedRenewalNeverExtendsTheDuty(t *testing.T) {
+	underTest := newJobLeadershipUseCaseUnderTest(t)
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAt, gomock.Any()).Return(true, nil)
-	_, _ = underTest.jobLeadershipApplication.RenewLeadership(t.Context())
+	_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 	underTest.clock.now = renewedAtPlus24s
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAtPlus24s, gomock.Any()).Return(false, errLeaseStorage)
-	_, _ = underTest.jobLeadershipApplication.RenewLeadership(t.Context())
+	_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 
 	underTest.clock.now = renewedAtPlus26s
 
-	assert.False(t, underTest.jobLeadershipApplication.IsLeader(),
+	assert.False(t, underTest.jobLeadershipUseCase.IsLeader(),
 		"the failed renewal at 24 seconds must not move the cutoff past 25")
 }
 
-func TestJobLeadershipApplicationWinningTheDutyBackAfterItRanOutIsAGain(t *testing.T) {
-	underTest := newJobLeadershipApplicationUnderTest(t)
+func TestJobLeadershipUseCaseWinningTheDutyBackAfterItRanOutIsAGain(t *testing.T) {
+	underTest := newJobLeadershipUseCaseUnderTest(t)
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAt, gomock.Any()).Return(true, nil)
-	_, _ = underTest.jobLeadershipApplication.RenewLeadership(t.Context())
+	_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 	underTest.clock.now = renewedAtPlus26s
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAtPlus26s, gomock.Any()).Return(false, errLeaseStorage)
-	_, _ = underTest.jobLeadershipApplication.RenewLeadership(t.Context())
+	_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 	wonBackAt := renewedAtPlus26s.Add(10 * time.Second)
 	underTest.clock.now = wonBackAt
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), wonBackAt, gomock.Any()).Return(true, nil)
 
-	change, renewError := underTest.jobLeadershipApplication.RenewLeadership(t.Context())
+	change, renewError := underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 
 	require.NoError(t, renewError)
 	assert.Equal(t, JobLeadershipChangeDto{Gained: true}, change)

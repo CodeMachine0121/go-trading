@@ -27,15 +27,15 @@ type rosterJobUnderTest struct {
 	sourceEnded  chan string
 }
 
-func newRosterJobUnderTest(t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication) rosterJobUnderTest {
+func newRosterJobUnderTest(t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase) rosterJobUnderTest {
 	t.Helper()
 
-	return newRosterJobUnderTestEvery(t, jobLeadershipApplication, testInterval)
+	return newRosterJobUnderTestEvery(t, jobLeadershipUseCase, testInterval)
 }
 
 // newRosterJobUnderTestEvery looks at the duty every test interval but refreshes the roster only every interval.
 func newRosterJobUnderTestEvery(
-	t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication, interval time.Duration,
+	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, interval time.Duration,
 ) rosterJobUnderTest {
 	t.Helper()
 
@@ -82,7 +82,7 @@ func newRosterJobUnderTestEvery(
 	t.Cleanup(followService.Stop)
 
 	rosterJob := NewLiveFollowRosterJob(
-		livefollow.NewKCandleFollowApplication(followService), jobLeadershipApplication, interval, testInterval)
+		livefollow.NewKCandleFollowApplication(followService), jobLeadershipUseCase, interval, testInterval)
 	t.Cleanup(rosterJob.Stop)
 
 	return rosterJobUnderTest{
