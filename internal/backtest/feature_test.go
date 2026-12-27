@@ -459,13 +459,15 @@ func (fixture *wholeFeatureUnderTest) resultRepository(t *testing.T) *MockBackte
 }
 
 // transactionRepository also tells when the run has ended: only its ending is written in a transaction after the claim.
+// A run that ends at once frees its worker place, so the queue may be looked at again; that transaction writes nothing.
 func (fixture *wholeFeatureUnderTest) transactionRepository(t *testing.T) *MockTransactionRepository {
 	transactionRepository := NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, work func(context.Context) error) error {
-			wasClaimed := strings.Contains(strings.Join(fixture.heardSoFar(), "\n"), "claim run")
+			heardBefore := fixture.heardSoFar()
+			wasClaimed := strings.Contains(strings.Join(heardBefore, "\n"), "claim run")
 			workError := work(executionContext)
-			if wasClaimed {
+			if wasClaimed && len(fixture.heardSoFar()) > len(heardBefore) {
 				close(fixture.ended)
 			}
 
