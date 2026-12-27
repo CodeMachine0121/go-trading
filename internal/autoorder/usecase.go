@@ -17,19 +17,12 @@ import (
 // contractAutoOrderReadLimit bounds one look at the queue; each bot contributes only its oldest order.
 const contractAutoOrderReadLimit = 200
 
-// errContractAutoOrderClaimLost ends a write when another replica has since taken the order, so nothing of this replica's lands.
-var errContractAutoOrderClaimLost = errors.New("contract auto order is no longer held by this replica")
-
 // ContractAutoOrderService carries out queued auto orders, from any replica, each step at most once at the venue.
 type ContractAutoOrderService struct {
 	contractAutoOrderRepository     IContractAutoOrderRepository
 	autoOrderBotReader              IAutoOrderBotReader
-	strategyBotPositionRecorder     IStrategyBotPositionRecorder
-	strategyBotAutoOrderDisabler    IStrategyBotAutoOrderDisabler
 	binanceTradingKeyRepository     binancetradingkey.IBinanceTradingKeyRepository
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
-	pendingMessageRepository        pendingmessage.IPendingMessageRepository
-	transactionRepository           ITransactionRepository
 	secretSealProxy                 binancetradingkey.ISecretSealProxy
 	contractOrderProxy              IContractOrderProxy
 	tradingKeyVerificationProxy     binancetradingkey.ITradingKeyVerificationProxy
@@ -38,6 +31,7 @@ type ContractAutoOrderService struct {
 	// executionTimeout is how long a replica holds an order it is carrying out; past it, another replica resumes it.
 	executionTimeout        time.Duration
 	maxConcurrentExecutions int
+	progressWriter          contractAutoOrderProgressWriter
 }
 
 func NewContractAutoOrderService(
@@ -60,12 +54,8 @@ func NewContractAutoOrderService(
 	return &ContractAutoOrderService{
 		contractAutoOrderRepository:     contractAutoOrderRepository,
 		autoOrderBotReader:              autoOrderBotReader,
-		strategyBotPositionRecorder:     strategyBotPositionRecorder,
-		strategyBotAutoOrderDisabler:    strategyBotAutoOrderDisabler,
 		binanceTradingKeyRepository:     binanceTradingKeyRepository,
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
-		pendingMessageRepository:        pendingMessageRepository,
-		transactionRepository:           transactionRepository,
 		secretSealProxy:                 secretSealProxy,
 		contractOrderProxy:              contractOrderProxy,
 		tradingKeyVerificationProxy:     tradingKeyVerificationProxy,
@@ -73,6 +63,16 @@ func NewContractAutoOrderService(
 		replicaName:                     replicaName,
 		executionTimeout:                executionTimeout,
 		maxConcurrentExecutions:         max(maxConcurrentExecutions, 1),
+		progressWriter: contractAutoOrderProgressWriter{
+			contractAutoOrderRepository:  contractAutoOrderRepository,
+			strategyBotPositionRecorder:  strategyBotPositionRecorder,
+			strategyBotAutoOrderDisabler: strategyBotAutoOrderDisabler,
+			pendingMessageRepository:     pendingMessageRepository,
+			transactionRepository:        transactionRepository,
+			now:                          now,
+			replicaName:                  replicaName,
+			writeTimeout:                 executionTimeout,
+		},
 	}
 }
 
@@ -164,8 +164,8 @@ func (contractAutoOrderService *ContractAutoOrderService) execute(
 		case ContractAutoOrderStepProtect:
 			outcome, stepError = contractAutoOrderService.protect(callContext, &run)
 		default:
-			stepError = contractAutoOrderService.settle(executionContext, run,
-				run.order.Settled(run.position, contractAutoOrderService.now()), nil, false)
+			stepError = contractAutoOrderService.progressWriter.settle(executionContext,
+				run.order.Settled(run.position, contractAutoOrderService.now()), run.bot.Name, AutoOrderSwitchOffVo{})
 		}
 
 		if stepError != nil || outcome != stepContinues {
@@ -234,9 +234,9 @@ func (contractAutoOrderService *ContractAutoOrderService) close(
 		fill, findCall := contractAutoOrderService.contractOrderProxy.FindMarketOrder(
 			callContext, run.credential, run.order.Symbol(), run.order.CloseClientOrderID())
 		if findCall.Failure == ContractOrderFailureNone {
-			return contractAutoOrderService.takeDownGuards(callContext, run, func() {
-				run.order, run.position = run.order.AfterClose(run.position, fill)
-			})
+			closedOrder, closedPosition := run.order.AfterClose(run.position, fill)
+
+			return contractAutoOrderService.takeDownGuards(callContext, run, closedOrder, closedPosition)
 		}
 		if findCall.Failure != ContractOrderFailureNotFound {
 			return contractAutoOrderService.fail(callContext, *run, findCall)
@@ -255,9 +255,9 @@ func (contractAutoOrderService *ContractAutoOrderService) close(
 
 	closeOrder, hasSomethingToClose := run.order.CloseOrderFor(run.position, exchangePosition)
 	if !hasSomethingToClose {
-		return contractAutoOrderService.takeDownGuards(callContext, run, func() {
-			run.order, run.position = run.order.AfterCloseVanished(run.position)
-		})
+		closedOrder, closedPosition := run.order.AfterCloseVanished(run.position)
+
+		return contractAutoOrderService.takeDownGuards(callContext, run, closedOrder, closedPosition)
 	}
 
 	fill, placeCall := contractAutoOrderService.contractOrderProxy.PlaceMarketOrder(callContext, run.credential, closeOrder)
@@ -265,16 +265,16 @@ func (contractAutoOrderService *ContractAutoOrderService) close(
 		return contractAutoOrderService.fail(callContext, *run, placeCall)
 	}
 
-	return contractAutoOrderService.takeDownGuards(callContext, run, func() {
-		run.order, run.position = run.order.AfterClose(run.position, fill)
-	})
+	closedOrder, closedPosition := run.order.AfterClose(run.position, fill)
+
+	return contractAutoOrderService.takeDownGuards(callContext, run, closedOrder, closedPosition)
 }
 
 // takeDownGuards cancels the orders that guarded a position already gone at the venue, then records the close.
 // A cancel that may not have gone through is retried: the close is found again by its id, and a guard left behind could later close a new position on the same side.
 // A cancel the venue refuses outright is left to the owner, since the close itself went through and must be recorded.
 func (contractAutoOrderService *ContractAutoOrderService) takeDownGuards(
-	callContext context.Context, run *orderRun, applyClose func(),
+	callContext context.Context, run *orderRun, closedOrder ContractAutoOrderDomain, closedPosition AutoOrderPositionVo,
 ) (contractAutoOrderStepOutcome, error) {
 	for _, clientID := range run.order.ProtectiveClientIDsOf(run.position) {
 		cancelCall := contractAutoOrderService.contractOrderProxy.CancelProtectiveOrder(
@@ -288,7 +288,9 @@ func (contractAutoOrderService *ContractAutoOrderService) takeDownGuards(
 		}
 	}
 
-	return stepContinues, contractAutoOrderService.recordStep(callContext, run, applyClose)
+	run.order, run.position = closedOrder, closedPosition
+
+	return stepContinues, contractAutoOrderService.progressWriter.saveWithPosition(callContext, run.order, run.position)
 }
 
 // open sets the contract to isolated margin at the bot's leverage and places the entry order, unless the venue already has it under this order's id; either way the entry is then followed.
@@ -312,8 +314,8 @@ func (contractAutoOrderService *ContractAutoOrderService) open(
 		return outcome, refuseError
 	}
 	if !hasTickSize {
-		return stepSettled, contractAutoOrderService.settle(callContext, *run,
-			run.order.SettledWithoutTickSize(contractAutoOrderService.now()), nil, false)
+		return stepSettled, contractAutoOrderService.progressWriter.settle(
+			callContext, run.order.SettledWithoutTickSize(contractAutoOrderService.now()), run.bot.Name, AutoOrderSwitchOffVo{})
 	}
 
 	prepareCall := contractAutoOrderService.contractOrderProxy.PrepareIsolatedLeverage(
@@ -335,7 +337,7 @@ func (contractAutoOrderService *ContractAutoOrderService) recordEntryPlaced(
 	callContext context.Context, run *orderRun, entryOrder ContractLimitOrderVo, state ContractOrderStateVo,
 ) (contractAutoOrderStepOutcome, error) {
 	run.order = run.order.AfterEntryPlaced(entryOrder, state, contractAutoOrderService.now())
-	if saveError := contractAutoOrderService.saveProgress(callContext, run.order); saveError != nil {
+	if saveError := contractAutoOrderService.progressWriter.save(callContext, run.order); saveError != nil {
 		return stepWaits, saveError
 	}
 
@@ -348,10 +350,12 @@ func (contractAutoOrderService *ContractAutoOrderService) followEntry(
 ) (contractAutoOrderStepOutcome, error) {
 	now := contractAutoOrderService.now()
 	if run.unsealable {
-		return stepSettled, contractAutoOrderService.settle(callContext, *run, run.order.SettledUnsealable(now), nil, false)
+		return stepSettled, contractAutoOrderService.progressWriter.settle(
+			callContext, run.order.SettledUnsealable(now), run.bot.Name, AutoOrderSwitchOffVo{})
 	}
 	if !run.hasCredential {
-		return stepSettled, contractAutoOrderService.settle(callContext, *run, run.order.SettledWithoutKey(now), nil, false)
+		return stepSettled, contractAutoOrderService.progressWriter.settle(
+			callContext, run.order.SettledWithoutKey(now), run.bot.Name, AutoOrderSwitchOffVo{})
 	}
 
 	state, findCall := contractAutoOrderService.contractOrderProxy.FindOrder(
@@ -379,7 +383,7 @@ func (contractAutoOrderService *ContractAutoOrderService) actOnEntry(
 		return stepWaits, laterError
 	}
 	if !run.order.ShouldWithdrawEntryAt(now, laterOrderQueued, run.bot.IsRunning, run.bot.AutoOrderEnabled) {
-		return stepWaits, contractAutoOrderService.saveProgress(callContext, run.order.AwaitingEntry(state, now))
+		return stepWaits, contractAutoOrderService.progressWriter.save(callContext, run.order.AwaitingEntry(state, now))
 	}
 
 	cancelledState, cancelCall := contractAutoOrderService.contractOrderProxy.CancelOrder(
@@ -392,7 +396,7 @@ func (contractAutoOrderService *ContractAutoOrderService) actOnEntry(
 		return contractAutoOrderService.fail(callContext, *run, cancelCall)
 	}
 	if cancelledState.Progress == ContractOrderWorking {
-		return stepWaits, contractAutoOrderService.saveProgress(callContext, run.order.AwaitingEntry(cancelledState, now))
+		return stepWaits, contractAutoOrderService.progressWriter.save(callContext, run.order.AwaitingEntry(cancelledState, now))
 	}
 
 	return contractAutoOrderService.resolveEntry(callContext, run, cancelledState)
@@ -405,12 +409,13 @@ func (contractAutoOrderService *ContractAutoOrderService) resolveEntry(
 	resolvedOrder, resolvedPosition, settled := run.order.ResolveEntry(
 		run.position, state, run.tickSize, contractAutoOrderService.now())
 	if settled {
-		return stepSettled, contractAutoOrderService.settle(callContext, *run, resolvedOrder, nil, false)
+		return stepSettled, contractAutoOrderService.progressWriter.settle(
+			callContext, resolvedOrder, run.bot.Name, AutoOrderSwitchOffVo{})
 	}
 
-	return stepContinues, contractAutoOrderService.recordStep(callContext, run, func() {
-		run.order, run.position = resolvedOrder, resolvedPosition
-	})
+	run.order, run.position = resolvedOrder, resolvedPosition
+
+	return stepContinues, contractAutoOrderService.progressWriter.saveWithPosition(callContext, run.order, run.position)
 }
 
 // protect places whichever protective orders the venue has no record of; one that cannot get through is retried for a while, then left to the owner.
@@ -447,9 +452,9 @@ func (contractAutoOrderService *ContractAutoOrderService) protect(
 		}
 	}
 
-	return stepContinues, contractAutoOrderService.recordStep(callContext, run, func() {
-		run.order, run.position = run.order.AfterProtection(run.position, placed, unconfirmed)
-	})
+	run.order, run.position = run.order.AfterProtection(run.position, placed, unconfirmed)
+
+	return stepContinues, contractAutoOrderService.progressWriter.saveWithPosition(callContext, run.order, run.position)
 }
 
 // refuseToSend is asked right before a market order the venue has no record of; it settles the order when none may go out, and checks once that the account holds one net position.
@@ -458,11 +463,13 @@ func (contractAutoOrderService *ContractAutoOrderService) refuseToSend(
 ) (contractAutoOrderStepOutcome, error) {
 	now := contractAutoOrderService.now()
 	if run.unsealable {
-		return stepSettled, contractAutoOrderService.settle(callContext, *run, run.order.SettledUnsealable(now), nil, false)
+		return stepSettled, contractAutoOrderService.progressWriter.settle(
+			callContext, run.order.SettledUnsealable(now), run.bot.Name, AutoOrderSwitchOffVo{})
 	}
 	if refused, isRefused := run.order.RefusalToSend(
 		now, run.bot.IsRunning, run.bot.AutoOrderEnabled, run.hasCredential); isRefused {
-		return stepSettled, contractAutoOrderService.settle(callContext, *run, refused, nil, false)
+		return stepSettled, contractAutoOrderService.progressWriter.settle(
+			callContext, refused, run.bot.Name, AutoOrderSwitchOffVo{})
 	}
 
 	if run.accountChecked {
@@ -474,7 +481,8 @@ func (contractAutoOrderService *ContractAutoOrderService) refuseToSend(
 		return contractAutoOrderService.fail(callContext, *run, modeCall)
 	}
 	if isHedgeMode {
-		return stepSettled, contractAutoOrderService.settle(callContext, *run, run.order.SettledInHedgeMode(now), nil, false)
+		return stepSettled, contractAutoOrderService.progressWriter.settle(
+			callContext, run.order.SettledInHedgeMode(now), run.bot.Name, AutoOrderSwitchOffVo{})
 	}
 	run.accountChecked = true
 
@@ -505,98 +513,16 @@ func (contractAutoOrderService *ContractAutoOrderService) fail(
 		}
 	}
 
-	settledOrder, switchOffKinds, switchesOff := run.order.SettledByFailure(call, contractAutoOrderService.now())
+	settledOrder, switchOff := run.order.SettledByFailure(call, contractAutoOrderService.now())
 
-	return stepSettled, contractAutoOrderService.settle(callContext, run, settledOrder, switchOffKinds, switchesOff)
-}
-
-// recordStep applies a finished step and writes it back with the bot's position in one transaction, so the two never disagree.
-func (contractAutoOrderService *ContractAutoOrderService) recordStep(
-	callContext context.Context, run *orderRun, apply func(),
-) error {
-	apply()
-
-	// Its own deadline, not the calls': a step the venue has carried out must be written even when the calls ran out of time.
-	writeContext, endWrite := context.WithTimeout(context.WithoutCancel(callContext), contractAutoOrderService.executionTimeout)
-	defer endWrite()
-
-	return contractAutoOrderService.transactionRepository.Atomically(writeContext,
-		func(transactionContext context.Context) error {
-			held, saveError := contractAutoOrderService.contractAutoOrderRepository.SaveProgress(
-				transactionContext, run.order.ToEntity(), contractAutoOrderService.replicaName)
-			if saveError != nil {
-				return saveError
-			}
-			if !held {
-				return errContractAutoOrderClaimLost
-			}
-
-			return contractAutoOrderService.strategyBotPositionRecorder.UpdateAutoOrderPosition(
-				transactionContext, run.order.StrategyBotID(), run.order.Symbol(), run.position)
-		})
+	return stepSettled, contractAutoOrderService.progressWriter.settle(callContext, settledOrder, run.bot.Name, switchOff)
 }
 
 func (contractAutoOrderService *ContractAutoOrderService) reschedule(
 	callContext context.Context, run orderRun,
 ) error {
-	return contractAutoOrderService.saveProgress(callContext,
+	return contractAutoOrderService.progressWriter.save(callContext,
 		run.order.Rescheduled(contractAutoOrderService.now()))
-}
-
-// saveProgress writes the order alone under its own deadline, so progress decided at the end of the calls' time is still written.
-func (contractAutoOrderService *ContractAutoOrderService) saveProgress(
-	callContext context.Context, order ContractAutoOrderDomain,
-) error {
-	writeContext, endWrite := context.WithTimeout(context.WithoutCancel(callContext), contractAutoOrderService.executionTimeout)
-	defer endWrite()
-
-	held, saveError := contractAutoOrderService.contractAutoOrderRepository.SaveProgress(
-		writeContext, order.ToEntity(), contractAutoOrderService.replicaName)
-	if saveError != nil {
-		return saveError
-	}
-	if !held {
-		return errContractAutoOrderClaimLost
-	}
-
-	return nil
-}
-
-// settle ends the order, tells its owner what happened and, on a key the venue no longer accepts, switches off what that key can no longer back, all in one transaction.
-func (contractAutoOrderService *ContractAutoOrderService) settle(
-	callContext context.Context, run orderRun, settledOrder ContractAutoOrderDomain,
-	switchOffKinds []string, switchesOff bool,
-) error {
-	writeContext, endWrite := context.WithTimeout(context.WithoutCancel(callContext), contractAutoOrderService.executionTimeout)
-	defer endWrite()
-
-	now := contractAutoOrderService.now()
-
-	return contractAutoOrderService.transactionRepository.Atomically(writeContext,
-		func(transactionContext context.Context) error {
-			held, saveError := contractAutoOrderService.contractAutoOrderRepository.SaveProgress(
-				transactionContext, settledOrder.ToEntity(), contractAutoOrderService.replicaName)
-			if saveError != nil {
-				return saveError
-			}
-			if !held {
-				return errContractAutoOrderClaimLost
-			}
-
-			if switchesOff {
-				if switchOffError := contractAutoOrderService.strategyBotAutoOrderDisabler.DisableAutoOrderByOwner(
-					transactionContext, settledOrder.OwnerUserID(), switchOffKinds); switchOffError != nil {
-					return switchOffError
-				}
-			}
-
-			return contractAutoOrderService.pendingMessageRepository.Enqueue(transactionContext,
-				pendingmessage.NewAutoOrderPendingMessageDomain(
-					settledOrder.StrategyBotID(), settledOrder.OwnerUserID(),
-					NewContractAutoOrderMessageDomain(run.bot.Name, settledOrder.Symbol(), settledOrder).Text(),
-					now,
-				).ToEntity())
-		})
 }
 
 // ContractAutoOrderExecutionApplication carries out queued auto orders; every replica runs it, and the queue makes sure each order is held by one at a time.

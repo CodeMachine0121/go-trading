@@ -24,3 +24,9 @@ const (
 	ContractAutoOrderExecuting ContractAutoOrderStatusVo = "executing"
 	ContractAutoOrderSettled   ContractAutoOrderStatusVo = "settled"
 )
+
+// AutoOrderSwitchOffVo is which of an owner's bots a refused trading key takes auto order away from; no kinds means all of them, and the zero value none.
+type AutoOrderSwitchOffVo struct {
+	IsNeeded        bool
+	MarketDataKinds []string
+}

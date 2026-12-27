@@ -528,25 +528,25 @@ func (orderDomain ContractAutoOrderDomain) Settled(botPosition AutoOrderPosition
 // SettledByFailure ends the order on the venue's refusal and says which of the owner's bots must have auto order switched off: all of them, only contract bots, or none.
 func (orderDomain ContractAutoOrderDomain) SettledByFailure(
 	call ContractOrderCallVo, now time.Time,
-) (ContractAutoOrderDomain, []string, bool) {
+) (ContractAutoOrderDomain, AutoOrderSwitchOffVo) {
 	switch call.Failure {
 	case ContractOrderFailureKeyRejected:
 		return orderDomain.withOpenFailure(
 				"幣安不接受你的交易金鑰，已關掉你所有機器人的自動下單，請重存金鑰", now),
-			[]string{}, true
+			AutoOrderSwitchOffVo{IsNeeded: true, MarketDataKinds: []string{}}
 	case ContractOrderFailureNoContractPermission:
 		return orderDomain.withOpenFailure(
 				"你的幣安交易金鑰沒有合約交易權限，已關掉你所有合約機器人的自動下單，請到幣安開權限後重存金鑰", now),
-			[]string{string(market.MarketDataKindContractKCandle)}, true
+			AutoOrderSwitchOffVo{IsNeeded: true, MarketDataKinds: []string{string(market.MarketDataKindContractKCandle)}}
 	case ContractOrderFailureInsufficientBalance:
-		return orderDomain.withOpenFailure("餘額不足", now), nil, false
+		return orderDomain.withOpenFailure("餘額不足", now), AutoOrderSwitchOffVo{}
 	case ContractOrderFailureVenueRefused:
-		return orderDomain.withOpenFailure("交易所不收這一筆："+call.ExchangeMessage, now), nil, false
+		return orderDomain.withOpenFailure("交易所不收這一筆："+call.ExchangeMessage, now), AutoOrderSwitchOffVo{}
 	case ContractOrderFailureAccountSettingRefused:
-		return orderDomain.withOpenFailure("幣安帳戶設定不符："+call.ExchangeMessage, now), nil, false
+		return orderDomain.withOpenFailure("幣安帳戶設定不符："+call.ExchangeMessage, now), AutoOrderSwitchOffVo{}
 	}
 
-	return orderDomain.withOpenFailure("幣安拒絕："+call.ExchangeMessage, now), nil, false
+	return orderDomain.withOpenFailure("幣安拒絕："+call.ExchangeMessage, now), AutoOrderSwitchOffVo{}
 }
 
 // SettledInHedgeMode ends an order on an account holding long and short separately, which the bot's single-position acts do not fit.
