@@ -132,7 +132,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		NewStrategyBotApplication(
 			strategyBotService, tradingStrategyUseCase, telegramDeliveryUseCase,
 			binanceTradingKeyUseCase,
-			pendingmessage.NewPendingMessageService(
+			pendingmessage.NewPendingMessageUseCase(
 				pendingMessageRepository, strategyBotService, strategyBotService, telegramDeliveryUseCase, now,
 				"replica-under-test", 2*time.Minute, 8)),
 		// 「立即運算」那一條走時鐘那一側，而它走的必須是同一條路。

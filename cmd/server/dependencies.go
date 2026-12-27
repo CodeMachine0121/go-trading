@@ -51,7 +51,7 @@ type registeredFeatures struct {
 	contractCandles    contractkcandle.Feature
 	summaries          *kcandlesummary.KCandleSummaryUseCase
 	follows            livefollow.Feature
-	pendingMessages    *pendingmessage.PendingMessageDispatchApplication
+	pendingMessages    *pendingmessage.PendingMessageUseCase
 	autoOrders         *autoorder.ContractAutoOrderExecutionApplication
 	backtests          backtest.Feature
 	bots               strategybot.Feature
@@ -326,7 +326,7 @@ func registerFeatures(
 	)
 
 	// Every replica sends queued messages; the queue hands each one to a single replica at a time.
-	pendingMessageService := pendingmessage.NewPendingMessageService(
+	pendingMessageUseCase := pendingmessage.NewPendingMessageUseCase(
 		stored.pendingMessage,
 		strategyBotService,
 		strategyBotService,
@@ -336,7 +336,6 @@ func registerFeatures(
 		settings.PendingMessage.SendTimeout,
 		settings.PendingMessage.MaxConcurrentDeliveries,
 	)
-	pendingMessageDispatchApplication := pendingmessage.NewPendingMessageDispatchApplication(pendingMessageService)
 	scripts := strategyscript.Register(engine, strategyscript.Deps{
 		Access:            strategyScriptAccessUseCase,
 		StoredScripts:     stored.strategyScript,
@@ -430,7 +429,7 @@ func registerFeatures(
 		JournalLinks:                   tradeJournalLinkService,
 		TelegramDelivery:               telegramDeliveryUseCase,
 		TradingKeys:                    binanceTradingKeyUseCase,
-		PendingMessages:                pendingMessageService,
+		PendingMessages:                pendingMessageUseCase,
 		TradingSymbols:                 stored.tradingSymbol,
 		KCandleUseCase:                 candles.UseCase,
 		KCandles:                       stored.kCandle,
@@ -539,7 +538,7 @@ func registerFeatures(
 		contractCandles:    contractCandles,
 		summaries:          kCandleSummaryUseCase,
 		follows:            follows,
-		pendingMessages:    pendingMessageDispatchApplication,
+		pendingMessages:    pendingMessageUseCase,
 		autoOrders:         contractAutoOrderExecutionApplication,
 		backtests:          backtests,
 		bots:               bots,

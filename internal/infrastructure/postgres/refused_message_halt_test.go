@@ -54,12 +54,12 @@ func TestARefusedMessageHaltsItsBotWhollyOrNotAtAll(t *testing.T) {
 			strategyBotRepository := NewStrategyBotRepository(testBed.database)
 			transactionRepository := NewTransactionRepository(testBed.database)
 			strategyBotService := strategybot.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, now)
-			pendingMessageService := pendingmessage.NewPendingMessageService(
+			pendingMessageUseCase := pendingmessage.NewPendingMessageUseCase(
 				testBed.repository, strategyBotService, strategyBotService,
 				telegramdelivery.NewTelegramDeliveryUseCase(NewTelegramDeliveryRepository(testBed.database), nil, nil),
 				now, "replica-a", time.Minute, 1)
 
-			_, dispatchError := pendingMessageService.DispatchPendingMessages(t.Context())
+			_, dispatchError := pendingMessageUseCase.DispatchPendingMessages(t.Context())
 
 			require.NoError(t, dispatchError)
 			stored, findError := strategyBotRepository.FindOne(t.Context(), testBed.botID)

@@ -12,8 +12,8 @@ import (
 // pendingMessageReadLimit bounds one look at the queue; since each person contributes only their oldest message and anything already expired, it is reached only with this many people waiting at once.
 const pendingMessageReadLimit = 500
 
-// PendingMessageService sends what bots have queued, from any replica, at least once each.
-type PendingMessageService struct {
+// PendingMessageUseCase sends what bots have queued, at least once each; every replica runs it, and the queue makes sure each message is taken by one at a time.
+type PendingMessageUseCase struct {
 	pendingMessageRepository IPendingMessageRepository
 	strategyBotHalter        IStrategyBotHalter
 	sentSignalForgetter      ISentSignalForgetter
@@ -27,7 +27,7 @@ type PendingMessageService struct {
 	trimSchedule trimSchedule
 }
 
-func NewPendingMessageService(
+func NewPendingMessageUseCase(
 	pendingMessageRepository IPendingMessageRepository,
 	strategyBotHalter IStrategyBotHalter,
 	sentSignalForgetter ISentSignalForgetter,
@@ -36,8 +36,8 @@ func NewPendingMessageService(
 	replicaName string,
 	sendTimeout time.Duration,
 	maxConcurrentDeliveries int,
-) *PendingMessageService {
-	return &PendingMessageService{
+) *PendingMessageUseCase {
+	return &PendingMessageUseCase{
 		pendingMessageRepository: pendingMessageRepository,
 		strategyBotHalter:        strategyBotHalter,
 		sentSignalForgetter:      sentSignalForgetter,
@@ -50,31 +50,31 @@ func NewPendingMessageService(
 }
 
 // EnqueueLifecycleMessage queues what a bot says about itself, such as having started or stopped.
-func (pendingMessageService *PendingMessageService) EnqueueLifecycleMessage(
+func (pendingMessageUseCase *PendingMessageUseCase) EnqueueLifecycleMessage(
 	executionContext context.Context, strategyBotID uint, recipientUserID uint, text string,
 ) error {
-	return pendingMessageService.pendingMessageRepository.Enqueue(executionContext,
+	return pendingMessageUseCase.pendingMessageRepository.Enqueue(executionContext,
 		NewLifecyclePendingMessageDomain(
-			strategyBotID, recipientUserID, text, pendingMessageService.now()).ToEntity())
+			strategyBotID, recipientUserID, text, pendingMessageUseCase.now()).ToEntity())
 }
 
 // DispatchPendingMessages sends each person's oldest due message and reports how many arrived.
 // A failure on one message is logged and left for its claim to run out, so it never stops the others.
 // Each message reads the clock when its turn comes, so a long batch never claims with a deadline already past.
-func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
+func (pendingMessageUseCase *PendingMessageUseCase) DispatchPendingMessages(
 	executionContext context.Context,
 ) (int, error) {
-	lookedAt := pendingMessageService.now()
+	lookedAt := pendingMessageUseCase.now()
 
 	// Trimmed here rather than by its own schedule, so there is no second job that could stop running.
-	if pendingMessageService.trimSchedule.takeTurn(lookedAt) {
-		if trimError := pendingMessageService.pendingMessageRepository.DeleteSettledBefore(
+	if pendingMessageUseCase.trimSchedule.takeTurn(lookedAt) {
+		if trimError := pendingMessageUseCase.pendingMessageRepository.DeleteSettledBefore(
 			executionContext, lookedAt.Add(-PendingMessageRetention)); trimError != nil {
 			return 0, trimError
 		}
 	}
 
-	candidates, findError := pendingMessageService.pendingMessageRepository.FindDispatchCandidates(
+	candidates, findError := pendingMessageUseCase.pendingMessageRepository.FindDispatchCandidates(
 		executionContext, lookedAt, pendingMessageReadLimit)
 	if findError != nil {
 		return 0, findError
@@ -82,7 +82,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 
 	deliveredCount := atomic.Int64{}
 	waitGroup := sync.WaitGroup{}
-	deliverySlots := make(chan struct{}, pendingMessageService.maxConcurrentDeliveries)
+	deliverySlots := make(chan struct{}, pendingMessageUseCase.maxConcurrentDeliveries)
 
 	for _, dueMessage := range NewPendingMessageQueueDomain(candidates).DueAt(lookedAt) {
 		waitGroup.Add(1)
@@ -92,7 +92,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 			defer waitGroup.Done()
 			defer func() { <-deliverySlots }()
 
-			dispatch := pendingMessageDispatch{service: pendingMessageService, message: dueMessage}
+			dispatch := pendingMessageDispatch{useCase: pendingMessageUseCase, message: dueMessage}
 			claimedAt, claimed := dispatch.claim(executionContext)
 			if !claimed {
 				return
@@ -111,21 +111,4 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 	waitGroup.Wait()
 
 	return int(deliveredCount.Load()), nil
-}
-
-// PendingMessageDispatchApplication sends what bots have queued; every replica runs it, and the queue makes sure each message is taken by one at a time.
-type PendingMessageDispatchApplication struct {
-	pendingMessageService *PendingMessageService
-}
-
-func NewPendingMessageDispatchApplication(
-	pendingMessageService *PendingMessageService,
-) *PendingMessageDispatchApplication {
-	return &PendingMessageDispatchApplication{pendingMessageService: pendingMessageService}
-}
-
-func (pendingMessageDispatchApplication *PendingMessageDispatchApplication) DispatchPendingMessages(
-	executionContext context.Context,
-) (int, error) {
-	return pendingMessageDispatchApplication.pendingMessageService.DispatchPendingMessages(executionContext)
 }

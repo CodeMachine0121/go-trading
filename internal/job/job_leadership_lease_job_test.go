@@ -82,9 +82,9 @@ func TestPendingMessageDispatchJobSaysWhenTheQueueCannotBeRead(t *testing.T) {
 	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).
 		Return(errors.New("storage unavailable")).AnyTimes()
 	now := func() time.Time { return currentTime }
-	dispatchJob := NewPendingMessageDispatchJob(pendingmessage.NewPendingMessageDispatchApplication(
-		pendingmessage.NewPendingMessageService(pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(mockController),
-			pendingmessage.NewMockSentSignalForgetter(mockController), nil, now, "replica-a", 2*time.Minute, 8)),
+	dispatchJob := NewPendingMessageDispatchJob(pendingmessage.NewPendingMessageUseCase(
+		pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(mockController),
+		pendingmessage.NewMockSentSignalForgetter(mockController), nil, now, "replica-a", 2*time.Minute, 8),
 		time.Hour)
 	t.Cleanup(dispatchJob.Stop)
 

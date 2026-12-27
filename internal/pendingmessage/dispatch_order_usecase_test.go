@@ -112,13 +112,13 @@ func (journal *journalledDispatch) dispatch() (int, string) {
 		log.SetFlags(previousFlags)
 	}()
 
-	deliveredCount, dispatchError := NewPendingMessageDispatchApplication(NewPendingMessageService(
+	deliveredCount, dispatchError := NewPendingMessageUseCase(
 		queue, halter, forgetter, telegramdelivery.NewTelegramDeliveryUseCase(deliveries, seals, venue),
 		func() time.Time {
 			journal.readings++
 
 			return journalLookedAt.Add(time.Duration(journal.readings-1) * time.Second)
-		}, "replica-a", 2*time.Minute, 1)).DispatchPendingMessages(journal.t.Context())
+		}, "replica-a", 2*time.Minute, 1).DispatchPendingMessages(journal.t.Context())
 	require.NoError(journal.t, dispatchError)
 
 	return deliveredCount, recorded.String()
@@ -239,8 +239,8 @@ func TestATrimThatFailedIsNotTriedAgainWithinTheMinute(t *testing.T) {
 		queue.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).Return(errJournalStorage),
 		queue.EXPECT().FindDispatchCandidates(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil),
 	)
-	dispatcher := NewPendingMessageDispatchApplication(NewPendingMessageService(
-		queue, nil, nil, nil, func() time.Time { return journalLookedAt }, "replica-a", 2*time.Minute, 1))
+	dispatcher := NewPendingMessageUseCase(
+		queue, nil, nil, nil, func() time.Time { return journalLookedAt }, "replica-a", 2*time.Minute, 1)
 
 	_, firstError := dispatcher.DispatchPendingMessages(t.Context())
 	_, secondError := dispatcher.DispatchPendingMessages(t.Context())
@@ -271,8 +271,8 @@ func TestMessagesAreSentSideBySideUpToTheLimit(t *testing.T) {
 
 				return false, nil
 			}).Times(5)
-		dispatcher := NewPendingMessageDispatchApplication(NewPendingMessageService(
-			queue, nil, nil, nil, time.Now, "replica-a", 2*time.Minute, 2))
+		dispatcher := NewPendingMessageUseCase(
+			queue, nil, nil, nil, time.Now, "replica-a", 2*time.Minute, 2)
 
 		finished := make(chan error, 1)
 		go func() {
@@ -298,9 +298,9 @@ func TestQueueingWhatABotSaysAboutItself(t *testing.T) {
 		StrategyBotID: 3, RecipientUserID: 7, Kind: "lifecycle", Text: "started", Status: "ready",
 		NextAttemptAt: journalLookedAt, ExpiresAt: journalLookedAt.Add(time.Hour), CreatedAt: journalLookedAt,
 	}).Return(errJournalStorage)
-	service := NewPendingMessageService(queue, nil, nil, nil, func() time.Time { return journalLookedAt }, "replica-a", 2*time.Minute, 1)
+	useCase := NewPendingMessageUseCase(queue, nil, nil, nil, func() time.Time { return journalLookedAt }, "replica-a", 2*time.Minute, 1)
 
-	assert.ErrorIs(t, service.EnqueueLifecycleMessage(t.Context(), 3, 7, "started"), errJournalStorage)
+	assert.ErrorIs(t, useCase.EnqueueLifecycleMessage(t.Context(), 3, 7, "started"), errJournalStorage)
 }
 
 func TestAnAutoOrderMessageIsWorthSendingForAnHour(t *testing.T) {

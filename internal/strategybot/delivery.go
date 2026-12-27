@@ -36,7 +36,7 @@ type Deps struct {
 
 	TelegramDelivery *telegramdelivery.TelegramDeliveryUseCase
 	TradingKeys      *binancetradingkey.BinanceTradingKeyUseCase
-	PendingMessages  *pendingmessage.PendingMessageService
+	PendingMessages  *pendingmessage.PendingMessageUseCase
 
 	TradingSymbols       indicator.ITradingSymbolReader
 	KCandleUseCase       *kcandle.KCandleUseCase

@@ -32,7 +32,7 @@ const (
 )
 
 type pendingMessageDispatchUnderTest struct {
-	dispatchApplication        *pendingmessage.PendingMessageDispatchApplication
+	dispatchUseCase            *pendingmessage.PendingMessageUseCase
 	pendingMessageRepository   *pendingmessage.MockPendingMessageRepository
 	strategyBotRepository      *strategybot.MockStrategyBotRepository
 	telegramDeliveryRepository *telegramdelivery.MockTelegramDeliveryRepository
@@ -66,10 +66,10 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 	strategyBotService := strategybot.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, now)
 
 	return pendingMessageDispatchUnderTest{
-		dispatchApplication: pendingmessage.NewPendingMessageDispatchApplication(pendingmessage.NewPendingMessageService(
+		dispatchUseCase: pendingmessage.NewPendingMessageUseCase(
 			pendingMessageRepository, strategyBotService, strategyBotService,
 			telegramdelivery.NewTelegramDeliveryUseCase(telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy),
-			now, dispatchReplica, 2*time.Minute, 8)),
+			now, dispatchReplica, 2*time.Minute, 8),
 		pendingMessageRepository:   pendingMessageRepository,
 		strategyBotRepository:      strategyBotRepository,
 		telegramDeliveryRepository: telegramDeliveryRepository,
@@ -135,7 +135,7 @@ func TestPendingMessageDispatchSendsAQueuedMessageAndMarksItSent(t *testing.T) {
 	underTest.pendingMessageRepository.EXPECT().MarkSent(gomock.Any(), queuedMessageID, dispatchReplica, dispatchNow).
 		Return(nil)
 
-	deliveredCount, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+	deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	require.NoError(t, dispatchError)
 	assert.Equal(t, 1, deliveredCount)
@@ -148,7 +148,7 @@ func TestPendingMessageDispatchLeavesAMessageAnotherReplicaTook(t *testing.T) {
 		Return(false, nil)
 	// No Deliver expectation: the mock fails the test if Telegram is asked.
 
-	deliveredCount, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+	deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	require.NoError(t, dispatchError)
 	assert.Equal(t, 0, deliveredCount)
@@ -177,7 +177,7 @@ func TestPendingMessageDispatchPutsATemporaryFailureBackToWait(t *testing.T) {
 			underTest.pendingMessageRepository.EXPECT().
 				Reschedule(gomock.Any(), queuedMessageID, dispatchReplica, 1, testCase.expectedNextAttemptAt).Return(nil)
 
-			_, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+			_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 			require.NoError(t, dispatchError)
 		})
@@ -195,7 +195,7 @@ func TestPendingMessageDispatchRetriesWhenThisSideFails(t *testing.T) {
 		Reschedule(gomock.Any(), queuedMessageID, dispatchReplica, 1, time.Date(2026, 10, 2, 8, 0, 2, 0, time.UTC)).
 		Return(nil)
 
-	_, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	require.NoError(t, dispatchError)
 }
@@ -248,7 +248,7 @@ func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *test
 				Abandon(gomock.Any(), queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonReasonVo(testCase.expectedHaltReason), dispatchNow).
 				Return(nil).After(halted)
 
-			deliveredCount, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+			deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 			require.NoError(t, dispatchError)
 			assert.Equal(t, 0, deliveredCount)
@@ -269,7 +269,7 @@ func TestPendingMessageDispatchOnlyAbandonsWhenTheBotIsAlreadyStopped(t *testing
 		Abandon(gomock.Any(), queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedCredentialRejected, dispatchNow).
 		Return(nil)
 
-	_, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	require.NoError(t, dispatchError)
 }
@@ -284,7 +284,7 @@ func TestPendingMessageDispatchLeavesTheMessageWhenTheBotCannotBeHalted(t *testi
 		Return(strategybot.StrategyBot{}, errors.New("the database went away"))
 	// No Abandon expectation: the message stays taken and is tried again once the claim runs out.
 
-	_, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	require.NoError(t, dispatchError)
 }
@@ -323,7 +323,7 @@ func TestPendingMessageDispatchGivesUpAMessageThatCameTooLate(t *testing.T) {
 			}
 			// No Deliver expectation: a message too late is never sent.
 
-			_, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+			_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 			require.NoError(t, dispatchError)
 		})
@@ -344,7 +344,7 @@ func TestPendingMessageDispatchSendsEachPersonsMessagesInOrder(t *testing.T) {
 		Return(nil)
 	// No expectation for the later message: it waits for a later look at the queue.
 
-	deliveredCount, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+	deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	require.NoError(t, dispatchError)
 	assert.Equal(t, 1, deliveredCount)
@@ -355,7 +355,7 @@ func TestPendingMessageDispatchReportsAQueueItCannotRead(t *testing.T) {
 	underTest.pendingMessageRepository.EXPECT().FindDispatchCandidates(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, errors.New("the database went away"))
 
-	_, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	assert.Error(t, dispatchError)
 }
@@ -369,7 +369,7 @@ func TestPendingMessageDispatchCountsAMessageItSentButCouldNotMark(t *testing.T)
 	underTest.pendingMessageRepository.EXPECT().MarkSent(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(errors.New("the database went away"))
 
-	deliveredCount, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+	deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	require.NoError(t, dispatchError)
 	assert.Equal(t, 1, deliveredCount)
@@ -379,7 +379,7 @@ func TestPendingMessageDispatchDropsWhatSettledAWeekAgoOnEveryLook(t *testing.T)
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds()
 
-	_, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	require.NoError(t, dispatchError)
 	assert.Equal(t, []time.Time{sevenDaysBefore}, *underTest.trimmedBefore)
@@ -392,11 +392,11 @@ func TestPendingMessageDispatchReportsATrimItCannotDo(t *testing.T) {
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
 	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).Return(errDispatchStorage)
 	now := func() time.Time { return dispatchNow }
-	dispatchApplication := pendingmessage.NewPendingMessageDispatchApplication(pendingmessage.NewPendingMessageService(
+	dispatchUseCase := pendingmessage.NewPendingMessageUseCase(
 		pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(controller),
-		pendingmessage.NewMockSentSignalForgetter(controller), nil, now, dispatchReplica, 2*time.Minute, 8))
+		pendingmessage.NewMockSentSignalForgetter(controller), nil, now, dispatchReplica, 2*time.Minute, 8)
 
-	_, dispatchError := dispatchApplication.DispatchPendingMessages(t.Context())
+	_, dispatchError := dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	assert.ErrorIs(t, dispatchError, errDispatchStorage)
 }
@@ -408,7 +408,7 @@ func TestPendingMessageDispatchLeavesAMessageItCouldNotTake(t *testing.T) {
 		Return(false, errDispatchStorage)
 	// No Deliver expectation: a message not taken is never sent.
 
-	deliveredCount, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+	deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	require.NoError(t, dispatchError)
 	assert.Equal(t, 0, deliveredCount)
@@ -424,7 +424,7 @@ func TestPendingMessageDispatchKeepsAnExpiredMessageWhileItsBotCannotForget(t *t
 		Return(errDispatchStorage)
 	// No Abandon expectation: the message stays taken, so it is given up only once its bot has forgotten.
 
-	_, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	require.NoError(t, dispatchError)
 }
@@ -480,7 +480,7 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 			underTest := newPendingMessageDispatchUnderTest(t)
 			testCase.arrange(underTest)
 
-			deliveredCount, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+			deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 			require.NoError(t, dispatchError)
 			assert.Equal(t, 0, deliveredCount)
@@ -500,7 +500,7 @@ func TestPendingMessageDispatchGivesUpARefusedMessageForABotThatIsGone(t *testin
 		Abandon(gomock.Any(), queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedDestinationNotFound, dispatchNow).
 		Return(nil)
 
-	_, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
+	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	require.NoError(t, dispatchError)
 }
@@ -508,7 +508,7 @@ func TestPendingMessageDispatchGivesUpARefusedMessageForABotThatIsGone(t *testin
 // sequencedDispatch is a dispatcher whose clock answers the given moments in turn, then keeps the last.
 func sequencedDispatch(
 	t *testing.T, moments ...time.Time,
-) (*pendingmessage.PendingMessageDispatchApplication, *pendingmessage.MockPendingMessageRepository, *[]time.Time) {
+) (*pendingmessage.PendingMessageUseCase, *pendingmessage.MockPendingMessageRepository, *[]time.Time) {
 	controller := gomock.NewController(t)
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
 	trimmedBefore := []time.Time{}
@@ -526,20 +526,20 @@ func sequencedDispatch(
 		return moment
 	}
 
-	return pendingmessage.NewPendingMessageDispatchApplication(pendingmessage.NewPendingMessageService(
+	return pendingmessage.NewPendingMessageUseCase(
 			pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(controller),
-			pendingmessage.NewMockSentSignalForgetter(controller), nil, now, dispatchReplica, 2*time.Minute, 8)),
+			pendingmessage.NewMockSentSignalForgetter(controller), nil, now, dispatchReplica, 2*time.Minute, 8),
 		pendingMessageRepository, &trimmedBefore
 }
 
 func TestPendingMessageDispatchTrimsAtMostOnceAMinute(t *testing.T) {
-	dispatchApplication, pendingMessageRepository, trimmedBefore := sequencedDispatch(t,
+	dispatchUseCase, pendingMessageRepository, trimmedBefore := sequencedDispatch(t,
 		dispatchNow, dispatchNow.Add(30*time.Second), dispatchNow.Add(time.Minute))
 	pendingMessageRepository.EXPECT().FindDispatchCandidates(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).Times(3)
 
 	for range 3 {
-		_, dispatchError := dispatchApplication.DispatchPendingMessages(t.Context())
+		_, dispatchError := dispatchUseCase.DispatchPendingMessages(t.Context())
 		require.NoError(t, dispatchError)
 	}
 
@@ -548,7 +548,7 @@ func TestPendingMessageDispatchTrimsAtMostOnceAMinute(t *testing.T) {
 
 func TestPendingMessageDispatchTakesEachMessageAtTheMomentItsTurnComes(t *testing.T) {
 	turnCameAt := dispatchNow.Add(3 * time.Minute)
-	dispatchApplication, pendingMessageRepository, _ := sequencedDispatch(t, dispatchNow, turnCameAt)
+	dispatchUseCase, pendingMessageRepository, _ := sequencedDispatch(t, dispatchNow, turnCameAt)
 	pendingMessageRepository.EXPECT().FindDispatchCandidates(gomock.Any(), dispatchNow, gomock.Any()).
 		Return([]pendingmessage.PendingMessage{aDueRoundMessage()}, nil)
 	// Claimed until two minutes after its own turn, not after the look at the queue, which is already past.
@@ -556,7 +556,7 @@ func TestPendingMessageDispatchTakesEachMessageAtTheMomentItsTurnComes(t *testin
 		Claim(gomock.Any(), queuedMessageID, dispatchReplica, turnCameAt, turnCameAt.Add(2*time.Minute)).
 		Return(false, nil)
 
-	_, dispatchError := dispatchApplication.DispatchPendingMessages(t.Context())
+	_, dispatchError := dispatchUseCase.DispatchPendingMessages(t.Context())
 
 	require.NoError(t, dispatchError)
 }

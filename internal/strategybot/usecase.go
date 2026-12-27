@@ -866,7 +866,7 @@ type StrategyBotApplication struct {
 	tradingStrategyUseCase   *tradingstrategy.TradingStrategyUseCase
 	telegramDeliveryUseCase  *telegramdelivery.TelegramDeliveryUseCase
 	binanceTradingKeyUseCase *binancetradingkey.BinanceTradingKeyUseCase
-	pendingMessageService    *pendingmessage.PendingMessageService
+	pendingMessageUseCase    *pendingmessage.PendingMessageUseCase
 }
 
 func NewStrategyBotApplication(
@@ -874,14 +874,14 @@ func NewStrategyBotApplication(
 	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 	telegramDeliveryUseCase *telegramdelivery.TelegramDeliveryUseCase,
 	binanceTradingKeyUseCase *binancetradingkey.BinanceTradingKeyUseCase,
-	pendingMessageService *pendingmessage.PendingMessageService,
+	pendingMessageUseCase *pendingmessage.PendingMessageUseCase,
 ) *StrategyBotApplication {
 	return &StrategyBotApplication{
 		strategyBotService:       strategyBotService,
 		tradingStrategyUseCase:   tradingStrategyUseCase,
 		telegramDeliveryUseCase:  telegramDeliveryUseCase,
 		binanceTradingKeyUseCase: binanceTradingKeyUseCase,
-		pendingMessageService:    pendingMessageService,
+		pendingMessageUseCase:    pendingMessageUseCase,
 	}
 }
 
@@ -1005,7 +1005,7 @@ func (strategyBotApplication *StrategyBotApplication) ListRunRecords(
 func (strategyBotApplication *StrategyBotApplication) announce(
 	executionContext context.Context, botDto StrategyBotDto, message string,
 ) {
-	if enqueueError := strategyBotApplication.pendingMessageService.EnqueueLifecycleMessage(
+	if enqueueError := strategyBotApplication.pendingMessageUseCase.EnqueueLifecycleMessage(
 		executionContext, botDto.ID, botDto.OwnerID, message); enqueueError != nil {
 		log.Printf("strategy bot %d: could not queue its notification: %v", botDto.ID, enqueueError)
 	}
