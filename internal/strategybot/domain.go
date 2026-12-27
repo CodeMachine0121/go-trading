@@ -14,23 +14,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// strategyBotNameMaxLength matches the strategy script name limit.
-const strategyBotNameMaxLength = 128
-
-// strategyBotTriggerIntervalMinimumMinutes is one minute because that is the finest stored candle.
-const strategyBotTriggerIntervalMinimumMinutes = 1
-
-const strategyBotTriggerIntervalMaximumMinutes = 1440
-
-// StrategyBotWatchedSymbolLimit caps one bot's watched symbols, since every symbol multiplies the bot's per-round script runs.
-const StrategyBotWatchedSymbolLimit = 10
-
-// strategyBotEntrySlippageToleranceDefaultPercentage is a little wider than the slippage market entries actually paid, so ordinary moves still fill.
-var (
-	strategyBotEntrySlippageToleranceDefaultPercentage = decimal.RequireFromString("0.1")
-	strategyBotEntrySlippageToleranceMaximumPercentage = decimal.NewFromInt(5)
-)
-
 // StrategyBotDomain is a validated bot being saved; it only checks that one trading strategy is named (ownership is the application's job) and knows nothing about run state (see StrategyBotRunStateDomain).
 type StrategyBotDomain struct {
 	id                     uint
@@ -49,53 +32,20 @@ type StrategyBotDomain struct {
 	notifications                    StrategyBotNotificationDomain
 }
 
+// NewStrategyBotDomain refuses the first rule broken, in the order the owner fills the form in.
 func NewStrategyBotDomain(writeDto StrategyBotWriteDto) (StrategyBotDomain, error) {
 	if writeDto.OwnerID == 0 {
-		return StrategyBotDomain{}, fmt.Errorf(
-			"%w: 策略機器人必須屬於一位使用者", ErrStrategyBotValidation)
+		return StrategyBotDomain{}, fmt.Errorf("%w: 策略機器人必須屬於一位使用者", ErrStrategyBotValidation)
 	}
 
-	name := strings.TrimSpace(writeDto.Name)
-	if name == "" {
-		return StrategyBotDomain{}, fmt.Errorf(
-			"%w: 必須給策略機器人取一個名稱", ErrStrategyBotValidation)
+	name, nameError := NewStrategyBotNameDomain(writeDto.Name)
+	if nameError != nil {
+		return StrategyBotDomain{}, nameError
 	}
 
-	if strings.ContainsRune(name, '\x00') {
-		return StrategyBotDomain{}, fmt.Errorf(
-			"%w: 機器人名稱不得包含空字元（NUL）", ErrStrategyBotValidation)
-	}
-
-	if len([]rune(name)) > strategyBotNameMaxLength {
-		return StrategyBotDomain{}, fmt.Errorf(
-			"%w: 機器人名稱長度上限為 %d 個字", ErrStrategyBotValidation, strategyBotNameMaxLength)
-	}
-
-	if len(writeDto.Symbols) == 0 {
-		return StrategyBotDomain{}, fmt.Errorf(
-			"%w: 必須指定這台機器人要盯哪些交易標的", ErrStrategyBotValidation)
-	}
-
-	if len(writeDto.Symbols) > StrategyBotWatchedSymbolLimit {
-		return StrategyBotDomain{}, fmt.Errorf(
-			"%w: 一台機器人最多盯 %d 個交易標的", ErrStrategyBotValidation, StrategyBotWatchedSymbolLimit)
-	}
-
-	// Validated by the shared symbol model because a mismatched symbol finds no candles and silently records every round as hold.
-	symbols := make([]string, 0, len(writeDto.Symbols))
-	seenSymbols := map[string]bool{}
-	for _, requestedSymbol := range writeDto.Symbols {
-		tradingSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(requestedSymbol))
-		if symbolError != nil {
-			return StrategyBotDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, symbolError)
-		}
-
-		if seenSymbols[tradingSymbol.Value()] {
-			return StrategyBotDomain{}, fmt.Errorf(
-				"%w: 交易標的 %s 重複了", ErrStrategyBotValidation, tradingSymbol.Value())
-		}
-		seenSymbols[tradingSymbol.Value()] = true
-		symbols = append(symbols, tradingSymbol.Value())
+	symbols, symbolsError := NewStrategyBotSymbolsDomain(writeDto.Symbols)
+	if symbolsError != nil {
+		return StrategyBotDomain{}, symbolsError
 	}
 
 	marketDataKind, kindError := market.NewMarketDataKindDomain(writeDto.MarketDataKind)
@@ -103,35 +53,26 @@ func NewStrategyBotDomain(writeDto StrategyBotWriteDto) (StrategyBotDomain, erro
 		return StrategyBotDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, kindError)
 	}
 
-	if writeDto.TriggerIntervalMinutes < strategyBotTriggerIntervalMinimumMinutes {
-		return StrategyBotDomain{}, fmt.Errorf(
-			"%w: 觸發間隔必須大於零，最短 %d 分鐘",
-			ErrStrategyBotValidation, strategyBotTriggerIntervalMinimumMinutes)
-	}
-
-	if writeDto.TriggerIntervalMinutes > strategyBotTriggerIntervalMaximumMinutes {
-		return StrategyBotDomain{}, fmt.Errorf(
-			"%w: 觸發間隔上限是 %d 分鐘",
-			ErrStrategyBotValidation, strategyBotTriggerIntervalMaximumMinutes)
+	triggerInterval, intervalError := NewStrategyBotTriggerIntervalDomain(writeDto.TriggerIntervalMinutes)
+	if intervalError != nil {
+		return StrategyBotDomain{}, intervalError
 	}
 
 	// Shares PositionPlanDomain with replays so bots and replays size positions identically.
 	positionPlan, positionPlanError := NewPositionPlanDomain(writeDto.PositionPlan)
 	if positionPlanError != nil {
-		return StrategyBotDomain{}, fmt.Errorf(
-			"%w: %w", ErrStrategyBotValidation, positionPlanError)
+		return StrategyBotDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, positionPlanError)
 	}
 
 	capitalAllocation, allocationError := NewStrategyBotCapitalAllocationDomain(
-		symbols, writeDto.CapitalAllocations, writeDto.RetainedCapitalAllocations)
+		symbols.Values(), writeDto.CapitalAllocations, writeDto.RetainedCapitalAllocations)
 	if allocationError != nil {
 		return StrategyBotDomain{}, allocationError
 	}
 
-	// Ownership of the named strategy is checked by the application.
+	// Whose strategy it is was settled when it was read.
 	if writeDto.TradingStrategyID == 0 {
-		return StrategyBotDomain{}, fmt.Errorf(
-			"%w: 必須指名這台機器人要用哪一份交易策略", ErrStrategyBotValidation)
+		return StrategyBotDomain{}, fmt.Errorf("%w: 必須指名這台機器人要用哪一份交易策略", ErrStrategyBotValidation)
 	}
 
 	leverage, leverageError := NewStrategyBotMarketDataKindDomain(marketDataKind).Leverage(writeDto.DeclaredLeverage)
@@ -139,15 +80,10 @@ func NewStrategyBotDomain(writeDto StrategyBotWriteDto) (StrategyBotDomain, erro
 		return StrategyBotDomain{}, leverageError
 	}
 
-	entrySlippageTolerancePercentage := strategyBotEntrySlippageToleranceDefaultPercentage
-	if writeDto.AutoOrderEntrySlippageTolerancePercentage.Valid {
-		entrySlippageTolerancePercentage = writeDto.AutoOrderEntrySlippageTolerancePercentage.Decimal
-	}
-	if entrySlippageTolerancePercentage.IsNegative() ||
-		entrySlippageTolerancePercentage.GreaterThan(strategyBotEntrySlippageToleranceMaximumPercentage) {
-		return StrategyBotDomain{}, fmt.Errorf(
-			"%w: 進場滑價容忍度必須介於 0 到 %s 之間（單位：%%）",
-			ErrStrategyBotValidation, strategyBotEntrySlippageToleranceMaximumPercentage.String())
+	entrySlippageTolerance, toleranceError := NewStrategyBotEntrySlippageToleranceDomain(
+		writeDto.AutoOrderEntrySlippageTolerancePercentage)
+	if toleranceError != nil {
+		return StrategyBotDomain{}, toleranceError
 	}
 
 	tradingDirection, tradingDirectionError := NewStrategyBotTradingDirectionDomain(
@@ -159,15 +95,15 @@ func NewStrategyBotDomain(writeDto StrategyBotWriteDto) (StrategyBotDomain, erro
 	return StrategyBotDomain{
 		id:                               writeDto.ID,
 		ownerID:                          writeDto.OwnerID,
-		name:                             name,
-		symbols:                          symbols,
+		name:                             name.Value(),
+		symbols:                          symbols.Values(),
 		marketDataKind:                   marketDataKind,
 		tradingStrategyID:                writeDto.TradingStrategyID,
-		triggerIntervalMinutes:           writeDto.TriggerIntervalMinutes,
+		triggerIntervalMinutes:           triggerInterval.Minutes(),
 		positionPlan:                     positionPlan,
 		capitalAllocation:                capitalAllocation,
 		leverage:                         leverage,
-		entrySlippageTolerancePercentage: entrySlippageTolerancePercentage,
+		entrySlippageTolerancePercentage: entrySlippageTolerance.Percentage(),
 		tradingDirection:                 tradingDirection,
 		notifications: NewStrategyBotNotificationDomainSettling(
 			writeDto.Notifications, writeDto.RetainedNotifications),
