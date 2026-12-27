@@ -141,7 +141,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/strategyscript.StrategyScriptRequest.parameterWriteDtos", reason: baseline},
 	{function: "internal/strategyscript.StrategyScriptService.isPublished", reason: baseline},
 	{function: "internal/strategyscript.settleStrategyScriptParameter", reason: baseline},
-	{function: "internal/telegramdelivery.TelegramDeliveryDomain.botTokenTail", reason: baseline},
 	{function: "internal/tradejournal.SpotTradeJournalService.holdingEndOf", reason: baseline},
 	{function: "internal/tradingstrategy.TradingStrategy.signalSourceDtos", reason: baseline},
 	{function: "internal/tradingstrategy.TradingStrategyRequest.signalSourceWriteDtos", reason: baseline},

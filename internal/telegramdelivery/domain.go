@@ -43,21 +43,18 @@ func (telegramDeliveryDomain TelegramDeliveryDomain) BotToken() string {
 func (telegramDeliveryDomain TelegramDeliveryDomain) ToEntity(
 	userID uint, sealedBotToken string,
 ) TelegramDelivery {
+	// Nothing is shown of a token no longer than the tail, so the mask can't leak the whole token.
+	botTokenTail := ""
+	if tailStart := len(telegramDeliveryDomain.botToken) - botTokenTailLength; tailStart > 0 {
+		botTokenTail = telegramDeliveryDomain.botToken[tailStart:]
+	}
+
 	return TelegramDelivery{
 		UserID:         userID,
 		SealedBotToken: sealedBotToken,
-		BotTokenTail:   telegramDeliveryDomain.botTokenTail(),
+		BotTokenTail:   botTokenTail,
 		ChatID:         telegramDeliveryDomain.chatID,
 	}
-}
-
-// botTokenTail shows nothing for tokens no longer than the tail, so the mask can't leak the whole token.
-func (telegramDeliveryDomain TelegramDeliveryDomain) botTokenTail() string {
-	if len(telegramDeliveryDomain.botToken) <= botTokenTailLength {
-		return ""
-	}
-
-	return telegramDeliveryDomain.botToken[len(telegramDeliveryDomain.botToken)-botTokenTailLength:]
 }
 
 // ErrTelegramDeliveryValidation wraps a message naming the broken rule of a delivery setting or message.
