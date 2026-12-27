@@ -2848,3 +2848,133 @@ None noted in this diff.
 ### Next
 
 Wave 18 (first SHAPE wave: `market`, `position`, `user`, `requestadmission`, `connectorauthorization`, `telegramdelivery`, `binancetradingkey`, `replica`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `52058643948`; `backendanswers -check` 23/23 green on `06137477`). Ready to proceed to Wave 19.
+
+---
+
+## Wave 19 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `a658964d..b252961e`, 10 commits, the first included, and the late `528920c0`, made after the commits of wave 20.
+- **What changed shape:** `tradingsymbol`, `kcandle`, `contractkcandle`, `kcandlesummary`. In all four, `Service` and its forwarding `Application` are one
+  `UseCase`.
+- **U5 was already done** in wave 1a (`1ced285f`). The numbers in the per-wave commit table are row numbers, not wave numbers.
+
+| Commit | What was reshaped | Why behaviour is the same |
+|---|---|---|
+| `a658964d` | Tests only, see below | No production line |
+| `f219184b` | One generic `SummarizedSeriesReader` for spot and contract | The two bodies differed in types only. Same calls, order and stretches; proved on a PostgreSQL for each entity |
+| `fbb6863a` | One generic `KCandleIngester`: a round, a backfill and the walk of a history sync | Contracts now pass two steps they did not have. `ClampToTradingSession` returns the window as it is for a market that never closes; `NoteHeldInFull` counts for the closed-day rule, and only the Taiwan stock source answers `ErrMarketDataNotHeld` |
+| `cf6c8730` | One generic `KCandleHistorySyncs` records the runs of both markets | Same writes, same three attempts for the ending, same log texts, same recovery from a panic |
+| `ed3c3a74` | `KCandleContractBucketDomain.ToDto()`; `intervalFor` and `readDisplayableCandleCount` inlined | The bucket sorts a copy; the refusals keep their order |
+| `d093c190` | The closure ledger judges which markets are shut | Same rule, same lock; an unreachable source still never counts |
+| `38bd7a4e` | `kcandlesummary`: a symbol's recent days are planned in one place | Spot first, then contracts; error texts kept |
+| `5df885b6` | `tradingsymbol`: sorting with `slices` | Symbols are unique, so the order is the same |
+| `0fd6b628` | Seven `Service` + `Application` pairs are seven `UseCase`s | Names and one layer of forwarding |
+| `b252961e` | Documents: `UL-MAP.md` and 「遷移狀態」 | No code |
+| `528920c0` | `WalkHistory` nests three levels, not four | Same two questions in the same order |
+
+### Characterization tests added
+
+- Both markets: `Test{Spot,Contract}LatestBucketsAreReadStretchByStretch`, `Test{Spot,Contract}HistorySyncWritesEveryStepOfARefusedWalk`,
+  `Test{Spot,Contract}HistorySyncThatPanicsIsLoggedAndClosedAsFailed`,
+  `Test{Spot,Contract}HistorySyncWritesProgressOnceAndTheEndingUpToThreeTimes`; spot only: `TestSpotHistorySyncReportsASymbolItCannotLookUp`.
+- On a PostgreSQL: `Test{Spot,Contract}LatestBucketsAgainstStorage`, `Test{Spot,Contract}HistorySyncAgainstStorage`,
+  `TestGetKCandleContractSeriesAgainstStorage`.
+
+Each was green on the old code first.
+
+### `singleuse`
+
+Baseline 130 → 119; the target was 125. Gone, by name: `kcandle.KCandleIngestionService.{ingestSymbol,recordRunningHistorySync}`,
+`kcandle.kCandleHistorySyncRunner.recordProgress`, `kcandle.KCandleHandler.readDisplayableCandleCount`, `kcandle.coarsestBucketSpan`, `kcandle.intervalFor`,
+`contractkcandle.ContractKCandleIngestionService.{ingestSymbol,recordRunningHistorySync}`,
+`contractkcandle.contractKCandleHistorySyncRunner.{recordProgress,recordPositionStatisticProgress}`,
+`contractkcandle.KCandleContractSeriesDomain.mergeBucket`. No entry was added and no lock-framing exception was used.
+
+### Functions with more than five things done
+
+Counted by a script, then read; validation and error handling do not count. No function nests deeper than three levels. `figures` of
+`contractkcandle/series_domain.go` returns four values and is as it was.
+
+| Functions | Why they stay |
+|---|---|
+| `tradingsymbol` `ListTradingSymbols`, `RegisterHeld…` (2), `RegisterDefaultTradingSymbols`, `RefreshTradingSpecifications`, `ApplyTo` | One pass over one list each; the parts are used once |
+| `kcandle` `StartSymbolHistorySync`, and the one of `contractkcandle` | Refuse, write the run down, then start: one order that must be read as one |
+| `kcandle` series `ToDto`, `Buckets`, `ReachingBackTo`, `Summaries`, `NewKCandleSummaryPlanDomain`; `contractkcandle` `NewKCandleContractDomain`, both `ToDto` | One calculation, each line the input of the next |
+| `KCandleSummaryFlight.Do`, `judge` of the closure ledger, `RunRound` of `kcandlesummary`, `UpdateKCandle…` handlers, `Register` | One lock, one round, one request, or one kind of registration |
+
+## Wave 20 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `5fdbf829..b11e5aef`, 9 commits, the first included.
+- **What changed shape:** `contractmarketdata`, `contractorderflow`, `livefollow`, `watchlist`, `chartdrawing`. In all five the use case is called `UseCase`.
+- **B2 was already done** in wave 1a (`116851e0`).
+
+| Commit | What was reshaped | Why behaviour is the same |
+|---|---|---|
+| `5fdbf829` | Tests only, see below | No production line |
+| `4e009444` | `kCandleFollowRegistry` holds the lock, the follows and the lines for both use cases; a viewer and the snapshot cursor are objects; `relayed bool` is the line's named feed | Same critical sections; lines are still ended and cancelled outside the lock; channels are closed by the same goroutine as before |
+| `b88dd594` | `kCandleFollowEventStream` writes headers, events and heartbeats | Same bytes; flushed only after a whole frame, and a failed write still ends the stream |
+| `3f8792b5` | `pendingSnapshots` holds what waits to be written, and its order | Same size, same drop rule and log text, same lock |
+| `0a03e079` | `contractOrderFlowDayGatherer` gets one day | The body moved; the clock is still read after the day's lock is won |
+| `87e1be88` | `contractSeriesRounds` chooses the contracts for funding rates and position statistics | The two bodies differed in names only. Clock before the list, then all contracts at once |
+| `b834f466` | `Service` and `Application` are one `UseCase`; the `Feature` of `contractmarketdata` has three fields, not six | Names and one layer of forwarding |
+| `61c6de9c` | Documents: 「遷移狀態」 | No code |
+| `b11e5aef` | `orderFlowTallies` makes a bar's footprint; `Footprinting` nests three levels, not four | Same additions in the same order, so the same floats; the lower level still wins a tie |
+
+### Characterization tests added
+
+- `contractorderflow` (coverage 45.8 % → 98.1 %): `TestADayIsReadFromTheSourceItsAgeCallsFor`,
+  `TestAnInterruptedDayIsAskedOnlyForTheRestAndThenRemembered`, `TestRunsNeedingTheSameDayAtOnceFetchItOnce`,
+  `TestRunningOutOfTimeIsToldApartByWhoseTimeItWas`, `TestARunNeedingNoOrderFlowKeepsItsBarsAsTheyAre`, `TestTheLeastRecentlyUsedDayIsForgottenFirst`.
+- `livefollow`: `TestAnEventThatCannotBeWrittenWholeEndsTheStream`, `TestAViewerWithoutAPlaceIsToldInOneEventAndTheStreamStaysOpen`,
+  `TestStoppingTheFeatureEndsBothKindsOfFollow`, `TestClosedCandlesBeyondTheQueueAreDroppedAndNamed`,
+  `TestASnapshotStoreThatFailsIsLoggedAndTheNextSightingStillWritten`, `TestARelayThatCannotReadIsToldAsStalledAndTriesAgainFromTheSamePlace`.
+- `contractmarketdata`: `TestAStatisticHistorySyncWalksTheArchiveDayByDay`. `watchlist`: `TestAWatchlistChangeThatFailsSaysWhoseFaultItIs`.
+
+Each was green on the old code first.
+
+### `singleuse`
+
+Baseline 119 → 108; the target was 114. Gone, by name: `contractorderflow.ContractOrderFlowService.gatherDay`,
+`livefollow.KCandleContractFollowService.leave`,
+`livefollow.KCandleFollowService.{leave,noLivePlaceUpdates,retireUnwantedChannels,startMissingChannels,takeDepartedChannels}`,
+`livefollow.kCandleFollowFeed.{consume,waitOrDone}`, `livefollow.kCandleSnapshotRelay.{advance,cursorOf}`. No entry was added and
+**no lock-framing exception was used**: the registry's methods are called by the use cases, and it has its own state.
+
+### Functions with more than five things done
+
+No function nests deeper than three levels. `newKCandleFollowFeed` takes six values, which are its dependencies and settings.
+
+| Functions | Why they stay |
+|---|---|
+| `contractorderflow` `gather` (14) and `AttachFootprints` (12) | **The two longest left.** Memory, archive, live venue, under one lock, in an order that must be read as one; the parts would be private functions used once |
+| `contractorderflow` `Footprinting`, `Extending`, `Record`, `Recall`, `Keep`, `Gathering` | One calculation or one lock each |
+| `livefollow` `takeLineLeftBy`, `takeUnwanted`, `stop`, `join`, `publish`, `put`, `takeAll` | One lock each |
+| `livefollow` `followRoster`, `WatchKCandles` | One round and one arrival, top to bottom |
+| `contractmarketdata` `catchUpSymbol`, `recordSymbol`, `RefreshLadders`, `SyncHistory`, `runForWatched` | Read, ask, store, report for one contract or one round |
+| `watchlist` `AddToWatchlist`; `chartdrawing` `Replace`, `AppendAssistantDrawings`, `RemoveAssistantDrawings`, `NewAssistantChartDrawingBatchDomain`, `NewChartDrawingStyleDomain`, `AddAssistantDrawings`; `Register` | One order of steps, or one step over with one line each |
+
+### For the reviewer
+
+1. **Please read `4e009444` first** (lock scope, who closes which channel), then `fbb6863a` and `cf6c8730` (one body for two markets).
+2. **Four rows of `cmd/server/shared_objects_test.go` are gone:** "spot/contract ingestion service" and "spot/contract follow service". Their types no
+   longer exist; the rows for the merged use cases stay and still expect exactly one of each.
+3. Two tests are renamed for what they show now: `TestSelectClosedDropsTheCandleStillRunning` is `TestACandleStillRunningHasNotClosed`,
+   `TestSelectClosedKeepsEveryCandleWhenAllHaveFinished` is `TestEveryFinishedCandleHasClosed`. The other renames follow their types.
+
+## Waves 19 and 20 — checks
+
+- Every one of the 20 commits passed the whole gate by itself, checked out in a clone, one gate at a time: build, vet (also with the tags), lint,
+  `singleuse`, all mocks generated again without a difference, all tests with `-race`, storage on a PostgreSQL (494 passed, 0 skipped) and acceptance
+  (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- `livefollow` on its merged use cases: 20 runs with `-race`, and 8 more on one and on four processors: green. `contractorderflow`: 40 runs with `-race`
+  without `TestARunMayHoldTwoMillionLevelsButNoMore`, which takes 22 seconds under `-race` and ran once in every gate. Its first try, 6 runs with that test
+  in, stopped at the 110-second limit; no test had failed. These runs came before `b11e5aef`, which touches no goroutine or lock.
+- Unit tests and subtests passed: 8,724 at `e06012e0`, 8,745 from `a658964d`, 8,743 from `0fd6b628`, 8,778 from `5fdbf829`, 8,776 from `b834f466`. The two
+  steps down are the four rows named above. Storage: 489 → 494. Test functions: 3,236 → 3,264; none dropped, the others that differ by name are renames.
+- Goldens, `testdata/`, `test/`, `postman/`, `go.mod`, `go.sum` and `.github/`: **no line changed**.
+- Assertions and mock expectations: every removed line was compared with the added ones, with renamed types, receivers and methods taken out. Apart from
+  the four rows, each has its counterpart; no expected value was edited.
+- `go-trading-mcp` (`c751ce0`): `backendanswers -check` on `528920c0`: all 23 answers equal the recorded ones.
+- `singleuse` baseline: 130 → 119 → 108. The one agreed exception is still `cmd/server.registerFeatures`.
