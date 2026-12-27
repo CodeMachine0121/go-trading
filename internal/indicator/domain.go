@@ -331,7 +331,6 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) CandleCount() int {
 	return indicatorCalculationDomain.candleCount
 }
 
-// Parameters carry each declared knob's settled value, from the run or its default.
 // RequireSpotParameters refuses an order flow declaration on a spot calculation, whose bars carry no footprint; the contract calculation never asks.
 func (indicatorCalculationDomain IndicatorCalculationDomain) RequireSpotParameters() error {
 	if kindError := indicatorCalculationDomain.parameters.RequireMarketDataKind(
@@ -342,6 +341,7 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) RequireSpotParamete
 	return nil
 }
 
+// Parameters carry each declared knob's settled value, from the run or its default.
 func (indicatorCalculationDomain IndicatorCalculationDomain) Parameters() strategyscript.StrategyScriptParametersDomain {
 	return indicatorCalculationDomain.parameters
 }

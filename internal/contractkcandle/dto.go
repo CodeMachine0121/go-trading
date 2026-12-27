@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // KCandleContractDto has nil index price and premium index only on candles stored before
@@ -32,6 +34,44 @@ type KCandleContractDto struct {
 	PremiumIndexHigh    decimal.NullDecimal `json:"premiumIndexHigh"`
 	PremiumIndexLow     decimal.NullDecimal `json:"premiumIndexLow"`
 	PremiumIndexClose   decimal.NullDecimal `json:"premiumIndexClose"`
+}
+
+// ToVo is the bar a script reads: a missing index price or premium index reads as zero, and the funding and positioning are
+// left for whoever lines them up with the bar.
+func (kCandleContractDto KCandleContractDto) ToVo() ContractKCandleVo {
+	return ContractKCandleVo{
+		KCandleVo: kcandle.KCandleVo{
+			Symbol:              kCandleContractDto.Symbol,
+			OpenTimeUnixSeconds: kCandleContractDto.OpenTime.Unix(),
+			Open:                kCandleContractDto.Open.InexactFloat64(),
+			High:                kCandleContractDto.High.InexactFloat64(),
+			Low:                 kCandleContractDto.Low.InexactFloat64(),
+			Close:               kCandleContractDto.Close.InexactFloat64(),
+			Volume:              kCandleContractDto.Volume.InexactFloat64(),
+			QuoteVolume:         kCandleContractDto.QuoteVolume.InexactFloat64(),
+			TakerBuyBaseVolume:  kCandleContractDto.TakerBuyBaseVolume.InexactFloat64(),
+			TakerBuyQuoteVolume: kCandleContractDto.TakerBuyQuoteVolume.InexactFloat64(),
+		},
+		TradeCount: kCandleContractDto.TradeCount,
+		Mark: PriceLineVo{
+			Open:  kCandleContractDto.MarkOpen.InexactFloat64(),
+			High:  kCandleContractDto.MarkHigh.InexactFloat64(),
+			Low:   kCandleContractDto.MarkLow.InexactFloat64(),
+			Close: kCandleContractDto.MarkClose.InexactFloat64(),
+		},
+		Index: PriceLineVo{
+			Open:  kcandle.NewOptionalFigureDomain(kCandleContractDto.IndexOpen).AsScriptFigure(),
+			High:  kcandle.NewOptionalFigureDomain(kCandleContractDto.IndexHigh).AsScriptFigure(),
+			Low:   kcandle.NewOptionalFigureDomain(kCandleContractDto.IndexLow).AsScriptFigure(),
+			Close: kcandle.NewOptionalFigureDomain(kCandleContractDto.IndexClose).AsScriptFigure(),
+		},
+		PremiumIndex: PriceLineVo{
+			Open:  kcandle.NewOptionalFigureDomain(kCandleContractDto.PremiumIndexOpen).AsScriptFigure(),
+			High:  kcandle.NewOptionalFigureDomain(kCandleContractDto.PremiumIndexHigh).AsScriptFigure(),
+			Low:   kcandle.NewOptionalFigureDomain(kCandleContractDto.PremiumIndexLow).AsScriptFigure(),
+			Close: kcandle.NewOptionalFigureDomain(kCandleContractDto.PremiumIndexClose).AsScriptFigure(),
+		},
+	}
 }
 
 // KCandleContractWriteDto uses optional figures so the domain alone rejects missing ones,

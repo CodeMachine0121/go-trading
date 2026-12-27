@@ -1,7 +1,6 @@
 package indicator
 
 import (
-	"slices"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
@@ -71,83 +70,34 @@ func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 	statistics []contractmarketdata.ContractPositionStatistic,
 ) []contractkcandle.ContractKCandleVo {
-	earliestFirstSettlements := slices.Clone(settlements)
-	slices.SortFunc(earliestFirstSettlements, func(former, latter contractmarketdata.ContractFundingRateSettlement) int {
-		return former.SettlementTime.Compare(latter.SettlementTime)
+	settlementTimeline := newTimelineDomain(settlements, func(settlement contractmarketdata.ContractFundingRateSettlement) time.Time {
+		return settlement.SettlementTime
 	})
-	earliestFirstStatistics := slices.Clone(statistics)
-	slices.SortFunc(earliestFirstStatistics, func(former, latter contractmarketdata.ContractPositionStatistic) int {
-		return former.StatisticTime.Compare(latter.StatisticTime)
+	statisticTimeline := newTimelineDomain(statistics, func(statistic contractmarketdata.ContractPositionStatistic) time.Time {
+		return statistic.StatisticTime
 	})
 
 	contractKCandleVos := make([]contractkcandle.ContractKCandleVo, 0, len(alignmentDomain.buckets))
-	settlementsBeforeClose := 0
-	statisticsBeforeClose := 0
 	for _, bucket := range alignmentDomain.buckets {
 		bucketStart := bucket.OpenTime.UTC()
 		bucketEnd := bucketStart.Add(alignmentDomain.interval.Duration())
+		contractKCandleVo := bucket.ToVo()
 
-		for settlementsBeforeClose < len(earliestFirstSettlements) &&
-			earliestFirstSettlements[settlementsBeforeClose].SettlementTime.Before(bucketEnd) {
-			settlementsBeforeClose++
-		}
-		for statisticsBeforeClose < len(earliestFirstStatistics) &&
-			earliestFirstStatistics[statisticsBeforeClose].StatisticTime.Before(bucketEnd) {
-			statisticsBeforeClose++
-		}
-
-		contractKCandleVo := contractkcandle.ContractKCandleVo{
-			KCandleVo: kcandle.KCandleVo{
-				Symbol:              bucket.Symbol,
-				OpenTimeUnixSeconds: bucketStart.Unix(),
-				Open:                bucket.Open.InexactFloat64(),
-				High:                bucket.High.InexactFloat64(),
-				Low:                 bucket.Low.InexactFloat64(),
-				Close:               bucket.Close.InexactFloat64(),
-				Volume:              bucket.Volume.InexactFloat64(),
-				QuoteVolume:         bucket.QuoteVolume.InexactFloat64(),
-				TakerBuyBaseVolume:  bucket.TakerBuyBaseVolume.InexactFloat64(),
-				TakerBuyQuoteVolume: bucket.TakerBuyQuoteVolume.InexactFloat64(),
-			},
-			TradeCount: bucket.TradeCount,
-			Mark: contractkcandle.PriceLineVo{
-				Open:  bucket.MarkOpen.InexactFloat64(),
-				High:  bucket.MarkHigh.InexactFloat64(),
-				Low:   bucket.MarkLow.InexactFloat64(),
-				Close: bucket.MarkClose.InexactFloat64(),
-			},
-			Index: contractkcandle.PriceLineVo{
-				Open:  kcandle.NewOptionalFigureDomain(bucket.IndexOpen).AsScriptFigure(),
-				High:  kcandle.NewOptionalFigureDomain(bucket.IndexHigh).AsScriptFigure(),
-				Low:   kcandle.NewOptionalFigureDomain(bucket.IndexLow).AsScriptFigure(),
-				Close: kcandle.NewOptionalFigureDomain(bucket.IndexClose).AsScriptFigure(),
-			},
-			PremiumIndex: contractkcandle.PriceLineVo{
-				Open:  kcandle.NewOptionalFigureDomain(bucket.PremiumIndexOpen).AsScriptFigure(),
-				High:  kcandle.NewOptionalFigureDomain(bucket.PremiumIndexHigh).AsScriptFigure(),
-				Low:   kcandle.NewOptionalFigureDomain(bucket.PremiumIndexLow).AsScriptFigure(),
-				Close: kcandle.NewOptionalFigureDomain(bucket.PremiumIndexClose).AsScriptFigure(),
-			},
-		}
-
-		if settlementsBeforeClose > 0 {
-			latestSettlement := earliestFirstSettlements[settlementsBeforeClose-1]
+		if latestSettlement, isSettled := settlementTimeline.latestBefore(bucketEnd); isSettled {
 			contractKCandleVo.FundingRate = latestSettlement.FundingRate.InexactFloat64()
 			contractKCandleVo.FundingSettledInBar = !latestSettlement.SettlementTime.Before(bucketStart)
 		}
 
-		if statisticsBeforeClose > 0 {
-			latestStatistic := earliestFirstStatistics[statisticsBeforeClose-1]
-			if alignmentDomain.isRecentEnoughStatistic(latestStatistic.StatisticTime, bucketStart, bucketEnd) {
-				contractKCandleVo.OpenInterest = latestStatistic.OpenInterest.InexactFloat64()
-				contractKCandleVo.OpenInterestValue = latestStatistic.OpenInterestValue.InexactFloat64()
-				contractKCandleVo.AccountLongShare = latestStatistic.AccountLongShare.InexactFloat64()
-				contractKCandleVo.AccountShortShare = latestStatistic.AccountShortShare.InexactFloat64()
-				contractKCandleVo.AccountLongShortRatio = latestStatistic.AccountLongShortRatio.InexactFloat64()
-				contractKCandleVo.TopTraderPositionLongShare = latestStatistic.TopTraderPositionLongShare.InexactFloat64()
-				contractKCandleVo.TopTraderPositionShortShare = latestStatistic.TopTraderPositionShortShare.InexactFloat64()
-				contractKCandleVo.TopTraderPositionLongShortRatio = latestStatistic.TopTraderPositionLongShortRatio.InexactFloat64()
-			}
+		if latestStatistic, isMeasured := statisticTimeline.latestBefore(bucketEnd); isMeasured &&
+			alignmentDomain.isRecentEnoughStatistic(latestStatistic.StatisticTime, bucketStart, bucketEnd) {
+			contractKCandleVo.OpenInterest = latestStatistic.OpenInterest.InexactFloat64()
+			contractKCandleVo.OpenInterestValue = latestStatistic.OpenInterestValue.InexactFloat64()
+			contractKCandleVo.AccountLongShare = latestStatistic.AccountLongShare.InexactFloat64()
+			contractKCandleVo.AccountShortShare = latestStatistic.AccountShortShare.InexactFloat64()
+			contractKCandleVo.AccountLongShortRatio = latestStatistic.AccountLongShortRatio.InexactFloat64()
+			contractKCandleVo.TopTraderPositionLongShare = latestStatistic.TopTraderPositionLongShare.InexactFloat64()
+			contractKCandleVo.TopTraderPositionShortShare = latestStatistic.TopTraderPositionShortShare.InexactFloat64()
+			contractKCandleVo.TopTraderPositionLongShortRatio = latestStatistic.TopTraderPositionLongShortRatio.InexactFloat64()
 		}
 
 		contractKCandleVos = append(contractKCandleVos, contractKCandleVo)
@@ -158,26 +108,18 @@ func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
 
 // StatisticTimesInUse picks, earliest first, the one statistic time each bar would take from these, so only those statistics need reading; Aligning over just them gives the same bars.
 func (alignmentDomain ContractKCandleAlignmentDomain) StatisticTimesInUse(statisticTimes []time.Time) []time.Time {
-	earliestFirstStatisticTimes := slices.Clone(statisticTimes)
-	slices.SortFunc(earliestFirstStatisticTimes, func(former, latter time.Time) int {
-		return former.Compare(latter)
-	})
+	statisticTimeline := newTimelineDomain(statisticTimes, func(statisticTime time.Time) time.Time { return statisticTime })
 
 	statisticTimesInUse := make([]time.Time, 0, len(alignmentDomain.buckets))
-	statisticsBeforeClose := 0
 	for _, bucket := range alignmentDomain.buckets {
 		bucketStart := bucket.OpenTime.UTC()
 		bucketEnd := bucketStart.Add(alignmentDomain.interval.Duration())
 
-		for statisticsBeforeClose < len(earliestFirstStatisticTimes) &&
-			earliestFirstStatisticTimes[statisticsBeforeClose].Before(bucketEnd) {
-			statisticsBeforeClose++
-		}
-		if statisticsBeforeClose == 0 {
+		latestStatisticTime, isMeasured := statisticTimeline.latestBefore(bucketEnd)
+		if !isMeasured {
 			continue
 		}
 
-		latestStatisticTime := earliestFirstStatisticTimes[statisticsBeforeClose-1]
 		// Bars finer than the statistic interval can share one statistic.
 		alreadyInUse := len(statisticTimesInUse) > 0 &&
 			statisticTimesInUse[len(statisticTimesInUse)-1].Equal(latestStatisticTime)

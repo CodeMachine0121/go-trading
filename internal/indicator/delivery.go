@@ -164,81 +164,48 @@ func (indicatorCalculationHandler *IndicatorCalculationHandler) calculate(
 	resultDto, err := runCalculation(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), runSubjectDomain,
 		indicatorCalculationRequest.ToRequestDto())
-	if err != nil {
-		indicatorCalculationHandler.respondWithError(ginContext, err)
+	if err == nil {
+		ginContext.JSON(http.StatusOK, resultDto)
 		return
 	}
 
-	ginContext.JSON(http.StatusOK, resultDto)
-}
-
-// respondWithError must check each specific failure before the general validation one, since they all wrap it and would otherwise lose their actionable values.
-func (indicatorCalculationHandler *IndicatorCalculationHandler) respondWithError(
-	ginContext *gin.Context, err error,
-) {
+	refusal := gin.H{"message": err.Error()}
+	availableCandleCount, minimumCandleCount, isTooThin := CandleCoverageShortfall(err)
+	parameterName, isUndeclared := UndeclaredParameterName(err)
+	// Each specific failure is asked before the general validation one, since they all wrap it and would otherwise lose the
+	// value the caller can act on.
+	switch {
 	// Missing, foreign and unpublished scripts all answer 404 so callers cannot probe which identifiers exist.
-	if errors.Is(err, strategyscript.ErrStrategyScriptNotFound) {
-		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
-		return
-	}
-	if errors.Is(err, strategyscript.ErrStrategyScriptMarketDataKindMismatch) {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
-		return
-	}
-	if errors.Is(err, ErrIndicatorCalculationCandleCountExceeded) {
-		ginContext.JSON(http.StatusBadRequest, gin.H{
-			"message": err.Error(),
-			// The stretch is blamed because shortening it (or a coarser interval) is the way out.
-			"field": "startTime",
-		})
-		return
-	}
+	case errors.Is(err, strategyscript.ErrStrategyScriptNotFound):
+		ginContext.JSON(http.StatusNotFound, refusal)
+	case errors.Is(err, strategyscript.ErrStrategyScriptMarketDataKindMismatch):
+		ginContext.JSON(http.StatusBadRequest, refusal)
+	// The stretch is blamed because shortening it (or a coarser interval) is the way out.
+	case errors.Is(err, ErrIndicatorCalculationCandleCountExceeded):
+		refusal["field"] = "startTime"
+		ginContext.JSON(http.StatusBadRequest, refusal)
 	// No finer or coarser interval puts trading into a closed market, so this is flagged as a value to send the person to pick an open time.
-	if errors.Is(err, ErrObservationWindowHoldsNoTrading) {
-		ginContext.JSON(http.StatusBadRequest, gin.H{
-			"message":                         err.Error(),
-			"observationWindowHoldsNoTrading": true,
-		})
-		return
-	}
+	case errors.Is(err, ErrObservationWindowHoldsNoTrading):
+		refusal["observationWindowHoldsNoTrading"] = true
+		ginContext.JSON(http.StatusBadRequest, refusal)
 	// The opposite remedy from the above (finer interval or more history); both counts travel as values so callers can act on them.
-	if availableCandleCount, minimumCandleCount, isTooThin := CandleCoverageShortfall(
-		err); isTooThin {
-		ginContext.JSON(http.StatusBadRequest, gin.H{
-			"message":              err.Error(),
-			"availableCandleCount": availableCandleCount,
-			"minimumCandleCount":   minimumCandleCount,
-		})
-		return
-	}
+	case isTooThin:
+		refusal["availableCandleCount"] = availableCandleCount
+		refusal["minimumCandleCount"] = minimumCandleCount
+		ginContext.JSON(http.StatusBadRequest, refusal)
 	// Asking for too much order flow is the caller's to fix (a shorter stretch, a wider price step), not the venue's.
-	if errors.Is(err, contractorderflow.ErrContractOrderFlowRefused) {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
-		return
-	}
-	if errors.Is(err, ErrIndicatorCalculationValidation) {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
-		return
-	}
+	case errors.Is(err, contractorderflow.ErrContractOrderFlowRefused), errors.Is(err, ErrIndicatorCalculationValidation):
+		ginContext.JSON(http.StatusBadRequest, refusal)
 	// An undeclared parameter is the caller's mistake; falling through would misreport it as a gateway failure.
-	if parameterName, isUndeclared := UndeclaredParameterName(err); isUndeclared {
-		ginContext.JSON(http.StatusBadRequest, gin.H{
-			"message":       err.Error(),
-			"parameterName": parameterName,
-		})
-		return
+	case isUndeclared:
+		refusal["parameterName"] = parameterName
+		ginContext.JSON(http.StatusBadRequest, refusal)
+	case errors.Is(err, ErrIndicatorScriptCompartmentsBusy):
+		refusal["compartmentsBusy"] = true
+		ginContext.JSON(http.StatusServiceUnavailable, refusal)
+	case errors.Is(err, strategyscript.ErrIndicatorScriptFailed):
+		ginContext.JSON(http.StatusUnprocessableEntity, refusal)
+	default:
+		ginContext.JSON(http.StatusBadGateway, refusal)
 	}
-	if errors.Is(err, ErrIndicatorScriptCompartmentsBusy) {
-		ginContext.JSON(http.StatusServiceUnavailable, gin.H{
-			"message":          err.Error(),
-			"compartmentsBusy": true,
-		})
-		return
-	}
-	if errors.Is(err, strategyscript.ErrIndicatorScriptFailed) {
-		ginContext.JSON(http.StatusUnprocessableEntity, gin.H{"message": err.Error()})
-		return
-	}
-
-	ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 }

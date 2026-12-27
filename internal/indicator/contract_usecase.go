@@ -4,8 +4,6 @@ import (
 	"context"
 	"time"
 
-	"golang.org/x/sync/errgroup"
-
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
@@ -15,14 +13,13 @@ import (
 
 // ContractIndicatorCalculationService is the application layer's only entry point for running indicator scripts over contract bars; request rules are the spot calculation's, with a round-the-clock calendar.
 type ContractIndicatorCalculationService struct {
-	summarizedSeriesReader                  contractkcandle.KCandleContractSummarizedSeriesReader
-	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
-	contractPositionStatisticRepository     contractmarketdata.IContractPositionStatisticRepository
-	contractIndicatorScriptProxy            IContractIndicatorScriptProxy
-	contractOrderFlowUseCase                *contractorderflow.ContractOrderFlowUseCase
-	now                                     func() time.Time
-	roundTheClockMarket                     market.MarketDomain
-	maxCandleCount                          int
+	summarizedSeriesReader       contractkcandle.KCandleContractSummarizedSeriesReader
+	alignmentRecordReader        contractAlignmentRecordReader
+	contractIndicatorScriptProxy IContractIndicatorScriptProxy
+	contractOrderFlowUseCase     *contractorderflow.ContractOrderFlowUseCase
+	now                          func() time.Time
+	roundTheClockMarket          market.MarketDomain
+	maxCandleCount               int
 }
 
 func NewContractIndicatorCalculationService(
@@ -40,13 +37,13 @@ func NewContractIndicatorCalculationService(
 	return &ContractIndicatorCalculationService{
 		summarizedSeriesReader: contractkcandle.NewKCandleContractSummarizedSeriesReader(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, summaryFlight),
-		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
-		contractPositionStatisticRepository:     contractPositionStatisticRepository,
-		contractIndicatorScriptProxy:            contractIndicatorScriptProxy,
-		contractOrderFlowUseCase:                contractOrderFlowUseCase,
-		now:                                     now,
-		roundTheClockMarket:                     marketCatalogDomain.MarketOf(string(market.MarketCrypto)),
-		maxCandleCount:                          maxCandleCount,
+		alignmentRecordReader: newContractAlignmentRecordReader(
+			contractFundingRateSettlementRepository, contractPositionStatisticRepository),
+		contractIndicatorScriptProxy: contractIndicatorScriptProxy,
+		contractOrderFlowUseCase:     contractOrderFlowUseCase,
+		now:                          now,
+		roundTheClockMarket:          marketCatalogDomain.MarketOf(string(market.MarketCrypto)),
+		maxCandleCount:               maxCandleCount,
 	}
 }
 
@@ -76,45 +73,10 @@ func (contractIndicatorCalculationService *ContractIndicatorCalculationService) 
 		return IndicatorCalculationResultDto{}, selectionError
 	}
 
-	settlements := make([]contractmarketdata.ContractFundingRateSettlement, 0)
-	leadInSettlement := contractmarketdata.ContractFundingRateSettlement{}
-	hasLeadIn := false
-	statistics := make([]contractmarketdata.ContractPositionStatistic, 0)
-	reading, readingContext := errgroup.WithContext(executionContext)
-	reading.Go(func() error {
-		foundSettlements, findSettlementsError := contractIndicatorCalculationService.
-			contractFundingRateSettlementRepository.
-			FindInRange(readingContext, alignmentDomain.SettlementQuery(), alignmentDomain.SettlementReadLimit())
-		settlements = foundSettlements
-
-		return findSettlementsError
-	})
-	reading.Go(func() error {
-		foundLeadIn, foundHasLeadIn, findLeadInError := contractIndicatorCalculationService.
-			contractFundingRateSettlementRepository.
-			FindLatestBefore(readingContext, calculationDomain.Symbol(), alignmentDomain.SettlementLeadInCutoff())
-		leadInSettlement, hasLeadIn = foundLeadIn, foundHasLeadIn
-
-		return findLeadInError
-	})
-	reading.Go(func() error {
-		statisticTimes, findTimesError := contractIndicatorCalculationService.contractPositionStatisticRepository.
-			FindStatisticTimesInRange(readingContext, alignmentDomain.StatisticQuery(), alignmentDomain.StatisticReadLimit())
-		if findTimesError != nil {
-			return findTimesError
-		}
-
-		foundStatistics, findStatisticsError := contractIndicatorCalculationService.contractPositionStatisticRepository.
-			FindAtTimes(readingContext, calculationDomain.Symbol(), alignmentDomain.StatisticTimesInUse(statisticTimes))
-		statistics = foundStatistics
-
-		return findStatisticsError
-	})
-	if readingError := reading.Wait(); readingError != nil {
+	settlements, statistics, readingError := contractIndicatorCalculationService.alignmentRecordReader.read(
+		executionContext, alignmentDomain)
+	if readingError != nil {
 		return IndicatorCalculationResultDto{}, readingError
-	}
-	if hasLeadIn {
-		settlements = append(settlements, leadInSettlement)
 	}
 
 	orderFlowReach, reachError := alignmentDomain.DeclaredOrderFlowReach(calculationDomain.Parameters())
@@ -136,11 +98,5 @@ func (contractIndicatorCalculationService *ContractIndicatorCalculationService) 
 		return IndicatorCalculationResultDto{}, executionError
 	}
 
-	// Bar open times in script order, so callers can align list values.
-	openTimes := make([]time.Time, 0, len(contractKCandleVos))
-	for _, contractKCandleVo := range contractKCandleVos {
-		openTimes = append(openTimes, time.Unix(contractKCandleVo.OpenTimeUnixSeconds, 0).UTC())
-	}
-
-	return calculationDomain.ToResultDto(openTimes, indicatorValues), nil
+	return calculationDomain.ToResultDto(alignmentDomain.OpenTimes(), indicatorValues), nil
 }
