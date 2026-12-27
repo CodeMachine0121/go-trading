@@ -99,32 +99,12 @@ func (roundUseCase *StrategyBotRoundUseCase) RunDueRounds(
 	}
 
 	waitGroup := sync.WaitGroup{}
-	roundsRun := 0
-	roundsRunMutex := sync.Mutex{}
-
-	for index := range dueBots {
-		botDto := dueBots[index]
-
-		waitGroup.Add(1)
-
-		go func() {
-			defer waitGroup.Done()
-
-			roundContext, endRound := context.WithTimeout(
-				executionContext, NewStrategyBotRoundDomain(botDto).Deadline(roundUseCase.roundTimeout))
-			defer endRound()
-
-			roundUseCase.runOneRound(executionContext, roundContext, botDto)
-
-			roundsRunMutex.Lock()
-			defer roundsRunMutex.Unlock()
-			roundsRun++
-		}()
+	for _, botDto := range dueBots {
+		waitGroup.Go(func() { roundUseCase.runOneRound(executionContext, botDto) })
 	}
-
 	waitGroup.Wait()
 
-	return roundsRun, nil
+	return len(dueBots), nil
 }
 
 // RunRoundNow runs this person's bot through exactly the same path as a scheduled round,
@@ -146,11 +126,7 @@ func (roundUseCase *StrategyBotRoundUseCase) RunRoundNow(
 		return StrategyBotDto{}, claimError
 	}
 
-	roundContext, endRound := context.WithTimeout(
-		executionContext, NewStrategyBotRoundDomain(botDto).Deadline(roundUseCase.roundTimeout))
-	defer endRound()
-
-	roundUseCase.runOneRound(executionContext, roundContext, botDto)
+	roundUseCase.runOneRound(executionContext, botDto)
 
 	return roundUseCase.accessUseCase.GetStrategyBot(
 		executionContext, viewerID, id)
@@ -159,14 +135,18 @@ func (roundUseCase *StrategyBotRoundUseCase) RunRoundNow(
 // runOneRound works out the round's outcome and then always books it in, because a round
 // that records nothing leaves its bot due forever.
 func (roundUseCase *StrategyBotRoundUseCase) runOneRound(
-	scanContext context.Context, roundContext context.Context, botDto StrategyBotDto,
+	executionContext context.Context, botDto StrategyBotDto,
 ) {
+	roundContext, endRound := context.WithTimeout(
+		executionContext, NewStrategyBotRoundDomain(botDto).Deadline(roundUseCase.roundTimeout))
+	defer endRound()
+
 	outcomeDto := roundUseCase.roundPlayer.play(roundContext, botDto)
 
 	// Its own deadline, not the round's and not the caller's: a slow round or a hand-pressed request
 	// the caller gave up on must not cancel the one write that books the round and frees its claim.
 	recordContext, endRecord := context.WithTimeout(
-		context.WithoutCancel(scanContext), strategyBotRecordTimeout)
+		context.WithoutCancel(executionContext), strategyBotRecordTimeout)
 	defer endRecord()
 
 	// The round's message and any halt notice are queued in the same write, so nothing is said here.
