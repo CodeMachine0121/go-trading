@@ -121,11 +121,11 @@ func (ingester KCandleIngester[Reported, Candle]) WalkHistory(
 		if fetchError != nil {
 			// A chunk is one trading day, so a source holding nothing for it is a closed day the calendar did not
 			// know; skip it rather than give up on the years after it.
-			if errors.Is(fetchError, ErrMarketDataNotHeld) {
-				if symbolReport.NotePresumedClosedDay(fetchError.Error()) {
-					continue
-				}
-			} else {
+			isHeldNowhere := errors.Is(fetchError, ErrMarketDataNotHeld)
+			if isHeldNowhere && symbolReport.NotePresumedClosedDay(fetchError.Error()) {
+				continue
+			}
+			if !isHeldNowhere {
 				symbolReport.NoteFetchFailure(fetchError.Error())
 			}
 
