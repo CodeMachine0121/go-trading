@@ -13,18 +13,17 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 // newShippedRequestAdmissionUseCase uses the shipped defaults with a frozen clock, so nothing refills mid-test.
 func newShippedRequestAdmissionUseCase(t *testing.T) *RequestAdmissionUseCase {
-	mockController := gomock.NewController(t)
-	accessTokenReader := NewMockAccessTokenReader(mockController)
-	accessTokenReader.EXPECT().UserIdentifiedBy("user-1-token").Return(uint(1), nil).AnyTimes()
-	accessTokenReader.EXPECT().UserIdentifiedBy("user-2-token").Return(uint(2), nil).AnyTimes()
-	accessTokenReader.EXPECT().UserIdentifiedBy(gomock.Any()).
-		Return(uint(0), errors.New("the token does not hold")).AnyTimes()
+	accessTokenReader := NewMockAccessTokenReader(t)
+	accessTokenReader.EXPECT().UserIdentifiedBy("user-1-token").Return(uint(1), nil).Maybe()
+	accessTokenReader.EXPECT().UserIdentifiedBy("user-2-token").Return(uint(2), nil).Maybe()
+	accessTokenReader.EXPECT().UserIdentifiedBy(mock.Anything).
+		Return(uint(0), errors.New("the token does not hold")).Maybe()
 	now := func() time.Time { return time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC) }
 
 	return NewRequestAdmissionUseCase(
@@ -273,11 +272,11 @@ func TestTheLimitTakesTheTokenOutOfTheHeader(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			gin.SetMode(gin.TestMode)
 			readTokens := []string{}
-			accessTokenReader := NewMockAccessTokenReader(gomock.NewController(t))
-			accessTokenReader.EXPECT().UserIdentifiedBy(gomock.Any()).DoAndReturn(func(token string) (uint, error) {
+			accessTokenReader := NewMockAccessTokenReader(t)
+			accessTokenReader.EXPECT().UserIdentifiedBy(mock.Anything).RunAndReturn(func(token string) (uint, error) {
 				readTokens = append(readTokens, token)
 				return 1, nil
-			}).AnyTimes()
+			}).Maybe()
 			budget := RequestBudgetVo{RequestsPerMinute: 60, Burst: 1}
 			engine := gin.New()
 			engine.GET("/k-candles", NewRequestRateLimitMiddleware(NewRequestAdmissionUseCase(

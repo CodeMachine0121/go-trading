@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 var admissionMoment = time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC)
@@ -25,12 +24,11 @@ var (
 var errTokenDoesNotHold = errors.New("the token does not hold")
 
 func newRequestAdmissionUseCase(t *testing.T) *RequestAdmissionUseCase {
-	mockController := gomock.NewController(t)
-	accessTokenReader := NewMockAccessTokenReader(mockController)
-	accessTokenReader.EXPECT().UserIdentifiedBy("xiaoming-token").Return(uint(1), nil).AnyTimes()
-	accessTokenReader.EXPECT().UserIdentifiedBy("xiaohua-token").Return(uint(2), nil).AnyTimes()
+	accessTokenReader := NewMockAccessTokenReader(t)
+	accessTokenReader.EXPECT().UserIdentifiedBy("xiaoming-token").Return(uint(1), nil).Maybe()
+	accessTokenReader.EXPECT().UserIdentifiedBy("xiaohua-token").Return(uint(2), nil).Maybe()
 	accessTokenReader.EXPECT().UserIdentifiedBy("expired-token").
-		Return(uint(0), errTokenDoesNotHold).AnyTimes()
+		Return(uint(0), errTokenDoesNotHold).Maybe()
 	now := func() time.Time { return admissionMoment }
 
 	return NewRequestAdmissionUseCase(
