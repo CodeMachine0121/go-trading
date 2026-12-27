@@ -241,3 +241,90 @@ func keptAt(
 		MarkOpen: markOpen, MarkHigh: markHigh, MarkLow: markLow, MarkClose: markClose, FetchedAt: screeningMoment,
 	}
 }
+
+// What is asked for again depends on how far the kept settlements reach, to the hour.
+func TestSymbolScreeningFetchesOnlyTheSettlementsItIsMissing(t *testing.T) {
+	fetchStart := screeningPeriodEnd.Add(-180 * screeningDay)
+	settlementStart := fetchStart.Add(-24 * time.Hour)
+	keptUntil := func(first time.Time, last time.Time) []SymbolScreeningFundingRateSettlement {
+		return []SymbolScreeningFundingRateSettlement{
+			{Symbol: "LINKUSDT", SettlementTime: first}, {Symbol: "LINKUSDT", SettlementTime: last},
+		}
+	}
+	freshEnough := screeningPeriodEnd.Add(-8 * time.Hour)
+	testCases := []struct {
+		name              string
+		kept              []SymbolScreeningFundingRateSettlement
+		isAskedFor        bool
+		expectedAskedFrom time.Time
+	}{
+		{name: "nothing kept asks from the lead-in on", isAskedFor: true, expectedAskedFrom: settlementStart},
+		{name: "kept from eight hours into the lead-in until eight hours before the end asks nothing",
+			kept: keptUntil(settlementStart.Add(8*time.Hour), freshEnough)},
+		{name: "kept until earlier than that asks for what follows the last one",
+			kept: keptUntil(settlementStart, freshEnough.Add(-time.Second)), isAskedFor: true,
+			expectedAskedFrom: freshEnough.Add(-time.Second)},
+		{name: "kept from later in the lead-in asks for everything again",
+			kept: keptUntil(settlementStart.Add(8*time.Hour+time.Second), freshEnough), isAskedFor: true,
+			expectedAskedFrom: settlementStart},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			underTest := newSymbolScreeningUnderTest(t, 0)
+			run := aQueuedRun()
+			run.CandidateCount = 1
+			underTest.claimsTheRun(run, "LINKUSDT")
+			underTest.runWritesSucceed()
+			underTest.scriptTradesEveryTenBars()
+			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "LINKUSDT").Return(screeningListing("LINKUSDT"), nil)
+			underTest.kCandleRepository.EXPECT().FindInRange(gomock.Any(), "LINKUSDT", "1d", gomock.Any(), gomock.Any()).Return(nil, nil)
+			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Any()).
+				Return(dailyBars("LINKUSDT", fetchStart.Add(400*screeningDay), 0.01), nil)
+			underTest.kCandleRepository.EXPECT().SaveAll(gomock.Any(), gomock.Any()).Return(nil)
+			underTest.settlementRepository.EXPECT().FindInRange(gomock.Any(), "LINKUSDT", settlementStart, screeningPeriodEnd).
+				Return(testCase.kept, nil)
+			if testCase.isAskedFor {
+				underTest.fundingRateProxy.EXPECT().
+					FetchFundingRateSettlements(gomock.Any(), "LINKUSDT", testCase.expectedAskedFrom).Return(nil, nil)
+				underTest.settlementRepository.EXPECT().SaveAll(gomock.Any(), gomock.Len(0)).Return(nil)
+			}
+
+			underTest.startsScreening(t)
+			underTest.endingOf(t)
+
+			assert.Equal(t, "passed", underTest.candidateSaved("LINKUSDT").Status)
+		})
+	}
+}
+
+func TestSymbolScreeningFailsWhatAVanishedReplicaLeftRunning(t *testing.T) {
+	testCases := []struct {
+		name          string
+		failError     error
+		cancelError   error
+		expectedCount int
+		expectedError error
+	}{
+		{name: "the runs fail together with their unfinished candidates", expectedCount: 2},
+		{name: "the runs cannot be failed", failError: errStorageUnavailable, expectedError: errStorageUnavailable},
+		{name: "the candidates cannot be cancelled", cancelError: errStorageUnavailable, expectedError: errStorageUnavailable},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			underTest := newSymbolScreeningUnderTest(t, 0)
+			underTest.runRepository.EXPECT().
+				FailRunningOutside(gomock.Any(), []string{"replica-b"}, "被重新啟動打斷", screeningMoment).
+				Return([]uint{3, 5}, testCase.failError)
+			if testCase.failError == nil {
+				underTest.candidateRepository.EXPECT().CancelUnfinishedOfRuns(gomock.Any(), []uint{3, 5}).Return(testCase.cancelError)
+			}
+
+			failedCount, err := underTest.runs.FailInterruptedWork(t.Context(), []string{"replica-b"})
+
+			assert.ErrorIs(t, err, testCase.expectedError)
+			assert.Equal(t, testCase.expectedCount, failedCount)
+		})
+	}
+}

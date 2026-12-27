@@ -42,6 +42,7 @@ var (
 
 type symbolScreeningUnderTest struct {
 	application          *SymbolScreeningApplication
+	runs                 *SymbolScreeningRunService
 	profileRepository    *MockSymbolScreeningProfileRepository
 	runRepository        *MockSymbolScreeningRunRepository
 	candidateRepository  *MockSymbolScreeningCandidateRepository
@@ -107,6 +108,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 			strategyscript.NewStrategyScriptAccessUseCase(underTest.strategyScriptRepo,
 				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
 		runService, marketDataService, 90*screeningDay, 30*screeningDay)
+	underTest.runs = runService
 
 	return underTest
 }
