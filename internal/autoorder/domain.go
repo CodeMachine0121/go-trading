@@ -158,7 +158,8 @@ func (orderDomain ContractAutoOrderDomain) NextStep(botPosition AutoOrderPositio
 		return ContractAutoOrderStepOpen
 	}
 
-	if order.OpenDone && orderDomain.wantsProtection() && !order.ProtectionDone {
+	wantsProtection := order.StopLossPrice.Valid || order.TakeProfitPrice.Valid
+	if order.OpenDone && wantsProtection && !order.ProtectionDone {
 		return ContractAutoOrderStepProtect
 	}
 
@@ -655,10 +656,6 @@ func (orderDomain ContractAutoOrderDomain) openRefusal() (string, bool) {
 	}
 
 	return "", false
-}
-
-func (orderDomain ContractAutoOrderDomain) wantsProtection() bool {
-	return orderDomain.order.StopLossPrice.Valid || orderDomain.order.TakeProfitPrice.Valid
 }
 
 func (orderDomain ContractAutoOrderDomain) isFlat(botPosition AutoOrderPositionVo) bool {
