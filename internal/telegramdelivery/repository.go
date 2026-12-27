@@ -2,8 +2,6 @@ package telegramdelivery
 
 import "context"
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=telegramdelivery -self_package=github.com/CodeMachine0121/go-trading/internal/telegramdelivery -mock_names=ITelegramDeliveryRepository=MockTelegramDeliveryRepository,ISecretSealProxy=MockSecretSealProxy,IMessageDeliveryProxy=MockMessageDeliveryProxy
-
 // ITelegramDeliveryRepository keys every method by user, enforcing at most one setting per person.
 type ITelegramDeliveryRepository interface {
 	// FindOneByUser returns ErrTelegramDeliveryNotConfigured when none is set.

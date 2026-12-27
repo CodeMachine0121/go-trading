@@ -7,6 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -288,10 +289,10 @@ func TestStrategyBotUseCaseCountsContractBotsTowardsTheRunningLimit(t *testing.T
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newStrategyBotUseCaseUnderTest(t)
 			underTest.telegramDeliveryRepository.EXPECT().
-				FindOneByUser(gomock.Any(), strategyBotOwnerID).
+				FindOneByUser(mock.Anything, strategyBotOwnerID).
 				Return(telegramdelivery.TelegramDelivery{
 					UserID: strategyBotOwnerID, SealedBotToken: "sealed", ChatID: "987654",
-				}, nil).AnyTimes()
+				}, nil).Maybe()
 			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 				Return(storedContractBot(strategybot.StrategyBotStopped), nil).AnyTimes()
 			underTest.strategyBotRepository.EXPECT().CountRunningByOwner(gomock.Any(), strategyBotOwnerID).
@@ -765,8 +766,8 @@ func TestStrategyBotUseCaseStartsABotThatAnnouncesNoConclusionStillSayingItStart
 	silent.MutesBuyNotification = true
 	silent.MutesSellNotification = true
 	underTest.telegramDeliveryRepository.EXPECT().
-		FindOneByUser(gomock.Any(), strategyBotOwnerID).
-		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).AnyTimes()
+		FindOneByUser(mock.Anything, strategyBotOwnerID).
+		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(silent, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().CountRunningByOwner(gomock.Any(), strategyBotOwnerID).Return(0, nil)
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)

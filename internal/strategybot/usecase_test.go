@@ -8,6 +8,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -64,7 +65,7 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(controller)
 	strategyBotRunRecordRepository.EXPECT().Append(gomock.Any(), gomock.Any()).Return(1, nil).AnyTimes()
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
-	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(controller)
+	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(t)
 	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(controller)
 	now := func() time.Time { return time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC) }
 
@@ -85,7 +86,7 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 
 			return nil
 		}).AnyTimes()
-	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(controller)
+	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(t)
 
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
@@ -320,8 +321,8 @@ func TestStrategyBotUseCaseStartRefusesWithNowhereToBeSpokenTo(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.telegramDeliveryRepository.EXPECT().
-		FindOneByUser(gomock.Any(), strategyBotOwnerID).
-		Return(telegramdelivery.TelegramDelivery{}, telegramdelivery.ErrTelegramDeliveryNotConfigured)
+		FindOneByUser(mock.Anything, strategyBotOwnerID).
+		Return(telegramdelivery.TelegramDelivery{}, telegramdelivery.ErrTelegramDeliveryNotConfigured).Once()
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(storedBot(strategybot.StrategyBotStopped), nil)
 	underTest.strategyBotRepository.EXPECT().
@@ -337,8 +338,8 @@ func TestStrategyBotUseCaseStartRefusesAtTheRunningLimitWithoutStoppingAnything(
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.telegramDeliveryRepository.EXPECT().
-		FindOneByUser(gomock.Any(), strategyBotOwnerID).
-		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).AnyTimes()
+		FindOneByUser(mock.Anything, strategyBotOwnerID).
+		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(storedBot(strategybot.StrategyBotStopped), nil)
 	underTest.strategyBotRepository.EXPECT().
@@ -358,8 +359,8 @@ func TestStrategyBotUseCaseStartPutsTheBotToWorkDueImmediately(t *testing.T) {
 	stopped.HaltReason = string(strategybot.StrategyBotHaltScriptFailed)
 
 	underTest.telegramDeliveryRepository.EXPECT().
-		FindOneByUser(gomock.Any(), strategyBotOwnerID).
-		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).AnyTimes()
+		FindOneByUser(mock.Anything, strategyBotOwnerID).
+		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stopped, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().
 		CountRunningByOwner(gomock.Any(), strategyBotOwnerID).Return(0, nil)
@@ -388,8 +389,8 @@ func TestStrategyBotUseCaseStartingAlreadyRunningChangesNothing(t *testing.T) {
 	running.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 
 	underTest.telegramDeliveryRepository.EXPECT().
-		FindOneByUser(gomock.Any(), strategyBotOwnerID).
-		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil)
+		FindOneByUser(mock.Anything, strategyBotOwnerID).
+		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Once()
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(running, nil).AnyTimes()
 
 	botDto, startError := underTest.strategyBotUseCase.StartStrategyBot(
@@ -463,8 +464,8 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			name: "starting when the delivery setting cannot be read",
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.telegramDeliveryRepository.EXPECT().
-					FindOneByUser(gomock.Any(), strategyBotOwnerID).
-					Return(telegramdelivery.TelegramDelivery{}, errors.New("the database went away"))
+					FindOneByUser(mock.Anything, strategyBotOwnerID).
+					Return(telegramdelivery.TelegramDelivery{}, errors.New("the database went away")).Once()
 			},
 			act: func(underTest strategyBotUseCaseUnderTest) error {
 				_, startError := underTest.strategyBotUseCase.StartStrategyBot(
@@ -477,8 +478,8 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			name: "starting when the running bots cannot be counted",
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.telegramDeliveryRepository.EXPECT().
-					FindOneByUser(gomock.Any(), strategyBotOwnerID).
-					Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil)
+					FindOneByUser(mock.Anything, strategyBotOwnerID).
+					Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Once()
 				underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 					Return(storedBot(strategybot.StrategyBotStopped), nil).AnyTimes()
 				underTest.strategyBotRepository.EXPECT().
@@ -496,8 +497,8 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			name: "starting when the new state cannot be written",
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.telegramDeliveryRepository.EXPECT().
-					FindOneByUser(gomock.Any(), strategyBotOwnerID).
-					Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil)
+					FindOneByUser(mock.Anything, strategyBotOwnerID).
+					Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Once()
 				underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 					Return(storedBot(strategybot.StrategyBotStopped), nil).AnyTimes()
 				underTest.strategyBotRepository.EXPECT().
@@ -611,8 +612,8 @@ func TestStrategyBotUseCaseTellsItsOwnerWhenABotStartsAndStops(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.telegramDeliveryRepository.EXPECT().
-		FindOneByUser(gomock.Any(), strategyBotOwnerID).
-		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).AnyTimes()
+		FindOneByUser(mock.Anything, strategyBotOwnerID).
+		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(storedBot(strategybot.StrategyBotStopped), nil)
 	underTest.strategyBotRepository.EXPECT().
@@ -632,8 +633,8 @@ func TestStrategyBotUseCaseSaysNothingWhenTheButtonChangedNothing(t *testing.T) 
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.telegramDeliveryRepository.EXPECT().
-		FindOneByUser(gomock.Any(), strategyBotOwnerID).
-		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).AnyTimes()
+		FindOneByUser(mock.Anything, strategyBotOwnerID).
+		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil)
 	_, startError := underTest.strategyBotUseCase.StartStrategyBot(
@@ -804,8 +805,8 @@ func TestStrategyBotUseCaseStartRevivesEveryWatchedSymbolButKeepsWhatAutoOrdersO
 	stopped.WatchedSymbols[1].AutoOrderPositionQuantity = decimal.RequireFromString("0.5")
 	stopped.WatchedSymbols[1].HaltReason = string(strategybot.StrategyBotHaltScriptFailed)
 	stopped.WatchedSymbols[1].Conflicting = true
-	underTest.telegramDeliveryRepository.EXPECT().FindOneByUser(gomock.Any(), strategyBotOwnerID).
-		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).AnyTimes()
+	underTest.telegramDeliveryRepository.EXPECT().FindOneByUser(mock.Anything, strategyBotOwnerID).
+		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stopped, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().CountRunningByOwner(gomock.Any(), strategyBotOwnerID).Return(0, nil)
 	started := strategybot.StrategyBot{}

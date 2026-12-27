@@ -18,6 +18,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -698,8 +699,8 @@ func (journal *botJournal) opensTheFeature() {
 			return contractmarketdata.ContractFundingRateSettlement{Symbol: symbol, FundingRate: decimal.RequireFromString(rate)},
 				true, journal.failures["read funding rate of "+symbol]
 		}).AnyTimes()
-	deliveries := telegramdelivery.NewMockTelegramDeliveryRepository(controller)
-	deliveries.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).DoAndReturn(
+	deliveries := telegramdelivery.NewMockTelegramDeliveryRepository(journal.t)
+	deliveries.EXPECT().FindOneByUser(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, userID uint) (telegramdelivery.TelegramDelivery, error) {
 			failure := journal.step(executionContext, "read delivery setting", fmt.Sprint(userID))
 			if failure == nil && !journal.hasDelivery {
@@ -707,7 +708,7 @@ func (journal *botJournal) opensTheFeature() {
 			}
 
 			return telegramdelivery.TelegramDelivery{UserID: userID}, failure
-		}).AnyTimes()
+		}).Maybe()
 	tradingKeys := binancetradingkey.NewMockBinanceTradingKeyRepository(controller)
 	tradingKeys.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(executionContext context.Context, userID uint) (binancetradingkey.BinanceTradingKey, error) {

@@ -70,7 +70,7 @@ packages:
       all: false
   github.com/CodeMachine0121/go-trading/internal/telegramdelivery:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/tradejournal:
     config:
       all: false

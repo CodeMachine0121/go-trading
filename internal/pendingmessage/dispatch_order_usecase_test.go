@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -92,16 +93,16 @@ func (journal *journalledDispatch) dispatch() (int, string) {
 		DoAndReturn(func(_ context.Context, _ uint, _ string, roundDueAt time.Time) error {
 			return journal.asked("forget", roundDueAt.Format(time.TimeOnly))
 		}).AnyTimes()
-	deliveries := telegramdelivery.NewMockTelegramDeliveryRepository(controller)
-	deliveries.EXPECT().FindOneByUser(gomock.Any(), uint(7)).
-		Return(telegramdelivery.TelegramDelivery{UserID: 7, SealedBotToken: "sealed", ChatID: "987654"}, nil).AnyTimes()
-	seals := telegramdelivery.NewMockSecretSealProxy(controller)
-	seals.EXPECT().Unseal("sealed").Return("the-token", nil).AnyTimes()
-	venue := telegramdelivery.NewMockMessageDeliveryProxy(controller)
-	venue.EXPECT().Deliver(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ telegramdelivery.MessageDeliveryCredentialVo, text string) (telegramdelivery.DeliveryResultVo, error) {
+	deliveries := telegramdelivery.NewMockTelegramDeliveryRepository(journal.t)
+	deliveries.EXPECT().FindOneByUser(mock.Anything, uint(7)).
+		Return(telegramdelivery.TelegramDelivery{UserID: 7, SealedBotToken: "sealed", ChatID: "987654"}, nil).Maybe()
+	seals := telegramdelivery.NewMockSecretSealProxy(journal.t)
+	seals.EXPECT().Unseal("sealed").Return("the-token", nil).Maybe()
+	venue := telegramdelivery.NewMockMessageDeliveryProxy(journal.t)
+	venue.EXPECT().Deliver(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ telegramdelivery.MessageDeliveryCredentialVo, text string) (telegramdelivery.DeliveryResultVo, error) {
 			return journal.answer, journal.asked("deliver", text)
-		}).AnyTimes()
+		}).Maybe()
 
 	recorded := &bytes.Buffer{}
 	previousWriter, previousFlags := log.Writer(), log.Flags()
