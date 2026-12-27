@@ -227,50 +227,8 @@ func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
 		}), true
 	}
 
-	notional := contractPosition.Quantity().Mul(contractPosition.EntryPrice())
-	exitPrices := contractPosition.ExitPrices()
-	// Judged on the tick-rounded price so a liquidation price of zero is never printed.
-	liquidationPrice := contractPosition.LiquidationPrice()
-	roundedLiquidationPrice := tradingRules.RoundedToTick(liquidationPrice)
-	cannotBeLiquidated := !liquidationPrice.IsPositive() || !roundedLiquidationPrice.IsPositive()
-
-	positionPlanDto := PositionPlanDto{
-		Stake:                       contractPosition.OpeningMargin(),
-		Affordable:                  true,
-		StopLossPrice:               exitPrices.StopLossPrice,
-		HasStopLoss:                 exitPrices.HasStopLoss,
-		TakeProfitPrice:             exitPrices.TakeProfitPrice,
-		HasTakeProfit:               exitPrices.HasTakeProfit,
-		Direction:                   plainPlan.Direction,
-		Leverage:                    leverage,
-		Notional:                    notional,
-		ForContract:                 true,
-		Quantity:                    contractPosition.Quantity(),
-		HasQuantity:                 true,
-		CannotBeLiquidated:          cannotBeLiquidated,
-		HasLiquidationPrice:         !cannotBeLiquidated,
-		LiquidationFromSmallestTier: !tradingRules.HasLadder(),
-	}
-
-	if !cannotBeLiquidated {
-		positionPlanDto.LiquidationPrice = roundedLiquidationPrice
-	}
-
-	if positionPlanDto.HasStopLoss {
-		positionPlanDto.LossAtStop = positionPlanDomain.exitLevels.LossAtStop(notional)
-		// Same rule as the replay: compare against the unrounded price, with a stop exactly at it firing first.
-		positionPlanDto.LiquidatesBeforeStop = !cannotBeLiquidated &&
-			((direction == position.PositionDirectionLong &&
-				positionPlanDto.StopLossPrice.LessThan(liquidationPrice)) ||
-				(direction == position.PositionDirectionShort &&
-					positionPlanDto.StopLossPrice.GreaterThan(liquidationPrice)))
-	}
-
-	if positionPlanDto.HasTakeProfit {
-		positionPlanDto.GainAtTarget = positionPlanDomain.exitLevels.GainAtTarget(notional)
-	}
-
-	return venue.WithFundingEstimate(positionPlanDomain.allocated(positionPlanDto)), true
+	return venue.WithFundingEstimate(positionPlanDomain.allocated(NewContractPlannedOpeningDomain(
+		contractPosition, direction, tradingRules, positionPlanDomain.exitLevels).ToPositionPlanDto(leverage))), true
 }
 
 // StrategyBotPositionSuggestionDomain is the position one round suggests, worked out once so the message, the history and the auto order show the same figures.

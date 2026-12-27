@@ -116,3 +116,82 @@ func (venueDomain ContractStrategyBotVenueDomain) WithFundingEstimate(
 
 	return positionPlanDto
 }
+
+// ContractPlannedOpeningDomain is the position a contract bot would open under the venue's rules, as a replay would have opened it.
+type ContractPlannedOpeningDomain struct {
+	contractPosition position.ContractBacktestPositionDomain
+	direction        position.PositionDirectionVo
+	tradingRules     position.ContractTradingRulesDomain
+	exitLevels       position.BacktestExitLevelsDomain
+	notional         decimal.Decimal
+}
+
+func NewContractPlannedOpeningDomain(
+	contractPosition position.ContractBacktestPositionDomain, direction position.PositionDirectionVo,
+	tradingRules position.ContractTradingRulesDomain, exitLevels position.BacktestExitLevelsDomain,
+) ContractPlannedOpeningDomain {
+	return ContractPlannedOpeningDomain{
+		contractPosition: contractPosition, direction: direction, tradingRules: tradingRules, exitLevels: exitLevels,
+		notional: contractPosition.Quantity().Mul(contractPosition.EntryPrice()),
+	}
+}
+
+// CannotBeLiquidated is judged on the tick-rounded price too, so a liquidation price of zero is never printed.
+func (openingDomain ContractPlannedOpeningDomain) CannotBeLiquidated() bool {
+	liquidationPrice := openingDomain.contractPosition.LiquidationPrice()
+
+	return !liquidationPrice.IsPositive() || !openingDomain.tradingRules.RoundedToTick(liquidationPrice).IsPositive()
+}
+
+// LiquidatesBefore follows the replay's rule: the stop is held against the unrounded liquidation price, and one exactly at it fires first.
+func (openingDomain ContractPlannedOpeningDomain) LiquidatesBefore(stopLossPrice decimal.Decimal) bool {
+	if openingDomain.CannotBeLiquidated() {
+		return false
+	}
+
+	switch openingDomain.direction {
+	case position.PositionDirectionLong:
+		return stopLossPrice.LessThan(openingDomain.contractPosition.LiquidationPrice())
+	case position.PositionDirectionShort:
+		return stopLossPrice.GreaterThan(openingDomain.contractPosition.LiquidationPrice())
+	default:
+		return false
+	}
+}
+
+func (openingDomain ContractPlannedOpeningDomain) ToPositionPlanDto(leverage decimal.Decimal) PositionPlanDto {
+	exitPrices := openingDomain.contractPosition.ExitPrices()
+	positionPlanDto := PositionPlanDto{
+		Stake:                       openingDomain.contractPosition.OpeningMargin(),
+		Affordable:                  true,
+		StopLossPrice:               exitPrices.StopLossPrice,
+		HasStopLoss:                 exitPrices.HasStopLoss,
+		TakeProfitPrice:             exitPrices.TakeProfitPrice,
+		HasTakeProfit:               exitPrices.HasTakeProfit,
+		Direction:                   string(openingDomain.direction),
+		Leverage:                    leverage,
+		Notional:                    openingDomain.notional,
+		ForContract:                 true,
+		Quantity:                    openingDomain.contractPosition.Quantity(),
+		HasQuantity:                 true,
+		CannotBeLiquidated:          openingDomain.CannotBeLiquidated(),
+		HasLiquidationPrice:         !openingDomain.CannotBeLiquidated(),
+		LiquidationFromSmallestTier: !openingDomain.tradingRules.HasLadder(),
+	}
+
+	if positionPlanDto.HasLiquidationPrice {
+		positionPlanDto.LiquidationPrice = openingDomain.tradingRules.RoundedToTick(
+			openingDomain.contractPosition.LiquidationPrice())
+	}
+
+	if positionPlanDto.HasStopLoss {
+		positionPlanDto.LossAtStop = openingDomain.exitLevels.LossAtStop(openingDomain.notional)
+		positionPlanDto.LiquidatesBeforeStop = openingDomain.LiquidatesBefore(positionPlanDto.StopLossPrice)
+	}
+
+	if positionPlanDto.HasTakeProfit {
+		positionPlanDto.GainAtTarget = openingDomain.exitLevels.GainAtTarget(openingDomain.notional)
+	}
+
+	return positionPlanDto
+}
