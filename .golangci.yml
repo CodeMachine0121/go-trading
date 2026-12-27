@@ -15,7 +15,7 @@ linters:
     - misspell
     - unconvert
   exclusions:
-    generated: strict # the mocks are produced by mockgen; never lint generated code
+    generated: strict # the mocks are produced by mockery and mockgen; never lint generated code
 
 formatters:
   enable:

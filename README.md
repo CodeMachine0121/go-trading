@@ -22,7 +22,7 @@
 | 資料庫 | PostgreSQL |
 | 數值處理 | [shopspring/decimal](https://github.com/shopspring/decimal)（價格與量值一律精確小數，禁用 float） |
 | 設定 | 環境變數 + [godotenv](https://github.com/joho/godotenv)（`.env`） |
-| 測試 | `testing` + [uber-go/mock](https://github.com/uber-go/mock)（gomock） |
+| 測試 | `testing` + [uber-go/mock](https://github.com/uber-go/mock)（gomock），逐一改成 `testify/mock` + [mockery](https://github.com/vektra/mockery) |
 | 指標算式 | [traefik/yaegi](https://github.com/traefik/yaegi)（內嵌 Go 直譯器，白名單控管） |
 | 架構 | Clean / Onion Architecture |
 
@@ -100,12 +100,12 @@ curl localhost:8080/health
 | `make build` | 編譯到 `bin/server` 與 `bin/migrate` |
 | `make test` | 跑全部測試（`go test ./... -race`） |
 | `make test-storage` | 連同資料庫測試一起跑（需要一個可用的 PostgreSQL） |
-| `make mock` | 重新產生所有 mock（`go generate ./...`） |
+| `make mock` | 重新產生所有 mock（mockery，設定在 `.mockery.yml`；還沒轉換的功能用 mockgen） |
 | `make lint` | 靜態檢查與格式（`golangci-lint`，與 CI 同版本） |
 | `make singleuse` | 找出只被一處使用的 private function（`go run ./tools/singleuse`）；基準清單只能變短 |
 | `go vet ./...` | 靜態檢查 |
 
-`mockgen` 已用 Go 1.24+ 的 `tool` 指示詞釘在 `go.mod`，**不需要另外全域安裝**。
+mockery 由 `go run` 以固定版本執行，`mockgen` 用 `tool` 指示詞釘在 `go.mod`，**都不需要另外安裝**。
 
 ### CI
 
@@ -776,13 +776,11 @@ internal/
 
 ## 新增可 mock 的介面
 
-介面放在用到它的功能的 `internal/<feature>/repository.go`，並在檔案開頭的 generate 指示詞補上它的 mock 名稱
-（介面名去掉 `I`，前面加 `Mock`）：
+介面放在用到它的功能的 `internal/<feature>/repository.go`，並在 `.mockery.yml` 的 `packages` 加上這個功能，寫 `all: true`。
+mock 的名稱是介面名去掉 `I`，前面加 `Mock`：
 
 ```go
 package stock
-
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=stock -self_package=github.com/CodeMachine0121/go-trading/internal/stock -mock_names=IStockProxy=MockStockProxy
 
 type IStockProxy interface {
 	Fetch(symbol string) (StockQuote, error)
@@ -792,10 +790,11 @@ type IStockProxy interface {
 接著 `make mock`，測試裡就能用：
 
 ```go
-controller := gomock.NewController(t)
-stockProxy := NewMockStockProxy(controller)
-stockProxy.EXPECT().Fetch("2330").Return(quote, nil)
+stockProxy := NewMockStockProxy(t)
+stockProxy.EXPECT().Fetch("2330").Return(quote, nil).Once()
 ```
+
+還寫著 `go:generate` 的功能仍用 gomock，改到它的介面時照它現在的寫法。
 
 ## 自訂指標計算
 

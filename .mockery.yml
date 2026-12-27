@@ -1,0 +1,85 @@
+# `make mock` writes one repository_mock.go beside every repository.go of a package that says `all: true`.
+# The others still get theirs from mockgen, by the go:generate line in their repository.go. A package has one kind only:
+# the commit that converts one turns `all` on here and drops that line there.
+template: testify
+dir: "{{.InterfaceDir}}"
+filename: repository_mock.go
+pkgname: "{{.SrcPackageName}}"
+structname: 'Mock{{.InterfaceName | trimPrefix "I"}}'
+formatter: goimports
+packages:
+  github.com/CodeMachine0121/go-trading/internal/assistant:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/autoorder:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/backtest:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/binancetradingkey:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/chartdrawing:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/connectorauthorization:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/contractkcandle:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/contractmarketdata:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/contractorderflow:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/indicator:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/job:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/kcandle:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/kcandlesummary:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/livefollow:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/pendingmessage:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/replica:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/requestadmission:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/strategybot:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/strategyscript:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/symbolscreening:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/telegramdelivery:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/tradejournal:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/tradingstrategy:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/tradingsymbol:
+    config:
+      all: false
+  github.com/CodeMachine0121/go-trading/internal/user:
+    config:
+      all: false

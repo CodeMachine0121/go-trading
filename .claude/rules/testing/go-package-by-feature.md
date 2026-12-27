@@ -14,8 +14,11 @@
 ## 工具
 
 - 斷言：`github.com/stretchr/testify` 的 `assert` / `require`。
-- Mock：`go.uber.org/mock`（gomock），由 `mockgen` 產生，不手改；介面改了就跑 `make mock` 並一起 commit，CI 會檢查。
-  **Phase 7 才逐一改成 `testify/mock` + mockery**，在那之前不要在同一個 repo 混用兩套，也不要在搬移的 PR 裡順手改。
+- Mock：由工具產生，不手改；介面改了就跑 `make mock` 並一起 commit，CI 會檢查。正在從 gomock 逐一改成 `testify/mock` + mockery，
+  兩種暫時並存，但**一個 package 的 mock 只有一種**：`.mockery.yml` 裡 `all: true` 的由 mockery 產生，其餘由 `repository.go` 的
+  `go:generate` 產生。
+- **testify 的每個預期都要寫次數**：`Once()`、`Times(n)`，真的不限次數才用 `Maybe()`。不寫就是「幾次都可以」。順序有關係時用
+  `mock.InOrder` 或 `NotBefore`；不該發生的呼叫就不寫預期，發生了測試會失敗。用 `NewMockXxx(t)` 建立。
 - 寫法：**Table-Driven Tests** + `t.Run()` 子測試。每個子測試自己 new 一份 mock。
 
 ## 檔案擺放
