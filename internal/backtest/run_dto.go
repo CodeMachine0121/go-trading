@@ -70,6 +70,42 @@ func (resultDto BacktestRunResultDto) MarshalJSON() ([]byte, error) {
 	return []byte("null"), nil
 }
 
+// ToBacktestRunSummaryDto is empty for a sweep, which has no single report to head a list with.
+func (resultDto BacktestRunResultDto) ToBacktestRunSummaryDto() BacktestRunSummaryDto {
+	switch {
+	case resultDto.WalkForwardValidation != nil:
+		return BacktestRunSummaryDto{
+			CombinedValidationReturnRate: resultDto.WalkForwardValidation.CombinedValidationReturnRate,
+			WalkForwardEfficiency:        resultDto.WalkForwardValidation.WalkForwardEfficiency,
+		}
+	case resultDto.Contract != nil:
+		return resultDto.Contract.ToBacktestRunSummaryDto()
+	case resultDto.Spot != nil:
+		return resultDto.Spot.ToBacktestRunSummaryDto()
+	}
+
+	return BacktestRunSummaryDto{}
+}
+
+// ToParameterSweepCellDto expects the report of a single replay.
+func (resultDto BacktestRunResultDto) ToParameterSweepCellDto(values []decimal.Decimal) ParameterSweepCellDto {
+	if resultDto.Contract != nil {
+		return resultDto.Contract.ToParameterSweepCellDto(values)
+	}
+
+	return resultDto.Spot.ToParameterSweepCellDto(values)
+}
+
+func (resultDto BacktestRunResultDto) ToEntity(backtestRunID uint) BacktestRunResult {
+	return BacktestRunResult{
+		BacktestRunID:               backtestRunID,
+		SpotResult:                  resultDto.Spot,
+		ContractResult:              resultDto.Contract,
+		ParameterSweepResult:        resultDto.ParameterSweep,
+		WalkForwardValidationResult: resultDto.WalkForwardValidation,
+	}
+}
+
 type BacktestRunPageDto struct {
 	Runs       []BacktestRunDto `json:"runs"`
 	TotalCount int64            `json:"totalCount"`

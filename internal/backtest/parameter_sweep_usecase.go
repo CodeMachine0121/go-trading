@@ -11,9 +11,8 @@ import (
 
 // BacktestParameterSweepService replays one request once per combination of one or two varied numbers; it knows nothing of backtest runs, so any caller can sweep any stretch.
 type BacktestParameterSweepService struct {
-	backtestService         *BacktestService
-	contractBacktestService *ContractBacktestService
-	maximumCellCount        int
+	replay           anyKindReplay
+	maximumCellCount int
 }
 
 func NewBacktestParameterSweepService(
@@ -22,9 +21,8 @@ func NewBacktestParameterSweepService(
 	maximumCellCount int,
 ) *BacktestParameterSweepService {
 	return &BacktestParameterSweepService{
-		backtestService:         backtestService,
-		contractBacktestService: contractBacktestService,
-		maximumCellCount:        maximumCellCount,
+		replay:           newAnyKindReplay(backtestService, contractBacktestService),
+		maximumCellCount: maximumCellCount,
 	}
 }
 
@@ -70,38 +68,7 @@ func (sweepService *BacktestParameterSweepService) ValidateSweep(
 		}
 	}
 
-	refusedIndex, validationError := -1, error(nil)
-	switch runKind {
-	case BacktestRunSpotScript:
-		for requestIndex, judgedRequest := range judgedRequests {
-			if refusal := sweepService.backtestService.ValidateBacktest(*judgedRequest.SpotScript); refusal != nil {
-				refusedIndex, validationError = requestIndex, refusal
-				break
-			}
-		}
-	case BacktestRunSpotTradingStrategy:
-		for requestIndex, judgedRequest := range judgedRequests {
-			if refusal := sweepService.backtestService.ValidateTradingStrategyBacktest(
-				*judgedRequest.SpotTradingStrategy); refusal != nil {
-				refusedIndex, validationError = requestIndex, refusal
-				break
-			}
-		}
-	case BacktestRunContractScript:
-		contractRequests := make([]ContractBacktestRequestDto, 0, len(judgedRequests))
-		for _, judgedRequest := range judgedRequests {
-			contractRequests = append(contractRequests, *judgedRequest.ContractScript)
-		}
-		refusedIndex, validationError = sweepService.contractBacktestService.ValidateContractBacktests(
-			executionContext, request.ContractScript.Symbol, contractRequests)
-	case BacktestRunContractTradingStrategy:
-		contractRequests := make([]ContractTradingStrategyBacktestRequestDto, 0, len(judgedRequests))
-		for _, judgedRequest := range judgedRequests {
-			contractRequests = append(contractRequests, *judgedRequest.ContractTradingStrategy)
-		}
-		refusedIndex, validationError = sweepService.contractBacktestService.ValidateContractTradingStrategyBacktests(
-			executionContext, request.ContractTradingStrategy.Symbol, contractRequests)
-	}
+	refusedIndex, validationError := sweepService.replay.ValidateAll(executionContext, runKind, judgedRequests)
 	if validationError != nil {
 		if refusedIndex < 0 || !errors.Is(validationError, ErrBacktestValidation) {
 			return validationError
@@ -130,46 +97,20 @@ func (sweepService *BacktestParameterSweepService) RunSweep(
 	cells := sweepDomain.Cells()
 	cellDtos := make([]ParameterSweepCellDto, 0, len(cells))
 	for cellIndex, values := range cells {
-		cellRequest := sweepDomain.CellRequest(values)
-		cellProgress := newSweepProgressSink(progress, cellIndex, len(cells))
-		cellDto, cellError := ParameterSweepCellDto{}, error(nil)
-
 		// Each cell is bounded only by the sweep, so the sweep holds the one allowance.
-		switch runKind {
-		case BacktestRunSpotScript:
-			cellReplayRequest := *cellRequest.SpotScript
-			cellReplayRequest.TimeAllowance = 0
-			resultDto, replayError := sweepService.backtestService.RunBacktest(sweepContext, cellReplayRequest, cellProgress)
-			cellDto, cellError = resultDto.ToParameterSweepCellDto(values), replayError
-		case BacktestRunSpotTradingStrategy:
-			cellReplayRequest := *cellRequest.SpotTradingStrategy
-			cellReplayRequest.TimeAllowance = 0
-			resultDto, replayError := sweepService.backtestService.RunTradingStrategyBacktest(
-				sweepContext, cellReplayRequest, cellProgress)
-			cellDto, cellError = resultDto.ToParameterSweepCellDto(values), replayError
-		case BacktestRunContractScript:
-			cellReplayRequest := *cellRequest.ContractScript
-			cellReplayRequest.TimeAllowance = 0
-			resultDto, replayError := sweepService.contractBacktestService.RunContractBacktest(
-				sweepContext, cellReplayRequest, cellProgress)
-			cellDto, cellError = resultDto.ToParameterSweepCellDto(values), replayError
-		case BacktestRunContractTradingStrategy:
-			cellReplayRequest := *cellRequest.ContractTradingStrategy
-			cellReplayRequest.TimeAllowance = 0
-			resultDto, replayError := sweepService.contractBacktestService.RunContractTradingStrategyBacktest(
-				sweepContext, cellReplayRequest, cellProgress)
-			cellDto, cellError = resultDto.ToParameterSweepCellDto(values), replayError
-		}
-
-		if cellError != nil {
+		resultDto, replayError := sweepService.replay.Replay(sweepContext, runKind, sweepDomain.CellRequest(values), 0,
+			newSweepProgressSink(progress, cellIndex, len(cells)))
+		if replayError != nil {
 			if sweepContext.Err() != nil {
 				return ParameterSweepResultDto{}, allowance.RefusalFor(sweepContext, context.Cause(sweepContext))
 			}
-			cellDto = ParameterSweepCellDto{
-				Values: values, FailureReason: strings.TrimSpace(cellError.Error()),
-			}
+			cellDtos = append(cellDtos, ParameterSweepCellDto{
+				Values: values, FailureReason: strings.TrimSpace(replayError.Error()),
+			})
+
+			continue
 		}
-		cellDtos = append(cellDtos, cellDto)
+		cellDtos = append(cellDtos, resultDto.ToParameterSweepCellDto(values))
 	}
 
 	return sweepDomain.ToResultDto(cellDtos), nil

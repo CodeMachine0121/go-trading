@@ -2,7 +2,6 @@ package backtest
 
 import (
 	"context"
-	"errors"
 	"log"
 	"runtime/debug"
 	"sync"
@@ -16,8 +15,8 @@ type backtestRunner struct {
 	backtestRunService *BacktestRunService
 	backtestRunID      uint
 	ownerID            uint
-	kind               BacktestRunKindVo
-	request            BacktestRunRequestDto
+	// claimedRun is the run as it was claimed, which nothing changes while it is replayed.
+	claimedRun BacktestRunDomain
 	// replayContext is not derived from any request, so the replay outlives the submit.
 	replayContext context.Context
 	stopReplaying context.CancelFunc
@@ -38,8 +37,7 @@ func newBacktestRunner(backtestRunService *BacktestRunService, run BacktestRunDo
 		backtestRunService: backtestRunService,
 		backtestRunID:      claimed.ID,
 		ownerID:            claimed.OwnerID,
-		kind:               run.Kind(),
-		request:            run.Request(),
+		claimedRun:         run,
 		replayContext:      replayContext,
 		stopReplaying:      stopReplaying,
 		backtestRun:        run,
@@ -53,86 +51,13 @@ func (backtestRunner *backtestRunner) run() {
 	defer func() {
 		if panicValue := recover(); panicValue != nil {
 			log.Printf("backtest run %d panicked: %v\n%s", backtestRunner.backtestRunID, panicValue, debug.Stack())
-			backtestRunner.end(ErrBacktestRunBrokeDown, BacktestRunSummaryDto{}, nil)
+			backtestRunner.end(ErrBacktestRunBrokeDown, BacktestRunResultDto{})
 		}
 	}()
 	go backtestRunner.watchForCancellation()
 
-	// A walk-forward validation is one run whose windows replace the single report; it ends through the same paths.
-	if backtestRunner.request.WalkForwardValidation != nil {
-		resultDto, walkForwardError := service.walkForwardValidationService.RunWalkForwardValidation(
-			backtestRunner.replayContext,
-			WalkForwardValidationRequestDto{
-				Kind:          string(backtestRunner.kind),
-				Request:       backtestRunner.request,
-				SubmittedAt:   backtestRunner.backtestRun.ToEntity().SubmittedAt,
-				TimeAllowance: service.parameterSweepTimeAllowance,
-			}, windowProgressSink{whole: backtestRunner, barsPerWindow: service.progressWriteEveryBars})
-		backtestRunner.end(walkForwardError, BacktestRunSummaryDto{
-			CombinedValidationReturnRate: resultDto.CombinedValidationReturnRate,
-			WalkForwardEfficiency:        resultDto.WalkForwardEfficiency,
-		}, &BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, WalkForwardValidationResult: &resultDto})
-
-		return
-	}
-	// A sweep is one run whose matrix replaces the single report; it ends through the same paths.
-	if backtestRunner.request.ParameterSweep != nil {
-		resultDto, sweepError := service.parameterSweepService.RunSweep(backtestRunner.replayContext,
-			ParameterSweepRequestDto{
-				Kind:          string(backtestRunner.kind),
-				Request:       backtestRunner.request,
-				Sweep:         *backtestRunner.request.ParameterSweep,
-				TimeAllowance: service.parameterSweepTimeAllowance,
-			}, backtestRunner)
-		backtestRunner.end(sweepError, BacktestRunSummaryDto{},
-			&BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, ParameterSweepResult: &resultDto})
-
-		return
-	}
-
-	// A portfolio is one run whose symbols share one report and one allowance.
-	if backtestRunner.request.Portfolio != nil {
-		resultDto, portfolioError := service.portfolioService.RunPortfolioBacktest(backtestRunner.replayContext,
-			BacktestPortfolioRequestDto{Request: backtestRunner.request, TimeAllowance: service.timeAllowance},
-			backtestRunner)
-		backtestRunner.end(portfolioError, resultDto.ToBacktestRunSummaryDto(),
-			&BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, SpotResult: &resultDto})
-
-		return
-	}
-
-	switch backtestRunner.kind {
-	case BacktestRunSpotScript:
-		requestDto := *backtestRunner.request.SpotScript
-		requestDto.TimeAllowance = service.timeAllowance
-		resultDto, replayError := service.backtestService.RunBacktest(
-			backtestRunner.replayContext, requestDto, backtestRunner)
-		backtestRunner.end(replayError, resultDto.ToBacktestRunSummaryDto(),
-			&BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, SpotResult: &resultDto})
-	case BacktestRunSpotTradingStrategy:
-		requestDto := *backtestRunner.request.SpotTradingStrategy
-		requestDto.TimeAllowance = service.timeAllowance
-		resultDto, replayError := service.backtestService.RunTradingStrategyBacktest(
-			backtestRunner.replayContext, requestDto, backtestRunner)
-		backtestRunner.end(replayError, resultDto.ToBacktestRunSummaryDto(),
-			&BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, SpotResult: &resultDto})
-	case BacktestRunContractScript:
-		requestDto := *backtestRunner.request.ContractScript
-		requestDto.TimeAllowance = service.timeAllowance
-		resultDto, replayError := service.contractBacktestService.RunContractBacktest(
-			backtestRunner.replayContext, requestDto, backtestRunner)
-		backtestRunner.end(replayError, resultDto.ToBacktestRunSummaryDto(),
-			&BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, ContractResult: &resultDto})
-	case BacktestRunContractTradingStrategy:
-		requestDto := *backtestRunner.request.ContractTradingStrategy
-		requestDto.TimeAllowance = service.timeAllowance
-		resultDto, replayError := service.contractBacktestService.RunContractTradingStrategyBacktest(
-			backtestRunner.replayContext, requestDto, backtestRunner)
-		backtestRunner.end(replayError, resultDto.ToBacktestRunSummaryDto(),
-			&BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, ContractResult: &resultDto})
-	default:
-		backtestRunner.end(errors.New("認不得的回測種類，這筆沒有跑"), BacktestRunSummaryDto{}, nil)
-	}
+	resultDto, replayError := service.replayClaimed(backtestRunner.replayContext, backtestRunner.claimedRun, backtestRunner)
+	backtestRunner.end(replayError, resultDto)
 }
 
 // watchForCancellation re-reads the run now and then, so a cancel from any replica stops a replay that is waiting for a compartment or reading candles, not only one that is writing progress.
@@ -215,9 +140,7 @@ func (backtestRunner *backtestRunner) interrupt() {
 }
 
 // end derives the ending from the run's current state under the lock; a refused write means the run was cancelled or swept meanwhile, so the report is dropped.
-func (backtestRunner *backtestRunner) end(
-	replayError error, summary BacktestRunSummaryDto, result *BacktestRunResult,
-) {
+func (backtestRunner *backtestRunner) end(replayError error, resultDto BacktestRunResultDto) {
 	backtestRunner.progressMutex.Lock()
 	defer backtestRunner.progressMutex.Unlock()
 
@@ -232,10 +155,10 @@ func (backtestRunner *backtestRunner) end(
 	service := backtestRunner.backtestRunService
 	now := service.now()
 	if replayError == nil {
-		backtestRunner.backtestRun = backtestRunner.backtestRun.Succeeded(summary, now)
+		backtestRunner.backtestRun = backtestRunner.backtestRun.Succeeded(
+			resultDto.ToBacktestRunSummaryDto(), now)
 	} else {
 		backtestRunner.backtestRun = backtestRunner.backtestRun.FailedFor(replayError, backtestRunner.interrupted, now)
-		result = nil
 	}
 	ending := backtestRunner.backtestRun.ToEntity()
 
@@ -244,11 +167,12 @@ func (backtestRunner *backtestRunner) end(
 	writeError := service.transactionRepository.Atomically(writeContext,
 		func(transactionContext context.Context) error {
 			stillRunning, updateError := service.backtestRunRepository.UpdateIfRunning(transactionContext, ending)
-			if updateError != nil || !stillRunning || result == nil {
+			if updateError != nil || !stillRunning || replayError != nil {
 				return updateError
 			}
 
-			return service.backtestRunResultRepository.Save(transactionContext, *result)
+			return service.backtestRunResultRepository.Save(
+				transactionContext, resultDto.ToEntity(backtestRunner.backtestRunID))
 		})
 	if writeError != nil {
 		log.Printf("backtest run %d ending could not be written: %v", backtestRunner.backtestRunID, writeError)

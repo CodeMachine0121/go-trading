@@ -5,6 +5,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 )
 
 type BacktestRunApplication struct {
@@ -82,8 +84,7 @@ type BacktestRunService struct {
 	transactionRepository        ITransactionRepository
 	now                          func() time.Time
 	sleep                        func(time.Duration)
-	backtestService              *BacktestService
-	contractBacktestService      *ContractBacktestService
+	anyKindReplay                anyKindReplay
 	parameterSweepService        *BacktestParameterSweepService
 	walkForwardValidationService *BacktestWalkForwardValidationService
 	portfolioService             *BacktestPortfolioService
@@ -127,8 +128,7 @@ func NewBacktestRunService(
 		transactionRepository:        transactionRepository,
 		now:                          now,
 		sleep:                        sleep,
-		backtestService:              backtestService,
-		contractBacktestService:      contractBacktestService,
+		anyKindReplay:                newAnyKindReplay(backtestService, contractBacktestService),
 		parameterSweepService:        parameterSweepService,
 		walkForwardValidationService: walkForwardValidationService,
 		portfolioService:             portfolioService,
@@ -343,6 +343,45 @@ func (backtestRunService *BacktestRunService) DeleteExpiredRuns(
 ) (int, error) {
 	return backtestRunService.backtestRunRepository.DeleteFinishedBefore(
 		executionContext, backtestRunService.now().Add(-retention))
+}
+
+// replayClaimed is the one report a run ends with: a walk-forward validation's windows, a sweep's matrix, a portfolio's shared report or a single replay's.
+func (backtestRunService *BacktestRunService) replayClaimed(
+	replayContext context.Context, claimedRun BacktestRunDomain, progress indicator.IReplayProgressSink,
+) (BacktestRunResultDto, error) {
+	kind, request := claimedRun.Kind(), claimedRun.Request()
+
+	switch {
+	case request.WalkForwardValidation != nil:
+		resultDto, walkForwardError := backtestRunService.walkForwardValidationService.RunWalkForwardValidation(
+			replayContext,
+			WalkForwardValidationRequestDto{
+				Kind:          string(kind),
+				Request:       request,
+				SubmittedAt:   claimedRun.ToEntity().SubmittedAt,
+				TimeAllowance: backtestRunService.parameterSweepTimeAllowance,
+			}, windowProgressSink{whole: progress, barsPerWindow: backtestRunService.progressWriteEveryBars})
+
+		return BacktestRunResultDto{WalkForwardValidation: &resultDto}, walkForwardError
+	case request.ParameterSweep != nil:
+		resultDto, sweepError := backtestRunService.parameterSweepService.RunSweep(replayContext,
+			ParameterSweepRequestDto{
+				Kind:          string(kind),
+				Request:       request,
+				Sweep:         *request.ParameterSweep,
+				TimeAllowance: backtestRunService.parameterSweepTimeAllowance,
+			}, progress)
+
+		return BacktestRunResultDto{ParameterSweep: &resultDto}, sweepError
+	case request.Portfolio != nil:
+		resultDto, portfolioError := backtestRunService.portfolioService.RunPortfolioBacktest(replayContext,
+			BacktestPortfolioRequestDto{Request: request, TimeAllowance: backtestRunService.timeAllowance}, progress)
+
+		return BacktestRunResultDto{Spot: &resultDto}, portfolioError
+	default:
+		return backtestRunService.anyKindReplay.Replay(
+			replayContext, kind, request, backtestRunService.timeAllowance, progress)
+	}
 }
 
 func (backtestRunService *BacktestRunService) runnerEnded(id uint) {
