@@ -3407,3 +3407,106 @@ None noted in this diff.
 ### Next
 
 Wave 22 (`pendingmessage`, `autoorder`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `52098981417`; `backendanswers -check` 23/23 green on `b88b55b4`). Ready to proceed to Wave 23 (`backtest`).
+
+---
+
+## Wave 23 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `2817b046..cb53fb2b`, 16 commits, the first included. The commit of these sections comes after them and changes this document only.
+- **What changed shape:** `backtest`. Every orchestration in it is called `UseCase`.
+- **Rows of the commit table in DESIGN that belong to this feature** were done in wave 1a, nothing was left to do: K1 `e20b50d1`, P2 `76bbf02d`,
+  S1 `db60364d`, M4 `b743216b`, P1 `0854899e`, B4 `ae6540a8`.
+- **No behaviour change was needed**, so nothing was asked of the lead.
+
+### Commits
+
+| Commit | What was reshaped | Why behaviour is the same |
+|---|---|---|
+| `2817b046` | Tests only: the whole feature from outside, and the edges of the runs | No production line |
+| `0c780eb0` | `anyKindReplay` validates and replays any of the four kinds; the same `switch` stood in the runner, the sweep and the submissions | Same calls per kind, same order |
+| `1e0b12e0` | A sweep names the cells it judges (`ParameterSweepTrialDomain`) | Same cells in the same order, same texts |
+| `3c3e0160` | `BacktestRequestPartsDomain` opens a request by its kind; `WithinStretch` leaves the DTO | Works on a copy, as before |
+| `292d6b77` | Four submissions as DTOs; validation in one place, `ValidateRequest` | The order of the refusals is held by the golden: 91 submissions |
+| `112ed219` | Default warm-up and legacy trading mode leave the DTOs | `cmp.Or` with the same two values |
+| `08fe4290` | `readReplayBars` and `readReplayCandles` return one parcel; `SignalScriptVo` | Same reads, same order, same limits |
+| `d9bc855b` | `activeRunners` and `cancellationWatch` | See "The queue" |
+| `a935fa65` | `BacktestPortfolioResultDomain.ToDto` (117 lines → 43) in parts; `PortfolioShareDomain` instead of `BacktestExecutionDto.ScaledBy` | Same additions in the same order, same stable sorts |
+| `1f86af3e` | `WalkForwardCalendarDomain` lays the windows | Same formula, still safe from overflow |
+| `7a0f8582` | `ContractRunTermsDomain`, `SignalSourceIntervalsDomain`, `SweptRunDomain` out of the run | The trading mode is still refused before the portfolio |
+| `bd533326` | A simulation is given the backtest (up to 9 parameters → 4 or 5); `FundingScheduleDomain`; `ReplaySignalSourceDomain` | Same values, read from where they came from |
+| `8f04e4f3` | Run application and run service become `BacktestRunUseCase`; `BacktestRunSettingsDto` | Three forwarders gone; the loop that fills the worker places is the old one |
+| `cbd177d7` | `Service` and `Application` → `UseCase`, with `UL-MAP.md` and 「遷移狀態」 | Names only |
+| `60e96e39` | One comment stood above the wrong method | Comment only |
+| `cb53fb2b` | Seven long domain files, and `run_domain.go`, split by duty | `declarationdiff`: 0 differ, of 10,809 names |
+
+### The queue
+
+| What | Before | Now |
+|---|---|---|
+| Runs in flight | `sync.Map`, an atomic count and a `WaitGroup` beside each other | The same three behind one lock, `activeRunners`. Added before the goroutine starts, taken out as its last step |
+| Free places | count < workers, one claim after another | The same |
+| Watch for a cancel | `watchForCancellation` on the runner | `cancellationWatch.Follow`: same ticker, same 10 seconds for a read, same log text; it goes on after a failed read and stops when the run is gone, ended or on another replica |
+| `cancel` and `interrupt` | Flag set under the lock, replay stopped after it | Replay stopped while the lock is held. It only cancels a context, which waits for nobody |
+| Progress, ending, retention, interrupted work | — | Lines not changed, apart from where the settings are read |
+
+### Old and new against each other
+
+A throw-away test sent the same **30,000 random submissions** through the routes of the old code (`2817b046`, whose production code is that of `e9bbe06d`) and of the
+final one, and ran each accepted one from the queue. Random were the kind (spot, contract, both with a script or a trading strategy), symbol, stretch, interval, knobs,
+capital, sizing, exit levels, costs, slippage, fill timing, leverage, trading mode, split, accumulation, portfolio, sweep and walk-forward. Compared were the answer,
+every read with its stretch and limit, every script call with a digest of its bars, every write of the run, and the whole report. **No difference.**
+
+- 24,776 succeeded, 4,918 were refused, 306 failed while running. Of the succeeded: 4,593 portfolios, 2,951 accumulations, 3,474 sweeps and 1,641 walk-forward validations;
+  1,345 reports contained a liquidation.
+- To see that the test can fail, one figure of the portfolio was changed by one part in ten million: 233 of 1,500 differed.
+- **What it does not cover:** the scripts are stand-ins that trade on price moves, not compiled ones; no run was cancelled in it. Cancelling, interrupting and failed writes are held by
+  the tests of the runs.
+
+### Characterization tests added
+
+`TestEverySubmissionIsAnsweredReadAndRunTheSameWay` (91 cases, golden `testdata/submissions.golden.txt`), `TestBacktestRunUseCaseHandsOnEveryFailedReadAndWrite`,
+`TestBacktestRunnerOutlivesWritesThatFail`, `TestBacktestRunnerChecksAgainAfterAStatusItCouldNotRead`,
+`TestContractBacktestUseCaseReplaysMarketDataPreparedByTheCaller`, `TestReplaysThatRunOutOfTimeSaySoWhateverStoppedThem`. All were green on the old code first.
+
+### `singleuse`
+
+Baseline 89 → 86; the target was 93. Gone, by name: `backtest.BacktestRequest.parameterValueDtos`,
+`backtest.ContractTradingStrategyBacktestRequestDto.tradingMode`, `backtest.backtestRunner.watchForCancellation`. `backtest` holds none any more.
+**No lock-framing exception was used.**
+
+### Left as they are
+
+| Functions | Why |
+|---|---|
+| `NewBacktestDomain` (143 lines, **the longest left**), `NewContractBacktestDomain`, `NewDcaPlanDomain`, `NewBacktestPortfolioDomain`, `NewWalkForwardValidationDomain`, `NewParameterSweepAxisDomain`, `NewTradingStrategyReplaySourcesDomain`, `NewReplaySignalSourceDomain` | One list of checks. Its order decides which refusal is answered |
+| `NewBacktestRequestPartsDomain`, `NewSubmittedBacktestRunDomain` | One branch for each kind |
+| `ToDto` of the three simulations, both `ReplayOver`, `Apply` of both accounts, `SummaryDto`, `MoneyWeightedReturn`, `CorrelationWith`, `SharpeRatio`, `BacktestTradeStatisticsDomain.ToDto`, `NewDepositPeriodCalendarDomain` | One walk or one calculation. Left on purpose: they hold the fills, the fees and the figures |
+| The replays and readers of both backtest use cases, `RunSweep`, `ValidateSweep`, `RunWalkForwardValidation`, `RunPortfolioBacktest`, `Cancel`, `ReplayAdvanced`, `end`, `BacktestRunDomain.ToDto` | A sequence of calls, most statements being the ways to stop early, or a field to a line |
+| `NewContractReplayInputDomain` | **Six parameters, one over the limit.** `symbolscreening` builds it; it was so before |
+| `BacktestRunRequestDto.SpotExecution` | Reads only its own fields, which a DTO may |
+
+### For the reviewer
+
+1. **Please read `292d6b77` first**, the order of the refusals, then `d9bc855b` and `a935fa65`.
+2. `cmd/server/shared_objects_test.go`: the rows "backtest run" and "backtest run service" named two types that are one now, so the second row is gone.
+3. `292d6b77` changed how about 45 test calls are built, and `bd533326` three; the expected values are the same.
+4. The test files were not split with the domain files; a test stands in the file it stood in.
+5. `tradejournal`, `symbolscreening`, `assistant`, `replica` and `job` changed only where they name or call this feature.
+
+## Wave 23 — checks
+
+- Every one of the 16 commits passed the whole gate by itself, checked out in a clone, one commit at a time: build, vet (also with the tags), lint, `singleuse`, all
+  mocks deleted and generated again without a difference, all tests with `-race`, storage on a PostgreSQL (495 tests, 0 skipped) and acceptance (20 passed; the one
+  that needs Linux skips on macOS and runs in CI). The parts of one gate ran side by side, `yaegi` and `cmd/server` in four processes each, and storage and acceptance
+  each on a database of its own. In that gate storage ran without `-race`; on `cb53fb2b` it ran with it too. The commit of these sections, documents only, is checked by CI.
+- Unit tests and subtests passed: 9,151 from `2817b046` to `bd533326`, 9,150 from `8f04e4f3` on. The one less is the row of `shared_objects_test.go` named above.
+- Test functions: 3,306 → 3,312: 6 new, none dropped, 18 renamed from `Service` or `Application` to `UseCase`.
+- The tests of `backtest` ran 40 times with `-race` on the final code: green.
+- Goldens, `testdata/`, `test/`, `postman/`, `go.mod`, `go.sum` and `.github/`: **no line that was there before changed**. One golden is new, `submissions.golden.txt`
+  (1,377 lines); it was not touched after `2817b046`.
+- Assertions and mock expectations: every removed line of the tests was compared with the added ones, with the renamed types taken out. Only the way things are built or
+  called differs. No expected value was edited.
+- The packages `backtest` imports are the same as before.
+- `go-trading-mcp` (`c751ce0`): `backendanswers -check` on `cb53fb2b`: all 23 answers equal the recorded ones.
+- `singleuse` baseline: 89 → 86. The one agreed exception is still `cmd/server.registerFeatures`.
