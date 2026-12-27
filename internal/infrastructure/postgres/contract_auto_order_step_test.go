@@ -57,7 +57,7 @@ func TestAnAutoOrdersEndingIsWrittenWhollyOrNotAtAll(t *testing.T) {
 			}
 			controller := gomock.NewController(t)
 			now := func() time.Time { return autoOrderQueuedAt.Add(10 * time.Second) }
-			bots := strategybot.NewStrategyBotService(botRepository, nil, nil, nil, nil, nil, nil, NewTransactionRepository(database), now)
+			bots := strategybot.NewStrategyBotAccessUseCase(botRepository, NewTransactionRepository(database))
 			// No expectation on the venue: nothing may be asked without a key.
 			autoOrders := autoorder.NewContractAutoOrderUseCase(orderRepository, bots, botRepository, botRepository,
 				NewBinanceTradingKeyRepository(database), NewContractTradingSymbolRepository(database), NewPendingMessageRepository(database),

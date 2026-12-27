@@ -346,8 +346,16 @@ func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *tes
 	now := func() time.Time { return dueAt.Add(time.Second) }
 
 	strategyBotService := strategybot.NewStrategyBotService(
-		strategyBotRepository, strategyBotRunRecordRepository, nil, nil, nil,
-		pendingMessageRepository, contractAutoOrderRepository, transactionRepository, now)
+		strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository),
+		strategyBotRepository,
+		strategyBotRunRecordRepository,
+		nil,
+		nil,
+		nil,
+		pendingMessageRepository,
+		contractAutoOrderRepository,
+		transactionRepository,
+		now)
 
 	_, applied, recordError := strategyBotService.RecordRound(t.Context(), 3, dueAt, "replica-a",
 		strategybot.StrategyBotRoundOutcomeDto{WatchedSymbolOutcomes: []strategybot.StrategyBotWatchedSymbolRoundOutcomeDto{{

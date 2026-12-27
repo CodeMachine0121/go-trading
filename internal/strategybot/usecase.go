@@ -2,7 +2,6 @@ package strategybot
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log"
 	"strings"
@@ -16,13 +15,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
-	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // It deliberately cannot reach scripts, K candles or Telegram (the application layer joins those); the contract readers are needed only to validate contract bots and plan contract positions.
 type StrategyBotService struct {
+	accessUseCase                           *StrategyBotAccessUseCase
 	strategyBotRepository                   IStrategyBotRepository
 	strategyBotRunRecordRepository          IStrategyBotRunRecordRepository
 	contractTradingSymbolReader             IContractTradingSymbolReader
@@ -36,6 +35,7 @@ type StrategyBotService struct {
 }
 
 func NewStrategyBotService(
+	accessUseCase *StrategyBotAccessUseCase,
 	strategyBotRepository IStrategyBotRepository,
 	strategyBotRunRecordRepository IStrategyBotRunRecordRepository,
 	contractTradingSymbolReader IContractTradingSymbolReader,
@@ -47,6 +47,7 @@ func NewStrategyBotService(
 	now func() time.Time,
 ) *StrategyBotService {
 	return &StrategyBotService{
+		accessUseCase:                           accessUseCase,
 		strategyBotRepository:                   strategyBotRepository,
 		strategyBotRunRecordRepository:          strategyBotRunRecordRepository,
 		contractTradingSymbolReader:             contractTradingSymbolReader,
@@ -112,23 +113,12 @@ func (strategyBotService *StrategyBotService) ListStrategyBots(
 	return botDtos, nil
 }
 
-func (strategyBotService *StrategyBotService) GetStrategyBot(
-	executionContext context.Context, viewerID uint, id uint,
-) (StrategyBotDto, error) {
-	bot, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id)
-	if findError != nil {
-		return StrategyBotDto{}, findError
-	}
-
-	return bot.ToDto(), nil
-}
-
 // UpdateStrategyBot rewrites a stopped bot under the same rules as creation, keeping the market kind it was created with.
 func (strategyBotService *StrategyBotService) UpdateStrategyBot(
 	executionContext context.Context, viewerID uint, writeDto StrategyBotWriteDto,
 	followedTradingStrategy tradingstrategy.TradingStrategyDto,
 ) (StrategyBotDto, error) {
-	storedBot, findError := strategyBotService.findOwnedBot(
+	storedBot, findError := strategyBotService.accessUseCase.findOwnedBot(
 		executionContext, viewerID, writeDto.ID)
 	if findError != nil {
 		return StrategyBotDto{}, findError
@@ -233,7 +223,7 @@ func (strategyBotService *StrategyBotService) UpdateStrategyBot(
 func (strategyBotService *StrategyBotService) DeleteStrategyBot(
 	executionContext context.Context, viewerID uint, id uint,
 ) error {
-	if _, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id); findError != nil {
+	if _, findError := strategyBotService.accessUseCase.findOwnedBot(executionContext, viewerID, id); findError != nil {
 		return findError
 	}
 
@@ -249,59 +239,12 @@ func (strategyBotService *StrategyBotService) DeleteStrategyBot(
 	return strategyBotService.strategyBotRepository.Delete(executionContext, id)
 }
 
-// ReadReferencesTo counts the bots following a trading strategy and names the running ones, from one read so both refusals see the same moment.
-// The caller has already established ownership of the strategy.
-func (strategyBotService *StrategyBotService) ReadReferencesTo(
-	executionContext context.Context, tradingStrategyID uint,
-) (tradingstrategy.TradingStrategyReferencesDto, error) {
-	bots, findError := strategyBotService.strategyBotRepository.FindAllByTradingStrategy(
-		executionContext, tradingStrategyID)
-	if findError != nil {
-		return tradingstrategy.TradingStrategyReferencesDto{}, findError
-	}
-
-	runningBotNames := make([]string, 0, len(bots))
-	for _, bot := range bots {
-		if StrategyBotRunStateVo(bot.RunState) == StrategyBotRunning {
-			runningBotNames = append(runningBotNames, bot.Name)
-		}
-	}
-
-	return tradingstrategy.TradingStrategyReferencesDto{
-		TotalCount:      len(bots),
-		RunningBotNames: runningBotNames,
-	}, nil
-}
-
-// ReadReferencesToStrategyScript names only the owner's running bots, since those are the ones the owner can stop; bots only ever run their owner's scripts.
-func (strategyBotService *StrategyBotService) ReadReferencesToStrategyScript(
-	executionContext context.Context, ownerID uint, strategyScriptID uint,
-) (strategyscript.StrategyScriptReferencesDto, error) {
-	bots, findError := strategyBotService.strategyBotRepository.FindAllByStrategyScript(
-		executionContext, strategyScriptID)
-	if findError != nil {
-		return strategyscript.StrategyScriptReferencesDto{}, findError
-	}
-
-	runningBotNames := make([]string, 0, len(bots))
-	for _, bot := range bots {
-		if bot.OwnerID == ownerID && StrategyBotRunStateVo(bot.RunState) == StrategyBotRunning {
-			runningBotNames = append(runningBotNames, bot.Name)
-		}
-	}
-
-	return strategyscript.StrategyScriptReferencesDto{
-		TotalCount:      len(bots),
-		RunningBotNames: runningBotNames,
-	}, nil
-}
-
 // StartStrategyBot starts the bot, due immediately, and reports whether this call changed its state so a repeated press does not announce twice.
 // The caller answers whether a delivery setting exists; starting a running bot is a no-op that keeps its sent-signal memory.
 func (strategyBotService *StrategyBotService) StartStrategyBot(
 	executionContext context.Context, viewerID uint, id uint, hasDeliverySetting bool,
 ) (StrategyBotDto, bool, error) {
-	storedBot, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id)
+	storedBot, findError := strategyBotService.accessUseCase.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, false, findError
 	}
@@ -335,7 +278,7 @@ func (strategyBotService *StrategyBotService) StartStrategyBot(
 func (strategyBotService *StrategyBotService) StopStrategyBot(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, bool, error) {
-	storedBot, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id)
+	storedBot, findError := strategyBotService.accessUseCase.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, false, findError
 	}
@@ -357,7 +300,7 @@ func (strategyBotService *StrategyBotService) EnableAutoOrder(
 	executionContext context.Context, viewerID uint, id uint,
 	binanceTradingKeyStatus binancetradingkey.BinanceTradingKeyStatusDto,
 ) (StrategyBotDto, error) {
-	storedBot, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id)
+	storedBot, findError := strategyBotService.accessUseCase.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, findError
 	}
@@ -384,7 +327,7 @@ func (strategyBotService *StrategyBotService) EnableAutoOrder(
 func (strategyBotService *StrategyBotService) DisableAutoOrder(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	storedBot, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id)
+	storedBot, findError := strategyBotService.accessUseCase.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, findError
 	}
@@ -708,7 +651,7 @@ func (strategyBotService *StrategyBotService) WriteStoppedMessage(
 func (strategyBotService *StrategyBotService) ListRunRecords(
 	executionContext context.Context, viewerID uint, id uint, symbol string,
 ) ([]StrategyBotRunRecordDto, error) {
-	if _, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id); findError != nil {
+	if _, findError := strategyBotService.accessUseCase.findOwnedBot(executionContext, viewerID, id); findError != nil {
 		return nil, findError
 	}
 
@@ -798,68 +741,6 @@ func (strategyBotService *StrategyBotService) settle(
 	return strategyBotDomain, nil
 }
 
-// findOwnedBot answers a stranger exactly as for a missing bot, so identifiers cannot be probed for existence.
-func (strategyBotService *StrategyBotService) findOwnedBot(
-	executionContext context.Context, viewerID uint, id uint,
-) (StrategyBot, error) {
-	bot, findError := strategyBotService.strategyBotRepository.FindOne(executionContext, id)
-	if findError != nil {
-		return StrategyBot{}, findError
-	}
-
-	if bot.OwnerID != viewerID {
-		return StrategyBot{}, StrategyBotNotFound(id)
-	}
-
-	return bot, nil
-}
-
-// ReadAutoOrderBot answers for any owner's bot, since auto orders are carried out by the system rather than for a viewer.
-func (strategyBotService *StrategyBotService) ReadAutoOrderBot(
-	executionContext context.Context, strategyBotID uint, symbol string,
-) (autoorder.AutoOrderBotVo, error) {
-	bot, findError := strategyBotService.strategyBotRepository.FindOne(executionContext, strategyBotID)
-	if findError != nil {
-		return autoorder.AutoOrderBotVo{}, findError
-	}
-
-	return bot.ToAutoOrderBotVo(symbol), nil
-}
-
-// HaltForRefusedMessage halts under the row lock a round being booked also takes, so neither overwrites the other; a bot already stopped or gone is left as it is.
-func (strategyBotService *StrategyBotService) HaltForRefusedMessage(
-	executionContext context.Context, strategyBotID uint, refusal pendingmessage.PendingMessageAbandonReasonVo, refusedAt time.Time,
-) error {
-	return strategyBotService.transactionRepository.Atomically(executionContext,
-		func(transactionContext context.Context) error {
-			bot, findError := strategyBotService.strategyBotRepository.FindOneLocked(transactionContext, strategyBotID)
-			if errors.Is(findError, ErrStrategyBotNotFound) {
-				return nil
-			}
-			if findError != nil {
-				return findError
-			}
-
-			runState := NewStrategyBotRunStateDomain(bot)
-			if !runState.IsRunning() {
-				return nil
-			}
-
-			haltedBot, haltError := runState.HaltForRefusedMessage(refusal, refusedAt)
-			if haltError != nil {
-				return haltError
-			}
-
-			return strategyBotService.strategyBotRepository.UpdateRunState(transactionContext, haltedBot)
-		})
-}
-
-func (strategyBotService *StrategyBotService) ForgetSentSignal(
-	executionContext context.Context, strategyBotID uint, symbol string, roundDueAt time.Time,
-) error {
-	return strategyBotService.strategyBotRepository.ForgetSentSignal(executionContext, strategyBotID, symbol, roundDueAt)
-}
-
 // StrategyBotApplication joins the bot, trading strategy, delivery, trading key and pending message services for the bot's own use cases.
 type StrategyBotApplication struct {
 	strategyBotService       *StrategyBotService
@@ -923,7 +804,7 @@ func (strategyBotApplication *StrategyBotApplication) ListStrategyBots(
 func (strategyBotApplication *StrategyBotApplication) GetStrategyBot(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	return strategyBotApplication.strategyBotService.GetStrategyBot(executionContext, viewerID, id)
+	return strategyBotApplication.strategyBotService.accessUseCase.GetStrategyBot(executionContext, viewerID, id)
 }
 
 func (strategyBotApplication *StrategyBotApplication) DeleteStrategyBot(

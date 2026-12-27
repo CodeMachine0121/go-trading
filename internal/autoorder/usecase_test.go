@@ -208,7 +208,7 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	return autoOrderExecutionUnderTest{
 		executionUseCase: autoorder.NewContractAutoOrderUseCase(
 			contractAutoOrderRepository,
-			strategybot.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, nil, nil),
+			strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, nil),
 			strategyBotRepository, strategyBotRepository, binanceTradingKeyRepository,
 			contractTradingSymbolRepository, pendingMessageRepository, transactionRepository, secretSealProxy,
 			contractOrderProxy, verificationProxy, func() time.Time { return now }, autoOrderReplica, 2*time.Minute, 4),

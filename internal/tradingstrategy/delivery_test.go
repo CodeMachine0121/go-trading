@@ -8,20 +8,16 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
-	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type tradingStrategyRouterUnderTest struct {
@@ -38,25 +34,17 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(mockController)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
-	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(mockController)
 
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
-
-	now := func() time.Time { return time.Date(2026, 9, 17, 13, 0, 0, 0, time.UTC) }
 
 	tradingStrategyHandler := tradingstrategy.NewTradingStrategyHandler(
 		tradingstrategy.NewTradingStrategyUseCase(
 			tradingStrategyRepository,
 			strategyscript.NewStrategyScriptAccessUseCase(
 				strategyScriptRepository, publishedStrategyScriptRepository),
-			strategybot.NewStrategyBotService(
-				strategyBotRepository, strategyBotRunRecordRepository,
-				tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
-				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
-				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), nil, autoordertest.NotInvolved(t), nil,
-				now),
+			strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, nil),
 		))
 
 	engine := gin.New()

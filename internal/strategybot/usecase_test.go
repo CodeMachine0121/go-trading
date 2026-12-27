@@ -127,9 +127,16 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 	return strategyBotApplicationUnderTest{
 		strategyBotApplication: strategybot.NewStrategyBotApplication(
 			strategybot.NewStrategyBotService(
-				strategyBotRepository, strategyBotRunRecordRepository,
-				contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
-				contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, now),
+				strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository),
+				strategyBotRepository,
+				strategyBotRunRecordRepository,
+				contractTradingSymbolRepository,
+				contractMaintenanceMarginTierRepository,
+				contractFundingRateSettlementRepository,
+				nil,
+				contractAutoOrderRepository,
+				transactionRepository,
+				now),
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 			telegramDeliveryUseCase,
 			binancetradingkey.NewBinanceTradingKeyUseCase(
@@ -944,10 +951,9 @@ func TestHaltForRefusedMessageLeavesTheBotRunningForAReasonThatHaltsNothing(t *t
 			strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), uint(3)).
 				Return(strategybot.StrategyBot{ID: 3, RunState: string(strategybot.StrategyBotRunning)}, nil)
 			strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Times(0)
-			strategyBotService := strategybot.NewStrategyBotService(
-				strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, nil)
+			strategyBotAccessUseCase := strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository)
 
-			haltError := strategyBotService.HaltForRefusedMessage(
+			haltError := strategyBotAccessUseCase.HaltForRefusedMessage(
 				context.Background(), 3, testCase.refusal, time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC))
 
 			assert.ErrorIs(t, haltError, strategybot.ErrStrategyBotHaltReasonUnknown)

@@ -15,14 +15,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
-	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -49,13 +46,7 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 	strategyScriptHandler := strategyscript.NewStrategyScriptHandler(
 		strategyscript.NewStrategyScriptUseCase(
 			strategyScriptRepository,
-			strategybot.NewStrategyBotService(
-				botsAnswering(mockController, botsUsingScript),
-				strategybot.NewMockStrategyBotRunRecordRepository(mockController),
-				tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
-				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
-				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), nil, autoordertest.NotInvolved(t), nil,
-				testsupport.NeverReadsTime(t)),
+			strategybot.NewStrategyBotAccessUseCase(botsAnswering(mockController, botsUsingScript), nil),
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 			symbolscreening.NewSymbolScreeningProfileUseCase(
 				screeningProfileRepository,

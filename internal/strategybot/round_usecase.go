@@ -132,7 +132,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) RunRoundNow(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
 	// Read as this person so somebody else's bot answers "not found".
-	botDto, findError := strategyBotRunApplication.strategyBotService.GetStrategyBot(
+	botDto, findError := strategyBotRunApplication.strategyBotService.accessUseCase.GetStrategyBot(
 		executionContext, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, findError
@@ -151,7 +151,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) RunRoundNow(
 
 	strategyBotRunApplication.runOneRound(executionContext, roundContext, botDto)
 
-	return strategyBotRunApplication.strategyBotService.GetStrategyBot(
+	return strategyBotRunApplication.strategyBotService.accessUseCase.GetStrategyBot(
 		executionContext, viewerID, id)
 }
 

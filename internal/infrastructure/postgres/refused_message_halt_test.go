@@ -53,9 +53,9 @@ func TestARefusedMessageHaltsItsBotWhollyOrNotAtAll(t *testing.T) {
 			now := func() time.Time { return queuedAt }
 			strategyBotRepository := NewStrategyBotRepository(testBed.database)
 			transactionRepository := NewTransactionRepository(testBed.database)
-			strategyBotService := strategybot.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, now)
+			strategyBotAccessUseCase := strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository)
 			pendingMessageUseCase := pendingmessage.NewPendingMessageUseCase(
-				testBed.repository, strategyBotService, strategyBotService,
+				testBed.repository, strategyBotAccessUseCase, strategyBotAccessUseCase,
 				telegramdelivery.NewTelegramDeliveryUseCase(NewTelegramDeliveryRepository(testBed.database), nil, nil),
 				now, "replica-a", time.Minute, 1)
 

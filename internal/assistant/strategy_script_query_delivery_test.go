@@ -11,13 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
-	"github.com/CodeMachine0121/go-trading/internal/testsupport"
-	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type strategyScriptAssistantQueriesUnderTest struct {
@@ -46,13 +42,7 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 		}).AnyTimes()
 	strategyScriptUseCase := strategyscript.NewStrategyScriptUseCase(
 		strategyScriptRepository,
-		strategybot.NewStrategyBotService(
-			strategyBotRepository,
-			strategybot.NewMockStrategyBotRunRecordRepository(controller),
-			tradingsymbol.NewMockContractTradingSymbolRepository(controller),
-			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
-			contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, autoordertest.NotInvolved(t), nil,
-			testsupport.NeverReadsTime(t)),
+		strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, nil),
 		tradingstrategy.NewTradingStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(controller), nil, nil),
 		strategyscript.NewMockSymbolScreeningProfileNameReader(controller))
 

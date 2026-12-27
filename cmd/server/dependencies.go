@@ -303,7 +303,9 @@ func registerFeatures(
 	// A lower feature asks something of these higher ones, such as whether a strategy bot still uses a strategy script.
 	// They need nothing but storage and each other, so they are built before any of the features they belong to.
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(stored.strategyScript, stored.publishedStrategyScript)
+	strategyBotAccessUseCase := strategybot.NewStrategyBotAccessUseCase(stored.strategyBot, stored.transaction)
 	strategyBotService := strategybot.NewStrategyBotService(
+		strategyBotAccessUseCase,
 		stored.strategyBot,
 		stored.strategyBotRunRecord,
 		stored.contractTradingSymbol,
@@ -315,7 +317,7 @@ func registerFeatures(
 		currentTime,
 	)
 	tradingStrategyUseCase := tradingstrategy.NewTradingStrategyUseCase(
-		stored.tradingStrategy, strategyScriptAccessUseCase, strategyBotService)
+		stored.tradingStrategy, strategyScriptAccessUseCase, strategyBotAccessUseCase)
 	symbolScreeningProfileUseCase := symbolscreening.NewSymbolScreeningProfileUseCase(
 		stored.symbolScreeningProfile, stored.symbolScreeningRun, strategyScriptAccessUseCase)
 	tradeJournalLinkService := tradejournal.NewTradeJournalLinkService(
@@ -328,8 +330,8 @@ func registerFeatures(
 	// Every replica sends queued messages; the queue hands each one to a single replica at a time.
 	pendingMessageUseCase := pendingmessage.NewPendingMessageUseCase(
 		stored.pendingMessage,
-		strategyBotService,
-		strategyBotService,
+		strategyBotAccessUseCase,
+		strategyBotAccessUseCase,
 		telegramDeliveryUseCase,
 		currentTime,
 		settings.Replica.Name,
@@ -340,7 +342,7 @@ func registerFeatures(
 		Access:            strategyScriptAccessUseCase,
 		StoredScripts:     stored.strategyScript,
 		PublishedScripts:  stored.publishedStrategyScript,
-		StrategyBots:      strategyBotService,
+		StrategyBots:      strategyBotAccessUseCase,
 		TradingStrategies: tradingStrategyUseCase,
 		ScreeningProfiles: symbolScreeningProfileUseCase,
 		Now:               currentTime,
@@ -349,7 +351,7 @@ func registerFeatures(
 	// Every replica carries out queued auto orders; the queue hands each one to a single replica at a time.
 	contractAutoOrderUseCase := autoorder.NewContractAutoOrderUseCase(
 		stored.contractAutoOrder,
-		strategyBotService,
+		strategyBotAccessUseCase,
 		stored.strategyBot,
 		stored.strategyBot,
 		stored.binanceTradingKey,

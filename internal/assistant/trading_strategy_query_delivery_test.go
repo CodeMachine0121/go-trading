@@ -15,17 +15,14 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
-	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const assistantTradingStrategyID = uint(11)
@@ -46,7 +43,6 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
-	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(controller)
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -66,12 +62,7 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 	tradingStrategyUseCase := tradingstrategy.NewTradingStrategyUseCase(
 		tradingStrategyRepository,
 		strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
-		strategybot.NewStrategyBotService(
-			strategyBotRepository, strategyBotRunRecordRepository,
-			tradingsymbol.NewMockContractTradingSymbolRepository(controller),
-			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
-			contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, autoordertest.NotInvolved(t), nil,
-			testsupport.NeverReadsTime(t)),
+		strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, nil),
 	)
 
 	revision := newAssistantRevisionUnderTest(controller, nil, tradingStrategyUseCase)
@@ -353,13 +344,7 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 			tradingStrategyRepository,
 			strategyscript.NewStrategyScriptAccessUseCase(
 				strategyScriptRepository, publishedStrategyScriptRepository),
-			strategybot.NewStrategyBotService(
-				strategybot.NewMockStrategyBotRepository(controller),
-				strategybot.NewMockStrategyBotRunRecordRepository(controller),
-				tradingsymbol.NewMockContractTradingSymbolRepository(controller),
-				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
-				contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, autoordertest.NotInvolved(t), nil,
-				testsupport.NeverReadsTime(t)),
+			strategybot.NewStrategyBotAccessUseCase(strategybot.NewMockStrategyBotRepository(controller), nil),
 		),
 		// Refused before anything is stored, so nothing is remembered as created.
 		newAssistantRevisionUnderTest(controller, nil, nil).application)

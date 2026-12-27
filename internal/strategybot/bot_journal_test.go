@@ -735,9 +735,19 @@ func (journal *botJournal) opensTheFeature() {
 	messages := journal.messageQueue(controller)
 	bots, transactions := journal.strategyBots(controller), journal.transactions(controller)
 	runRecords, autoOrders := journal.runRecordBook(controller), journal.autoOrderQueue(controller)
+	access := strategybot.NewStrategyBotAccessUseCase(bots, transactions)
+	journal.questions = access
 	service := strategybot.NewStrategyBotService(
-		bots, runRecords, contractSymbols, marginTiers, fundingRates, messages, autoOrders, transactions, journal.now)
-	journal.questions = service
+		access,
+		bots,
+		runRecords,
+		contractSymbols,
+		marginTiers,
+		fundingRates,
+		messages,
+		autoOrders,
+		transactions,
+		journal.now)
 
 	deps := strategybot.Deps{
 		Service: service,

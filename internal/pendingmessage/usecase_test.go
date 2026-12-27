@@ -63,11 +63,11 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 			return nil
 		}).AnyTimes()
 
-	strategyBotService := strategybot.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, now)
+	strategyBotAccessUseCase := strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository)
 
 	return pendingMessageDispatchUnderTest{
 		dispatchUseCase: pendingmessage.NewPendingMessageUseCase(
-			pendingMessageRepository, strategyBotService, strategyBotService,
+			pendingMessageRepository, strategyBotAccessUseCase, strategyBotAccessUseCase,
 			telegramdelivery.NewTelegramDeliveryUseCase(telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy),
 			now, dispatchReplica, 2*time.Minute, 8),
 		pendingMessageRepository:   pendingMessageRepository,
