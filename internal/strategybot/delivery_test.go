@@ -120,7 +120,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 	tradingStrategyService := tradingstrategy.NewTradingStrategyService(tradingStrategyRepository)
-	telegramDeliveryService := telegramdelivery.NewTelegramDeliveryService(
+	telegramDeliveryUseCase := telegramdelivery.NewTelegramDeliveryUseCase(
 		telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy)
 
 	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(mockController)
@@ -130,10 +130,10 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 
 	strategyBotHandler := NewStrategyBotHandler(
 		NewStrategyBotApplication(
-			strategyBotService, tradingStrategyService, telegramDeliveryService,
+			strategyBotService, tradingStrategyService, telegramDeliveryUseCase,
 			binanceTradingKeyService,
 			pendingmessage.NewPendingMessageService(
-				pendingMessageRepository, strategyBotService, strategyBotService, telegramDeliveryService, now,
+				pendingMessageRepository, strategyBotService, strategyBotService, telegramDeliveryUseCase, now,
 				"replica-under-test", 2*time.Minute, 8)),
 		// 「立即運算」那一條走時鐘那一側，而它走的必須是同一條路。
 		NewStrategyBotRunApplication(

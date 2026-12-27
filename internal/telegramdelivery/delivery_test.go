@@ -32,9 +32,8 @@ func newTelegramDeliveryRouterUnderTest(t *testing.T) telegramDeliveryRouterUnde
 	messageDeliveryProxy := NewMockMessageDeliveryProxy(mockController)
 
 	telegramDeliveryHandler := NewTelegramDeliveryHandler(
-		NewTelegramDeliveryApplication(
-			NewTelegramDeliveryService(
-				telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy)))
+		NewTelegramDeliveryUseCase(
+			telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy))
 
 	// The real auth middleware is mounted as in production, since whose setting it is comes from the proof, not the body.
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)

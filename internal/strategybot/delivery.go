@@ -34,7 +34,7 @@ type Deps struct {
 	// JournalLinks invites a round's reader to record the trade it suggests.
 	JournalLinks IJournalLinkOfferer
 
-	TelegramDelivery *telegramdelivery.TelegramDeliveryService
+	TelegramDelivery *telegramdelivery.TelegramDeliveryUseCase
 	TradingKeys      *binancetradingkey.BinanceTradingKeyService
 	PendingMessages  *pendingmessage.PendingMessageService
 

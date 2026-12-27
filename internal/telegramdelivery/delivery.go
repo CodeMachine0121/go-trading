@@ -22,9 +22,9 @@ type Deps struct {
 
 // Register builds the feature once and registers its routes. It returns the service, which the features that send
 // messages share.
-func Register(router gin.IRouter, deps Deps) *TelegramDeliveryService {
-	telegramDeliveryService := NewTelegramDeliveryService(deps.Deliveries, deps.SecretSeal, deps.Messages)
-	telegramDeliveryHandler := NewTelegramDeliveryHandler(NewTelegramDeliveryApplication(telegramDeliveryService))
+func Register(router gin.IRouter, deps Deps) *TelegramDeliveryUseCase {
+	telegramDeliveryUseCase := NewTelegramDeliveryUseCase(deps.Deliveries, deps.SecretSeal, deps.Messages)
+	telegramDeliveryHandler := NewTelegramDeliveryHandler(telegramDeliveryUseCase)
 
 	router.GET("/users/me/telegram-delivery",
 		deps.RequiresSignIn, telegramDeliveryHandler.GetDeliverySetting)
@@ -36,17 +36,17 @@ func Register(router gin.IRouter, deps Deps) *TelegramDeliveryService {
 	router.POST("/users/me/telegram-delivery/test-message",
 		deps.RequiresSignIn, telegramDeliveryHandler.SendTestMessage)
 
-	return telegramDeliveryService
+	return telegramDeliveryUseCase
 }
 
 type TelegramDeliveryHandler struct {
-	telegramDeliveryApplication *TelegramDeliveryApplication
+	telegramDeliveryUseCase *TelegramDeliveryUseCase
 }
 
 func NewTelegramDeliveryHandler(
-	telegramDeliveryApplication *TelegramDeliveryApplication,
+	telegramDeliveryUseCase *TelegramDeliveryUseCase,
 ) *TelegramDeliveryHandler {
-	return &TelegramDeliveryHandler{telegramDeliveryApplication: telegramDeliveryApplication}
+	return &TelegramDeliveryHandler{telegramDeliveryUseCase: telegramDeliveryUseCase}
 }
 
 // GetDeliverySetting handles GET /users/me/telegram-delivery.
@@ -54,7 +54,7 @@ func NewTelegramDeliveryHandler(
 func (telegramDeliveryHandler *TelegramDeliveryHandler) GetDeliverySetting(
 	ginContext *gin.Context,
 ) {
-	telegramDeliveryDto, err := telegramDeliveryHandler.telegramDeliveryApplication.
+	telegramDeliveryDto, err := telegramDeliveryHandler.telegramDeliveryUseCase.
 		GetDeliverySetting(ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		telegramDeliveryHandler.respondWithError(ginContext, err)
@@ -76,7 +76,7 @@ func (telegramDeliveryHandler *TelegramDeliveryHandler) SaveDeliverySetting(
 		return
 	}
 
-	telegramDeliveryDto, err := telegramDeliveryHandler.telegramDeliveryApplication.
+	telegramDeliveryDto, err := telegramDeliveryHandler.telegramDeliveryUseCase.
 		SaveDeliverySetting(
 			ginContext.Request.Context(),
 			user.CurrentUserID(ginContext),
@@ -95,7 +95,7 @@ func (telegramDeliveryHandler *TelegramDeliveryHandler) SaveDeliverySetting(
 func (telegramDeliveryHandler *TelegramDeliveryHandler) RemoveDeliverySetting(
 	ginContext *gin.Context,
 ) {
-	if err := telegramDeliveryHandler.telegramDeliveryApplication.RemoveDeliverySetting(
+	if err := telegramDeliveryHandler.telegramDeliveryUseCase.RemoveDeliverySetting(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext)); err != nil {
 		telegramDeliveryHandler.respondWithError(ginContext, err)
 		return
@@ -116,7 +116,7 @@ func (telegramDeliveryHandler *TelegramDeliveryHandler) SendTestMessage(
 		return
 	}
 
-	testMessageResultDto, err := telegramDeliveryHandler.telegramDeliveryApplication.
+	testMessageResultDto, err := telegramDeliveryHandler.telegramDeliveryUseCase.
 		SendTestMessage(
 			ginContext.Request.Context(),
 			user.CurrentUserID(ginContext),

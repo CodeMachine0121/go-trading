@@ -56,7 +56,7 @@ func TestARefusedMessageHaltsItsBotWhollyOrNotAtAll(t *testing.T) {
 			strategyBotService := strategybot.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, now)
 			pendingMessageService := pendingmessage.NewPendingMessageService(
 				testBed.repository, strategyBotService, strategyBotService,
-				telegramdelivery.NewTelegramDeliveryService(NewTelegramDeliveryRepository(testBed.database), nil, nil),
+				telegramdelivery.NewTelegramDeliveryUseCase(NewTelegramDeliveryRepository(testBed.database), nil, nil),
 				now, "replica-a", time.Minute, 1)
 
 			_, dispatchError := pendingMessageService.DispatchPendingMessages(t.Context())

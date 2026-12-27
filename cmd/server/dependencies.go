@@ -175,7 +175,7 @@ func registerFeatures(
 		ConnectorTokenRequest: requestRateLimitMiddleware.HandleConnectorTokenRequest,
 		IntrospectionRequest:  requestRateLimitMiddleware.HandleIntrospectionRequest,
 	})
-	telegramDeliveryService := telegramdelivery.Register(engine, telegramdelivery.Deps{
+	telegramDeliveryUseCase := telegramdelivery.Register(engine, telegramdelivery.Deps{
 		Deliveries:     stored.telegramDelivery,
 		SecretSeal:     outside.secretSeal,
 		Messages:       outside.telegramMessage,
@@ -329,7 +329,7 @@ func registerFeatures(
 		stored.pendingMessage,
 		strategyBotService,
 		strategyBotService,
-		telegramDeliveryService,
+		telegramDeliveryUseCase,
 		currentTime,
 		settings.Replica.Name,
 		settings.PendingMessage.SendTimeout,
@@ -429,7 +429,7 @@ func registerFeatures(
 		Scripts:                        scripts.Service,
 		Strategies:                     strategies.Service,
 		JournalLinks:                   tradeJournalLinkService,
-		TelegramDelivery:               telegramDeliveryService,
+		TelegramDelivery:               telegramDeliveryUseCase,
 		TradingKeys:                    binanceTradingKeyService,
 		PendingMessages:                pendingMessageService,
 		TradingSymbols:                 stored.tradingSymbol,

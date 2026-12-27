@@ -20,7 +20,7 @@ type PendingMessageService struct {
 	pendingMessageRepository IPendingMessageRepository
 	strategyBotHalter        IStrategyBotHalter
 	sentSignalForgetter      ISentSignalForgetter
-	telegramDeliveryService  *telegramdelivery.TelegramDeliveryService
+	telegramDeliveryUseCase  *telegramdelivery.TelegramDeliveryUseCase
 	now                      func() time.Time
 	replicaName              string
 	// sendTimeout is how long a replica holds a message it is sending; past it, another replica sends it again.
@@ -35,7 +35,7 @@ func NewPendingMessageService(
 	pendingMessageRepository IPendingMessageRepository,
 	strategyBotHalter IStrategyBotHalter,
 	sentSignalForgetter ISentSignalForgetter,
-	telegramDeliveryService *telegramdelivery.TelegramDeliveryService,
+	telegramDeliveryUseCase *telegramdelivery.TelegramDeliveryUseCase,
 	now func() time.Time,
 	replicaName string,
 	sendTimeout time.Duration,
@@ -45,7 +45,7 @@ func NewPendingMessageService(
 		pendingMessageRepository: pendingMessageRepository,
 		strategyBotHalter:        strategyBotHalter,
 		sentSignalForgetter:      sentSignalForgetter,
-		telegramDeliveryService:  telegramDeliveryService,
+		telegramDeliveryUseCase:  telegramDeliveryUseCase,
 		now:                      now,
 		replicaName:              replicaName,
 		sendTimeout:              sendTimeout,
@@ -144,7 +144,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 				return
 			}
 
-			deliveryResult, deliverError := pendingMessageService.telegramDeliveryService.DeliverPendingMessage(
+			deliveryResult, deliverError := pendingMessageService.telegramDeliveryUseCase.DeliverPendingMessage(
 				executionContext, dueMessage.RecipientUserID(), dueMessage.Text())
 			settledAt := pendingMessageService.now()
 			outcome := dueMessage.AfterAttempt(deliveryResult, deliverError, settledAt)

@@ -68,7 +68,7 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 	return pendingMessageDispatchUnderTest{
 		dispatchApplication: pendingmessage.NewPendingMessageDispatchApplication(pendingmessage.NewPendingMessageService(
 			pendingMessageRepository, strategyBotService, strategyBotService,
-			telegramdelivery.NewTelegramDeliveryService(telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy),
+			telegramdelivery.NewTelegramDeliveryUseCase(telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy),
 			now, dispatchReplica, 2*time.Minute, 8)),
 		pendingMessageRepository:   pendingMessageRepository,
 		strategyBotRepository:      strategyBotRepository,

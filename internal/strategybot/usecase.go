@@ -864,7 +864,7 @@ func (strategyBotService *StrategyBotService) ForgetSentSignal(
 type StrategyBotApplication struct {
 	strategyBotService       *StrategyBotService
 	tradingStrategyService   *tradingstrategy.TradingStrategyService
-	telegramDeliveryService  *telegramdelivery.TelegramDeliveryService
+	telegramDeliveryUseCase  *telegramdelivery.TelegramDeliveryUseCase
 	binanceTradingKeyService *binancetradingkey.BinanceTradingKeyService
 	pendingMessageService    *pendingmessage.PendingMessageService
 }
@@ -872,14 +872,14 @@ type StrategyBotApplication struct {
 func NewStrategyBotApplication(
 	strategyBotService *StrategyBotService,
 	tradingStrategyService *tradingstrategy.TradingStrategyService,
-	telegramDeliveryService *telegramdelivery.TelegramDeliveryService,
+	telegramDeliveryUseCase *telegramdelivery.TelegramDeliveryUseCase,
 	binanceTradingKeyService *binancetradingkey.BinanceTradingKeyService,
 	pendingMessageService *pendingmessage.PendingMessageService,
 ) *StrategyBotApplication {
 	return &StrategyBotApplication{
 		strategyBotService:       strategyBotService,
 		tradingStrategyService:   tradingStrategyService,
-		telegramDeliveryService:  telegramDeliveryService,
+		telegramDeliveryUseCase:  telegramDeliveryUseCase,
 		binanceTradingKeyService: binanceTradingKeyService,
 		pendingMessageService:    pendingMessageService,
 	}
@@ -936,7 +936,7 @@ func (strategyBotApplication *StrategyBotApplication) DeleteStrategyBot(
 func (strategyBotApplication *StrategyBotApplication) StartStrategyBot(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	deliverySetting, deliveryError := strategyBotApplication.telegramDeliveryService.GetDeliverySetting(
+	deliverySetting, deliveryError := strategyBotApplication.telegramDeliveryUseCase.GetDeliverySetting(
 		executionContext, viewerID)
 	if deliveryError != nil {
 		return StrategyBotDto{}, deliveryError

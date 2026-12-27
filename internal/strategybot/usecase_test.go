@@ -121,7 +121,7 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 			return strategyBotRepository.FindOne(executionContext, id)
 		}).AnyTimes()
 
-	telegramDeliveryService := telegramdelivery.NewTelegramDeliveryService(
+	telegramDeliveryUseCase := telegramdelivery.NewTelegramDeliveryUseCase(
 		telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy)
 
 	return strategyBotApplicationUnderTest{
@@ -131,12 +131,12 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 				contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
 				contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, now),
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			telegramDeliveryService,
+			telegramDeliveryUseCase,
 			binancetradingkey.NewBinanceTradingKeyService(
 				binanceTradingKeyRepository, secretSealProxy,
 				binancetradingkey.NewMockTradingKeyVerificationProxy(controller)),
 			pendingmessage.NewPendingMessageService(
-				pendingMessageRepository, nil, nil, telegramDeliveryService, now,
+				pendingMessageRepository, nil, nil, telegramDeliveryUseCase, now,
 				"replica-under-test", 2*time.Minute, 8),
 		),
 		strategyBotRepository:          strategyBotRepository,
