@@ -20,12 +20,12 @@ func positionStatisticRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractP
 	statisticRepository := NewMockContractPositionStatisticRepository(mockController)
 	now := func() time.Time { return at(12, 0) }
 	statisticHandler := NewContractPositionStatisticHandler(
-		NewContractPositionStatisticApplication(NewContractPositionStatisticService(
+		NewContractPositionStatisticUseCase(
 			statisticRepository,
 			tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 			NewMockContractPositionStatisticProxy(mockController),
 			NewMockContractPositionStatisticArchiveProxy(mockController),
-			now, queryMaxResults)))
+			now, queryMaxResults))
 
 	engine := gin.New()
 	engine.GET("/contract-position-statistics", statisticHandler.GetStatisticsInRange)

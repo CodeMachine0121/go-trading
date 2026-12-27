@@ -41,15 +41,14 @@ func newChartDrawingRouterUnderTest(t *testing.T) chartDrawingRouterUnderTest {
 		chartDrawingBoardRepository: NewMockChartDrawingBoardRepository(mockController),
 		kCandleRepository:           kcandle.NewMockKCandleRepository(mockController),
 	}
-	chartDrawingHandler := NewChartDrawingHandler(NewChartDrawingApplication(
-		NewChartDrawingService(
-			fixture.chartDrawingBoardRepository,
-			kcandle.NewKCandleUseCase(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController),
-				tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
-			contractkcandle.NewKCandleContractUseCase(contractkcandle.NewMockKCandleContractRepository(mockController),
-				contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
-				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now, marketCatalog, 1000, nil),
-			ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20})))
+	chartDrawingHandler := NewChartDrawingHandler(NewChartDrawingUseCase(
+		fixture.chartDrawingBoardRepository,
+		kcandle.NewKCandleUseCase(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController),
+			tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
+		contractkcandle.NewKCandleContractUseCase(contractkcandle.NewMockKCandleContractRepository(mockController),
+			contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
+			tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now, marketCatalog, 1000, nil),
+		ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}))
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()

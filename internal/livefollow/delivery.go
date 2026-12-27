@@ -37,8 +37,8 @@ type Deps struct {
 // Feature is what the live follow feature offers to the others: a job keeps the spot roster going, and the shutdown
 // stops both.
 type Feature struct {
-	Spot     *KCandleFollowApplication
-	Contract *KCandleContractFollowApplication
+	Spot     *KCandleFollowUseCase
+	Contract *KCandleContractFollowUseCase
 }
 
 // Register builds the feature once and registers its routes. Live follow only shortens the wait for viewers; the
@@ -46,12 +46,12 @@ type Feature struct {
 func Register(router gin.IRouter, deps Deps) Feature {
 	feature := Feature{
 		// Off duty, a roster is followed from what the replica on duty saw.
-		Spot: NewKCandleFollowApplication(NewKCandleFollowService(deps.LiveMarketData, deps.KCandles, deps.TradingSymbols,
+		Spot: NewKCandleFollowUseCase(deps.LiveMarketData, deps.KCandles, deps.TradingSymbols,
 			deps.Now, deps.Markets, deps.UpdateIntervalCeiling, deps.QuietTimeout, deps.MaximumRetryDelay,
-			deps.Snapshots, deps.RelayInterval)),
+			deps.Snapshots, deps.RelayInterval),
 		// Nothing is stored here, because a contract candle needs four readings that only the ingestion round collects.
-		Contract: NewKCandleContractFollowApplication(NewKCandleContractFollowService(deps.ContractLiveMarketData,
-			deps.ContractTradingSymbols, deps.Now, deps.UpdateIntervalCeiling, deps.QuietTimeout, deps.MaximumRetryDelay)),
+		Contract: NewKCandleContractFollowUseCase(deps.ContractLiveMarketData,
+			deps.ContractTradingSymbols, deps.Now, deps.UpdateIntervalCeiling, deps.QuietTimeout, deps.MaximumRetryDelay),
 	}
 
 	kCandleFollowHandler := NewKCandleFollowHandler(feature.Spot, feature.Contract)
@@ -71,11 +71,11 @@ func (feature Feature) Stop() {
 // defaultSseHeartbeatInterval keeps a quiet stream under Cloudflare's ~100 s idle cut-off with room for three misses.
 const defaultSseHeartbeatInterval = 25 * time.Second
 
-// KCandleFollowHandler streams live spot and contract K candle updates as server-sent events, only translating what the application hands it.
+// KCandleFollowHandler streams live spot and contract K candle updates as server-sent events, only translating what the use cases hands it.
 type KCandleFollowHandler struct {
-	kCandleFollowApplication         *KCandleFollowApplication
-	kCandleContractFollowApplication *KCandleContractFollowApplication
-	heartbeatInterval                time.Duration
+	kCandleFollowUseCase         *KCandleFollowUseCase
+	kCandleContractFollowUseCase *KCandleContractFollowUseCase
+	heartbeatInterval            time.Duration
 }
 
 // KCandleFollowHandlerOption adjusts the handler; only tests need one.
@@ -91,14 +91,14 @@ func WithHeartbeatInterval(heartbeatInterval time.Duration) KCandleFollowHandler
 }
 
 func NewKCandleFollowHandler(
-	kCandleFollowApplication *KCandleFollowApplication,
-	kCandleContractFollowApplication *KCandleContractFollowApplication,
+	kCandleFollowUseCase *KCandleFollowUseCase,
+	kCandleContractFollowUseCase *KCandleContractFollowUseCase,
 	options ...KCandleFollowHandlerOption,
 ) *KCandleFollowHandler {
 	kCandleFollowHandler := &KCandleFollowHandler{
-		kCandleFollowApplication:         kCandleFollowApplication,
-		kCandleContractFollowApplication: kCandleContractFollowApplication,
-		heartbeatInterval:                defaultSseHeartbeatInterval,
+		kCandleFollowUseCase:         kCandleFollowUseCase,
+		kCandleContractFollowUseCase: kCandleContractFollowUseCase,
+		heartbeatInterval:            defaultSseHeartbeatInterval,
 	}
 	for _, option := range options {
 		option(kCandleFollowHandler)
@@ -116,7 +116,7 @@ func (kCandleFollowHandler *KCandleFollowHandler) WatchKCandles(ginContext *gin.
 		return
 	}
 
-	updates, watchError := kCandleFollowHandler.kCandleFollowApplication.
+	updates, watchError := kCandleFollowHandler.kCandleFollowUseCase.
 		WatchKCandles(ginContext.Request.Context(), symbol)
 
 	kCandleFollowHandler.stream(ginContext, updates, watchError)
@@ -131,7 +131,7 @@ func (kCandleFollowHandler *KCandleFollowHandler) WatchKCandleContracts(ginConte
 		return
 	}
 
-	updates, watchError := kCandleFollowHandler.kCandleContractFollowApplication.
+	updates, watchError := kCandleFollowHandler.kCandleContractFollowUseCase.
 		WatchKCandleContracts(ginContext.Request.Context(), symbol)
 
 	kCandleFollowHandler.stream(ginContext, updates, watchError)

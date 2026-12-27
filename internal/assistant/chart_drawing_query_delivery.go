@@ -13,14 +13,14 @@ import (
 
 // ChartDrawingCreateAssistantQuery lets the assistant draw on the asker's chart; drawings touch no money, so they take effect at once instead of waiting for confirmation.
 type ChartDrawingCreateAssistantQuery struct {
-	chartDrawingApplication *chartdrawing.ChartDrawingApplication
-	limits                  chartdrawing.ChartDrawingLimitsVo
+	chartDrawingUseCase *chartdrawing.ChartDrawingUseCase
+	limits              chartdrawing.ChartDrawingLimitsVo
 }
 
 func NewChartDrawingCreateAssistantQuery(
-	chartDrawingApplication *chartdrawing.ChartDrawingApplication, limits chartdrawing.ChartDrawingLimitsVo,
+	chartDrawingUseCase *chartdrawing.ChartDrawingUseCase, limits chartdrawing.ChartDrawingLimitsVo,
 ) *ChartDrawingCreateAssistantQuery {
-	return &ChartDrawingCreateAssistantQuery{chartDrawingApplication: chartDrawingApplication, limits: limits}
+	return &ChartDrawingCreateAssistantQuery{chartDrawingUseCase: chartDrawingUseCase, limits: limits}
 }
 
 func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Name() string {
@@ -64,7 +64,7 @@ func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Run(
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
-	additionDto, addError := chartDrawingCreateAssistantQuery.chartDrawingApplication.AddAssistantDrawings(
+	additionDto, addError := chartDrawingCreateAssistantQuery.chartDrawingUseCase.AddAssistantDrawings(
 		executionContext, createArguments.ToBatchDto(origin.ViewerID, origin.ConversationID, origin.TurnID))
 	if addError != nil {
 		return "", addError
@@ -80,13 +80,13 @@ func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Run(
 
 // ChartDrawingListAssistantQuery shows the whole board with each drawing's source, so the assistant knows which lines are its own.
 type ChartDrawingListAssistantQuery struct {
-	chartDrawingApplication *chartdrawing.ChartDrawingApplication
+	chartDrawingUseCase *chartdrawing.ChartDrawingUseCase
 }
 
 func NewChartDrawingListAssistantQuery(
-	chartDrawingApplication *chartdrawing.ChartDrawingApplication,
+	chartDrawingUseCase *chartdrawing.ChartDrawingUseCase,
 ) *ChartDrawingListAssistantQuery {
-	return &ChartDrawingListAssistantQuery{chartDrawingApplication: chartDrawingApplication}
+	return &ChartDrawingListAssistantQuery{chartDrawingUseCase: chartDrawingUseCase}
 }
 
 func (chartDrawingListAssistantQuery *ChartDrawingListAssistantQuery) Name() string {
@@ -113,7 +113,7 @@ func (chartDrawingListAssistantQuery *ChartDrawingListAssistantQuery) Run(
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
-	boardDto, getError := chartDrawingListAssistantQuery.chartDrawingApplication.GetBoard(
+	boardDto, getError := chartDrawingListAssistantQuery.chartDrawingUseCase.GetBoard(
 		executionContext, placeArguments.ToPlaceDto(origin.ViewerID))
 	if getError != nil {
 		return "", getError
@@ -129,13 +129,13 @@ func (chartDrawingListAssistantQuery *ChartDrawingListAssistantQuery) Run(
 
 // ChartDrawingRemoveAssistantQuery removes only what an assistant drew; naming a hand drawing removes nothing at all.
 type ChartDrawingRemoveAssistantQuery struct {
-	chartDrawingApplication *chartdrawing.ChartDrawingApplication
+	chartDrawingUseCase *chartdrawing.ChartDrawingUseCase
 }
 
 func NewChartDrawingRemoveAssistantQuery(
-	chartDrawingApplication *chartdrawing.ChartDrawingApplication,
+	chartDrawingUseCase *chartdrawing.ChartDrawingUseCase,
 ) *ChartDrawingRemoveAssistantQuery {
-	return &ChartDrawingRemoveAssistantQuery{chartDrawingApplication: chartDrawingApplication}
+	return &ChartDrawingRemoveAssistantQuery{chartDrawingUseCase: chartDrawingUseCase}
 }
 
 func (chartDrawingRemoveAssistantQuery *ChartDrawingRemoveAssistantQuery) Name() string {
@@ -162,7 +162,7 @@ func (chartDrawingRemoveAssistantQuery *ChartDrawingRemoveAssistantQuery) Run(
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
-	resultDto, removeError := chartDrawingRemoveAssistantQuery.chartDrawingApplication.RemoveAssistantDrawings(
+	resultDto, removeError := chartDrawingRemoveAssistantQuery.chartDrawingUseCase.RemoveAssistantDrawings(
 		executionContext, chartdrawing.AssistantChartDrawingRemovalDto{
 			Place:      removeArguments.ToPlaceDto(origin.ViewerID),
 			DrawingIDs: removeArguments.DrawingIDs,

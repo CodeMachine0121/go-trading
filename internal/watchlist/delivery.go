@@ -13,40 +13,40 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-// Deps is what the watchlist feature needs of the rest of the program: the services that follow a symbol and those that
+// Deps is what the watchlist feature needs of the rest of the program: the use cases that follow a symbol and those that
 // catch it up.
 type Deps struct {
 	TradingSymbols     *tradingsymbol.TradingSymbolUseCase
 	KCandleIngestion   *kcandle.KCandleIngestionUseCase
 	ContractSymbols    *tradingsymbol.ContractTradingSymbolUseCase
 	ContractIngestion  *contractkcandle.ContractKCandleIngestionUseCase
-	FundingRates       *contractmarketdata.ContractFundingRateService
-	PositionStatistics *contractmarketdata.ContractPositionStatisticService
-	MarginTiers        *contractmarketdata.ContractMaintenanceMarginTierService
+	FundingRates       *contractmarketdata.ContractFundingRateUseCase
+	PositionStatistics *contractmarketdata.ContractPositionStatisticUseCase
+	MarginTiers        *contractmarketdata.ContractMaintenanceMarginTierUseCase
 
 	RequiresSignIn gin.HandlerFunc
 }
 
 // Register registers the routes of the feature. It offers nothing to the others.
 func Register(router gin.IRouter, deps Deps) {
-	watchlistHandler := NewWatchlistHandler(NewWatchlistApplication(deps.TradingSymbols, deps.KCandleIngestion))
+	watchlistHandler := NewWatchlistHandler(NewWatchlistUseCase(deps.TradingSymbols, deps.KCandleIngestion))
 	router.POST("/watchlist", deps.RequiresSignIn, watchlistHandler.AddToWatchlist)
 	router.DELETE("/watchlist/:symbol", deps.RequiresSignIn, watchlistHandler.RemoveFromWatchlist)
 
-	contractWatchlistHandler := NewContractWatchlistHandler(NewContractWatchlistApplication(deps.ContractSymbols,
+	contractWatchlistHandler := NewContractWatchlistHandler(NewContractWatchlistUseCase(deps.ContractSymbols,
 		deps.ContractIngestion, deps.FundingRates, deps.PositionStatistics, deps.MarginTiers))
 	router.POST("/contract-watchlist", deps.RequiresSignIn, contractWatchlistHandler.AddToWatchlist)
 	router.DELETE("/contract-watchlist/:symbol", deps.RequiresSignIn, contractWatchlistHandler.RemoveFromWatchlist)
 }
 
 type WatchlistHandler struct {
-	watchlistApplication *WatchlistApplication
+	watchlistUseCase *WatchlistUseCase
 }
 
 func NewWatchlistHandler(
-	watchlistApplication *WatchlistApplication,
+	watchlistUseCase *WatchlistUseCase,
 ) *WatchlistHandler {
-	return &WatchlistHandler{watchlistApplication: watchlistApplication}
+	return &WatchlistHandler{watchlistUseCase: watchlistUseCase}
 }
 
 // AddToWatchlist handles POST /watchlist; invalid names and unknown codes are the caller's to fix, while an unreachable market means retry later.
@@ -58,7 +58,7 @@ func (watchlistHandler *WatchlistHandler) AddToWatchlist(ginContext *gin.Context
 		return
 	}
 
-	addError := watchlistHandler.watchlistApplication.AddToWatchlist(
+	addError := watchlistHandler.watchlistUseCase.AddToWatchlist(
 		ginContext.Request.Context(), watchlistEntryRequest.ToDto())
 	if addError != nil {
 		watchlistHandler.reportWatchlistFailure(ginContext, addError)
@@ -72,7 +72,7 @@ func (watchlistHandler *WatchlistHandler) AddToWatchlist(ginContext *gin.Context
 // RemoveFromWatchlist handles DELETE /watchlist/:symbol.
 // Removing a symbol that was not watched succeeds, since the requested state holds either way.
 func (watchlistHandler *WatchlistHandler) RemoveFromWatchlist(ginContext *gin.Context) {
-	removeError := watchlistHandler.watchlistApplication.RemoveFromWatchlist(
+	removeError := watchlistHandler.watchlistUseCase.RemoveFromWatchlist(
 		ginContext.Request.Context(), ginContext.Param("symbol"))
 	if removeError != nil {
 		watchlistHandler.reportWatchlistFailure(ginContext, removeError)

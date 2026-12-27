@@ -11,21 +11,21 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// ContractMaintenanceMarginTierService keeps every contract's maintenance margin ladder current; without an account the refresh returns ErrContractAccountCredentialsMissing, which is not a failure.
-type ContractMaintenanceMarginTierService struct {
+// ContractMaintenanceMarginTierUseCase keeps every contract's maintenance margin ladder current; without an account the refresh returns ErrContractAccountCredentialsMissing, which is not a failure.
+type ContractMaintenanceMarginTierUseCase struct {
 	tierRepository                  IContractMaintenanceMarginTierRepository
 	contractTradingSymbolRepository IContractTradingSymbolReader
 	tierProxy                       IContractMaintenanceMarginTierProxy
 	now                             func() time.Time
 }
 
-func NewContractMaintenanceMarginTierService(
+func NewContractMaintenanceMarginTierUseCase(
 	tierRepository IContractMaintenanceMarginTierRepository,
 	contractTradingSymbolRepository IContractTradingSymbolReader,
 	tierProxy IContractMaintenanceMarginTierProxy,
 	now func() time.Time,
-) *ContractMaintenanceMarginTierService {
-	return &ContractMaintenanceMarginTierService{
+) *ContractMaintenanceMarginTierUseCase {
+	return &ContractMaintenanceMarginTierUseCase{
 		tierRepository:                  tierRepository,
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
 		tierProxy:                       tierProxy,
@@ -34,10 +34,10 @@ func NewContractMaintenanceMarginTierService(
 }
 
 // RefreshLadders replaces each contract's ladder when the venue reports a valid one; unreported or invalid ladders are kept (invalid ones are named in the report), and a venue failure changes nothing.
-func (tierService *ContractMaintenanceMarginTierService) RefreshLadders(
+func (tierUseCase *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 	executionContext context.Context,
 ) (ContractMaintenanceMarginRefreshReportDto, error) {
-	reportedLadders, fetchError := tierService.tierProxy.FetchMaintenanceMarginLadders(executionContext)
+	reportedLadders, fetchError := tierUseCase.tierProxy.FetchMaintenanceMarginLadders(executionContext)
 	if errors.Is(fetchError, ErrContractAccountCredentialsMissing) {
 		return ContractMaintenanceMarginRefreshReportDto{}, fetchError
 	}
@@ -46,7 +46,7 @@ func (tierService *ContractMaintenanceMarginTierService) RefreshLadders(
 			"%w: %w", tradingsymbol.ErrMarketDataSourceUnavailable, fetchError)
 	}
 
-	registeredSymbols, findError := tierService.contractTradingSymbolRepository.FindAll(executionContext)
+	registeredSymbols, findError := tierUseCase.contractTradingSymbolRepository.FindAll(executionContext)
 	if findError != nil {
 		return ContractMaintenanceMarginRefreshReportDto{}, findError
 	}
@@ -55,7 +55,7 @@ func (tierService *ContractMaintenanceMarginTierService) RefreshLadders(
 		isRegistered[registeredSymbol.Symbol] = true
 	}
 
-	confirmedAt := tierService.now()
+	confirmedAt := tierUseCase.now()
 	laddersBySymbol := make(map[string][]ContractMaintenanceMarginTier)
 	refusedLadders := make([]RefusedMaintenanceLadderDto, 0)
 	for _, reportedLadder := range reportedLadders {
@@ -74,7 +74,7 @@ func (tierService *ContractMaintenanceMarginTierService) RefreshLadders(
 	}
 
 	if len(laddersBySymbol) > 0 {
-		if replaceError := tierService.tierRepository.ReplaceLadders(
+		if replaceError := tierUseCase.tierRepository.ReplaceLadders(
 			executionContext, laddersBySymbol); replaceError != nil {
 			return ContractMaintenanceMarginRefreshReportDto{}, replaceError
 		}
@@ -86,8 +86,8 @@ func (tierService *ContractMaintenanceMarginTierService) RefreshLadders(
 	}, nil
 }
 
-// FindTiers returns one contract's ladder, first tier first; none held is not an error.
-func (tierService *ContractMaintenanceMarginTierService) FindTiers(
+// GetTiers returns one contract's ladder, first tier first; none held is not an error.
+func (tierUseCase *ContractMaintenanceMarginTierUseCase) GetTiers(
 	executionContext context.Context, symbol string,
 ) ([]ContractMaintenanceMarginTierDto, error) {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
@@ -95,7 +95,7 @@ func (tierService *ContractMaintenanceMarginTierService) FindTiers(
 		return nil, fmt.Errorf("%w: %w", ErrContractMaintenanceMarginTierValidation, symbolError)
 	}
 
-	tiers, findError := tierService.tierRepository.FindBySymbol(executionContext, contractSymbol.Value())
+	tiers, findError := tierUseCase.tierRepository.FindBySymbol(executionContext, contractSymbol.Value())
 	if findError != nil {
 		return nil, findError
 	}
@@ -106,27 +106,4 @@ func (tierService *ContractMaintenanceMarginTierService) FindTiers(
 	}
 
 	return tierDtos, nil
-}
-
-type ContractMaintenanceMarginTierApplication struct {
-	tierService *ContractMaintenanceMarginTierService
-}
-
-func NewContractMaintenanceMarginTierApplication(
-	tierService *ContractMaintenanceMarginTierService,
-) *ContractMaintenanceMarginTierApplication {
-	return &ContractMaintenanceMarginTierApplication{tierService: tierService}
-}
-
-func (tierApplication *ContractMaintenanceMarginTierApplication) RefreshLadders(
-	executionContext context.Context,
-) (ContractMaintenanceMarginRefreshReportDto, error) {
-	return tierApplication.tierService.RefreshLadders(executionContext)
-}
-
-// GetTiers returns one contract's ladder, first tier first.
-func (tierApplication *ContractMaintenanceMarginTierApplication) GetTiers(
-	executionContext context.Context, symbol string,
-) ([]ContractMaintenanceMarginTierDto, error) {
-	return tierApplication.tierService.FindTiers(executionContext, symbol)
 }

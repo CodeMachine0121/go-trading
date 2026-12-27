@@ -289,7 +289,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 			indicator.NewContractIndicatorCalculationService(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository,
 				contractPositionStatisticRepository, contractIndicatorScriptProxy,
-				contractorderflow.NewContractOrderFlowService(tradeHistoryProxy, now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
+				contractorderflow.NewContractOrderFlowUseCase(tradeHistoryProxy, now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
 				now,
 				marketCatalog, queryMaxResults, nil),
 			kcandle.NewKCandleUseCase(

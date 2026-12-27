@@ -8,18 +8,18 @@ import (
 )
 
 type ContractMaintenanceMarginTierHandler struct {
-	tierApplication *ContractMaintenanceMarginTierApplication
+	tierUseCase *ContractMaintenanceMarginTierUseCase
 }
 
 func NewContractMaintenanceMarginTierHandler(
-	tierApplication *ContractMaintenanceMarginTierApplication,
+	tierUseCase *ContractMaintenanceMarginTierUseCase,
 ) *ContractMaintenanceMarginTierHandler {
-	return &ContractMaintenanceMarginTierHandler{tierApplication: tierApplication}
+	return &ContractMaintenanceMarginTierHandler{tierUseCase: tierUseCase}
 }
 
 // GetTiers handles GET /contract-maintenance-margin-tiers.
 func (tierHandler *ContractMaintenanceMarginTierHandler) GetTiers(ginContext *gin.Context) {
-	tierDtos, findError := tierHandler.tierApplication.GetTiers(
+	tierDtos, findError := tierHandler.tierUseCase.GetTiers(
 		ginContext.Request.Context(), ginContext.Query("symbol"))
 	if errors.Is(findError, ErrContractMaintenanceMarginTierValidation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": findError.Error()})

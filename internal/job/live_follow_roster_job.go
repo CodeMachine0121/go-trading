@@ -13,10 +13,10 @@ const LiveFollowRosterInterval = 5 * time.Minute
 // LiveFollowRosterJob is separate from ingestion so a slow ingestion round cannot delay following a newly opened market.
 // Only the replica on duty follows the roster from the source, since a market caps how many symbols can be followed at once; the others relay what it saw.
 type LiveFollowRosterJob struct {
-	kCandleFollowApplication ILiveFollowRefresher
-	jobLeadershipUseCase     IJobLeadershipReader
-	interval                 time.Duration
-	dutyCheckInterval        time.Duration
+	kCandleFollowUseCase ILiveFollowRefresher
+	jobLeadershipUseCase IJobLeadershipReader
+	interval             time.Duration
+	dutyCheckInterval    time.Duration
 	// followingRoster, followingAsRelay and lastRefreshedAt are touched only by the job's own goroutine.
 	followingRoster  bool
 	followingAsRelay bool
@@ -28,7 +28,7 @@ type LiveFollowRosterJob struct {
 }
 
 func NewLiveFollowRosterJob(
-	kCandleFollowApplication ILiveFollowRefresher,
+	kCandleFollowUseCase ILiveFollowRefresher,
 	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 	dutyCheckInterval time.Duration,
@@ -36,13 +36,13 @@ func NewLiveFollowRosterJob(
 	done := make(chan struct{})
 
 	return &LiveFollowRosterJob{
-		kCandleFollowApplication: kCandleFollowApplication,
-		jobLeadershipUseCase:     jobLeadershipUseCase,
-		interval:                 interval,
-		dutyCheckInterval:        min(interval, dutyCheckInterval),
-		done:                     done,
-		finished:                 make(chan struct{}),
-		stopOnce:                 sync.OnceFunc(func() { close(done) }),
+		kCandleFollowUseCase: kCandleFollowUseCase,
+		jobLeadershipUseCase: jobLeadershipUseCase,
+		interval:             interval,
+		dutyCheckInterval:    min(interval, dutyCheckInterval),
+		done:                 done,
+		finished:             make(chan struct{}),
+		stopOnce:             sync.OnceFunc(func() { close(done) }),
 	}
 }
 
@@ -100,7 +100,7 @@ func (liveFollowRosterJob *LiveFollowRosterJob) refresh(executionContext context
 	liveFollowRosterJob.lastRefreshedAt = time.Now()
 
 	if asRelay {
-		if relayError := liveFollowRosterJob.kCandleFollowApplication.
+		if relayError := liveFollowRosterJob.kCandleFollowUseCase.
 			RefreshRelayedFollows(executionContext); relayError != nil {
 			log.Printf("live follow roster could not be relayed: %v", relayError)
 		}
@@ -108,7 +108,7 @@ func (liveFollowRosterJob *LiveFollowRosterJob) refresh(executionContext context
 		return
 	}
 
-	if refreshError := liveFollowRosterJob.kCandleFollowApplication.
+	if refreshError := liveFollowRosterJob.kCandleFollowUseCase.
 		RefreshFixedFollows(executionContext); refreshError != nil {
 		log.Printf("live follow roster did not run: %v", refreshError)
 	}

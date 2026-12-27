@@ -68,13 +68,13 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 		Return(nil, false, nil).AnyTimes()
 	statisticRepository.EXPECT().CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(0, nil).AnyTimes()
-	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(
+	positionStatisticUseCase := contractmarketdata.NewContractPositionStatisticUseCase(
 		statisticRepository, symbolRepository,
 		contractmarketdata.NewMockContractPositionStatisticProxy(mockController), archiveProxy, now, queryMaxResults)
 	ingestionUseCase := NewContractKCandleIngestionUseCase(
 		candleRepository, syncRunRepository, symbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
-		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
+		5, 24*time.Hour, positionStatisticUseCase, 2, "replica-under-test")
 
 	candleHandler := NewKCandleContractHandler(
 		NewKCandleContractUseCase(candleRepository, NewMockKCandleContractSummaryDayRepository(mockController), symbolRepository, now,

@@ -36,7 +36,7 @@ func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 	marketDataProxy := kcandle.NewMockMarketDataProxy(mockController)
 
 	watchlistHandler := NewWatchlistHandler(
-		NewWatchlistApplication(
+		NewWatchlistUseCase(
 			tradingsymbol.NewTradingSymbolUseCase(
 				tradingSymbolRepository, kCandleRepository,
 				symbolLookupProxy, watchlistChangedAt,

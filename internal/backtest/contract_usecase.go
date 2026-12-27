@@ -21,7 +21,7 @@ type ContractBacktestService struct {
 	contractTradingSymbolReader             IContractTradingSymbolReader
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
 	contractIndicatorScriptProxy            indicator.IContractIndicatorScriptProxy
-	contractOrderFlowService                *contractorderflow.ContractOrderFlowService
+	contractOrderFlowUseCase                *contractorderflow.ContractOrderFlowUseCase
 	now                                     func() time.Time
 	maxCandleCount                          int
 	defaultWarmupBarCount                   int
@@ -34,7 +34,7 @@ func NewContractBacktestService(
 	contractTradingSymbolReader IContractTradingSymbolReader,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
 	contractIndicatorScriptProxy indicator.IContractIndicatorScriptProxy,
-	contractOrderFlowService *contractorderflow.ContractOrderFlowService,
+	contractOrderFlowUseCase *contractorderflow.ContractOrderFlowUseCase,
 	now func() time.Time,
 	maxCandleCount int,
 	defaultWarmupBarCount int,
@@ -46,7 +46,7 @@ func NewContractBacktestService(
 		contractTradingSymbolReader:             contractTradingSymbolReader,
 		contractMaintenanceMarginTierRepository: contractMaintenanceMarginTierRepository,
 		contractIndicatorScriptProxy:            contractIndicatorScriptProxy,
-		contractOrderFlowService:                contractOrderFlowService,
+		contractOrderFlowUseCase:                contractOrderFlowUseCase,
 		now:                                     now,
 		maxCandleCount:                          maxCandleCount,
 		defaultWarmupBarCount:                   defaultWarmupBarCount,
@@ -217,7 +217,7 @@ func (contractBacktestService *ContractBacktestService) replayContractScript(
 		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, reachError)
 	}
 
-	contractKCandles, attachError := contractBacktestService.contractOrderFlowService.AttachFootprints(
+	contractKCandles, attachError := contractBacktestService.contractOrderFlowUseCase.AttachFootprints(
 		replayContext, orderFlowReach, alignedBars, 0)
 	if attachError != nil {
 		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, attachError)
@@ -287,7 +287,7 @@ func (contractBacktestService *ContractBacktestService) RunContractTradingStrate
 		if reachError != nil {
 			return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, reachError)
 		}
-		sourceBars, attachError := contractBacktestService.contractOrderFlowService.AttachFootprints(
+		sourceBars, attachError := contractBacktestService.contractOrderFlowUseCase.AttachFootprints(
 			replayContext, orderFlowReach, sourceKCandles, 0)
 		if attachError != nil {
 			return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, attachError)

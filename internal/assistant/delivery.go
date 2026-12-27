@@ -28,7 +28,7 @@ type Deps struct {
 	StrategyScripts          *strategyscript.StrategyScriptApplication
 	TradingStrategies        *tradingstrategy.TradingStrategyApplication
 	TradingStrategyBacktests *backtest.TradingStrategyBacktestApplication
-	ChartDrawings            *chartdrawing.ChartDrawingApplication
+	ChartDrawings            *chartdrawing.ChartDrawingUseCase
 
 	Now                 func() time.Time
 	CandleLimit         int

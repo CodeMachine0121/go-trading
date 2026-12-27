@@ -73,7 +73,7 @@ func (streamRecorder *streamRecorder) written() string {
 	return streamRecorder.body.String()
 }
 
-// followRouterUnderTest mounts the live route over a follow service whose feed the test controls.
+// followRouterUnderTest mounts the live route over a follow use case whose feed the test controls.
 type followRouterUnderTest struct {
 	engine       *gin.Engine
 	liveKCandles chan LiveKCandleVo
@@ -114,21 +114,21 @@ func newFollowRouterUnderTest(
 			}, true, nil
 		}).AnyTimes()
 
-	kCandleFollowService := NewKCandleFollowService(
+	kCandleFollowUseCase := NewKCandleFollowUseCase(
 		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second,
 	)
-	t.Cleanup(kCandleFollowService.Stop)
+	t.Cleanup(kCandleFollowUseCase.Stop)
 
 	engine := gin.New()
 	engine.GET("/k-candles/live", NewKCandleFollowHandler(
-		NewKCandleFollowApplication(kCandleFollowService), nil, options...).WatchKCandles)
+		kCandleFollowUseCase, nil, options...).WatchKCandles)
 
 	return followRouterUnderTest{
 		engine:       engine,
 		liveKCandles: liveKCandles,
-		stop:         kCandleFollowService.Stop,
+		stop:         kCandleFollowUseCase.Stop,
 	}
 }
 
@@ -373,18 +373,18 @@ func TestWatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 		Return(tradingsymbol.TradingSymbol{}, false, nil)
 	now := func() time.Time { return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC) }
 
-	kCandleFollowService := NewKCandleFollowService(
+	kCandleFollowUseCase := NewKCandleFollowUseCase(
 		NewMockLiveMarketDataProxy(mockController),
 		kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second,
 	)
-	t.Cleanup(kCandleFollowService.Stop)
+	t.Cleanup(kCandleFollowUseCase.Stop)
 
 	engine := gin.New()
 	engine.GET("/k-candles/live", NewKCandleFollowHandler(
-		NewKCandleFollowApplication(kCandleFollowService), nil).WatchKCandles)
+		kCandleFollowUseCase, nil).WatchKCandles)
 
 	recorder := httptest.NewRecorder()
 	engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/k-candles/live?symbol=2454", nil))
@@ -452,11 +452,11 @@ func TestAnEventThatCannotBeWrittenWholeEndsTheStream(t *testing.T) {
 func TestAViewerWithoutAPlaceIsToldInOneEventAndTheStreamStaysOpen(t *testing.T) {
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2317", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.GET("/k-candles/live",
-		NewKCandleFollowHandler(NewKCandleFollowApplication(testBed.service), nil).WatchKCandles)
+		NewKCandleFollowHandler(testBed.useCase, nil).WatchKCandles)
 	requestContext, endTheRequest := context.WithCancel(context.Background())
 	t.Cleanup(endTheRequest)
 	recorder := newStreamRecorder()
@@ -485,14 +485,14 @@ func TestAViewerWithoutAPlaceIsToldInOneEventAndTheStreamStaysOpen(t *testing.T)
 func TestStoppingTheFeatureEndsBothKindsOfFollow(t *testing.T) {
 	spot := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) { return newLiveFeed().kCandles, nil })
 	contract, _ := oneContractFeed(t)
-	spotUpdates, spotError := spot.service.WatchKCandles(t.Context(), "BTCUSDT")
+	spotUpdates, spotError := spot.useCase.WatchKCandles(t.Context(), "BTCUSDT")
 	require.NoError(t, spotError)
-	contractUpdates, contractError := contract.service.WatchKCandleContracts(t.Context(), "BTCUSDT")
+	contractUpdates, contractError := contract.useCase.WatchKCandleContracts(t.Context(), "BTCUSDT")
 	require.NoError(t, contractError)
 
 	Feature{
-		Spot:     NewKCandleFollowApplication(spot.service),
-		Contract: NewKCandleContractFollowApplication(contract.service),
+		Spot:     spot.useCase,
+		Contract: contract.useCase,
 	}.Stop()
 
 	_, isSpotOpen := <-spotUpdates

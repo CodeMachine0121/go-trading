@@ -14,18 +14,18 @@ import (
 // contractOrderFlowConcurrentDays is how many days one run gathers at once; the proxy separately limits archive downloads across all runs.
 const contractOrderFlowConcurrentDays = 4
 
-// ContractOrderFlowService attaches order flow footprints to contract bars when the script declared a price step: it works out which days are needed, gathers them within the time allowed and has the reach merge them into bars. Nothing is stored.
-type ContractOrderFlowService struct {
+// ContractOrderFlowUseCase attaches order flow footprints to contract bars when the script declared a price step: it works out which days are needed, gathers them within the time allowed and has the reach merge them into bars. Nothing is stored.
+type ContractOrderFlowUseCase struct {
 	dayGatherer *contractOrderFlowDayGatherer
 	now         func() time.Time
 }
 
-func NewContractOrderFlowService(
+func NewContractOrderFlowUseCase(
 	contractTradeHistoryProxy IContractTradeHistoryProxy,
 	now func() time.Time,
 	memory *ContractOrderFlowMemory,
-) *ContractOrderFlowService {
-	return &ContractOrderFlowService{
+) *ContractOrderFlowUseCase {
+	return &ContractOrderFlowUseCase{
 		dayGatherer: &contractOrderFlowDayGatherer{
 			contractTradeHistoryProxy: contractTradeHistoryProxy, now: now, memory: memory},
 		now: now,
@@ -33,7 +33,7 @@ func NewContractOrderFlowService(
 }
 
 // AttachFootprints returns the bars unchanged when the reach needs no order flow; otherwise every bar carries its footprint. A positive preparation allowance bounds the gathering: running out is ErrContractOrderFlowNotReady, and what was gathered is kept for next time.
-func (contractOrderFlowService *ContractOrderFlowService) AttachFootprints(
+func (contractOrderFlowUseCase *ContractOrderFlowUseCase) AttachFootprints(
 	executionContext context.Context,
 	reach OrderFlowReachDomain,
 	bars []contractkcandle.ContractKCandleVo,
@@ -52,9 +52,9 @@ func (contractOrderFlowService *ContractOrderFlowService) AttachFootprints(
 
 	// The last bar's final trades may not have reached the live venue yet; reading before they settle would remember its minute as whole without them. Waited once, before any day's lock is held, so nobody queues behind a sleep.
 	settleError := error(nil)
-	if settledAt := reach.LiveSettledAt(); contractOrderFlowService.now().Before(settledAt) {
+	if settledAt := reach.LiveSettledAt(); contractOrderFlowUseCase.now().Before(settledAt) {
 		select {
-		case <-time.After(settledAt.Sub(contractOrderFlowService.now())):
+		case <-time.After(settledAt.Sub(contractOrderFlowUseCase.now())):
 		case <-gatheringContext.Done():
 			settleError = gatheringContext.Err()
 		}
@@ -67,7 +67,7 @@ func (contractOrderFlowService *ContractOrderFlowService) AttachFootprints(
 	if settleError == nil {
 		for dayIndex, dayStart := range reachedDays {
 			gathering.Go(func() error {
-				day, gatherError := contractOrderFlowService.dayGatherer.gather(groupContext, reach, dayStart)
+				day, gatherError := contractOrderFlowUseCase.dayGatherer.gather(groupContext, reach, dayStart)
 				days[dayIndex] = day
 
 				return gatherError

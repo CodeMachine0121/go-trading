@@ -27,8 +27,8 @@ func orderFlowTradeAt(at time.Time, quantity float64) ContractAggregatedTradeVo 
 
 func contractOrderFlowAt(
 	proxy IContractTradeHistoryProxy, now time.Time, memory *ContractOrderFlowMemory,
-) *ContractOrderFlowService {
-	return NewContractOrderFlowService(proxy, func() time.Time { return now }, memory)
+) *ContractOrderFlowUseCase {
+	return NewContractOrderFlowUseCase(proxy, func() time.Time { return now }, memory)
 }
 
 // Each case reads the bar of 09:00 on one day, with noon of 13 October as the present.

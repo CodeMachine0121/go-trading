@@ -84,7 +84,7 @@ func TestContractHistorySyncAgainstStorage(t *testing.T) {
 				reportedContractCandleAt(at(9, 0), "120"), reportedContractCandleAt(at(9, 1), "120"),
 				reportedContractCandleAt(at(9, 2), "80"), reportedContractCandleAt(at(12, 0), "120")}, nil
 		})
-	statistics := contractmarketdata.NewContractPositionStatisticService(
+	statistics := contractmarketdata.NewContractPositionStatisticUseCase(
 		NewContractPositionStatisticRepository(database), symbols,
 		contractmarketdata.NewMockContractPositionStatisticProxy(controller), archiveWithoutStatistics(controller),
 		func() time.Time { return at(12, 0) }, 1000)

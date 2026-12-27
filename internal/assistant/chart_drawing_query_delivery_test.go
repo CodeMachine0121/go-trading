@@ -40,19 +40,19 @@ func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistan
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	chartDrawingBoardRepository := chartdrawing.NewMockChartDrawingBoardRepository(controller)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	chartDrawingApplication := chartdrawing.NewChartDrawingApplication(chartdrawing.NewChartDrawingService(
+	chartDrawingUseCase := chartdrawing.NewChartDrawingUseCase(
 		chartDrawingBoardRepository,
 		kcandle.NewKCandleUseCase(kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller),
 			tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, queryMaxResults, nil),
 		contractkcandle.NewKCandleContractUseCase(contractkcandle.NewMockKCandleContractRepository(controller),
 			contractkcandle.NewMockKCandleContractSummaryDayRepository(controller),
 			tradingsymbol.NewMockContractTradingSymbolRepository(controller), now, marketCatalog, queryMaxResults, nil),
-		assistantDrawingLimits))
+		assistantDrawingLimits)
 
 	return chartDrawingAssistantQueriesUnderTest{
-		createQuery:                 NewChartDrawingCreateAssistantQuery(chartDrawingApplication, assistantDrawingLimits),
-		listQuery:                   NewChartDrawingListAssistantQuery(chartDrawingApplication),
-		removeQuery:                 NewChartDrawingRemoveAssistantQuery(chartDrawingApplication),
+		createQuery:                 NewChartDrawingCreateAssistantQuery(chartDrawingUseCase, assistantDrawingLimits),
+		listQuery:                   NewChartDrawingListAssistantQuery(chartDrawingUseCase),
+		removeQuery:                 NewChartDrawingRemoveAssistantQuery(chartDrawingUseCase),
 		chartDrawingBoardRepository: chartDrawingBoardRepository,
 		kCandleRepository:           kCandleRepository,
 	}

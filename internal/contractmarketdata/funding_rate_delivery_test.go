@@ -21,11 +21,11 @@ func fundingRateRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractFunding
 	settlementRepository := NewMockContractFundingRateSettlementRepository(mockController)
 	now := func() time.Time { return at(12, 0) }
 	settlementHandler := NewContractFundingRateSettlementHandler(
-		NewContractFundingRateApplication(NewContractFundingRateService(
+		NewContractFundingRateUseCase(
 			settlementRepository,
 			tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 			NewMockContractFundingRateProxy(mockController),
-			now, queryMaxResults)))
+			now, queryMaxResults))
 
 	engine := gin.New()
 	engine.GET("/contract-funding-rate-settlements", settlementHandler.GetSettlementsInRange)

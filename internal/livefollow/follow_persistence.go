@@ -19,7 +19,7 @@ const (
 )
 
 // kCandleFollowPersistence stores what the live follow saw on its own goroutine, so a slow database delays storage, never a chart.
-// It is execution machinery beside KCandleFollowService, not a domain model; the scheduled ingestion round stays the authoritative store.
+// It is execution machinery beside KCandleFollowUseCase, not a domain model; the scheduled ingestion round stays the authoritative store.
 type kCandleFollowPersistence struct {
 	kCandles                      IKCandleSaver
 	liveKCandleSnapshotRepository ILiveKCandleSnapshotRepository

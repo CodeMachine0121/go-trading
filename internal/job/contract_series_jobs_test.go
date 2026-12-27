@@ -75,9 +75,9 @@ func newFundingRateJobUnderTest(
 	settlementRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
 
 	fundingRateJob := NewContractFundingRateIngestionJob(
-		contractmarketdata.NewContractFundingRateApplication(contractmarketdata.NewContractFundingRateService(
+		contractmarketdata.NewContractFundingRateUseCase(
 			settlementRepository, watchlistSignalling(mockController, rounds, watchlistError),
-			fundingRateProxy, now, 1000)),
+			fundingRateProxy, now, 1000),
 		jobLeadershipUseCase, testInterval)
 	t.Cleanup(fundingRateJob.Stop)
 
@@ -100,9 +100,9 @@ func newPositionStatisticJobUnderTest(
 	statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
 
 	positionStatisticJob := NewContractPositionStatisticIngestionJob(
-		contractmarketdata.NewContractPositionStatisticApplication(contractmarketdata.NewContractPositionStatisticService(
+		contractmarketdata.NewContractPositionStatisticUseCase(
 			statisticRepository, watchlistSignalling(mockController, rounds, nil),
-			statisticProxy, contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)),
+			statisticProxy, contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000),
 		jobLeadershipUseCase, testInterval)
 	t.Cleanup(positionStatisticJob.Stop)
 
@@ -253,9 +253,9 @@ func fundingRateJobWithASlowRound(t *testing.T) (startableJob, chan string, chan
 	now := func() time.Time { return currentTime }
 
 	fundingRateJob := NewContractFundingRateIngestionJob(
-		contractmarketdata.NewContractFundingRateApplication(contractmarketdata.NewContractFundingRateService(
+		contractmarketdata.NewContractFundingRateUseCase(
 			contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), symbolRepository,
-			contractmarketdata.NewMockContractFundingRateProxy(mockController), now, 1000)),
+			contractmarketdata.NewMockContractFundingRateProxy(mockController), now, 1000),
 		onDuty(t), testInterval)
 
 	return fundingRateJob, rounds, release
@@ -315,8 +315,8 @@ func newMarginTierRefreshJobUnderTest(
 	tierRepository.EXPECT().ReplaceLadders(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
 	refreshJob := NewContractMaintenanceMarginTierRefreshJob(
-		contractmarketdata.NewContractMaintenanceMarginTierApplication(contractmarketdata.NewContractMaintenanceMarginTierService(
-			tierRepository, symbolRepository, tierProxy, now)),
+		contractmarketdata.NewContractMaintenanceMarginTierUseCase(
+			tierRepository, symbolRepository, tierProxy, now),
 		jobLeadershipUseCase, testInterval)
 	t.Cleanup(refreshJob.Stop)
 

@@ -11,13 +11,13 @@ import (
 )
 
 type ContractPositionStatisticHandler struct {
-	positionStatisticApplication *ContractPositionStatisticApplication
+	positionStatisticUseCase *ContractPositionStatisticUseCase
 }
 
 func NewContractPositionStatisticHandler(
-	positionStatisticApplication *ContractPositionStatisticApplication,
+	positionStatisticUseCase *ContractPositionStatisticUseCase,
 ) *ContractPositionStatisticHandler {
-	return &ContractPositionStatisticHandler{positionStatisticApplication: positionStatisticApplication}
+	return &ContractPositionStatisticHandler{positionStatisticUseCase: positionStatisticUseCase}
 }
 
 // GetStatisticsInRange handles GET /contract-position-statistics.
@@ -38,7 +38,7 @@ func (statisticHandler *ContractPositionStatisticHandler) GetStatisticsInRange(
 		return
 	}
 
-	statisticDtos, findError := statisticHandler.positionStatisticApplication.
+	statisticDtos, findError := statisticHandler.positionStatisticUseCase.
 		GetStatisticsInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,

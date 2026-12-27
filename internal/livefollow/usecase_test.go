@@ -53,9 +53,9 @@ func liveKCandleAt(openTime time.Time, closePrice string, closed bool) LiveKCand
 	}
 }
 
-// followTestBed wires a follow service with timings small enough to outrun and a feed the test hands out.
+// followTestBed wires a follow use case with timings small enough to outrun and a feed the test hands out.
 type followTestBed struct {
-	service                 *KCandleFollowService
+	useCase                 *KCandleFollowUseCase
 	kCandleReposit          *kcandle.MockKCandleRepository
 	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 	feedsRequested          chan string
@@ -146,11 +146,11 @@ func newFollowTestBedWith(
 		}).AnyTimes()
 
 	// A near-zero ceiling avoids throttling in lifecycle tests, and an hour-long quiet threshold means silence is never taken for death except where a test sets its own.
-	testBed.service = NewKCandleFollowService(
+	testBed.useCase = NewKCandleFollowUseCase(
 		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, now,
 		followMarketCatalog(), updateIntervalCeiling, quietTimeout, 10*time.Millisecond, allowingSnapshots(t), time.Second,
 	)
-	t.Cleanup(testBed.service.Stop)
+	t.Cleanup(testBed.useCase.Stop)
 
 	return testBed
 }
@@ -169,19 +169,19 @@ func TestOneFollowPerSymbolNoMatterHowManyAreWatching(t *testing.T) {
 
 	firstViewer, cancelFirstViewer := context.WithCancel(context.Background())
 	defer cancelFirstViewer()
-	_, firstError := testBed.service.WatchKCandles(firstViewer, "BTCUSDT")
+	_, firstError := testBed.useCase.WatchKCandles(firstViewer, "BTCUSDT")
 	require.NoError(t, firstError)
-	assert.Equal(t, 1, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount())
 
 	secondViewer, cancelSecondViewer := context.WithCancel(context.Background())
 	defer cancelSecondViewer()
-	secondUpdates, secondError := testBed.service.WatchKCandles(secondViewer, "BTCUSDT")
+	secondUpdates, secondError := testBed.useCase.WatchKCandles(secondViewer, "BTCUSDT")
 	require.NoError(t, secondError)
 
-	assert.Equal(t, 1, testBed.service.FollowedSymbolCount(),
+	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount(),
 		"第二個觀看者不該讓系統跟第二份")
 
-	firstUpdates, _ := testBed.service.WatchKCandles(firstViewer, "BTCUSDT")
+	firstUpdates, _ := testBed.useCase.WatchKCandles(firstViewer, "BTCUSDT")
 	feed.report(liveKCandleAt(followOpenTime, "115", false))
 
 	assert.Equal(t, "115", (<-firstUpdates).KCandle.Close.String())
@@ -198,20 +198,20 @@ func TestTheFollowEndsOnlyWhenTheLastViewerLeaves(t *testing.T) {
 
 	firstViewer, firstViewerLeaves := context.WithCancel(context.Background())
 	secondViewer, secondViewerLeaves := context.WithCancel(context.Background())
-	firstUpdates, _ := testBed.service.WatchKCandles(firstViewer, "BTCUSDT")
-	_, _ = testBed.service.WatchKCandles(secondViewer, "BTCUSDT")
+	firstUpdates, _ := testBed.useCase.WatchKCandles(firstViewer, "BTCUSDT")
+	_, _ = testBed.useCase.WatchKCandles(secondViewer, "BTCUSDT")
 
 	secondViewerLeaves()
 	time.Sleep(followSettleTime)
 
-	assert.Equal(t, 1, testBed.service.FollowedSymbolCount(), "還有人在看就該繼續跟")
+	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount(), "還有人在看就該繼續跟")
 	feed.report(liveKCandleAt(followOpenTime, "115", false))
 	assert.Eventually(t, func() bool { return len(firstUpdates) > 0 }, time.Second, 10*time.Millisecond,
 		"剩下那位觀看者應照常收到更新")
 
 	firstViewerLeaves()
 
-	assert.Eventually(t, func() bool { return testBed.service.FollowedSymbolCount() == 0 },
+	assert.Eventually(t, func() bool { return testBed.useCase.FollowedSymbolCount() == 0 },
 		time.Second, 10*time.Millisecond, "最後一個觀看者離開後就該停止跟盤")
 }
 
@@ -224,7 +224,7 @@ func TestASymbolOffTheWatchlistIsStillFollowed(t *testing.T) {
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, watchError := testBed.service.WatchKCandles(viewer, "SOLUSDT")
+	updates, watchError := testBed.useCase.WatchKCandles(viewer, "SOLUSDT")
 	require.NoError(t, watchError)
 
 	assert.Equal(t, "SOLUSDT", <-testBed.feedsRequested)
@@ -241,14 +241,14 @@ func TestChangingSymbolLeavesTheOldMarketBehind(t *testing.T) {
 	})
 
 	firstViewing, stopViewingBitcoin := context.WithCancel(context.Background())
-	_, _ = testBed.service.WatchKCandles(firstViewing, "BTCUSDT")
+	_, _ = testBed.useCase.WatchKCandles(firstViewing, "BTCUSDT")
 
 	stopViewingBitcoin()
 	secondViewing, cancelSecondViewing := context.WithCancel(context.Background())
 	defer cancelSecondViewing()
-	etherUpdates, _ := testBed.service.WatchKCandles(secondViewing, "ETHUSDT")
+	etherUpdates, _ := testBed.useCase.WatchKCandles(secondViewing, "ETHUSDT")
 
-	assert.Eventually(t, func() bool { return testBed.service.FollowedSymbolCount() == 1 },
+	assert.Eventually(t, func() bool { return testBed.useCase.FollowedSymbolCount() == 1 },
 		time.Second, 10*time.Millisecond, "只該剩下 ETHUSDT 一份跟盤")
 
 	feeds["ETHUSDT"].report(LiveKCandleVo{Symbol: "ETHUSDT", OpenTime: followOpenTime})
@@ -265,13 +265,13 @@ func TestAViewerArrivingMidCandleIsGivenTheShapeSoFar(t *testing.T) {
 
 	firstViewer, cancelFirstViewer := context.WithCancel(context.Background())
 	defer cancelFirstViewer()
-	firstUpdates, _ := testBed.service.WatchKCandles(firstViewer, "BTCUSDT")
+	firstUpdates, _ := testBed.useCase.WatchKCandles(firstViewer, "BTCUSDT")
 	feed.report(liveKCandleAt(followOpenTime, "115", false))
 	require.Equal(t, "115", (<-firstUpdates).KCandle.Close.String())
 
 	lateViewer, cancelLateViewer := context.WithCancel(context.Background())
 	defer cancelLateViewer()
-	lateUpdates, _ := testBed.service.WatchKCandles(lateViewer, "BTCUSDT")
+	lateUpdates, _ := testBed.useCase.WatchKCandles(lateViewer, "BTCUSDT")
 
 	select {
 	case update := <-lateUpdates:
@@ -291,7 +291,7 @@ func TestJoiningBeforeTheMarketHasTradedHandsOverNothingAndStillSucceeds(t *test
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, watchError := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	updates, watchError := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 
 	require.NoError(t, watchError)
 	assert.Empty(t, updates, "這五分鐘還沒有成交，就不該有任何一根被送出")
@@ -314,7 +314,7 @@ func TestOnlyAClosedCandleIsStored(t *testing.T) {
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, _ := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 
 	feed.report(liveKCandleAt(followOpenTime, "115", false))
 	assert.Equal(t, KCandleFollowStatusForming, (<-updates).Status)
@@ -348,7 +348,7 @@ func TestACandleBreakingARuleIsSkippedAndTheFollowCarriesOn(t *testing.T) {
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, _ := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 
 	brokenKCandle := liveKCandleAt(followOpenTime.Add(-10*time.Minute), "118", true)
 	brokenKCandle.High = decimal.RequireFromString("80")
@@ -380,7 +380,7 @@ func TestTheViewerIsToldWhenTheFeedStops(t *testing.T) {
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, _ := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 
 	feed.end()
 
@@ -408,7 +408,7 @@ func TestAViewerArrivingWhileStalledIsHandedTheLastCandleAndTheBadNews(t *testin
 
 	firstViewer, cancelFirstViewer := context.WithCancel(context.Background())
 	defer cancelFirstViewer()
-	firstUpdates, _ := testBed.service.WatchKCandles(firstViewer, "BTCUSDT")
+	firstUpdates, _ := testBed.useCase.WatchKCandles(firstViewer, "BTCUSDT")
 	feed.report(liveKCandleAt(followOpenTime, "115", false))
 	require.Equal(t, "115", (<-firstUpdates).KCandle.Close.String())
 
@@ -417,7 +417,7 @@ func TestAViewerArrivingWhileStalledIsHandedTheLastCandleAndTheBadNews(t *testin
 
 	lateViewer, cancelLateViewer := context.WithCancel(context.Background())
 	defer cancelLateViewer()
-	lateUpdates, _ := testBed.service.WatchKCandles(lateViewer, "BTCUSDT")
+	lateUpdates, _ := testBed.useCase.WatchKCandles(lateViewer, "BTCUSDT")
 
 	firstSeen := <-lateUpdates
 	assert.Equal(t, KCandleFollowStatusForming, firstSeen.Status,
@@ -444,7 +444,7 @@ func TestASourceThatRefusesIsReportedAndRetried(t *testing.T) {
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, watchError := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	updates, watchError := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 
 	require.NoError(t, watchError, "來源連不上不該讓觀看者連跟都跟不上")
 	assert.Equal(t, KCandleFollowStatusStalled, (<-updates).Status)
@@ -460,7 +460,7 @@ func TestAFeedThatGoesSilentIsTreatedAsStopped(t *testing.T) {
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, _ := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 
 	select {
 	case update := <-updates:
@@ -482,7 +482,7 @@ func TestACandleThatCannotBeStoredDoesNotEndTheFollow(t *testing.T) {
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, _ := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 
 	feed.report(liveKCandleAt(followOpenTime, "118", true))
 	require.Equal(t, KCandleFollowStatusClosed, (<-updates).Status)
@@ -512,12 +512,12 @@ func TestAViewerIsNotHeldUpByASlowDatabase(t *testing.T) {
 
 			return kCandle, nil
 		}).AnyTimes()
-	// Registered after the bed, so the write is released before the bed stops the service.
+	// Registered after the bed, so the write is released before the bed stops the use case.
 	t.Cleanup(func() { close(release) })
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, _ := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 
 	feed.report(liveKCandleAt(followOpenTime, "118", true))
 	require.Equal(t, KCandleFollowStatusClosed, firstUpdateFrom(t, updates).Status)
@@ -553,7 +553,7 @@ func TestStoppingStoresClosedCandlesStillQueued(t *testing.T) {
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, _ := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 
 	openTimes := []time.Time{
 		followOpenTime.Add(-10 * time.Minute), followOpenTime.Add(-5 * time.Minute), followOpenTime,
@@ -563,7 +563,7 @@ func TestStoppingStoresClosedCandlesStillQueued(t *testing.T) {
 		require.Equal(t, KCandleFollowStatusClosed, firstUpdateFrom(t, updates).Status)
 	}
 
-	testBed.service.Stop()
+	testBed.useCase.Stop()
 
 	require.Len(t, stored, len(openTimes), "收盤前已回報的 K 棒在停止時沒有全部存入")
 	for _, openTime := range openTimes {
@@ -579,13 +579,13 @@ func TestAViewerLeavingAfterShutdownChangesNothing(t *testing.T) {
 	})
 
 	viewer, viewerLeaves := context.WithCancel(context.Background())
-	_, _ = testBed.service.WatchKCandles(viewer, "BTCUSDT")
-	testBed.service.Stop()
+	_, _ = testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
+	testBed.useCase.Stop()
 
 	viewerLeaves()
 	time.Sleep(followSettleTime)
 
-	assert.Equal(t, 0, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 }
 
 // An unset quiet threshold must not mean a zero, constantly-firing check interval.
@@ -597,7 +597,7 @@ func TestAnUnsetQuietThresholdStillFollows(t *testing.T) {
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, watchError := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	updates, watchError := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 	require.NoError(t, watchError)
 
 	feed.report(liveKCandleAt(followOpenTime, "115", false))
@@ -618,7 +618,7 @@ func TestTheFollowHoldsBackWhatTheThrottleRefuses(t *testing.T) {
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, _ := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 
 	feed.report(liveKCandleAt(followOpenTime, "115", false))
 	feed.report(liveKCandleAt(followOpenTime, "116", false))
@@ -638,11 +638,11 @@ func TestAViewerWhoCannotKeepUpDoesNotStallTheOthers(t *testing.T) {
 	slowViewer, cancelSlowViewer := context.WithCancel(context.Background())
 	defer cancelSlowViewer()
 	// Never read from, so its buffer fills and stays full.
-	_, _ = testBed.service.WatchKCandles(slowViewer, "BTCUSDT")
+	_, _ = testBed.useCase.WatchKCandles(slowViewer, "BTCUSDT")
 
 	keepingUpViewer, cancelKeepingUpViewer := context.WithCancel(context.Background())
 	defer cancelKeepingUpViewer()
-	keepingUpUpdates, _ := testBed.service.WatchKCandles(keepingUpViewer, "BTCUSDT")
+	keepingUpUpdates, _ := testBed.useCase.WatchKCandles(keepingUpViewer, "BTCUSDT")
 
 	for closePrice := range 40 {
 		feed.report(liveKCandleAt(followOpenTime, decimalString(100+closePrice), false))
@@ -674,7 +674,7 @@ func TestComingBackGivesTheShapeNowAndReplaysNothing(t *testing.T) {
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, _ := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 
 	firstFeed.report(liveKCandleAt(followOpenTime, "115", false))
 	require.Equal(t, "115", (<-updates).KCandle.Close.String())
@@ -700,11 +700,11 @@ func TestStoppingEndsEveryFollowAndEveryViewer(t *testing.T) {
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, _ := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 
-	testBed.service.Stop()
+	testBed.useCase.Stop()
 
-	assert.Equal(t, 0, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 	assert.Eventually(t, func() bool {
 		for range updates {
 			continue
@@ -713,14 +713,14 @@ func TestStoppingEndsEveryFollowAndEveryViewer(t *testing.T) {
 		return true
 	}, time.Second, 10*time.Millisecond, "觀看者的更新沒有被收掉")
 
-	_, watchError := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+	_, watchError := testBed.useCase.WatchKCandles(viewer, "BTCUSDT")
 	assert.ErrorIs(t, watchError, ErrKCandleFollowStopped,
 		"已經停止之後再來的觀看者應該被明白回絕，而不是掛在一個沒有人餵的通道上")
 }
 
 // taiwanFollowTestBed is shaped like the round-the-clock one, but for a closing market with two live places.
 type taiwanFollowTestBed struct {
-	service                 *KCandleFollowService
+	useCase                 *KCandleFollowUseCase
 	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 	clock                   *testsupport.MovingClock
 	feedsRequested          chan string
@@ -789,11 +789,11 @@ func newTaiwanFollowTestBedWithCatalog(
 			return make(chan LiveKCandleVo), nil
 		}).AnyTimes()
 
-	testBed.service = NewKCandleFollowService(
+	testBed.useCase = NewKCandleFollowUseCase(
 		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, movingClock.Now,
 		marketCatalogDomain, time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
-	t.Cleanup(testBed.service.Stop)
+	t.Cleanup(testBed.useCase.Stop)
 
 	return testBed
 }
@@ -831,9 +831,9 @@ func TestALimitedMarketFollowsItsEarliestRegisteredSymbolsAndNoMore(t *testing.T
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2454", "2603")
 
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	assert.Equal(t, 2, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 2, testBed.useCase.FollowedSymbolCount())
 	assert.ElementsMatch(t, []string{"2330", "2454"}, drainFeeds(testBed.feedsRequested, 2))
 }
 
@@ -841,9 +841,9 @@ func TestALimitedMarketFollowsFewerThanItsPlacesWhenThatIsAllThereIs(t *testing.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330")
 
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	assert.Equal(t, 1, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount())
 }
 
 func TestALimitedMarketIsFollowedWithNobodyWatching(t *testing.T) {
@@ -851,45 +851,45 @@ func TestALimitedMarketIsFollowedWithNobodyWatching(t *testing.T) {
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330")
 
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	assert.Equal(t, 1, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount())
 }
 
 func TestAClosedLimitedMarketHoldsNoPlaces(t *testing.T) {
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T21:00:00+08:00"))
 	testBed.watching("2330", "2454")
 
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	assert.Equal(t, 0, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 }
 
 func TestAViewerOfASymbolWithNoPlaceIsToldSoRatherThanShownAFrozenPicture(t *testing.T) {
 	// With both places taken, a third symbol must be told it has no place, not shown a frozen chart or told "stalled".
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2454", "2603")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	updates, watchError := testBed.service.WatchKCandles(t.Context(), "2603")
+	updates, watchError := testBed.useCase.WatchKCandles(t.Context(), "2603")
 
 	require.NoError(t, watchError)
 	update := firstUpdateFrom(t, updates)
 	assert.Equal(t, KCandleFollowStatusUnavailable, update.Status)
 	assert.Equal(t, "2603", update.Symbol)
 	// Still two: watching a symbol with no place must not take one.
-	assert.Equal(t, 2, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 2, testBed.useCase.FollowedSymbolCount())
 }
 
 func TestAViewerOfASymbolWithAPlaceJoinsTheFollowAlreadyRunning(t *testing.T) {
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	_, watchError := testBed.service.WatchKCandles(t.Context(), "2330")
+	_, watchError := testBed.useCase.WatchKCandles(t.Context(), "2330")
 
 	require.NoError(t, watchError)
-	assert.Equal(t, 2, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 2, testBed.useCase.FollowedSymbolCount())
 }
 
 func TestASymbolPushedOutOfItsPlaceIsToldItsUpdatesAreGone(t *testing.T) {
@@ -908,23 +908,23 @@ func TestASymbolPushedOutOfItsPlaceIsToldItsUpdatesAreGone(t *testing.T) {
 		testBed.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
 			[]tradingsymbol.TradingSymbol{}, nil),
 	)
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
-	updates, watchError := testBed.service.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
+	updates, watchError := testBed.useCase.WatchKCandles(t.Context(), "2330")
 	require.NoError(t, watchError)
 
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
 	assert.Equal(t, KCandleFollowStatusUnavailable, lastStatusOf(t, updates))
-	assert.Equal(t, 0, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 }
 
 func TestAViewerArrivingOutOfHoursIsToldTheMarketIsShutRatherThanThatThereIsNoPlace(t *testing.T) {
 	// Out of hours both cases look identical here, but "shut" tells the viewer tomorrow will fix it while "no place" suggests a fault.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T21:00:00+08:00"))
 	testBed.watching("2330")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	updates, watchError := testBed.service.WatchKCandles(t.Context(), "2330")
+	updates, watchError := testBed.useCase.WatchKCandles(t.Context(), "2330")
 
 	require.NoError(t, watchError)
 	update := firstUpdateFrom(t, updates)
@@ -936,15 +936,15 @@ func TestAFollowEndedByTheCloseSaysTheMarketShutRatherThanThatItsPlaceIsGone(t *
 	// The last word before the picture stops must be the real reason: market shut, not place gone.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T13:00:00+08:00"))
 	testBed.watching("2330")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
-	updates, watchError := testBed.service.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
+	updates, watchError := testBed.useCase.WatchKCandles(t.Context(), "2330")
 	require.NoError(t, watchError)
 
 	testBed.clock.MoveTo(taipeiFollowAt(t, "2026-09-08T14:00:00+08:00"))
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
 	assert.Equal(t, KCandleFollowStatusMarketClosed, lastStatusOf(t, updates))
-	assert.Equal(t, 0, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 }
 
 func TestALeavingViewerNeverClosesAReplacementFollowsStream(t *testing.T) {
@@ -967,17 +967,17 @@ func TestALeavingViewerNeverClosesAReplacementFollowsStream(t *testing.T) {
 	)
 
 	// The first follow is retired by a roster refresh without the viewer's context ending.
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	departingViewer, cancelDepartingViewer := context.WithCancel(context.Background())
-	_, watchError := testBed.service.WatchKCandles(departingViewer, "2330")
+	_, watchError := testBed.useCase.WatchKCandles(departingViewer, "2330")
 	require.NoError(t, watchError)
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
 	// A replacement follow, and a second viewer who is handed the same id.
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	stayingViewer, cancelStayingViewer := context.WithCancel(context.Background())
 	defer cancelStayingViewer()
-	updates, watchError := testBed.service.WatchKCandles(stayingViewer, "2330")
+	updates, watchError := testBed.useCase.WatchKCandles(stayingViewer, "2330")
 	require.NoError(t, watchError)
 
 	cancelDepartingViewer()
@@ -991,7 +991,7 @@ func TestALeavingViewerNeverClosesAReplacementFollowsStream(t *testing.T) {
 		}
 	}, 200*time.Millisecond, 10*time.Millisecond,
 		"還在看的那個人的通道被上一個人的離開收掉了")
-	assert.Equal(t, 1, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount())
 }
 
 func TestARoundTheClockMarketIsStillOnlyFollowedWhileSomebodyWatches(t *testing.T) {
@@ -1002,9 +1002,9 @@ func TestARoundTheClockMarketIsStillOnlyFollowedWhileSomebodyWatches(t *testing.
 			{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 		}, nil).AnyTimes()
 
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	assert.Equal(t, 0, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 }
 
 func TestWatchingASymbolNobodyRegisteredIsRefused(t *testing.T) {
@@ -1014,15 +1014,15 @@ func TestWatchingASymbolNobodyRegisteredIsRefused(t *testing.T) {
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2454").
 		Return(tradingsymbol.TradingSymbol{}, false, nil)
 	now := func() time.Time { return followStartedAt }
-	followService := NewKCandleFollowService(
+	followUseCase := NewKCandleFollowUseCase(
 		NewMockLiveMarketDataProxy(mockController),
 		kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, now, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
-	t.Cleanup(followService.Stop)
+	t.Cleanup(followUseCase.Stop)
 
-	_, watchError := followService.WatchKCandles(t.Context(), "2454")
+	_, watchError := followUseCase.WatchKCandles(t.Context(), "2454")
 
 	assert.ErrorIs(t, watchError, tradingsymbol.ErrTradingSymbolNotRegistered)
 }
@@ -1081,17 +1081,17 @@ func TestAFollowHeldUpByARosterOutlivesItsLastViewer(t *testing.T) {
 	// A roster place is not the viewer's, so their leaving must not give it back.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
 	viewerLeft, viewerLeaves := context.WithCancel(t.Context())
-	_, watchError := testBed.service.WatchKCandles(viewerLeft, "2330")
+	_, watchError := testBed.useCase.WatchKCandles(viewerLeft, "2330")
 	require.NoError(t, watchError)
 
 	viewerLeaves()
 
 	// Never, not Eventually: the count already starts at one, so what must hold is that it never drops.
 	assert.Never(t, func() bool {
-		return testBed.service.FollowedSymbolCount() != 1
+		return testBed.useCase.FollowedSymbolCount() != 1
 	}, 500*time.Millisecond, 10*time.Millisecond)
 }
 
@@ -1116,25 +1116,25 @@ func TestChannelsAreGivenUpBeforeNewOnesAreTaken(t *testing.T) {
 			return make(chan LiveKCandleVo), nil
 		}).AnyTimes()
 
-	followService := NewKCandleFollowService(
+	followUseCase := NewKCandleFollowUseCase(
 		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, now, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
-	t.Cleanup(followService.Stop)
+	t.Cleanup(followUseCase.Stop)
 
-	require.NoError(t, followService.RefreshFixedFollows(t.Context()))
+	require.NoError(t, followUseCase.RefreshFixedFollows(t.Context()))
 	// The line must really be open before the swap, or a high-water mark of one proves nothing.
 	require.Eventually(t, func() bool { return concurrentFeeds.totalOpened() == 1 },
 		2*time.Second, 10*time.Millisecond)
 
-	require.NoError(t, followService.RefreshFixedFollows(t.Context()))
+	require.NoError(t, followUseCase.RefreshFixedFollows(t.Context()))
 
 	require.Eventually(t, func() bool { return concurrentFeeds.totalOpened() == 2 },
 		2*time.Second, 10*time.Millisecond)
 	assert.Equal(t, 1, concurrentFeeds.highWaterMark(),
 		"方案只准一條，換名單的那一瞬間也不能有第二條")
-	assert.Equal(t, 2, followService.FollowedSymbolCount())
+	assert.Equal(t, 2, followUseCase.FollowedSymbolCount())
 }
 
 func taiwanWatchlist(symbols ...string) []tradingsymbol.TradingSymbol {
@@ -1193,15 +1193,15 @@ func TestWatchingFailsWhenTheRegistrationCannotBeRead(t *testing.T) {
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
 		Return(tradingsymbol.TradingSymbol{}, false, storageFailure)
 	now := func() time.Time { return followStartedAt }
-	followService := NewKCandleFollowService(
+	followUseCase := NewKCandleFollowUseCase(
 		NewMockLiveMarketDataProxy(mockController),
 		kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, now, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
-	t.Cleanup(followService.Stop)
+	t.Cleanup(followUseCase.Stop)
 
-	_, watchError := followService.WatchKCandles(t.Context(), "2330")
+	_, watchError := followUseCase.WatchKCandles(t.Context(), "2330")
 
 	assert.ErrorIs(t, watchError, storageFailure)
 }
@@ -1212,15 +1212,15 @@ func TestHandingOutPlacesFailsWhenTheWatchlistCannotBeRead(t *testing.T) {
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(nil, storageFailure)
 	now := func() time.Time { return followStartedAt }
-	followService := NewKCandleFollowService(
+	followUseCase := NewKCandleFollowUseCase(
 		NewMockLiveMarketDataProxy(mockController),
 		kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, now, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
-	t.Cleanup(followService.Stop)
+	t.Cleanup(followUseCase.Stop)
 
-	refreshError := followService.RefreshFixedFollows(t.Context())
+	refreshError := followUseCase.RefreshFixedFollows(t.Context())
 
 	assert.ErrorIs(t, refreshError, storageFailure)
 }
@@ -1229,11 +1229,11 @@ func TestHandingOutPlacesAfterShutdownStartsNothing(t *testing.T) {
 	// A roster pass racing shutdown must not start feeds nothing will close.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2454")
-	testBed.service.Stop()
+	testBed.useCase.Stop()
 
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	assert.Equal(t, 0, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 }
 
 func TestHandingOutPlacesLeavesAViewerDrivenFollowAlone(t *testing.T) {
@@ -1250,30 +1250,30 @@ func TestHandingOutPlacesLeavesAViewerDrivenFollowAlone(t *testing.T) {
 	liveMarketDataProxy := NewMockLiveMarketDataProxy(mockController)
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).
 		Return(make(chan LiveKCandleVo), nil).AnyTimes()
-	followService := NewKCandleFollowService(
+	followUseCase := NewKCandleFollowUseCase(
 		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, now, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
-	t.Cleanup(followService.Stop)
-	_, watchError := followService.WatchKCandles(t.Context(), "BTCUSDT")
+	t.Cleanup(followUseCase.Stop)
+	_, watchError := followUseCase.WatchKCandles(t.Context(), "BTCUSDT")
 	require.NoError(t, watchError)
 
-	require.NoError(t, followService.RefreshFixedFollows(t.Context()))
+	require.NoError(t, followUseCase.RefreshFixedFollows(t.Context()))
 
 	// The watched one, plus the one holding a Taiwan place.
-	assert.Equal(t, 2, followService.FollowedSymbolCount())
+	assert.Equal(t, 2, followUseCase.FollowedSymbolCount())
 }
 
 func TestASecondPassWithTheSamePlacesChangesNothing(t *testing.T) {
 	// The pass runs every five minutes; reissuing places each time would break charts on every pass.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	assert.Equal(t, 2, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 2, testBed.useCase.FollowedSymbolCount())
 	// Two feeds in total, not four: running follows were left alone.
 	assert.Len(t, drainFeeds(testBed.feedsRequested, 3), 2)
 }
@@ -1282,18 +1282,18 @@ func TestALimitedMarketIsFollowedAgainOnceItOpens(t *testing.T) {
 	// Closing returns every place, so opening must take them again or the market stays unfollowed all day.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T21:00:00+08:00"))
 	testBed.watching("2330")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
-	require.Equal(t, 0, testBed.service.FollowedSymbolCount())
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
+	require.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 
 	testBed.clock.MoveTo(taipeiFollowAt(t, "2026-09-09T09:00:00+08:00"))
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	assert.Equal(t, 1, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount())
 }
 
 // sharedChannelTestBed follows a limited market with two symbols on one line and hands the test that channel's feed.
 type sharedChannelTestBed struct {
-	service                 *KCandleFollowService
+	useCase                 *KCandleFollowUseCase
 	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 	// One queue so the opened channel and its feed cannot drift out of step.
 	channelsOpened chan openedChannel
@@ -1350,11 +1350,11 @@ func newSharedChannelTestBed(t *testing.T) *sharedChannelTestBed {
 		}).AnyTimes()
 
 	// A minimal update ceiling avoids throttling, and a small retry ceiling lets reopens happen within the test.
-	testBed.service = NewKCandleFollowService(
+	testBed.useCase = NewKCandleFollowUseCase(
 		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, now,
 		followMarketCatalog(), time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second,
 	)
-	t.Cleanup(testBed.service.Stop)
+	t.Cleanup(testBed.useCase.Stop)
 
 	return testBed
 }
@@ -1411,7 +1411,7 @@ func TestALimitedMarketsRosterTravelsDownOneChannel(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
 
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
 	channel, _ := testBed.nextChannel(t)
 	assert.Equal(t, []string{"2330", "2454"}, channel.Symbols)
@@ -1422,12 +1422,12 @@ func TestALimitedMarketsRosterTravelsDownOneChannel(t *testing.T) {
 func TestACandleReachesOnlyTheViewersOfItsOwnSymbol(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	_, feed := testBed.nextChannel(t)
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, watchError := testBed.service.WatchKCandles(viewer, "2330")
+	updates, watchError := testBed.useCase.WatchKCandles(viewer, "2330")
 	require.NoError(t, watchError)
 
 	feed <- sharedChannelKCandle(t, "2454", false)
@@ -1443,7 +1443,7 @@ func TestACandleReachesOnlyTheViewersOfItsOwnSymbol(t *testing.T) {
 func TestOnlyTheSymbolACandleNamesIsStored(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	_, feed := testBed.nextChannel(t)
 
 	// Deliberately the later symbol, so filing under the line's first symbol would fail.
@@ -1462,14 +1462,14 @@ func TestOnlyTheSymbolACandleNamesIsStored(t *testing.T) {
 func TestAChannelEndingTellsEverySymbolOnIt(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	_, feed := testBed.nextChannel(t)
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	firstUpdates, firstError := testBed.service.WatchKCandles(viewer, "2330")
+	firstUpdates, firstError := testBed.useCase.WatchKCandles(viewer, "2330")
 	require.NoError(t, firstError)
-	secondUpdates, secondError := testBed.service.WatchKCandles(viewer, "2454")
+	secondUpdates, secondError := testBed.useCase.WatchKCandles(viewer, "2454")
 	require.NoError(t, secondError)
 
 	close(feed)
@@ -1482,7 +1482,7 @@ func TestAChannelEndingTellsEverySymbolOnIt(t *testing.T) {
 func TestAChannelThatComesBackCarriesTheWholeRosterAgain(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	_, feed := testBed.nextChannel(t)
 
 	close(feed)
@@ -1495,11 +1495,11 @@ func TestAChannelThatComesBackCarriesTheWholeRosterAgain(t *testing.T) {
 func TestARosterThatGainsASymbolRebuildsTheChannel(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	require.NotNil(t, mustChannelSymbols(t, testBed, []string{"2330"}))
 
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
 	rebuilt, _ := testBed.nextChannel(t)
 	assert.Equal(t, []string{"2330", "2454"}, rebuilt.Symbols)
@@ -1509,11 +1509,11 @@ func TestARosterThatGainsASymbolRebuildsTheChannel(t *testing.T) {
 func TestASymbolThatWinsNoPlaceLeavesTheChannelAlone(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	require.NotNil(t, mustChannelSymbols(t, testBed, []string{"2330", "2454"}))
 
 	testBed.watching("2330", "2454", "2603")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
 	assert.Empty(t, testBed.channelsOpened,
 		"名額已滿，第三檔進不來，線上的名單沒變就不該重建")
@@ -1522,11 +1522,11 @@ func TestASymbolThatWinsNoPlaceLeavesTheChannelAlone(t *testing.T) {
 func TestARosterThatLosesASymbolRebuildsTheChannel(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	require.NotNil(t, mustChannelSymbols(t, testBed, []string{"2330", "2454"}))
 
 	testBed.watching("2330")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
 	rebuilt, _ := testBed.nextChannel(t)
 	assert.Equal(t, []string{"2330"}, rebuilt.Symbols)
@@ -1536,11 +1536,11 @@ func TestARosterThatLosesASymbolRebuildsTheChannel(t *testing.T) {
 func TestARosterThatDidNotChangeLeavesTheChannelAlone(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	require.NotNil(t, mustChannelSymbols(t, testBed, []string{"2330", "2454"}))
 
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
 	assert.Empty(t, testBed.channelsOpened, "名單沒變就不該有第二條線被開起來")
 }
@@ -1569,14 +1569,14 @@ func TestAChannelThatFellSilentIsLetGoOfBeforeTheNextAttempt(t *testing.T) {
 		}).AnyTimes()
 
 	// A zero silence threshold makes every check find the line quiet, forcing repeated retries.
-	followService := NewKCandleFollowService(
+	followUseCase := NewKCandleFollowUseCase(
 		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, now, followMarketCatalog(),
 		time.Nanosecond, 2*time.Millisecond, time.Millisecond, allowingSnapshots(t), time.Second,
 	)
-	t.Cleanup(followService.Stop)
+	t.Cleanup(followUseCase.Stop)
 
-	require.NoError(t, followService.RefreshFixedFollows(t.Context()))
+	require.NoError(t, followUseCase.RefreshFixedFollows(t.Context()))
 
 	// Several attempts are needed, or a high-water mark of one only means nothing was retried.
 	require.Eventually(t, func() bool { return concurrentFeeds.totalOpened() >= 3 },
@@ -1589,16 +1589,16 @@ func TestAChannelThatFellSilentIsLetGoOfBeforeTheNextAttempt(t *testing.T) {
 func TestASymbolThatSurvivesARebuildKeepsItsViewers(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	require.NotNil(t, mustChannelSymbols(t, testBed, []string{"2330", "2454"}))
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, watchError := testBed.service.WatchKCandles(viewer, "2330")
+	updates, watchError := testBed.useCase.WatchKCandles(viewer, "2330")
 	require.NoError(t, watchError)
 
 	testBed.watching("2330")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
 	// Stalled, not unavailable: the line is replaced, not the symbol.
 	assert.Equal(t, KCandleFollowStatusStalled, (<-updates).Status)
@@ -1620,16 +1620,16 @@ func TestASymbolThatSurvivesARebuildKeepsItsViewers(t *testing.T) {
 func TestASymbolDroppedFromARebuildIsToldItsPlaceIsGone(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	require.NotNil(t, mustChannelSymbols(t, testBed, []string{"2330", "2454"}))
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, watchError := testBed.service.WatchKCandles(viewer, "2454")
+	updates, watchError := testBed.useCase.WatchKCandles(viewer, "2454")
 	require.NoError(t, watchError)
 
 	testBed.watching("2330")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
 	assert.Equal(t, KCandleFollowStatusUnavailable, (<-updates).Status,
 		"被擠掉的那一檔不該先聽到「等一下就回來」")
@@ -1639,16 +1639,16 @@ func TestASymbolDroppedFromARebuildIsToldItsPlaceIsGone(t *testing.T) {
 func TestARosterThatEmptiesEndsTheOpenChannel(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	require.NotNil(t, mustChannelSymbols(t, testBed, []string{"2330"}))
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
-	updates, watchError := testBed.service.WatchKCandles(viewer, "2330")
+	updates, watchError := testBed.useCase.WatchKCandles(viewer, "2330")
 	require.NoError(t, watchError)
 
 	testBed.watching()
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
 	// Being told and then closed distinguishes a real end from a quiet line.
 	assert.Equal(t, KCandleFollowStatusUnavailable, (<-updates).Status)
@@ -1681,23 +1681,23 @@ func TestAnUncappedRosteredMarketFollowsEveryWatchedSymbol(t *testing.T) {
 	testBed := newUncappedTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("1101", "1301", "2317", "2330", "2454", "2603", "2609", "2881")
 
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	assert.Equal(t, 8, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 8, testBed.useCase.FollowedSymbolCount())
 }
 
 // An unwatched stock gets no live updates even with no cap, a case the capped bed cannot distinguish from a cap check.
 func TestAViewerOfAnUnwatchedSymbolIsToldSoEvenWhenNothingCapsTheMarket(t *testing.T) {
 	testBed := newUncappedTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2454")
-	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 
-	updates, watchError := testBed.service.WatchKCandles(t.Context(), "2603")
+	updates, watchError := testBed.useCase.WatchKCandles(t.Context(), "2603")
 
 	require.NoError(t, watchError)
 	update := firstUpdateFrom(t, updates)
 	assert.Equal(t, KCandleFollowStatusUnavailable, update.Status)
 	assert.Equal(t, "2603", update.Symbol)
 	// Still two: watching an unwatched symbol must not start following it.
-	assert.Equal(t, 2, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 2, testBed.useCase.FollowedSymbolCount())
 }

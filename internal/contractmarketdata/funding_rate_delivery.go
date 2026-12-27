@@ -11,14 +11,14 @@ import (
 )
 
 type ContractFundingRateSettlementHandler struct {
-	contractFundingRateApplication *ContractFundingRateApplication
+	contractFundingRateUseCase *ContractFundingRateUseCase
 }
 
 func NewContractFundingRateSettlementHandler(
-	contractFundingRateApplication *ContractFundingRateApplication,
+	contractFundingRateUseCase *ContractFundingRateUseCase,
 ) *ContractFundingRateSettlementHandler {
 	return &ContractFundingRateSettlementHandler{
-		contractFundingRateApplication: contractFundingRateApplication,
+		contractFundingRateUseCase: contractFundingRateUseCase,
 	}
 }
 
@@ -40,7 +40,7 @@ func (settlementHandler *ContractFundingRateSettlementHandler) GetSettlementsInR
 		return
 	}
 
-	settlementDtos, findError := settlementHandler.contractFundingRateApplication.
+	settlementDtos, findError := settlementHandler.contractFundingRateUseCase.
 		GetSettlementsInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,

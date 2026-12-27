@@ -19,7 +19,7 @@ import (
 
 // contractFollowTestBed follows a contract watchlist of ETHUSDT and BTCUSDT (DOGEUSDT known but not followed) and has no K candle store, since a contract follow cannot store candles.
 type contractFollowTestBed struct {
-	service        *KCandleContractFollowService
+	useCase        *KCandleContractFollowUseCase
 	feedsRequested chan tradingsymbol.LiveFollowChannelVo
 }
 
@@ -63,10 +63,10 @@ func newContractFollowTestBed(
 			return feedFor(int(attempts.Add(1)))
 		}).AnyTimes()
 
-	testBed.service = NewKCandleContractFollowService(
+	testBed.useCase = NewKCandleContractFollowUseCase(
 		liveMarketDataProxy, contractTradingSymbolRepository, now,
 		updateIntervalCeiling, time.Hour, 10*time.Millisecond)
-	t.Cleanup(testBed.service.Stop)
+	t.Cleanup(testBed.useCase.Stop)
 
 	return testBed
 }
@@ -85,15 +85,15 @@ func TestAContractIsFollowedOnceHoweverManyWatchIt(t *testing.T) {
 
 	firstViewer, firstViewerLeaves := context.WithCancel(context.Background())
 	defer firstViewerLeaves()
-	firstUpdates, firstError := testBed.service.WatchKCandleContracts(firstViewer, "BTCUSDT")
+	firstUpdates, firstError := testBed.useCase.WatchKCandleContracts(firstViewer, "BTCUSDT")
 	require.NoError(t, firstError)
-	assert.Equal(t, 1, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount())
 
 	secondViewer, secondViewerLeaves := context.WithCancel(context.Background())
 	defer secondViewerLeaves()
-	secondUpdates, secondError := testBed.service.WatchKCandleContracts(secondViewer, "BTCUSDT")
+	secondUpdates, secondError := testBed.useCase.WatchKCandleContracts(secondViewer, "BTCUSDT")
 	require.NoError(t, secondError)
-	assert.Equal(t, 1, testBed.service.FollowedSymbolCount(), "第二個觀看者不該讓系統跟第二份")
+	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount(), "第二個觀看者不該讓系統跟第二份")
 
 	// One line carrying exactly this contract, and no second line for the second viewer.
 	channel := <-testBed.feedsRequested
@@ -111,19 +111,19 @@ func TestAContractFollowEndsOnlyWithItsLastViewer(t *testing.T) {
 
 	firstViewer, firstViewerLeaves := context.WithCancel(context.Background())
 	secondViewer, secondViewerLeaves := context.WithCancel(context.Background())
-	firstUpdates, _ := testBed.service.WatchKCandleContracts(firstViewer, "BTCUSDT")
-	_, _ = testBed.service.WatchKCandleContracts(secondViewer, "BTCUSDT")
+	firstUpdates, _ := testBed.useCase.WatchKCandleContracts(firstViewer, "BTCUSDT")
+	_, _ = testBed.useCase.WatchKCandleContracts(secondViewer, "BTCUSDT")
 
 	secondViewerLeaves()
 	time.Sleep(followSettleTime)
-	assert.Equal(t, 1, testBed.service.FollowedSymbolCount(), "還有人在看就該繼續跟")
+	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount(), "還有人在看就該繼續跟")
 
 	feed.report(liveKCandleAt(followOpenTime, "64000.5", false))
 	assert.Equal(t, KCandleFollowStatusForming, firstUpdateFrom(t, firstUpdates).Status,
 		"剩下那位觀看者應照常收到更新")
 
 	firstViewerLeaves()
-	assert.Eventually(t, func() bool { return testBed.service.FollowedSymbolCount() == 0 },
+	assert.Eventually(t, func() bool { return testBed.useCase.FollowedSymbolCount() == 0 },
 		time.Second, 10*time.Millisecond, "最後一個觀看者離開後就該停止跟盤")
 }
 
@@ -133,13 +133,13 @@ func TestAContractViewerArrivingMidCandleIsGivenTheShapeSoFar(t *testing.T) {
 
 	firstViewer, firstViewerLeaves := context.WithCancel(context.Background())
 	defer firstViewerLeaves()
-	firstUpdates, _ := testBed.service.WatchKCandleContracts(firstViewer, "BTCUSDT")
+	firstUpdates, _ := testBed.useCase.WatchKCandleContracts(firstViewer, "BTCUSDT")
 	feed.report(liveKCandleAt(followOpenTime, "64000.5", false))
 	require.Equal(t, "64000.5", firstUpdateFrom(t, firstUpdates).KCandle.Close.String())
 
 	lateViewer, lateViewerLeaves := context.WithCancel(context.Background())
 	defer lateViewerLeaves()
-	lateUpdates, _ := testBed.service.WatchKCandleContracts(lateViewer, "BTCUSDT")
+	lateUpdates, _ := testBed.useCase.WatchKCandleContracts(lateViewer, "BTCUSDT")
 
 	update := firstUpdateFrom(t, lateUpdates)
 	assert.Equal(t, KCandleFollowStatusForming, update.Status)
@@ -156,15 +156,15 @@ func TestAContractAndTheSpotMarketOfTheSameCodeAreFollowedApart(t *testing.T) {
 
 	spotViewer, spotViewerLeaves := context.WithCancel(context.Background())
 	defer spotViewerLeaves()
-	spotUpdates, _ := spotBed.service.WatchKCandles(spotViewer, "BTCUSDT")
+	spotUpdates, _ := spotBed.useCase.WatchKCandles(spotViewer, "BTCUSDT")
 
 	contractViewer, contractViewerLeaves := context.WithCancel(context.Background())
 	defer contractViewerLeaves()
-	contractUpdates, contractError := contractBed.service.WatchKCandleContracts(contractViewer, "BTCUSDT")
+	contractUpdates, contractError := contractBed.useCase.WatchKCandleContracts(contractViewer, "BTCUSDT")
 	require.NoError(t, contractError)
 
-	assert.Equal(t, 1, spotBed.service.FollowedSymbolCount(), "現貨那一份不因合約有人在看而多或少")
-	assert.Equal(t, 1, contractBed.service.FollowedSymbolCount())
+	assert.Equal(t, 1, spotBed.useCase.FollowedSymbolCount(), "現貨那一份不因合約有人在看而多或少")
+	assert.Equal(t, 1, contractBed.useCase.FollowedSymbolCount())
 
 	spotFeed.report(liveKCandleAt(followOpenTime, "64100", false))
 	contractFeed.report(liveKCandleAt(followOpenTime, "64000.5", false))
@@ -197,18 +197,18 @@ func TestOnlyAContractOnTheContractWatchlistIsFollowed(t *testing.T) {
 			viewer, viewerLeaves := context.WithCancel(context.Background())
 			defer viewerLeaves()
 
-			_, watchError := testBed.service.WatchKCandleContracts(viewer, testCase.symbol)
+			_, watchError := testBed.useCase.WatchKCandleContracts(viewer, testCase.symbol)
 
 			if testCase.expectedError == nil {
 				require.NoError(t, watchError)
-				assert.Equal(t, 1, testBed.service.FollowedSymbolCount())
+				assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount())
 
 				return
 			}
 
 			require.ErrorIs(t, watchError, testCase.expectedError)
 			assert.ErrorContains(t, watchError, testCase.expectedWording)
-			assert.Equal(t, 0, testBed.service.FollowedSymbolCount(), "被拒絕的不該開始跟")
+			assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount(), "被拒絕的不該開始跟")
 		})
 	}
 }
@@ -218,11 +218,11 @@ func TestWatchingAContractFailsWhenItsEntryCannotBeRead(t *testing.T) {
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("the database went away"))
-	followService := NewKCandleContractFollowService(
+	followUseCase := NewKCandleContractFollowUseCase(
 		NewMockLiveMarketDataProxy(mockController), contractTradingSymbolRepository,
 		testsupport.NeverReadsTime(t), time.Nanosecond, time.Hour, time.Millisecond)
 
-	_, watchError := followService.WatchKCandleContracts(context.Background(), "BTCUSDT")
+	_, watchError := followUseCase.WatchKCandleContracts(context.Background(), "BTCUSDT")
 
 	assert.EqualError(t, watchError, "the database went away")
 }
@@ -232,7 +232,7 @@ func TestAContractUpdateCarriesTheLastPriceCandle(t *testing.T) {
 	testBed, feed := oneContractFeed(t)
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	defer viewerLeaves()
-	updates, _ := testBed.service.WatchKCandleContracts(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandleContracts(viewer, "BTCUSDT")
 
 	reported := liveKCandleAt(followOpenTime, "64000.5", false)
 	reported.QuoteVolume = decimal.NewNullDecimal(decimal.RequireFromString("64000.5"))
@@ -265,7 +265,7 @@ func TestAContractViewerIsToldOfAnOutageAndGivenTheShapeNowWhenItEnds(t *testing
 	})
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	defer viewerLeaves()
-	updates, _ := testBed.service.WatchKCandleContracts(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandleContracts(viewer, "BTCUSDT")
 
 	firstFeed.end()
 	assert.Equal(t, KCandleFollowStatusStalled, firstUpdateFrom(t, updates).Status,
@@ -289,7 +289,7 @@ func TestAContractSourceThatRefusesIsRetried(t *testing.T) {
 	})
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	defer viewerLeaves()
-	updates, _ := testBed.service.WatchKCandleContracts(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandleContracts(viewer, "BTCUSDT")
 
 	assert.Equal(t, KCandleFollowStatusStalled, firstUpdateFrom(t, updates).Status)
 	feed.report(liveKCandleAt(followOpenTime, "64000.5", false))
@@ -301,7 +301,7 @@ func TestAContractViewerIsNeverToldTheMarketIsShutOrFull(t *testing.T) {
 	testBed, feed := oneContractFeed(t)
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	defer viewerLeaves()
-	updates, _ := testBed.service.WatchKCandleContracts(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandleContracts(viewer, "BTCUSDT")
 
 	feed.report(liveKCandleAt(followOpenTime, "64000.5", true))
 
@@ -314,22 +314,22 @@ func TestAContractViewerIsNeverToldTheMarketIsShutOrFull(t *testing.T) {
 func TestStoppingEndsEveryContractFollowAndTurnsLateViewersAway(t *testing.T) {
 	testBed, _ := oneContractFeed(t)
 	viewer, viewerLeaves := context.WithCancel(context.Background())
-	updates, _ := testBed.service.WatchKCandleContracts(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandleContracts(viewer, "BTCUSDT")
 
-	testBed.service.Stop()
-	testBed.service.Stop()
+	testBed.useCase.Stop()
+	testBed.useCase.Stop()
 
 	_, stillOpen := <-updates
 	assert.False(t, stillOpen, "關機時每一位觀看者的更新都要關上")
-	assert.Equal(t, 0, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 
-	_, lateError := testBed.service.WatchKCandleContracts(context.Background(), "BTCUSDT")
+	_, lateError := testBed.useCase.WatchKCandleContracts(context.Background(), "BTCUSDT")
 	assert.ErrorIs(t, lateError, ErrKCandleFollowStopped)
 
 	// Leaving after the shutdown changes nothing and does not panic.
 	viewerLeaves()
 	time.Sleep(followSettleTime)
-	assert.Equal(t, 0, testBed.service.FollowedSymbolCount())
+	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 }
 
 // A late leaver of an earlier follow must never close a later follow's viewer holding the same id.
@@ -337,17 +337,17 @@ func TestALateLeaverNeverClosesALaterContractFollowsViewer(t *testing.T) {
 	testBed, _ := oneContractFeed(t)
 
 	firstViewer, firstViewerLeaves := context.WithCancel(context.Background())
-	_, _ = testBed.service.WatchKCandleContracts(firstViewer, "BTCUSDT")
+	_, _ = testBed.useCase.WatchKCandleContracts(firstViewer, "BTCUSDT")
 	firstViewerLeaves()
-	assert.Eventually(t, func() bool { return testBed.service.FollowedSymbolCount() == 0 },
+	assert.Eventually(t, func() bool { return testBed.useCase.FollowedSymbolCount() == 0 },
 		time.Second, 10*time.Millisecond)
 
 	secondViewer, secondViewerLeaves := context.WithCancel(context.Background())
 	defer secondViewerLeaves()
-	_, _ = testBed.service.WatchKCandleContracts(secondViewer, "BTCUSDT")
+	_, _ = testBed.useCase.WatchKCandleContracts(secondViewer, "BTCUSDT")
 	time.Sleep(followSettleTime)
 
-	assert.Equal(t, 1, testBed.service.FollowedSymbolCount(), "後來那一份跟盤不該被先前的離開收掉")
+	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount(), "後來那一份跟盤不該被先前的離開收掉")
 }
 
 // A candle naming a contract this line does not carry is dropped rather than drawn on another chart.
@@ -355,7 +355,7 @@ func TestACandleNamingAnotherContractIsDropped(t *testing.T) {
 	testBed, feed := oneContractFeed(t)
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	defer viewerLeaves()
-	updates, _ := testBed.service.WatchKCandleContracts(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandleContracts(viewer, "BTCUSDT")
 
 	stranger := liveKCandleAt(followOpenTime, "3000", false)
 	stranger.Symbol = "ETHUSDT"
@@ -388,19 +388,19 @@ func TestAContractTakenOffTheWatchlistMidWatchKeepsItsViewer(t *testing.T) {
 			return tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: isWatched.Load()}, true, nil
 		}).AnyTimes()
 
-	followService := NewKCandleContractFollowService(
+	followUseCase := NewKCandleContractFollowUseCase(
 		liveMarketDataProxy, contractTradingSymbolRepository, now,
 		time.Nanosecond, time.Hour, 10*time.Millisecond)
-	t.Cleanup(followService.Stop)
+	t.Cleanup(followUseCase.Stop)
 
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	defer viewerLeaves()
-	updates, watchError := followService.WatchKCandleContracts(viewer, "BTCUSDT")
+	updates, watchError := followUseCase.WatchKCandleContracts(viewer, "BTCUSDT")
 	require.NoError(t, watchError)
 
 	isWatched.Store(false)
 
-	_, newcomerError := followService.WatchKCandleContracts(context.Background(), "BTCUSDT")
+	_, newcomerError := followUseCase.WatchKCandleContracts(context.Background(), "BTCUSDT")
 	assert.ErrorIs(t, newcomerError, ErrContractTradingSymbolNotWatched, "新來的觀看者照規則被拒絕")
 
 	feed.report(liveKCandleAt(followOpenTime, "64000.5", false))
@@ -416,7 +416,7 @@ func TestTheFirstFormingContractCandleArrivesAtOnceAndTheNextIsThrottled(t *test
 	})
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	defer viewerLeaves()
-	updates, _ := testBed.service.WatchKCandleContracts(viewer, "BTCUSDT")
+	updates, _ := testBed.useCase.WatchKCandleContracts(viewer, "BTCUSDT")
 
 	feed.report(liveKCandleAt(followOpenTime, "64000", false))
 	first := firstUpdateFrom(t, updates)
@@ -442,20 +442,19 @@ func TestStoppingTheContractLiveFollowEndsEveryViewer(t *testing.T) {
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).AnyTimes()
 
-	followApplication := NewKCandleContractFollowApplication(
-		NewKCandleContractFollowService(
-			liveMarketDataProxy, contractTradingSymbolRepository, now,
-			time.Nanosecond, time.Hour, time.Millisecond))
+	followUseCase := NewKCandleContractFollowUseCase(
+		liveMarketDataProxy, contractTradingSymbolRepository, now,
+		time.Nanosecond, time.Hour, time.Millisecond)
 
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	defer viewerLeaves()
-	updates, watchError := followApplication.WatchKCandleContracts(viewer, "BTCUSDT")
+	updates, watchError := followUseCase.WatchKCandleContracts(viewer, "BTCUSDT")
 	require.NoError(t, watchError)
 
-	followApplication.Stop()
+	followUseCase.Stop()
 
 	_, stillOpen := <-updates
 	assert.False(t, stillOpen)
-	_, lateError := followApplication.WatchKCandleContracts(context.Background(), "BTCUSDT")
+	_, lateError := followUseCase.WatchKCandleContracts(context.Background(), "BTCUSDT")
 	assert.ErrorIs(t, lateError, ErrKCandleFollowStopped)
 }

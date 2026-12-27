@@ -10,57 +10,57 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-type ContractWatchlistApplication struct {
+type ContractWatchlistUseCase struct {
 	contractTradingSymbolUseCase     *tradingsymbol.ContractTradingSymbolUseCase
 	contractKCandleIngestionUseCase  *contractkcandle.ContractKCandleIngestionUseCase
-	contractFundingRateService       *contractmarketdata.ContractFundingRateService
-	contractPositionStatisticService *contractmarketdata.ContractPositionStatisticService
-	maintenanceMarginTierService     *contractmarketdata.ContractMaintenanceMarginTierService
+	contractFundingRateUseCase       *contractmarketdata.ContractFundingRateUseCase
+	contractPositionStatisticUseCase *contractmarketdata.ContractPositionStatisticUseCase
+	maintenanceMarginTierUseCase     *contractmarketdata.ContractMaintenanceMarginTierUseCase
 }
 
-func NewContractWatchlistApplication(
+func NewContractWatchlistUseCase(
 	contractTradingSymbolUseCase *tradingsymbol.ContractTradingSymbolUseCase,
 	contractKCandleIngestionUseCase *contractkcandle.ContractKCandleIngestionUseCase,
-	contractFundingRateService *contractmarketdata.ContractFundingRateService,
-	contractPositionStatisticService *contractmarketdata.ContractPositionStatisticService,
-	maintenanceMarginTierService *contractmarketdata.ContractMaintenanceMarginTierService,
-) *ContractWatchlistApplication {
-	return &ContractWatchlistApplication{
+	contractFundingRateUseCase *contractmarketdata.ContractFundingRateUseCase,
+	contractPositionStatisticUseCase *contractmarketdata.ContractPositionStatisticUseCase,
+	maintenanceMarginTierUseCase *contractmarketdata.ContractMaintenanceMarginTierUseCase,
+) *ContractWatchlistUseCase {
+	return &ContractWatchlistUseCase{
 		contractTradingSymbolUseCase:     contractTradingSymbolUseCase,
 		contractKCandleIngestionUseCase:  contractKCandleIngestionUseCase,
-		contractFundingRateService:       contractFundingRateService,
-		contractPositionStatisticService: contractPositionStatisticService,
-		maintenanceMarginTierService:     maintenanceMarginTierService,
+		contractFundingRateUseCase:       contractFundingRateUseCase,
+		contractPositionStatisticUseCase: contractPositionStatisticUseCase,
+		maintenanceMarginTierUseCase:     maintenanceMarginTierUseCase,
 	}
 }
 
 // AddToWatchlist also catches the contract up at once, sequentially since the series share a venue allowance; position statistics can't wait because the venue forgets them after thirty days.
 // A failed catch-up does not fail the add, since the add itself succeeded and regular rounds will catch up.
-func (contractWatchlistApplication *ContractWatchlistApplication) AddToWatchlist(
+func (contractWatchlistUseCase *ContractWatchlistUseCase) AddToWatchlist(
 	executionContext context.Context, symbol string,
 ) error {
-	if addError := contractWatchlistApplication.contractTradingSymbolUseCase.AddToWatchlist(
+	if addError := contractWatchlistUseCase.contractTradingSymbolUseCase.AddToWatchlist(
 		executionContext, symbol); addError != nil {
 		return addError
 	}
 
-	if _, catchUpError := contractWatchlistApplication.contractKCandleIngestionUseCase.
+	if _, catchUpError := contractWatchlistUseCase.contractKCandleIngestionUseCase.
 		CatchUpSymbol(executionContext, symbol); catchUpError != nil {
 		log.Printf("contract watchlist: %s was added but its candles could not be caught up: %v",
 			symbol, catchUpError)
 	}
 
-	fundingRateReport, fundingRateError := contractWatchlistApplication.contractFundingRateService.
+	fundingRateReport, fundingRateError := contractWatchlistUseCase.contractFundingRateUseCase.
 		RunRoundFor(executionContext, symbol)
-	contractWatchlistApplication.noteCatchUpFailure(symbol, "funding rates", fundingRateReport, fundingRateError)
+	contractWatchlistUseCase.noteCatchUpFailure(symbol, "funding rates", fundingRateReport, fundingRateError)
 
-	positionStatisticReport, positionStatisticError := contractWatchlistApplication.
-		contractPositionStatisticService.RunRoundFor(executionContext, symbol)
-	contractWatchlistApplication.noteCatchUpFailure(
+	positionStatisticReport, positionStatisticError := contractWatchlistUseCase.
+		contractPositionStatisticUseCase.RunRoundFor(executionContext, symbol)
+	contractWatchlistUseCase.noteCatchUpFailure(
 		symbol, "position statistics", positionStatisticReport, positionStatisticError)
 
 	// The venue returns every contract's ladder at once, so refresh them all; without an account there is nothing to ask.
-	marginReport, marginError := contractWatchlistApplication.maintenanceMarginTierService.
+	marginReport, marginError := contractWatchlistUseCase.maintenanceMarginTierUseCase.
 		RefreshLadders(executionContext)
 	switch {
 	case errors.Is(marginError, contractmarketdata.ErrContractAccountCredentialsMissing):
@@ -78,15 +78,15 @@ func (contractWatchlistApplication *ContractWatchlistApplication) AddToWatchlist
 }
 
 // RemoveFromWatchlist keeps all data already stored for the contract.
-func (contractWatchlistApplication *ContractWatchlistApplication) RemoveFromWatchlist(
+func (contractWatchlistUseCase *ContractWatchlistUseCase) RemoveFromWatchlist(
 	executionContext context.Context, symbol string,
 ) error {
-	return contractWatchlistApplication.contractTradingSymbolUseCase.RemoveFromWatchlist(
+	return contractWatchlistUseCase.contractTradingSymbolUseCase.RemoveFromWatchlist(
 		executionContext, symbol)
 }
 
 // noteCatchUpFailure logs both an outright error and a report of venue/storage failures, since a round reports per-contract failures instead of erroring.
-func (contractWatchlistApplication *ContractWatchlistApplication) noteCatchUpFailure(
+func (contractWatchlistUseCase *ContractWatchlistUseCase) noteCatchUpFailure(
 	symbol string, seriesName string, symbolReport contractmarketdata.ContractSeriesSymbolReportDto, catchUpError error,
 ) {
 	if catchUpError != nil {

@@ -31,7 +31,7 @@ func TestClosedCandlesBeyondTheQueueAreDroppedAndNamed(t *testing.T) {
 
 			return kcandle.KCandle{}, nil
 		}).Times(1 + closedKCandleQueueSize)
-	_, watchError := testBed.service.WatchKCandles(t.Context(), "BTCUSDT")
+	_, watchError := testBed.useCase.WatchKCandles(t.Context(), "BTCUSDT")
 	require.NoError(t, watchError)
 	reportClosedMinute := func(minutesBack int) {
 		feed.report(liveKCandleAt(followOpenTime.Add(-time.Duration(minutesBack)*time.Minute), "118", true))
@@ -47,7 +47,7 @@ func TestClosedCandlesBeyondTheQueueAreDroppedAndNamed(t *testing.T) {
 	require.Eventually(t, func() bool { return strings.Count(logged.text(), dropped) == 2 },
 		2*time.Second, 5*time.Millisecond)
 	close(letWritesThrough)
-	testBed.service.Stop()
+	testBed.useCase.Stop()
 
 	assert.Contains(t, logged.text(), "live k candle follow: BTCUSDT at 2026-09-03 04:48:00 +0000 UTC "+dropped)
 	assert.Contains(t, logged.text(), "live k candle follow: BTCUSDT at 2026-09-03 04:47:00 +0000 UTC "+dropped)
@@ -56,7 +56,7 @@ func TestClosedCandlesBeyondTheQueueAreDroppedAndNamed(t *testing.T) {
 // newSnapshotFollowUnderTest follows one rostered Taiwan symbol from the source, over the snapshot store the test gives.
 func newSnapshotFollowUnderTest(
 	t *testing.T, snapshots ILiveKCandleSnapshotRepository, sourceFeed <-chan LiveKCandleVo,
-) *KCandleFollowService {
+) *KCandleFollowUseCase {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
@@ -70,12 +70,12 @@ func newSnapshotFollowUnderTest(
 		func(context.Context, string) (tradingsymbol.TradingSymbol, bool, error) {
 			return taiwanWatchlist("2330")[0], true, nil
 		}).AnyTimes()
-	service := NewKCandleFollowService(liveMarketDataProxy, kCandles, tradingSymbols,
+	useCase := NewKCandleFollowUseCase(liveMarketDataProxy, kCandles, tradingSymbols,
 		func() time.Time { return taipeiFollowAt(t, "2026-09-08T10:00:00+08:00") },
 		followMarketCatalog(), time.Nanosecond, time.Hour, 10*time.Millisecond, snapshots, 5*time.Millisecond)
-	t.Cleanup(service.Stop)
+	t.Cleanup(useCase.Stop)
 
-	return service
+	return useCase
 }
 
 func TestASnapshotStoreThatFailsIsLoggedAndTheNextSightingStillWritten(t *testing.T) {
@@ -98,15 +98,15 @@ func TestASnapshotStoreThatFailsIsLoggedAndTheNextSightingStillWritten(t *testin
 		}),
 	)
 	sourceFeed := make(chan LiveKCandleVo)
-	service := newSnapshotFollowUnderTest(t, snapshots, sourceFeed)
-	require.NoError(t, service.RefreshFixedFollows(t.Context()))
+	useCase := newSnapshotFollowUnderTest(t, snapshots, sourceFeed)
+	require.NoError(t, useCase.RefreshFixedFollows(t.Context()))
 
 	minute := observedAt.Add(-2 * time.Minute)
 	sourceFeed <- taiwanLiveKCandleOf(minute, "1005", true)
 	<-trimmed
 	sourceFeed <- taiwanLiveKCandleOf(minute.Add(time.Minute), "1006", true)
 	<-written
-	service.Stop()
+	useCase.Stop()
 
 	assert.Contains(t, logged.text(),
 		"live k candle follow: 2330 could not be passed on to the other replicas: snapshots unreachable\n")
@@ -133,9 +133,9 @@ func TestARelayThatCannotReadIsToldAsStalledAndTriesAgainFromTheSamePlace(t *tes
 				taiwanLiveKCandleOf(observedAt.Truncate(time.Minute), "1005", true), observedAt).ToEntity()}, nil),
 		snapshots.EXPECT().FindObservedAfter(gomock.Any(), []string{"2330"}, since(observedAt)).Return(nil, nil).AnyTimes(),
 	)
-	service := newSnapshotFollowUnderTest(t, snapshots, nil)
-	require.NoError(t, service.RefreshRelayedFollows(t.Context()))
-	updates, watchError := service.WatchKCandles(t.Context(), "2330")
+	useCase := newSnapshotFollowUnderTest(t, snapshots, nil)
+	require.NoError(t, useCase.RefreshRelayedFollows(t.Context()))
+	updates, watchError := useCase.WatchKCandles(t.Context(), "2330")
 	require.NoError(t, watchError)
 	close(letTheFirstReadFail)
 

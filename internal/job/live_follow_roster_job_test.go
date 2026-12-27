@@ -20,7 +20,7 @@ var taiwanSessionMoment = time.Date(2026, 9, 7, 2, 0, 0, 0, time.UTC)
 
 type rosterJobUnderTest struct {
 	job           *LiveFollowRosterJob
-	followService *livefollow.KCandleFollowService
+	followService *livefollow.KCandleFollowUseCase
 	rosterReads   chan string
 	// sourceOpened and sourceEnded tick when a line to the source is opened and when it is let go.
 	sourceOpened chan string
@@ -64,7 +64,7 @@ func newRosterJobUnderTestEvery(
 			}, nil
 		}).AnyTimes()
 	now := func() time.Time { return taiwanSessionMoment }
-	followService := livefollow.NewKCandleFollowService(
+	followService := livefollow.NewKCandleFollowUseCase(
 		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController), tradingSymbolRepository, now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 			market.MarketTaiwanStock: {
@@ -82,7 +82,7 @@ func newRosterJobUnderTestEvery(
 	t.Cleanup(followService.Stop)
 
 	rosterJob := NewLiveFollowRosterJob(
-		livefollow.NewKCandleFollowApplication(followService), jobLeadershipUseCase, interval, testInterval)
+		followService, jobLeadershipUseCase, interval, testInterval)
 	t.Cleanup(rosterJob.Stop)
 
 	return rosterJobUnderTest{

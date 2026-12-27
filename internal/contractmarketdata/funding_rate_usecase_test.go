@@ -29,14 +29,14 @@ func venueSettlement(symbol string, settlementTime time.Time, markPrice string) 
 	}
 }
 
-type fundingRateServiceUnderTest struct {
-	service              *ContractFundingRateService
+type fundingRateUseCaseUnderTest struct {
+	useCase              *ContractFundingRateUseCase
 	settlementRepository *MockContractFundingRateSettlementRepository
 	symbolRepository     *tradingsymbol.MockContractTradingSymbolRepository
 	fundingRateProxy     *MockContractFundingRateProxy
 }
 
-func newFundingRateServiceUnderTest(t *testing.T) fundingRateServiceUnderTest {
+func newFundingRateUseCaseUnderTest(t *testing.T) fundingRateUseCaseUnderTest {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
@@ -45,8 +45,8 @@ func newFundingRateServiceUnderTest(t *testing.T) fundingRateServiceUnderTest {
 	fundingRateProxy := NewMockContractFundingRateProxy(mockController)
 	now := func() time.Time { return fundingRoundTime }
 
-	return fundingRateServiceUnderTest{
-		service: NewContractFundingRateService(
+	return fundingRateUseCaseUnderTest{
+		useCase: NewContractFundingRateUseCase(
 			settlementRepository, symbolRepository, fundingRateProxy, now, 3),
 		settlementRepository: settlementRepository,
 		symbolRepository:     symbolRepository,
@@ -54,7 +54,7 @@ func newFundingRateServiceUnderTest(t *testing.T) fundingRateServiceUnderTest {
 	}
 }
 
-func (underTest fundingRateServiceUnderTest) watching(symbols ...string) {
+func (underTest fundingRateUseCaseUnderTest) watching(symbols ...string) {
 	watchedSymbols := make([]tradingsymbol.ContractTradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
@@ -62,18 +62,18 @@ func (underTest fundingRateServiceUnderTest) watching(symbols ...string) {
 	underTest.symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watchedSymbols, nil)
 }
 
-func (underTest fundingRateServiceUnderTest) latestHeld(symbol string, settlementTime time.Time) {
+func (underTest fundingRateUseCaseUnderTest) latestHeld(symbol string, settlementTime time.Time) {
 	underTest.settlementRepository.EXPECT().FindLatest(gomock.Any(), symbol).Return(
 		ContractFundingRateSettlement{Symbol: symbol, SettlementTime: settlementTime}, true, nil)
 }
 
-func (underTest fundingRateServiceUnderTest) nothingHeld(symbol string) {
+func (underTest fundingRateUseCaseUnderTest) nothingHeld(symbol string) {
 	underTest.settlementRepository.EXPECT().FindLatest(gomock.Any(), symbol).Return(
 		ContractFundingRateSettlement{}, false, nil)
 }
 
 func TestFundingRateRoundAsksOnlyForWhatCameAfterTheLastHeldSettlement(t *testing.T) {
-	underTest := newFundingRateServiceUnderTest(t)
+	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT")
 	underTest.latestHeld("BTCUSDT", settledAt(0))
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), "BTCUSDT", settledAt(0)).
@@ -86,7 +86,7 @@ func TestFundingRateRoundAsksOnlyForWhatCameAfterTheLastHeldSettlement(t *testin
 			return 1, nil
 		})
 
-	report, roundError := underTest.service.RunRound(t.Context())
+	report, roundError := underTest.useCase.RunRound(t.Context())
 
 	require.NoError(t, roundError)
 	require.Len(t, report.SymbolReports, 1)
@@ -96,14 +96,14 @@ func TestFundingRateRoundAsksOnlyForWhatCameAfterTheLastHeldSettlement(t *testin
 }
 
 func TestFundingRateRoundAsksFromTheFirstSettlementWhenNothingIsHeld(t *testing.T) {
-	underTest := newFundingRateServiceUnderTest(t)
+	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT")
 	underTest.nothingHeld("BTCUSDT")
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), "BTCUSDT", time.Time{}).
 		Return(nil, nil)
 	underTest.settlementRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(0)).Return(0, nil)
 
-	report, roundError := underTest.service.RunRound(t.Context())
+	report, roundError := underTest.useCase.RunRound(t.Context())
 
 	require.NoError(t, roundError)
 	assert.Equal(t, 0, report.SymbolReports[0].StoredCount)
@@ -112,7 +112,7 @@ func TestFundingRateRoundAsksFromTheFirstSettlementWhenNothingIsHeld(t *testing.
 }
 
 func TestFundingRateRoundSkipsTheSettlementThatBreaksARuleAndStoresTheRest(t *testing.T) {
-	underTest := newFundingRateServiceUnderTest(t)
+	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT")
 	underTest.latestHeld("BTCUSDT", settledAt(0))
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -122,7 +122,7 @@ func TestFundingRateRoundSkipsTheSettlementThatBreaksARuleAndStoresTheRest(t *te
 		}, nil)
 	underTest.settlementRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil)
 
-	report, roundError := underTest.service.RunRound(t.Context())
+	report, roundError := underTest.useCase.RunRound(t.Context())
 
 	require.NoError(t, roundError)
 	symbolReport := report.SymbolReports[0]
@@ -134,7 +134,7 @@ func TestFundingRateRoundSkipsTheSettlementThatBreaksARuleAndStoresTheRest(t *te
 }
 
 func TestFundingRateRoundLeavesOneContractsFailureToItself(t *testing.T) {
-	underTest := newFundingRateServiceUnderTest(t)
+	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT", "ETHUSDT")
 	underTest.latestHeld("BTCUSDT", settledAt(0))
 	underTest.latestHeld("ETHUSDT", settledAt(0))
@@ -144,7 +144,7 @@ func TestFundingRateRoundLeavesOneContractsFailureToItself(t *testing.T) {
 		Return([]ContractFundingRateSettlementVo{venueSettlement("ETHUSDT", settledAt(8), "3000")}, nil)
 	underTest.settlementRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil)
 
-	report, roundError := underTest.service.RunRound(t.Context())
+	report, roundError := underTest.useCase.RunRound(t.Context())
 
 	require.NoError(t, roundError)
 	require.Len(t, report.SymbolReports, 2)
@@ -158,13 +158,13 @@ func TestFundingRateRoundLeavesOneContractsFailureToItself(t *testing.T) {
 func TestFundingRateRoundReportsStorageFailingForThatContract(t *testing.T) {
 	testCases := []struct {
 		name    string
-		arrange func(underTest fundingRateServiceUnderTest)
+		arrange func(underTest fundingRateUseCaseUnderTest)
 	}{
-		{name: "讀不到上一次存到哪", arrange: func(underTest fundingRateServiceUnderTest) {
+		{name: "讀不到上一次存到哪", arrange: func(underTest fundingRateUseCaseUnderTest) {
 			underTest.settlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
 				Return(ContractFundingRateSettlement{}, false, errors.New("storage unreachable"))
 		}},
-		{name: "存不進去", arrange: func(underTest fundingRateServiceUnderTest) {
+		{name: "存不進去", arrange: func(underTest fundingRateUseCaseUnderTest) {
 			underTest.latestHeld("BTCUSDT", settledAt(0))
 			underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), gomock.Any(), gomock.Any()).
 				Return([]ContractFundingRateSettlementVo{venueSettlement("BTCUSDT", settledAt(8), "1")}, nil)
@@ -175,11 +175,11 @@ func TestFundingRateRoundReportsStorageFailingForThatContract(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newFundingRateServiceUnderTest(t)
+			underTest := newFundingRateUseCaseUnderTest(t)
 			underTest.watching("BTCUSDT")
 			testCase.arrange(underTest)
 
-			report, roundError := underTest.service.RunRound(t.Context())
+			report, roundError := underTest.useCase.RunRound(t.Context())
 
 			require.NoError(t, roundError)
 			assert.Contains(t, report.SymbolReports[0].FetchFailureReason, "storage unreachable")
@@ -189,26 +189,26 @@ func TestFundingRateRoundReportsStorageFailingForThatContract(t *testing.T) {
 }
 
 func TestFundingRateRoundAsksNothingOfAnEmptyWatchlist(t *testing.T) {
-	underTest := newFundingRateServiceUnderTest(t)
+	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.watching()
 
-	report, roundError := underTest.service.RunRound(t.Context())
+	report, roundError := underTest.useCase.RunRound(t.Context())
 
 	require.NoError(t, roundError)
 	assert.Empty(t, report.SymbolReports)
 }
 
 func TestFundingRateRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing.T) {
-	underTest := newFundingRateServiceUnderTest(t)
+	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(nil, errors.New("storage unreachable"))
 
-	_, roundError := underTest.service.RunRound(t.Context())
+	_, roundError := underTest.useCase.RunRound(t.Context())
 
 	assert.ErrorContains(t, roundError, "storage unreachable")
 }
 
 func TestFundingRateRoundForOneContractCatchesUpARegisteredOne(t *testing.T) {
-	underTest := newFundingRateServiceUnderTest(t)
+	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
 	underTest.nothingHeld("BTCUSDT")
@@ -216,7 +216,7 @@ func TestFundingRateRoundForOneContractCatchesUpARegisteredOne(t *testing.T) {
 		Return([]ContractFundingRateSettlementVo{venueSettlement("BTCUSDT", settledAt(8), "1")}, nil)
 	underTest.settlementRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil)
 
-	symbolReport, catchUpError := underTest.service.RunRoundFor(t.Context(), " btcusdt ")
+	symbolReport, catchUpError := underTest.useCase.RunRoundFor(t.Context(), " btcusdt ")
 
 	require.NoError(t, catchUpError)
 	assert.Equal(t, "BTCUSDT", symbolReport.Symbol)
@@ -227,12 +227,12 @@ func TestFundingRateRoundForOneContractRefusesWhatItCannotReach(t *testing.T) {
 	testCases := []struct {
 		name          string
 		symbol        string
-		arrange       func(underTest fundingRateServiceUnderTest)
+		arrange       func(underTest fundingRateUseCaseUnderTest)
 		expectedError error
 	}{
-		{name: "沒有代號", symbol: "  ", arrange: func(fundingRateServiceUnderTest) {},
+		{name: "沒有代號", symbol: "  ", arrange: func(fundingRateUseCaseUnderTest) {},
 			expectedError: tradingsymbol.ErrTradingSymbolNamed},
-		{name: "沒有登錄", symbol: "BTCUSDT", arrange: func(underTest fundingRateServiceUnderTest) {
+		{name: "沒有登錄", symbol: "BTCUSDT", arrange: func(underTest fundingRateUseCaseUnderTest) {
 			underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 				Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
 		}, expectedError: tradingsymbol.ErrTradingSymbolNotRegistered},
@@ -240,10 +240,10 @@ func TestFundingRateRoundForOneContractRefusesWhatItCannotReach(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newFundingRateServiceUnderTest(t)
+			underTest := newFundingRateUseCaseUnderTest(t)
 			testCase.arrange(underTest)
 
-			_, catchUpError := underTest.service.RunRoundFor(t.Context(), testCase.symbol)
+			_, catchUpError := underTest.useCase.RunRoundFor(t.Context(), testCase.symbol)
 
 			assert.ErrorIs(t, catchUpError, testCase.expectedError)
 		})
@@ -251,24 +251,24 @@ func TestFundingRateRoundForOneContractRefusesWhatItCannotReach(t *testing.T) {
 }
 
 func TestFundingRateRoundForOneContractPassesAStorageFailureOn(t *testing.T) {
-	underTest := newFundingRateServiceUnderTest(t)
+	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("storage unreachable"))
 
-	_, catchUpError := underTest.service.RunRoundFor(t.Context(), "BTCUSDT")
+	_, catchUpError := underTest.useCase.RunRoundFor(t.Context(), "BTCUSDT")
 
 	assert.ErrorContains(t, catchUpError, "storage unreachable")
 }
 
 func TestFundingRateSettlementsReadBackEarliestFirst(t *testing.T) {
-	underTest := newFundingRateServiceUnderTest(t)
+	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), 4).Return(
 		[]ContractFundingRateSettlement{
 			{Symbol: "BTCUSDT", SettlementTime: settledAt(0), FundingRate: decimal.RequireFromString("0.0001")},
 			{Symbol: "BTCUSDT", SettlementTime: settledAt(8), FundingRate: decimal.RequireFromString("-0.0002")},
 		}, nil)
 
-	settlements, findError := underTest.service.FindSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
+	settlements, findError := underTest.useCase.GetSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: settledAt(0), EndTime: settledAt(8),
 	})
 
@@ -282,13 +282,13 @@ func TestFundingRateSettlementsRefuseAQueryTheyCannotAnswer(t *testing.T) {
 	testCases := []struct {
 		name            string
 		queryDto        kcandle.KCandleQueryDto
-		arrange         func(underTest fundingRateServiceUnderTest)
+		arrange         func(underTest fundingRateUseCaseUnderTest)
 		expectedMessage string
 	}{
 		{name: "沒指定合約標的", queryDto: kcandle.KCandleQueryDto{StartTime: settledAt(0), EndTime: settledAt(8)},
-			arrange: func(fundingRateServiceUnderTest) {}, expectedMessage: "必須指定交易標的"},
+			arrange: func(fundingRateUseCaseUnderTest) {}, expectedMessage: "必須指定交易標的"},
 		{name: "區間裡超過上限", queryDto: kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: settledAt(0), EndTime: settledAt(8)},
-			arrange: func(underTest fundingRateServiceUnderTest) {
+			arrange: func(underTest fundingRateUseCaseUnderTest) {
 				underTest.settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(make([]ContractFundingRateSettlement, 4), nil)
 			}, expectedMessage: "單次最多 3 筆"},
@@ -296,10 +296,10 @@ func TestFundingRateSettlementsRefuseAQueryTheyCannotAnswer(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newFundingRateServiceUnderTest(t)
+			underTest := newFundingRateUseCaseUnderTest(t)
 			testCase.arrange(underTest)
 
-			_, findError := underTest.service.FindSettlementsInRange(t.Context(), testCase.queryDto)
+			_, findError := underTest.useCase.GetSettlementsInRange(t.Context(), testCase.queryDto)
 
 			assert.ErrorIs(t, findError, ErrContractFundingRateSettlementValidation)
 			assert.ErrorContains(t, findError, testCase.expectedMessage)
@@ -308,11 +308,11 @@ func TestFundingRateSettlementsRefuseAQueryTheyCannotAnswer(t *testing.T) {
 }
 
 func TestFundingRateSettlementsPassAStorageFailureOn(t *testing.T) {
-	underTest := newFundingRateServiceUnderTest(t)
+	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, errors.New("storage unreachable"))
 
-	_, findError := underTest.service.FindSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
+	_, findError := underTest.useCase.GetSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: settledAt(0), EndTime: settledAt(8),
 	})
 
@@ -320,7 +320,7 @@ func TestFundingRateSettlementsPassAStorageFailureOn(t *testing.T) {
 	assert.NotErrorIs(t, findError, ErrContractFundingRateSettlementValidation)
 }
 
-func TestContractFundingRateApplicationCatchesContractsUpThroughToStorage(t *testing.T) {
+func TestContractFundingRateUseCaseCatchesContractsUpThroughToStorage(t *testing.T) {
 	roundTime := time.Date(2026, 9, 23, 9, 30, 0, 0, time.UTC)
 	settlement := ContractFundingRateSettlementVo{
 		Symbol:         "BTCUSDT",
@@ -330,10 +330,10 @@ func TestContractFundingRateApplicationCatchesContractsUpThroughToStorage(t *tes
 	}
 	testCases := []struct {
 		name string
-		act  func(fundingRateApplication *ContractFundingRateApplication) (int, error)
+		act  func(fundingRateUseCase *ContractFundingRateUseCase) (int, error)
 	}{
-		{name: "名單上每一檔", act: func(fundingRateApplication *ContractFundingRateApplication) (int, error) {
-			report, roundError := fundingRateApplication.RunRound(t.Context())
+		{name: "名單上每一檔", act: func(fundingRateUseCase *ContractFundingRateUseCase) (int, error) {
+			report, roundError := fundingRateUseCase.RunRound(t.Context())
 			if roundError != nil {
 				return 0, roundError
 			}
@@ -358,11 +358,10 @@ func TestContractFundingRateApplicationCatchesContractsUpThroughToStorage(t *tes
 			fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), "BTCUSDT", time.Time{}).
 				Return([]ContractFundingRateSettlementVo{settlement}, nil)
 			settlementRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil)
-			fundingRateApplication := NewContractFundingRateApplication(
-				NewContractFundingRateService(
-					settlementRepository, symbolRepository, fundingRateProxy, now, 1000))
+			fundingRateUseCase := NewContractFundingRateUseCase(
+				settlementRepository, symbolRepository, fundingRateProxy, now, 1000)
 
-			storedCount, actError := testCase.act(fundingRateApplication)
+			storedCount, actError := testCase.act(fundingRateUseCase)
 
 			require.NoError(t, actError)
 			assert.Equal(t, 1, storedCount)

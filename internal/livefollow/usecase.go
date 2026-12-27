@@ -21,8 +21,8 @@ const kCandleFollowPersistenceDrainGrace = 5 * time.Second
 // ErrKCandleFollowStopped lets callers tell "shutting down" apart from "this market cannot be followed".
 var ErrKCandleFollowStopped = errors.New("k candle follow stopped")
 
-// KCandleFollowService keeps one live follow per spot trading symbol, started by the first viewer and ended by the last, so many viewers share one source connection.
-type KCandleFollowService struct {
+// KCandleFollowUseCase keeps one live follow per spot trading symbol, started by the first viewer and ended by the last, so many viewers share one source connection.
+type KCandleFollowUseCase struct {
 	tradingSymbols      ITradingSymbolReader
 	now                 func() time.Time
 	marketCatalogDomain market.MarketCatalogDomain
@@ -35,7 +35,7 @@ type KCandleFollowService struct {
 	persistence *kCandleFollowPersistence
 }
 
-func NewKCandleFollowService(
+func NewKCandleFollowUseCase(
 	liveMarketDataProxy ILiveMarketDataProxy,
 	kCandles IKCandleSaver,
 	tradingSymbols ITradingSymbolReader,
@@ -46,28 +46,28 @@ func NewKCandleFollowService(
 	maximumRetryDelay time.Duration,
 	liveKCandleSnapshotRepository ILiveKCandleSnapshotRepository,
 	relayInterval time.Duration,
-) *KCandleFollowService {
-	kCandleFollowService := &KCandleFollowService{
+) *KCandleFollowUseCase {
+	kCandleFollowUseCase := &KCandleFollowUseCase{
 		tradingSymbols:      tradingSymbols,
 		now:                 now,
 		marketCatalogDomain: marketCatalogDomain,
 		registry:            newKCandleFollowRegistry(updateIntervalCeiling, now),
 		persistence:         newKCandleFollowPersistence(kCandles, liveKCandleSnapshotRepository),
 	}
-	kCandleFollowService.feed = newKCandleFollowFeed(
-		"spot", liveMarketDataProxy, now, quietTimeout, maximumRetryDelay, kCandleFollowService.report)
-	kCandleFollowService.relayFeed = newKCandleFollowFeed(
+	kCandleFollowUseCase.feed = newKCandleFollowFeed(
+		"spot", liveMarketDataProxy, now, quietTimeout, maximumRetryDelay, kCandleFollowUseCase.report)
+	kCandleFollowUseCase.relayFeed = newKCandleFollowFeed(
 		"spot relay", newKCandleSnapshotRelay(liveKCandleSnapshotRepository, now, relayInterval, quietTimeout),
-		now, quietTimeout, maximumRetryDelay, kCandleFollowService.reportRelayed)
+		now, quietTimeout, maximumRetryDelay, kCandleFollowUseCase.reportRelayed)
 
-	return kCandleFollowService
+	return kCandleFollowUseCase
 }
 
-// WatchKCandles joins the viewer to the symbol's follow, starting it if needed; the viewer leaves when their context ends, and the returned channel closes then or when the service stops.
-func (kCandleFollowService *KCandleFollowService) WatchKCandles(
+// WatchKCandles joins the viewer to the symbol's follow, starting it if needed; the viewer leaves when their context ends, and the returned channel closes then or when the live follow stops.
+func (kCandleFollowUseCase *KCandleFollowUseCase) WatchKCandles(
 	executionContext context.Context, symbol string,
 ) (<-chan KCandleFollowUpdateDto, error) {
-	registeredSymbol, isRegistered, findError := kCandleFollowService.tradingSymbols.
+	registeredSymbol, isRegistered, findError := kCandleFollowUseCase.tradingSymbols.
 		FindBySymbol(executionContext, symbol)
 	if findError != nil {
 		return nil, findError
@@ -78,14 +78,14 @@ func (kCandleFollowService *KCandleFollowService) WatchKCandles(
 		return nil, fmt.Errorf("%w: %s", tradingsymbol.ErrTradingSymbolNotRegistered, symbol)
 	}
 
-	marketDomain := kCandleFollowService.marketCatalogDomain.MarketOf(registeredSymbol.Market)
+	marketDomain := kCandleFollowUseCase.marketCatalogDomain.MarketOf(registeredSymbol.Market)
 
 	if !marketDomain.FollowsFixedRoster() {
-		return kCandleFollowService.registry.watch(
-			executionContext, symbol, marketDomain.Value(), kCandleFollowService.feed)
+		return kCandleFollowUseCase.registry.watch(
+			executionContext, symbol, marketDomain.Value(), kCandleFollowUseCase.feed)
 	}
 
-	rosteredUpdates, isOnRoster, watchError := kCandleFollowService.registry.watchFollowed(executionContext, symbol)
+	rosteredUpdates, isOnRoster, watchError := kCandleFollowUseCase.registry.watchFollowed(executionContext, symbol)
 	if watchError != nil || isOnRoster {
 		return rosteredUpdates, watchError
 	}
@@ -95,7 +95,7 @@ func (kCandleFollowService *KCandleFollowService) WatchKCandles(
 	updates := make(chan KCandleFollowUpdateDto, 1)
 	updates <- KCandleFollowUpdateDto{
 		Symbol: symbol,
-		Status: kCandleFollowService.statusWithoutPlace(marketDomain, kCandleFollowService.now()),
+		Status: kCandleFollowUseCase.statusWithoutPlace(marketDomain, kCandleFollowUseCase.now()),
 	}
 	go func() {
 		<-executionContext.Done()
@@ -107,38 +107,38 @@ func (kCandleFollowService *KCandleFollowService) WatchKCandles(
 
 // RefreshFixedFollows gives the live places of ceiling-limited markets to the earliest-registered watched symbols, followed from the source; only the replica on duty does this.
 // Places are released before new ones are taken, because exceeding the source's limit even briefly drops every place.
-func (kCandleFollowService *KCandleFollowService) RefreshFixedFollows(
+func (kCandleFollowUseCase *KCandleFollowUseCase) RefreshFixedFollows(
 	executionContext context.Context,
 ) error {
-	return kCandleFollowService.followRoster(executionContext, kCandleFollowService.feed)
+	return kCandleFollowUseCase.followRoster(executionContext, kCandleFollowUseCase.feed)
 }
 
 // RefreshRelayedFollows follows the same roster from what the replica on duty saw, for a replica off duty, so its viewers see live updates without spending a place.
-func (kCandleFollowService *KCandleFollowService) RefreshRelayedFollows(
+func (kCandleFollowUseCase *KCandleFollowUseCase) RefreshRelayedFollows(
 	executionContext context.Context,
 ) error {
-	return kCandleFollowService.followRoster(executionContext, kCandleFollowService.relayFeed)
+	return kCandleFollowUseCase.followRoster(executionContext, kCandleFollowUseCase.relayFeed)
 }
 
 // followRoster follows the roster from the given feed, swapping any line of the other feed for one of this one.
-func (kCandleFollowService *KCandleFollowService) followRoster(
+func (kCandleFollowUseCase *KCandleFollowUseCase) followRoster(
 	executionContext context.Context, feed *kCandleFollowFeed,
 ) error {
-	watchedSymbols, findError := kCandleFollowService.tradingSymbols.FindWatched(
+	watchedSymbols, findError := kCandleFollowUseCase.tradingSymbols.FindWatched(
 		executionContext)
 	if findError != nil {
 		return findError
 	}
 
 	// One clock reading for the whole round, so the roster and the end reasons use the same trading day.
-	currentTime := kCandleFollowService.now()
+	currentTime := kCandleFollowUseCase.now()
 
 	// Same roster the console reads, so what it promises and what this does cannot drift.
 	wantedChannels := tradingsymbol.NewLiveFollowRosterDomain(
-		watchedSymbols, kCandleFollowService.marketCatalogDomain, currentTime).Channels()
+		watchedSymbols, kCandleFollowUseCase.marketCatalogDomain, currentTime).Channels()
 
 	// Lines and symbols are retired separately: a roster change replaces a line, but symbols on both old and new lines must not be told they lost their place.
-	departing, retired := kCandleFollowService.registry.takeUnwanted(wantedChannels, feed)
+	departing, retired := kCandleFollowUseCase.registry.takeUnwanted(wantedChannels, feed)
 	isRetired := make(map[string]bool, len(retired))
 	for _, retiredFollow := range retired {
 		isRetired[retiredFollow.symbol] = true
@@ -150,18 +150,18 @@ func (kCandleFollowService *KCandleFollowService) followRoster(
 
 	// The end reason must be decided now; afterwards "market closed" and "place taken" look identical.
 	for _, retiredFollow := range retired {
-		retiredFollow.publishWithoutPlace(kCandleFollowService.statusWithoutPlace(
-			kCandleFollowService.marketCatalogDomain.MarketOf(string(retiredFollow.market)), currentTime))
+		retiredFollow.publishWithoutPlace(kCandleFollowUseCase.statusWithoutPlace(
+			kCandleFollowUseCase.marketCatalogDomain.MarketOf(string(retiredFollow.market)), currentTime))
 		retiredFollow.end()
 	}
 
-	kCandleFollowService.registry.openMissing(executionContext, wantedChannels, feed)
+	kCandleFollowUseCase.registry.openMissing(executionContext, wantedChannels, feed)
 
 	return nil
 }
 
 // statusWithoutPlace tells a shut market, whose updates come back by themselves, from a place given to another symbol.
-func (kCandleFollowService *KCandleFollowService) statusWithoutPlace(
+func (kCandleFollowUseCase *KCandleFollowUseCase) statusWithoutPlace(
 	marketDomain market.MarketDomain, currentTime time.Time,
 ) string {
 	if marketDomain.IsOpen(currentTime) {
@@ -172,30 +172,30 @@ func (kCandleFollowService *KCandleFollowService) statusWithoutPlace(
 }
 
 // Stop ends every follow and closes all viewers' updates, then stores what is still queued; viewers arriving afterwards are turned away.
-func (kCandleFollowService *KCandleFollowService) Stop() {
-	if !kCandleFollowService.registry.stop() {
+func (kCandleFollowUseCase *KCandleFollowUseCase) Stop() {
+	if !kCandleFollowUseCase.registry.stop() {
 		return
 	}
 
 	// Every channel has ended, so no report can queue more while the persistence drains.
-	kCandleFollowService.persistence.stop(kCandleFollowPersistenceDrainGrace)
+	kCandleFollowUseCase.persistence.stop(kCandleFollowPersistenceDrainGrace)
 }
 
 // FollowedSymbolCount is how many symbols are followed, however many watch each.
-func (kCandleFollowService *KCandleFollowService) FollowedSymbolCount() int {
-	return kCandleFollowService.registry.followedSymbolCount()
+func (kCandleFollowUseCase *KCandleFollowUseCase) FollowedSymbolCount() int {
+	return kCandleFollowUseCase.registry.followedSymbolCount()
 }
 
 // report passes the candle on to viewers first, then hands storage to the persistence worker: the snapshot for the replicas off duty when rostered, and the candle itself once closed.
-func (kCandleFollowService *KCandleFollowService) report(
+func (kCandleFollowUseCase *KCandleFollowUseCase) report(
 	follow *kCandleFollowSymbol, liveKCandle LiveKCandleVo,
 ) {
-	now := kCandleFollowService.now()
+	now := kCandleFollowUseCase.now()
 	admitted := follow.pass(liveKCandle, now)
 
 	// Every sighting is passed on, throttled or not, so relays see the same minutes the source reported.
 	if follow.isOnARoster {
-		kCandleFollowService.persistence.enqueueSnapshot(
+		kCandleFollowUseCase.persistence.enqueueSnapshot(
 			NewLiveKCandleSnapshotDomain(liveKCandle, now).ToEntity())
 	}
 
@@ -211,47 +211,12 @@ func (kCandleFollowService *KCandleFollowService) report(
 
 		return
 	}
-	kCandleFollowService.persistence.enqueueClosedCandle(kCandleDomain.ToEntity())
+	kCandleFollowUseCase.persistence.enqueueClosedCandle(kCandleDomain.ToEntity())
 }
 
 // reportRelayed only passes the candle on: the replica on duty already stores the closed one.
-func (kCandleFollowService *KCandleFollowService) reportRelayed(
+func (kCandleFollowUseCase *KCandleFollowUseCase) reportRelayed(
 	follow *kCandleFollowSymbol, liveKCandle LiveKCandleVo,
 ) {
-	follow.pass(liveKCandle, kCandleFollowService.now())
-}
-
-type KCandleFollowApplication struct {
-	kCandleFollowService *KCandleFollowService
-}
-
-func NewKCandleFollowApplication(
-	kCandleFollowService *KCandleFollowService,
-) *KCandleFollowApplication {
-	return &KCandleFollowApplication{kCandleFollowService: kCandleFollowService}
-}
-
-// WatchKCandles streams one symbol's updates until ctx is cancelled.
-func (kCandleFollowApplication *KCandleFollowApplication) WatchKCandles(
-	executionContext context.Context, symbol string,
-) (<-chan KCandleFollowUpdateDto, error) {
-	return kCandleFollowApplication.kCandleFollowService.WatchKCandles(executionContext, symbol)
-}
-
-// RefreshFixedFollows reallocates live-follow slots on markets that cap how many symbols can be followed at once.
-func (kCandleFollowApplication *KCandleFollowApplication) RefreshFixedFollows(
-	executionContext context.Context,
-) error {
-	return kCandleFollowApplication.kCandleFollowService.RefreshFixedFollows(executionContext)
-}
-
-// RefreshRelayedFollows follows the roster from what the replica on duty saw, for a replica off duty.
-func (kCandleFollowApplication *KCandleFollowApplication) RefreshRelayedFollows(
-	executionContext context.Context,
-) error {
-	return kCandleFollowApplication.kCandleFollowService.RefreshRelayedFollows(executionContext)
-}
-
-func (kCandleFollowApplication *KCandleFollowApplication) Stop() {
-	kCandleFollowApplication.kCandleFollowService.Stop()
+	follow.pass(liveKCandle, kCandleFollowUseCase.now())
 }

@@ -32,15 +32,14 @@ type Deps struct {
 
 // Feature is what the chart drawing feature offers to the others: the assistant draws through it.
 type Feature struct {
-	Application *ChartDrawingApplication
+	UseCase *ChartDrawingUseCase
 }
 
 // Register builds the feature once and registers its routes.
 func Register(router gin.IRouter, deps Deps) Feature {
-	feature := Feature{Application: NewChartDrawingApplication(
-		NewChartDrawingService(deps.Boards, deps.KCandles, deps.ContractKCandles, deps.Limits))}
+	feature := Feature{UseCase: NewChartDrawingUseCase(deps.Boards, deps.KCandles, deps.ContractKCandles, deps.Limits)}
 
-	chartDrawingHandler := NewChartDrawingHandler(feature.Application)
+	chartDrawingHandler := NewChartDrawingHandler(feature.UseCase)
 	router.GET("/users/me/chart-drawings/:market/:symbol", deps.RequiresSignIn, chartDrawingHandler.GetBoard)
 	// Saving the whole board can erase hand drawings, so only the person in the browser may; connectors reach only the assistant's own drawings.
 	router.PUT("/users/me/chart-drawings/:market/:symbol", deps.RequiresWebSignIn, chartDrawingHandler.ReplaceBoard)
@@ -149,15 +148,15 @@ func (batchRequest AssistantChartDrawingBatchRequest) ToBatchDto(
 }
 
 type ChartDrawingHandler struct {
-	chartDrawingApplication *ChartDrawingApplication
+	chartDrawingUseCase *ChartDrawingUseCase
 }
 
-func NewChartDrawingHandler(chartDrawingApplication *ChartDrawingApplication) *ChartDrawingHandler {
-	return &ChartDrawingHandler{chartDrawingApplication: chartDrawingApplication}
+func NewChartDrawingHandler(chartDrawingUseCase *ChartDrawingUseCase) *ChartDrawingHandler {
+	return &ChartDrawingHandler{chartDrawingUseCase: chartDrawingUseCase}
 }
 
 func (chartDrawingHandler *ChartDrawingHandler) GetBoard(ginContext *gin.Context) {
-	boardDto, err := chartDrawingHandler.chartDrawingApplication.GetBoard(
+	boardDto, err := chartDrawingHandler.chartDrawingUseCase.GetBoard(
 		ginContext.Request.Context(), chartDrawingHandler.placeOf(ginContext))
 	if err != nil {
 		chartDrawingHandler.respondWithError(ginContext, err)
@@ -176,7 +175,7 @@ func (chartDrawingHandler *ChartDrawingHandler) ReplaceBoard(ginContext *gin.Con
 		return
 	}
 
-	boardDto, err := chartDrawingHandler.chartDrawingApplication.ReplaceBoard(
+	boardDto, err := chartDrawingHandler.chartDrawingUseCase.ReplaceBoard(
 		ginContext.Request.Context(), boardRequest.ToReplaceDto(chartDrawingHandler.placeOf(ginContext)))
 	if err != nil {
 		chartDrawingHandler.respondWithError(ginContext, err)
@@ -193,7 +192,7 @@ func (chartDrawingHandler *ChartDrawingHandler) AddAssistantDrawings(ginContext 
 		return
 	}
 
-	additionDto, err := chartDrawingHandler.chartDrawingApplication.AddAssistantDrawings(
+	additionDto, err := chartDrawingHandler.chartDrawingUseCase.AddAssistantDrawings(
 		ginContext.Request.Context(), batchRequest.ToBatchDto(chartDrawingHandler.placeOf(ginContext)))
 	if err != nil {
 		chartDrawingHandler.respondWithError(ginContext, err)
@@ -220,7 +219,7 @@ func (chartDrawingHandler *ChartDrawingHandler) RemoveAssistantDrawings(ginConte
 		drawingIDs = append(drawingIDs, uint(drawingID))
 	}
 
-	resultDto, err := chartDrawingHandler.chartDrawingApplication.RemoveAssistantDrawings(
+	resultDto, err := chartDrawingHandler.chartDrawingUseCase.RemoveAssistantDrawings(
 		ginContext.Request.Context(), AssistantChartDrawingRemovalDto{
 			Place: chartDrawingHandler.placeOf(ginContext), DrawingIDs: drawingIDs,
 		})

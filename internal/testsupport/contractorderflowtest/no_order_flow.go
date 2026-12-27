@@ -12,10 +12,10 @@ import (
 
 // NoOrderFlow is for tests whose scripts declare no order flow price step: its trade history expects no call and nothing
 // may read its time, so any attempt to gather order flow fails the test.
-func NoOrderFlow(t *testing.T) *contractorderflow.ContractOrderFlowService {
+func NoOrderFlow(t *testing.T) *contractorderflow.ContractOrderFlowUseCase {
 	t.Helper()
 
-	return contractorderflow.NewContractOrderFlowService(
+	return contractorderflow.NewContractOrderFlowUseCase(
 		contractorderflow.NewMockContractTradeHistoryProxy(gomock.NewController(t)),
 		testsupport.NeverReadsTime(t),
 		contractorderflow.NewContractOrderFlowMemory(1<<20))

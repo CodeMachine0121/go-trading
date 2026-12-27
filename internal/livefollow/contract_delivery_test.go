@@ -60,27 +60,27 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 			return tradingsymbol.ContractTradingSymbol{}, false, nil
 		}).AnyTimes()
 
-	contractFollowService := NewKCandleContractFollowService(
+	contractFollowUseCase := NewKCandleContractFollowUseCase(
 		contractLiveMarketDataProxy, contractTradingSymbolRepository, now,
 		time.Nanosecond, time.Hour, 10*time.Millisecond)
-	t.Cleanup(contractFollowService.Stop)
+	t.Cleanup(contractFollowUseCase.Stop)
 
 	// The spot follow's mocks have no expectations, so reaching them fails the test.
-	spotFollowService := NewKCandleFollowService(
+	spotFollowUseCase := NewKCandleFollowUseCase(
 		NewMockLiveMarketDataProxy(mockController), kcandle.NewMockKCandleRepository(mockController),
 		tradingsymbol.NewMockTradingSymbolRepository(mockController), now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second)
-	t.Cleanup(spotFollowService.Stop)
+	t.Cleanup(spotFollowUseCase.Stop)
 
 	followHandler := NewKCandleFollowHandler(
-		NewKCandleFollowApplication(spotFollowService),
-		NewKCandleContractFollowApplication(contractFollowService))
+		spotFollowUseCase,
+		contractFollowUseCase)
 	engine := gin.New()
 	engine.GET("/k-candles/live", followHandler.WatchKCandles)
 	engine.GET("/contract-k-candles/live", followHandler.WatchKCandleContracts)
 
 	return contractFollowRouterUnderTest{
-		engine: engine, liveKCandles: liveKCandles, stop: contractFollowService.Stop,
+		engine: engine, liveKCandles: liveKCandles, stop: contractFollowUseCase.Stop,
 	}
 }
 

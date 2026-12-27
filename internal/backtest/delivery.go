@@ -34,7 +34,7 @@ type Deps struct {
 	ContractPositionStatistics     contractmarketdata.IContractPositionStatisticRepository
 	ContractTradingSymbols         IContractTradingSymbolReader
 	ContractMaintenanceMarginTiers contractmarketdata.IContractMaintenanceMarginTierRepository
-	ContractOrderFlow              *contractorderflow.ContractOrderFlowService
+	ContractOrderFlow              *contractorderflow.ContractOrderFlowUseCase
 
 	// SpotScripts and ContractScripts run in the compartments of the background work, apart from what a person waits for.
 	SpotScripts     indicator.IIndicatorScriptProxy

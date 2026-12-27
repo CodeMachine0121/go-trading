@@ -155,7 +155,7 @@ func newContractHistorySyncUnderTestCounting(
 			marketDataProxy, now, sleep,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			roundCandleCount, lookback,
-			contractmarketdata.NewContractPositionStatisticService(
+			contractmarketdata.NewContractPositionStatisticUseCase(
 				statisticRepository, symbolRepository,
 				contractmarketdata.NewMockContractPositionStatisticProxy(mockController),
 				archiveProxy, now, 1000), 2, "replica-under-test"),

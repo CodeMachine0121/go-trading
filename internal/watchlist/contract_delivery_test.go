@@ -43,25 +43,25 @@ func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUn
 	statisticProxy := contractmarketdata.NewMockContractPositionStatisticProxy(mockController)
 	tierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController)
 	now := func() time.Time { return time.Date(2026, 8, 29, 12, 0, 0, 0, time.UTC) }
-	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(
+	positionStatisticUseCase := contractmarketdata.NewContractPositionStatisticUseCase(
 		statisticRepository, symbolRepository, statisticProxy,
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
-	ingestionService := contractkcandle.NewContractKCandleIngestionUseCase(
+	ingestionUseCase := contractkcandle.NewContractKCandleIngestionUseCase(
 		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController), symbolRepository,
 		marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
-		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
-	symbolService := tradingsymbol.NewContractTradingSymbolUseCase(symbolRepository, candleRepository, lookupProxy, now)
+		5, 24*time.Hour, positionStatisticUseCase, 2, "replica-under-test")
+	symbolUseCase := tradingsymbol.NewContractTradingSymbolUseCase(symbolRepository, candleRepository, lookupProxy, now)
 	symbolHandler := tradingsymbol.NewContractTradingSymbolHandler(
-		symbolService)
+		symbolUseCase)
 	watchlistHandler := NewContractWatchlistHandler(
-		NewContractWatchlistApplication(
-			symbolService,
-			ingestionService,
-			contractmarketdata.NewContractFundingRateService(
+		NewContractWatchlistUseCase(
+			symbolUseCase,
+			ingestionUseCase,
+			contractmarketdata.NewContractFundingRateUseCase(
 				settlementRepository, symbolRepository, fundingRateProxy, now, 1000),
-			positionStatisticService,
-			contractmarketdata.NewContractMaintenanceMarginTierService(
+			positionStatisticUseCase,
+			contractmarketdata.NewContractMaintenanceMarginTierUseCase(
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController), symbolRepository,
 				tierProxy, now)))
 	tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).

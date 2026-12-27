@@ -50,7 +50,7 @@ type Deps struct {
 	ContractKCandleSummaryFlight   *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay]
 	ContractFundingRateSettlements contractmarketdata.IContractFundingRateSettlementRepository
 	ContractPositionStatistics     contractmarketdata.IContractPositionStatisticRepository
-	ContractOrderFlow              *contractorderflow.ContractOrderFlowService
+	ContractOrderFlow              *contractorderflow.ContractOrderFlowUseCase
 
 	// SpotScripts and ContractScripts run in the compartments of the bots, apart from what a person waits for.
 	SpotScripts     indicator.IIndicatorScriptProxy

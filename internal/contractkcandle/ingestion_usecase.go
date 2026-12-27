@@ -23,8 +23,8 @@ type ContractKCandleIngestionUseCase struct {
 	roundTheClockMarket market.MarketDomain
 	roundCandleCount    int
 	backfillLookback    time.Duration
-	// positionStatisticService fills the position statistics half of each history sync.
-	positionStatisticService *contractmarketdata.ContractPositionStatisticService
+	// positionStatisticUseCase fills the position statistics half of each history sync.
+	positionStatisticUseCase *contractmarketdata.ContractPositionStatisticUseCase
 	// replicaName marks the syncs this replica runs, so only its vanishing marks them interrupted.
 	replicaName string
 }
@@ -39,7 +39,7 @@ func NewContractKCandleIngestionUseCase(
 	marketCatalogDomain market.MarketCatalogDomain,
 	roundCandleCount int,
 	backfillLookback time.Duration,
-	positionStatisticService *contractmarketdata.ContractPositionStatisticService,
+	positionStatisticUseCase *contractmarketdata.ContractPositionStatisticUseCase,
 	historySyncMaxConcurrentSyncs int,
 	replicaName string,
 ) *ContractKCandleIngestionUseCase {
@@ -53,7 +53,7 @@ func NewContractKCandleIngestionUseCase(
 		roundTheClockMarket:         marketCatalogDomain.MarketOf(string(market.MarketCrypto)),
 		roundCandleCount:            roundCandleCount,
 		backfillLookback:            backfillLookback,
-		positionStatisticService:    positionStatisticService,
+		positionStatisticUseCase:    positionStatisticUseCase,
 		replicaName:                 replicaName,
 	}
 }
@@ -156,7 +156,7 @@ func (contractKCandleIngestionUseCase *ContractKCandleIngestionUseCase) StartSym
 		}
 
 		// The candle source refusing does not skip the statistics, which come from a different source.
-		return contractKCandleIngestionUseCase.positionStatisticService.SyncHistory(
+		return contractKCandleIngestionUseCase.positionStatisticUseCase.SyncHistory(
 			workContext, target.Symbol, positionStatisticHistory,
 			func(progress contractmarketdata.ContractPositionStatisticSyncProgressDto) {
 				syncRunDomain.NotePositionStatistics(progress)

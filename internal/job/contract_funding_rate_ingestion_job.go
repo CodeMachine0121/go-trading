@@ -12,7 +12,7 @@ type ContractFundingRateIngestionJob struct {
 }
 
 func NewContractFundingRateIngestionJob(
-	contractFundingRateApplication IContractSeriesIngestionRunner,
+	contractFundingRateUseCase IContractSeriesIngestionRunner,
 	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *ContractFundingRateIngestionJob {
@@ -24,6 +24,6 @@ func NewContractFundingRateIngestionJob(
 				return
 			}
 
-			roundReporter.report(contractFundingRateApplication.RunRound(executionContext))
+			roundReporter.report(contractFundingRateUseCase.RunRound(executionContext))
 		})}
 }

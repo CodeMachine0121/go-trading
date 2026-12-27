@@ -12,14 +12,14 @@ import (
 
 // ContractWatchlistHandler changes a list separate from the spot one, so the same code can be followed on both venues.
 type ContractWatchlistHandler struct {
-	contractWatchlistApplication *ContractWatchlistApplication
+	contractWatchlistUseCase *ContractWatchlistUseCase
 }
 
 func NewContractWatchlistHandler(
-	contractWatchlistApplication *ContractWatchlistApplication,
+	contractWatchlistUseCase *ContractWatchlistUseCase,
 ) *ContractWatchlistHandler {
 	return &ContractWatchlistHandler{
-		contractWatchlistApplication: contractWatchlistApplication,
+		contractWatchlistUseCase: contractWatchlistUseCase,
 	}
 }
 
@@ -34,7 +34,7 @@ func (contractWatchlistHandler *ContractWatchlistHandler) AddToWatchlist(
 		return
 	}
 
-	addError := contractWatchlistHandler.contractWatchlistApplication.AddToWatchlist(
+	addError := contractWatchlistHandler.contractWatchlistUseCase.AddToWatchlist(
 		ginContext.Request.Context(), watchlistEntryRequest.Symbol)
 	if addError != nil {
 		contractWatchlistHandler.reportWatchlistFailure(ginContext, addError)
@@ -50,7 +50,7 @@ func (contractWatchlistHandler *ContractWatchlistHandler) AddToWatchlist(
 func (contractWatchlistHandler *ContractWatchlistHandler) RemoveFromWatchlist(
 	ginContext *gin.Context,
 ) {
-	removeError := contractWatchlistHandler.contractWatchlistApplication.
+	removeError := contractWatchlistHandler.contractWatchlistUseCase.
 		RemoveFromWatchlist(ginContext.Request.Context(), ginContext.Param("symbol"))
 	if removeError != nil {
 		contractWatchlistHandler.reportWatchlistFailure(ginContext, removeError)

@@ -19,7 +19,7 @@ type ContractIndicatorCalculationService struct {
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	contractPositionStatisticRepository     contractmarketdata.IContractPositionStatisticRepository
 	contractIndicatorScriptProxy            IContractIndicatorScriptProxy
-	contractOrderFlowService                *contractorderflow.ContractOrderFlowService
+	contractOrderFlowUseCase                *contractorderflow.ContractOrderFlowUseCase
 	now                                     func() time.Time
 	roundTheClockMarket                     market.MarketDomain
 	maxCandleCount                          int
@@ -31,7 +31,7 @@ func NewContractIndicatorCalculationService(
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	contractPositionStatisticRepository contractmarketdata.IContractPositionStatisticRepository,
 	contractIndicatorScriptProxy IContractIndicatorScriptProxy,
-	contractOrderFlowService *contractorderflow.ContractOrderFlowService,
+	contractOrderFlowUseCase *contractorderflow.ContractOrderFlowUseCase,
 	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,
@@ -43,7 +43,7 @@ func NewContractIndicatorCalculationService(
 		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
 		contractPositionStatisticRepository:     contractPositionStatisticRepository,
 		contractIndicatorScriptProxy:            contractIndicatorScriptProxy,
-		contractOrderFlowService:                contractOrderFlowService,
+		contractOrderFlowUseCase:                contractOrderFlowUseCase,
 		now:                                     now,
 		roundTheClockMarket:                     marketCatalogDomain.MarketOf(string(market.MarketCrypto)),
 		maxCandleCount:                          maxCandleCount,
@@ -122,7 +122,7 @@ func (contractIndicatorCalculationService *ContractIndicatorCalculationService) 
 		return IndicatorCalculationResultDto{}, reachError
 	}
 
-	contractKCandleVos, attachError := contractIndicatorCalculationService.contractOrderFlowService.AttachFootprints(
+	contractKCandleVos, attachError := contractIndicatorCalculationService.contractOrderFlowUseCase.AttachFootprints(
 		executionContext, orderFlowReach, alignmentDomain.Aligning(settlements, statistics),
 		requestDto.OrderFlowPreparationAllowance)
 	if attachError != nil {

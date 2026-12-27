@@ -24,7 +24,7 @@ type Deps struct {
 	TradingSymbols         IContractTradingSymbolReader
 	TradingSymbolRegistrar IContractTradingSymbolRegistrar
 	// PositionStatistics is asked to fill in position statistics after a history sync.
-	PositionStatistics *contractmarketdata.ContractPositionStatisticService
+	PositionStatistics *contractmarketdata.ContractPositionStatisticUseCase
 
 	Now     func() time.Time
 	Sleep   func(time.Duration)

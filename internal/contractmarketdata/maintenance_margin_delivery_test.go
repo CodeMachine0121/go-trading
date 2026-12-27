@@ -19,9 +19,9 @@ func marginTierRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractMaintena
 	mockController := gomock.NewController(t)
 	tierRepository := NewMockContractMaintenanceMarginTierRepository(mockController)
 	tierHandler := NewContractMaintenanceMarginTierHandler(
-		NewContractMaintenanceMarginTierApplication(NewContractMaintenanceMarginTierService(
+		NewContractMaintenanceMarginTierUseCase(
 			tierRepository, tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
-			NewMockContractMaintenanceMarginTierProxy(mockController), testsupport.NeverReadsTime(t))))
+			NewMockContractMaintenanceMarginTierProxy(mockController), testsupport.NeverReadsTime(t)))
 
 	engine := gin.New()
 	engine.GET("/contract-maintenance-margin-tiers", tierHandler.GetTiers)

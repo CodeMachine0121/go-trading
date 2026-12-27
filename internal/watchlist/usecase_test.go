@@ -16,15 +16,15 @@ import (
 )
 
 type watchlistApplicationUnderTest struct {
-	watchlistApplication    *WatchlistApplication
+	watchlistUseCase        *WatchlistUseCase
 	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 	kCandleRepository       *kcandle.MockKCandleRepository
 	symbolLookupProxy       *tradingsymbol.MockSymbolLookupProxy
 	marketDataProxy         *kcandle.MockMarketDataProxy
 }
 
-// newWatchlistApplicationUnderTest wires the real domain service, mocking only storage.
-func newWatchlistApplicationUnderTest(t *testing.T) watchlistApplicationUnderTest {
+// newWatchlistUseCaseUnderTest wires the real use cases, mocking only storage.
+func newWatchlistUseCaseUnderTest(t *testing.T) watchlistApplicationUnderTest {
 	controller := gomock.NewController(t)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
@@ -33,7 +33,7 @@ func newWatchlistApplicationUnderTest(t *testing.T) watchlistApplicationUnderTes
 	marketDataProxy := kcandle.NewMockMarketDataProxy(controller)
 
 	return watchlistApplicationUnderTest{
-		watchlistApplication: NewWatchlistApplication(
+		watchlistUseCase: NewWatchlistUseCase(
 			tradingsymbol.NewTradingSymbolUseCase(
 				tradingSymbolRepository, kCandleRepository,
 				symbolLookupProxy, watchlistNow,
@@ -74,11 +74,11 @@ func watchlistMarketCatalog() market.MarketCatalogDomain {
 	})
 }
 
-func TestWatchlistApplicationAddToWatchlist(t *testing.T) {
+func TestWatchlistUseCaseAddToWatchlist(t *testing.T) {
 	t.Run("catches the symbol up on the spot, without waiting for a round", func(t *testing.T) {
 		// Adding also catches the symbol up, or the chart stays empty until the next round (or next
 		// start-up after the close).
-		fixture := newWatchlistApplicationUnderTest(t)
+		fixture := newWatchlistUseCaseUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(gomock.Any(), market.MarketCrypto, "BTCUSDT").Return(tradingsymbol.SymbolListingVo{IsListed: true}, nil)
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
@@ -98,7 +98,7 @@ func TestWatchlistApplicationAddToWatchlist(t *testing.T) {
 				return []kcandle.MarketKCandleVo{}, nil
 			})
 
-		addError := fixture.watchlistApplication.AddToWatchlist(
+		addError := fixture.watchlistUseCase.AddToWatchlist(
 			t.Context(), tradingsymbol.WatchlistEntryDto{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)})
 
 		assert.NoError(t, addError)
@@ -108,7 +108,7 @@ func TestWatchlistApplicationAddToWatchlist(t *testing.T) {
 	t.Run("a catch-up that fails does not undo the add", func(t *testing.T) {
 		// The symbol stays on the watchlist and the ordinary rounds will catch it up, so this is
 		// not reported as a failure.
-		fixture := newWatchlistApplicationUnderTest(t)
+		fixture := newWatchlistUseCaseUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(gomock.Any(), market.MarketCrypto, "BTCUSDT").Return(tradingsymbol.SymbolListingVo{IsListed: true}, nil)
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
@@ -117,18 +117,18 @@ func TestWatchlistApplicationAddToWatchlist(t *testing.T) {
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 			Return(tradingsymbol.TradingSymbol{}, false, errors.New("storage unreachable"))
 
-		addError := fixture.watchlistApplication.AddToWatchlist(
+		addError := fixture.watchlistUseCase.AddToWatchlist(
 			t.Context(), tradingsymbol.WatchlistEntryDto{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)})
 
 		assert.NoError(t, addError)
 	})
 
 	t.Run("nothing is caught up when the add itself was refused", func(t *testing.T) {
-		fixture := newWatchlistApplicationUnderTest(t)
+		fixture := newWatchlistUseCaseUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "9999").Return(tradingsymbol.SymbolListingVo{}, nil)
 
-		addError := fixture.watchlistApplication.AddToWatchlist(
+		addError := fixture.watchlistUseCase.AddToWatchlist(
 			t.Context(), tradingsymbol.WatchlistEntryDto{Symbol: "9999", Market: string(market.MarketTaiwanStock)})
 
 		assert.ErrorIs(t, addError, tradingsymbol.ErrTradingSymbolNotInMarket)
