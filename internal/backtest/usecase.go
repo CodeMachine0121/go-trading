@@ -192,18 +192,26 @@ func (backtestService *BacktestService) RunBacktest(
 	return replay.ToDto(), nil
 }
 
-// RunBacktestSleeve is RunBacktest for one symbol of a portfolio, keeping what the portfolio's own figures need.
-func (backtestService *BacktestService) RunBacktestSleeve(
-	executionContext context.Context,
-	requestDto BacktestRequestDto,
-	progress indicator.IReplayProgressSink,
-) (BacktestSleeveDomain, error) {
-	replay, replayError := backtestService.replayScript(executionContext, requestDto, progress)
-	if replayError != nil {
-		return BacktestSleeveDomain{}, replayError
+// ValidateBacktestSleeve is ValidateBacktest, or ValidateTradingStrategyBacktest, for one symbol of a portfolio.
+func (backtestService *BacktestService) ValidateBacktestSleeve(sleeveRequest BacktestRunRequestDto) error {
+	if sleeveRequest.SpotScript != nil {
+		return backtestService.ValidateBacktest(*sleeveRequest.SpotScript)
 	}
 
-	return replay.ToSleeve(), nil
+	return backtestService.ValidateTradingStrategyBacktest(*sleeveRequest.SpotTradingStrategy)
+}
+
+// RunBacktestSleeve replays one symbol of a portfolio, keeping what the portfolio's own figures need.
+func (backtestService *BacktestService) RunBacktestSleeve(
+	executionContext context.Context,
+	sleeveRequest BacktestRunRequestDto,
+	progress indicator.IReplayProgressSink,
+) (BacktestSleeveDomain, error) {
+	if sleeveRequest.SpotScript != nil {
+		return sleeveOf(backtestService.replayScript(executionContext, *sleeveRequest.SpotScript, progress))
+	}
+
+	return sleeveOf(backtestService.replayTradingStrategy(executionContext, *sleeveRequest.SpotTradingStrategy, progress))
 }
 
 // RunTradingStrategyBacktest replays a whole trading strategy; candles are read once so every source sees the identical stretch, and progress counts every source's bars.
@@ -218,20 +226,6 @@ func (backtestService *BacktestService) RunTradingStrategyBacktest(
 	}
 
 	return replay.ToDto(), nil
-}
-
-// RunTradingStrategyBacktestSleeve is RunTradingStrategyBacktest for one symbol of a portfolio.
-func (backtestService *BacktestService) RunTradingStrategyBacktestSleeve(
-	executionContext context.Context,
-	requestDto TradingStrategyBacktestRequestDto,
-	progress indicator.IReplayProgressSink,
-) (BacktestSleeveDomain, error) {
-	replay, replayError := backtestService.replayTradingStrategy(executionContext, requestDto, progress)
-	if replayError != nil {
-		return BacktestSleeveDomain{}, replayError
-	}
-
-	return replay.ToSleeve(), nil
 }
 
 func (backtestService *BacktestService) replayScript(
@@ -355,6 +349,14 @@ func (backtestService *BacktestService) signalsOver(
 	}
 
 	return signalsOf(perCandleIndicatorValues), nil
+}
+
+func sleeveOf(replay BacktestReplayDomain, replayError error) (BacktestSleeveDomain, error) {
+	if replayError != nil {
+		return BacktestSleeveDomain{}, replayError
+	}
+
+	return replay.ToSleeve(), nil
 }
 
 func signalsOf(perCandleIndicatorValues []map[string]indicator.IndicatorValueVo) []position.SignalDomain {

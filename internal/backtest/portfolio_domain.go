@@ -117,33 +117,24 @@ func (portfolioDomain BacktestPortfolioDomain) JoinedSymbol() string {
 
 // SleeveRequest is an ordinary single-symbol request with every amount of money cut down to that symbol's share; the submission itself is left as it was.
 func (portfolioDomain BacktestPortfolioDomain) SleeveRequest(symbolIndex int) BacktestRunRequestDto {
-	symbol, share := portfolioDomain.symbols[symbolIndex], portfolioDomain.shares[symbolIndex]
-	positionSizingShare := func(declaredMode string) decimal.Decimal {
-		if strings.EqualFold(strings.TrimSpace(declaredMode), string(position.PositionSizingModeFixedAmount)) {
-			return share
-		}
-
-		// A percentage is of the symbol's own capital, which is already its share.
-		return backtestUnitCapital
-	}
-
+	symbol, share := portfolioDomain.symbols[symbolIndex], NewPortfolioShareDomain(portfolioDomain.shares[symbolIndex])
 	sleeveRequest := BacktestRunRequestDto{}
 	if portfolioDomain.request.SpotScript != nil {
 		scriptRequest := *portfolioDomain.request.SpotScript
 		scriptRequest.Symbol = symbol
-		scriptRequest.InitialCapital = scriptRequest.InitialCapital.Mul(share)
-		scriptRequest.PositionSizingValue = scriptRequest.PositionSizingValue.Mul(
-			positionSizingShare(scriptRequest.PositionSizingMode))
-		scriptRequest.Execution = scriptRequest.Execution.ScaledBy(share)
+		scriptRequest.InitialCapital = share.Of(scriptRequest.InitialCapital)
+		scriptRequest.PositionSizingValue = share.OfPositionSizing(
+			scriptRequest.PositionSizingMode, scriptRequest.PositionSizingValue)
+		scriptRequest.Execution = share.OfExecution(scriptRequest.Execution)
 		sleeveRequest.SpotScript = &scriptRequest
 	}
 	if portfolioDomain.request.SpotTradingStrategy != nil {
 		strategyRequest := *portfolioDomain.request.SpotTradingStrategy
 		strategyRequest.Symbol = symbol
-		strategyRequest.InitialCapital = strategyRequest.InitialCapital.Mul(share)
-		strategyRequest.PositionSizingValue = strategyRequest.PositionSizingValue.Mul(
-			positionSizingShare(strategyRequest.PositionSizingMode))
-		strategyRequest.Execution = strategyRequest.Execution.ScaledBy(share)
+		strategyRequest.InitialCapital = share.Of(strategyRequest.InitialCapital)
+		strategyRequest.PositionSizingValue = share.OfPositionSizing(
+			strategyRequest.PositionSizingMode, strategyRequest.PositionSizingValue)
+		strategyRequest.Execution = share.OfExecution(strategyRequest.Execution)
 		sleeveRequest.SpotTradingStrategy = &strategyRequest
 	}
 
@@ -168,6 +159,44 @@ func (portfolioDomain BacktestPortfolioDomain) Combined(sleeves []BacktestSleeve
 	return NewBacktestPortfolioResultDomain(portfolioDomain, sleeves).ToDto()
 }
 
+// PortfolioShareDomain is one symbol's part of the portfolio's money.
+type PortfolioShareDomain struct {
+	share decimal.Decimal
+}
+
+func NewPortfolioShareDomain(share decimal.Decimal) PortfolioShareDomain {
+	return PortfolioShareDomain{share: share}
+}
+
+func (shareDomain PortfolioShareDomain) Of(amount decimal.Decimal) decimal.Decimal {
+	return amount.Mul(shareDomain.share)
+}
+
+// OfPositionSizing cuts a fixed amount only: a percentage is of the symbol's own capital, which is already its share.
+func (shareDomain PortfolioShareDomain) OfPositionSizing(declaredMode string, value decimal.Decimal) decimal.Decimal {
+	if strings.EqualFold(strings.TrimSpace(declaredMode), string(position.PositionSizingModeFixedAmount)) {
+		return shareDomain.Of(value)
+	}
+
+	return value
+}
+
+// OfExecution is a copy with every fixed amount of money cut to the share, sharing nothing the caller could see change.
+func (shareDomain PortfolioShareDomain) OfExecution(executionDto BacktestExecutionDto) BacktestExecutionDto {
+	if executionDto.RecurringDeposit != nil {
+		recurringDeposit := *executionDto.RecurringDeposit
+		recurringDeposit.Amount = shareDomain.Of(recurringDeposit.Amount)
+		executionDto.RecurringDeposit = &recurringDeposit
+	}
+	if executionDto.OrderSizing != nil {
+		orderSizing := *executionDto.OrderSizing
+		orderSizing.Value = shareDomain.Of(orderSizing.Value)
+		executionDto.OrderSizing = &orderSizing
+	}
+
+	return executionDto
+}
+
 // BacktestPortfolioResultDomain merges every symbol's finished replay into one report, measured as if it had been one account.
 type BacktestPortfolioResultDomain struct {
 	portfolio BacktestPortfolioDomain
@@ -183,82 +212,205 @@ func NewBacktestPortfolioResultDomain(
 
 func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() BacktestResultDto {
 	portfolio := portfolioResultDomain.portfolio
-	firstResultDto := portfolioResultDomain.sleeves[0].resultDto
-	accumulates := firstResultDto.DcaReportDto != nil
-	summaryDto := BacktestSummaryDto{}
 	reportDto := PortfolioReportDto{
 		Portfolio: BacktestPortfolioDto{Symbols: portfolio.symbols, Weights: portfolio.request.Portfolio.Weights},
 	}
-	usedCandleCount := 0
-	trades, months := NewPortfolioTradesDomain(), NewPortfolioMonthsDomain()
-	depositDtos, orderDtos := make([]DcaDepositDto, 0), make([]DcaOrderDto, 0)
-	combinedEquity, combinedBuyAndHold := NewCombinedEquityCurveDomain(), NewCombinedEquityCurveDomain()
+	totals, trades := NewPortfolioTotalsDomain(), NewPortfolioTradesDomain()
+	accumulation, curves := NewPortfolioAccumulationDomain(), NewPortfolioCurvesDomain()
 	for symbolIndex, sleeve := range portfolioResultDomain.sleeves {
-		symbol, sleeveSummary := portfolio.symbols[symbolIndex], sleeve.resultDto.Summary
-		combinedEquity.Add(sleeveSummary.InitialCapital, sleeve.resultDto.EquityCurve, backtestUnitCapital)
-		combinedBuyAndHold.Add(backtestUnitCapital, sleeve.buyAndHoldPoints, portfolio.shares[symbolIndex])
-
-		usedCandleCount += sleeve.resultDto.UsedCandleCount
-		summaryDto.InitialCapital = summaryDto.InitialCapital.Add(sleeveSummary.InitialCapital)
-		summaryDto.PositionOpenCount += sleeveSummary.PositionOpenCount
-		summaryDto.StopLossExitCount += sleeveSummary.StopLossExitCount
-		summaryDto.TakeProfitExitCount += sleeveSummary.TakeProfitExitCount
-		summaryDto.ConflictedCandleCount += sleeveSummary.ConflictedCandleCount
-		summaryDto.TotalTransactionCost = summaryDto.TotalTransactionCost.Add(sleeveSummary.TotalTransactionCost)
+		symbol := portfolio.symbols[symbolIndex]
+		totals.Add(sleeve.resultDto)
 		trades.Add(symbol, sleeve.resultDto.ClosedTrades)
-		months.Add(sleeve.completeMonths)
-
-		symbolResultDto := PortfolioSymbolResultDto{
-			Symbol: symbol, Weight: reportDto.Portfolio.Weights[symbolIndex], Summary: sleeveSummary}
-		if accumulates {
-			symbolResultDto.DcaBaselineComparison = sleeve.resultDto.DcaBaselineComparison
-			depositDtos = append(depositDtos, sleeve.resultDto.Deposits...)
-			orderDtos = append(orderDtos, sleeve.resultDto.Orders...)
-		}
-		reportDto.SymbolResults = append(reportDto.SymbolResults, symbolResultDto)
-
-		correlations := make([]*float64, 0, len(portfolioResultDomain.sleeves))
-		for otherIndex, otherSleeve := range portfolioResultDomain.sleeves {
-			if otherIndex == symbolIndex {
-				correlations = append(correlations, new(1.0))
-				continue
-			}
-			correlations = append(correlations, sleeve.CorrelationWith(otherSleeve))
-		}
-		reportDto.CorrelationMatrix = append(reportDto.CorrelationMatrix, correlations)
+		accumulation.Add(sleeve)
+		curves.Add(sleeve, portfolio.shares[symbolIndex])
+		reportDto.SymbolResults = append(reportDto.SymbolResults,
+			sleeve.ToPortfolioSymbolResultDto(symbol, reportDto.Portfolio.Weights[symbolIndex]))
+		reportDto.CorrelationMatrix = append(reportDto.CorrelationMatrix,
+			sleeve.CorrelationsWith(portfolioResultDomain.sleeves, symbolIndex))
 	}
-	reportDto.TotalTradeCount = summaryDto.PositionOpenCount
 
+	performance := curves.Measured(totals.InitialCapital(), accumulation)
+	summaryDto := performance.MeasuredOnto(
+		totals.SummaryDto(), portfolioResultDomain.sleeves[0].market.TradingDaysPerYear())
 	summaryDto.WinRate = trades.WinRate()
 	summaryDto.BacktestTradeStatisticsDto = trades.StatisticsDto()
+	reportDto.TotalTradeCount = summaryDto.PositionOpenCount
 
+	firstResultDto := portfolioResultDomain.sleeves[0].resultDto
+	equityPointDtos := performance.equityCurve.PointDtos()
+
+	return BacktestResultDto{
+		Symbol:             portfolio.JoinedSymbol(),
+		Interval:           firstResultDto.Interval,
+		StartTime:          equityPointDtos[0].OpenTime,
+		EndTime:            equityPointDtos[len(equityPointDtos)-1].OpenTime,
+		UsedCandleCount:    totals.UsedCandleCount(),
+		Summary:            summaryDto,
+		ClosedTrades:       trades.ToDtos(),
+		EquityCurve:        equityPointDtos,
+		FillTiming:         firstResultDto.FillTiming,
+		DcaReportDto:       accumulation.ReportDtoOver(performance.ledger),
+		PortfolioReportDto: &reportDto,
+	}
+}
+
+// PortfolioTotalsDomain adds up what is simply the sum of every symbol's own figure.
+type PortfolioTotalsDomain struct {
+	usedCandleCount int
+	summaryDto      BacktestSummaryDto
+}
+
+func NewPortfolioTotalsDomain() *PortfolioTotalsDomain {
+	return &PortfolioTotalsDomain{}
+}
+
+func (totalsDomain *PortfolioTotalsDomain) Add(resultDto BacktestResultDto) {
+	totalsDomain.usedCandleCount += resultDto.UsedCandleCount
+	totalsDomain.summaryDto.InitialCapital = totalsDomain.summaryDto.InitialCapital.Add(resultDto.Summary.InitialCapital)
+	totalsDomain.summaryDto.PositionOpenCount += resultDto.Summary.PositionOpenCount
+	totalsDomain.summaryDto.StopLossExitCount += resultDto.Summary.StopLossExitCount
+	totalsDomain.summaryDto.TakeProfitExitCount += resultDto.Summary.TakeProfitExitCount
+	totalsDomain.summaryDto.ConflictedCandleCount += resultDto.Summary.ConflictedCandleCount
+	totalsDomain.summaryDto.TotalTransactionCost = totalsDomain.summaryDto.TotalTransactionCost.Add(
+		resultDto.Summary.TotalTransactionCost)
+}
+
+func (totalsDomain *PortfolioTotalsDomain) UsedCandleCount() int {
+	return totalsDomain.usedCandleCount
+}
+
+func (totalsDomain *PortfolioTotalsDomain) InitialCapital() decimal.Decimal {
+	return totalsDomain.summaryDto.InitialCapital
+}
+
+// SummaryDto leaves every figure that is not a sum empty.
+func (totalsDomain *PortfolioTotalsDomain) SummaryDto() BacktestSummaryDto {
+	return totalsDomain.summaryDto
+}
+
+// PortfolioAccumulationDomain gathers every symbol's deposits, purchases and whole months; it stays empty unless the replays accumulated.
+type PortfolioAccumulationDomain struct {
+	accumulates bool
+	depositDtos []DcaDepositDto
+	orderDtos   []DcaOrderDto
+	months      *PortfolioMonthsDomain
+}
+
+func NewPortfolioAccumulationDomain() *PortfolioAccumulationDomain {
+	return &PortfolioAccumulationDomain{
+		depositDtos: make([]DcaDepositDto, 0), orderDtos: make([]DcaOrderDto, 0), months: NewPortfolioMonthsDomain(),
+	}
+}
+
+func (accumulationDomain *PortfolioAccumulationDomain) Add(sleeve BacktestSleeveDomain) {
+	if sleeve.resultDto.DcaReportDto == nil {
+		return
+	}
+
+	accumulationDomain.accumulates = true
+	accumulationDomain.depositDtos = append(accumulationDomain.depositDtos, sleeve.resultDto.Deposits...)
+	accumulationDomain.orderDtos = append(accumulationDomain.orderDtos, sleeve.resultDto.Orders...)
+	accumulationDomain.months.Add(sleeve.completeMonths)
+}
+
+func (accumulationDomain *PortfolioAccumulationDomain) Accumulates() bool {
+	return accumulationDomain.accumulates
+}
+
+// DepositedByOpenTime is keyed by Unix seconds.
+func (accumulationDomain *PortfolioAccumulationDomain) DepositedByOpenTime() map[int64]decimal.Decimal {
 	depositedByOpenTime := make(map[int64]decimal.Decimal)
-	for _, depositDto := range depositDtos {
+	for _, depositDto := range accumulationDomain.depositDtos {
 		openTime := depositDto.Time.Unix()
 		depositedByOpenTime[openTime] = depositedByOpenTime[openTime].Add(depositDto.Amount)
 	}
-	equityCurve := NewBacktestEquityCurveDomain(summaryDto.InitialCapital)
-	ledger := NewCashFlowLedgerDomain()
-	for _, equityPoint := range combinedEquity.Points() {
-		equityCurve.Record(equityPoint.OpenTime, equityPoint.Equity)
-		ledger.Record(equityPoint.OpenTime, depositedByOpenTime[equityPoint.OpenTime.Unix()], equityPoint.Equity)
-	}
-	buyAndHoldCurve := NewBacktestEquityCurveDomain(backtestUnitCapital)
-	for _, equityPoint := range combinedBuyAndHold.Points() {
-		buyAndHoldCurve.Record(equityPoint.OpenTime, equityPoint.Equity)
+
+	return depositedByOpenTime
+}
+
+// ReportDtoOver is nil unless the replays accumulated.
+func (accumulationDomain *PortfolioAccumulationDomain) ReportDtoOver(ledger *CashFlowLedgerDomain) *DcaReportDto {
+	if !accumulationDomain.accumulates {
+		return nil
 	}
 
-	// Growth is read off the money itself, unless deposits would pass for growth.
-	growthCurve := equityCurve
-	if accumulates {
-		growthCurve = ledger.unitValueCurve
+	slices.SortStableFunc(accumulationDomain.depositDtos, func(one DcaDepositDto, other DcaDepositDto) int {
+		return one.Time.Compare(other.Time)
+	})
+	slices.SortStableFunc(accumulationDomain.orderDtos, func(one DcaOrderDto, other DcaOrderDto) int {
+		return one.Time.Compare(other.Time)
+	})
+	dcaReportDto := NewDcaPerformanceDomain(ledger, accumulationDomain.months.Months(),
+		accumulationDomain.depositDtos, accumulationDomain.orderDtos).ToDto()
+	// One average over shares of different symbols would mean nothing.
+	for monthIndex := range dcaReportDto.MonthlyStats {
+		dcaReportDto.MonthlyStats[monthIndex].AverageEntryPrice = decimal.NullDecimal{}
 	}
-	summaryDto.FinalEquity = equityCurve.FinalEquity()
-	summaryDto.TotalReturnRate = growthCurve.TotalReturnRate()
-	summaryDto.MaximumDrawdown = growthCurve.MaximumDrawdown()
-	summaryDto.BacktestRiskAdjustedReturnDto = growthCurve.RiskAdjustedReturnDto(
-		portfolioResultDomain.sleeves[0].market.TradingDaysPerYear())
-	buyAndHoldReturnRate, buyAndHoldDrawdown := buyAndHoldCurve.TotalReturnRate(), buyAndHoldCurve.MaximumDrawdown()
+
+	return &dcaReportDto
+}
+
+// PortfolioCurvesDomain adds up every symbol's equity, and beside it what buying and holding the same shares would have made.
+type PortfolioCurvesDomain struct {
+	equity     *CombinedEquityCurveDomain
+	buyAndHold *CombinedEquityCurveDomain
+}
+
+func NewPortfolioCurvesDomain() PortfolioCurvesDomain {
+	return PortfolioCurvesDomain{equity: NewCombinedEquityCurveDomain(), buyAndHold: NewCombinedEquityCurveDomain()}
+}
+
+func (curvesDomain PortfolioCurvesDomain) Add(sleeve BacktestSleeveDomain, share decimal.Decimal) {
+	curvesDomain.equity.Add(sleeve.resultDto.Summary.InitialCapital, sleeve.resultDto.EquityCurve, backtestUnitCapital)
+	curvesDomain.buyAndHold.Add(backtestUnitCapital, sleeve.buyAndHoldPoints, share)
+}
+
+func (curvesDomain PortfolioCurvesDomain) Measured(
+	initialCapital decimal.Decimal, accumulation *PortfolioAccumulationDomain,
+) PortfolioPerformanceDomain {
+	performance := PortfolioPerformanceDomain{
+		equityCurve:     NewBacktestEquityCurveDomain(initialCapital),
+		buyAndHoldCurve: NewBacktestEquityCurveDomain(backtestUnitCapital),
+		ledger:          NewCashFlowLedgerDomain(),
+	}
+	depositedByOpenTime := accumulation.DepositedByOpenTime()
+	for _, equityPoint := range curvesDomain.equity.Points() {
+		performance.equityCurve.Record(equityPoint.OpenTime, equityPoint.Equity)
+		performance.ledger.Record(
+			equityPoint.OpenTime, depositedByOpenTime[equityPoint.OpenTime.Unix()], equityPoint.Equity)
+	}
+	for _, equityPoint := range curvesDomain.buyAndHold.Points() {
+		performance.buyAndHoldCurve.Record(equityPoint.OpenTime, equityPoint.Equity)
+	}
+
+	performance.growthCurve = performance.equityCurve
+	if accumulation.Accumulates() {
+		performance.growthCurve = performance.ledger.unitValueCurve
+	}
+
+	return performance
+}
+
+// PortfolioPerformanceDomain is how the portfolio did as one account.
+type PortfolioPerformanceDomain struct {
+	equityCurve     *BacktestEquityCurveDomain
+	buyAndHoldCurve *BacktestEquityCurveDomain
+	ledger          *CashFlowLedgerDomain
+	// growthCurve is the money itself, unless deposits would pass for growth.
+	growthCurve *BacktestEquityCurveDomain
+}
+
+// MeasuredOnto fills in the figures read off the curves.
+func (performanceDomain PortfolioPerformanceDomain) MeasuredOnto(
+	summaryDto BacktestSummaryDto, tradingDaysPerYear int,
+) BacktestSummaryDto {
+	summaryDto.FinalEquity = performanceDomain.equityCurve.FinalEquity()
+	summaryDto.TotalReturnRate = performanceDomain.growthCurve.TotalReturnRate()
+	summaryDto.MaximumDrawdown = performanceDomain.growthCurve.MaximumDrawdown()
+	summaryDto.BacktestRiskAdjustedReturnDto = performanceDomain.growthCurve.RiskAdjustedReturnDto(tradingDaysPerYear)
+
+	buyAndHoldReturnRate := performanceDomain.buyAndHoldCurve.TotalReturnRate()
+	buyAndHoldDrawdown := performanceDomain.buyAndHoldCurve.MaximumDrawdown()
 	excessReturn := summaryDto.TotalReturnRate - buyAndHoldReturnRate
 	summaryDto.BacktestBuyAndHoldBenchmarkDto = BacktestBuyAndHoldBenchmarkDto{
 		BuyAndHoldTotalReturnRate: &buyAndHoldReturnRate,
@@ -266,37 +418,7 @@ func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() BacktestResul
 		ExcessReturn:              &excessReturn,
 	}
 
-	equityPointDtos := equityCurve.PointDtos()
-	resultDto := BacktestResultDto{
-		Symbol:             portfolio.JoinedSymbol(),
-		Interval:           firstResultDto.Interval,
-		StartTime:          equityPointDtos[0].OpenTime,
-		EndTime:            equityPointDtos[len(equityPointDtos)-1].OpenTime,
-		UsedCandleCount:    usedCandleCount,
-		Summary:            summaryDto,
-		ClosedTrades:       trades.ToDtos(),
-		EquityCurve:        equityPointDtos,
-		FillTiming:         firstResultDto.FillTiming,
-		PortfolioReportDto: &reportDto,
-	}
-	if !accumulates {
-		return resultDto
-	}
-
-	slices.SortStableFunc(depositDtos, func(one DcaDepositDto, other DcaDepositDto) int {
-		return one.Time.Compare(other.Time)
-	})
-	slices.SortStableFunc(orderDtos, func(one DcaOrderDto, other DcaOrderDto) int {
-		return one.Time.Compare(other.Time)
-	})
-	dcaReportDto := NewDcaPerformanceDomain(ledger, months.Months(), depositDtos, orderDtos).ToDto()
-	// One average over shares of different symbols would mean nothing.
-	for monthIndex := range dcaReportDto.MonthlyStats {
-		dcaReportDto.MonthlyStats[monthIndex].AverageEntryPrice = decimal.NullDecimal{}
-	}
-	resultDto.DcaReportDto = &dcaReportDto
-
-	return resultDto
+	return summaryDto
 }
 
 // BacktestSleeveDomain is one symbol's finished share of a portfolio.
@@ -308,6 +430,31 @@ type BacktestSleeveDomain struct {
 	dailyCloses      []DailyCloseVo
 	// completeMonths is empty unless the replay accumulated.
 	completeMonths []ReplayMonthVo
+}
+
+func (sleeveDomain BacktestSleeveDomain) ToPortfolioSymbolResultDto(
+	symbol string, weight decimal.Decimal,
+) PortfolioSymbolResultDto {
+	symbolResultDto := PortfolioSymbolResultDto{Symbol: symbol, Weight: weight, Summary: sleeveDomain.resultDto.Summary}
+	if sleeveDomain.resultDto.DcaReportDto != nil {
+		symbolResultDto.DcaBaselineComparison = sleeveDomain.resultDto.DcaBaselineComparison
+	}
+
+	return symbolResultDto
+}
+
+// CorrelationsWith is this sleeve's row of the matrix; it stands at ownIndex among the sleeves, where it is one.
+func (sleeveDomain BacktestSleeveDomain) CorrelationsWith(sleeves []BacktestSleeveDomain, ownIndex int) []*float64 {
+	correlations := make([]*float64, 0, len(sleeves))
+	for sleeveIndex, sleeve := range sleeves {
+		if sleeveIndex == ownIndex {
+			correlations = append(correlations, new(1.0))
+			continue
+		}
+		correlations = append(correlations, sleeveDomain.CorrelationWith(sleeve))
+	}
+
+	return correlations
 }
 
 // CorrelationWith is Pearson's, over the returns between the dates both symbols traded.

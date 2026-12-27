@@ -38,18 +38,9 @@ func (portfolioService *BacktestPortfolioService) ValidatePortfolioBacktest(
 
 	markets := make([]market.MarketDomain, 0, len(portfolio.Symbols()))
 	for symbolIndex, symbol := range portfolio.Symbols() {
-		sleeveRequest := portfolio.SleeveRequest(symbolIndex)
-		if sleeveRequest.SpotScript != nil {
-			if validationError := portfolioService.backtestService.ValidateBacktest(
-				*sleeveRequest.SpotScript); validationError != nil {
-				return validationError
-			}
-		}
-		if sleeveRequest.SpotTradingStrategy != nil {
-			if validationError := portfolioService.backtestService.ValidateTradingStrategyBacktest(
-				*sleeveRequest.SpotTradingStrategy); validationError != nil {
-				return validationError
-			}
+		if validationError := portfolioService.backtestService.ValidateBacktestSleeve(
+			portfolio.SleeveRequest(symbolIndex)); validationError != nil {
+			return validationError
 		}
 
 		registeredSymbol, _, findSymbolError := portfolioService.tradingSymbolReader.FindBySymbol(
@@ -81,17 +72,8 @@ func (portfolioService *BacktestPortfolioService) RunPortfolioBacktest(
 	symbols := portfolio.Symbols()
 	sleeves := make([]BacktestSleeveDomain, 0, len(symbols))
 	for symbolIndex, symbol := range symbols {
-		sleeveRequest := portfolio.SleeveRequest(symbolIndex)
-		sleeveProgress := newSweepProgressSink(progress, symbolIndex, len(symbols))
-		var sleeve BacktestSleeveDomain
-		var sleeveError error
-		if sleeveRequest.SpotScript != nil {
-			sleeve, sleeveError = portfolioService.backtestService.RunBacktestSleeve(
-				portfolioContext, *sleeveRequest.SpotScript, sleeveProgress)
-		} else {
-			sleeve, sleeveError = portfolioService.backtestService.RunTradingStrategyBacktestSleeve(
-				portfolioContext, *sleeveRequest.SpotTradingStrategy, sleeveProgress)
-		}
+		sleeve, sleeveError := portfolioService.backtestService.RunBacktestSleeve(portfolioContext,
+			portfolio.SleeveRequest(symbolIndex), newSweepProgressSink(progress, symbolIndex, len(symbols)))
 		if sleeveError != nil {
 			return BacktestResultDto{}, allowance.RefusalFor(
 				portfolioContext, fmt.Errorf("投資組合裡的 %s 重演不了：%w", symbol, sleeveError))

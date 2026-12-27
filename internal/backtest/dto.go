@@ -67,22 +67,6 @@ type BacktestExecutionDto struct {
 	OrderSizing      *OrderSizingDto      `json:"orderSizing,omitempty"`
 }
 
-// ScaledBy is a copy with every fixed amount of money cut to a share, sharing nothing the caller could see change.
-func (executionDto BacktestExecutionDto) ScaledBy(share decimal.Decimal) BacktestExecutionDto {
-	if executionDto.RecurringDeposit != nil {
-		recurringDeposit := *executionDto.RecurringDeposit
-		recurringDeposit.Amount = recurringDeposit.Amount.Mul(share)
-		executionDto.RecurringDeposit = &recurringDeposit
-	}
-	if executionDto.OrderSizing != nil {
-		orderSizing := *executionDto.OrderSizing
-		orderSizing.Value = orderSizing.Value.Mul(share)
-		executionDto.OrderSizing = &orderSizing
-	}
-
-	return executionDto
-}
-
 // BacktestResultDto is never stored, and reports the stretch actually replayed since it can
 // differ from the one requested when the end falls in an unfinished interval.
 type BacktestResultDto struct {
