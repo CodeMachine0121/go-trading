@@ -145,5 +145,4 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/tradingstrategy.TradingStrategy.signalSourceDtos", reason: baseline},
 	{function: "internal/tradingstrategy.TradingStrategyRequest.signalSourceWriteDtos", reason: baseline},
 	{function: "internal/tradingstrategy.TradingStrategySignalSource.parameterValueDtos", reason: baseline},
-	{function: "internal/user.UserService.countFailedSignIn", reason: baseline},
 }

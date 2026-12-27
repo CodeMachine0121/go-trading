@@ -3,7 +3,6 @@ package user
 import (
 	"context"
 	"errors"
-	"log"
 	"time"
 )
 
@@ -17,7 +16,7 @@ type UserService struct {
 	now                func() time.Time
 	sessionLifetimes   SessionLifetimesVo
 	activationPolicy   AccountActivationPolicyVo
-	lockoutPolicy      SignInLockoutPolicyVo
+	signInLockouts     signInLockouts
 	userIdentityMemory *UserIdentityMemory
 }
 
@@ -42,7 +41,7 @@ func NewUserService(
 		now:                now,
 		sessionLifetimes:   sessionLifetimes,
 		activationPolicy:   activationPolicy,
-		lockoutPolicy:      lockoutPolicy,
+		signInLockouts:     signInLockouts{userRepository: userRepository, policy: lockoutPolicy, now: now},
 		userIdentityMemory: userIdentityMemory,
 	}
 }
@@ -71,9 +70,6 @@ func (userService *UserService) RegisterUser(
 	return NewAccountActivationDomain(savedUser, userService.activationPolicy).ToUserDto(), nil
 }
 
-// signInFailureCountingAttempts bounds optimistic-concurrency retries when counting a failed sign-in; it matches the lockout threshold so the retries cannot all be lost.
-const signInFailureCountingAttempts = 3
-
 // SignIn verifies credentials and stores a new session, returning its access and renewal tokens.
 func (userService *UserService) SignIn(
 	executionContext context.Context, signInDto SignInDto,
@@ -90,15 +86,14 @@ func (userService *UserService) SignIn(
 	}
 
 	now := userService.now()
-	lockout := NewSignInLockoutDomain(user, userService.lockoutPolicy, now)
 
 	// Checked before the bcrypt comparison so a locked account costs nothing and retries cannot extend the lock.
-	if refusal := lockout.Refusal(); refusal != nil {
+	if refusal := userService.signInLockouts.refusalAt(user, now); refusal != nil {
 		return SessionTokensDto{}, refusal
 	}
 
 	if !userService.passwordProofProxy.Matches(signIn.Password(), user.PasswordProof) {
-		if recordError := userService.countFailedSignIn(executionContext, user); recordError != nil {
+		if recordError := userService.signInLockouts.recordFailure(executionContext, user); recordError != nil {
 			return SessionTokensDto{}, recordError
 		}
 
@@ -106,9 +101,7 @@ func (userService *UserService) SignIn(
 	}
 
 	// A failure to record the outcome fails the sign-in; swallowing it would silently disable the lockout.
-	if recordError := userService.recordSignInOutcome(
-		executionContext, user.ID, user.FailedSignInCount,
-		lockout.AfterSuccess()); recordError != nil {
+	if recordError := userService.signInLockouts.recordSuccess(executionContext, user, now); recordError != nil {
 		return SessionTokensDto{}, recordError
 	}
 
@@ -136,65 +129,6 @@ func (userService *UserService) SignIn(
 		RefreshToken:          refreshToken,
 		RefreshTokenExpiresAt: savedSession.ExpiresAt,
 	}.ToDto(), nil
-}
-
-// recordSignInOutcome is a no-op for an unregistered address (user ID zero), so it leaves no trace and reads like any other wrong pair.
-func (userService *UserService) recordSignInOutcome(
-	executionContext context.Context,
-	userID uint,
-	observedFailedSignInCount int,
-	state SignInLockoutStateVo,
-) error {
-	if userID == 0 {
-		return nil
-	}
-
-	return userService.userRepository.SaveSignInLockoutState(
-		executionContext, userID, observedFailedSignInCount, state)
-}
-
-// countFailedSignIn retries on write conflicts so parallel guesses cannot collapse into one increment; running out of retries is an error, not forgiven.
-func (userService *UserService) countFailedSignIn(
-	executionContext context.Context, user User,
-) error {
-	for range signInFailureCountingAttempts {
-		lockout := NewSignInLockoutDomain(user, userService.lockoutPolicy,
-			userService.now())
-
-		// Already locked by a concurrent attempt; counting again would push the lock end further out.
-		if lockout.Refusal() != nil {
-			return nil
-		}
-
-		nextStanding := lockout.AfterFailure()
-
-		recordError := userService.recordSignInOutcome(
-			executionContext, user.ID, user.FailedSignInCount, nextStanding)
-		if !errors.Is(recordError, ErrSignInLockoutStateStale) {
-			if recordError == nil && nextStanding.LockedUntil != nil {
-				// Log only when the account locks, not every failure.
-				log.Printf("sign in lockout: account %d shut until %s after %d consecutive failures",
-					user.ID, nextStanding.LockedUntil.Format(time.RFC3339),
-					nextStanding.FailedSignInCount)
-			}
-
-			return recordError
-		}
-
-		freshUser, findError := userService.userRepository.FindOne(executionContext, user.ID)
-		if findError != nil {
-			return findError
-		}
-		user = freshUser
-	}
-
-	// Retries exhausted: if the reloaded row is now locked, this attempt is accounted for.
-	if NewSignInLockoutDomain(
-		user, userService.lockoutPolicy, userService.now()).Refusal() != nil {
-		return nil
-	}
-
-	return ErrSignInLockoutStateStale
 }
 
 // RenewSession rotates a web renewal token; reuse of an already-rotated token signals theft, so the whole chain is revoked.
