@@ -40,7 +40,6 @@ type tradingStrategyAssistantQueriesUnderTest struct {
 
 // newTradingStrategyAssistantQueriesUnderTest mocks only storage, so the assistant is bound by every rule a person is.
 func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAssistantQueriesUnderTest {
-	controller := gomock.NewController(t)
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
@@ -66,7 +65,7 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 		strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, nil),
 	)
 
-	revision := newAssistantRevisionUnderTest(controller, nil, tradingStrategyUseCase)
+	revision := newAssistantRevisionUnderTest(t, nil, tradingStrategyUseCase)
 
 	return tradingStrategyAssistantQueriesUnderTest{
 		createAssistantQuery: NewTradingStrategyCreateAssistantQuery(
@@ -224,12 +223,12 @@ func TestTradingStrategyUpdateAssistantQueryLeavesTheRewriteForTheOwnerOnceABotF
 		Return([]strategybot.StrategyBot{
 			{ID: 3, Name: "夜班", TradingStrategyID: assistantTradingStrategyID, RunState: "stopped"},
 		}, nil).Once()
-	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, proposed AssistantPendingRevision) (AssistantPendingRevision, error) {
+	fixture.revision.pendingRevisionRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, proposed AssistantPendingRevision) (AssistantPendingRevision, error) {
 			proposed.ID = 70
 
 			return proposed, nil
-		})
+		}).Once()
 
 	outcome, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, `{
       "tradingStrategyId": 11,
@@ -325,7 +324,6 @@ func TestTradingStrategyAssistantQueriesAreNamedSoTheAssistantCanTellThemApart(t
 
 func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesAStrategyScriptItCannotSee(t *testing.T) {
 	// Someone else's unpublished script reads as missing, so a strategy's sources can't probe other people's algorithms.
-	controller := gomock.NewController(t)
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
@@ -344,7 +342,7 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 			strategybot.NewStrategyBotAccessUseCase(strategybot.NewMockStrategyBotRepository(t), nil),
 		),
 		// Refused before anything is stored, so nothing is remembered as created.
-		newAssistantRevisionUnderTest(controller, nil, nil).application)
+		newAssistantRevisionUnderTest(t, nil, nil).application)
 
 	_, runError := createAssistantQuery.Run(
 		t.Context(), assistantOrigin, aWellFormedTradingStrategyArgument)

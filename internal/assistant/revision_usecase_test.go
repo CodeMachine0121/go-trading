@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -29,11 +28,10 @@ type assistantRevisionUseCaseUnderTest struct {
 }
 
 func newAssistantRevisionUseCaseUnderTest(t *testing.T) assistantRevisionUseCaseUnderTest {
-	controller := gomock.NewController(t)
-	pendingRevisionRepository := NewMockAssistantPendingRevisionRepository(controller)
-	createdSubjectRepository := NewMockAssistantCreatedSubjectRepository(controller)
-	applier := NewMockAssistantRevisionApplier(controller)
-	applier.EXPECT().SubjectKind().Return(AssistantRevisionSubjectStrategyScript).AnyTimes()
+	pendingRevisionRepository := NewMockAssistantPendingRevisionRepository(t)
+	createdSubjectRepository := NewMockAssistantCreatedSubjectRepository(t)
+	applier := NewMockAssistantRevisionApplier(t)
+	applier.EXPECT().SubjectKind().Return(AssistantRevisionSubjectStrategyScript).Maybe()
 	now := func() time.Time { return time.Date(2026, 9, 26, 8, 0, 0, 0, time.UTC) }
 
 	return assistantRevisionUseCaseUnderTest{
@@ -56,16 +54,16 @@ func aPendingRevisionOwnedBy(ownerID uint) AssistantPendingRevision {
 }
 
 func (fixture assistantRevisionUseCaseUnderTest) expectAnUnchangedSubject() {
-	fixture.applier.EXPECT().Inspect(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(strategyscript.RewriteTargetDto{ID: 1, UpdatedAt: revisedSubjectChangedAt}, nil)
+	fixture.applier.EXPECT().Inspect(mock.Anything, mock.Anything, mock.Anything).
+		Return(strategyscript.RewriteTargetDto{ID: 1, UpdatedAt: revisedSubjectChangedAt}, nil).Once()
 }
 
 func TestAssistantRevisionUseCaseReviseReportsStorageFailures(t *testing.T) {
 	t.Run("asking whether the assistant created it here", func(t *testing.T) {
 		fixture := newAssistantRevisionUseCaseUnderTest(t)
 		fixture.expectAnUnchangedSubject()
-		fixture.createdSubjectRepository.EXPECT().Exists(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(false, errRevisionStorageUnreachable)
+		fixture.createdSubjectRepository.EXPECT().Exists(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(false, errRevisionStorageUnreachable).Once()
 
 		_, reviseError := fixture.assistantRevisionUseCase.Revise(
 			t.Context(), AssistantQueryOriginVo{ViewerID: 1}, AssistantRevisionSubjectStrategyScript, `{}`)
@@ -76,10 +74,10 @@ func TestAssistantRevisionUseCaseReviseReportsStorageFailures(t *testing.T) {
 	t.Run("storing the proposal", func(t *testing.T) {
 		fixture := newAssistantRevisionUseCaseUnderTest(t)
 		fixture.expectAnUnchangedSubject()
-		fixture.createdSubjectRepository.EXPECT().Exists(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(false, nil)
-		fixture.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			Return(AssistantPendingRevision{}, errRevisionStorageUnreachable)
+		fixture.createdSubjectRepository.EXPECT().Exists(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(false, nil).Once()
+		fixture.pendingRevisionRepository.EXPECT().Save(mock.Anything, mock.Anything).
+			Return(AssistantPendingRevision{}, errRevisionStorageUnreachable).Once()
 
 		_, reviseError := fixture.assistantRevisionUseCase.Revise(
 			t.Context(), AssistantQueryOriginVo{ViewerID: 1}, AssistantRevisionSubjectStrategyScript, `{}`)
@@ -96,8 +94,8 @@ func TestAssistantRevisionUseCaseReportsStorageFailuresWhileActingOnAProposal(t 
 		{
 			name: "finding it to confirm",
 			act: func(fixture assistantRevisionUseCaseUnderTest) error {
-				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(AssistantPendingRevision{}, errRevisionStorageUnreachable)
+				fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+					Return(AssistantPendingRevision{}, errRevisionStorageUnreachable).Once()
 				_, confirmError := fixture.assistantRevisionUseCase.ConfirmPendingRevision(t.Context(), 1, 70)
 
 				return confirmError
@@ -106,11 +104,11 @@ func TestAssistantRevisionUseCaseReportsStorageFailuresWhileActingOnAProposal(t 
 		{
 			name: "claiming it",
 			act: func(fixture assistantRevisionUseCaseUnderTest) error {
-				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(aPendingRevisionOwnedBy(1), nil)
+				fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+					Return(aPendingRevisionOwnedBy(1), nil).Once()
 				fixture.expectAnUnchangedSubject()
-				fixture.pendingRevisionRepository.EXPECT().TransitionStatus(gomock.Any(), uint(70), "pending", "confirmed").
-					Return(false, errRevisionStorageUnreachable)
+				fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "pending", "confirmed").
+					Return(false, errRevisionStorageUnreachable).Once()
 				_, confirmError := fixture.assistantRevisionUseCase.ConfirmPendingRevision(t.Context(), 1, 70)
 
 				return confirmError
@@ -119,8 +117,8 @@ func TestAssistantRevisionUseCaseReportsStorageFailuresWhileActingOnAProposal(t 
 		{
 			name: "finding it to reject",
 			act: func(fixture assistantRevisionUseCaseUnderTest) error {
-				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(AssistantPendingRevision{}, errRevisionStorageUnreachable)
+				fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+					Return(AssistantPendingRevision{}, errRevisionStorageUnreachable).Once()
 				_, rejectError := fixture.assistantRevisionUseCase.RejectPendingRevision(t.Context(), 1, 70)
 
 				return rejectError
@@ -129,8 +127,8 @@ func TestAssistantRevisionUseCaseReportsStorageFailuresWhileActingOnAProposal(t 
 		{
 			name: "remembering a creation",
 			act: func(fixture assistantRevisionUseCaseUnderTest) error {
-				fixture.createdSubjectRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-					Return(errRevisionStorageUnreachable)
+				fixture.createdSubjectRepository.EXPECT().Save(mock.Anything, mock.Anything).
+					Return(errRevisionStorageUnreachable).Once()
 
 				return fixture.assistantRevisionUseCase.RecordCreatedSubject(
 					t.Context(), AssistantQueryOriginVo{ConversationID: 5},
@@ -151,14 +149,14 @@ func TestAssistantRevisionUseCaseReportsStorageFailuresWhileActingOnAProposal(t 
 func TestAssistantRevisionUseCaseConfirmReportsARefusedRewriteEvenWhenItCannotBeReopened(t *testing.T) {
 	// Both reasons reach the owner, so a proposal stuck as confirmed is not a silent failure.
 	fixture := newAssistantRevisionUseCaseUnderTest(t)
-	fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).Return(aPendingRevisionOwnedBy(1), nil)
+	fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).Return(aPendingRevisionOwnedBy(1), nil).Once()
 	fixture.expectAnUnchangedSubject()
-	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(gomock.Any(), uint(70), "pending", "confirmed").
-		Return(true, nil)
-	fixture.applier.EXPECT().Apply(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return("", strategyscript.ErrStrategyScriptNameConflict)
-	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(gomock.Any(), uint(70), "confirmed", "pending").
-		Return(false, errRevisionStorageUnreachable)
+	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "pending", "confirmed").
+		Return(true, nil).Once()
+	fixture.applier.EXPECT().Apply(mock.Anything, mock.Anything, mock.Anything).
+		Return("", strategyscript.ErrStrategyScriptNameConflict).Once()
+	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "confirmed", "pending").
+		Return(false, errRevisionStorageUnreachable).Once()
 
 	_, confirmError := fixture.assistantRevisionUseCase.ConfirmPendingRevision(t.Context(), 1, 70)
 
@@ -169,7 +167,7 @@ func TestAssistantRevisionUseCaseConfirmReportsARefusedRewriteEvenWhenItCannotBe
 func TestAssistantRevisionUseCaseRefusesAProposalForAnAnonymousViewer(t *testing.T) {
 	// A proposal stored without an owner must not belong to every unauthenticated request.
 	fixture := newAssistantRevisionUseCaseUnderTest(t)
-	fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).Return(aPendingRevisionOwnedBy(0), nil)
+	fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).Return(aPendingRevisionOwnedBy(0), nil).Once()
 
 	_, confirmError := fixture.assistantRevisionUseCase.ConfirmPendingRevision(t.Context(), 0, 70)
 
@@ -208,28 +206,28 @@ func (fixture strategyScriptAssistantQueriesUnderTest) expectTheStoredScript() {
 func (fixture strategyScriptAssistantQueriesUnderTest) expectTheProposal(
 	pendingRevision AssistantPendingRevision,
 ) {
-	fixture.revision.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), pendingRevision.ID).
-		Return(pendingRevision, nil).AnyTimes()
+	fixture.revision.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, pendingRevision.ID).
+		Return(pendingRevision, nil).Maybe()
 }
 
 func (fixture strategyScriptAssistantQueriesUnderTest) expectStatusMove(from string, to string, moved bool) {
 	fixture.revision.pendingRevisionRepository.EXPECT().
-		TransitionStatus(gomock.Any(), proposedPendingRevisionID, from, to).Return(moved, nil)
+		TransitionStatus(mock.Anything, proposedPendingRevisionID, from, to).Return(moved, nil).Once()
 }
 
 func TestStrategyScriptUpdateAssistantQueryOnlyProposesARewriteOfAScriptThePersonAlreadyHad(t *testing.T) {
 	// Update is unstubbed, so writing the script would fail the test.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
-	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, proposed AssistantPendingRevision) (AssistantPendingRevision, error) {
+	fixture.revision.pendingRevisionRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, proposed AssistantPendingRevision) (AssistantPendingRevision, error) {
 			expected := aProposedStrategyScriptRewrite(AssistantPendingRevisionPending)
 			expected.ID = 0
 			assert.Equal(t, expected, proposed)
 			proposed.ID = proposedPendingRevisionID
 
 			return proposed, nil
-		})
+		}).Once()
 
 	outcome, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
 
@@ -263,8 +261,8 @@ func TestStrategyScriptUpdateAssistantQueryProposesARewriteOfItsOwnScriptOnceABo
 		{OwnerID: assistantViewerID, Name: "尾盤回補", RunState: string(strategybot.StrategyBotStopped)},
 	}
 	fixture.expectTheStoredScript()
-	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending), nil)
+	fixture.revision.pendingRevisionRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending), nil).Once()
 
 	outcome, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
 
@@ -392,11 +390,11 @@ func TestAssistantRevisionUseCaseConfirmLeavesTheProposalPendingWhenTheRewriteIs
 			*fixture.botsUsingScript = testCase.botsUsingScript
 			fixture.expectTheStoredScript()
 			fixture.expectTheProposal(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending))
-			gomock.InOrder(
+			mock.InOrder(
 				fixture.revision.pendingRevisionRepository.EXPECT().
-					TransitionStatus(gomock.Any(), proposedPendingRevisionID, "pending", "confirmed").Return(true, nil),
+					TransitionStatus(mock.Anything, proposedPendingRevisionID, "pending", "confirmed").Return(true, nil).Once(),
 				fixture.revision.pendingRevisionRepository.EXPECT().
-					TransitionStatus(gomock.Any(), proposedPendingRevisionID, "confirmed", "pending").Return(true, nil),
+					TransitionStatus(mock.Anything, proposedPendingRevisionID, "confirmed", "pending").Return(true, nil).Once(),
 			)
 			if testCase.storageAnswer != nil {
 				fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).
@@ -474,8 +472,8 @@ func TestAssistantRevisionUseCaseRejectRefusesWhatItMayNotReject(t *testing.T) {
 
 func TestAssistantRevisionUseCaseConfirmReportsAProposalThatIsNotThere(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
-	fixture.revision.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(404)).
-		Return(AssistantPendingRevision{}, AssistantPendingRevisionNotFound(404))
+	fixture.revision.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(404)).
+		Return(AssistantPendingRevision{}, AssistantPendingRevisionNotFound(404)).Once()
 
 	_, confirmError := fixture.revision.application.ConfirmPendingRevision(t.Context(), assistantViewerID, 404)
 
@@ -490,15 +488,15 @@ func TestTradingStrategyUpdateAssistantQueryOnlyProposesARewriteOfAStrategyThePe
 		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).Maybe()
 	fixture.strategyBotRepository.EXPECT().
 		FindAllByTradingStrategy(mock.Anything, assistantTradingStrategyID).Return([]strategybot.StrategyBot{}, nil).Once()
-	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, proposed AssistantPendingRevision) (AssistantPendingRevision, error) {
+	fixture.revision.pendingRevisionRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, proposed AssistantPendingRevision) (AssistantPendingRevision, error) {
 			assert.Equal(t, string(AssistantRevisionSubjectTradingStrategy), proposed.SubjectKind)
 			assert.Equal(t, assistantTradingStrategyID, proposed.SubjectID)
 			assert.JSONEq(t, aTradingStrategyRewrite, proposed.Content)
 			proposed.ID = proposedPendingRevisionID
 
 			return proposed, nil
-		})
+		}).Once()
 
 	outcome, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aTradingStrategyRewrite)
 
@@ -545,8 +543,8 @@ func TestStrategyScriptUpdateAssistantQueryReportsAProposalThatCouldNotBeStored(
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
 	storageFailure := errors.New("storage unreachable")
-	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(AssistantPendingRevision{}, storageFailure)
+	fixture.revision.pendingRevisionRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(AssistantPendingRevision{}, storageFailure).Once()
 
 	_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
 
@@ -637,13 +635,13 @@ func TestAssistantRevisionUseCaseConfirmOfATradingStrategyIsRefusedWhileABotRuns
 		SubjectUpdatedAt: storedStrategy.UpdatedAt,
 		Status:           string(AssistantPendingRevisionPending),
 	}
-	fixture.revision.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), proposedPendingRevisionID).
-		Return(proposal, nil).AnyTimes()
-	gomock.InOrder(
+	fixture.revision.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, proposedPendingRevisionID).
+		Return(proposal, nil).Maybe()
+	mock.InOrder(
 		fixture.revision.pendingRevisionRepository.EXPECT().
-			TransitionStatus(gomock.Any(), proposedPendingRevisionID, "pending", "confirmed").Return(true, nil),
+			TransitionStatus(mock.Anything, proposedPendingRevisionID, "pending", "confirmed").Return(true, nil).Once(),
 		fixture.revision.pendingRevisionRepository.EXPECT().
-			TransitionStatus(gomock.Any(), proposedPendingRevisionID, "confirmed", "pending").Return(true, nil),
+			TransitionStatus(mock.Anything, proposedPendingRevisionID, "confirmed", "pending").Return(true, nil).Once(),
 	)
 
 	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
@@ -716,12 +714,12 @@ func TestAssistantRevisionUseCaseConfirmHandsTheProposalBackEvenWhenThePressIsAb
 		}).Once()
 	handedBack := false
 	fixture.revision.pendingRevisionRepository.EXPECT().
-		TransitionStatus(gomock.Any(), proposedPendingRevisionID, "confirmed", "pending").
-		DoAndReturn(func(handBackContext context.Context, _ uint, _ string, _ string) (bool, error) {
+		TransitionStatus(mock.Anything, proposedPendingRevisionID, "confirmed", "pending").
+		RunAndReturn(func(handBackContext context.Context, _ uint, _ string, _ string) (bool, error) {
 			handedBack = handBackContext.Err() == nil
 
 			return handedBack, handBackContext.Err()
-		})
+		}).Once()
 
 	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
 		pressContext, assistantViewerID, proposedPendingRevisionID)
@@ -862,10 +860,10 @@ func TestAStoredTradingStrategyRevisionIsWrittenAsItWasProposed(t *testing.T) {
 	proposal := aStoredPendingRevision(
 		AssistantRevisionSubjectTradingStrategy, assistantTradingStrategyID, aStoredTradingStrategyRevision)
 	proposal.SubjectUpdatedAt = storedStrategy.UpdatedAt
-	fixture.revision.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), proposedPendingRevisionID).
-		Return(proposal, nil).AnyTimes()
+	fixture.revision.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, proposedPendingRevisionID).
+		Return(proposal, nil).Maybe()
 	fixture.revision.pendingRevisionRepository.EXPECT().
-		TransitionStatus(gomock.Any(), proposedPendingRevisionID, "pending", "confirmed").Return(true, nil)
+		TransitionStatus(mock.Anything, proposedPendingRevisionID, "pending", "confirmed").Return(true, nil).Once()
 	written := tradingstrategy.TradingStrategy{}
 	fixture.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, tradingStrategy tradingstrategy.TradingStrategy) (tradingstrategy.TradingStrategy, error) {

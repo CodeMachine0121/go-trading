@@ -222,10 +222,10 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 	gin.SetMode(gin.TestMode)
 	desk.router = gin.New()
 	Register(desk.router, Deps{
-		Conversations:    desk.conversations(controller),
-		PendingRevisions: desk.pendingRevisions(controller),
-		CreatedSubjects:  desk.createdSubjects(controller),
-		Assistant:        desk.assistant(controller),
+		Conversations:    desk.conversations(t),
+		PendingRevisions: desk.pendingRevisions(t),
+		CreatedSubjects:  desk.createdSubjects(t),
+		Assistant:        desk.assistant(t),
 		TradingSymbols: tradingsymbol.NewTradingSymbolUseCase(symbols, tradingsymbol.NewMockKCandleSymbolLister(controller),
 			tradingsymbol.NewMockSymbolLookupProxy(controller), now, markets),
 		KCandles: candleUseCase,
@@ -260,15 +260,15 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 
 // conversations keeps one conversation of the viewer's, with an answered, a failed and a proposing exchange, one still
 // being answered and one of a stranger's.
-func (desk *assistantDesk) conversations(controller *gomock.Controller) *MockConversationRepository {
+func (desk *assistantDesk) conversations(t *testing.T) *MockConversationRepository {
 	turns := []AssistantTurn{
 		{ID: 31, Ask: "first question", Answer: "first answer", Status: "answered", Usage: 5, QueryCount: 1, CreatedAt: deskNow.Add(-3 * time.Hour)},
 		{ID: 32, Ask: "second question", Status: "failed", FailureReason: "broke", CreatedAt: deskNow.Add(-2 * time.Hour)},
 		{ID: 33, Ask: "third question", Answer: "third answer", Status: "answered", StoppedAtQueryLimit: true, CreatedAt: deskNow.Add(-time.Hour)},
 	}
-	conversations := NewMockConversationRepository(controller)
-	conversations.EXPECT().SumUsageBetween(gomock.Any(), gomock.Any(), gomock.Any()).Return(999, nil).AnyTimes()
-	conversations.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
+	conversations := NewMockConversationRepository(t)
+	conversations.EXPECT().SumUsageBetween(mock.Anything, mock.Anything, mock.Anything).Return(999, nil).Maybe()
+	conversations.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (Conversation, error) {
 			switch id {
 			case deskViewersID:
@@ -282,52 +282,52 @@ func (desk *assistantDesk) conversations(controller *gomock.Controller) *MockCon
 			}
 
 			return Conversation{}, ConversationNotFound(id)
-		}).AnyTimes()
-	conversations.EXPECT().FindAllOwnedBy(gomock.Any(), gomock.Any()).
-		Return([]Conversation{{ID: deskViewersID, OwnerID: assistantViewerID, LastActiveAt: deskNow, Turns: turns}}, nil).AnyTimes()
-	conversations.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	conversations.EXPECT().FindAllOwnedBy(mock.Anything, mock.Anything).
+		Return([]Conversation{{ID: deskViewersID, OwnerID: assistantViewerID, LastActiveAt: deskNow, Turns: turns}}, nil).Maybe()
+	conversations.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, conversation Conversation) (Conversation, error) {
 			desk.keep("saves conversation", conversation)
 			conversation.ID, conversation.Turns[0].ID = 5, 50
 
 			return conversation, nil
-		}).AnyTimes()
-	conversations.EXPECT().AppendTurn(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	conversations.EXPECT().AppendTurn(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, conversationID uint, turn AssistantTurn) (AssistantTurn, error) {
 			desk.keep(fmt.Sprintf("appends to conversation %d", conversationID), turn)
 			turn.ID = 51
 
 			return turn, nil
-		}).AnyTimes()
-	conversations.EXPECT().CompleteTurn(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	conversations.EXPECT().CompleteTurn(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, turn AssistantTurn) error {
 			desk.keep("completes turn", turn)
 			desk.completed <- struct{}{}
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return conversations
 }
 
-func (desk *assistantDesk) pendingRevisions(controller *gomock.Controller) *MockAssistantPendingRevisionRepository {
-	revisions := NewMockAssistantPendingRevisionRepository(controller)
-	revisions.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
+func (desk *assistantDesk) pendingRevisions(t *testing.T) *MockAssistantPendingRevisionRepository {
+	revisions := NewMockAssistantPendingRevisionRepository(t)
+	revisions.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, revision AssistantPendingRevision) (AssistantPendingRevision, error) {
 			desk.keep("saves revision", revision)
 			revision.ID = 70
 
 			return revision, nil
-		}).AnyTimes()
-	revisions.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	revisions.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (AssistantPendingRevision, error) {
 			if revision, found := desk.revisions[id]; found {
 				return revision, nil
 			}
 
 			return AssistantPendingRevision{}, AssistantPendingRevisionNotFound(id)
-		}).AnyTimes()
-	revisions.EXPECT().TransitionStatus(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	revisions.EXPECT().TransitionStatus(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint, from string, to string) (bool, error) {
 			desk.lines = append(desk.lines, fmt.Sprintf("  revision %d goes from %s to %s", id, from, to))
 			revision := desk.revisions[id]
@@ -338,28 +338,28 @@ func (desk *assistantDesk) pendingRevisions(controller *gomock.Controller) *Mock
 			desk.revisions[id] = revision
 
 			return true, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return revisions
 }
 
-func (desk *assistantDesk) createdSubjects(controller *gomock.Controller) *MockAssistantCreatedSubjectRepository {
-	subjects := NewMockAssistantCreatedSubjectRepository(controller)
-	subjects.EXPECT().Exists(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
-		func(context.Context, uint, string, uint) (bool, error) { return desk.createdHere, nil }).AnyTimes()
-	subjects.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
+func (desk *assistantDesk) createdSubjects(t *testing.T) *MockAssistantCreatedSubjectRepository {
+	subjects := NewMockAssistantCreatedSubjectRepository(t)
+	subjects.EXPECT().Exists(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
+		func(context.Context, uint, string, uint) (bool, error) { return desk.createdHere, nil }).Maybe()
+	subjects.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, subject AssistantCreatedSubject) error {
 			desk.keep("remembers creation", subject)
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return subjects
 }
 
-func (desk *assistantDesk) assistant(controller *gomock.Controller) *MockAssistantProxy {
-	assistant := NewMockAssistantProxy(controller)
-	assistant.EXPECT().Reply(gomock.Any(), gomock.Any()).DoAndReturn(
+func (desk *assistantDesk) assistant(t *testing.T) *MockAssistantProxy {
+	assistant := NewMockAssistantProxy(t)
+	assistant.EXPECT().Reply(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, request AssistantTurnRequestVo) (AssistantReplyVo, error) {
 			if len(request.Rounds) == 0 && len(desk.calls) > 0 {
 				desk.firstRequest = request
@@ -369,7 +369,7 @@ func (desk *assistantDesk) assistant(controller *gomock.Controller) *MockAssista
 			desk.secondRequest = request
 
 			return AssistantReplyVo{Answer: "the answer", Usage: 7}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return assistant
 }

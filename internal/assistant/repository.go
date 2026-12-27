@@ -7,8 +7,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=assistant -self_package=github.com/CodeMachine0121/go-trading/internal/assistant -mock_names=IAssistantCreatedSubjectRepository=MockAssistantCreatedSubjectRepository,IAssistantPendingRevisionRepository=MockAssistantPendingRevisionRepository,IAssistantProxy=MockAssistantProxy,IAssistantQuery=MockAssistantQuery,IAssistantRevisionApplier=MockAssistantRevisionApplier,IConversationRepository=MockConversationRepository
-
 // IAssistantCreatedSubjectRepository remembers what the assistant created in which conversation.
 type IAssistantCreatedSubjectRepository interface {
 	// Save ignores a subject already remembered for the conversation.

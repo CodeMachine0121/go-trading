@@ -40,13 +40,13 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 			return nil
 		}).Maybe()
 	heartbeatRepository.EXPECT().FindSeenSince(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
-	conversationRepository := assistant.NewMockConversationRepository(controller)
-	conversationRepository.EXPECT().FailRunningTurnsOutside(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, []string, string) (int, error) {
+	conversationRepository := assistant.NewMockConversationRepository(t)
+	conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, []string, string) (int, error) {
 			sweeps <- "sweep"
 
 			return 1, nil
-		}).AnyTimes()
+		}).Maybe()
 	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(controller)
 	historySyncRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(2, nil).AnyTimes()
@@ -72,7 +72,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 	return interruptedWorkJobsUnderTest{
 		application: replica.NewInterruptedWorkUseCase(
 			replica.NewReplicaPresenceUseCase(heartbeatRepository, now, "replica-a", 10*time.Second),
-			assistant.NewAssistantConversationUseCase(conversationRepository, assistant.NewMockAssistantProxy(controller),
+			assistant.NewAssistantConversationUseCase(conversationRepository, assistant.NewMockAssistantProxy(t),
 				[]assistant.IAssistantQuery{}, now, 20, 8, 300000, 2000, "replica-a"),
 			kcandle.NewKCandleIngestionUseCase(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
 				tradingsymbol.NewMockTradingSymbolRepository(controller), kcandle.NewMockMarketDataProxy(controller), now, testsupport.NeverSleeps(t),

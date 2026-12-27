@@ -9,7 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -25,15 +25,14 @@ type pendingRevisionRouterUnderTest struct {
 
 func newPendingRevisionRouterUnderTest(t *testing.T) pendingRevisionRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
-	pendingRevisionRepository := NewMockAssistantPendingRevisionRepository(mockController)
-	applier := NewMockAssistantRevisionApplier(mockController)
-	applier.EXPECT().SubjectKind().Return(AssistantRevisionSubjectStrategyScript).AnyTimes()
+	pendingRevisionRepository := NewMockAssistantPendingRevisionRepository(t)
+	applier := NewMockAssistantRevisionApplier(t)
+	applier.EXPECT().SubjectKind().Return(AssistantRevisionSubjectStrategyScript).Maybe()
 
 	pendingRevisionHandler := NewAssistantPendingRevisionHandler(
 		NewAssistantRevisionUseCase(
 			pendingRevisionRepository,
-			NewMockAssistantCreatedSubjectRepository(mockController),
+			NewMockAssistantCreatedSubjectRepository(t),
 			[]IAssistantRevisionApplier{applier},
 			testsupport.NeverReadsTime(t)))
 
@@ -65,18 +64,18 @@ func aWaitingStrategyScriptRevision(status AssistantPendingRevisionStatusVo) Ass
 }
 
 func (fixture pendingRevisionRouterUnderTest) expectAPendingRevisionOnAnUnchangedSubject() {
-	fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-		Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).AnyTimes()
-	fixture.applier.EXPECT().Inspect(gomock.Any(), testsupport.SignedInViewerID, `{"strategyScriptId":1}`).
-		Return(strategyscript.RewriteTargetDto{ID: 1, UpdatedAt: revisedSubjectLastChangedAt}, nil)
+	fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+		Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).Maybe()
+	fixture.applier.EXPECT().Inspect(mock.Anything, testsupport.SignedInViewerID, `{"strategyScriptId":1}`).
+		Return(strategyscript.RewriteTargetDto{ID: 1, UpdatedAt: revisedSubjectLastChangedAt}, nil).Once()
 }
 
 func TestPendingRevisionRouterConfirmAnswersWithTheConfirmedRevision(t *testing.T) {
 	fixture := newPendingRevisionRouterUnderTest(t)
 	fixture.expectAPendingRevisionOnAnUnchangedSubject()
-	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(gomock.Any(), uint(70), "pending", "confirmed").
-		Return(true, nil)
-	fixture.applier.EXPECT().Apply(gomock.Any(), testsupport.SignedInViewerID, `{"strategyScriptId":1}`).Return("{}", nil)
+	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "pending", "confirmed").
+		Return(true, nil).Once()
+	fixture.applier.EXPECT().Apply(mock.Anything, testsupport.SignedInViewerID, `{"strategyScriptId":1}`).Return("{}", nil).Once()
 
 	response := fixture.send("/chat/pending-revisions/70/confirm")
 
@@ -88,10 +87,10 @@ func TestPendingRevisionRouterConfirmAnswersWithTheConfirmedRevision(t *testing.
 
 func TestPendingRevisionRouterRejectAnswersWithTheRejectedRevision(t *testing.T) {
 	fixture := newPendingRevisionRouterUnderTest(t)
-	fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-		Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil)
-	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(gomock.Any(), uint(70), "pending", "rejected").
-		Return(true, nil)
+	fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+		Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).Once()
+	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "pending", "rejected").
+		Return(true, nil).Once()
 
 	response := fixture.send("/chat/pending-revisions/70/reject")
 
@@ -124,8 +123,8 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			name:   "a revision that is not there",
 			target: "/chat/pending-revisions/70/confirm",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
-				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(AssistantPendingRevision{}, AssistantPendingRevisionNotFound(70))
+				fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+					Return(AssistantPendingRevision{}, AssistantPendingRevisionNotFound(70)).Once()
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -133,8 +132,8 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			name:   "a revision already handled",
 			target: "/chat/pending-revisions/70/reject",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
-				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionConfirmed), nil)
+				fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+					Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionConfirmed), nil).Once()
 			},
 			expectedStatus: http.StatusConflict,
 		},
@@ -142,10 +141,10 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			name:   "a revision whose subject changed since",
 			target: "/chat/pending-revisions/70/confirm",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
-				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).AnyTimes()
-				fixture.applier.EXPECT().Inspect(gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(strategyscript.RewriteTargetDto{UpdatedAt: revisedSubjectLastChangedAt.Add(time.Hour)}, nil)
+				fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+					Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).Maybe()
+				fixture.applier.EXPECT().Inspect(mock.Anything, mock.Anything, mock.Anything).
+					Return(strategyscript.RewriteTargetDto{UpdatedAt: revisedSubjectLastChangedAt.Add(time.Hour)}, nil).Once()
 			},
 			expectedStatus: http.StatusConflict,
 		},
@@ -153,10 +152,10 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			name:   "a subject that is gone",
 			target: "/chat/pending-revisions/70/confirm",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
-				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil)
-				fixture.applier.EXPECT().Inspect(gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(strategyscript.RewriteTargetDto{}, strategyscript.StrategyScriptNotFound(1))
+				fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+					Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).Once()
+				fixture.applier.EXPECT().Inspect(mock.Anything, mock.Anything, mock.Anything).
+					Return(strategyscript.RewriteTargetDto{}, strategyscript.StrategyScriptNotFound(1)).Once()
 			},
 			expectedStatus: http.StatusNotFound,
 		},
@@ -180,10 +179,10 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			name:   "stored content the capability cannot read",
 			target: "/chat/pending-revisions/70/confirm",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
-				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil)
-				fixture.applier.EXPECT().Inspect(gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(strategyscript.RewriteTargetDto{}, ErrAssistantQueryArgument)
+				fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+					Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).Once()
+				fixture.applier.EXPECT().Inspect(mock.Anything, mock.Anything, mock.Anything).
+					Return(strategyscript.RewriteTargetDto{}, ErrAssistantQueryArgument).Once()
 			},
 			expectedStatus: http.StatusBadRequest,
 		},
@@ -212,11 +211,11 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 // expectRefusedRewrite claims the revision, has the rewrite refused, and expects it handed back to pending.
 func (fixture pendingRevisionRouterUnderTest) expectRefusedRewrite(refusal error) {
 	fixture.expectAPendingRevisionOnAnUnchangedSubject()
-	gomock.InOrder(
-		fixture.pendingRevisionRepository.EXPECT().TransitionStatus(gomock.Any(), uint(70), "pending", "confirmed").
-			Return(true, nil),
-		fixture.pendingRevisionRepository.EXPECT().TransitionStatus(gomock.Any(), uint(70), "confirmed", "pending").
-			Return(true, nil),
+	mock.InOrder(
+		fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "pending", "confirmed").
+			Return(true, nil).Once(),
+		fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "confirmed", "pending").
+			Return(true, nil).Once(),
 	)
-	fixture.applier.EXPECT().Apply(gomock.Any(), gomock.Any(), gomock.Any()).Return("", refusal)
+	fixture.applier.EXPECT().Apply(mock.Anything, mock.Anything, mock.Anything).Return("", refusal).Once()
 }

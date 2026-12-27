@@ -10,7 +10,7 @@ formatter: goimports
 packages:
   github.com/CodeMachine0121/go-trading/internal/assistant:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/autoorder:
     config:
       all: true

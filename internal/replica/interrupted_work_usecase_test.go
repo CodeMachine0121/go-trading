@@ -40,7 +40,7 @@ type interruptedWorkUnderTest struct {
 func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 	controller := gomock.NewController(t)
 	replicaHeartbeatRepository := replica.NewMockReplicaHeartbeatRepository(t)
-	conversationRepository := assistant.NewMockConversationRepository(controller)
+	conversationRepository := assistant.NewMockConversationRepository(t)
 	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(controller)
 	contractHistorySyncRepository := contractkcandle.NewMockKCandleContractHistorySyncRunRepository(controller)
 	backtestRunRepository := backtest.NewMockBacktestRunRepository(t)
@@ -57,7 +57,7 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 	return interruptedWorkUnderTest{
 		interruptedWorkUseCase: replica.NewInterruptedWorkUseCase(
 			replica.NewReplicaPresenceUseCase(replicaHeartbeatRepository, now, thisSweepingReplica, 10*time.Second),
-			assistant.NewAssistantConversationUseCase(conversationRepository, assistant.NewMockAssistantProxy(controller),
+			assistant.NewAssistantConversationUseCase(conversationRepository, assistant.NewMockAssistantProxy(t),
 				[]assistant.IAssistantQuery{}, now, 20, 8, 300000, 2000, thisSweepingReplica),
 			kcandle.NewKCandleIngestionUseCase(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
 				tradingsymbol.NewMockTradingSymbolRepository(controller), kcandle.NewMockMarketDataProxy(controller), now, testsupport.NeverSleeps(t),
@@ -92,7 +92,7 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 // expectSweptOutside expects every kind of work swept, sparing exactly liveReplicaNames.
 func (underTest interruptedWorkUnderTest) expectSweptOutside(liveReplicaNames []string) {
 	underTest.conversationRepository.EXPECT().
-		FailRunningTurnsOutside(gomock.Any(), liveReplicaNames, gomock.Any()).Return(1, nil)
+		FailRunningTurnsOutside(mock.Anything, liveReplicaNames, mock.Anything).Return(1, nil).Once()
 	underTest.historySyncRunRepository.EXPECT().
 		FailRunningOutside(gomock.Any(), liveReplicaNames, gomock.Any(), sweptAt).Return(2, nil)
 	underTest.contractHistorySyncRepository.EXPECT().
@@ -155,16 +155,16 @@ func TestInterruptedWorkUseCaseStopsAtTheFirstSweepThatFails(t *testing.T) {
 		{
 			name: "answers could not be swept",
 			arrange: func(underTest interruptedWorkUnderTest) {
-				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(0, errors.New("storage unavailable"))
+				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
+					Return(0, errors.New("storage unavailable")).Once()
 			},
 			expected: replica.InterruptedWorkDto{},
 		},
 		{
 			name: "history syncs could not be swept",
 			arrange: func(underTest interruptedWorkUnderTest) {
-				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(1, nil)
+				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
+					Return(1, nil).Once()
 				underTest.historySyncRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(0, errors.New("storage unavailable"))
 			},
@@ -173,8 +173,8 @@ func TestInterruptedWorkUseCaseStopsAtTheFirstSweepThatFails(t *testing.T) {
 		{
 			name: "contract history syncs could not be swept",
 			arrange: func(underTest interruptedWorkUnderTest) {
-				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(1, nil)
+				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
+					Return(1, nil).Once()
 				underTest.historySyncRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(2, nil)
 				underTest.contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -185,8 +185,8 @@ func TestInterruptedWorkUseCaseStopsAtTheFirstSweepThatFails(t *testing.T) {
 		{
 			name: "backtest runs could not be swept",
 			arrange: func(underTest interruptedWorkUnderTest) {
-				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(1, nil)
+				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
+					Return(1, nil).Once()
 				underTest.historySyncRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(2, nil)
 				underTest.contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -199,8 +199,8 @@ func TestInterruptedWorkUseCaseStopsAtTheFirstSweepThatFails(t *testing.T) {
 		{
 			name: "symbol screening runs could not be swept",
 			arrange: func(underTest interruptedWorkUnderTest) {
-				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(1, nil)
+				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
+					Return(1, nil).Once()
 				underTest.historySyncRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(2, nil)
 				underTest.contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -215,8 +215,8 @@ func TestInterruptedWorkUseCaseStopsAtTheFirstSweepThatFails(t *testing.T) {
 		{
 			name: "the unfinished candidates of swept symbol screening runs could not be cancelled",
 			arrange: func(underTest interruptedWorkUnderTest) {
-				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(1, nil)
+				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
+					Return(1, nil).Once()
 				underTest.historySyncRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(2, nil)
 				underTest.contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).

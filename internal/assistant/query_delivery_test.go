@@ -14,8 +14,8 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -92,28 +92,29 @@ type assistantRevisionUnderTest struct {
 }
 
 func newAssistantRevisionUnderTest(
-	controller *gomock.Controller,
+	t *testing.T,
 	strategyScriptUseCase *strategyscript.StrategyScriptUseCase,
 	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 ) assistantRevisionUnderTest {
-	pendingRevisionRepository := NewMockAssistantPendingRevisionRepository(controller)
-	createdSubjectRepository := NewMockAssistantCreatedSubjectRepository(controller)
+	t.Helper()
+	pendingRevisionRepository := NewMockAssistantPendingRevisionRepository(t)
+	createdSubjectRepository := NewMockAssistantCreatedSubjectRepository(t)
 	createdInConversation := new(bool)
 	askedAboutConversations := &[]uint{}
 	createdSubjects := &[]AssistantCreatedSubject{}
 	createdSubjectFailure := new(error)
-	createdSubjectRepository.EXPECT().Exists(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, conversationID uint, _ string, _ uint) (bool, error) {
+	createdSubjectRepository.EXPECT().Exists(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, conversationID uint, _ string, _ uint) (bool, error) {
 			*askedAboutConversations = append(*askedAboutConversations, conversationID)
 
 			return *createdInConversation, nil
-		}).AnyTimes()
-	createdSubjectRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, createdSubject AssistantCreatedSubject) error {
+		}).Maybe()
+	createdSubjectRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, createdSubject AssistantCreatedSubject) error {
 			*createdSubjects = append(*createdSubjects, createdSubject)
 
 			return *createdSubjectFailure
-		}).AnyTimes()
+		}).Maybe()
 	now := func() time.Time { return revisionProposedAt }
 
 	return assistantRevisionUnderTest{

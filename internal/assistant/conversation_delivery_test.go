@@ -12,8 +12,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
@@ -31,18 +31,17 @@ type chatRouterUnderTest struct {
 // newChatRouterUnderTest wires real services, mocking only storage, the assistant and the clock.
 func newChatRouterUnderTest(t *testing.T) chatRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
-	conversationRepository := NewMockConversationRepository(mockController)
-	assistantProxy := NewMockAssistantProxy(mockController)
+	conversationRepository := NewMockConversationRepository(t)
+	assistantProxy := NewMockAssistantProxy(t)
 	now := func() time.Time { return chatAskedAt }
 
 	completedTurns := make(chan AssistantTurn, 1)
-	conversationRepository.EXPECT().CompleteTurn(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, turn AssistantTurn) error {
+	conversationRepository.EXPECT().CompleteTurn(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, turn AssistantTurn) error {
 			completedTurns <- turn
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 
 	assistantConversationHandler := NewAssistantConversationHandler(
 		NewAssistantConversationUseCase(
@@ -97,25 +96,25 @@ func (fixture chatRouterUnderTest) send(
 
 func (fixture chatRouterUnderTest) expectUsageToday(usageToday int) {
 	fixture.conversationRepository.EXPECT().
-		SumUsageBetween(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(usageToday, nil)
+		SumUsageBetween(mock.Anything, mock.Anything, mock.Anything).
+		Return(usageToday, nil).Once()
 }
 
 func TestChatAskAcceptsTheQuestionAndSaysWhereTheAnswerWillAppear(t *testing.T) {
 	// 202 rather than 200: nothing is answered yet, and a 200 without an answer would render as an empty reply.
 	fixture := newChatRouterUnderTest(t)
 	fixture.expectUsageToday(0)
-	fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-		Return(AssistantReplyVo{Answer: "最近在盤整", Usage: 500}, nil)
-	fixture.conversationRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+	fixture.assistantProxy.EXPECT().Reply(mock.Anything, mock.Anything).
+		Return(AssistantReplyVo{Answer: "最近在盤整", Usage: 500}, nil).Once()
+	fixture.conversationRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, conversation Conversation,
 		) (Conversation, error) {
 			conversation.ID = 42
 			conversation.Turns[0].ID = 77
 
 			return conversation, nil
-		})
+		}).Once()
 
 	recorder := fixture.send(http.MethodPost, "/chat", `{"question":"BTCUSDT 最近走勢如何"}`)
 
@@ -160,8 +159,8 @@ func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 			expectedStatusCode: http.StatusNotFound,
 			arrange: func(fixture chatRouterUnderTest) {
 				fixture.expectUsageToday(0)
-				fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(99)).
-					Return(Conversation{}, ConversationNotFound(99))
+				fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(99)).
+					Return(Conversation{}, ConversationNotFound(99)).Once()
 			},
 		},
 		{
@@ -180,13 +179,13 @@ func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 			expectedStatusCode: http.StatusConflict,
 			arrange: func(fixture chatRouterUnderTest) {
 				fixture.expectUsageToday(0)
-				fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
+				fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
 					Return(Conversation{
 						ID: 7, OwnerID: testsupport.SignedInViewerID,
 						Turns: []AssistantTurn{
 							{ID: 1, Ask: "前一句", Status: "running", CreatedAt: chatAskedAt},
 						},
-					}, nil)
+					}, nil).Once()
 			},
 		},
 		{
@@ -195,8 +194,8 @@ func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 			expectedStatusCode: http.StatusBadGateway,
 			arrange: func(fixture chatRouterUnderTest) {
 				fixture.conversationRepository.EXPECT().
-					SumUsageBetween(gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(0, errors.New("storage unavailable"))
+					SumUsageBetween(mock.Anything, mock.Anything, mock.Anything).
+					Return(0, errors.New("storage unavailable")).Once()
 			},
 		},
 	}
@@ -216,11 +215,11 @@ func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 
 func TestChatListConversationsAnswersWhateverIsThere(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindAllOwnedBy(gomock.Any(), testsupport.SignedInViewerID).
+	fixture.conversationRepository.EXPECT().FindAllOwnedBy(mock.Anything, testsupport.SignedInViewerID).
 		Return([]Conversation{
 			{ID: 2, LastActiveAt: chatAskedAt},
 			{ID: 1, LastActiveAt: chatAskedAt.Add(-time.Hour)},
-		}, nil)
+		}, nil).Once()
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations", "")
 
@@ -235,8 +234,8 @@ func TestChatListConversationsAnswersWhateverIsThere(t *testing.T) {
 
 func TestChatListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindAllOwnedBy(gomock.Any(), testsupport.SignedInViewerID).
-		Return([]Conversation{}, nil)
+	fixture.conversationRepository.EXPECT().FindAllOwnedBy(mock.Anything, testsupport.SignedInViewerID).
+		Return([]Conversation{}, nil).Once()
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations", "")
 
@@ -246,8 +245,8 @@ func TestChatListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 
 func TestChatListConversationsReportsAFailureToRead(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindAllOwnedBy(gomock.Any(), testsupport.SignedInViewerID).
-		Return(nil, errors.New("storage unavailable"))
+	fixture.conversationRepository.EXPECT().FindAllOwnedBy(mock.Anything, testsupport.SignedInViewerID).
+		Return(nil, errors.New("storage unavailable")).Once()
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations", "")
 
@@ -256,11 +255,11 @@ func TestChatListConversationsReportsAFailureToRead(t *testing.T) {
 
 func TestChatGetConversationHandsBackEveryMessage(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
+	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
 		Return(Conversation{
 			ID: 7, OwnerID: testsupport.SignedInViewerID, LastActiveAt: chatAskedAt,
 			Turns: []AssistantTurn{{Ask: "問 1", Answer: "答 1", CreatedAt: chatAskedAt}},
-		}, nil)
+		}, nil).Once()
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations/7", "")
 
@@ -295,11 +294,11 @@ func TestChatGetConversationRefusesAnIdentifierThatIsNotOne(t *testing.T) {
 func TestChatGetConversationAnswersSomebodyElsesAsNotFound(t *testing.T) {
 	// Same status as a nonexistent conversation, so identifiers don't reveal which ones exist.
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
+	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
 		Return(Conversation{
 			ID: 7, OwnerID: testsupport.SignedInViewerID + 1, LastActiveAt: chatAskedAt,
 			Turns: []AssistantTurn{{Ask: "別人問的", Answer: "別人的答案", CreatedAt: chatAskedAt}},
-		}, nil)
+		}, nil).Once()
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations/7", "")
 
@@ -336,8 +335,8 @@ func TestChatRefusesEveryRouteWithoutAProof(t *testing.T) {
 
 func TestChatGetConversationReportsOneThatIsNotThere(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(99)).
-		Return(Conversation{}, ConversationNotFound(99))
+	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(99)).
+		Return(Conversation{}, ConversationNotFound(99)).Once()
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations/99", "")
 

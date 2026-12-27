@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -30,7 +29,6 @@ type strategyScriptAssistantQueriesUnderTest struct {
 
 // newStrategyScriptAssistantQueriesUnderTest mocks only storage, so the assistant is bound by every rule a person is.
 func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssistantQueriesUnderTest {
-	controller := gomock.NewController(t)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
@@ -47,7 +45,7 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 		tradingstrategy.NewTradingStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(t), nil, nil),
 		strategyscript.NewMockSymbolScreeningProfileNameReader(t))
 
-	revision := newAssistantRevisionUnderTest(controller, strategyScriptUseCase, nil)
+	revision := newAssistantRevisionUnderTest(t, strategyScriptUseCase, nil)
 
 	return strategyScriptAssistantQueriesUnderTest{
 		listAssistantQuery: NewStrategyScriptListAssistantQuery(strategyScriptUseCase),
