@@ -57,7 +57,7 @@ func main() {
 			strings.Join(migratedTables, ", "),
 		)
 
-		// 建好結構之後才登錄：登錄是業務動作，走 domain，不塞進只管結構的 migrator。
+		// Registered once the schema stands, by the use case a person goes through: the migrator only knows structure.
 		tradingSymbolUseCase := tradingsymbol.NewTradingSymbolUseCase(
 			postgres.NewTradingSymbolRepository(database),
 			postgres.NewKCandleRepository(database),
@@ -73,29 +73,14 @@ func main() {
 		if registerError != nil {
 			return fmt.Errorf("registering the default trading symbols failed: %w", registerError)
 		}
-
-		if len(registeredSymbols) == 0 {
-			log.Print("default trading symbols: already registered, nothing to add")
-		} else {
-			log.Printf("default trading symbols: registered %d new (%s)",
-				len(registeredSymbols),
-				strings.Join(registeredSymbols, ", "),
-			)
-		}
+		logRegistered("default trading symbols", registeredSymbols, "nothing to add")
 
 		backfilledSymbols, backfillError := tradingSymbolUseCase.RegisterHeldTradingSymbols(
 			context.Background())
 		if backfillError != nil {
 			return fmt.Errorf("backfilling held trading symbols failed: %w", backfillError)
 		}
-		if len(backfilledSymbols) == 0 {
-			log.Print("held trading symbols: already registered, nothing to backfill")
-		} else {
-			log.Printf("held trading symbols: registered %d new (%s)",
-				len(backfilledSymbols),
-				strings.Join(backfilledSymbols, ", "),
-			)
-		}
+		logRegistered("held trading symbols", backfilledSymbols, "nothing to backfill")
 
 		contractTradingSymbolUseCase := tradingsymbol.NewContractTradingSymbolUseCase(
 			postgres.NewContractTradingSymbolRepository(database),
@@ -108,17 +93,20 @@ func main() {
 		if contractBackfillError != nil {
 			return fmt.Errorf("backfilling held contract trading symbols failed: %w", contractBackfillError)
 		}
-		if len(backfilledContracts) == 0 {
-			log.Print("held contract trading symbols: already registered, nothing to backfill")
-		} else {
-			log.Printf("held contract trading symbols: registered %d new (%s)",
-				len(backfilledContracts),
-				strings.Join(backfilledContracts, ", "),
-			)
-		}
+		logRegistered("held contract trading symbols", backfilledContracts, "nothing to backfill")
 
 		return nil
 	}); migrationError != nil {
 		log.Fatalf("%v", migrationError)
 	}
+}
+
+// logRegistered says which symbols were registered, or the given words when all of them already were.
+func logRegistered(subject string, symbols []string, nothingToDo string) {
+	if len(symbols) == 0 {
+		log.Printf("%s: already registered, %s", subject, nothingToDo)
+		return
+	}
+
+	log.Printf("%s: registered %d new (%s)", subject, len(symbols), strings.Join(symbols, ", "))
 }
