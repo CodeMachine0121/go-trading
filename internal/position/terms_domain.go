@@ -137,6 +137,7 @@ func (backtestPositionTermsDomain BacktestPositionTermsDomain) NeverOpensAnythin
 
 // OpenFor buys at the fill price moved by slippage, so units and exit levels are measured from what was actually paid.
 // It returns false when the cash cannot cover a stake or the price is zero; the replay just carries on.
+// It is the only way to open a position.
 func (backtestPositionTermsDomain BacktestPositionTermsDomain) OpenFor(
 	entryTime time.Time,
 	fillPrice decimal.Decimal,
@@ -144,15 +145,21 @@ func (backtestPositionTermsDomain BacktestPositionTermsDomain) OpenFor(
 ) (BacktestPositionDomain, bool) {
 	stake, canStake := backtestPositionTermsDomain.sizing.StakeFor(
 		availableCash, backtestPositionTermsDomain.transactionCosts)
-	if !canStake {
+	entryPrice := backtestPositionTermsDomain.slippage.BuyingAt(fillPrice)
+	if !canStake || !entryPrice.IsPositive() || !stake.IsPositive() {
 		return BacktestPositionDomain{}, false
 	}
 
-	return newBacktestPositionDomain(
-		entryTime, backtestPositionTermsDomain.slippage.BuyingAt(fillPrice), stake,
-		backtestPositionTermsDomain.exitLevels,
-		backtestPositionTermsDomain.transactionCosts,
-		backtestPositionTermsDomain.slippage)
+	return BacktestPositionDomain{
+		entryTime:        entryTime.UTC(),
+		entryPrice:       entryPrice,
+		stake:            stake,
+		unitCount:        stake.Div(entryPrice),
+		exitPrices:       backtestPositionTermsDomain.exitLevels.PricesFrom(entryPrice),
+		transactionCosts: backtestPositionTermsDomain.transactionCosts,
+		slippage:         backtestPositionTermsDomain.slippage,
+		entryCost:        backtestPositionTermsDomain.transactionCosts.EntryCostFor(stake),
+	}, true
 }
 
 // PurchaseFor buys with exactly this much money, the entry cost taken out of it rather than added on top, so spending all of the cash never overdraws it.

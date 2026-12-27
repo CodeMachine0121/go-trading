@@ -26,31 +26,6 @@ type BacktestPositionDomain struct {
 	entryCost decimal.Decimal
 }
 
-// newBacktestPositionDomain is unexported so BacktestPositionTermsDomain.OpenFor is the only way to open a position; a non-positive price or stake is refused instead of dividing by it.
-func newBacktestPositionDomain(
-	entryTime time.Time,
-	entryPrice decimal.Decimal,
-	stake decimal.Decimal,
-	exitLevels BacktestExitLevelsDomain,
-	transactionCosts BacktestTransactionCostsDomain,
-	slippage BacktestSlippageDomain,
-) (BacktestPositionDomain, bool) {
-	if !entryPrice.IsPositive() || !stake.IsPositive() {
-		return BacktestPositionDomain{}, false
-	}
-
-	return BacktestPositionDomain{
-		entryTime:        entryTime.UTC(),
-		entryPrice:       entryPrice,
-		stake:            stake,
-		unitCount:        stake.Div(entryPrice),
-		exitPrices:       exitLevels.PricesFrom(entryPrice),
-		transactionCosts: transactionCosts,
-		slippage:         slippage,
-		entryCost:        transactionCosts.EntryCostFor(stake),
-	}, true
-}
-
 func (backtestPositionDomain BacktestPositionDomain) Stake() decimal.Decimal {
 	return backtestPositionDomain.stake
 }
