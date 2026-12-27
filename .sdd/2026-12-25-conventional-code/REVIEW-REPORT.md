@@ -3584,3 +3584,129 @@ None noted in this diff.
 ### Next
 
 Wave 23 (`backtest`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `52108294732`; `backendanswers -check` 23/23 green on `cb53fb2b`). Ready to proceed to Wave 24 (`strategybot`).
+
+## Wave 24 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `5822a745..667586a5`, the first included: 13 commits, then this document.
+- **What changed shape:** `strategybot`. Every orchestration in it is called `UseCase`.
+- **Rows of the commit table in DESIGN that belong to this feature** were done before, nothing was left to do: M3 `9ed64b5d`, B2 `116851e0` and `ab86b937`, B3 `180a72f0`,
+  B6 `430a2b22`, `dbc9b87c` and `ab86b937`, M4 `b743216b`, S1 `db60364d`, P1 `0854899e`, B4 `ae6540a8`.
+- **No behaviour change was needed**, so nothing was asked of the lead.
+
+### Commits
+
+| Commit | What was reshaped | Why behaviour is the same |
+|---|---|---|
+| `5822a745` | Tests only: the whole feature from outside, 155 cases | No production line |
+| `0e540af6` | `StrategyBotAccessUseCase`: what lower features ask about a bot | The methods moved, with the same reads and the same transaction. It needs storage only, so it is built before the features, as the service was |
+| `b26cf3fd` | `StrategyBotRoundDomain` and `StrategyBotWatchedSymbolRoundDomain` work a round out; `roundPlayer`, `watchedSymbolRoundPlayer`, `signalReader` and `positionSuggester` fetch what it needs | Same reads and clock reads in the same order, same log texts. See "A round" |
+| `3a14575f` | `StrategyBotRoundBookingUseCase` with `RecordRound`; `StrategyBotRoundBookingDomain`; `watchedSymbolRoundWriter` | See "RecordRound" |
+| `aa6ad2c5` | Service and application become `StrategyBotUseCase`; `StrategyBotRewriteDomain` | What the application read first is still read first; the checks under the lock keep their order |
+| `164f727f` | `StrategyBotRunApplication` → `StrategyBotRoundUseCase` | Names only |
+| `40d7029a` | A round makes its own deadline | Same parent context and same length; booking still outlives a cancelled scan |
+| `0574d86e` | `StrategyBotStoredMarketDomain`: what blanks in older rows mean, out of the entity | Same defaults |
+| `83be50fb` | `SuggestedPositionDomain` words the position and gives the auto order its quantity | One set of refusals instead of two equal ones; the texts are held by the golden |
+| `7cfba9ea` | Name, symbols, interval, slippage tolerance and shares each check themselves | `NewStrategyBotDomain` calls them in the old order, so the first refusal is the same |
+| `8969f9d4` | `ContractPlannedOpeningDomain` out of `PlanOnContractVenue` | Same calculations on the same values |
+| `f2a06dea` | `domain.go` and `round_domain.go` split by duty | `declarationdiff`: 0 differ, of 10,943 names |
+| `667586a5` | Three comments, `UL-MAP.md`, 「遷移狀態」 | No code |
+
+### RecordRound
+
+| Step | Before | Now |
+|---|---|---|
+| Lock the bot, compare `dueAt`, free the claim of a round that is too late | in the transaction | The same, asked through `IsDueAt` |
+| The clock | read once, after that comparison | The same |
+| Run state, then for each symbol in order: history, round message, auto order, halt message; then the stop message, then the claim | one function | The same order in the same transaction. `watchedSymbolRoundWriter` does one symbol |
+| Whether an auto order is queued | the round has an intent, and the **locked** bot is running with auto order on | The same three conditions on the same locked row, in `AutoOrder` |
+| A symbol dropped while the round ran | skipped | The same, in `WatchedSymbolBookings` |
+| Return value | also the bot, which no caller read | Applied or not, and the error |
+
+`EnableAutoOrder` and `DisableAutoOrder` are the old two halves, one after the other: key status, owned bot, rules, one write that names the key. The routes still ask for
+`RequiresWebSignIn`.
+
+### A round
+
+The strategy and its scripts are read once, then all symbols run at the same time, and in each symbol all sources. A contract reads its newest candle first and is refused
+when that is too old; a spot round reads its price last, and only for a new signal. The return to holding still has no plan, no journal link and no auto order.
+
+### Old and new against each other
+
+A throw-away test (not committed) uses the harness of `5822a745`: the real feature behind its routes, the scan and the questions of the lower features, with everything around it writing down what it is asked.
+It ran against the old production code (that of `bf3b1ae7`) and the new.
+
+- **60,000 random bots, 389,430 steps, 4.5 million lines of journal: no difference.** They ran in two sets of 30,000; the second also had broken conditions and missing, foreign and chart-only scripts.
+- A step is a scan, a round by hand, create, rewrite, start, stop, delete, auto order on or off, a read, a refused message, a forgotten signal, or a question about a bot. State carries over from step to step.
+- Random were kind, symbols, sizing, exits, leverage, direction, shares, notifications, signals, candle age, venue rules, margin tiers, funding, open positions, unsettled orders, the key and its
+  markets. In about a third of the steps one storage step failed; in a quarter the bot changed between the read and the lock.
+- Compared as exact text were every write, begin, commit and roll back, claim and release, queued message and auto order, time left, log line and answer, and how often the clock was read.
+- They hold 16,390 queued auto orders, 79,746 queued round messages, 14,782 roll backs, 4,220 switches on and 7,743 switches off. The test runs 95.1 % of the statements of the package.
+- **That it can fail:** seven faults were put in one at a time, such as an auto order that ignores the stored switch, or a stopped bot. Each was found, in 7 to 231 of 3,000 bots.
+- **An eighth was not found:** a stop loss exactly at the liquidation price. No random bot met it. A separate test of 864 openings, 8 of them exactly there, shows old and new equal and finds that fault.
+- **What it does not cover:** storage is a stand-in, so the SQL of claims and leases is held by the storage tests, and no repository was changed; the scripts are stand-ins.
+
+### Characterization tests added
+
+`TestABotReadsWritesQueuesAndAnswersTheSameWay`, 155 cases, golden `testdata/bot_journal.golden.txt` (2,340 lines). Coverage of the package went from 91.9 % to 97.5 %. It was
+green on the old code, on arm64 and amd64.
+
+### `singleuse`
+
+Baseline 86 → 76; the target was 83. `strategybot` holds none any more. Gone, by name:
+
+- `ContractAutoOrderIntentDomain.openQuantity`, `StrategyBot.tradingDirections`, `StrategyBotMessageDomain.positionPlanLines`, `StrategyBotMessageDomain.returnToHoldText`
+- `StrategyBotRunApplication.composeRoundMessage`, `.playRound`, `.playWatchedSymbolRound`, `.readSignals`
+- `skippedRound`, `suggestingRound`
+
+**No lock-framing exception was used.**
+
+### Production files changed by more than a rename
+
+| File | Reason |
+|---|---|
+| `access_usecase.go` | New: the questions of lower features, moved out of `usecase.go` |
+| `usecase.go` | Service and application in one; booking, access and the rewrite rules moved out |
+| `rewrite_domain.go` | New: what a rewrite keeps, and what refuses it |
+| `round_usecase.go` | Playing and claiming moved out; the deadline is made in one place |
+| `round_player.go`, `watched_symbol_round_player.go`, `signal_reader.go`, `position_suggester.go` | New: the parts of the old run application |
+| `round_domain.go`, `round_outcome_domain.go` | The decision of a round; the outcome part only moved |
+| `round_booking_usecase.go`, `round_booking_domain.go`, `watched_symbol_round_writer.go` | New: `RecordRound` and the claims |
+| `round_dto.go` | `StrategyBotRoundDecisionDto` became a Domain Model; two DTOs for values that travel together |
+| `entity.go`, `watched_symbol_entity.go`, `stored_market_domain.go` | Defaults for old rows left the entity |
+| `message_domain.go`, `auto_order_domain.go`, `suggested_position_domain.go` | One reading of the suggested position |
+| `domain.go`, `settings_domain.go`, `capital_allocation_domain.go` | Each setting checks itself |
+| `position_plan_domain.go`, `contract_domain.go` | The planned contract opening; the suggestion of a round |
+| `market_domain.go`, `run_state_domain.go` | Moved out of `domain.go`; new are `ConditionLines` (from the message) and `IsDueAt` (from `RecordRound`) |
+| `delivery.go` | `Deps` carries the repositories instead of the service; `Register` builds the use cases. No route or guard changed |
+
+Outside the feature only `cmd/server/dependencies.go` (wiring) and a field name in `internal/job/strategy_bot_scan_job.go`.
+
+### Left as they are
+
+| Functions | Why |
+|---|---|
+| `NewStrategyBotDomain`, `NewStrategyBotCapitalAllocationDomainOf` | One list of checks. Its order decides which refusal is answered |
+| `UpdateStrategyBot`, `ListRunRecords`, `StartStrategyBot`, `settle`, `RecordRound`, `watchedSymbolRoundPlayer.play` | A sequence of calls, most statements being the ways to stop early |
+| `PlanFor`, `PlanOnContractVenue`, `ContractPlannedOpeningDomain.ToPositionPlanDto` | One calculation, or a field to a line |
+
+### For the reviewer
+
+1. **Please read `3a14575f` first**, `RecordRound` old against new, then `b26cf3fd` and `aa6ad2c5`.
+2. How tests build the use cases changed with the constructors; no expected value did.
+3. The test files were not split with the domain files.
+
+## Wave 24 — checks
+
+- Every one of the 13 commits passed the whole gate by itself on an arm64 Mac, checked out in a clone, one commit at a time: build, vet, lint, `singleuse`, all mocks generated again without a
+  difference, all tests with `-race`, storage on a PostgreSQL (495 passed, 0 skipped) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+  This document is checked by CI.
+- Unit tests and subtests passed: 9,150 before the wave, 9,306 on each commit.
+- Test functions (`go test -list . ./...`): 3,289 → 3,290: 1 new, none dropped, 100 renamed with their use case.
+- The tests of `strategybot` ran 20 times with `-race` on the final code, on 1, 6, 9 and 12 processors, and 1,500 random bots ran with `-race`: green.
+- Built for amd64, the tests are green on the old and the new code. 1,200 random bots give the same journal on old and new, and on amd64 and arm64.
+- Goldens, `testdata/`, `test/`, `postman/`, `go.mod`, `go.sum`, `.github/` and the mocks: **no line that was there before changed.** One golden is new.
+- Assertions and mock expectations: every removed line of the older tests has an equal added one once the renamed types are taken out. No expected value was edited.
+- The packages `strategybot` imports are the same as before.
+- `go-trading-mcp` (`c45ff0f`): `backendanswers -check` on `667586a5`: all 23 answers equal the recorded ones.
+- `singleuse` baseline: 86 → 76. The one agreed exception is still `cmd/server.registerFeatures`.
