@@ -482,10 +482,7 @@ func (performanceDomain DcaPerformanceDomain) ToDto() DcaReportDto {
 
 // DcaSimulationDomain replays an accumulating account candle by candle, with its first-day baseline and buy-and-hold beside it, as pure arithmetic.
 type DcaSimulationDomain struct {
-	symbol        string
-	plan          DcaPlanDomain
-	positionTerms position.BacktestPositionTermsDomain
-	fillTiming    BacktestFillTimingDomain
+	backtest      BacktestDomain
 	calendar      DepositPeriodCalendarDomain
 	inputKCandles []kcandle.KCandleVo
 	// signals holds exactly one opinion per candle.
@@ -494,20 +491,14 @@ type DcaSimulationDomain struct {
 }
 
 func NewDcaSimulationDomain(
-	symbol string,
-	plan DcaPlanDomain,
-	positionTerms position.BacktestPositionTermsDomain,
-	fillTiming BacktestFillTimingDomain,
+	backtest BacktestDomain,
 	calendar DepositPeriodCalendarDomain,
 	inputKCandles []kcandle.KCandleVo,
 	signals []position.SignalDomain,
 	tradingDaysPerYear int,
 ) DcaSimulationDomain {
 	return DcaSimulationDomain{
-		symbol:             symbol,
-		plan:               plan,
-		positionTerms:      positionTerms,
-		fillTiming:         fillTiming,
+		backtest:           backtest,
 		calendar:           calendar,
 		inputKCandles:      inputKCandles,
 		signals:            signals,
@@ -517,13 +508,14 @@ func NewDcaSimulationDomain(
 
 // ToDto walks once in the order that keeps a report honest: a deposit lands, then what was decided is bought, then the account is valued.
 func (simulationDomain DcaSimulationDomain) ToDto() BacktestResultDto {
-	strategy := NewDcaAccountDomain(simulationDomain.symbol, simulationDomain.plan, simulationDomain.positionTerms)
-	baseline := NewDcaAccountDomain(simulationDomain.symbol, simulationDomain.plan, simulationDomain.positionTerms)
+	backtest := simulationDomain.backtest
+	strategy := NewDcaAccountDomain(backtest.symbol, backtest.dcaPlan, backtest.positionTerms)
+	baseline := NewDcaAccountDomain(backtest.symbol, backtest.dcaPlan, backtest.positionTerms)
 	ledger := NewCashFlowLedgerDomain()
 	// The benchmark is measured against the unit value, which also starts at one.
 	buyAndHold := NewBacktestBuyAndHoldDomain(
-		backtestUnitCapital, simulationDomain.positionTerms.TransactionCosts(), simulationDomain.positionTerms.Slippage())
-	fillsAtNextOpen := simulationDomain.fillTiming.FillsAtNextOpen()
+		backtestUnitCapital, backtest.positionTerms.TransactionCosts(), backtest.positionTerms.Slippage())
+	fillsAtNextOpen := backtest.fillTiming.FillsAtNextOpen()
 
 	for candleIndex, inputKCandle := range simulationDomain.inputKCandles {
 		candleTime := time.Unix(inputKCandle.OpenTimeUnixSeconds, 0).UTC()
@@ -567,7 +559,7 @@ func (simulationDomain DcaSimulationDomain) ToDto() BacktestResultDto {
 	reportDto.DcaBaselineComparison = &comparisonDto
 
 	return BacktestResultDto{
-		FillTiming:      string(simulationDomain.fillTiming.Value()),
+		FillTiming:      string(backtest.fillTiming.Value()),
 		UsedCandleCount: len(simulationDomain.inputKCandles),
 		Summary: BacktestSummaryDto{
 			InitialCapital:       decimal.Zero,

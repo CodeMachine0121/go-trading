@@ -51,11 +51,12 @@ func replayOf(
 	}
 
 	return NewBacktestSimulationDomain(
-		decimal.NewFromInt(initialCapital),
-		position.NewBacktestPositionTermsDomain(positionSizing,
-			position.BacktestExitLevelsDomain{},
-			position.BacktestTransactionCostsDomain{}, position.BacktestSlippageDomain{}),
-		BacktestFillTimingDomain{},
+		BacktestDomain{
+			initialCapital: decimal.NewFromInt(initialCapital),
+			positionTerms: position.NewBacktestPositionTermsDomain(positionSizing,
+				position.BacktestExitLevelsDomain{},
+				position.BacktestTransactionCostsDomain{}, position.BacktestSlippageDomain{}),
+		},
 		inputKCandles, signalDomainsSaying(signals...), 0)
 }
 
@@ -634,10 +635,11 @@ func replayWithExitsOf(
 	}
 
 	return NewBacktestSimulationDomain(
-		decimal.NewFromInt(10000),
-		position.NewBacktestPositionTermsDomain(positionSizing, exitLevels,
-			position.BacktestTransactionCostsDomain{}, position.BacktestSlippageDomain{}),
-		BacktestFillTimingDomain{},
+		BacktestDomain{
+			initialCapital: decimal.NewFromInt(10000),
+			positionTerms: position.NewBacktestPositionTermsDomain(positionSizing, exitLevels,
+				position.BacktestTransactionCostsDomain{}, position.BacktestSlippageDomain{}),
+		},
 		inputKCandles, signalDomainsSaying(signals...), 0).ToDto()
 }
 
@@ -1421,10 +1423,11 @@ func (costedReplaySpec costedReplaySpec) run(t *testing.T) BacktestResultDto {
 	}
 
 	return NewBacktestSimulationDomain(
-		decimal.RequireFromString(costedReplaySpec.initialCapital),
-		position.NewBacktestPositionTermsDomain(positionSizing,
-			position.BacktestExitLevelsDomain{}, transactionCosts, position.BacktestSlippageDomain{}),
-		BacktestFillTimingDomain{},
+		BacktestDomain{
+			initialCapital: decimal.RequireFromString(costedReplaySpec.initialCapital),
+			positionTerms: position.NewBacktestPositionTermsDomain(positionSizing,
+				position.BacktestExitLevelsDomain{}, transactionCosts, position.BacktestSlippageDomain{}),
+		},
 		inputKCandles, signalDomainsSaying(costedReplaySpec.signals...), 0).ToDto()
 }
 

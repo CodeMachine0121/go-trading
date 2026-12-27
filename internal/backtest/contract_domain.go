@@ -206,16 +206,7 @@ func (contractBacktestDomain ContractBacktestDomain) ReplayOver(
 		partBuckets []contractkcandle.KCandleContractDto, partSignals []position.SignalDomain, partConflictedFlags []bool,
 	) ContractBacktestResultDto {
 		resultDto := NewContractBacktestSimulationDomain(
-			contractBacktestDomain.backtest.initialCapital,
-			contractBacktestDomain.positionTerms,
-			contractBacktestDomain.tradingMode,
-			contractBacktestDomain.backtest.fillTiming,
-			contractBacktestDomain.tradingRules,
-			contractBacktestDomain.backtest.interval,
-			partBuckets,
-			partSignals,
-			settlements,
-		).ToDto()
+			contractBacktestDomain, partBuckets, partSignals, settlements).ToDto()
 
 		resultDto.Symbol = contractBacktestDomain.backtest.symbol
 		resultDto.Interval = string(contractBacktestDomain.backtest.interval.Value())
@@ -448,84 +439,54 @@ func (accountDomain *ContractBacktestAccountDomain) SummaryDto() ContractBacktes
 
 // ContractBacktestSimulationDomain replays a contract account bar by bar as pure arithmetic, kept separate from the spot simulation because it follows venue rules.
 type ContractBacktestSimulationDomain struct {
-	initialCapital decimal.Decimal
-	positionTerms  position.ContractPositionTermsDomain
-	tradingMode    position.ContractTradingModeDomain
-	fillTiming     BacktestFillTimingDomain
-	tradingRules   position.ContractTradingRulesDomain
-	interval       market.AggregationIntervalDomain
-	buckets        []contractkcandle.KCandleContractDto
+	contractBacktest ContractBacktestDomain
+	buckets          []contractkcandle.KCandleContractDto
 	// signals holds exactly one opinion per bar.
 	signals     []position.SignalDomain
 	settlements []contractmarketdata.ContractFundingRateSettlement
 }
 
 func NewContractBacktestSimulationDomain(
-	initialCapital decimal.Decimal,
-	positionTerms position.ContractPositionTermsDomain,
-	tradingMode position.ContractTradingModeDomain,
-	fillTiming BacktestFillTimingDomain,
-	tradingRules position.ContractTradingRulesDomain,
-	interval market.AggregationIntervalDomain,
+	contractBacktest ContractBacktestDomain,
 	buckets []contractkcandle.KCandleContractDto,
 	signals []position.SignalDomain,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 ) ContractBacktestSimulationDomain {
 	return ContractBacktestSimulationDomain{
-		initialCapital: initialCapital,
-		positionTerms:  positionTerms,
-		tradingMode:    tradingMode,
-		fillTiming:     fillTiming,
-		tradingRules:   tradingRules,
-		interval:       interval,
-		buckets:        buckets,
-		signals:        signals,
-		settlements:    settlements,
+		contractBacktest: contractBacktest,
+		buckets:          buckets,
+		signals:          signals,
+		settlements:      settlements,
 	}
 }
 
 // ToDto walks each bar as funding, then exit levels, then the bar's signal at its close, so ambiguous intrabar moves never favour the strategy.
 func (simulationDomain ContractBacktestSimulationDomain) ToDto() ContractBacktestResultDto {
-	account := NewContractBacktestAccountDomain(simulationDomain.initialCapital, simulationDomain.positionTerms)
-	equityCurve := NewBacktestEquityCurveDomain(simulationDomain.initialCapital)
-	buyAndHold := NewBacktestBuyAndHoldDomain(
-		simulationDomain.initialCapital, simulationDomain.positionTerms.TransactionCosts(), simulationDomain.positionTerms.Slippage())
-
-	earliestFirstSettlements := slices.Clone(simulationDomain.settlements)
-	slices.SortFunc(earliestFirstSettlements, func(former, latter contractmarketdata.ContractFundingRateSettlement) int {
-		return former.SettlementTime.Compare(latter.SettlementTime)
-	})
-	nextSettlement := 0
+	contractBacktest, backtest := simulationDomain.contractBacktest, simulationDomain.contractBacktest.backtest
+	account := NewContractBacktestAccountDomain(backtest.initialCapital, contractBacktest.positionTerms)
+	equityCurve := NewBacktestEquityCurveDomain(backtest.initialCapital)
+	buyAndHold := NewBacktestBuyAndHoldDomain(backtest.initialCapital,
+		contractBacktest.positionTerms.TransactionCosts(), contractBacktest.positionTerms.Slippage())
+	fundingSchedule := NewFundingScheduleDomain(simulationDomain.settlements)
 
 	for bucketIndex, bucket := range simulationDomain.buckets {
 		bucketStart := bucket.OpenTime.UTC()
-		bucketEnd := bucketStart.Add(simulationDomain.interval.Duration())
-
-		for nextSettlement < len(earliestFirstSettlements) &&
-			earliestFirstSettlements[nextSettlement].SettlementTime.Before(bucketStart) {
-			nextSettlement++
-		}
-		settlementsInBucket := nextSettlement
-		for settlementsInBucket < len(earliestFirstSettlements) &&
-			earliestFirstSettlements[settlementsInBucket].SettlementTime.Before(bucketEnd) {
-			settlementsInBucket++
-		}
-
-		settlementsOfBucket := earliestFirstSettlements[nextSettlement:settlementsInBucket]
-		nextSettlement = settlementsInBucket
+		settlementsOfBucket := fundingSchedule.TakeWithin(bucketStart, bucketStart.Add(backtest.interval.Duration()))
 
 		// Next-open fills: settlements at or before the open are paid by the carried position, then the previous bar's signal fills at the open, then later settlements and exit levels apply; the last bar's signal is never filled.
-		if simulationDomain.fillTiming.FillsAtNextOpen() {
-			settledAtOpen := 0
-			for settledAtOpen < len(settlementsOfBucket) &&
-				!settlementsOfBucket[settledAtOpen].SettlementTime.After(bucketStart) {
-				settledAtOpen++
+		if backtest.fillTiming.FillsAtNextOpen() {
+			settledAtOpen := slices.IndexFunc(settlementsOfBucket,
+				func(settlement contractmarketdata.ContractFundingRateSettlement) bool {
+					return settlement.SettlementTime.After(bucketStart)
+				})
+			if settledAtOpen < 0 {
+				settledAtOpen = len(settlementsOfBucket)
 			}
 
 			account.SettleFundingWithin(bucket, settlementsOfBucket[:settledAtOpen])
 			if bucketIndex > 0 {
 				account.Apply(
-					simulationDomain.tradingMode.TargetFor(simulationDomain.signals[bucketIndex-1]),
+					contractBacktest.tradingMode.TargetFor(simulationDomain.signals[bucketIndex-1]),
 					bucketStart, bucket.Open)
 				buyAndHold.FillAt(bucket.Open)
 			}
@@ -540,7 +501,7 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() ContractBacktes
 		account.SettleFundingWithin(bucket, settlementsOfBucket)
 		account.ApplyExitLevels(bucket, bucketStart)
 		account.Apply(
-			simulationDomain.tradingMode.TargetFor(simulationDomain.signals[bucketIndex]),
+			contractBacktest.tradingMode.TargetFor(simulationDomain.signals[bucketIndex]),
 			bucketStart, bucket.Close)
 		buyAndHold.FillAt(bucket.Close)
 		equityCurve.Record(bucketStart, account.EquityAt(bucket.Close))
@@ -548,13 +509,13 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() ContractBacktes
 	}
 
 	summaryDto := account.SummaryDto()
-	summaryDto.InitialCapital = simulationDomain.initialCapital
+	summaryDto.InitialCapital = backtest.initialCapital
 	summaryDto.FinalEquity = equityCurve.FinalEquity()
 	summaryDto.TotalReturnRate = equityCurve.TotalReturnRate()
 	summaryDto.MaximumDrawdown = equityCurve.MaximumDrawdown()
 	summaryDto.BacktestRiskAdjustedReturnDto = equityCurve.RiskAdjustedReturnDto(market.RoundTheClockTradingDaysPerYear)
 	summaryDto.BacktestBuyAndHoldBenchmarkDto = buyAndHold.ToDto(equityCurve.FinalEquity())
-	summaryDto.MaintenanceMarginBasis = simulationDomain.tradingRules.MaintenanceMarginBasisDto()
+	summaryDto.MaintenanceMarginBasis = contractBacktest.tradingRules.MaintenanceMarginBasisDto()
 
 	equityPointDtos := equityCurve.PointDtos()
 	openPositionEntryTime := (*time.Time)(nil)
@@ -564,9 +525,9 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() ContractBacktes
 
 	return ContractBacktestResultDto{
 		OpenPositionEntryTime: openPositionEntryTime,
-		TradingMode:           string(simulationDomain.tradingMode.Value()),
-		FillTiming:            string(simulationDomain.fillTiming.Value()),
-		Leverage:              simulationDomain.positionTerms.Leverage(),
+		TradingMode:           string(contractBacktest.tradingMode.Value()),
+		FillTiming:            string(backtest.fillTiming.Value()),
+		Leverage:              contractBacktest.positionTerms.Leverage(),
 		StartTime:             equityPointDtos[0].OpenTime,
 		EndTime:               equityPointDtos[len(equityPointDtos)-1].OpenTime,
 		UsedCandleCount:       len(simulationDomain.buckets),
@@ -574,6 +535,38 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() ContractBacktes
 		ClosedTrades:          account.ClosedTradeDtos(),
 		EquityCurve:           equityPointDtos,
 	}
+}
+
+// FundingScheduleDomain hands out settlements bar by bar, oldest first; the bars asked for must only move forward.
+type FundingScheduleDomain struct {
+	settlements []contractmarketdata.ContractFundingRateSettlement
+	next        int
+}
+
+func NewFundingScheduleDomain(settlements []contractmarketdata.ContractFundingRateSettlement) *FundingScheduleDomain {
+	earliestFirst := slices.Clone(settlements)
+	slices.SortFunc(earliestFirst, func(former, latter contractmarketdata.ContractFundingRateSettlement) int {
+		return former.SettlementTime.Compare(latter.SettlementTime)
+	})
+
+	return &FundingScheduleDomain{settlements: earliestFirst}
+}
+
+// TakeWithin passes over anything before startTime, which no bar will ask for again; endTime itself is left out.
+func (scheduleDomain *FundingScheduleDomain) TakeWithin(
+	startTime time.Time, endTime time.Time,
+) []contractmarketdata.ContractFundingRateSettlement {
+	for scheduleDomain.next < len(scheduleDomain.settlements) &&
+		scheduleDomain.settlements[scheduleDomain.next].SettlementTime.Before(startTime) {
+		scheduleDomain.next++
+	}
+	first := scheduleDomain.next
+	for scheduleDomain.next < len(scheduleDomain.settlements) &&
+		scheduleDomain.settlements[scheduleDomain.next].SettlementTime.Before(endTime) {
+		scheduleDomain.next++
+	}
+
+	return scheduleDomain.settlements[first:scheduleDomain.next]
 }
 
 // ContractReplayExecutionDomain is a gate that refuses spot-only ways of spending money on a contract replay; it carries no state.

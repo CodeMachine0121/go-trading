@@ -14,10 +14,8 @@ import (
 
 // BacktestSimulationDomain replays a strategy script candle by candle as pure arithmetic (no storage, clock or interpreter), so trading rules are table-testable.
 type BacktestSimulationDomain struct {
-	initialCapital decimal.Decimal
-	positionTerms  position.BacktestPositionTermsDomain
-	fillTiming     BacktestFillTimingDomain
-	inputKCandles  []kcandle.KCandleVo
+	backtest      BacktestDomain
+	inputKCandles []kcandle.KCandleVo
 	// signals holds exactly one opinion per candle; the script runner guarantees equal length.
 	signals []position.SignalDomain
 	// tradingDaysPerYear belongs to the replayed symbol's market and only annualises the risk-adjusted returns.
@@ -26,17 +24,13 @@ type BacktestSimulationDomain struct {
 
 // NewBacktestSimulationDomain expects signals[n] to be the opinion produced on inputKCandles[n].
 func NewBacktestSimulationDomain(
-	initialCapital decimal.Decimal,
-	positionTerms position.BacktestPositionTermsDomain,
-	fillTiming BacktestFillTimingDomain,
+	backtest BacktestDomain,
 	inputKCandles []kcandle.KCandleVo,
 	signals []position.SignalDomain,
 	tradingDaysPerYear int,
 ) BacktestSimulationDomain {
 	return BacktestSimulationDomain{
-		initialCapital:     initialCapital,
-		positionTerms:      positionTerms,
-		fillTiming:         fillTiming,
+		backtest:           backtest,
 		inputKCandles:      inputKCandles,
 		signals:            signals,
 		tradingDaysPerYear: tradingDaysPerYear,
@@ -45,21 +39,22 @@ func NewBacktestSimulationDomain(
 
 // ToDto produces the summary, trades and equity curve in a single walk so they cannot disagree.
 func (backtestSimulationDomain BacktestSimulationDomain) ToDto() BacktestResultDto {
+	backtest := backtestSimulationDomain.backtest
 	account := NewBacktestAccountDomain(
-		backtestSimulationDomain.initialCapital,
-		backtestSimulationDomain.positionTerms)
-	equityCurve := NewBacktestEquityCurveDomain(backtestSimulationDomain.initialCapital)
+		backtest.initialCapital,
+		backtest.positionTerms)
+	equityCurve := NewBacktestEquityCurveDomain(backtest.initialCapital)
 	buyAndHold := NewBacktestBuyAndHoldDomain(
-		backtestSimulationDomain.initialCapital,
-		backtestSimulationDomain.positionTerms.TransactionCosts(),
-		backtestSimulationDomain.positionTerms.Slippage())
+		backtest.initialCapital,
+		backtest.positionTerms.TransactionCosts(),
+		backtest.positionTerms.Slippage())
 
 	for candleIndex, inputKCandle := range backtestSimulationDomain.inputKCandles {
 		candleTime := time.Unix(inputKCandle.OpenTimeUnixSeconds, 0).UTC()
 		closePrice := decimal.NewFromFloat(inputKCandle.Close)
 
 		// Next-open fills apply the previous bar's signal at this bar's open before checking exits, since this bar's high and low come after that fill; the last bar's signal is never filled.
-		if backtestSimulationDomain.fillTiming.FillsAtNextOpen() {
+		if backtest.fillTiming.FillsAtNextOpen() {
 			if candleIndex > 0 {
 				previousSignal := backtestSimulationDomain.signals[candleIndex-1]
 				openPrice := decimal.NewFromFloat(inputKCandle.Open)
@@ -82,7 +77,7 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() BacktestResultD
 	}
 
 	backtestSummaryDto := BacktestSummaryDto{
-		InitialCapital:             backtestSimulationDomain.initialCapital,
+		InitialCapital:             backtest.initialCapital,
 		FinalEquity:                equityCurve.FinalEquity(),
 		TotalReturnRate:            equityCurve.TotalReturnRate(),
 		MaximumDrawdown:            equityCurve.MaximumDrawdown(),
@@ -101,7 +96,7 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() BacktestResultD
 	}
 
 	return BacktestResultDto{
-		FillTiming:      string(backtestSimulationDomain.fillTiming.Value()),
+		FillTiming:      string(backtest.fillTiming.Value()),
 		UsedCandleCount: len(backtestSimulationDomain.inputKCandles),
 		Summary:         backtestSummaryDto,
 		ClosedTrades:    account.ClosedTradeDtos(),

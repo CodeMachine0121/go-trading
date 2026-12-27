@@ -304,16 +304,64 @@ func (replayPaceDomain ReplayPaceDomain) SignalsAtPace(
 // through StrategyBotVerdictDomain, so replays and live rounds reach the same signal.
 type TradingStrategyReplaySourcesDomain struct {
 	pace          ReplayPaceDomain
-	sources       []resolvedSignalSource
+	sources       []ReplaySignalSourceDomain
 	buyCondition  tradingstrategy.TradingStrategyConditionDomain
 	sellCondition tradingstrategy.TradingStrategyConditionDomain
 }
 
-type resolvedSignalSource struct {
+// ReplaySignalSourceDomain is one source ready to replay, its parameters settled.
+type ReplaySignalSourceDomain struct {
 	label      string
 	script     string
 	interval   market.AggregationIntervalDomain
 	parameters strategyscript.StrategyScriptParametersDomain
+}
+
+func NewReplaySignalSourceDomain(
+	signalSource ResolvedSignalSourceDto, replayedMarketDataKind market.MarketDataKindDomain,
+) (ReplaySignalSourceDomain, error) {
+	label := strings.TrimSpace(signalSource.Label)
+
+	interval, intervalError := market.NewAggregationIntervalDomain(signalSource.AggregationInterval)
+	if intervalError != nil {
+		return ReplaySignalSourceDomain{}, BacktestValidationFailure(
+			BacktestSignalSourcesField, fmt.Sprintf("信號來源 %q 的彙總刻度不對：%s", label, intervalError.Error()))
+	}
+
+	sourceKind, kindError := market.NewMarketDataKindDomain(signalSource.MarketDataKind)
+	if kindError != nil {
+		return ReplaySignalSourceDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
+	}
+	if sourceKind.Value() != replayedMarketDataKind.Value() {
+		return ReplaySignalSourceDomain{}, BacktestValidationFailure(
+			BacktestSignalSourcesField, fmt.Sprintf(
+				"信號來源 %q 指名的那支策略腳本吃的是%s，這一種重演走的是%s——"+
+					"一份交易策略的每一個信號來源都要吃同一種行情",
+				label, sourceKind.Label(), replayedMarketDataKind.Label()))
+	}
+
+	declaredParameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(signalSource.Parameters)
+	if parametersError != nil {
+		return ReplaySignalSourceDomain{}, fmt.Errorf(
+			"%w: %w", ErrBacktestValidation, parametersError)
+	}
+
+	parameters, applyError := declaredParameters.Applying(signalSource.ParameterValues)
+	if applyError != nil {
+		return ReplaySignalSourceDomain{}, fmt.Errorf(
+			"%w: %w", ErrBacktestValidation, applyError)
+	}
+
+	if kindError := parameters.RequireMarketDataKind(replayedMarketDataKind); kindError != nil {
+		return ReplaySignalSourceDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
+	}
+
+	return ReplaySignalSourceDomain{
+		label:      label,
+		script:     signalSource.Script,
+		interval:   interval,
+		parameters: parameters,
+	}, nil
 }
 
 // NewTradingStrategyReplaySourcesDomain refuses sources of the wrong market data kind by name,
@@ -329,52 +377,15 @@ func NewTradingStrategyReplaySourcesDomain(
 			BacktestSignalSourcesField, "這一份交易策略沒有任何信號來源")
 	}
 
-	sources := make([]resolvedSignalSource, 0, len(signalSources))
+	sources := make([]ReplaySignalSourceDomain, 0, len(signalSources))
 	labels := make([]string, 0, len(signalSources))
 	for _, signalSource := range signalSources {
-		label := strings.TrimSpace(signalSource.Label)
-
-		interval, intervalError := market.NewAggregationIntervalDomain(signalSource.AggregationInterval)
-		if intervalError != nil {
-			return TradingStrategyReplaySourcesDomain{}, BacktestValidationFailure(
-				BacktestSignalSourcesField, fmt.Sprintf("信號來源 %q 的彙總刻度不對：%s", label, intervalError.Error()))
+		source, sourceError := NewReplaySignalSourceDomain(signalSource, replayedMarketDataKind)
+		if sourceError != nil {
+			return TradingStrategyReplaySourcesDomain{}, sourceError
 		}
-
-		sourceKind, kindError := market.NewMarketDataKindDomain(signalSource.MarketDataKind)
-		if kindError != nil {
-			return TradingStrategyReplaySourcesDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
-		}
-		if sourceKind.Value() != replayedMarketDataKind.Value() {
-			return TradingStrategyReplaySourcesDomain{}, BacktestValidationFailure(
-				BacktestSignalSourcesField, fmt.Sprintf(
-					"信號來源 %q 指名的那支策略腳本吃的是%s，這一種重演走的是%s——"+
-						"一份交易策略的每一個信號來源都要吃同一種行情",
-					label, sourceKind.Label(), replayedMarketDataKind.Label()))
-		}
-
-		declaredParameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(signalSource.Parameters)
-		if parametersError != nil {
-			return TradingStrategyReplaySourcesDomain{}, fmt.Errorf(
-				"%w: %w", ErrBacktestValidation, parametersError)
-		}
-
-		parameters, applyError := declaredParameters.Applying(signalSource.ParameterValues)
-		if applyError != nil {
-			return TradingStrategyReplaySourcesDomain{}, fmt.Errorf(
-				"%w: %w", ErrBacktestValidation, applyError)
-		}
-
-		if kindError := parameters.RequireMarketDataKind(replayedMarketDataKind); kindError != nil {
-			return TradingStrategyReplaySourcesDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
-		}
-
-		sources = append(sources, resolvedSignalSource{
-			label:      label,
-			script:     signalSource.Script,
-			interval:   interval,
-			parameters: parameters,
-		})
-		labels = append(labels, label)
+		sources = append(sources, source)
+		labels = append(labels, source.label)
 	}
 
 	buyCondition, buyError := tradingstrategy.NewTradingStrategyConditionDomain(buyConditionDto, labels)

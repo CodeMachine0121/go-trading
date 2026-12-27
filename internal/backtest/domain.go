@@ -420,18 +420,10 @@ func (backtestDomain BacktestDomain) ReplayOver(
 		partKCandles []kcandle.KCandleVo, partSignals []position.SignalDomain, partConflictedFlags []bool,
 	) BacktestResultDto {
 		simulate := NewBacktestSimulationDomain(
-			backtestDomain.initialCapital,
-			backtestDomain.positionTerms,
-			backtestDomain.fillTiming,
-			partKCandles,
-			partSignals,
-			market.TradingDaysPerYear()).ToDto
+			backtestDomain, partKCandles, partSignals, market.TradingDaysPerYear()).ToDto
 		if backtestDomain.dcaPlan.Accumulates() {
 			simulate = NewDcaSimulationDomain(
-				backtestDomain.symbol,
-				backtestDomain.dcaPlan,
-				backtestDomain.positionTerms,
-				backtestDomain.fillTiming,
+				backtestDomain,
 				backtestDomain.depositCalendarOver(backtestDomain.openTimesOf(partKCandles), market),
 				partKCandles,
 				partSignals,
