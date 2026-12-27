@@ -49,7 +49,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 		strategyScriptRepository:        strategyscript.NewMockStrategyScriptRepository(t),
 		contractTradingSymbolRepository: tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		kCandleContractRepository:       contractkcandle.NewMockKCandleContractRepository(controller),
-		contractIndicatorScriptProxy:    indicator.NewMockContractIndicatorScriptProxy(controller),
+		contractIndicatorScriptProxy:    indicator.NewMockContractIndicatorScriptProxy(t),
 	}
 	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	fundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -190,8 +190,8 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 					MarkHigh: decimal.NewFromInt(90), MarkLow: decimal.NewFromInt(90), MarkClose: decimal.NewFromInt(90)},
 			}, nil)
 		fixture.contractIndicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), nil).
-			Return(indicatortest.SignalsSaying(position.SignalSell, position.SignalBuy), nil)
+			ExecuteForEachCandle(mock.Anything, "the script", mock.Anything, mock.MatchedBy(func(items []contractkcandle.ContractKCandleVo) bool { return len(items) == 2 }), mock.Anything, nil).
+			Return(indicatortest.SignalsSaying(position.SignalSell, position.SignalBuy), nil).Once()
 
 		comparison, err := fixture.useCase.CompareWithBacktest(
 			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)

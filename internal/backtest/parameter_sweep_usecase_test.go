@@ -10,6 +10,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -414,16 +415,16 @@ func newParameterSweepUseCaseUnderTest(
 			}
 			return kCandles, nil
 		}).AnyTimes()
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			threshold, _ := parameters.NumberOf("門檻")
 			return replay(executionContext, threshold, kCandles, progress)
-		}).AnyTimes()
+		}).Maybe()
 
 	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 
@@ -667,15 +668,14 @@ func TestParameterSweepUseCaseReplaysOneCellAtATime(t *testing.T) {
 }
 
 func TestParameterSweepUseCaseReportsProgressAsAShareOfEveryCell(t *testing.T) {
-	controller := gomock.NewController(t)
-	progress := indicator.NewMockReplayProgressSink(controller)
+	progress := indicator.NewMockReplayProgressSink(t)
 	reportsMutex := sync.Mutex{}
 	reports := [][2]int{}
-	progress.EXPECT().ReplayAdvanced(gomock.Any(), gomock.Any()).Do(func(completed int, total int) {
+	progress.EXPECT().ReplayAdvanced(mock.Anything, mock.Anything).Run(func(completed int, total int) {
 		reportsMutex.Lock()
 		defer reportsMutex.Unlock()
 		reports = append(reports, [2]int{completed, total})
-	}).AnyTimes()
+	}).Maybe()
 	fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
 

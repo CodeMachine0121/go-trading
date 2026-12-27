@@ -93,7 +93,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 			backtest.NewContractBacktestUseCase(
 				kCandleContractRepository, fundingRateSettlementRepository,
 				contractmarketdata.NewMockContractPositionStatisticRepository(mockController), contractTradingSymbolRepository,
-				maintenanceMarginTierRepository, indicator.NewMockContractIndicatorScriptProxy(mockController), contractorderflowtest.NoOrderFlow(t),
+				maintenanceMarginTierRepository, indicator.NewMockContractIndicatorScriptProxy(t), contractorderflowtest.NoOrderFlow(t),
 				now, 1000, 0), time.Minute),
 	)
 

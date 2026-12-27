@@ -170,8 +170,8 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 	strategies.EXPECT().FindNamesByStrategyScript(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	strategyUseCase := tradingstrategy.NewTradingStrategyUseCase(strategies, scriptAccess, botAccess)
 
-	scriptRuns := indicator.NewMockIndicatorScriptProxy(controller)
-	scriptRuns.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	scriptRuns := indicator.NewMockIndicatorScriptProxy(t)
+	scriptRuns.EXPECT().Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo,
 			parameters strategyscript.StrategyScriptParametersDomain,
 		) (map[string]indicator.IndicatorValueVo, error) {
@@ -179,9 +179,9 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 				"  runs %q for %s over %d candles with %v", script, resultType.Value(), len(kCandles), parameters.ToDtos()))
 
 			return map[string]indicator.IndicatorValueVo{}, errDeskBroken
-		}).AnyTimes()
-	scriptRuns.EXPECT().ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo,
+		}).Maybe()
+	scriptRuns.EXPECT().ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo,
 			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			said := []position.SignalVo{position.SignalBuy, position.SignalSell}
@@ -192,7 +192,7 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 			}
 
 			return values, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	boards := chartdrawing.NewMockChartDrawingBoardRepository(controller)
 	boards.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(

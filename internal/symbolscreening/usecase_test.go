@@ -84,7 +84,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		symbolLookupProxy:    tradingsymbol.NewMockContractSymbolLookupProxy(controller),
 		fundingRateProxy:     contractmarketdata.NewMockContractFundingRateProxy(controller),
 		marginTierProxy:      contractmarketdata.NewMockContractMaintenanceMarginTierProxy(controller),
-		contractScriptProxy:  indicator.NewMockContractIndicatorScriptProxy(controller),
+		contractScriptProxy:  indicator.NewMockContractIndicatorScriptProxy(t),
 		savedCandidatesMutex: &sync.Mutex{},
 		savedCandidates:      map[string]SymbolScreeningCandidate{},
 		runWritesMutex:       &sync.Mutex{},
@@ -266,8 +266,8 @@ func dailyBars(symbol string, firstOpen time.Time, dailyChange float64) []contra
 // scriptTradesEveryTenBars buys on every tenth bar and sells five bars later, so each sixty-bar segment closes several trades.
 func (underTest symbolScreeningUnderTest) scriptTradesEveryTenBars() {
 	underTest.contractScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		ExecuteForEachCandle(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
@@ -284,7 +284,7 @@ func (underTest symbolScreeningUnderTest) scriptTradesEveryTenBars() {
 			}
 
 			return indicatortest.SignalsSaying(signals...), nil
-		}).AnyTimes()
+		}).Maybe()
 }
 
 var errStorageUnavailable = errors.New("storage unavailable")
@@ -776,11 +776,11 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 		underTest.runWritesSucceed()
 		underTest.isTrading("LINKUSDT", 0.01)
 		underTest.contractScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []contractkcandle.ContractKCandleVo,
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []contractkcandle.ContractKCandleVo,
 				strategyscript.StrategyScriptParametersDomain, indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 				panic("the compartment fell over")
-			})
+			}).Once()
 
 		underTest.startsScreening(t)
 
@@ -797,12 +797,12 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 			underTest.runWritesSucceed()
 			underTest.isTrading("LINKUSDT", 0.01)
 			underTest.contractScriptProxy.EXPECT().
-				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				DoAndReturn(func(executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, _ []contractkcandle.ContractKCandleVo,
+				ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				RunAndReturn(func(executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, _ []contractkcandle.ContractKCandleVo,
 					_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 					<-executionContext.Done()
 					return nil, executionContext.Err()
-				}).AnyTimes()
+				}).Maybe()
 
 			underTest.startsScreening(t)
 
@@ -1079,8 +1079,8 @@ func TestSymbolScreeningReplaysWithoutPositionStatisticsAndLeavesTheFollowedList
 	underTest.isTrading("LINKUSDT", 0.01)
 	sawOpenInterest := make(chan bool, 8)
 	underTest.contractScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+		ExecuteForEachCandle(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 			anyOpenInterest := false
 			for _, bar := range bars {

@@ -9,8 +9,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=indicator -self_package=github.com/CodeMachine0121/go-trading/internal/indicator -mock_names=IContractIndicatorScriptProxy=MockContractIndicatorScriptProxy,IIndicatorScriptProxy=MockIndicatorScriptProxy,IReplayProgressSink=MockReplayProgressSink,ITradingSymbolReader=MockTradingSymbolReader
-
 // IContractIndicatorScriptProxy runs an indicator script over contract bars; it is separate from IIndicatorScriptProxy because contract scripts have a different entry point.
 type IContractIndicatorScriptProxy interface {
 	Execute(

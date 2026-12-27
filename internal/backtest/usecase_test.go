@@ -59,7 +59,7 @@ type backtestUnderTest struct {
 func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	now := func() time.Time { return backtestNow }
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
@@ -265,8 +265,8 @@ func TestRunBacktest(t *testing.T) {
 				}, nil
 			})
 		fixture.indicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(indicatortest.SignalsSaying(position.SignalHold, position.SignalHold), nil)
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(indicatortest.SignalsSaying(position.SignalHold, position.SignalHold), nil).Once()
 
 		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
 
@@ -282,8 +282,8 @@ func TestRunBacktest(t *testing.T) {
 				storedHourlyCandle(2, "120"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(
+			ExecuteForEachCandle(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(
 				_ context.Context,
 				_ string,
 				resultType strategyscript.IndicatorResultTypeDomain,
@@ -298,7 +298,7 @@ func TestRunBacktest(t *testing.T) {
 				assert.Equal(t, 100.0, kCandleVos[0].Close)
 				assert.Equal(t, 120.0, kCandleVos[2].Close)
 				return indicatortest.SignalsSaying(position.SignalHold, position.SignalHold, position.SignalHold), nil
-			})
+			}).Once()
 
 		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
 
@@ -314,8 +314,8 @@ func TestRunBacktest(t *testing.T) {
 				storedHourlyCandle(2, "120"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalSell, position.SignalHold), nil)
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalSell, position.SignalHold), nil).Once()
 
 		result, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
 
@@ -344,8 +344,8 @@ func TestRunBacktest(t *testing.T) {
 				storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(indicatortest.SignalsSaying(position.SignalHold, position.SignalHold), nil)
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(indicatortest.SignalsSaying(position.SignalHold, position.SignalHold), nil).Once()
 
 		result, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
 
@@ -383,8 +383,8 @@ func TestRunBacktest(t *testing.T) {
 				storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, strategyscript.ErrIndicatorScriptFailed)
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(nil, strategyscript.ErrIndicatorScriptFailed).Once()
 
 		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
 
@@ -398,8 +398,8 @@ func TestRunBacktest(t *testing.T) {
 				storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, indicator.UndeclaredParameter("period"))
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(nil, indicator.UndeclaredParameter("period")).Once()
 
 		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
 
@@ -478,7 +478,7 @@ const backtestStrangerID = uint(2)
 func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) backtestUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	now := func() time.Time { return backtestNow }
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
@@ -582,10 +582,10 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(spotStoredCandles(), nil).AnyTimes()
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(aScriptOutlastingItsAllowance[kcandle.KCandleVo]).AnyTimes()
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(aScriptOutlastingItsAllowance[kcandle.KCandleVo]).Maybe()
 	now := func() time.Time { return contractBacktestUseCaseStart.Add(24 * time.Hour) }
 	backtestUseCase := NewBacktestUseCase(
 		kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
@@ -637,8 +637,8 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 func TestContractReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	stopsSlowly := func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.contractIndicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(aScriptOutlastingItsAllowance[contractkcandle.ContractKCandleVo])
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(aScriptOutlastingItsAllowance[contractkcandle.ContractKCandleVo]).Once()
 	}
 
 	t.Run("replaying a script", func(t *testing.T) {
@@ -669,8 +669,8 @@ func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 		// Each source takes 15ms on its own — within 20ms alone, beyond it together.
 		takesFifteenMilliseconds := func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.contractIndicatorScriptProxy.EXPECT().
-				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				DoAndReturn(func(
+				ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				RunAndReturn(func(
 					executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 					contractKCandles []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 					_ indicator.IReplayProgressSink,
@@ -706,11 +706,11 @@ func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 func TestContractSplitReplayRunsTheScriptOnceOverTheWholeHistory(t *testing.T) {
 	onceOverEveryBar := func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.contractIndicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Len(2), gomock.Any(), gomock.Any()).
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(func(items []contractkcandle.ContractKCandleVo) bool { return len(items) == 2 }), mock.Anything, mock.Anything).
 			Return([]map[string]indicator.IndicatorValueVo{
 				{position.SignalIndicatorKey: {Signal: position.SignalHold}},
 				{position.SignalIndicatorKey: {Signal: position.SignalHold}},
-			}, nil).Times(1)
+			}, nil).Once()
 	}
 	requestDto := contractBacktestUseCaseRequest()
 	requestDto.ValidationStartTime = contractBacktestUseCaseStart.Add(time.Hour)
@@ -734,7 +734,7 @@ func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 		})
 	now := func() time.Time { return contractBacktestUseCaseStart.Add(24 * time.Hour) }
 	backtestUseCase := NewBacktestUseCase(
-		kCandleRepository, indicator.NewMockIndicatorScriptProxy(controller), now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
+		kCandleRepository, indicator.NewMockIndicatorScriptProxy(t), now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 
 	_, err := backtestUseCase.RunBacktest(context.Background(), BacktestRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
@@ -780,10 +780,10 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(spotStoredCandles(), nil)
-		indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+		indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 		indicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(neverGivenACompartment[kcandle.KCandleVo])
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(neverGivenACompartment[kcandle.KCandleVo]).Once()
 		now := func() time.Time { return contractBacktestUseCaseStart.Add(24 * time.Hour) }
 
 		_, err := NewBacktestUseCase(
@@ -800,8 +800,8 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 		contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t,
 			func(boundaries contractBacktestUseCaseMocks) {
 				boundaries.contractIndicatorScriptProxy.EXPECT().
-					ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					DoAndReturn(neverGivenACompartment[contractkcandle.ContractKCandleVo])
+					ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					RunAndReturn(neverGivenACompartment[contractkcandle.ContractKCandleVo]).Once()
 			})
 		requestDto := contractBacktestUseCaseRequest()
 		requestDto.TimeAllowance = replayTimeAllowanceUnderTest
@@ -861,10 +861,10 @@ func splitBacktestUseCase(t *testing.T, registeredMarket market.MarketVo, seenCl
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(kCandles, nil)
 
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain,
 			replayedKCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain,
 			progress indicator.IReplayProgressSink,
@@ -874,7 +874,7 @@ func splitBacktestUseCase(t *testing.T, registeredMarket market.MarketVo, seenCl
 			}
 
 			return buyingFirstThenHolding(executionContext, script, resultType, replayedKCandles, parameters, progress)
-		}).AnyTimes()
+		}).Maybe()
 	now := func() time.Time { return splitStart.AddDate(0, 1, 0) }
 	tradingSymbolReader := NewMockTradingSymbolReader(controller)
 	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "0050").
@@ -941,10 +941,10 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 			kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 			kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(kCandles, nil)
 			seenCloses := make([]float64, 0)
-			indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+			indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 			indicatorScriptProxy.EXPECT().
-				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				DoAndReturn(func(
+				ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				RunAndReturn(func(
 					executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain,
 					replayedKCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain,
 					progress indicator.IReplayProgressSink,
@@ -954,7 +954,7 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 					}
 
 					return buyingFirstThenHolding(executionContext, script, resultType, replayedKCandles, parameters, progress)
-				}).AnyTimes()
+				}).Maybe()
 			now := func() time.Time { return splitTime.AddDate(0, 1, 0) }
 			tradingSymbolReader := portfolioSymbolReader(t, portfolioMarkets{"0050": market.MarketTaiwanStock}, nil)
 			marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
@@ -1080,13 +1080,13 @@ func riskAdjustedBacktestUseCase(
 
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	if readsCandles {
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(riskAdjustedStoredCandles(), nil)
 		indicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(buyingFirstThenHolding)
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(buyingFirstThenHolding).Once()
 	}
 	now := func() time.Time { return contractBacktestUseCaseStart.Add(30 * 24 * time.Hour) }
 	tradingSymbolReader := NewMockTradingSymbolReader(controller)
@@ -1315,10 +1315,10 @@ func goldenReportUseCase(t *testing.T) *BacktestUseCase {
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(kCandles, nil)
 
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, replayedKCandles []kcandle.KCandleVo,
 			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
@@ -1333,7 +1333,7 @@ func goldenReportUseCase(t *testing.T) *BacktestUseCase {
 			}
 
 			return perCandleIndicatorValues, nil
-		})
+		}).Once()
 	now := func() time.Time { return goldenReportStart.AddDate(0, 1, 0) }
 
 	return NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now,

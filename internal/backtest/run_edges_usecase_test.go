@@ -12,6 +12,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -223,8 +224,8 @@ func TestContractBacktestUseCaseReplaysMarketDataPreparedByTheCaller(t *testing.
 		{name: "a script that fails", specification: specification,
 			arrange: func(boundaries contractBacktestUseCaseMocks) {
 				boundaries.contractIndicatorScriptProxy.EXPECT().
-					ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(nil, strategyscript.ErrIndicatorScriptFailed)
+					ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(nil, strategyscript.ErrIndicatorScriptFailed).Once()
 			},
 			change: func(*ContractBacktestRequestDto) {}, expectedError: strategyscript.ErrIndicatorScriptFailed},
 	}

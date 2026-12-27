@@ -512,13 +512,13 @@ func (book *tradeBook) spotMarket(controller *gomock.Controller, deps *tradejour
 			return book.spotCandles, failure
 		}).AnyTimes()
 	kCandles.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	scripts := indicator.NewMockIndicatorScriptProxy(controller)
-	scripts.EXPECT().ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	scripts := indicator.NewMockIndicatorScriptProxy(book.t)
+	scripts.EXPECT().ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain, candles []kcandle.KCandleVo,
 			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			return book.signalsSaid(), book.step("run spot script", "%q over %d candles", script, len(candles))
-		}).AnyTimes()
+		}).Maybe()
 
 	deps.TradingSymbols, deps.KCandles = tradingSymbols, kCandles
 	deps.Backtests = backtest.NewBacktestUseCase(
@@ -598,13 +598,13 @@ func (book *tradeBook) contractMarket(controller *gomock.Controller, deps *trade
 	statistics.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	statistics.EXPECT().FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	statistics.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	scripts := indicator.NewMockContractIndicatorScriptProxy(controller)
-	scripts.EXPECT().ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	scripts := indicator.NewMockContractIndicatorScriptProxy(book.t)
+	scripts.EXPECT().ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain, candles []contractkcandle.ContractKCandleVo,
 			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			return book.signalsSaid(), book.step("run contract script", "%q over %d candles", script, len(candles))
-		}).AnyTimes()
+		}).Maybe()
 
 	deps.ContractTradingSymbols, deps.ContractKCandles = contractSymbols, kCandles
 	deps.ContractMaintenanceMarginTiers, deps.ContractFundingRateSettlements = tiers, settlements

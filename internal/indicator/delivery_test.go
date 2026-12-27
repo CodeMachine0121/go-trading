@@ -67,11 +67,11 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 	mockController := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(mockController)
-	tradingSymbolReader := NewMockTradingSymbolReader(mockController)
+	tradingSymbolReader := NewMockTradingSymbolReader(t)
 	// Every symbol here trades around the clock unless a case says otherwise.
-	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
-	indicatorScriptProxy := NewMockIndicatorScriptProxy(mockController)
+	tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
+	indicatorScriptProxy := NewMockIndicatorScriptProxy(t)
 	now := func() time.Time { return indicatorRouterNow }
 
 	indicatorCalculationHandler := NewIndicatorCalculationHandler(
@@ -117,8 +117,8 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.expectTwoUsableCandles()
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+			Execute(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
 		recorder := fixture.post(indicatorBody)
 
@@ -155,8 +155,8 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 			}).AnyTimes()
 		fixture.kCandleSummaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
 		recorder := fixture.post(`{"symbol":"BTCUSDT","aggregationInterval":"1h",` +
 			`"startTime":"2025-03-01T12:30:00Z","endTime":"2025-03-01T14:30:00Z",` +
@@ -183,8 +183,8 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.expectTwoUsableCandles()
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{}, nil).Once()
 
 		recorder := fixture.post(indicatorBody)
 
@@ -209,8 +209,8 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorRouterNow, 3).
 			Return([]kcandle.KCandle{kCandleAt(at(9, 0), "100")}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{}, nil).Once()
 
 		recorder := fixture.post(indicatorBody)
 
@@ -249,8 +249,8 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.expectTwoUsableCandles()
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, strategyscript.ErrIndicatorScriptFailed)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(nil, strategyscript.ErrIndicatorScriptFailed).Once()
 
 		recorder := fixture.post(indicatorBody)
 
@@ -261,8 +261,8 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.expectTwoUsableCandles()
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, fmt.Errorf("%w: every slot stayed taken", ErrIndicatorScriptCompartmentsBusy))
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(nil, fmt.Errorf("%w: every slot stayed taken", ErrIndicatorScriptCompartmentsBusy)).Once()
 
 		recorder := fixture.post(indicatorBody)
 
@@ -295,8 +295,8 @@ func TestCalculateIndicatorTellsAMismatchedParameterNameApartFromEverythingElse(
 	fixture := newIndicatorRouterUnderTest(t)
 	fixture.expectTwoUsableCandles()
 	fixture.indicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, UndeclaredParameter("期數"))
+		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, UndeclaredParameter("期數")).Once()
 
 	recorder := fixture.post(indicatorBody)
 
@@ -330,10 +330,10 @@ func TestCalculateIndicatorReportsTheDeclaredResultType(t *testing.T) {
 		fixture := newIndicatorRouterRunning(t, "floatList")
 		fixture.expectTwoUsableCandles()
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{
 				"line": {IsList: true, Numbers: []float64{100, 105}},
-			}, nil)
+			}, nil).Once()
 
 		recorder := fixture.post(indicatorBody)
 
@@ -346,8 +346,8 @@ func TestCalculateIndicatorReportsTheDeclaredResultType(t *testing.T) {
 		fixture := newIndicatorRouterRunning(t, "bool")
 		fixture.expectTwoUsableCandles()
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{"crossed": {Booleans: []bool{false}}}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{"crossed": {Booleans: []bool{false}}}, nil).Once()
 
 		recorder := fixture.post(indicatorBody)
 
@@ -360,8 +360,8 @@ func TestCalculateIndicatorReportsTheDeclaredResultType(t *testing.T) {
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.expectTwoUsableCandles()
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
 		recorder := fixture.post(indicatorBody)
 
@@ -374,8 +374,8 @@ func TestCalculateIndicatorReportsTheDeclaredResultType(t *testing.T) {
 		fixture := newIndicatorRouterRunning(t, "signal")
 		fixture.expectTwoUsableCandles()
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, nil).Once()
 
 		recorder := fixture.post(indicatorBody)
 
@@ -412,9 +412,9 @@ func TestIndicatorCalculationRouterRefusesAnUnstorableSymbol(t *testing.T) {
 func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	tradingSymbolReader := NewMockTradingSymbolReader(mockController)
-	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
-		Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
+	tradingSymbolReader := NewMockTradingSymbolReader(t)
+	tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "2330").
+		Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil).Once()
 	now := func() time.Time { return time.Date(2026, 9, 14, 0, 0, 0, 0, time.UTC) }
 
 	indicatorCalculationHandler := NewIndicatorCalculationHandler(
@@ -422,7 +422,7 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 			indicatorRouterStrategyScriptStore(t, ""),
 			NewSpotIndicatorCalculationUseCase(
 				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolReader,
-				NewMockIndicatorScriptProxy(mockController), now,
+				NewMockIndicatorScriptProxy(t), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 					market.MarketTaiwanStock: {
 						TradingSession: market.TradingSessionVo{
@@ -478,8 +478,8 @@ func TestCalculateIndicatorRunsTheCallersOwnScriptWithTheValuesItCarries(t *test
 	fixture := newIndicatorRouterUnderTest(t)
 	fixture.expectTwoUsableCandles()
 	fixture.indicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), "my own words", gomock.Any(), gomock.Len(2), gomock.Any()).
-		DoAndReturn(func(
+		Execute(mock.Anything, "my own words", mock.Anything, mock.MatchedBy(func(items []kcandle.KCandleVo) bool { return len(items) == 2 }), mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, _ string, resultType strategyscript.IndicatorResultTypeDomain, _ []kcandle.KCandleVo,
 			parameters strategyscript.StrategyScriptParametersDomain,
 		) (map[string]IndicatorValueVo, error) {
@@ -489,7 +489,7 @@ func TestCalculateIndicatorRunsTheCallersOwnScriptWithTheValuesItCarries(t *test
 			}, parameters.ToDtos())
 
 			return map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil
-		})
+		}).Once()
 
 	recorder := fixture.post(`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","script":"my own words",
 		"resultType":"float","parameters":[{"name":"倍數","kind":"number","defaultValue":3},

@@ -421,7 +421,7 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 	controller := gomock.NewController(t)
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	now := func() time.Time { return replayNow }
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
@@ -556,8 +556,8 @@ func TestTradingStrategyBacktestAssistantQueryHandsBackTheReportCard(t *testing.
 			replayedCandle(0, "100"), replayedCandle(1, "110"), replayedCandle(2, "120"),
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(replaySignals(position.SignalBuy, position.SignalHold, position.SignalSell), nil)
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(replaySignals(position.SignalBuy, position.SignalHold, position.SignalSell), nil).Once()
 
 	report, _ := fixture.replay(t, aReplayArgument)
 
@@ -581,8 +581,8 @@ func TestTradingStrategyBacktestAssistantQueryLeavesTheEquityCurveOut(t *testing
 			replayedCandle(0, "100"), replayedCandle(1, "110"),
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(replaySignals(position.SignalHold, position.SignalHold), nil)
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(replaySignals(position.SignalHold, position.SignalHold), nil).Once()
 
 	_, outcome := fixture.replay(t, aReplayArgument)
 
@@ -600,8 +600,8 @@ func TestTradingStrategyBacktestAssistantQueryAlwaysReportsTheConflictCount(t *t
 			replayedCandle(0, "100"), replayedCandle(1, "110"), replayedCandle(2, "120"),
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(replaySignals(position.SignalBuy, position.SignalBuy, position.SignalBuy), nil)
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(replaySignals(position.SignalBuy, position.SignalBuy, position.SignalBuy), nil).Once()
 
 	report, outcome := fixture.replay(t, aReplayArgument)
 
@@ -632,14 +632,14 @@ func TestTradingStrategyBacktestAssistantQueryIsCutOffByTheOnDemandAllowance(t *
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]kcandle.KCandle{replayedCandle(0, "100"), replayedCandle(1, "110")}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, _ []kcandle.KCandleVo,
 			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			<-executionContext.Done()
 			return nil, errors.New("算式已中止，因為發動它的請求已經結束")
-		})
+		}).Once()
 
 	_, runError := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, aReplayArgument)
 
@@ -710,8 +710,8 @@ func TestTradingStrategyBacktestAssistantQueryCapsTheTradesItHandsOverAndSaysSo(
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(candles, nil)
 	fixture.indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(replaySignals(signals...), nil)
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(replaySignals(signals...), nil).Once()
 
 	report, outcome := fixture.replay(t, `{
       "tradingStrategyId": 11,
@@ -738,8 +738,8 @@ func TestTradingStrategyBacktestAssistantQuerySaysNothingAboutTruncationWhenNoth
 			replayedCandle(0, "100"), replayedCandle(1, "110"), replayedCandle(2, "120"),
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(replaySignals(position.SignalBuy, position.SignalHold, position.SignalSell), nil)
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(replaySignals(position.SignalBuy, position.SignalHold, position.SignalSell), nil).Once()
 
 	_, outcome := fixture.replay(t, aReplayArgument)
 
@@ -757,8 +757,8 @@ func TestTradingStrategyBacktestAssistantQueryReplaysSpot(t *testing.T) {
 			replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(replaySignals(position.SignalBuy, position.SignalSell, position.SignalHold), nil)
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(replaySignals(position.SignalBuy, position.SignalSell, position.SignalHold), nil).Once()
 
 	report, _ := fixture.replay(t, aReplayArgument)
 
@@ -783,8 +783,8 @@ func TestTradingStrategyBacktestAssistantQueryChargesWhatTheAssistantSaysItCosts
 				replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(replaySignals(position.SignalBuy, position.SignalSell, position.SignalHold), nil)
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(replaySignals(position.SignalBuy, position.SignalSell, position.SignalHold), nil).Once()
 
 		report, _ := fixture.replay(t, `{
   "tradingStrategyId": 11,
@@ -857,8 +857,8 @@ func TestTradingStrategyBacktestAssistantQuerySlipsEveryFillItWasToldTo(t *testi
 				replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(replaySignals(position.SignalBuy, position.SignalSell, position.SignalHold), nil)
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(replaySignals(position.SignalBuy, position.SignalSell, position.SignalHold), nil).Once()
 
 		report, _ := fixture.replay(t, `{
   "tradingStrategyId": 11,
@@ -907,8 +907,8 @@ func TestTradingStrategyBacktestAssistantQuerySimulatesTheExitDistancesItWasGive
 				replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(replaySignals(position.SignalBuy, position.SignalHold, position.SignalHold), nil)
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(replaySignals(position.SignalBuy, position.SignalHold, position.SignalHold), nil).Once()
 
 		report, _ := fixture.replay(t, `{
   "tradingStrategyId": 11,

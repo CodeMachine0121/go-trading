@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 	"gorm.io/gorm"
@@ -174,15 +175,15 @@ type contractReadsUnderTest struct {
 func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) contractReadsUnderTest {
 	controller := gomock.NewController(t)
 	handedBars := &[]contractkcandle.ContractKCandleVo{}
-	scriptProxy := indicator.NewMockContractIndicatorScriptProxy(controller)
-	scriptProxy.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+	scriptProxy := indicator.NewMockContractIndicatorScriptProxy(t)
+	scriptProxy.EXPECT().Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			bars []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]indicator.IndicatorValueVo, error) {
 			*handedBars = bars
 			return map[string]indicator.IndicatorValueVo{}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return contractReadsUnderTest{
 		database: database,
@@ -331,17 +332,16 @@ type spotReadsUnderTest struct {
 }
 
 func newSpotReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) spotReadsUnderTest {
-	controller := gomock.NewController(t)
 	handedCandles := &[]kcandle.KCandleVo{}
-	scriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
-	scriptProxy.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+	scriptProxy := indicator.NewMockIndicatorScriptProxy(t)
+	scriptProxy.EXPECT().Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			kCandleVos []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]indicator.IndicatorValueVo, error) {
 			*handedCandles = kCandleVos
 			return map[string]indicator.IndicatorValueVo{}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return spotReadsUnderTest{
 		database: database,

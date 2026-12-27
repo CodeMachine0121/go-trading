@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -47,17 +48,17 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 			return kCandles, nil
 		}).AnyTimes()
 	replaying := make(chan struct{}, 8)
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			replaying <- struct{}{}
 			<-executionContext.Done()
 			return nil, errors.New("cut off")
-		}).AnyTimes()
+		}).Maybe()
 	endingsMutex := &sync.Mutex{}
 	endings := &[]backtest.BacktestRun{}
 	runRepository := backtest.NewMockBacktestRunRepository(controller)

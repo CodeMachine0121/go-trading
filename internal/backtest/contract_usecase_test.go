@@ -52,7 +52,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	now := func() time.Time { return backtestNow }
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(controller)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -66,7 +66,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
 	contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
-	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(controller)
+	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(t)
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
@@ -210,8 +210,8 @@ func TestRunContractBacktestSaysWhenAPositionIsStillHeldAtTheEnd(t *testing.T) {
 			requestDto := contractReplayRequestDto()
 			requestDto.TradingMode = "longOnly"
 			fixture.contractIndicatorScriptProxy.EXPECT().
-				ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), gomock.Any()).
-				Return(indicatortest.SignalsSaying(testCase.signals...), nil)
+				ExecuteForEachCandle(mock.Anything, "the script", mock.Anything, mock.MatchedBy(func(items []contractkcandle.ContractKCandleVo) bool { return len(items) == 2 }), mock.Anything, mock.Anything).
+				Return(indicatortest.SignalsSaying(testCase.signals...), nil).Once()
 
 			resultDto, err := fixture.contractBacktestUseCase.RunContractBacktest(context.Background(), requestDto, nil)
 
@@ -232,8 +232,8 @@ func TestRunContractBacktest(t *testing.T) {
 		fixture.expectTheSymbolIsSpecified()
 		fixture.expectHourlyContractBars("100", "110")
 		fixture.contractIndicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), gomock.Any()).
-			Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalSell), nil)
+			ExecuteForEachCandle(mock.Anything, "the script", mock.Anything, mock.MatchedBy(func(items []contractkcandle.ContractKCandleVo) bool { return len(items) == 2 }), mock.Anything, mock.Anything).
+			Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalSell), nil).Once()
 
 		resultDto, err := fixture.contractBacktestUseCase.RunContractBacktest(
 			context.Background(), contractReplayRequestDto(), nil)
@@ -324,8 +324,8 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 		fixture.expectTheSymbolIsSpecified()
 		fixture.expectHourlyContractBars("100", "90")
 		fixture.contractIndicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), gomock.Any()).
-			Return(indicatortest.SignalsSaying(position.SignalSell, position.SignalBuy), nil)
+			ExecuteForEachCandle(mock.Anything, "the script", mock.Anything, mock.MatchedBy(func(items []contractkcandle.ContractKCandleVo) bool { return len(items) == 2 }), mock.Anything, mock.Anything).
+			Return(indicatortest.SignalsSaying(position.SignalSell, position.SignalBuy), nil).Once()
 
 		fixture.expectTheSymbolIsSpecified()
 		queued := fixture.runQueue.acceptsOneRun(0)
@@ -507,7 +507,7 @@ func newContractBacktestUseCaseWarmingUp(
 		statisticRepository:          contractmarketdata.NewMockContractPositionStatisticRepository(controller),
 		tradingSymbolReader:          NewMockContractTradingSymbolReader(controller),
 		tierRepository:               contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
-		contractIndicatorScriptProxy: indicator.NewMockContractIndicatorScriptProxy(controller),
+		contractIndicatorScriptProxy: indicator.NewMockContractIndicatorScriptProxy(t),
 		tradeHistoryProxy:            contractorderflow.NewMockContractTradeHistoryProxy(controller),
 	}
 	failure(boundaries)
@@ -542,11 +542,11 @@ func newContractBacktestUseCaseWarmingUp(
 	boundaries.statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractPositionStatistic{}, nil).AnyTimes()
 	boundaries.contractIndicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return([]map[string]indicator.IndicatorValueVo{
 			{position.SignalIndicatorKey: {Signal: position.SignalBuy}},
 			{position.SignalIndicatorKey: {Signal: position.SignalHold}},
-		}, nil).AnyTimes()
+		}, nil).Maybe()
 
 	now := func() time.Time { return contractBacktestUseCaseStart.Add(24 * time.Hour) }
 
@@ -619,8 +619,8 @@ func contractBacktestUseCaseFailures() []contractBacktestUseCaseFailure {
 		}},
 		{name: "the script fails", failWith: func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.contractIndicatorScriptProxy.EXPECT().
-				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(nil, errStorageUnavailable)
+				ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, errStorageUnavailable).Once()
 		}},
 	}
 }
@@ -727,15 +727,15 @@ func TestAContractReplayHandsEveryBarItsFootprint(t *testing.T) {
 		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestUseCaseStart, gomock.Any()).
 			DoAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(30*time.Minute), 104))
 		boundaries.contractIndicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 				_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 				replayedBars = bars
 
 				return []map[string]indicator.IndicatorValueVo{
 					{position.SignalIndicatorKey: {Signal: position.SignalHold}}, {position.SignalIndicatorKey: {Signal: position.SignalHold}},
 				}, nil
-			})
+			}).Once()
 	})
 	requestDto := contractBacktestUseCaseRequest()
 	requestDto.Parameters = orderFlowWidth(10)
@@ -773,8 +773,8 @@ func TestEachTradingStrategySourceReadsFootprintsAtItsOwnPriceStep(t *testing.T)
 		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestUseCaseStart, gomock.Any()).
 			DoAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(30*time.Minute), 104)).Times(2)
 		boundaries.contractIndicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(replayingWith(&captured)).Times(2)
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(replayingWith(&captured)).Times(2)
 	})
 	requestDto := contractTradingStrategyBacktestUseCaseRequest()
 	requestDto.SignalSources = []ResolvedSignalSourceDto{
@@ -898,8 +898,8 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 		boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(hourlyCandles, nil)
 		boundaries.contractIndicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 				_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 			) ([]map[string]indicator.IndicatorValueVo, error) {
 				answer := answers[len(barCountsBySource)]
@@ -940,8 +940,8 @@ func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.
 	executedBarCounts := []int{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.contractIndicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 				_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 			) ([]map[string]indicator.IndicatorValueVo, error) {
 				executedBarCounts = append(executedBarCounts, len(bars))
@@ -949,7 +949,7 @@ func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.
 				return []map[string]indicator.IndicatorValueVo{
 					{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, {position.SignalIndicatorKey: {Signal: position.SignalBuy}},
 				}, nil
-			}).Times(1)
+			}).Once()
 	})
 	requestDto := contractTradingStrategyBacktestUseCaseRequest()
 	requestDto.EndTime = contractBacktestUseCaseStart.Add(2 * time.Hour)
@@ -1003,8 +1003,8 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestUseCaseStart, gomock.Any()).
 			DoAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(150*time.Minute), 104))
 		boundaries.contractIndicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 				_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 			) ([]map[string]indicator.IndicatorValueVo, error) {
 				captured = append(captured, bars)
@@ -1061,8 +1061,8 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 				return hourlyCandles, nil
 			})
 		boundaries.contractIndicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 				_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 			) ([]map[string]indicator.IndicatorValueVo, error) {
 				isPaceSource := len(barCountsBySource) == 0

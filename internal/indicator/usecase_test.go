@@ -80,11 +80,11 @@ func newCalculationUnderTest(t *testing.T) calculationUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(controller)
-	tradingSymbolReader := NewMockTradingSymbolReader(controller)
+	tradingSymbolReader := NewMockTradingSymbolReader(t)
 	// Symbols default to the round-the-clock market, which every stretch in this file assumes.
-	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
-	indicatorScriptProxy := NewMockIndicatorScriptProxy(controller)
+	tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
+	indicatorScriptProxy := NewMockIndicatorScriptProxy(t)
 	now := func() time.Time { return serviceCalculationNow }
 
 	return calculationUnderTest{
@@ -184,8 +184,8 @@ func TestCalculateIndicator(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).
 			Return(newestFirst(15, 10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
 		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), lastMinutesRequest("BTCUSDT", 3))
 
@@ -196,8 +196,8 @@ func TestCalculateIndicator(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(
+			Execute(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(
 				_ context.Context,
 				script string,
 				resultType strategyscript.IndicatorResultTypeDomain,
@@ -209,7 +209,7 @@ func TestCalculateIndicator(t *testing.T) {
 				assert.Equal(t, storedCandleAt(10).OpenTime.Unix(), kCandleVos[1].OpenTimeUnixSeconds)
 				assert.Equal(t, storedCandleAt(15).OpenTime.Unix(), kCandleVos[2].OpenTimeUnixSeconds)
 				return map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil
-			})
+			}).Once()
 
 		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), lastMinutesRequest("BTCUSDT", 3))
 
@@ -220,10 +220,10 @@ func TestCalculateIndicator(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{
 				"high": {Numbers: []float64{120}}, "low": {Numbers: []float64{100}},
-			}, nil)
+			}, nil).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
 			lastMinutesRequest("BTCUSDT", 3))
@@ -239,8 +239,8 @@ func TestCalculateIndicator(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 2).Return(newestFirst(5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{}, nil).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
 			lastMinutesRequest("BTCUSDT", 1))
@@ -276,8 +276,8 @@ func TestCalculateIndicator(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 31).
 			Return(newestFirst(0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{}, nil).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
 			t.Context(), lastMinutesRequest("BTCUSDT", 30))
@@ -294,8 +294,8 @@ func TestCalculateIndicator(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).
 			Return(newestFirst(10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{}, nil).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
 			t.Context(), lastMinutesRequest("BTCUSDT", 3))
@@ -330,8 +330,8 @@ func TestCalculateIndicator(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 31).
 			Return(newestFirst(10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(
 				_ context.Context,
 				_ string,
 				_ strategyscript.IndicatorResultTypeDomain,
@@ -341,7 +341,7 @@ func TestCalculateIndicator(t *testing.T) {
 				assert.Len(t, kCandleVos, 3, "手上那三根照樣交給算式")
 
 				return nil, strategyscript.ErrIndicatorScriptFailed
-			})
+			}).Once()
 
 		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
 			t.Context(), lastMinutesRequest("BTCUSDT", 30))
@@ -369,8 +369,8 @@ func TestCalculateIndicator(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, strategyscript.ErrIndicatorScriptFailed)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(nil, strategyscript.ErrIndicatorScriptFailed).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
 			lastMinutesRequest("BTCUSDT", 3))
@@ -386,8 +386,8 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(
 				_ context.Context,
 				script string,
 				resultType strategyscript.IndicatorResultTypeDomain,
@@ -396,7 +396,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 			) (map[string]IndicatorValueVo, error) {
 				assert.Equal(t, strategyscript.IndicatorResultTypeFloatList, resultType.Value())
 				return map[string]IndicatorValueVo{}, nil
-			})
+			}).Once()
 
 		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 3, "floatList"))
@@ -408,10 +408,10 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{
 				"red": {IsList: true, Booleans: []bool{true, false}},
-			}, nil)
+			}, nil).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 3, "boolList"))
@@ -426,8 +426,8 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(
 				_ context.Context,
 				_ string,
 				resultType strategyscript.IndicatorResultTypeDomain,
@@ -436,7 +436,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 			) (map[string]IndicatorValueVo, error) {
 				assert.True(t, resultType.IsSignal())
 				return map[string]IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, nil
-			})
+			}).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 3, "signal"))
@@ -451,8 +451,8 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 2).Return(newestFirst(5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
 			lastMinutesRequest("BTCUSDT", 1))
@@ -489,8 +489,8 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 31).
 			Return(newestFirst(10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{}, nil).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 30, "bool"))
@@ -516,8 +516,8 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(
 				_ context.Context,
 				script string,
 				resultType strategyscript.IndicatorResultTypeDomain,
@@ -529,7 +529,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 				assert.Equal(t, storedCandleAt(10).OpenTime.Unix(), kCandleVos[1].OpenTimeUnixSeconds)
 				assert.Equal(t, storedCandleAt(15).OpenTime.Unix(), kCandleVos[2].OpenTimeUnixSeconds)
 				return map[string]IndicatorValueVo{}, nil
-			})
+			}).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 3, "floatList"))
@@ -589,8 +589,8 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).
 			Return(newestFirst(15, 10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{}, nil).Once()
 
 		requestDto := lastMinutesRequest("BTCUSDT", 3)
 		requestDto.EndTime = serviceCalculationNow.Add(24 * time.Hour)
@@ -609,10 +609,10 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).
 			Return(newestFirst(15, 10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{
 				"ma": {IsList: true, Numbers: []float64{101, 102, 103}},
-			}, nil)
+			}, nil).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
 			lastMinutesRequestOf("BTCUSDT", 3, "floatList"))
@@ -632,8 +632,8 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).
 			Return(newestFirst(15, 10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
 			lastMinutesRequest("BTCUSDT", 3))
@@ -648,8 +648,8 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).
 			Return(newestFirst(15, 10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{}, nil).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
 			lastMinutesRequest("BTCUSDT", 3))
@@ -677,8 +677,8 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 					Symbol: "BTCUSDT", OpenTime: time.Date(2026, 8, 29, 8, 30, 0, 0, time.UTC), Close: decimal.RequireFromString("100"),
 				}))
 				fixture.indicatorScriptProxy.EXPECT().
-					Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(map[string]IndicatorValueVo{}, nil)
+					Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(map[string]IndicatorValueVo{}, nil).Once()
 
 				requestDto := lastMinutesRequest("BTCUSDT", 1)
 				requestDto.AggregationInterval = testCase.declaredInterval
@@ -705,10 +705,10 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 
 		controller := gomock.NewController(t)
 		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-		tradingSymbolReader := NewMockTradingSymbolReader(controller)
-		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market)}, true, nil)
-		indicatorScriptProxy := NewMockIndicatorScriptProxy(controller)
+		tradingSymbolReader := NewMockTradingSymbolReader(t)
+		tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "2330").
+			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market)}, true, nil).Once()
+		indicatorScriptProxy := NewMockIndicatorScriptProxy(t)
 		now := func() time.Time { return askedAt }
 
 		return calculationUnderTest{
@@ -770,9 +770,9 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 	t.Run("a symbol nobody registered trades round the clock, as it always did", func(t *testing.T) {
 		controller := gomock.NewController(t)
 		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-		tradingSymbolReader := NewMockTradingSymbolReader(controller)
-		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(tradingsymbol.TradingSymbol{}, false, nil)
+		tradingSymbolReader := NewMockTradingSymbolReader(t)
+		tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "2330").
+			Return(tradingsymbol.TradingSymbol{}, false, nil).Once()
 		now := func() time.Time { return askedAt }
 		// 沒登錄的代號落到永不收盤的市場，所以整段二十四小時都算數：288 格加一。
 		kCandleRepository.EXPECT().
@@ -781,7 +781,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 
 		spotIndicatorCalculationUseCase := NewSpotIndicatorCalculationUseCase(
 			kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolReader,
-			NewMockIndicatorScriptProxy(controller), now,
+			NewMockIndicatorScriptProxy(t), now,
 			marketCatalog(), serviceMaxCandleCount, nil)
 
 		_, err := spotIndicatorCalculationUseCase.CalculateIndicator(
@@ -792,14 +792,14 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 
 	t.Run("storage refusing to say which market it is stops the calculation", func(t *testing.T) {
 		controller := gomock.NewController(t)
-		tradingSymbolReader := NewMockTradingSymbolReader(controller)
-		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(tradingsymbol.TradingSymbol{}, false, errors.New("資料庫讀不到"))
+		tradingSymbolReader := NewMockTradingSymbolReader(t)
+		tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "2330").
+			Return(tradingsymbol.TradingSymbol{}, false, errors.New("資料庫讀不到")).Once()
 		now := func() time.Time { return askedAt }
 
 		spotIndicatorCalculationUseCase := NewSpotIndicatorCalculationUseCase(
 			kcandle.NewMockKCandleRepository(controller), kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolReader,
-			NewMockIndicatorScriptProxy(controller), now,
+			NewMockIndicatorScriptProxy(t), now,
 			marketCatalog(), serviceMaxCandleCount, nil)
 
 		_, err := spotIndicatorCalculationUseCase.CalculateIndicator(
@@ -831,14 +831,14 @@ func (fixture calculationUnderTest) candlesHandedToTheScript(
 	t.Helper()
 	handedCandles := []kcandle.KCandleVo{}
 	fixture.indicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			kCandleVos []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]IndicatorValueVo, error) {
 			handedCandles = kCandleVos
 			return map[string]IndicatorValueVo{}, nil
-		})
+		}).Once()
 
 	resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), requestDto)
 	require.NoError(t, err)
@@ -1008,7 +1008,7 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
-	scriptProxy := NewMockIndicatorScriptProxy(mockController)
+	scriptProxy := NewMockIndicatorScriptProxy(t)
 	// Fixed at 2026-10-12T00:00:00Z so both a 1d series and a 1-bar 1d indicator calculation target octoberDay(11).
 	now := func() time.Time { return octoberDay(12) }
 	catalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
@@ -1056,8 +1056,8 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 		FindInRange(gomock.Any(), stretchOf(octoberDay(12), octoberDay(12)), 1).
 		Return(nil, nil).AnyTimes()
 	scriptProxy.EXPECT().
-		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(map[string]IndicatorValueVo{"close": {Numbers: []float64{105}}}, nil).Times(1)
+		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(map[string]IndicatorValueVo{"close": {Numbers: []float64{105}}}, nil).Once()
 
 	var seriesErr, indicatorErr error
 	var waitGroup sync.WaitGroup
@@ -1117,10 +1117,10 @@ func newIndicatorUnderTest(t *testing.T) indicatorUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(controller)
-	tradingSymbolReader := NewMockTradingSymbolReader(controller)
-	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
-	indicatorScriptProxy := NewMockIndicatorScriptProxy(controller)
+	tradingSymbolReader := NewMockTradingSymbolReader(t)
+	tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
+	indicatorScriptProxy := NewMockIndicatorScriptProxy(t)
 	now := func() time.Time { return indicatorNow }
 
 	// The identifier resolves to the caller's own script; resolution rules are covered in their own
@@ -1169,8 +1169,8 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorCutoff, 3).
 			Return([]kcandle.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+			Execute(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
 		resultDto, err := fixture.indicatorCalculationUseCase.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(2))
 
@@ -1190,8 +1190,8 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 			kCandleAt(at(7, 0), "100"), kCandleAt(at(6, 0), "100"),
 		})
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
 		requestDto := indicatorRequest(2)
 		requestDto.AggregationInterval = "1h"
@@ -1224,8 +1224,8 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorCutoff, 4).
 			Return([]kcandle.KCandle{kCandleAt(at(9, 0), "100")}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{}, nil)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{}, nil).Once()
 
 		resultDto, err := fixture.indicatorCalculationUseCase.CalculateIndicator(
 			t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(3))
@@ -1258,8 +1258,8 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorCutoff, 2).
 			Return([]kcandle.KCandle{kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, fmt.Errorf("%w: 算式無法解讀", strategyscript.ErrIndicatorScriptFailed))
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(nil, fmt.Errorf("%w: 算式無法解讀", strategyscript.ErrIndicatorScriptFailed)).Once()
 
 		resultDto, err := fixture.indicatorCalculationUseCase.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(1))
 
@@ -1280,8 +1280,8 @@ func TestIndicatorCalculationUseCaseComputesEitherUsage(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorCutoff, 3).
 			Return([]kcandle.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+			Execute(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything).
+			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
 		resultDto, err := fixture.indicatorCalculationUseCase.CalculateIndicator(
 			t.Context(), indicatorViewerID, namingStrategyScript(strategyScriptID), indicatorRequest(2))
@@ -1298,8 +1298,8 @@ func TestRunningAnAlgorithmNobodySavedNeverTouchesTheStrategyScriptStore(t *test
 		FindLatestBefore(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
 		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100")}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), "剛剛寫的那一段", gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+		Execute(mock.Anything, "剛剛寫的那一段", mock.Anything, mock.Anything, mock.Anything).
+		Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
 	_, err := fixture.indicatorCalculationUseCase.CalculateIndicator(
 		t.Context(), indicatorViewerID, carrying("剛剛寫的那一段"), indicatorRequest(1))
@@ -1356,13 +1356,13 @@ func TestIndicatorCalculationUseCaseMarksOnlySomeoneElsesScriptFailures(t *testi
 			kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 			kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				Return([]kcandle.KCandle{kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil)
-			tradingSymbolReader := NewMockTradingSymbolReader(controller)
-			tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-				Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
-			indicatorScriptProxy := NewMockIndicatorScriptProxy(controller)
+			tradingSymbolReader := NewMockTradingSymbolReader(t)
+			tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+				Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
+			indicatorScriptProxy := NewMockIndicatorScriptProxy(t)
 			indicatorScriptProxy.EXPECT().
-				Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(nil, testCase.scriptFailure)
+				Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, testCase.scriptFailure).Once()
 			now := func() time.Time { return indicatorNow }
 			strategyScriptRepository, publishedStrategyScriptRepository :=
 				strategyscripttest.OwnedByViewerExceptSomeoneElses(t, indicatorViewerID)

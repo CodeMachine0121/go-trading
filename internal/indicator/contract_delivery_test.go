@@ -63,7 +63,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 		Return(nil, nil).AnyTimes()
 	contractPositionStatisticRepository.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
-	contractIndicatorScriptProxy := NewMockContractIndicatorScriptProxy(mockController)
+	contractIndicatorScriptProxy := NewMockContractIndicatorScriptProxy(t)
 	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(mockController)
 
 	indicatorCalculationHandler := NewIndicatorCalculationHandler(
@@ -122,8 +122,8 @@ func TestContractIndicatorRouteAnswersWithTheCalculation(t *testing.T) {
 	fixture := newContractIndicatorRouterUnderTest(t)
 	fixture.expectOneStoredContractCandle()
 	fixture.contractIndicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), "my own contract script", gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(map[string]IndicatorValueVo{"funding": {Numbers: []float64{0.0001}}}, nil)
+		Execute(mock.Anything, "my own contract script", mock.Anything, mock.Anything, mock.Anything).
+		Return(map[string]IndicatorValueVo{"funding": {Numbers: []float64{0.0001}}}, nil).Once()
 
 	recorder := fixture.post(aContractAlgorithmBody())
 
@@ -187,8 +187,8 @@ func TestContractIndicatorRouteAnswersLikeTheSpotRouteWhenSomethingGoesWrong(t *
 		fixture := newContractIndicatorRouterUnderTest(t)
 		fixture.expectOneStoredContractCandle()
 		fixture.contractIndicatorScriptProxy.EXPECT().
-			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, strategyscript.ErrIndicatorScriptFailed)
+			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(nil, strategyscript.ErrIndicatorScriptFailed).Once()
 
 		recorder := fixture.post(aContractAlgorithmBody())
 

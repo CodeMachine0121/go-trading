@@ -381,7 +381,7 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
@@ -422,8 +422,8 @@ func TestIndicatorCalculationAssistantQueryRunsAnAlgorithmTheAssistantBrought(t 
 	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
 	fixture.expectMarketRead(40)
 	fixture.indicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), "func Calculate() {}", gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(map[string]indicator.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+		Execute(mock.Anything, "func Calculate() {}", mock.Anything, mock.Anything, mock.Anything).
+		Return(map[string]indicator.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
 	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","script":"func Calculate() {}"}`)
@@ -440,8 +440,8 @@ func TestIndicatorCalculationAssistantQueryRunsTheStrategyScriptItNames(t *testi
 		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Once()
 	fixture.expectMarketRead(40)
 	fixture.indicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), aStoredStrategyScriptWithKnobs(1, "二十根均線").Script, gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(map[string]indicator.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+		Execute(mock.Anything, aStoredStrategyScriptWithKnobs(1, "二十根均線").Script, mock.Anything, mock.Anything, mock.Anything).
+		Return(map[string]indicator.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
 	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","strategyScriptId":1,`+
@@ -480,8 +480,8 @@ func TestIndicatorCalculationAssistantQueryReadsUpToTheMomentItWasGiven(t *testi
 			kCandleAt(at(8, 55), "100"), kCandleAt(at(8, 50), "100"), kCandleAt(at(8, 45), "100"),
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(map[string]indicator.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(map[string]indicator.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
 	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T08:58:00Z","script":"func Calculate() {}",`+

@@ -71,7 +71,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	tierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController)
 	tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
-	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(mockController)
+	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(t)
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	strategyScriptRepository.EXPECT().FindOne(mock.Anything, contractRouterScriptID).
@@ -91,7 +91,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 	backtestUseCase := NewBacktestUseCase(
-		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(mockController),
+		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(t),
 		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestRouterQueryMaxResults, 0)
 	contractBacktestUseCase := NewContractBacktestUseCase(
 		kCandleContractRepository, settlementRepository, statisticRepository,

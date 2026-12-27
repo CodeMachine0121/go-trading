@@ -606,13 +606,13 @@ func (journal *botJournal) spotMarket(controller *gomock.Controller, deps *strat
 	tradingSymbols := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	tradingSymbols.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
-	scripts := indicator.NewMockIndicatorScriptProxy(controller)
-	scripts.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	scripts := indicator.NewMockIndicatorScriptProxy(journal.t)
+	scripts.EXPECT().Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
 			candles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]indicator.IndicatorValueVo, error) {
 			return journal.answerFor(executionContext, candles[0].Symbol, script, candles)
-		}).AnyTimes()
+		}).Maybe()
 
 	deps.TradingSymbols, deps.KCandles, deps.KCandleSummaryDays, deps.SpotScripts = tradingSymbols, kCandles, summaryDays, scripts
 	deps.KCandleUseCase = kcandle.NewKCandleUseCase(
@@ -654,13 +654,13 @@ func (journal *botJournal) contractMarket(
 	statistics := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
 	statistics.EXPECT().FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	statistics.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	scripts := indicator.NewMockContractIndicatorScriptProxy(controller)
-	scripts.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	scripts := indicator.NewMockContractIndicatorScriptProxy(journal.t)
+	scripts.EXPECT().Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
 			candles []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]indicator.IndicatorValueVo, error) {
 			return journal.answerFor(executionContext, candles[0].Symbol, script, candles)
-		}).AnyTimes()
+		}).Maybe()
 
 	deps.ContractKCandles, deps.ContractKCandleSummaryDays, deps.ContractScripts = kCandles, summaryDays, scripts
 	deps.ContractFundingRateSettlements, deps.ContractPositionStatistics = fundingRates, statistics

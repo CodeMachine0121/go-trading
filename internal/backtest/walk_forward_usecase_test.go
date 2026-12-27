@@ -10,6 +10,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -343,10 +344,10 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 			return kCandles, nil
 		}).AnyTimes()
 	fixture := &walkForwardUseCaseUnderTest{}
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
@@ -362,7 +363,7 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 			})
 			fixture.replaysMutex.Unlock()
 			return script(executionContext, threshold, kCandles)
-		}).AnyTimes()
+		}).Maybe()
 
 	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now,
 		tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
@@ -424,9 +425,8 @@ func walkForwardRequest(run BacktestRunRequestDto) WalkForwardValidationRequestD
 
 func TestWalkForwardValidationChoosesOnTuningAndReplaysTheChoiceOnValidation(t *testing.T) {
 	fixture := newWalkForwardServiceUnderTest(t, holdingForThreshold)
-	controller := gomock.NewController(t)
-	progress := indicator.NewMockReplayProgressSink(controller)
-	gomock.InOrder(progress.EXPECT().ReplayAdvanced(1, 2), progress.EXPECT().ReplayAdvanced(2, 2))
+	progress := indicator.NewMockReplayProgressSink(t)
+	mock.InOrder(progress.EXPECT().ReplayAdvanced(1, 2).Once(), progress.EXPECT().ReplayAdvanced(2, 2).Once())
 
 	resultDto, err := fixture.walkForwardUseCase.RunWalkForwardValidation(
 		t.Context(), walkForwardRequest(walkForwardSpotScript(10, 20)), progress)

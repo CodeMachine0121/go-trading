@@ -158,7 +158,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 		}).AnyTimes()
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(controller)
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	queue := newRoundMessageQueue(t)
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
@@ -255,7 +255,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 		Return(nil, nil).AnyTimes()
 	contractPositionStatisticRepository.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
-	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(controller)
+	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(t)
 	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(controller)
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
@@ -418,15 +418,15 @@ func (underTest strategyBotRunUnderTest) expectSources(
 		[]kcandle.KCandle{kCandleAt(at(8, 10), "100"), kCandleAt(at(9, 10), "100")})
 
 	underTest.indicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
 			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]indicator.IndicatorValueVo, error) {
 			return map[string]indicator.IndicatorValueVo{
 				position.SignalIndicatorKey: {Signal: signalsByScript[script]},
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 }
 
 func scriptOfStrategyScript(id uint) string {
@@ -596,8 +596,8 @@ func TestStrategyBotRoundUseCaseHaltsWhenAScriptWillNotRun(t *testing.T) {
 	kcandletest.HoldingCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, "BTCUSDT",
 		[]kcandle.KCandle{kCandleAt(at(8, 10), "100"), kCandleAt(at(9, 10), "100")})
 	underTest.indicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, strategyscript.ErrIndicatorScriptFailed).AnyTimes()
+		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, strategyscript.ErrIndicatorScriptFailed).Maybe()
 	underTest.expectNoRoundMessage()
 
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
@@ -842,10 +842,10 @@ func TestStrategyBotRoundUseCaseReadsEachSourceAtItsOwnCoarseness(t *testing.T) 
 			}, nil
 		}).Maybe()
 	underTest.indicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(map[string]indicator.IndicatorValueVo{
 			position.SignalIndicatorKey: {Signal: position.SignalHold},
-		}, nil).AnyTimes()
+		}, nil).Maybe()
 
 	// Each source stops at the start of its current interval: hourly at 09:00, five-minute at 09:15.
 	cutoffs := make(chan time.Time, 8)
@@ -1366,8 +1366,8 @@ func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol
 	}
 
 	underTest.indicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
 			candles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]indicator.IndicatorValueVo, error) {
@@ -1385,7 +1385,7 @@ func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol
 			return map[string]indicator.IndicatorValueVo{
 				position.SignalIndicatorKey: {Signal: signals[symbol][sourceIndex]},
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 }
 
 // runsTheBot runs one scheduled round of the bot and hands back what it stored.
@@ -1621,8 +1621,8 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 	}
 
 	underTest.contractIndicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			bars []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]indicator.IndicatorValueVo, error) {
@@ -1631,7 +1631,7 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 			return map[string]indicator.IndicatorValueVo{
 				position.SignalIndicatorKey: {Signal: signalsByClosePrice[closePrice]},
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			specification := aContractSpecification()

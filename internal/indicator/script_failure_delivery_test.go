@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -33,9 +34,9 @@ func TestCalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testi
 		{Symbol: "BTCUSDT", OpenTime: askedAt.Add(-5 * time.Minute), Open: price, High: price, Low: price, Close: price},
 		{Symbol: "BTCUSDT", OpenTime: askedAt.Add(-10 * time.Minute), Open: price, High: price, Low: price, Close: price},
 	}, nil)
-	tradingSymbolReader := indicator.NewMockTradingSymbolReader(mockController)
-	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil)
+	tradingSymbolReader := indicator.NewMockTradingSymbolReader(t)
+	tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Once()
 	indicatorCalculationHandler := indicator.NewIndicatorCalculationHandler(
 		indicator.NewIndicatorCalculationUseCase(
 			strategyscript.NewStrategyScriptAccessUseCase(strategyscript.NewMockStrategyScriptRepository(t),

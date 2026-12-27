@@ -10,6 +10,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -30,6 +31,12 @@ var backtestRunUseCaseNow = contractBacktestUseCaseStart.Add(24 * time.Hour)
 type scriptReplay func(
 	executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error)
+
+// String names the runner by its run. A mock prints every argument it is called with; without this it would read the
+// fields of a runner whose cancel or progress another goroutine is writing at that moment.
+func (backtestRunner *backtestRunner) String() string {
+	return fmt.Sprintf("the runner of backtest run %d", backtestRunner.backtestRunID)
+}
 
 type backtestRunUseCaseUnderTest struct {
 	backtestRunUseCase *BacktestRunUseCase
@@ -94,15 +101,15 @@ func newBacktestRunUseCaseReading(
 		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			return kCandlesFor(query), nil
 		}).AnyTimes()
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			kCandles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			return replay(executionContext, kCandles, progress)
-		}).AnyTimes()
+		}).Maybe()
 	transactionRepository := NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
@@ -691,10 +698,10 @@ func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWo
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil).AnyTimes()
 	finishOne := make(chan struct{})
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
@@ -704,7 +711,7 @@ func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWo
 			case <-executionContext.Done():
 				return nil, executionContext.Err()
 			}
-		}).AnyTimes()
+		}).Maybe()
 	runRepository := NewMockBacktestRunRepository(controller)
 	runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).Return(true, nil).AnyTimes()
 	transactionRepository := NewMockTransactionRepository(controller)

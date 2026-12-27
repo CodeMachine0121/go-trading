@@ -352,9 +352,9 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 				OpenInterest: decimal.NewFromInt(70), AccountLongShare: decimal.RequireFromString("0.6")}}, nil
 		}).AnyTimes()
 
-	spotScripts := indicator.NewMockIndicatorScriptProxy(controller)
-	spotScripts.EXPECT().ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, bars []kcandle.KCandleVo,
+	spotScripts := indicator.NewMockIndicatorScriptProxy(t)
+	spotScripts.EXPECT().ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, bars []kcandle.KCandleVo,
 			parameters strategyscript.StrategyScriptParametersDomain, progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			fixture.hear("run %s as %v over %d bars %x with %v heard %t", script, resultType, len(bars),
@@ -365,10 +365,10 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 			}
 
 			return wholeFeatureSignals(script, closes, parameters, progress)
-		}).AnyTimes()
-	contractScripts := indicator.NewMockContractIndicatorScriptProxy(controller)
-	contractScripts.EXPECT().ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+		}).Maybe()
+	contractScripts := indicator.NewMockContractIndicatorScriptProxy(t)
+	contractScripts.EXPECT().ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 			parameters strategyscript.StrategyScriptParametersDomain, progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			fixture.hear("run contract %s as %v over %d bars %x with %v heard %t", script, resultType, len(bars),
@@ -379,7 +379,7 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 			}
 
 			return wholeFeatureSignals(script, closes, parameters, progress)
-		}).AnyTimes()
+		}).Maybe()
 
 	fixture.feature = Register(fixture.engine, Deps{
 		Scripts:    strategyscript.NewStrategyScriptAccessUseCase(scriptRepository, publishedRepository),

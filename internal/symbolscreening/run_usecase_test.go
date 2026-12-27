@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -99,8 +100,8 @@ func TestSymbolScreeningRunJudgesEachCandidate(t *testing.T) {
 		underTest.runWritesSucceed()
 		underTest.isTrading("LINKUSDT", 0.01)
 		underTest.contractScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, errors.New("第 3 行除以零"))
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(nil, errors.New("第 3 行除以零")).Once()
 
 		underTest.startsScreening(t)
 		ending := underTest.endingOf(t)

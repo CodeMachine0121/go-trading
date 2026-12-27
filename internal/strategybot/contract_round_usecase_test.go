@@ -64,15 +64,15 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 		contractkcandletest.StoredAt(at(8, 10), at(9, 10)))
 
 	underTest.contractIndicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
 			_ []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]indicator.IndicatorValueVo, error) {
 			return map[string]indicator.IndicatorValueVo{
 				position.SignalIndicatorKey: {Signal: signalsByScript[script]},
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 }
 
 // expectContractScriptsResolvable makes both scripts resolvable as the owner's contract scripts, for rounds that never get as far as running them.
@@ -390,7 +390,7 @@ func TestStrategyBotRoundUseCaseReadsTheContractMarketOncePerSource(t *testing.T
 	contractkcandletest.HoldingCandles(underTest.kCandleContractRepository, underTest.kCandleContractSummaryDayRepository, "BTCUSDT",
 		contractkcandletest.StoredAt(at(8, 10), at(9, 10)))
 	underTest.contractIndicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, nil).Times(2)
 	underTest.expectTheContractsLatestCandle("100")
 	underTest.expectQueuedMessage(func(string) {})
@@ -507,8 +507,8 @@ func TestAContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
 	footprintsSeen := []contractkcandle.OrderFlowFootprintVo{}
 	footprintsLock := sync.Mutex{}
 	underTest.contractIndicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 			_ strategyscript.StrategyScriptParametersDomain) (map[string]indicator.IndicatorValueVo, error) {
 			footprintsLock.Lock()
 			defer footprintsLock.Unlock()

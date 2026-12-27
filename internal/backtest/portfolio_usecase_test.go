@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -64,15 +65,15 @@ func newPortfolioUseCase(
 			}
 			return kCandles, nil
 		}).AnyTimes()
-	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
-		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			kCandles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			return replay(executionContext, kCandles, progress)
-		}).AnyTimes()
+		}).Maybe()
 	backtestUseCase := NewBacktestUseCase(
 		kCandleRepository, indicatorScriptProxy, now, symbolRepository, portfolioMarketCatalog(), 1000, 0)
 
@@ -130,9 +131,9 @@ func TestPortfolioReplaysEverySymbolIntoOneReport(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			portfolioUseCase := newPortfolioUseCase(t, portfolioCloses, portfolioSymbolReader(t, nil, nil), buyingAndHolding)
-			progress := indicator.NewMockReplayProgressSink(gomock.NewController(t))
-			gomock.InOrder(progress.EXPECT().ReplayAdvanced(3, 9), progress.EXPECT().ReplayAdvanced(6, 9),
-				progress.EXPECT().ReplayAdvanced(9, 9))
+			progress := indicator.NewMockReplayProgressSink(t)
+			mock.InOrder(progress.EXPECT().ReplayAdvanced(3, 9).Once(), progress.EXPECT().ReplayAdvanced(6, 9).Once(),
+				progress.EXPECT().ReplayAdvanced(9, 9).Once())
 
 			resultDto, portfolioError := portfolioUseCase.RunPortfolioBacktest(
 				t.Context(), BacktestPortfolioRequestDto{Request: request}, progress)

@@ -737,7 +737,7 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 		tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-		indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+		indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 		publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 		publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
 			Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
@@ -777,8 +777,8 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 			{Symbol: "2330", OpenTime: comparisonStart.AddDate(0, 0, 1).Add(time.Hour), Open: decimal.NewFromInt(110), High: decimal.NewFromInt(110),
 				Low: decimal.NewFromInt(110), Close: decimal.NewFromInt(110), Volume: decimal.NewFromInt(1)},
 		}, nil).AnyTimes()
-		indicatorScriptProxy.EXPECT().ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any(), nil).
-			Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalSell), nil).AnyTimes()
+		indicatorScriptProxy.EXPECT().ExecuteForEachCandle(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything, nil).
+			Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalSell), nil).Maybe()
 
 		comparison, err := comparisonUseCase.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
 
