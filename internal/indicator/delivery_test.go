@@ -519,3 +519,26 @@ func TestCalculateIndicatorRefusesKnobsTheCallerDeclaredOrSetWrongly(t *testing.
 		})
 	}
 }
+
+// Naming a script and carrying an algorithm at once, or neither, is refused before anything is read.
+func TestCalculateIndicatorRefusesARunThatIsNotExactlyOneThing(t *testing.T) {
+	testCases := []struct {
+		name            string
+		subject         string
+		expectedMessage string
+	}{
+		{name: "both", subject: `,"strategyScriptId":9,"script":"my own words"`,
+			expectedMessage: "run subject ambiguous: 指名一支策略腳本與自帶一段算式只能挑一種——兩個都給，說不出實際跑的是哪一個"},
+		{name: "neither", expectedMessage: "run subject ambiguous: 要嘛指名一支策略腳本，要嘛帶一段算式，沒有第三種跑法"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			recorder := newIndicatorRouterUnderTest(t).post(
+				`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z"` + testCase.subject + `}`)
+
+			assert.Equal(t, http.StatusBadRequest, recorder.Code)
+			assert.JSONEq(t, `{"message":"`+testCase.expectedMessage+`"}`, recorder.Body.String())
+		})
+	}
+}

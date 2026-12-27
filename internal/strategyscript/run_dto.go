@@ -14,3 +14,17 @@ type RunnableStrategyScriptDto struct {
 	// wording its author controls.
 	AuthoredByViewer bool
 }
+
+// RunSubjectDto is what a caller asks to run, before it is known to be exactly one thing: a saved strategy script it names, or
+// an algorithm it carries along with that algorithm's result type and parameters.
+type RunSubjectDto struct {
+	StrategyScriptID uint
+	Script           string
+	ResultType       string
+	Parameters       []StrategyScriptParameterWriteDto
+}
+
+func (runSubjectDto RunSubjectDto) ToDomain() (RunSubjectDomain, error) {
+	return NewRunSubjectDomain(
+		runSubjectDto.StrategyScriptID, runSubjectDto.Script, runSubjectDto.ResultType, runSubjectDto.Parameters)
+}

@@ -84,13 +84,18 @@ type IndicatorCalculationRequest struct {
 	ParameterValues []strategyscript.StrategyScriptParameterValueRequest `json:"parameterValues"`
 }
 
-func (indicatorCalculationRequest IndicatorCalculationRequest) ToParameterWriteDtos() []strategyscript.StrategyScriptParameterWriteDto {
+func (indicatorCalculationRequest IndicatorCalculationRequest) ToRunSubjectDto() strategyscript.RunSubjectDto {
 	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(indicatorCalculationRequest.Parameters))
 	for _, parameterRequest := range indicatorCalculationRequest.Parameters {
 		parameterWriteDtos = append(parameterWriteDtos, parameterRequest.ToWriteDto())
 	}
 
-	return parameterWriteDtos
+	return strategyscript.RunSubjectDto{
+		StrategyScriptID: indicatorCalculationRequest.StrategyScriptID,
+		Script:           indicatorCalculationRequest.Script,
+		ResultType:       indicatorCalculationRequest.ResultType,
+		Parameters:       parameterWriteDtos,
+	}
 }
 
 func (indicatorCalculationRequest IndicatorCalculationRequest) ToRequestDto() IndicatorCalculationRequestDto {
@@ -140,7 +145,7 @@ func (indicatorCalculationHandler *IndicatorCalculationHandler) calculate(
 	runCalculation func(
 		executionContext context.Context,
 		viewerID uint,
-		runSubjectDomain strategyscript.RunSubjectDomain,
+		runSubjectDto strategyscript.RunSubjectDto,
 		requestDto IndicatorCalculationRequestDto,
 	) (IndicatorCalculationResultDto, error),
 ) {
@@ -151,18 +156,8 @@ func (indicatorCalculationHandler *IndicatorCalculationHandler) calculate(
 		return
 	}
 
-	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(
-		indicatorCalculationRequest.StrategyScriptID,
-		indicatorCalculationRequest.Script,
-		indicatorCalculationRequest.ResultType,
-		indicatorCalculationRequest.ToParameterWriteDtos())
-	if subjectError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": subjectError.Error()})
-		return
-	}
-
 	resultDto, err := runCalculation(
-		ginContext.Request.Context(), user.CurrentUserID(ginContext), runSubjectDomain,
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), indicatorCalculationRequest.ToRunSubjectDto(),
 		indicatorCalculationRequest.ToRequestDto())
 	if err == nil {
 		ginContext.JSON(http.StatusOK, resultDto)
@@ -178,7 +173,8 @@ func (indicatorCalculationHandler *IndicatorCalculationHandler) calculate(
 	// Missing, foreign and unpublished scripts all answer 404 so callers cannot probe which identifiers exist.
 	case errors.Is(err, strategyscript.ErrStrategyScriptNotFound):
 		ginContext.JSON(http.StatusNotFound, refusal)
-	case errors.Is(err, strategyscript.ErrStrategyScriptMarketDataKindMismatch):
+	case errors.Is(err, strategyscript.ErrRunSubjectAmbiguous),
+		errors.Is(err, strategyscript.ErrStrategyScriptMarketDataKindMismatch):
 		ginContext.JSON(http.StatusBadRequest, refusal)
 	// The stretch is blamed because shortening it (or a coarser interval) is the way out.
 	case errors.Is(err, ErrIndicatorCalculationCandleCountExceeded):

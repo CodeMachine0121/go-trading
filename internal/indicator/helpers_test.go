@@ -1,11 +1,9 @@
 package indicator
 
 import (
-	"testing"
 	"time"
 
 	"github.com/shopspring/decimal"
-	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -36,23 +34,13 @@ func kCandleAt(openTime time.Time, closePrice string) kcandle.KCandle {
 }
 
 // namingStrategyScript runs the saved strategy script with this identifier.
-func namingStrategyScript(t *testing.T, strategyScriptID uint) strategyscript.RunSubjectDomain {
-	t.Helper()
-
-	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(strategyScriptID, "", "", nil)
-	require.NoError(t, subjectError)
-
-	return runSubjectDomain
+func namingStrategyScript(strategyScriptID uint) strategyscript.RunSubjectDto {
+	return strategyscript.RunSubjectDto{StrategyScriptID: strategyScriptID}
 }
 
 // carrying is how these tests say "run this algorithm, which was never saved".
-func carrying(t *testing.T, script string) strategyscript.RunSubjectDomain {
-	t.Helper()
-
-	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(0, script, "", nil)
-	require.NoError(t, subjectError)
-
-	return runSubjectDomain
+func carrying(script string) strategyscript.RunSubjectDto {
+	return strategyscript.RunSubjectDto{Script: script}
 }
 
 func numberParameter(name string, defaultValue float64) strategyscript.StrategyScriptParameterWriteDto {

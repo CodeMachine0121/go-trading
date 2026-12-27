@@ -1171,7 +1171,7 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 			Execute(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
 
-		resultDto, err := fixture.indicatorCalculationApplication.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(t, indicatorStrategyScriptID), indicatorRequest(2))
+		resultDto, err := fixture.indicatorCalculationApplication.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(2))
 
 		assert.NoError(t, err)
 		assert.Equal(t, "BTCUSDT", resultDto.Symbol)
@@ -1197,7 +1197,7 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 		// Two hours of market is two hourly slots.
 		requestDto.StartTime = indicatorNow.Add(-2 * time.Hour)
 
-		resultDto, err := fixture.indicatorCalculationApplication.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(t, indicatorStrategyScriptID), requestDto)
+		resultDto, err := fixture.indicatorCalculationApplication.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), requestDto)
 
 		assert.NoError(t, err)
 		assert.Equal(t, "1h", resultDto.Interval)
@@ -1209,7 +1209,7 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 	t.Run("refuses a request whose stretch of market has no length", func(t *testing.T) {
 		fixture := newIndicatorUnderTest(t)
 
-		_, err := fixture.indicatorCalculationApplication.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(t, indicatorStrategyScriptID), indicatorRequest(0))
+		_, err := fixture.indicatorCalculationApplication.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(0))
 
 		assert.ErrorIs(t, err, ErrIndicatorCalculationValidation)
 		assert.Contains(t, err.Error(), "起點必須早於終點")
@@ -1227,7 +1227,7 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 			Return(map[string]IndicatorValueVo{}, nil)
 
 		resultDto, err := fixture.indicatorCalculationApplication.CalculateIndicator(
-			t.Context(), indicatorViewerID, namingStrategyScript(t, indicatorStrategyScriptID), indicatorRequest(3))
+			t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(3))
 
 		require.NoError(t, err)
 		assert.Equal(t, 3, resultDto.RequiredCandleCount)
@@ -1241,7 +1241,7 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 			Return(nil, nil)
 
 		_, err := fixture.indicatorCalculationApplication.CalculateIndicator(
-			t.Context(), indicatorViewerID, namingStrategyScript(t, indicatorStrategyScriptID), indicatorRequest(3))
+			t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(3))
 
 		assert.ErrorIs(t, err, ErrIndicatorCalculationCandleCoverageTooThin)
 		availableCandleCount, minimumCandleCount, isTooThin :=
@@ -1260,7 +1260,7 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(nil, fmt.Errorf("%w: 算式無法解讀", strategyscript.ErrIndicatorScriptFailed))
 
-		resultDto, err := fixture.indicatorCalculationApplication.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(t, indicatorStrategyScriptID), indicatorRequest(1))
+		resultDto, err := fixture.indicatorCalculationApplication.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(indicatorStrategyScriptID), indicatorRequest(1))
 
 		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.Contains(t, err.Error(), "算式無法解讀")
@@ -1283,7 +1283,7 @@ func TestIndicatorCalculationApplicationComputesEitherUsage(t *testing.T) {
 			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
 
 		resultDto, err := fixture.indicatorCalculationApplication.CalculateIndicator(
-			t.Context(), indicatorViewerID, namingStrategyScript(t, strategyScriptID), indicatorRequest(2))
+			t.Context(), indicatorViewerID, namingStrategyScript(strategyScriptID), indicatorRequest(2))
 
 		require.NoError(t, err, strategyScriptID)
 		assert.Equal(t, []float64{110}, resultDto.Values["ma"].Numbers)
@@ -1301,7 +1301,7 @@ func TestRunningAnAlgorithmNobodySavedNeverTouchesTheStrategyScriptStore(t *test
 		Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
 
 	_, err := fixture.indicatorCalculationApplication.CalculateIndicator(
-		t.Context(), indicatorViewerID, carrying(t, "剛剛寫的那一段"), indicatorRequest(1))
+		t.Context(), indicatorViewerID, carrying("剛剛寫的那一段"), indicatorRequest(1))
 
 	require.NoError(t, err)
 }
@@ -1374,12 +1374,10 @@ func TestIndicatorCalculationApplicationMarksOnlySomeoneElsesScriptFailures(t *t
 					queryMaxResults, nil),
 				nil)
 
-			runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(
-				testCase.strategyScriptID, testCase.ownAlgorithm, "", nil)
-			require.NoError(t, subjectError)
-
 			_, err := indicatorCalculationApplication.CalculateIndicator(
-				t.Context(), indicatorViewerID, runSubjectDomain, indicatorRequest(1))
+				t.Context(), indicatorViewerID,
+				strategyscript.RunSubjectDto{StrategyScriptID: testCase.strategyScriptID, Script: testCase.ownAlgorithm},
+				indicatorRequest(1))
 
 			assert.Equal(t, testCase.expectedMarkedForeign, errors.Is(err, strategyscript.ErrForeignStrategyScriptFailed))
 			// A person running it still reads exactly what the script said.
@@ -1390,13 +1388,12 @@ func TestIndicatorCalculationApplicationMarksOnlySomeoneElsesScriptFailures(t *t
 
 func TestASpotCalculationOfAnAlgorithmDeclaringOrderFlowIsRefusedBeforeReadingAnything(t *testing.T) {
 	fixture := newIndicatorUnderTest(t)
-	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(0, "the script", "", []strategyscript.StrategyScriptParameterWriteDto{
+	runSubjectDto := strategyscript.RunSubjectDto{Script: "the script", Parameters: []strategyscript.StrategyScriptParameterWriteDto{
 		{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: 10},
-	})
-	require.NoError(t, subjectError)
+	}}
 
 	_, err := fixture.indicatorCalculationApplication.CalculateIndicator(
-		t.Context(), indicatorViewerID, runSubjectDomain, indicatorRequest(2))
+		t.Context(), indicatorViewerID, runSubjectDto, indicatorRequest(2))
 
 	require.ErrorIs(t, err, ErrIndicatorCalculationValidation)
 	assert.Contains(t, err.Error(), "訂單流價位寬度只提供給合約行情種類的策略腳本")

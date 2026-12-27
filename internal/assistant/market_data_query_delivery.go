@@ -358,8 +358,15 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Ru
 		endTime = namedEndTime
 	}
 
-	resultDto, calculateError := indicatorCalculationAssistantQuery.calculate(
-		executionContext, origin.ViewerID, calculationArguments,
+	// Naming a script and carrying an algorithm are told apart by the calculation, so the assistant cannot read "one or the
+	// other" differently from everybody else.
+	resultDto, calculateError := indicatorCalculationAssistantQuery.indicatorCalculationApplication.CalculateIndicator(
+		executionContext, origin.ViewerID,
+		strategyscript.RunSubjectDto{
+			StrategyScriptID: calculationArguments.StrategyScriptID,
+			Script:           calculationArguments.Script,
+			ResultType:       calculationArguments.ResultType,
+		},
 		indicatorCalculationAssistantQuery.requestFor(calculationArguments, startTime, endTime))
 	if calculateError != nil {
 		return "", calculateError
@@ -394,25 +401,6 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) re
 		Parameters:          make([]strategyscript.StrategyScriptParameterWriteDto, 0),
 		ParameterValues:     parameterValueDtos,
 	}
-}
-
-// calculate lets the shared run-subject model decide between the named script and the inline
-// algorithm, so the assistant cannot interpret "one or the other" differently.
-func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) calculate(
-	executionContext context.Context,
-	viewerID uint,
-	calculationArguments indicatorCalculationAssistantArguments,
-	requestDto indicator.IndicatorCalculationRequestDto,
-) (indicator.IndicatorCalculationResultDto, error) {
-	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(
-		calculationArguments.StrategyScriptID, calculationArguments.Script,
-		calculationArguments.ResultType, nil)
-	if subjectError != nil {
-		return indicator.IndicatorCalculationResultDto{}, subjectError
-	}
-
-	return indicatorCalculationAssistantQuery.indicatorCalculationApplication.CalculateIndicator(
-		executionContext, viewerID, runSubjectDomain, requestDto)
 }
 
 // assistantMomentOf parses an RFC3339 moment the assistant named, refusing it as an argument

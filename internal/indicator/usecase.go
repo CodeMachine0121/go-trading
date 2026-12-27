@@ -119,11 +119,11 @@ func NewIndicatorCalculationApplication(
 func (indicatorCalculationApplication *IndicatorCalculationApplication) CalculateIndicator(
 	executionContext context.Context,
 	viewerID uint,
-	runSubjectDomain strategyscript.RunSubjectDomain,
+	runSubjectDto strategyscript.RunSubjectDto,
 	requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
 	runnableRequestDto, authorship, resolveError := indicatorCalculationApplication.resolveRunnable(
-		executionContext, viewerID, runSubjectDomain, market.MarketDataKindKCandle, requestDto)
+		executionContext, viewerID, runSubjectDto, market.MarketDataKindKCandle, requestDto)
 	if resolveError != nil {
 		return IndicatorCalculationResultDto{}, resolveError
 	}
@@ -138,11 +138,11 @@ func (indicatorCalculationApplication *IndicatorCalculationApplication) Calculat
 func (indicatorCalculationApplication *IndicatorCalculationApplication) CalculateContractIndicator(
 	executionContext context.Context,
 	viewerID uint,
-	runSubjectDomain strategyscript.RunSubjectDomain,
+	runSubjectDto strategyscript.RunSubjectDto,
 	requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
 	runnableRequestDto, authorship, resolveError := indicatorCalculationApplication.resolveRunnable(
-		executionContext, viewerID, runSubjectDomain, market.MarketDataKindContractKCandle, requestDto)
+		executionContext, viewerID, runSubjectDto, market.MarketDataKindContractKCandle, requestDto)
 	if resolveError != nil {
 		return IndicatorCalculationResultDto{}, resolveError
 	}
@@ -158,10 +158,14 @@ func (indicatorCalculationApplication *IndicatorCalculationApplication) Calculat
 func (indicatorCalculationApplication *IndicatorCalculationApplication) resolveRunnable(
 	executionContext context.Context,
 	viewerID uint,
-	runSubjectDomain strategyscript.RunSubjectDomain,
+	runSubjectDto strategyscript.RunSubjectDto,
 	fedMarketDataKind market.MarketDataKindVo,
 	requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationRequestDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
+	runSubjectDomain, subjectError := runSubjectDto.ToDomain()
+	if subjectError != nil {
+		return IndicatorCalculationRequestDto{}, strategyscript.StrategyScriptAuthorshipDomain{}, subjectError
+	}
 	runnableStrategyScriptDto := runSubjectDomain.ToRunnableDto()
 
 	if strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID(); namesAStrategyScript {
