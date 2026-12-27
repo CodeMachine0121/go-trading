@@ -3,7 +3,6 @@ package backtest
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -36,36 +35,15 @@ func (sweepService *BacktestParameterSweepService) ValidateSweep(
 		return sweepError
 	}
 
-	// The description lists the axes in the order the cells vary them, which is how a refusal finds its axis and value.
-	axes := sweepDomain.ToDescriptionDto().Axes
-	axisValueCells := sweepDomain.AxisValueCells()
-	judgedRequests := make([]BacktestRunRequestDto, 0, len(axisValueCells))
-	refusals := make([]string, 0, len(axisValueCells))
-	for axisIndex, axis := range axes {
-		for _, value := range axis.Values {
-			values := axisValueCells[len(judgedRequests)]
-			judgedRequests = append(judgedRequests, sweepDomain.CellRequest(values))
-			refusal := fmt.Sprintf("%s 的 %s 不合法", axis.Label, value.String())
-			// With two axes a value is judged in a real cell, and the refusal names the value it sat beside.
-			for partnerIndex, partner := range axes {
-				if partnerIndex != axisIndex {
-					refusal += fmt.Sprintf("（搭配 %s %s）", partner.Label, values[partnerIndex].String())
-				}
-			}
-			refusals = append(refusals, refusal)
-		}
-	}
-	// A single axis' cells are exactly its values, so only two axes have combinations left to judge, and only once they fit the cap.
+	trials := sweepDomain.AxisValueTrials()
+	// The combinations are listed only once they fit the cap.
 	cellCountError := sweepDomain.RequireWithin(sweepService.maximumCellCount)
-	if cellCountError == nil && len(axes) > 1 {
-		for _, values := range sweepDomain.Cells() {
-			combination := make([]string, 0, len(values))
-			for axisIndex, value := range values {
-				combination = append(combination, fmt.Sprintf("%s %s", axes[axisIndex].Label, value.String()))
-			}
-			judgedRequests = append(judgedRequests, sweepDomain.CellRequest(values))
-			refusals = append(refusals, strings.Join(combination, " × ")+" 這一格 不合法")
-		}
+	if cellCountError == nil {
+		trials = append(trials, sweepDomain.CombinationTrials()...)
+	}
+	judgedRequests := make([]BacktestRunRequestDto, 0, len(trials))
+	for _, trial := range trials {
+		judgedRequests = append(judgedRequests, trial.Request())
 	}
 
 	refusedIndex, validationError := sweepService.replay.ValidateAll(executionContext, runKind, judgedRequests)
@@ -73,7 +51,8 @@ func (sweepService *BacktestParameterSweepService) ValidateSweep(
 		if refusedIndex < 0 || !errors.Is(validationError, ErrBacktestValidation) {
 			return validationError
 		}
-		return fmt.Errorf("%w: %s——%w", ErrParameterSweepInvalid, refusals[refusedIndex], validationError)
+
+		return trials[refusedIndex].RefusedFor(validationError)
 	}
 
 	return cellCountError
