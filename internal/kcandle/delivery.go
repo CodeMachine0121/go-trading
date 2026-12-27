@@ -182,18 +182,26 @@ func (kCandleHandler *KCandleHandler) GetKCandleSeries(ginContext *gin.Context) 
 		return
 	}
 
-	displayableCandleCount, countIsReadable := kCandleHandler.readDisplayableCandleCount(ginContext)
-	if !countIsReadable {
-		return
+	seriesQueryDto := KCandleSeriesQueryDto{
+		Symbol:    ginContext.Query("symbol"),
+		StartTime: startTime,
+		EndTime:   endTime,
+		Interval:  ginContext.Query("interval"),
+	}
+	// Only a non-integer is refused here; a zero or negative number is left for the query's own validation.
+	if declaredCount := ginContext.Query("displayableCandleCount"); declaredCount != "" {
+		displayableCandleCount, parseError := strconv.Atoi(declaredCount)
+		if parseError != nil {
+			ginContext.JSON(http.StatusBadRequest, gin.H{
+				"message": "displayableCandleCount 必須是整數",
+				"field":   "displayableCandleCount",
+			})
+			return
+		}
+		seriesQueryDto.DisplayableCandleCount = &displayableCandleCount
 	}
 
-	kCandleSeriesDto, err := kCandleHandler.kCandleApplication.GetKCandleSeries(ginContext.Request.Context(), KCandleSeriesQueryDto{
-		Symbol:                 ginContext.Query("symbol"),
-		StartTime:              startTime,
-		EndTime:                endTime,
-		Interval:               ginContext.Query("interval"),
-		DisplayableCandleCount: displayableCandleCount,
-	})
+	kCandleSeriesDto, err := kCandleHandler.kCandleApplication.GetKCandleSeries(ginContext.Request.Context(), seriesQueryDto)
 	if err != nil {
 		kCandleHandler.respondWithError(ginContext, err)
 		return
@@ -293,26 +301,4 @@ func (kCandleHandler *KCandleHandler) respondWithError(ginContext *gin.Context, 
 	}
 
 	ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
-}
-
-// readDisplayableCandleCount returns nil when absent and rejects a non-integer here; a zero or negative number is left for the query's own validation.
-func (kCandleHandler *KCandleHandler) readDisplayableCandleCount(
-	ginContext *gin.Context,
-) (*int, bool) {
-	declaredCount := ginContext.Query("displayableCandleCount")
-	if declaredCount == "" {
-		return nil, true
-	}
-
-	displayableCandleCount, parseError := strconv.Atoi(declaredCount)
-	if parseError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{
-			"message": "displayableCandleCount 必須是整數",
-			"field":   "displayableCandleCount",
-		})
-
-		return nil, false
-	}
-
-	return &displayableCandleCount, true
 }

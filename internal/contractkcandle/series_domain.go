@@ -40,7 +40,7 @@ func (seriesDomain KCandleContractSeriesDomain) ToDto() KCandleContractSeriesDto
 	mergedKCandles := make([]KCandleContractDto, 0, len(bucketStarts))
 	for _, bucketStart := range bucketStarts {
 		mergedKCandles = append(mergedKCandles,
-			seriesDomain.mergeBucket(bucketStart, kCandlesByBucketStart[bucketStart]))
+			NewKCandleContractBucketDomain(bucketStart, kCandlesByBucketStart[bucketStart]).ToDto())
 	}
 
 	return KCandleContractSeriesDto{
@@ -50,9 +50,19 @@ func (seriesDomain KCandleContractSeriesDomain) ToDto() KCandleContractSeriesDto
 	}
 }
 
-func (seriesDomain KCandleContractSeriesDomain) mergeBucket(
-	bucketStart time.Time, kCandles []KCandleContract,
-) KCandleContractDto {
+// KCandleContractBucketDomain merges the candles of one bucket, at least one of them, whatever order they come in.
+type KCandleContractBucketDomain struct {
+	bucketStart time.Time
+	kCandles    []KCandleContract
+}
+
+func NewKCandleContractBucketDomain(bucketStart time.Time, kCandles []KCandleContract) KCandleContractBucketDomain {
+	return KCandleContractBucketDomain{bucketStart: bucketStart, kCandles: kCandles}
+}
+
+// ToDto merges the bucket into one candle stamped with the bucket's start.
+func (bucketDomain KCandleContractBucketDomain) ToDto() KCandleContractDto {
+	kCandles := slices.Clone(bucketDomain.kCandles)
 	slices.SortFunc(kCandles, func(former KCandleContract, latter KCandleContract) int {
 		return former.OpenTime.Compare(latter.OpenTime)
 	})
@@ -60,7 +70,7 @@ func (seriesDomain KCandleContractSeriesDomain) mergeBucket(
 
 	merged := KCandleContractDto{
 		Symbol:   earliest.Symbol,
-		OpenTime: bucketStart.UTC(),
+		OpenTime: bucketDomain.bucketStart.UTC(),
 		Open:     earliest.Open, High: earliest.High, Low: earliest.Low, Close: latest.Close,
 		MarkOpen: earliest.MarkOpen, MarkHigh: earliest.MarkHigh, MarkLow: earliest.MarkLow,
 		MarkClose: latest.MarkClose,
