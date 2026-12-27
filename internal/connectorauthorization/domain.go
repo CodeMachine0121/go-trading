@@ -220,19 +220,16 @@ func NewConnectorRedirectUriDomain(
 		return ConnectorRedirectUriDomain{}, ErrConnectorRedirectUriInvalid
 	}
 
-	if strings.EqualFold(address.Scheme, "https") {
-		for _, trustedEntry := range trustedRedirectUris {
+	if strings.EqualFold(address.Scheme, "https") &&
+		slices.ContainsFunc(trustedRedirectUris, func(trustedEntry string) bool {
 			if !strings.Contains(trustedEntry, "*") {
-				if trustedEntry == rawAddress {
-					return ConnectorRedirectUriDomain{address: address}, nil
-				}
-				continue
+				return trustedEntry == rawAddress
 			}
+			prefix, valid := newTrustedRedirectUriPrefix(trustedEntry)
 
-			if prefix, valid := newTrustedRedirectUriPrefix(trustedEntry); valid && prefix.matches(address, rawAddress) {
-				return ConnectorRedirectUriDomain{address: address}, nil
-			}
-		}
+			return valid && prefix.matches(address, rawAddress)
+		}) {
+		return ConnectorRedirectUriDomain{address: address}, nil
 	}
 
 	if !strings.EqualFold(address.Scheme, "http") {

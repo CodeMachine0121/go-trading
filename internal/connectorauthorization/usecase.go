@@ -3,7 +3,6 @@ package connectorauthorization
 import (
 	"context"
 	"errors"
-	"net/url"
 	"strconv"
 	"time"
 
@@ -122,10 +121,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) StartConnect
 		return ConnectorAuthorizationRedirectDto{}, saveError
 	}
 
-	return ConnectorAuthorizationRedirectDto{
-		RedirectTo: connectorAuthorizationService.authorizationPolicy.FrontendBaseUrl +
-			"/connector-authorization?" + url.Values{"request": {requestIdentifier.Value}}.Encode(),
-	}, nil
+	return connectorAuthorizationService.authorizationPolicy.ConsentRedirect(requestIdentifier.Value), nil
 }
 
 func (connectorAuthorizationService *ConnectorAuthorizationService) GetConnectorAuthorizationRequest(

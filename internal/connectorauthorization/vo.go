@@ -1,6 +1,7 @@
 package connectorauthorization
 
 import (
+	"net/url"
 	"time"
 )
 
@@ -27,5 +28,15 @@ func (connectorAuthorizationPolicyVo ConnectorAuthorizationPolicyVo) ToServerMet
 		GrantTypesSupported:               []string{"authorization_code", "refresh_token"},
 		CodeChallengeMethodsSupported:     []string{"S256"},
 		TokenEndpointAuthMethodsSupported: []string{"none"},
+	}
+}
+
+// ConsentRedirect is the front end page where the user decides on the request.
+func (connectorAuthorizationPolicyVo ConnectorAuthorizationPolicyVo) ConsentRedirect(
+	requestIdentifier string,
+) ConnectorAuthorizationRedirectDto {
+	return ConnectorAuthorizationRedirectDto{
+		RedirectTo: connectorAuthorizationPolicyVo.FrontendBaseUrl +
+			"/connector-authorization?" + url.Values{"request": {requestIdentifier}}.Encode(),
 	}
 }
