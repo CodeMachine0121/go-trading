@@ -48,8 +48,8 @@ func newContractTradeJournalUseCaseUnderTest(t *testing.T) contractTradeJournalU
 		contractMaintenanceMarginTierRepository: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
 		contractFundingRateSettlementRepository: contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 		kCandleContractRepository:               contractkcandle.NewMockKCandleContractRepository(mockController),
-		strategyBotRepository:                   strategybot.NewMockStrategyBotRepository(mockController),
-		strategyBotRunRecordRepository:          strategybot.NewMockStrategyBotRunRecordRepository(mockController),
+		strategyBotRepository:                   strategybot.NewMockStrategyBotRepository(t),
+		strategyBotRunRecordRepository:          strategybot.NewMockStrategyBotRunRecordRepository(t),
 	}
 	now := func() time.Time { return journalMoment }
 
@@ -780,8 +780,8 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		strategyBot, runRecord := theBotAndItsRound()
 		strategyBot.MarketDataKind = string(market.MarketDataKindKCandle)
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "round-link-1").Return(runRecord, true, nil)
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategyBot, nil)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
 
 		_, err := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
 
@@ -792,8 +792,8 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 	t.Run("the round as it was fills in a new trade", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		strategyBot, runRecord := theBotAndItsRound()
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "round-link-1").Return(runRecord, true, nil)
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategyBot, nil)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), journalOwnerID, "BTCUSDT", "long").
 			Return(ContractTradeRecord{}, false, nil)
 
@@ -818,8 +818,8 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 	t.Run("holding the symbol already turns it into an entry fill for that trade", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		strategyBot, runRecord := theBotAndItsRound()
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "round-link-1").Return(runRecord, true, nil)
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategyBot, nil)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), journalOwnerID, "BTCUSDT", "long").
 			Return(aStoredOpenTrade(), true, nil)
 
@@ -836,8 +836,8 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 		strategyBot, runRecord := theBotAndItsRound()
 		runRecord.ReferencePrice = decimal.NullDecimal{}
 		runRecord.SuggestedQuantity = decimal.NullDecimal{}
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "round-link-1").Return(runRecord, true, nil)
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategyBot, nil)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(ContractTradeRecord{}, false, nil)
 
@@ -853,11 +853,11 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 		strategyBot, runRecord := theBotAndItsRound()
 		strangersBot := strategyBot
 		strangersBot.OwnerID = 99
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "gone").Return(strategybot.StrategyBotRunRecord{}, false, nil)
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "round-link-1").Return(runRecord, true, nil).Times(2)
-		gomock.InOrder(
-			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strangersBot, nil),
-			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(3)),
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "gone").Return(strategybot.StrategyBotRunRecord{}, false, nil).Once()
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Times(2)
+		mock.InOrder(
+			fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strangersBot, nil).Once(),
+			fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(3)).Once(),
 		)
 
 		_, forgottenError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "gone")
@@ -874,11 +874,11 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 	t.Run("storage failures come back as they are", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		strategyBot, runRecord := theBotAndItsRound()
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "a").Return(strategybot.StrategyBotRunRecord{}, false, errStorageDown)
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "round-link-1").Return(runRecord, true, nil).Times(2)
-		gomock.InOrder(
-			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategybot.StrategyBot{}, errStorageDown),
-			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategyBot, nil),
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "a").Return(strategybot.StrategyBotRunRecord{}, false, errStorageDown).Once()
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Times(2)
+		mock.InOrder(
+			fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategybot.StrategyBot{}, errStorageDown).Once(),
+			fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategyBot, nil).Once(),
 		)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(ContractTradeRecord{}, false, errStorageDown)
@@ -900,8 +900,8 @@ func TestContractTradeJournalUseCaseRecordsWhereATradeCameFrom(t *testing.T) {
 		fixture.withoutFeeRates()
 		strategyBot, runRecord := theBotAndItsRound()
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil)
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "round-link-1").Return(runRecord, true, nil)
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategyBot, nil)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(ContractTradeRecord{}, false, nil)
 		fixture.contractTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(echoCreated)
@@ -926,8 +926,8 @@ func TestContractTradeJournalUseCaseRecordsWhereATradeCameFrom(t *testing.T) {
 		fixture.quietMarket()
 		fixture.withoutFeeRates()
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil)
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "gone").
-			Return(strategybot.StrategyBotRunRecord{}, false, nil)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "gone").
+			Return(strategybot.StrategyBotRunRecord{}, false, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(ContractTradeRecord{}, false, nil)
 		fixture.contractTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(echoCreated)

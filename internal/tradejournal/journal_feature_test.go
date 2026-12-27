@@ -614,8 +614,8 @@ func (book *tradeBook) contractMarket(controller *gomock.Controller, deps *trade
 }
 
 func (book *tradeBook) journalLinks(controller *gomock.Controller) *tradejournal.TradeJournalLinkUseCase {
-	runRecords := strategybot.NewMockStrategyBotRunRecordRepository(controller)
-	runRecords.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), gomock.Any()).DoAndReturn(
+	runRecords := strategybot.NewMockStrategyBotRunRecordRepository(book.t)
+	runRecords.EXPECT().FindByJournalLinkIdentifier(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, identifier string) (strategybot.StrategyBotRunRecord, bool, error) {
 			failure := book.step("read round of link", "%s", identifier)
 			if book.round == nil {
@@ -623,9 +623,9 @@ func (book *tradeBook) journalLinks(controller *gomock.Controller) *tradejournal
 			}
 
 			return *book.round, true, failure
-		}).AnyTimes()
-	bots := strategybot.NewMockStrategyBotRepository(controller)
-	bots.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uint) (strategybot.StrategyBot, error) {
+		}).Maybe()
+	bots := strategybot.NewMockStrategyBotRepository(book.t)
+	bots.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, id uint) (strategybot.StrategyBot, error) {
 		failure := book.step("read bot", "%d", id)
 		if failure != nil {
 			return strategybot.StrategyBot{}, failure
@@ -635,7 +635,7 @@ func (book *tradeBook) journalLinks(controller *gomock.Controller) *tradejournal
 		}
 
 		return *book.bot, nil
-	}).AnyTimes()
+	}).Maybe()
 
 	return tradejournal.NewTradeJournalLinkUseCase(user.NewMockOpaqueIdentifierProxy(book.t), runRecords, bots, "https://console.example")
 }

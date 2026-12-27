@@ -8,8 +8,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=strategybot -self_package=github.com/CodeMachine0121/go-trading/internal/strategybot -mock_names=IStrategyBotRepository=MockStrategyBotRepository,IStrategyBotRunRecordRepository=MockStrategyBotRunRecordRepository,IJournalLinkOfferer=MockJournalLinkOfferer,IContractTradingSymbolReader=MockContractTradingSymbolReader,ITransactionRepository=MockTransactionRepository
-
 // IStrategyBotRepository stores bots together with their watched symbols, which have no meaning apart from the bot; every read brings the watched symbols along, in the order they were added.
 // UpdateRunState is separate from Save so a finishing round can only touch run-state columns.
 type IStrategyBotRepository interface {

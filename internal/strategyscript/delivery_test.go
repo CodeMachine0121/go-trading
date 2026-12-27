@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -35,7 +34,6 @@ type strategyScriptRouterUnderTest struct {
 
 func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
@@ -47,7 +45,7 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 	strategyScriptHandler := strategyscript.NewStrategyScriptHandler(
 		strategyscript.NewStrategyScriptUseCase(
 			strategyScriptRepository,
-			strategybot.NewStrategyBotAccessUseCase(botsAnswering(mockController, botsUsingScript), nil),
+			strategybot.NewStrategyBotAccessUseCase(botsAnswering(t, botsUsingScript), nil),
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 			symbolscreening.NewSymbolScreeningProfileUseCase(
 				screeningProfileRepository,
@@ -533,13 +531,13 @@ func TestStrategyScriptRouterCarriesTheKindOfMarketTheScriptEats(t *testing.T) {
 
 // botsAnswering answers every bot lookup with whatever botsUsingScript holds at the time of the call.
 func botsAnswering(
-	mockController *gomock.Controller, botsUsingScript *[]strategybot.StrategyBot,
+	t *testing.T, botsUsingScript *[]strategybot.StrategyBot,
 ) *strategybot.MockStrategyBotRepository {
-	strategyBotRepository := strategybot.NewMockStrategyBotRepository(mockController)
-	strategyBotRepository.EXPECT().FindAllByStrategyScript(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
+	strategyBotRepository.EXPECT().FindAllByStrategyScript(mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
 			return *botsUsingScript, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return strategyBotRepository
 }

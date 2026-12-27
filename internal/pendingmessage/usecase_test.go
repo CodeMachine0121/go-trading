@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -43,14 +42,13 @@ type pendingMessageDispatchUnderTest struct {
 }
 
 func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnderTest {
-	controller := gomock.NewController(t)
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
-	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
-	transactionRepository := strategybot.NewMockTransactionRepository(controller)
-	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
+	transactionRepository := strategybot.NewMockTransactionRepository(t)
+	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(context.WithValue(executionContext, insideTransaction{}, true))
-		}).AnyTimes()
+		}).Maybe()
 	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(t)
 	secretSealProxy := telegramdelivery.NewMockSecretSealProxy(t)
 	secretSealProxy.EXPECT().Unseal("sealed").Return("the-token", nil).Maybe()
@@ -229,30 +227,24 @@ func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *test
 				underTest.telegramDeliveryRepository.EXPECT().FindOneByUser(mock.Anything, queuedRecipient).
 					Return(telegramdelivery.TelegramDelivery{}, telegramdelivery.ErrTelegramDeliveryNotConfigured).Once()
 			}
-			underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
-				DoAndReturn(func(executionContext context.Context, _ uint) (strategybot.StrategyBot, error) {
+			underTest.strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, queuedBotID).
+				RunAndReturn(func(executionContext context.Context, _ uint) (strategybot.StrategyBot, error) {
 					assert.True(t, isInsideTransaction(executionContext), "the bot is locked outside the halt's transaction")
 
 					return aBotThatIs(strategybot.StrategyBotRunning), nil
-				})
-			botIsHalted := false
-			underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(executionContext context.Context, halted strategybot.StrategyBot) error {
+				}).Once()
+			halted := underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).
+				RunAndReturn(func(executionContext context.Context, halted strategybot.StrategyBot) error {
 					assert.True(t, isInsideTransaction(executionContext), "the bot is halted outside its transaction")
 					assert.Equal(t, string(strategybot.StrategyBotStopped), halted.RunState)
 					assert.Equal(t, string(testCase.expectedHaltReason), halted.HaltReason)
-					botIsHalted = true
-
-					return nil
-				})
-			// Given up only once the bot is halted, so a crash in between sends the refusal again rather than losing the halt.
-			underTest.pendingMessageRepository.EXPECT().
-				Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonReasonVo(testCase.expectedHaltReason), dispatchNow).
-				RunAndReturn(func(context.Context, uint, string, pendingmessage.PendingMessageAbandonReasonVo, time.Time) error {
-					assert.True(t, botIsHalted, "the message is given up before its bot is halted")
 
 					return nil
 				}).Once()
+			// Given up only once the bot is halted, so a crash in between sends the refusal again rather than losing the halt.
+			underTest.pendingMessageRepository.EXPECT().
+				Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonReasonVo(testCase.expectedHaltReason), dispatchNow).
+				Return(nil).Once().NotBefore(halted)
 
 			deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
@@ -268,8 +260,8 @@ func TestPendingMessageDispatchOnlyAbandonsWhenTheBotIsAlreadyStopped(t *testing
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
 	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected})
-	underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
-		Return(aBotThatIs(strategybot.StrategyBotStopped), nil)
+	underTest.strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, queuedBotID).
+		Return(aBotThatIs(strategybot.StrategyBotStopped), nil).Once()
 	// No UpdateRunState expectation: a stopped bot is left as it is.
 	underTest.pendingMessageRepository.EXPECT().
 		Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedCredentialRejected, dispatchNow).
@@ -286,8 +278,8 @@ func TestPendingMessageDispatchLeavesTheMessageWhenTheBotCannotBeHalted(t *testi
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
 	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected})
-	underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
-		Return(strategybot.StrategyBot{}, errors.New("the database went away"))
+	underTest.strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, queuedBotID).
+		Return(strategybot.StrategyBot{}, errors.New("the database went away")).Once()
 	// No Abandon expectation: the message stays taken and is tried again once the claim runs out.
 
 	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
@@ -317,23 +309,12 @@ func TestPendingMessageDispatchGivesUpAMessageThatCameTooLate(t *testing.T) {
 			expired.ExpiresAt = dispatchNow
 			underTest.queueHolds(expired)
 			underTest.claimSucceeds()
-			signalIsForgotten := false
+			abandonCall := underTest.pendingMessageRepository.EXPECT().
+				Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedExpired, dispatchNow).Return(nil).Once()
 			if testCase.expectsForget {
-				underTest.strategyBotRepository.EXPECT().
-					ForgetSentSignal(gomock.Any(), queuedBotID, queuedRoundSymbol, queuedRoundDueAt).
-					DoAndReturn(func(context.Context, uint, string, time.Time) error {
-						signalIsForgotten = true
-
-						return nil
-					})
+				abandonCall.NotBefore(underTest.strategyBotRepository.EXPECT().
+					ForgetSentSignal(mock.Anything, queuedBotID, queuedRoundSymbol, queuedRoundDueAt).Return(nil).Once())
 			}
-			underTest.pendingMessageRepository.EXPECT().
-				Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedExpired, dispatchNow).
-				RunAndReturn(func(context.Context, uint, string, pendingmessage.PendingMessageAbandonReasonVo, time.Time) error {
-					assert.Equal(t, testCase.expectsForget, signalIsForgotten, "the message is given up before its bot has forgotten")
-
-					return nil
-				}).Once()
 			// No Deliver expectation: a message too late is never sent.
 
 			_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
@@ -432,8 +413,8 @@ func TestPendingMessageDispatchKeepsAnExpiredMessageWhileItsBotCannotForget(t *t
 	expired.ExpiresAt = dispatchNow
 	underTest.queueHolds(expired)
 	underTest.claimSucceeds()
-	underTest.strategyBotRepository.EXPECT().ForgetSentSignal(gomock.Any(), queuedBotID, queuedRoundSymbol, queuedRoundDueAt).
-		Return(errDispatchStorage)
+	underTest.strategyBotRepository.EXPECT().ForgetSentSignal(mock.Anything, queuedBotID, queuedRoundSymbol, queuedRoundDueAt).
+		Return(errDispatchStorage).Once()
 	// No Abandon expectation: the message stays taken, so it is given up only once its bot has forgotten.
 
 	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
@@ -466,8 +447,8 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 				underTest.claimSucceeds()
 				underTest.recipientHasADeliverySetting()
 				underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected})
-				underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
-					Return(aBotThatIs(strategybot.StrategyBotStopped), nil)
+				underTest.strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, queuedBotID).
+					Return(aBotThatIs(strategybot.StrategyBotStopped), nil).Once()
 				underTest.pendingMessageRepository.EXPECT().
 					Abandon(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 					Return(errDispatchStorage).Once()
@@ -506,8 +487,8 @@ func TestPendingMessageDispatchGivesUpARefusedMessageForABotThatIsGone(t *testin
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
 	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureDestinationNotFound})
-	underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
-		Return(strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(queuedBotID))
+	underTest.strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, queuedBotID).
+		Return(strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(queuedBotID)).Once()
 	underTest.pendingMessageRepository.EXPECT().
 		Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedDestinationNotFound, dispatchNow).
 		Return(nil).Once()

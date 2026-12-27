@@ -8,8 +8,8 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -90,12 +90,11 @@ func TestTradeJournalLinkUseCaseFindOwnedRound(t *testing.T) {
 	}
 
 	newLinkUseCase := func(t *testing.T, found bool, bot strategybot.StrategyBot, botError error) *TradeJournalLinkUseCase {
-		mockController := gomock.NewController(t)
-		runRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(mockController)
-		runRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
-			Return(rememberedRound, found, nil).AnyTimes()
-		botRepository := strategybot.NewMockStrategyBotRepository(mockController)
-		botRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(bot, botError).AnyTimes()
+		runRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(t)
+		runRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
+			Return(rememberedRound, found, nil).Maybe()
+		botRepository := strategybot.NewMockStrategyBotRepository(t)
+		botRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(bot, botError).Maybe()
 
 		return NewTradeJournalLinkUseCase(
 			user.NewMockOpaqueIdentifierProxy(t), runRecordRepository, botRepository, "https://app.example.com")

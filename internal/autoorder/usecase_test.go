@@ -130,11 +130,11 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	}
 	positions := []autoorder.AutoOrderPositionVo{}
 	switchedOff := [][]string{}
-	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
-	strategyBotRepository.EXPECT().FindOne(gomock.Any(), autoOrderBotID).
-		DoAndReturn(func(context.Context, uint) (strategybot.StrategyBot, error) { return bot, failures.findBot }).AnyTimes()
-	strategyBotRepository.EXPECT().UpdateAutoOrderPosition(gomock.Any(), autoOrderBotID, "BTCUSDT", gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, _ uint, _ string, botPosition autoorder.AutoOrderPositionVo) error {
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
+	strategyBotRepository.EXPECT().FindOne(mock.Anything, autoOrderBotID).
+		RunAndReturn(func(context.Context, uint) (strategybot.StrategyBot, error) { return bot, failures.findBot }).Maybe()
+	strategyBotRepository.EXPECT().UpdateAutoOrderPosition(mock.Anything, autoOrderBotID, "BTCUSDT", mock.Anything).
+		RunAndReturn(func(executionContext context.Context, _ uint, _ string, botPosition autoorder.AutoOrderPositionVo) error {
 			assert.True(t, isInsideTransaction(executionContext), "the bot's position is written outside the step's transaction")
 			if failures.position != nil {
 				return failures.position
@@ -142,9 +142,9 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 			positions = append(positions, botPosition)
 
 			return nil
-		}).AnyTimes()
-	strategyBotRepository.EXPECT().DisableAutoOrderByOwner(gomock.Any(), autoOrderOwnerID, gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, _ uint, kinds []string) error {
+		}).Maybe()
+	strategyBotRepository.EXPECT().DisableAutoOrderByOwner(mock.Anything, autoOrderOwnerID, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, _ uint, kinds []string) error {
 			assert.True(t, isInsideTransaction(executionContext), "auto order is switched off outside the settling transaction")
 			if failures.switchOff != nil {
 				return failures.switchOff
@@ -152,7 +152,7 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 			switchedOff = append(switchedOff, kinds)
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 
 	key := &binancetradingkey.BinanceTradingKey{
 		UserID: autoOrderOwnerID, SealedApiKey: "sealed-api", SealedSecretKey: "sealed-secret",

@@ -43,7 +43,7 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 	controller := gomock.NewController(t)
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
-	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
@@ -189,8 +189,8 @@ func TestTradingStrategyUpdateAssistantQueryRewritesTheNamedOne(t *testing.T) {
 		FindOne(mock.Anything, assistantTradingStrategyID).
 		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).Maybe()
 	fixture.strategyBotRepository.EXPECT().
-		FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).
-		Return([]strategybot.StrategyBot{}, nil).AnyTimes()
+		FindAllByTradingStrategy(mock.Anything, assistantTradingStrategyID).
+		Return([]strategybot.StrategyBot{}, nil).Maybe()
 	fixture.tradingStrategyRepository.EXPECT().
 		Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, stored tradingstrategy.TradingStrategy) (tradingstrategy.TradingStrategy, error) {
@@ -220,10 +220,10 @@ func TestTradingStrategyUpdateAssistantQueryLeavesTheRewriteForTheOwnerOnceABotF
 		FindOne(mock.Anything, assistantTradingStrategyID).
 		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).Maybe()
 	fixture.strategyBotRepository.EXPECT().
-		FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).
+		FindAllByTradingStrategy(mock.Anything, assistantTradingStrategyID).
 		Return([]strategybot.StrategyBot{
 			{ID: 3, Name: "夜班", TradingStrategyID: assistantTradingStrategyID, RunState: "stopped"},
-		}, nil)
+		}, nil).Once()
 	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, proposed AssistantPendingRevision) (AssistantPendingRevision, error) {
 			proposed.ID = 70
@@ -341,7 +341,7 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 			tradingStrategyRepository,
 			strategyscript.NewStrategyScriptAccessUseCase(
 				strategyScriptRepository, publishedStrategyScriptRepository),
-			strategybot.NewStrategyBotAccessUseCase(strategybot.NewMockStrategyBotRepository(controller), nil),
+			strategybot.NewStrategyBotAccessUseCase(strategybot.NewMockStrategyBotRepository(t), nil),
 		),
 		// Refused before anything is stored, so nothing is remembered as created.
 		newAssistantRevisionUnderTest(controller, nil, nil).application)

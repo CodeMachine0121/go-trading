@@ -35,12 +35,12 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
-	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
 	botsUsingScript := &[]strategybot.StrategyBot{}
-	strategyBotRepository.EXPECT().FindAllByStrategyScript(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
+	strategyBotRepository.EXPECT().FindAllByStrategyScript(mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
 			return *botsUsingScript, nil
-		}).AnyTimes()
+		}).Maybe()
 	strategyScriptUseCase := strategyscript.NewStrategyScriptUseCase(
 		strategyScriptRepository,
 		strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, nil),

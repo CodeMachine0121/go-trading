@@ -137,7 +137,7 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 	scriptAccess := strategyscript.NewStrategyScriptAccessUseCase(scripts, publishedScripts)
 
-	bots := strategybot.NewMockStrategyBotRepository(controller)
+	bots := strategybot.NewMockStrategyBotRepository(t)
 	botsUsing := func(_ context.Context, id uint) ([]strategybot.StrategyBot, error) {
 		if id == deskInBotUseID {
 			return []strategybot.StrategyBot{{ID: 3, OwnerID: assistantViewerID, Name: "bot"}}, nil
@@ -145,8 +145,8 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 
 		return nil, nil
 	}
-	bots.EXPECT().FindAllByStrategyScript(gomock.Any(), gomock.Any()).DoAndReturn(botsUsing).AnyTimes()
-	bots.EXPECT().FindAllByTradingStrategy(gomock.Any(), gomock.Any()).DoAndReturn(botsUsing).AnyTimes()
+	bots.EXPECT().FindAllByStrategyScript(mock.Anything, mock.Anything).RunAndReturn(botsUsing).Maybe()
+	bots.EXPECT().FindAllByTradingStrategy(mock.Anything, mock.Anything).RunAndReturn(botsUsing).Maybe()
 	botAccess := strategybot.NewStrategyBotAccessUseCase(bots, nil)
 
 	strategies := tradingstrategy.NewMockTradingStrategyRepository(t)

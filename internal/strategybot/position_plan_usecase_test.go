@@ -6,8 +6,8 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
@@ -67,12 +67,12 @@ func TestStrategyBotUseCaseSharesTheCapitalAmongTheWatchedSymbols(t *testing.T) 
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newStrategyBotUseCaseUnderTest(t)
 			underTest.expectTheNamedTradingStrategyIsThisPersons()
-			underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
+			underTest.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+				RunAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 					assert.Equal(t, testCase.expectedShares, savedShares(bot))
 
 					return bot, nil
-				})
+				}).Once()
 			writeDto := aBotWrite()
 			writeDto.Symbols = testCase.symbols
 			writeDto.CapitalAllocations = testCase.shares
@@ -159,13 +159,13 @@ func TestStrategyBotUseCaseRewriteKeepsOrResplitsTheShares(t *testing.T) {
 			stored := aStoppedBotWatchingBitcoinAndEthereum("")
 			stored.WatchedSymbols[0].AllocationPercentage = decimal.NewFromInt(70)
 			stored.WatchedSymbols[1].AllocationPercentage = decimal.NewFromInt(30)
-			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stored, nil).AnyTimes()
-			underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
+			underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(stored, nil).Maybe()
+			underTest.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+				RunAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 					assert.Equal(t, testCase.expectedShares, savedShares(bot))
 
 					return bot, nil
-				})
+				}).Once()
 			writeDto := aBotWrite()
 			writeDto.ID = strategyBotID
 			writeDto.Symbols = testCase.symbols
@@ -183,7 +183,7 @@ func TestStrategyBotUseCaseRefusesToReshareARunningBot(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
 	running := storedBot(strategybot.StrategyBotRunning)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(running, nil).AnyTimes()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(running, nil).Maybe()
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
 	writeDto.CapitalAllocations = sharesOf("BTCUSDT", "50")

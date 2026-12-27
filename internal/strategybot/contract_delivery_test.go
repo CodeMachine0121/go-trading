@@ -55,13 +55,13 @@ func TestStrategyBotRouterCreatesAContractBotAndAnswersWithItsKind(t *testing.T)
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
 	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(nil, nil)
-	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
+	fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
 			assert.Equal(t, string(market.MarketDataKindContractKCandle), bot.MarketDataKind)
 			assert.Equal(t, "5", bot.PositionPlanLeverage.String())
 
 			return aStoredContractStrategyBotRow(), nil
-		})
+		}).Once()
 
 	response := fixture.send(http.MethodPost, "/strategy-bots", aContractStrategyBotBody)
 
@@ -114,10 +114,10 @@ func TestStrategyBotRouterListsOneKindOfBotWhenAsked(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newStrategyBotRouterUnderTest(t)
-			fixture.strategyBotRepository.EXPECT().FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).
+			fixture.strategyBotRepository.EXPECT().FindAllByOwner(mock.Anything, testsupport.SignedInViewerID).
 				Return([]StrategyBot{
 					aStoredStrategyBotRow(StrategyBotStopped), aStoredContractStrategyBotRow(),
-				}, nil).AnyTimes()
+				}, nil).Maybe()
 
 			response := fixture.send(http.MethodGet, testCase.target, "")
 
@@ -143,7 +143,7 @@ func TestStrategyBotRouterAnswersASpotBotsPlanWithoutLeverage(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	storedRow := aStoredStrategyBotRow(StrategyBotStopped)
 	storedRow.PositionPlanCapital = decimal.NewFromInt(50000)
-	fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(storedRow, nil)
+	fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(storedRow, nil).Once()
 
 	response := fixture.send(http.MethodGet, "/strategy-bots/3", "")
 
@@ -169,10 +169,10 @@ func (fixture strategyBotRouterUnderTest) expectTheContractBotCanBeSaved() {
 func TestStrategyBotRouterCarriesTheDirectionAndNotificationsBothWays(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectTheContractBotCanBeSaved()
-	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
+	fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
 			return bot, nil
-		})
+		}).Once()
 	body := strings.Replace(aContractStrategyBotBody, `"triggerIntervalMinutes": 5,`,
 		`"triggerIntervalMinutes": 5, "tradingDirections": ["short"], "notifications": {"buy": false, "hold": true},`, 1)
 
@@ -190,8 +190,8 @@ func TestStrategyBotRouterCarriesTheDirectionAndNotificationsBothWays(t *testing
 
 func TestStrategyBotRouterAnswersASpotBotWithoutADirection(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
-	fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-		Return(aStoredStrategyBotRow(StrategyBotStopped), nil)
+	fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+		Return(aStoredStrategyBotRow(StrategyBotStopped), nil).Once()
 
 	response := fixture.send(http.MethodGet, "/strategy-bots/3", "")
 
@@ -208,8 +208,8 @@ func TestStrategyBotRouterNamesWhyABotCannotTurnAround(t *testing.T) {
 	stored := aStoredContractStrategyBotRow()
 	stored.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	stored.AutoOrderEnabled = true
-	fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(stored, nil).AnyTimes()
-	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
+	fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(stored, nil).Maybe()
+	// No Save expectation: a refused bot is never saved.
 	body := strings.Replace(aContractStrategyBotBody, `"triggerIntervalMinutes": 5,`,
 		`"triggerIntervalMinutes": 5, "tradingDirections": ["short"],`, 1)
 
@@ -224,7 +224,7 @@ func TestStrategyBotRouterNamesWhyABotCannotTurnAround(t *testing.T) {
 func TestStrategyBotRouterRefusesAnEmptyDirectionAsABadRequest(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectTheContractBotCanBeSaved()
-	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
+	// No Save expectation: a refused bot is never saved.
 	body := strings.Replace(aContractStrategyBotBody, `"triggerIntervalMinutes": 5,`,
 		`"triggerIntervalMinutes": 5, "tradingDirections": [],`, 1)
 

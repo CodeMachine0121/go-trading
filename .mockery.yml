@@ -61,7 +61,7 @@ packages:
       all: true
   github.com/CodeMachine0121/go-trading/internal/strategybot:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/strategyscript:
     config:
       all: true

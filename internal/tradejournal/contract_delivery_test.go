@@ -50,9 +50,9 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 		contractTradeRecordRepository:  NewMockContractTradeRecordRepository(mockController),
 		tradeTagRepository:             NewMockTradeTagRepository(mockController),
 		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(t),
-		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(mockController),
+		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(t),
 		tradeJournalSettingRepository:  NewMockTradeJournalSettingRepository(mockController),
-		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(mockController),
+		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(t),
 	}
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
@@ -246,11 +246,11 @@ func TestContractTradeRouterReads(t *testing.T) {
 
 	t.Run("a journal link answers what it fills in", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "k3y").
-			Return(strategybot.StrategyBotRunRecord{StrategyBotID: 3, Symbol: "BTCUSDT", RunNumber: 412, SuggestedDirection: "long"}, true, nil)
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "k3y").
+			Return(strategybot.StrategyBotRunRecord{StrategyBotID: 3, Symbol: "BTCUSDT", RunNumber: 412, SuggestedDirection: "long"}, true, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
 			Return(strategybot.StrategyBot{ID: 3, OwnerID: testsupport.SignedInViewerID, WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}},
-				MarketDataKind: string(market.MarketDataKindContractKCandle)}, nil)
+				MarketDataKind: string(market.MarketDataKindContractKCandle)}, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(ContractTradeRecord{}, false, nil)
 
@@ -263,8 +263,8 @@ func TestContractTradeRouterReads(t *testing.T) {
 
 	t.Run("a forgotten journal link answers 404", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "gone").
-			Return(strategybot.StrategyBotRunRecord{}, false, nil)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "gone").
+			Return(strategybot.StrategyBotRunRecord{}, false, nil).Once()
 
 		response := fixture.send(http.MethodGet, "/contract-trade-records/journal-links/gone", "")
 

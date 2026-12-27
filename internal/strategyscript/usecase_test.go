@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -41,19 +40,18 @@ type strategyScriptUseCaseUnderTest struct {
 // newStrategyScriptUseCaseUnderTest wires the real domain service and model, mocking only
 // storage.
 func newStrategyScriptUseCaseUnderTest(t *testing.T) strategyScriptUseCaseUnderTest {
-	controller := gomock.NewController(t)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 	screeningProfileRepository := symbolscreening.NewMockSymbolScreeningProfileRepository(t)
 	botsUsingScript := &[]strategybot.StrategyBot{}
 	botLookupError := new(error)
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
-	strategyBotRepository.EXPECT().FindAllByStrategyScript(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
+	strategyBotRepository.EXPECT().FindAllByStrategyScript(mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
 			return *botsUsingScript, *botLookupError
-		}).AnyTimes()
+		}).Maybe()
 
 	return strategyScriptUseCaseUnderTest{
 		strategyScriptUseCase: strategyscript.NewStrategyScriptUseCase(

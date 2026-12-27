@@ -55,16 +55,16 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 
 	now := func() time.Time { return scanNow }
 
-	strategyBotRepository := strategybot.NewMockStrategyBotRepository(mockController)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
 	// 歷史每一輪都會寫，但寫入成敗不是這些測試關心的事。
-	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(mockController)
-	strategyBotRunRecordRepository.EXPECT().Append(gomock.Any(), gomock.Any()).Return(1, nil).AnyTimes()
-	strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), scanNow, gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(t)
+	strategyBotRunRecordRepository.EXPECT().Append(mock.Anything, mock.Anything).Return(1, nil).Maybe()
+	strategyBotRepository.EXPECT().ClaimDue(mock.Anything, scanNow, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, _ time.Time, _ int, _ string, _ time.Time,
 		) ([]strategybot.StrategyBot, error) {
 			return []strategybot.StrategyBot{}, scan()
-		}).AnyTimes()
+		}).Maybe()
 
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).

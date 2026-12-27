@@ -489,7 +489,7 @@ func TestTradingStrategyUpdateAssistantQueryOnlyProposesARewriteOfAStrategyThePe
 		FindOne(mock.Anything, assistantTradingStrategyID).
 		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).Maybe()
 	fixture.strategyBotRepository.EXPECT().
-		FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).Return([]strategybot.StrategyBot{}, nil)
+		FindAllByTradingStrategy(mock.Anything, assistantTradingStrategyID).Return([]strategybot.StrategyBot{}, nil).Once()
 	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, proposed AssistantPendingRevision) (AssistantPendingRevision, error) {
 			assert.Equal(t, string(AssistantRevisionSubjectTradingStrategy), proposed.SubjectKind)
@@ -623,10 +623,10 @@ func TestAssistantRevisionUseCaseConfirmOfATradingStrategyIsRefusedWhileABotRuns
 	storedStrategy := aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID)
 	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, assistantTradingStrategyID).
 		Return(storedStrategy, nil).Maybe()
-	fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).
+	fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(mock.Anything, assistantTradingStrategyID).
 		Return([]strategybot.StrategyBot{
 			{ID: 3, Name: "夜班", TradingStrategyID: assistantTradingStrategyID, RunState: "running"},
-		}, nil).AnyTimes()
+		}, nil).Maybe()
 	proposal := AssistantPendingRevision{
 		ID: proposedPendingRevisionID, OwnerID: assistantViewerID,
 		SubjectKind: string(AssistantRevisionSubjectTradingStrategy), SubjectID: assistantTradingStrategyID,
@@ -857,8 +857,8 @@ func TestAStoredTradingStrategyRevisionIsWrittenAsItWasProposed(t *testing.T) {
 	storedStrategy := aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID)
 	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, assistantTradingStrategyID).
 		Return(storedStrategy, nil).Maybe()
-	fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).
-		Return([]strategybot.StrategyBot{}, nil).AnyTimes()
+	fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(mock.Anything, assistantTradingStrategyID).
+		Return([]strategybot.StrategyBot{}, nil).Maybe()
 	proposal := aStoredPendingRevision(
 		AssistantRevisionSubjectTradingStrategy, assistantTradingStrategyID, aStoredTradingStrategyRevision)
 	proposal.SubjectUpdatedAt = storedStrategy.UpdatedAt

@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -46,10 +45,10 @@ func (underTest strategyBotRunUnderTest) runsAContractRound(
 	bot.ContractTradingMode = string(tradingMode)
 	underTest.expectContractSources(firstSourceSignal, secondSourceSignal)
 	underTest.expectTheContractsLatestCandle("85000")
-	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]strategybot.StrategyBot{bot}, nil)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(bot, nil).AnyTimes()
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
+	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+		Return([]strategybot.StrategyBot{bot}, nil).Once()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(bot, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.expectQueuedMessage(func(string) {})
 
 	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
@@ -93,10 +92,10 @@ func TestARoundThatRepeatsItsConclusionQueuesNoAutoOrder(t *testing.T) {
 	underTest.expectTheContractsLatestCandle("85000")
 	bot := anAutoOrderingContractBot(string(position.SignalBuy))
 	bot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
-	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]strategybot.StrategyBot{bot}, nil)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(bot, nil).AnyTimes()
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
+	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+		Return([]strategybot.StrategyBot{bot}, nil).Once()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(bot, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.expectNoRoundMessage()
 
 	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
@@ -126,8 +125,8 @@ func TestAStoppedBotRunByHandNeverOrders(t *testing.T) {
 	stoppedBot := anAutoOrderingContractBot(string(position.SignalSell))
 	stoppedBot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	stoppedBot.RunState = string(strategybot.StrategyBotStopped)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stoppedBot, nil).AnyTimes()
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(stoppedBot, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.expectQueuedMessage(func(string) {})
 
 	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
@@ -145,8 +144,8 @@ func TestARunningBotRunByHandOrdersLikeAScheduledRound(t *testing.T) {
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 	runningBot := anAutoOrderingContractBot(string(position.SignalSell))
 	runningBot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(runningBot, nil).AnyTimes()
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(runningBot, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.expectQueuedMessage(func(string) {})
 
 	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
@@ -320,7 +319,6 @@ func assertFigure(t *testing.T, expected string, figure decimal.NullDecimal) {
 
 // A round whose auto order cannot be queued is not booked at all, so the order is never silently lost while the round looks done.
 func TestStrategyBotRoundBookingUseCaseRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *testing.T) {
-	controller := gomock.NewController(t)
 	dueAt := time.Date(2026, 10, 4, 6, 30, 0, 0, time.UTC)
 	runningBot := strategybot.StrategyBot{
 		ID: 3, OwnerID: 7, Name: "合約突破", RunState: string(strategybot.StrategyBotRunning),
@@ -329,21 +327,21 @@ func TestStrategyBotRoundBookingUseCaseRecordRoundFailsWhenItsAutoOrderCannotBeQ
 		TriggerIntervalMinutes: 5, NextRunAt: dueAt,
 	}
 
-	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
-	strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), uint(3)).Return(runningBot, nil)
-	strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
-	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(controller)
-	strategyBotRunRecordRepository.EXPECT().Append(gomock.Any(), gomock.Any()).Return(52, nil)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
+	strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, uint(3)).Return(runningBot, nil).Once()
+	strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
+	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(t)
+	strategyBotRunRecordRepository.EXPECT().Append(mock.Anything, mock.Anything).Return(52, nil).Once()
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
 	pendingMessageRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).Return(nil).Once()
 	queueFailure := errors.New("the database went away")
 	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(t)
 	contractAutoOrderRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).Return(queueFailure).Once()
-	transactionRepository := strategybot.NewMockTransactionRepository(controller)
-	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
+	transactionRepository := strategybot.NewMockTransactionRepository(t)
+	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
-		})
+		}).Once()
 	now := func() time.Time { return dueAt.Add(time.Second) }
 
 	bookingUseCase := strategybot.NewStrategyBotRoundBookingUseCase(

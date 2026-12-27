@@ -57,17 +57,17 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 
-	strategyBotRepository := NewMockStrategyBotRepository(mockController)
-	strategyBotRunRecordRepository := NewMockStrategyBotRunRecordRepository(mockController)
-	strategyBotRunRecordRepository.EXPECT().Append(gomock.Any(), gomock.Any()).Return(1, nil).AnyTimes()
+	strategyBotRepository := NewMockStrategyBotRepository(t)
+	strategyBotRunRecordRepository := NewMockStrategyBotRunRecordRepository(t)
+	strategyBotRunRecordRepository.EXPECT().Append(mock.Anything, mock.Anything).Return(1, nil).Maybe()
 	listedRunSymbols := []string{}
 	strategyBotRunRecordRepository.EXPECT().
-		FindLatestByBot(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ uint, symbol string) ([]StrategyBotRunRecord, error) {
+		FindLatestByBot(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ uint, symbol string) ([]StrategyBotRunRecord, error) {
 			listedRunSymbols = append(listedRunSymbols, symbol)
 
 			return []StrategyBotRunRecord{{RunNumber: 7, Symbol: "ETHUSDT", Result: "buy"}}, nil
-		}).AnyTimes()
+		}).Maybe()
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(t)
 
@@ -104,16 +104,16 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		RunAndReturn(func(_ context.Context, _ uint, symbol string) (bool, error) {
 			return unsettledAutoOrderSymbols[symbol], nil
 		}).Maybe()
-	transactionRepository := NewMockTransactionRepository(mockController)
-	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
+	transactionRepository := NewMockTransactionRepository(t)
+	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
-		}).AnyTimes()
+		}).Maybe()
 	// The locked read answers whatever the plain read is set up to answer in each test.
-	strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, id uint) (StrategyBot, error) {
+	strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, id uint) (StrategyBot, error) {
 			return strategyBotRepository.FindOne(executionContext, id)
-		}).AnyTimes()
+		}).Maybe()
 	strategyBotAccessUseCase := NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository)
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
@@ -167,7 +167,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 			contractTradingSymbolRepository,
 			contractMaintenanceMarginTierRepository,
 			contractFundingRateSettlementRepository,
-			NewMockJournalLinkOfferer(mockController),
+			NewMockJournalLinkOfferer(t),
 			now,
 			"replica-under-test",
 			4,
@@ -246,15 +246,15 @@ func TestStrategyBotRouterCreatesABotAndAnswersWithIt(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
-	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
+	fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
 			// The trading strategy arrived as an identifier only.
 			assert.Equal(t, uint(9), bot.TradingStrategyID)
 			// The owner comes from the proof of identity, never from the body.
 			assert.Equal(t, testsupport.SignedInViewerID, bot.OwnerID)
 
 			return aStoredStrategyBotRow(StrategyBotStopped), nil
-		})
+		}).Once()
 
 	response := fixture.send(http.MethodPost, "/strategy-bots", aStrategyBotBody)
 
@@ -271,10 +271,10 @@ func TestStrategyBotRouterCreatesABotAndAnswersWithIt(t *testing.T) {
 func TestStrategyBotRouterListsAndReadsBots(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 
-	fixture.strategyBotRepository.EXPECT().FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).
-		Return([]StrategyBot{aStoredStrategyBotRow(StrategyBotRunning)}, nil)
-	fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-		Return(aStoredStrategyBotRow(StrategyBotRunning), nil)
+	fixture.strategyBotRepository.EXPECT().FindAllByOwner(mock.Anything, testsupport.SignedInViewerID).
+		Return([]StrategyBot{aStoredStrategyBotRow(StrategyBotRunning)}, nil).Once()
+	fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+		Return(aStoredStrategyBotRow(StrategyBotRunning), nil).Once()
 
 	listResponse := fixture.send(http.MethodGet, "/strategy-bots", "")
 	require.Equal(t, http.StatusOK, listResponse.Code)
@@ -291,11 +291,11 @@ func TestStrategyBotRouterRewritesAndDeletes(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
-	fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
+	fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
 		Return(aStoredStrategyBotRow(StrategyBotStopped), nil).Times(3)
-	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(aStoredStrategyBotRow(StrategyBotStopped), nil)
-	fixture.strategyBotRepository.EXPECT().Delete(gomock.Any(), uint(3)).Return(nil)
+	fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(aStoredStrategyBotRow(StrategyBotStopped), nil).Once()
+	fixture.strategyBotRepository.EXPECT().Delete(mock.Anything, uint(3)).Return(nil).Once()
 
 	updateResponse := fixture.send(http.MethodPut, "/strategy-bots/3", aStrategyBotBody)
 	assert.Equal(t, http.StatusOK, updateResponse.Code)
@@ -307,8 +307,8 @@ func TestStrategyBotRouterRewritesAndDeletes(t *testing.T) {
 func TestStrategyBotRouterKeepsABotWhoseEntryOrderStillRests(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	*fixture.outstandingEntry = true
-	fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-		Return(aStoredStrategyBotRow(StrategyBotRunning), nil)
+	fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+		Return(aStoredStrategyBotRow(StrategyBotRunning), nil).Once()
 
 	response := fixture.send(http.MethodDelete, "/strategy-bots/3", "")
 
@@ -342,12 +342,12 @@ func TestStrategyBotRouterCarriesTheEntrySlippageTolerance(t *testing.T) {
 				method, path = http.MethodPut, "/strategy-bots/3"
 				storedRow := aStoredStrategyBotRow(StrategyBotStopped)
 				storedRow.AutoOrderEntrySlippageTolerancePercentage = decimal.RequireFromString(testCase.stored)
-				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(storedRow, nil).AnyTimes()
+				fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(storedRow, nil).Maybe()
 			}
-			fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
+			fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+				RunAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
 					return bot, nil
-				})
+				}).Once()
 
 			response := fixture.send(method, path, testCase.body)
 
@@ -381,19 +381,19 @@ func TestStrategyBotRouterStartsAndStops(t *testing.T) {
 
 	fixture.telegramDeliveryRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
 		Return(telegramdelivery.TelegramDelivery{UserID: testsupport.SignedInViewerID}, nil).Maybe()
-	fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-		Return(aStoredStrategyBotRow(StrategyBotStopped), nil)
+	fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+		Return(aStoredStrategyBotRow(StrategyBotStopped), nil).Once()
 	fixture.strategyBotRepository.EXPECT().
-		CountRunningByOwner(gomock.Any(), testsupport.SignedInViewerID).Return(0, nil)
-	fixture.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
+		CountRunningByOwner(mock.Anything, testsupport.SignedInViewerID).Return(0, nil).Once()
+	fixture.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
 	startResponse := fixture.send(http.MethodPost, "/strategy-bots/3/power", "")
 	require.Equal(t, http.StatusOK, startResponse.Code)
 	assert.Contains(t, startResponse.Body.String(), string(StrategyBotRunning))
 
-	fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-		Return(aStoredStrategyBotRow(StrategyBotRunning), nil)
-	fixture.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
+	fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+		Return(aStoredStrategyBotRow(StrategyBotRunning), nil).Once()
+	fixture.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
 	stopResponse := fixture.send(http.MethodDelete, "/strategy-bots/3/power", "")
 	require.Equal(t, http.StatusOK, stopResponse.Code)
@@ -439,8 +439,8 @@ func TestStrategyBotRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 			arrange: func(fixture strategyBotRouterUnderTest) {
 				strangersBot := aStoredStrategyBotRow(StrategyBotStopped)
 				strangersBot.OwnerID = testsupport.SignedInViewerID + 1
-				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(strangersBot, nil)
+				fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+					Return(strangersBot, nil).Once()
 			},
 			method:         http.MethodGet,
 			target:         "/strategy-bots/3",
@@ -452,10 +452,10 @@ func TestStrategyBotRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 				fixture.telegramDeliveryRepository.EXPECT().
 					FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
 					Return(telegramdelivery.TelegramDelivery{}, telegramdelivery.ErrTelegramDeliveryNotConfigured).Once()
-				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(aStoredStrategyBotRow(StrategyBotStopped), nil)
+				fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+					Return(aStoredStrategyBotRow(StrategyBotStopped), nil).Once()
 				fixture.strategyBotRepository.EXPECT().
-					CountRunningByOwner(gomock.Any(), testsupport.SignedInViewerID).Return(0, nil)
+					CountRunningByOwner(mock.Anything, testsupport.SignedInViewerID).Return(0, nil).Once()
 			},
 			method:         http.MethodPost,
 			target:         "/strategy-bots/3/power",
@@ -465,8 +465,8 @@ func TestStrategyBotRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 			name: "rewriting a bot that is running",
 			arrange: func(fixture strategyBotRouterUnderTest) {
 				fixture.expectResolvableTradingStrategy()
-				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(aStoredStrategyBotRow(StrategyBotRunning), nil)
+				fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+					Return(aStoredStrategyBotRow(StrategyBotRunning), nil).Once()
 			},
 			method:         http.MethodPut,
 			target:         "/strategy-bots/3",
@@ -477,8 +477,8 @@ func TestStrategyBotRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 			name: "a name this person already uses",
 			arrange: func(fixture strategyBotRouterUnderTest) {
 				fixture.expectResolvableTradingStrategy()
-				fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-					Return(StrategyBot{}, ErrStrategyBotNameConflict)
+				fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+					Return(StrategyBot{}, ErrStrategyBotNameConflict).Once()
 			},
 			method:         http.MethodPost,
 			target:         "/strategy-bots",
@@ -491,10 +491,10 @@ func TestStrategyBotRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 				fixture.telegramDeliveryRepository.EXPECT().
 					FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
 					Return(telegramdelivery.TelegramDelivery{UserID: testsupport.SignedInViewerID}, nil).Once()
-				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(aStoredStrategyBotRow(StrategyBotStopped), nil)
+				fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+					Return(aStoredStrategyBotRow(StrategyBotStopped), nil).Once()
 				fixture.strategyBotRepository.EXPECT().
-					CountRunningByOwner(gomock.Any(), testsupport.SignedInViewerID).Return(10, nil)
+					CountRunningByOwner(mock.Anything, testsupport.SignedInViewerID).Return(10, nil).Once()
 			},
 			method:         http.MethodPost,
 			target:         "/strategy-bots/3/power",
@@ -504,8 +504,8 @@ func TestStrategyBotRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 			name: "storage that could not answer",
 			arrange: func(fixture strategyBotRouterUnderTest) {
 				fixture.strategyBotRepository.EXPECT().
-					FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).
-					Return(nil, errors.New("the database went away"))
+					FindAllByOwner(mock.Anything, testsupport.SignedInViewerID).
+					Return(nil, errors.New("the database went away")).Once()
 			},
 			method:         http.MethodGet,
 			target:         "/strategy-bots",
@@ -599,18 +599,18 @@ func TestStrategyBotRouterReportsStorageThatCouldNotAnswerOnEveryRoute(t *testin
 		{
 			name: "reading one",
 			arrange: func(fixture strategyBotRouterUnderTest) {
-				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(StrategyBot{}, errors.New("the database went away"))
+				fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+					Return(StrategyBot{}, errors.New("the database went away")).Once()
 			},
 			method: http.MethodGet, target: "/strategy-bots/3",
 		},
 		{
 			name: "deleting one",
 			arrange: func(fixture strategyBotRouterUnderTest) {
-				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(aStoredStrategyBotRow(StrategyBotStopped), nil)
-				fixture.strategyBotRepository.EXPECT().Delete(gomock.Any(), uint(3)).
-					Return(errors.New("the database went away"))
+				fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+					Return(aStoredStrategyBotRow(StrategyBotStopped), nil).Once()
+				fixture.strategyBotRepository.EXPECT().Delete(mock.Anything, uint(3)).
+					Return(errors.New("the database went away")).Once()
 			},
 			method: http.MethodDelete, target: "/strategy-bots/3",
 		},
@@ -618,10 +618,10 @@ func TestStrategyBotRouterReportsStorageThatCouldNotAnswerOnEveryRoute(t *testin
 			name: "rewriting one",
 			arrange: func(fixture strategyBotRouterUnderTest) {
 				fixture.expectResolvableTradingStrategy()
-				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(aStoredStrategyBotRow(StrategyBotStopped), nil).AnyTimes()
-				fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-					Return(StrategyBot{}, errors.New("the database went away"))
+				fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+					Return(aStoredStrategyBotRow(StrategyBotStopped), nil).Maybe()
+				fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+					Return(StrategyBot{}, errors.New("the database went away")).Once()
 			},
 			method: http.MethodPut, target: "/strategy-bots/3", body: aStrategyBotBody,
 		},
@@ -631,19 +631,19 @@ func TestStrategyBotRouterReportsStorageThatCouldNotAnswerOnEveryRoute(t *testin
 				fixture.telegramDeliveryRepository.EXPECT().
 					FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
 					Return(telegramdelivery.TelegramDelivery{UserID: testsupport.SignedInViewerID}, nil).Once()
-				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(StrategyBot{}, errors.New("the database went away"))
+				fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+					Return(StrategyBot{}, errors.New("the database went away")).Once()
 			},
 			method: http.MethodPost, target: "/strategy-bots/3/power",
 		},
 		{
 			name: "stopping one",
 			arrange: func(fixture strategyBotRouterUnderTest) {
-				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(aStoredStrategyBotRow(StrategyBotRunning), nil)
+				fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+					Return(aStoredStrategyBotRow(StrategyBotRunning), nil).Once()
 				fixture.strategyBotRepository.EXPECT().
-					UpdateRunState(gomock.Any(), gomock.Any()).
-					Return(errors.New("the database went away"))
+					UpdateRunState(mock.Anything, mock.Anything).
+					Return(errors.New("the database went away")).Once()
 			},
 			method: http.MethodDelete, target: "/strategy-bots/3/power",
 		},
@@ -680,8 +680,8 @@ func TestStrategyBotRouterCarriesThePositionPlanInAndBackOut(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
-	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
+	fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
 			assert.Equal(t, "50000", bot.PositionPlanCapital.String())
 			assert.Equal(t, "percentage", bot.PositionPlanSizingMode)
 			assert.Equal(t, "10", bot.PositionPlanSizingValue.String())
@@ -696,7 +696,7 @@ func TestStrategyBotRouterCarriesThePositionPlanInAndBackOut(t *testing.T) {
 			storedRow.PositionPlanTakeProfitPercentage = bot.PositionPlanTakeProfitPercentage
 
 			return storedRow, nil
-		})
+		}).Once()
 
 	response := fixture.send(
 		http.MethodPost, "/strategy-bots", aPositionPlannedStrategyBotBody)
@@ -755,12 +755,12 @@ func TestStrategyBotRouterAcceptsABotWithNoPositionPlan(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
-	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
+	fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
 			assert.True(t, bot.PositionPlanCapital.IsZero())
 
 			return aStoredStrategyBotRow(StrategyBotStopped), nil
-		})
+		}).Once()
 
 	response := fixture.send(http.MethodPost, "/strategy-bots", aStrategyBotBody)
 
@@ -774,10 +774,10 @@ func TestStrategyBotRouterAutoOrder(t *testing.T) {
 		fixture := newStrategyBotRouterUnderTest(t)
 		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
 			Return(binancetradingkey.BinanceTradingKey{SpotTradingEnabled: true, UpdatedAt: keyConfiguredAt}, nil).Once()
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-			Return(aStoredStrategyBotRow(StrategyBotStopped), nil)
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+			Return(aStoredStrategyBotRow(StrategyBotStopped), nil).Once()
 		fixture.strategyBotRepository.EXPECT().
-			EnableAutoOrder(gomock.Any(), uint(3), testsupport.SignedInViewerID, keyConfiguredAt).Return(nil)
+			EnableAutoOrder(mock.Anything, uint(3), testsupport.SignedInViewerID, keyConfiguredAt).Return(nil).Once()
 
 		response := fixture.send(http.MethodPost, "/strategy-bots/3/auto-order", "")
 
@@ -813,8 +813,8 @@ func TestStrategyBotRouterAutoOrder(t *testing.T) {
 					fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
 						Return(binancetradingkey.BinanceTradingKey{SpotTradingEnabled: true, UpdatedAt: keyConfiguredAt}, nil).Once()
 					fixture.strategyBotRepository.EXPECT().
-						EnableAutoOrder(gomock.Any(), uint(3), testsupport.SignedInViewerID, keyConfiguredAt).
-						Return(ErrStrategyBotAutoOrderKeyChanged)
+						EnableAutoOrder(mock.Anything, uint(3), testsupport.SignedInViewerID, keyConfiguredAt).
+						Return(ErrStrategyBotAutoOrderKeyChanged).Once()
 				},
 				expectedReason: "binanceTradingKeyChanged",
 			},
@@ -823,8 +823,8 @@ func TestStrategyBotRouterAutoOrder(t *testing.T) {
 		for _, testCase := range testCases {
 			t.Run(testCase.name, func(t *testing.T) {
 				fixture := newStrategyBotRouterUnderTest(t)
-				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(aStoredStrategyBotRow(StrategyBotStopped), nil)
+				fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+					Return(aStoredStrategyBotRow(StrategyBotStopped), nil).Once()
 				testCase.arrange(fixture)
 
 				response := fixture.send(http.MethodPost, "/strategy-bots/3/auto-order", "")
@@ -839,8 +839,8 @@ func TestStrategyBotRouterAutoOrder(t *testing.T) {
 		fixture := newStrategyBotRouterUnderTest(t)
 		switchedOn := aStoredStrategyBotRow(StrategyBotRunning)
 		switchedOn.AutoOrderEnabled = true
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(switchedOn, nil)
-		fixture.strategyBotRepository.EXPECT().DisableAutoOrder(gomock.Any(), uint(3)).Return(nil)
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(switchedOn, nil).Once()
+		fixture.strategyBotRepository.EXPECT().DisableAutoOrder(mock.Anything, uint(3)).Return(nil).Once()
 
 		response := fixture.send(http.MethodDelete, "/strategy-bots/3/auto-order", "")
 
@@ -853,8 +853,8 @@ func TestStrategyBotRouterAutoOrder(t *testing.T) {
 			fixture := newStrategyBotRouterUnderTest(t)
 			fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
 				Return(binancetradingkey.BinanceTradingKey{SpotTradingEnabled: true, UpdatedAt: keyConfiguredAt}, nil).Maybe()
-			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-				Return(StrategyBot{}, StrategyBotNotFound(3))
+			fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+				Return(StrategyBot{}, StrategyBotNotFound(3)).Once()
 
 			response := fixture.send(method, "/strategy-bots/3/auto-order", "")
 
@@ -874,8 +874,8 @@ func TestStrategyBotRouterTakesAListOfSymbolsAndShowsEachOnesState(t *testing.T)
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
-	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
+	fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
 			assert.Equal(t, []string{"BTCUSDT", "ETHUSDT"}, bot.Symbols())
 
 			storedBot := aStoredStrategyBotRow(StrategyBotStopped)
@@ -886,7 +886,7 @@ func TestStrategyBotRouterTakesAListOfSymbolsAndShowsEachOnesState(t *testing.T)
 			}
 
 			return storedBot, nil
-		})
+		}).Once()
 
 	response := fixture.send(http.MethodPost, "/strategy-bots", `{
 		"name": "早盤突破", "symbols": ["btcusdt", "ETHUSDT"], "tradingStrategyId": 9, "triggerIntervalMinutes": 5
@@ -929,7 +929,7 @@ func TestStrategyBotRouterRefusesRemovingASymbolThatIsNotYetFlat(t *testing.T) {
 				{Symbol: "BTCUSDT"},
 				{Symbol: "ETHUSDT", AutoOrderPositionDirection: testCase.ethereumPosition},
 			}
-			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(storedBot, nil).AnyTimes()
+			fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(storedBot, nil).Maybe()
 			fixture.unsettledAutoOrderSymbols["ETHUSDT"] = testCase.ethereumOrderInWork
 
 			response := fixture.send(http.MethodPut, "/strategy-bots/3", aStrategyBotBody)
@@ -987,8 +987,8 @@ func TestStrategyBotRouterNarrowsTheHistoryToOneSymbol(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newStrategyBotRouterUnderTest(t)
-			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-				Return(aStoredStrategyBotRow(StrategyBotRunning), nil)
+			fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+				Return(aStoredStrategyBotRow(StrategyBotRunning), nil).Once()
 
 			response := fixture.send(http.MethodGet, testCase.target, "")
 
@@ -1005,8 +1005,8 @@ func TestStrategyBotRouterNarrowsTheHistoryToOneSymbol(t *testing.T) {
 func TestStrategyBotRouterTakesEachWatchedSymbolsShareInsideThePositionPlan(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
-	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
+	fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
 			require.Len(t, bot.WatchedSymbols, 2)
 			assert.Equal(t, "60", bot.WatchedSymbols[0].AllocationPercentage.String())
 			assert.Equal(t, "40", bot.WatchedSymbols[1].AllocationPercentage.String())
@@ -1015,7 +1015,7 @@ func TestStrategyBotRouterTakesEachWatchedSymbolsShareInsideThePositionPlan(t *t
 			storedBot.WatchedSymbols = bot.WatchedSymbols
 
 			return storedBot, nil
-		})
+		}).Once()
 
 	response := fixture.send(http.MethodPost, "/strategy-bots", `{
 		"name": "早盤突破", "symbols": ["BTCUSDT", "ETHUSDT"], "tradingStrategyId": 9, "triggerIntervalMinutes": 5,
@@ -1064,8 +1064,8 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 			answer: func(t *testing.T) *httptest.ResponseRecorder {
 				fixture := newStrategyBotRouterUnderTest(t)
 				fixture.expectResolvableTradingStrategy()
-				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(aStoredStrategyBotRow(StrategyBotStopped), nil).AnyTimes()
+				fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+					Return(aStoredStrategyBotRow(StrategyBotStopped), nil).Maybe()
 
 				return fixture.send(http.MethodPut, "/strategy-bots/3", aContractStrategyBotBody)
 			},
@@ -1091,8 +1091,8 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 			name: "switching on auto order with a key that cannot trade spot",
 			answer: func(t *testing.T) *httptest.ResponseRecorder {
 				fixture := newStrategyBotRouterUnderTest(t)
-				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(aStoredStrategyBotRow(StrategyBotStopped), nil)
+				fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+					Return(aStoredStrategyBotRow(StrategyBotStopped), nil).Once()
 				fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
 					Return(binancetradingkey.BinanceTradingKey{
 						ContractTradingEnabled: true, UpdatedAt: time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC),

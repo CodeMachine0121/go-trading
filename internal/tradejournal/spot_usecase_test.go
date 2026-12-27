@@ -50,8 +50,8 @@ func newSpotTradeJournalUseCaseUnderTest(t *testing.T) spotTradeJournalUseCaseUn
 		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(t),
 		tradingSymbolRepository:        tradingsymbol.NewMockTradingSymbolRepository(mockController),
 		kCandleRepository:              kcandle.NewMockKCandleRepository(mockController),
-		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(mockController),
-		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(mockController),
+		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(t),
+		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(t),
 	}
 	now := func() time.Time { return journalMoment }
 	fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Len(0)).Return(nil, nil).AnyTimes()
@@ -592,9 +592,9 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 	t.Run("a spot buy prefills a new trade and records nothing", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
-			Return(aSpotRound("buy"), true, nil)
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(aSpotBot(), nil)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
+			Return(aSpotRound("buy"), true, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(aSpotBot(), nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), journalOwnerID, "2330").
 			Return(SpotTradeRecord{}, false, nil)
 
@@ -610,9 +610,9 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 	t.Run("a spot exit while holding sells what is held", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
-			Return(aSpotRound("sell"), true, nil)
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(aSpotBot(), nil)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
+			Return(aSpotRound("sell"), true, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(aSpotBot(), nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), journalOwnerID, "2330").
 			Return(aHeldTaiwanTrade(), true, nil)
 
@@ -628,9 +628,9 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		contractBot := aSpotBot()
 		contractBot.MarketDataKind = "contractKCandle"
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
-			Return(aSpotRound("buy"), true, nil)
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(contractBot, nil)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
+			Return(aSpotRound("buy"), true, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(contractBot, nil).Once()
 
 		_, err := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
 
@@ -640,11 +640,11 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 
 	t.Run("a forgotten round, an unreadable symbol and an unreadable holding come back", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "gone").
-			Return(strategybot.StrategyBotRunRecord{}, false, nil)
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "gone").
+			Return(strategybot.StrategyBotRunRecord{}, false, nil).Once()
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
 			Return(aSpotRound("buy"), true, nil).Times(2)
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(aSpotBot(), nil).Times(2)
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(aSpotBot(), nil).Times(2)
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(tradingsymbol.TradingSymbol{}, false, errStorageDown)
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(tradingsymbol.TradingSymbol{Market: "taiwanStock"}, true, nil)
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), journalOwnerID, "2330").
@@ -665,9 +665,9 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 		fixture.quietMarket()
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.createsWhatItIsGiven()
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
-			Return(aSpotRound("buy"), true, nil)
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(aSpotBot(), nil)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
+			Return(aSpotRound("buy"), true, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(aSpotBot(), nil).Once()
 
 		trade, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "100"), JournalLinkIdentifier: "abc"})
@@ -687,9 +687,9 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 		fixture.createsWhatItIsGiven()
 		contractBot := aSpotBot()
 		contractBot.MarketDataKind = "contractKCandle"
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
-			Return(aSpotRound("buy"), true, nil)
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(contractBot, nil)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
+			Return(aSpotRound("buy"), true, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(contractBot, nil).Once()
 
 		trade, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "100"), JournalLinkIdentifier: "abc"})

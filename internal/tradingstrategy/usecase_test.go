@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -37,10 +36,8 @@ type tradingStrategyUseCaseUnderTest struct {
 // newTradingStrategyUseCaseUnderTest wires the real domain services and models, mocking only
 // the outermost boundaries, so every name, source and condition rule runs for real.
 func newTradingStrategyUseCaseUnderTest(t *testing.T) tradingStrategyUseCaseUnderTest {
-	controller := gomock.NewController(t)
-
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
-	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 
@@ -69,7 +66,7 @@ func (underTest tradingStrategyUseCaseUnderTest) expectMarketplaceQuestion() {
 // expectFollowingBots is what the bots say when asked who is using these rules.
 func (underTest tradingStrategyUseCaseUnderTest) expectFollowingBots(bots ...strategybot.StrategyBot) {
 	underTest.strategyBotRepository.EXPECT().
-		FindAllByTradingStrategy(gomock.Any(), tradingStrategyID).Return(bots, nil)
+		FindAllByTradingStrategy(mock.Anything, tradingStrategyID).Return(bots, nil).Once()
 }
 
 // aScriptOwnedByTheCaller declares one knob, so that "a value set on a knob nobody
@@ -365,8 +362,8 @@ func TestTradingStrategyUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 				underTest.tradingStrategyRepository.EXPECT().
 					FindOne(mock.Anything, tradingStrategyID).Return(storedTradingStrategy(), nil).Once()
 				underTest.strategyBotRepository.EXPECT().
-					FindAllByTradingStrategy(gomock.Any(), tradingStrategyID).
-					Return(nil, errors.New("the database went away"))
+					FindAllByTradingStrategy(mock.Anything, tradingStrategyID).
+					Return(nil, errors.New("the database went away")).Once()
 			},
 			act: func(underTest tradingStrategyUseCaseUnderTest) error {
 				return underTest.tradingStrategyUseCase.DeleteTradingStrategy(
@@ -379,8 +376,8 @@ func TestTradingStrategyUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 				underTest.tradingStrategyRepository.EXPECT().
 					FindOne(mock.Anything, tradingStrategyID).Return(storedTradingStrategy(), nil).Once()
 				underTest.strategyBotRepository.EXPECT().
-					FindAllByTradingStrategy(gomock.Any(), tradingStrategyID).
-					Return(nil, errors.New("the database went away"))
+					FindAllByTradingStrategy(mock.Anything, tradingStrategyID).
+					Return(nil, errors.New("the database went away")).Once()
 			},
 			act: func(underTest tradingStrategyUseCaseUnderTest) error {
 				writeDto := aTradingStrategyWrite()
@@ -751,8 +748,8 @@ func TestTradingStrategyUseCaseInspectRewriteRefuses(t *testing.T) {
 				underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
 					Return(storedTradingStrategy(), nil).Maybe()
 				underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).Return(aScriptOwnedByTheCaller(9), nil).Once()
-				underTest.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), tradingStrategyID).
-					Return(nil, errBotStorageUnreachable)
+				underTest.strategyBotRepository.EXPECT().FindAllByTradingStrategy(mock.Anything, tradingStrategyID).
+					Return(nil, errBotStorageUnreachable).Once()
 			},
 			expectedError: errBotStorageUnreachable,
 		},
@@ -830,7 +827,7 @@ func TestTradingStrategyUseCaseStopsAtTheStepThatFails(t *testing.T) {
 			underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
 				Return(storedTradingStrategy(), nil).Times(2)
 			readsTheScript(underTest)
-			underTest.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), tradingStrategyID).Return(nil, storageFailure)
+			underTest.strategyBotRepository.EXPECT().FindAllByTradingStrategy(mock.Anything, tradingStrategyID).Return(nil, storageFailure).Once()
 		}},
 		{name: "deleting one that goes missing after the bots were asked",
 			arrange: func(underTest tradingStrategyUseCaseUnderTest) {

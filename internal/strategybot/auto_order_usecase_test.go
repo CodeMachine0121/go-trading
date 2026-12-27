@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
@@ -47,11 +46,11 @@ func TestStrategyBotUseCaseEnableAutoOrder(t *testing.T) {
 			t.Run(string(runState), func(t *testing.T) {
 				underTest := newStrategyBotUseCaseUnderTest(t)
 				underTest.theOwnerHasATradingKeyFor(true, false)
-				underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-					Return(storedBotOfKind(runState, market.MarketDataKindKCandle), nil)
+				underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+					Return(storedBotOfKind(runState, market.MarketDataKindKCandle), nil).Once()
 				underTest.strategyBotRepository.EXPECT().
-					EnableAutoOrder(gomock.Any(), strategyBotID, strategyBotOwnerID, autoOrderKeyConfiguredAt).
-					Return(nil)
+					EnableAutoOrder(mock.Anything, strategyBotID, strategyBotOwnerID, autoOrderKeyConfiguredAt).
+					Return(nil).Once()
 
 				botDto, err := underTest.strategyBotUseCase.EnableAutoOrder(
 					context.Background(), strategyBotOwnerID, strategyBotID)
@@ -66,11 +65,11 @@ func TestStrategyBotUseCaseEnableAutoOrder(t *testing.T) {
 	t.Run("a contract bot with a contract key is switched on", func(t *testing.T) {
 		underTest := newStrategyBotUseCaseUnderTest(t)
 		underTest.theOwnerHasATradingKeyFor(false, true)
-		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-			Return(storedBotOfKind(strategybot.StrategyBotStopped, market.MarketDataKindContractKCandle), nil)
+		underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+			Return(storedBotOfKind(strategybot.StrategyBotStopped, market.MarketDataKindContractKCandle), nil).Once()
 		underTest.strategyBotRepository.EXPECT().
-			EnableAutoOrder(gomock.Any(), strategyBotID, strategyBotOwnerID, autoOrderKeyConfiguredAt).
-			Return(nil)
+			EnableAutoOrder(mock.Anything, strategyBotID, strategyBotOwnerID, autoOrderKeyConfiguredAt).
+			Return(nil).Once()
 
 		botDto, err := underTest.strategyBotUseCase.EnableAutoOrder(
 			context.Background(), strategyBotOwnerID, strategyBotID)
@@ -83,8 +82,8 @@ func TestStrategyBotUseCaseEnableAutoOrder(t *testing.T) {
 	t.Run("without a trading key it is refused", func(t *testing.T) {
 		underTest := newStrategyBotUseCaseUnderTest(t)
 		underTest.theOwnerHasNoTradingKey()
-		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-			Return(storedBot(strategybot.StrategyBotStopped), nil)
+		underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+			Return(storedBot(strategybot.StrategyBotStopped), nil).Once()
 
 		_, err := underTest.strategyBotUseCase.EnableAutoOrder(
 			context.Background(), strategyBotOwnerID, strategyBotID)
@@ -96,8 +95,8 @@ func TestStrategyBotUseCaseEnableAutoOrder(t *testing.T) {
 	t.Run("a contract bot with a spot-only key is refused", func(t *testing.T) {
 		underTest := newStrategyBotUseCaseUnderTest(t)
 		underTest.theOwnerHasATradingKeyFor(true, false)
-		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-			Return(storedBotOfKind(strategybot.StrategyBotStopped, market.MarketDataKindContractKCandle), nil)
+		underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+			Return(storedBotOfKind(strategybot.StrategyBotStopped, market.MarketDataKindContractKCandle), nil).Once()
 
 		_, err := underTest.strategyBotUseCase.EnableAutoOrder(
 			context.Background(), strategyBotOwnerID, strategyBotID)
@@ -111,7 +110,7 @@ func TestStrategyBotUseCaseEnableAutoOrder(t *testing.T) {
 		underTest.theOwnerHasATradingKeyFor(true, false)
 		alreadyOn := storedBot(strategybot.StrategyBotStopped)
 		alreadyOn.AutoOrderEnabled = true
-		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(alreadyOn, nil)
+		underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(alreadyOn, nil).Once()
 
 		botDto, err := underTest.strategyBotUseCase.EnableAutoOrder(
 			context.Background(), strategyBotOwnerID, strategyBotID)
@@ -126,8 +125,8 @@ func TestStrategyBotUseCaseEnableAutoOrder(t *testing.T) {
 			Return(binancetradingkey.BinanceTradingKey{
 				UserID: strategyBotStrangerID, SpotTradingEnabled: true, UpdatedAt: autoOrderKeyConfiguredAt,
 			}, nil).Once()
-		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-			Return(storedBot(strategybot.StrategyBotStopped), nil)
+		underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+			Return(storedBot(strategybot.StrategyBotStopped), nil).Once()
 
 		_, err := underTest.strategyBotUseCase.EnableAutoOrder(
 			context.Background(), strategyBotStrangerID, strategyBotID)
@@ -138,11 +137,11 @@ func TestStrategyBotUseCaseEnableAutoOrder(t *testing.T) {
 	t.Run("a key changed meanwhile is reported as such", func(t *testing.T) {
 		underTest := newStrategyBotUseCaseUnderTest(t)
 		underTest.theOwnerHasATradingKeyFor(true, true)
-		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-			Return(storedBot(strategybot.StrategyBotStopped), nil)
+		underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+			Return(storedBot(strategybot.StrategyBotStopped), nil).Once()
 		underTest.strategyBotRepository.EXPECT().
-			EnableAutoOrder(gomock.Any(), strategyBotID, strategyBotOwnerID, autoOrderKeyConfiguredAt).
-			Return(strategybot.ErrStrategyBotAutoOrderKeyChanged)
+			EnableAutoOrder(mock.Anything, strategyBotID, strategyBotOwnerID, autoOrderKeyConfiguredAt).
+			Return(strategybot.ErrStrategyBotAutoOrderKeyChanged).Once()
 
 		_, err := underTest.strategyBotUseCase.EnableAutoOrder(
 			context.Background(), strategyBotOwnerID, strategyBotID)
@@ -167,8 +166,8 @@ func TestStrategyBotUseCaseEnableAutoOrder(t *testing.T) {
 		underTest := newStrategyBotUseCaseUnderTest(t)
 		underTest.theOwnerHasATradingKeyFor(true, true)
 		storageFailure := errors.New("the database went away")
-		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-			Return(strategybot.StrategyBot{}, storageFailure)
+		underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+			Return(strategybot.StrategyBot{}, storageFailure).Once()
 
 		_, err := underTest.strategyBotUseCase.EnableAutoOrder(
 			context.Background(), strategyBotOwnerID, strategyBotID)
@@ -184,8 +183,8 @@ func TestStrategyBotUseCaseDisableAutoOrder(t *testing.T) {
 			underTest := newStrategyBotUseCaseUnderTest(t)
 			bot := storedBot(strategybot.StrategyBotRunning)
 			bot.AutoOrderEnabled = wasOn
-			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(bot, nil)
-			underTest.strategyBotRepository.EXPECT().DisableAutoOrder(gomock.Any(), strategyBotID).Return(nil)
+			underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(bot, nil).Once()
+			underTest.strategyBotRepository.EXPECT().DisableAutoOrder(mock.Anything, strategyBotID).Return(nil).Once()
 
 			botDto, err := underTest.strategyBotUseCase.DisableAutoOrder(
 				context.Background(), strategyBotOwnerID, strategyBotID)
@@ -198,8 +197,8 @@ func TestStrategyBotUseCaseDisableAutoOrder(t *testing.T) {
 
 	t.Run("a stranger's bot is not found and is left alone", func(t *testing.T) {
 		underTest := newStrategyBotUseCaseUnderTest(t)
-		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-			Return(storedBot(strategybot.StrategyBotStopped), nil)
+		underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+			Return(storedBot(strategybot.StrategyBotStopped), nil).Once()
 
 		_, err := underTest.strategyBotUseCase.DisableAutoOrder(
 			context.Background(), strategyBotStrangerID, strategyBotID)
@@ -210,10 +209,10 @@ func TestStrategyBotUseCaseDisableAutoOrder(t *testing.T) {
 	t.Run("a write that fails is reported", func(t *testing.T) {
 		underTest := newStrategyBotUseCaseUnderTest(t)
 		storageFailure := errors.New("the database went away")
-		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-			Return(storedBot(strategybot.StrategyBotStopped), nil)
-		underTest.strategyBotRepository.EXPECT().DisableAutoOrder(gomock.Any(), strategyBotID).
-			Return(storageFailure)
+		underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+			Return(storedBot(strategybot.StrategyBotStopped), nil).Once()
+		underTest.strategyBotRepository.EXPECT().DisableAutoOrder(mock.Anything, strategyBotID).
+			Return(storageFailure).Once()
 
 		_, err := underTest.strategyBotUseCase.DisableAutoOrder(
 			context.Background(), strategyBotOwnerID, strategyBotID)
@@ -228,7 +227,7 @@ func TestAContractBotShowsWhatItOpenedItself(t *testing.T) {
 	contractBot.MarketDataKind = string(market.MarketDataKindContractKCandle)
 	contractBot.WatchedSymbols[0].AutoOrderPositionDirection = "long"
 	contractBot.WatchedSymbols[0].AutoOrderPositionQuantity = decimal.RequireFromString("0.002")
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(contractBot, nil)
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(contractBot, nil).Once()
 
 	botDto, getError := underTest.strategyBotUseCase.GetStrategyBot(
 		context.Background(), strategyBotOwnerID, strategyBotID)
@@ -241,8 +240,8 @@ func TestAContractBotShowsWhatItOpenedItself(t *testing.T) {
 
 func TestASpotBotShowsNoPositionOfItsOwn(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(storedBot(strategybot.StrategyBotRunning), nil)
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 
 	botDto, getError := underTest.strategyBotUseCase.GetStrategyBot(
 		context.Background(), strategyBotOwnerID, strategyBotID)
@@ -253,16 +252,16 @@ func TestASpotBotShowsNoPositionOfItsOwn(t *testing.T) {
 
 func TestTheHistoryShowsEachRoundsAutoOrderBesideIt(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(storedBot(strategybot.StrategyBotRunning), nil)
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 	ranAt := time.Date(2026, 10, 4, 6, 30, 0, 0, time.UTC)
-	underTest.strategyBotRunRecordRepository.EXPECT().FindLatestByBot(gomock.Any(), strategyBotID, "").
+	underTest.strategyBotRunRecordRepository.EXPECT().FindLatestByBot(mock.Anything, strategyBotID, "").
 		Return([]strategybot.StrategyBotRunRecord{
 			{RunNumber: 54, RanAt: ranAt, Result: "sell"},
 			{RunNumber: 53, RanAt: ranAt, Result: "buy"},
 			{RunNumber: 52, RanAt: ranAt, Result: "buy"},
 			{RunNumber: 51, RanAt: ranAt, Result: "hold"},
-		}, nil)
+		}, nil).Once()
 	*underTest.storedAutoOrders = []autoorder.ContractAutoOrder{
 		{RunNumber: 52, TargetPosition: "long", Status: string(autoorder.ContractAutoOrderSettled),
 			Outcome: string(autoorder.ContractAutoOrderFilled), OpenDone: true,
@@ -308,10 +307,10 @@ func TestTheHistoryShowsEachRoundsAutoOrderBesideIt(t *testing.T) {
 
 func TestTheHistoryIsNotShownWithoutItsAutoOrders(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(storedBot(strategybot.StrategyBotRunning), nil)
-	underTest.strategyBotRunRecordRepository.EXPECT().FindLatestByBot(gomock.Any(), strategyBotID, "").
-		Return([]strategybot.StrategyBotRunRecord{{RunNumber: 52, Result: "buy"}}, nil)
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
+	underTest.strategyBotRunRecordRepository.EXPECT().FindLatestByBot(mock.Anything, strategyBotID, "").
+		Return([]strategybot.StrategyBotRunRecord{{RunNumber: 52, Result: "buy"}}, nil).Once()
 	readFailure := errors.New("the database went away")
 	*underTest.autoOrderReadFailure = readFailure
 
@@ -323,15 +322,15 @@ func TestTheHistoryIsNotShownWithoutItsAutoOrders(t *testing.T) {
 
 func TestTheHistoryShowsHowEachEntryOrderWent(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(storedBot(strategybot.StrategyBotRunning), nil)
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 	ranAt := time.Date(2026, 10, 12, 6, 30, 0, 0, time.UTC)
-	underTest.strategyBotRunRecordRepository.EXPECT().FindLatestByBot(gomock.Any(), strategyBotID, "").
+	underTest.strategyBotRunRecordRepository.EXPECT().FindLatestByBot(mock.Anything, strategyBotID, "").
 		Return([]strategybot.StrategyBotRunRecord{
 			{RunNumber: 62, RanAt: ranAt, Result: "sell"},
 			{RunNumber: 61, RanAt: ranAt, Result: "buy"},
 			{RunNumber: 60, RanAt: ranAt, Result: "sell"},
-		}, nil)
+		}, nil).Once()
 	reference := decimal.NewNullDecimal(decimal.NewFromInt(84154))
 	*underTest.storedAutoOrders = []autoorder.ContractAutoOrder{
 		{RunNumber: 60, TargetPosition: "short", Status: string(autoorder.ContractAutoOrderSettled),

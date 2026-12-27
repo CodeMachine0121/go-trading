@@ -333,10 +333,10 @@ func withoutEmptyFields(value any) (any, bool) {
 	}
 }
 
-func (journal *botJournal) strategyBots(controller *gomock.Controller) *strategybot.MockStrategyBotRepository {
-	repository := strategybot.NewMockStrategyBotRepository(controller)
+func (journal *botJournal) strategyBots() *strategybot.MockStrategyBotRepository {
+	repository := strategybot.NewMockStrategyBotRepository(journal.t)
 	calls := repository.EXPECT()
-	calls.Save(gomock.Any(), gomock.Any()).DoAndReturn(
+	calls.Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 			if failure := journal.step(executionContext, "save bot", journalJSON(bot)); failure != nil {
 				return strategybot.StrategyBot{}, failure
@@ -346,16 +346,16 @@ func (journal *botJournal) strategyBots(controller *gomock.Controller) *strategy
 			journal.stored = &bot
 
 			return journal.copyOfStored(), nil
-		}).AnyTimes()
-	calls.FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindOne(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) (strategybot.StrategyBot, error) {
 			if failure := journal.step(executionContext, "read bot", fmt.Sprint(id)); failure != nil {
 				return strategybot.StrategyBot{}, failure
 			}
 
 			return journal.findBot(id)
-		}).AnyTimes()
-	calls.FindOneLocked(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindOneLocked(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) (strategybot.StrategyBot, error) {
 			if failure := journal.step(executionContext, "lock bot", fmt.Sprint(id)); failure != nil {
 				return strategybot.StrategyBot{}, failure
@@ -367,24 +367,24 @@ func (journal *botJournal) strategyBots(controller *gomock.Controller) *strategy
 			}
 
 			return journal.findBot(id)
-		}).AnyTimes()
-	calls.FindAllByOwner(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindAllByOwner(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, ownerID uint) ([]strategybot.StrategyBot, error) {
 			return journal.others, journal.step(executionContext, "list bots of owner", fmt.Sprint(ownerID))
-		}).AnyTimes()
-	calls.FindAllByTradingStrategy(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindAllByTradingStrategy(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) ([]strategybot.StrategyBot, error) {
 			return journal.others, journal.step(executionContext, "list bots following strategy", fmt.Sprint(id))
-		}).AnyTimes()
-	calls.FindAllByStrategyScript(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindAllByStrategyScript(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) ([]strategybot.StrategyBot, error) {
 			return journal.others, journal.step(executionContext, "list bots running script", fmt.Sprint(id))
-		}).AnyTimes()
-	calls.Delete(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.Delete(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) error {
 			return journal.step(executionContext, "delete bot", fmt.Sprint(id))
-		}).AnyTimes()
-	calls.UpdateRunState(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.UpdateRunState(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, bot strategybot.StrategyBot) error {
 			if failure := journal.step(executionContext, "write run state", journalJSON(bot)); failure != nil {
 				return failure
@@ -392,21 +392,21 @@ func (journal *botJournal) strategyBots(controller *gomock.Controller) *strategy
 			journal.stored = &bot
 
 			return nil
-		}).AnyTimes()
-	calls.CountRunningByOwner(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.CountRunningByOwner(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, ownerID uint) (int, error) {
 			return journal.runningBotCount, journal.step(executionContext, "count running bots of", fmt.Sprint(ownerID))
-		}).AnyTimes()
-	calls.EnableAutoOrder(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.EnableAutoOrder(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint, ownerID uint, configuredAt time.Time) error {
 			return journal.step(executionContext, "switch auto order on",
 				fmt.Sprintf("bot %d owner %d key of %s", id, ownerID, configuredAt.Format(time.RFC3339)))
-		}).AnyTimes()
-	calls.DisableAutoOrder(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.DisableAutoOrder(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) error {
 			return journal.step(executionContext, "switch auto order off", fmt.Sprint(id))
-		}).AnyTimes()
-	calls.ClaimDue(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.ClaimDue(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, moment time.Time, limit int, claimant string, until time.Time) ([]strategybot.StrategyBot, error) {
 			failure := journal.step(executionContext, "claim due bots",
 				fmt.Sprintf("at %s limit %d by %s until %s", journalTime(moment), limit, claimant, journalTime(until)))
@@ -415,20 +415,20 @@ func (journal *botJournal) strategyBots(controller *gomock.Controller) *strategy
 			}
 
 			return []strategybot.StrategyBot{journal.copyOfStored()}, nil
-		}).AnyTimes()
-	calls.ClaimOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.ClaimOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint, claimant string, moment time.Time, until time.Time) (bool, error) {
 			return !journal.claimedElsewhere, journal.step(executionContext, "claim bot",
 				fmt.Sprintf("%d by %s at %s until %s", id, claimant, journalTime(moment), journalTime(until)))
-		}).AnyTimes()
-	calls.ReleaseRoundClaim(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.ReleaseRoundClaim(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint, claimant string) error {
 			return journal.step(executionContext, "free claim", fmt.Sprintf("%d of %s", id, claimant))
-		}).AnyTimes()
-	calls.ForgetSentSignal(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.ForgetSentSignal(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint, symbol string, roundDueAt time.Time) error {
 			return journal.step(executionContext, "forget sent signal", fmt.Sprintf("%d %s %s", id, symbol, journalTime(roundDueAt)))
-		}).AnyTimes()
+		}).Maybe()
 
 	return repository
 }
@@ -447,9 +447,9 @@ func timeLeft(executionContext context.Context) string {
 	return time.Until(deadline).String() + " left"
 }
 
-func (journal *botJournal) transactions(controller *gomock.Controller) *strategybot.MockTransactionRepository {
-	repository := strategybot.NewMockTransactionRepository(controller)
-	repository.EXPECT().Atomically(gomock.Any(), gomock.Any()).DoAndReturn(
+func (journal *botJournal) transactions() *strategybot.MockTransactionRepository {
+	repository := strategybot.NewMockTransactionRepository(journal.t)
+	repository.EXPECT().Atomically(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, work func(context.Context) error) error {
 			journal.writeDown("begin, %s, context error %v", timeLeft(executionContext), executionContext.Err())
 			before := journal.stored
@@ -466,14 +466,14 @@ func (journal *botJournal) transactions(controller *gomock.Controller) *strategy
 			journal.writeDown("commit")
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return repository
 }
 
-func (journal *botJournal) runRecordBook(controller *gomock.Controller) *strategybot.MockStrategyBotRunRecordRepository {
-	repository := strategybot.NewMockStrategyBotRunRecordRepository(controller)
-	repository.EXPECT().Append(gomock.Any(), gomock.Any()).DoAndReturn(
+func (journal *botJournal) runRecordBook() *strategybot.MockStrategyBotRunRecordRepository {
+	repository := strategybot.NewMockStrategyBotRunRecordRepository(journal.t)
+	repository.EXPECT().Append(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, record strategybot.StrategyBotRunRecordWriteDto) (int, error) {
 			failure := journal.step(executionContext, "append run record", journalJSON(record))
 			if failure == nil {
@@ -485,11 +485,11 @@ func (journal *botJournal) runRecordBook(controller *gomock.Controller) *strateg
 			journal.runNumber++
 
 			return journal.runNumber, nil
-		}).AnyTimes()
-	repository.EXPECT().FindLatestByBot(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	repository.EXPECT().FindLatestByBot(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint, symbol string) ([]strategybot.StrategyBotRunRecord, error) {
 			return journal.runRecords, journal.step(executionContext, "list run records", fmt.Sprintf("%d %q", id, symbol))
-		}).AnyTimes()
+		}).Maybe()
 
 	return repository
 }
@@ -721,8 +721,8 @@ func (journal *botJournal) opensTheFeature() {
 
 			return *journal.tradingKey, nil
 		}).Maybe()
-	journalLinks := strategybot.NewMockJournalLinkOfferer(controller)
-	journalLinks.EXPECT().OfferJournalLink(gomock.Any()).DoAndReturn(
+	journalLinks := strategybot.NewMockJournalLinkOfferer(journal.t)
+	journalLinks.EXPECT().OfferJournalLink(mock.Anything).RunAndReturn(
 		func(round strategybot.StrategyBotRoundDto) strategybot.StrategyBotRoundDto {
 			journal.writeAside(round.Symbol, "offer journal link for %s", journalJSON(round))
 			if journal.failures["offer journal link"] == nil {
@@ -731,11 +731,11 @@ func (journal *botJournal) opensTheFeature() {
 			}
 
 			return round
-		}).AnyTimes()
+		}).Maybe()
 
 	messages := journal.messageQueue()
-	bots, transactions := journal.strategyBots(controller), journal.transactions(controller)
-	runRecords, autoOrders := journal.runRecordBook(controller), journal.autoOrderQueue()
+	bots, transactions := journal.strategyBots(), journal.transactions()
+	runRecords, autoOrders := journal.runRecordBook(), journal.autoOrderQueue()
 	access := strategybot.NewStrategyBotAccessUseCase(bots, transactions)
 	journal.questions = access
 	deps := strategybot.Deps{

@@ -103,10 +103,10 @@ func TestStrategyBotRoundUseCaseRunsAContractBotOverContractBars(t *testing.T) {
 	underTest.expectTheContractsLatestCandle("64000.5")
 
 	dueBot := aDueContractBot(string(position.SignalSell))
-	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]strategybot.StrategyBot{dueBot}, nil)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(dueBot, nil).AnyTimes()
+	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+		Return([]strategybot.StrategyBot{dueBot}, nil).Once()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(dueBot, nil).Maybe()
 
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "🟢【做多】合約突破 · BTCUSDT 永續合約")
@@ -116,13 +116,13 @@ func TestStrategyBotRoundUseCaseRunsAContractBotOverContractBars(t *testing.T) {
 	})
 
 	underTest.strategyBotRepository.EXPECT().
-		UpdateRunState(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) error {
+		UpdateRunState(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, bot strategybot.StrategyBot) error {
 			assert.Equal(t, string(position.SignalBuy), bot.WatchedSymbols[0].LastSentSignal)
 			assert.Equal(t, botRunNow.Add(5*time.Minute), bot.NextRunAt)
 
 			return nil
-		})
+		}).Once()
 
 	roundsRun, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
@@ -137,11 +137,11 @@ func TestStrategyBotRoundUseCaseDoesNotRepeatAContractConclusion(t *testing.T) {
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
 
 	dueBot := aDueContractBot(string(position.SignalBuy))
-	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]strategybot.StrategyBot{dueBot}, nil)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(dueBot, nil)
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
+	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+		Return([]strategybot.StrategyBot{dueBot}, nil).Once()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(dueBot, nil).Once()
+	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.expectNoRoundMessage()
 
 	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
@@ -158,21 +158,21 @@ func TestStrategyBotRoundUseCaseHaltsAContractBotWhoseScriptIsGone(t *testing.T)
 		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(9)).Maybe()
 
 	dueBot := aDueContractBot("")
-	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]strategybot.StrategyBot{dueBot}, nil)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(dueBot, nil).AnyTimes()
+	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+		Return([]strategybot.StrategyBot{dueBot}, nil).Once()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(dueBot, nil).Maybe()
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "【已停擺】合約突破 · BTCUSDT 永續合約")
 	})
 	underTest.strategyBotRepository.EXPECT().
-		UpdateRunState(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) error {
+		UpdateRunState(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, bot strategybot.StrategyBot) error {
 			assert.Equal(t, string(strategybot.StrategyBotStopped), bot.RunState)
 			assert.Equal(t, string(strategybot.StrategyBotHaltStrategyScriptUnavailable), bot.HaltReason)
 
 			return nil
-		})
+		}).Once()
 
 	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
@@ -191,10 +191,10 @@ func TestStrategyBotRoundUseCaseSuggestsAContractPositionAndRemembersIt(t *testi
 	dueBot.PositionPlanCapital = decimal.NewFromInt(1000)
 	dueBot.PositionPlanStopLossPercentage = decimal.NewFromInt(2)
 	dueBot.PositionPlanLeverage = decimal.NewFromInt(5)
-	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]strategybot.StrategyBot{dueBot}, nil)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(dueBot, nil).AnyTimes()
+	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+		Return([]strategybot.StrategyBot{dueBot}, nil).Once()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(dueBot, nil).Maybe()
 	underTest.expectTheVenue(aContractSpecification(), nil, "0.0001")
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "保證金 1000（5 倍槓桿，名目 5000）")
@@ -205,7 +205,7 @@ func TestStrategyBotRoundUseCaseSuggestsAContractPositionAndRemembersIt(t *testi
 		assert.Contains(t, message,
 			"📝 記到交易日誌：https://app.example.com/contract-trade-journal/new?journalLink=round-link-1")
 	})
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
+	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
 	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
@@ -290,18 +290,18 @@ func TestStrategyBotRoundUseCaseSkipsAContractRoundWithNoCandleToGoBy(t *testing
 			underTest.expectNoRoundMessage()
 
 			dueBot := aDueContractBot(string(position.SignalSell))
-			underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-				Return([]strategybot.StrategyBot{dueBot}, nil)
-			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-				Return(dueBot, nil).AnyTimes()
+			underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+				Return([]strategybot.StrategyBot{dueBot}, nil).Once()
+			underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+				Return(dueBot, nil).Maybe()
 			underTest.strategyBotRepository.EXPECT().
-				UpdateRunState(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) error {
+				UpdateRunState(mock.Anything, mock.Anything).
+				RunAndReturn(func(_ context.Context, bot strategybot.StrategyBot) error {
 					assert.Equal(t, string(strategybot.StrategyBotRunning), bot.RunState)
 					assert.Equal(t, string(position.SignalSell), bot.WatchedSymbols[0].LastSentSignal)
 
 					return nil
-				})
+				}).Once()
 
 			_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
@@ -321,17 +321,17 @@ func TestStrategyBotRoundUseCaseReadsAContractConclusionByTheBotsTradingDirectio
 	dueBot := aDueContractBot(string(position.SignalBuy))
 	dueBot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	dueBot.PositionPlanCapital = decimal.NewFromInt(1000)
-	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]strategybot.StrategyBot{dueBot}, nil)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(dueBot, nil).AnyTimes()
+	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+		Return([]strategybot.StrategyBot{dueBot}, nil).Once()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(dueBot, nil).Maybe()
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "⚪【平多】合約突破 · BTCUSDT 永續合約")
 		assert.Contains(t, message, "⚙️ 交易模式 只做多")
 		assert.NotContains(t, message, "建議部位")
 		assert.NotContains(t, message, "記到交易日誌")
 	})
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
+	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
 	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
@@ -354,19 +354,19 @@ func TestStrategyBotRoundUseCaseSkipsAContractRoundWhoseCandlesStoppedArriving(t
 	underTest.expectNoRoundMessage()
 
 	dueBot := aDueContractBot(string(position.SignalSell))
-	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]strategybot.StrategyBot{dueBot}, nil)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(dueBot, nil).AnyTimes()
+	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+		Return([]strategybot.StrategyBot{dueBot}, nil).Once()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(dueBot, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().
-		UpdateRunState(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) error {
+		UpdateRunState(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, bot strategybot.StrategyBot) error {
 			assert.Equal(t, string(strategybot.StrategyBotRunning), bot.RunState)
 			assert.Empty(t, bot.HaltReason)
 			assert.Equal(t, string(position.SignalSell), bot.WatchedSymbols[0].LastSentSignal)
 
 			return nil
-		})
+		}).Once()
 
 	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
@@ -396,11 +396,11 @@ func TestStrategyBotRoundUseCaseReadsTheContractMarketOncePerSource(t *testing.T
 	underTest.expectQueuedMessage(func(string) {})
 
 	dueBot := aDueContractBot("")
-	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]strategybot.StrategyBot{dueBot}, nil)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(dueBot, nil).AnyTimes()
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
+	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+		Return([]strategybot.StrategyBot{dueBot}, nil).Once()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(dueBot, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
 	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
@@ -433,15 +433,15 @@ func (underTest strategyBotRunUnderTest) expectOrderFlowSources(
 
 func (underTest strategyBotRunUnderTest) expectOneDueContractBotRound(t *testing.T, check func(strategybot.StrategyBot)) {
 	dueBot := aDueContractBot(string(position.SignalBuy))
-	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]strategybot.StrategyBot{dueBot}, nil)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(dueBot, nil).AnyTimes()
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) error {
+	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+		Return([]strategybot.StrategyBot{dueBot}, nil).Once()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(dueBot, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, bot strategybot.StrategyBot) error {
 			check(bot)
 
 			return nil
-		})
+		}).Once()
 }
 
 func TestAContractBotWhoseOrderFlowIsNotGatheredInTimeSkipsTheRound(t *testing.T) {
@@ -547,12 +547,12 @@ func TestStrategyBotRoundUseCaseRemembersTheRoundedContractStop(t *testing.T) {
 	dueBot.PositionPlanCapital = decimal.NewFromInt(1000)
 	dueBot.PositionPlanStopLossPercentage = decimal.RequireFromString("2.03")
 	dueBot.PositionPlanLeverage = decimal.NewFromInt(5)
-	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]strategybot.StrategyBot{dueBot}, nil)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(dueBot, nil).AnyTimes()
+	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+		Return([]strategybot.StrategyBot{dueBot}, nil).Once()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(dueBot, nil).Maybe()
 	underTest.expectQueuedMessage(func(string) {})
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
+	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
 	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
@@ -574,14 +574,14 @@ func TestStrategyBotRoundUseCaseReadsNoVenueForAStakeItCannotPutDown(t *testing.
 	dueBot.PositionPlanCapital = decimal.NewFromInt(1000)
 	dueBot.PositionPlanSizingMode = string(position.PositionSizingModeFixedAmount)
 	dueBot.PositionPlanSizingValue = decimal.NewFromInt(2000)
-	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]strategybot.StrategyBot{dueBot}, nil)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(dueBot, nil).AnyTimes()
+	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+		Return([]strategybot.StrategyBot{dueBot}, nil).Once()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(dueBot, nil).Maybe()
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "部位資金不足，押不下 2000")
 	})
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
+	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
 	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
@@ -606,16 +606,16 @@ func TestStrategyBotRoundUseCaseStillSuggestsWhenTheVenueCannotBeRead(t *testing
 	dueBot := aDueContractBot("")
 	dueBot.PositionPlanCapital = decimal.NewFromInt(1000)
 	dueBot.PositionPlanLeverage = decimal.NewFromInt(5)
-	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]strategybot.StrategyBot{dueBot}, nil)
-	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(dueBot, nil).AnyTimes()
+	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+		Return([]strategybot.StrategyBot{dueBot}, nil).Once()
+	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+		Return(dueBot, nil).Maybe()
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "保證金 1000（5 倍槓桿，名目 5000）")
 		assert.Contains(t, message, "這個合約標的還沒有交易規格")
 		assert.Contains(t, message, "還沒有資金費率紀錄")
 	})
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
+	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
 	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 

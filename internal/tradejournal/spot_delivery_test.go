@@ -44,8 +44,8 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 		spotTradeRecordRepository:      NewMockSpotTradeRecordRepository(mockController),
 		tradeTagRepository:             NewMockTradeTagRepository(mockController),
 		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(t),
-		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(mockController),
-		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(mockController),
+		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(t),
+		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(t),
 	}
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
@@ -217,13 +217,13 @@ func TestSpotTradeRouterReads(t *testing.T) {
 
 	t.Run("a spot journal link answers what it fills in, and a forgotten one 404", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
 			Return(strategybot.StrategyBotRunRecord{StrategyBotID: 3, Symbol: "2330", Result: "sell",
-				ReferencePrice: decimal.NewNullDecimal(decimal.RequireFromString("1100"))}, true, nil)
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "gone").
-			Return(strategybot.StrategyBotRunRecord{}, false, nil)
-		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-			Return(strategybot.StrategyBot{ID: 3, OwnerID: testsupport.SignedInViewerID, WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{{Symbol: "2330"}}, MarketDataKind: "kCandle"}, nil)
+				ReferencePrice: decimal.NewNullDecimal(decimal.RequireFromString("1100"))}, true, nil).Once()
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "gone").
+			Return(strategybot.StrategyBotRunRecord{}, false, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+			Return(strategybot.StrategyBot{ID: 3, OwnerID: testsupport.SignedInViewerID, WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{{Symbol: "2330"}}, MarketDataKind: "kCandle"}, nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), testsupport.SignedInViewerID, "2330").
 			Return(SpotTradeRecord{}, false, nil)
 
