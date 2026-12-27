@@ -2,10 +2,8 @@ package assistant
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -15,7 +13,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
-	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // TradingStrategyListAssistantQuery lets the assistant find the person's existing trading
@@ -81,14 +78,9 @@ func (tradingStrategyListAssistantQuery *TradingStrategyListAssistantQuery) Run(
 		})
 	}
 
-	payload, marshalError := json.Marshal(struct {
+	return renderedOutcome("trading strategies", struct {
 		TradingStrategies []tradingStrategyDigest `json:"tradingStrategies"`
 	}{TradingStrategies: digests})
-	if marshalError != nil {
-		return "", fmt.Errorf("render trading strategies: %w", marshalError)
-	}
-
-	return string(payload), nil
 }
 
 type tradingStrategyGetAssistantArguments struct {
@@ -125,10 +117,9 @@ func (tradingStrategyGetAssistantQuery *TradingStrategyGetAssistantQuery) Argume
 func (tradingStrategyGetAssistantQuery *TradingStrategyGetAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	getArguments := tradingStrategyGetAssistantArguments{}
-	if unmarshalError := json.Unmarshal([]byte(arguments), &getArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
+	getArguments, argumentsError := decodedArguments[tradingStrategyGetAssistantArguments](arguments)
+	if argumentsError != nil {
+		return "", argumentsError
 	}
 
 	tradingStrategyDto, findError := tradingStrategyGetAssistantQuery.tradingStrategyUseCase.
@@ -137,7 +128,7 @@ func (tradingStrategyGetAssistantQuery *TradingStrategyGetAssistantQuery) Run(
 		return "", findError
 	}
 
-	return renderedTradingStrategy(tradingStrategyDto)
+	return renderedOutcome("trading strategy", tradingStrategyDto)
 }
 
 // TradingStrategyCreateAssistantQuery lets the assistant assemble scripts and buy/sell trees into
@@ -176,10 +167,9 @@ func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) 
 func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	writeArguments := tradingStrategyWriteAssistantArguments{}
-	if unmarshalError := json.Unmarshal([]byte(arguments), &writeArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
+	writeArguments, argumentsError := decodedArguments[tradingStrategyWriteAssistantArguments](arguments)
+	if argumentsError != nil {
+		return "", argumentsError
 	}
 
 	tradingStrategyDto, createError := tradingStrategyCreateAssistantQuery.tradingStrategyUseCase.
@@ -191,7 +181,7 @@ func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) 
 	tradingStrategyCreateAssistantQuery.assistantRevisionApplication.RecordCreation(
 		executionContext, origin, AssistantRevisionSubjectTradingStrategy, tradingStrategyDto.ID)
 
-	return renderedTradingStrategy(tradingStrategyDto)
+	return renderedOutcome("trading strategy", tradingStrategyDto)
 }
 
 // TradingStrategyUpdateAssistantQuery lets the assistant rewrite a trading strategy, which replaces every field
@@ -395,10 +385,9 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	backtestArguments := tradingStrategyBacktestAssistantArguments{}
-	if unmarshalError := json.Unmarshal([]byte(arguments), &backtestArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
+	backtestArguments, argumentsError := decodedArguments[tradingStrategyBacktestAssistantArguments](arguments)
+	if argumentsError != nil {
+		return "", argumentsError
 	}
 
 	requestDto, amountError := backtestArguments.ToRequestDto()
@@ -415,7 +404,7 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 
 	closedTrades, truncationNotice := mostRecentClosedTrades(resultDto.ClosedTrades)
 
-	payload, marshalError := json.Marshal(tradingStrategyBacktestReport{
+	return renderedOutcome("backtest report", tradingStrategyBacktestReport{
 		Symbol:                resultDto.Symbol,
 		Interval:              resultDto.Interval,
 		StartTime:             resultDto.StartTime,
@@ -425,11 +414,6 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 		ClosedTrades:          closedTrades,
 		ClosedTradesTruncated: truncationNotice,
 	})
-	if marshalError != nil {
-		return "", fmt.Errorf("render backtest report: %w", marshalError)
-	}
-
-	return string(payload), nil
 }
 
 // TradingStrategyRevisionApplier reads a rewrite in the shape update_trading_strategy takes and carries it out
@@ -474,25 +458,15 @@ func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) Apply(
 		return "", updateError
 	}
 
-	return renderedTradingStrategy(tradingStrategyDto)
+	return renderedOutcome("trading strategy", tradingStrategyDto)
 }
 
 func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) writeDtoOf(
 	content string,
 ) (tradingstrategy.TradingStrategyWriteDto, error) {
-	// Unknown fields are refused rather than dropped, so what the owner reviews is exactly what gets written.
-	decoder := json.NewDecoder(strings.NewReader(content))
-	decoder.DisallowUnknownFields()
-	writeArguments := tradingStrategyWriteAssistantArguments{}
-	if unmarshalError := decoder.Decode(&writeArguments); unmarshalError != nil {
-		return tradingstrategy.TradingStrategyWriteDto{}, fmt.Errorf(
-			"%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
-	}
-	// Anything after the arguments would be shown to the owner yet never written, and would break reading them back.
-	if decoder.More() {
-		return tradingstrategy.TradingStrategyWriteDto{}, fmt.Errorf(
-			"%w: 參數只能是一個 JSON 物件，後面不得再有其他內容", ErrAssistantQueryArgument)
+	writeArguments, argumentsError := strictlyDecodedArguments[tradingStrategyWriteAssistantArguments](content)
+	if argumentsError != nil {
+		return tradingstrategy.TradingStrategyWriteDto{}, argumentsError
 	}
 
 	return writeArguments.ToWriteDto(writeArguments.TradingStrategyID), nil
@@ -609,13 +583,3 @@ const tradingStrategyWriteArgumentSchema = `` +
 	`},"required":["label","strategyScriptId","aggregationInterval"],"additionalProperties":false}},` +
 	`"buyCondition":` + tradingStrategyConditionArgumentSchema + `,` +
 	`"sellCondition":` + tradingStrategyConditionArgumentSchema
-
-// renderedTradingStrategy is the one shape building, rewriting and reading all hand back.
-func renderedTradingStrategy(tradingStrategyDto tradingstrategy.TradingStrategyDto) (string, error) {
-	payload, marshalError := json.Marshal(tradingStrategyDto)
-	if marshalError != nil {
-		return "", fmt.Errorf("render trading strategy: %w", marshalError)
-	}
-
-	return string(payload), nil
-}

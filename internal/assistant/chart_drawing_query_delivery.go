@@ -2,13 +2,11 @@ package assistant
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
-	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // ChartDrawingCreateAssistantQuery lets the assistant draw on the asker's chart; drawings touch no money, so they take effect at once instead of waiting for confirmation.
@@ -58,10 +56,9 @@ func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Argume
 func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	createArguments := chartDrawingCreateAssistantArguments{}
-	if unmarshalError := json.Unmarshal([]byte(arguments), &createArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
+	createArguments, argumentsError := decodedArguments[chartDrawingCreateAssistantArguments](arguments)
+	if argumentsError != nil {
+		return "", argumentsError
 	}
 
 	additionDto, addError := chartDrawingCreateAssistantQuery.chartDrawingUseCase.AddAssistantDrawings(
@@ -70,12 +67,7 @@ func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Run(
 		return "", addError
 	}
 
-	payload, marshalError := json.Marshal(additionDto)
-	if marshalError != nil {
-		return "", fmt.Errorf("render chart drawings: %w", marshalError)
-	}
-
-	return string(payload), nil
+	return renderedOutcome("chart drawings", additionDto)
 }
 
 // ChartDrawingListAssistantQuery shows the whole board with each drawing's source, so the assistant knows which lines are its own.
@@ -107,10 +99,9 @@ func (chartDrawingListAssistantQuery *ChartDrawingListAssistantQuery) ArgumentSc
 func (chartDrawingListAssistantQuery *ChartDrawingListAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	placeArguments := chartDrawingPlaceAssistantArguments{}
-	if unmarshalError := json.Unmarshal([]byte(arguments), &placeArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
+	placeArguments, argumentsError := decodedArguments[chartDrawingPlaceAssistantArguments](arguments)
+	if argumentsError != nil {
+		return "", argumentsError
 	}
 
 	boardDto, getError := chartDrawingListAssistantQuery.chartDrawingUseCase.GetBoard(
@@ -119,12 +110,7 @@ func (chartDrawingListAssistantQuery *ChartDrawingListAssistantQuery) Run(
 		return "", getError
 	}
 
-	payload, marshalError := json.Marshal(boardDto)
-	if marshalError != nil {
-		return "", fmt.Errorf("render chart drawing board: %w", marshalError)
-	}
-
-	return string(payload), nil
+	return renderedOutcome("chart drawing board", boardDto)
 }
 
 // ChartDrawingRemoveAssistantQuery removes only what an assistant drew; naming a hand drawing removes nothing at all.
@@ -156,10 +142,9 @@ func (chartDrawingRemoveAssistantQuery *ChartDrawingRemoveAssistantQuery) Argume
 func (chartDrawingRemoveAssistantQuery *ChartDrawingRemoveAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	removeArguments := chartDrawingRemoveAssistantArguments{}
-	if unmarshalError := json.Unmarshal([]byte(arguments), &removeArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
+	removeArguments, argumentsError := decodedArguments[chartDrawingRemoveAssistantArguments](arguments)
+	if argumentsError != nil {
+		return "", argumentsError
 	}
 
 	resultDto, removeError := chartDrawingRemoveAssistantQuery.chartDrawingUseCase.RemoveAssistantDrawings(
@@ -171,12 +156,7 @@ func (chartDrawingRemoveAssistantQuery *ChartDrawingRemoveAssistantQuery) Run(
 		return "", removeError
 	}
 
-	payload, marshalError := json.Marshal(resultDto)
-	if marshalError != nil {
-		return "", fmt.Errorf("render removed chart drawings: %w", marshalError)
-	}
-
-	return string(payload), nil
+	return renderedOutcome("removed chart drawings", resultDto)
 }
 
 type chartDrawingPlaceAssistantArguments struct {

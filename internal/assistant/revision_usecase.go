@@ -2,7 +2,6 @@ package assistant
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -74,16 +73,11 @@ func (assistantRevisionService *AssistantRevisionService) Revise(
 		return "", saveError
 	}
 
-	payload, marshalError := json.Marshal(AssistantPendingRevisionReportDto{
+	return renderedOutcome("pending revision", AssistantPendingRevisionReportDto{
 		PendingRevisionID: savedRevision.ID,
 		Status:            savedRevision.Status,
 		Notice:            AssistantRevisionProposedNotice,
 	})
-	if marshalError != nil {
-		return "", fmt.Errorf("render pending revision: %w", marshalError)
-	}
-
-	return string(payload), nil
 }
 
 func (assistantRevisionService *AssistantRevisionService) RecordCreatedSubject(

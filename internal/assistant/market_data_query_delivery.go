@@ -2,7 +2,6 @@ package assistant
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"time"
 
@@ -10,7 +9,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
-	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // TradingSymbolListAssistantQuery lists known markets so the assistant need not guess names, since
@@ -53,14 +51,9 @@ func (tradingSymbolListAssistantQuery *TradingSymbolListAssistantQuery) Run(
 		symbols = append(symbols, tradingSymbolDto.Symbol)
 	}
 
-	payload, marshalError := json.Marshal(struct {
+	return renderedOutcome("trading symbols", struct {
 		Symbols []string `json:"symbols"`
 	}{Symbols: symbols})
-	if marshalError != nil {
-		return "", fmt.Errorf("render trading symbols: %w", marshalError)
-	}
-
-	return string(payload), nil
 }
 
 type kCandleSeriesAssistantArguments struct {
@@ -115,10 +108,9 @@ func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) ArgumentSchema()
 func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Run(
 	executionContext context.Context, _ AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	seriesArguments := kCandleSeriesAssistantArguments{}
-	if unmarshalError := json.Unmarshal([]byte(arguments), &seriesArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
+	seriesArguments, argumentsError := decodedArguments[kCandleSeriesAssistantArguments](arguments)
+	if argumentsError != nil {
+		return "", argumentsError
 	}
 
 	candleLimit, limitError := NewAssistantCandleLimitDomain(
@@ -150,7 +142,7 @@ func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Run(
 
 	shownCandles, truncated := mostRecentCandles(seriesDto.KCandles, candleLimit)
 
-	payload, marshalError := json.Marshal(struct {
+	return renderedOutcome("k candle series", struct {
 		Symbol   string               `json:"symbol"`
 		Interval string               `json:"interval"`
 		Count    int                  `json:"count"`
@@ -163,11 +155,6 @@ func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Run(
 		KCandles: shownCandles,
 		Note:     assistantCandleNoteFor(len(seriesDto.KCandles), len(shownCandles), truncated),
 	})
-	if marshalError != nil {
-		return "", fmt.Errorf("render k candle series: %w", marshalError)
-	}
-
-	return string(payload), nil
 }
 
 type kCandleRangeAssistantArguments struct {
@@ -216,10 +203,9 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) ArgumentSchema() s
 func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
 	executionContext context.Context, _ AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	rangeArguments := kCandleRangeAssistantArguments{}
-	if unmarshalError := json.Unmarshal([]byte(arguments), &rangeArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
+	rangeArguments, argumentsError := decodedArguments[kCandleRangeAssistantArguments](arguments)
+	if argumentsError != nil {
+		return "", argumentsError
 	}
 
 	candleLimit, limitError := NewAssistantCandleLimitDomain(
@@ -250,7 +236,7 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
 
 	shownCandles, truncated := mostRecentCandles(kCandleDtos, candleLimit)
 
-	payload, marshalError := json.Marshal(struct {
+	return renderedOutcome("k candles", struct {
 		Symbol   string               `json:"symbol"`
 		Count    int                  `json:"count"`
 		KCandles []kcandle.KCandleDto `json:"kCandles"`
@@ -261,11 +247,6 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
 		KCandles: shownCandles,
 		Note:     assistantCandleNoteFor(len(kCandleDtos), len(shownCandles), truncated),
 	})
-	if marshalError != nil {
-		return "", fmt.Errorf("render k candles: %w", marshalError)
-	}
-
-	return string(payload), nil
 }
 
 // indicatorCalculationAssistantArguments names a saved strategy script or brings its own
@@ -337,10 +318,9 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Ar
 func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	calculationArguments := indicatorCalculationAssistantArguments{}
-	if unmarshalError := json.Unmarshal([]byte(arguments), &calculationArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
+	calculationArguments, argumentsError := decodedArguments[indicatorCalculationAssistantArguments](arguments)
+	if argumentsError != nil {
+		return "", argumentsError
 	}
 
 	startTime, startTimeError := assistantMomentOf(calculationArguments.StartTime, "startTime")
@@ -372,12 +352,7 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Ru
 		return "", calculateError
 	}
 
-	payload, marshalError := json.Marshal(resultDto)
-	if marshalError != nil {
-		return "", fmt.Errorf("render indicator calculation: %w", marshalError)
-	}
-
-	return string(payload), nil
+	return renderedOutcome("indicator calculation", resultDto)
 }
 
 func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) requestFor(

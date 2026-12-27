@@ -2,12 +2,8 @@ package assistant
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
-	"strings"
 
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
-	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // StrategyScriptListAssistantQuery lists saved strategy scripts without their algorithms, since
@@ -89,14 +85,9 @@ func (strategyScriptListAssistantQuery *StrategyScriptListAssistantQuery) Run(
 		})
 	}
 
-	payload, marshalError := json.Marshal(struct {
+	return renderedOutcome("strategy scripts", struct {
 		StrategyScripts []strategyScriptDigest `json:"strategyScripts"`
 	}{StrategyScripts: digests})
-	if marshalError != nil {
-		return "", fmt.Errorf("render strategy scripts: %w", marshalError)
-	}
-
-	return string(payload), nil
 }
 
 type strategyScriptGetAssistantArguments struct {
@@ -133,10 +124,9 @@ func (strategyScriptGetAssistantQuery *StrategyScriptGetAssistantQuery) Argument
 func (strategyScriptGetAssistantQuery *StrategyScriptGetAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	getArguments := strategyScriptGetAssistantArguments{}
-	if unmarshalError := json.Unmarshal([]byte(arguments), &getArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
+	getArguments, argumentsError := decodedArguments[strategyScriptGetAssistantArguments](arguments)
+	if argumentsError != nil {
+		return "", argumentsError
 	}
 
 	strategyScriptDto, findError := strategyScriptGetAssistantQuery.strategyScriptAccessUseCase.GetStrategyScript(
@@ -145,17 +135,7 @@ func (strategyScriptGetAssistantQuery *StrategyScriptGetAssistantQuery) Run(
 		return "", findError
 	}
 
-	return renderedStrategyScript(strategyScriptDto)
-}
-
-// renderedStrategyScript is the one shape reading, saving and rewriting all hand back.
-func renderedStrategyScript(strategyScriptDto strategyscript.StrategyScriptDto) (string, error) {
-	payload, marshalError := json.Marshal(strategyScriptDto)
-	if marshalError != nil {
-		return "", fmt.Errorf("render strategy script: %w", marshalError)
-	}
-
-	return string(payload), nil
+	return renderedOutcome("strategy script", strategyScriptDto)
 }
 
 // StrategyScriptCreateAssistantQuery lets the assistant save a new algorithm; deleting is
@@ -192,10 +172,9 @@ func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Ar
 func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	writeArguments := strategyScriptWriteAssistantArguments{}
-	if unmarshalError := json.Unmarshal([]byte(arguments), &writeArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
+	writeArguments, argumentsError := decodedArguments[strategyScriptWriteAssistantArguments](arguments)
+	if argumentsError != nil {
+		return "", argumentsError
 	}
 
 	strategyScriptDto, createError := strategyScriptCreateAssistantQuery.strategyScriptUseCase.CreateStrategyScript(
@@ -207,7 +186,7 @@ func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Ru
 	strategyScriptCreateAssistantQuery.assistantRevisionApplication.RecordCreation(
 		executionContext, origin, AssistantRevisionSubjectStrategyScript, strategyScriptDto.ID)
 
-	return renderedStrategyScript(strategyScriptDto)
+	return renderedOutcome("strategy script", strategyScriptDto)
 }
 
 // StrategyScriptUpdateAssistantQuery lets the assistant rewrite a saved algorithm; a rewrite replaces every field,
@@ -292,25 +271,15 @@ func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) Apply(
 		return "", updateError
 	}
 
-	return renderedStrategyScript(strategyScriptDto)
+	return renderedOutcome("strategy script", strategyScriptDto)
 }
 
 func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) writeDtoOf(
 	viewerID uint, content string,
 ) (strategyscript.StrategyScriptWriteDto, error) {
-	// Unknown fields are refused rather than dropped, so what the owner reviews is exactly what gets written.
-	decoder := json.NewDecoder(strings.NewReader(content))
-	decoder.DisallowUnknownFields()
-	writeArguments := strategyScriptWriteAssistantArguments{}
-	if unmarshalError := decoder.Decode(&writeArguments); unmarshalError != nil {
-		return strategyscript.StrategyScriptWriteDto{}, fmt.Errorf(
-			"%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
-	}
-	// Anything after the arguments would be shown to the owner yet never written, and would break reading them back.
-	if decoder.More() {
-		return strategyscript.StrategyScriptWriteDto{}, fmt.Errorf(
-			"%w: 參數只能是一個 JSON 物件，後面不得再有其他內容", ErrAssistantQueryArgument)
+	writeArguments, argumentsError := strictlyDecodedArguments[strategyScriptWriteAssistantArguments](content)
+	if argumentsError != nil {
+		return strategyscript.StrategyScriptWriteDto{}, argumentsError
 	}
 
 	return writeArguments.ToWriteDto(writeArguments.StrategyScriptID, viewerID), nil
