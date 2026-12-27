@@ -44,6 +44,10 @@ func (kCandleContract KCandleContract) TableName() string {
 	return "KCandleContracts"
 }
 
+func (kCandleContract KCandleContract) OpenedAt() time.Time {
+	return kCandleContract.OpenTime
+}
+
 // ToDto returns the open time in UTC regardless of the zone it was read back in.
 func (kCandleContract KCandleContract) ToDto() KCandleContractDto {
 	return KCandleContractDto{

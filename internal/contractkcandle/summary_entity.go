@@ -4,6 +4,9 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleContractSummary is one finished hour or day of contract candles merged ahead of time, in the same shape as a stored contract minute.
@@ -84,4 +87,16 @@ type KCandleContractSummaryDay struct {
 
 func (kCandleContractSummaryDay KCandleContractSummaryDay) TableName() string {
 	return "KCandleContractSummaryDays"
+}
+
+func (kCandleContractSummaryDay KCandleContractSummaryDay) ToDomain() kcandle.SummarizedDayDomain[KCandleContract] {
+	summaries := make([]kcandle.SummarizedCandleVo[KCandleContract], 0, len(kCandleContractSummaryDay.Summaries))
+	for _, summary := range kCandleContractSummaryDay.Summaries {
+		summaries = append(summaries, kcandle.SummarizedCandleVo[KCandleContract]{
+			Interval: market.AggregationIntervalVo(summary.Interval), Candle: summary.ToKCandleContract(),
+		})
+	}
+
+	return kcandle.NewSummarizedDayDomain(
+		kCandleContractSummaryDay.Day, kCandleContractSummaryDay.Revision, kCandleContractSummaryDay.Summarized, summaries)
 }

@@ -352,16 +352,6 @@ func (reachDomain IndicatorSourceReachDomain) SeriesQuery() KCandleSeriesQueryDo
 	}
 }
 
-// CountingKCandles adds the buckets the current stretch's spot candles fill.
-func (reachDomain IndicatorSourceReachDomain) CountingKCandles(kCandles []KCandle) IndicatorSourceReachDomain {
-	openTimes := make([]time.Time, 0, len(kCandles))
-	for _, kCandle := range kCandles {
-		openTimes = append(openTimes, kCandle.OpenTime)
-	}
-
-	return reachDomain.CountingOpenTimes(openTimes)
-}
-
 // CountingOpenTimes adds the buckets the current stretch's candles fill, given when each of them opened.
 func (reachDomain IndicatorSourceReachDomain) CountingOpenTimes(openTimes []time.Time) IndicatorSourceReachDomain {
 	bucketStarts := make(map[time.Time]bool, len(openTimes))

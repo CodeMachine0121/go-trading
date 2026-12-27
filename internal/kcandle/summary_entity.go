@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleSummaryDay is one spot symbol's UTC day of summaries; Revision moves on every minute write so a merge read before that write is never stored.
@@ -19,6 +21,18 @@ type KCandleSummaryDay struct {
 
 func (kCandleSummaryDay KCandleSummaryDay) TableName() string {
 	return "KCandleSummaryDays"
+}
+
+func (kCandleSummaryDay KCandleSummaryDay) ToDomain() SummarizedDayDomain[KCandle] {
+	summaries := make([]SummarizedCandleVo[KCandle], 0, len(kCandleSummaryDay.Summaries))
+	for _, summary := range kCandleSummaryDay.Summaries {
+		summaries = append(summaries, SummarizedCandleVo[KCandle]{
+			Interval: market.AggregationIntervalVo(summary.Interval), Candle: summary.ToKCandle(),
+		})
+	}
+
+	return NewSummarizedDayDomain(
+		kCandleSummaryDay.Day, kCandleSummaryDay.Revision, kCandleSummaryDay.Summarized, summaries)
 }
 
 // KCandleSummary is one finished hour or day of spot candles merged ahead of time, in the same shape as a stored minute so the series merge reads both alike.

@@ -8,7 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=kcandle -self_package=github.com/CodeMachine0121/go-trading/internal/kcandle -mock_names=IKCandleRepository=MockKCandleRepository,IKCandleSummaryDayRepository=MockKCandleSummaryDayRepository,IKCandleHistorySyncRunRepository=MockKCandleHistorySyncRunRepository,IMarketDataProxy=MockMarketDataProxy,ITradingSymbolReader=MockTradingSymbolReader,ITradingSymbolRegistrar=MockTradingSymbolRegistrar
+//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=kcandle -self_package=github.com/CodeMachine0121/go-trading/internal/kcandle -mock_names=IKCandleRepository=MockKCandleRepository,IKCandleSummaryDayRepository=MockKCandleSummaryDayRepository,IKCandleHistorySyncRunRepository=MockKCandleHistorySyncRunRepository,IMarketDataProxy=MockMarketDataProxy,ITradingSymbolReader=MockTradingSymbolReader,ITradingSymbolRegistrar=MockTradingSymbolRegistrar -exclude_interfaces=IOpenedCandle,ISummaryDay,ISummarizedCandleRepository,ISummaryDayRepository
 
 // IKCandleRepository stores K candles; Save overwrites any candle with the same symbol and open time.
 type IKCandleRepository interface {
@@ -54,6 +54,38 @@ type IKCandleSummaryDayRepository interface {
 	) ([]KCandleSummaryDay, error)
 	// SaveSummarized stores nothing and reports false once the day's revision moved past the one it was merged at.
 	SaveSummarized(executionContext context.Context, summaryDay KCandleSummaryDay) (bool, error)
+}
+
+// IOpenedCandle is a stored K candle of any market, asked only when it opened.
+type IOpenedCandle interface {
+	OpenedAt() time.Time
+}
+
+// ISummaryDay is a stored day of summaries of any market, handed over with its summaries in the shape of that market's
+// stored minutes.
+type ISummaryDay[Candle IOpenedCandle] interface {
+	ToDomain() SummarizedDayDomain[Candle]
+}
+
+// ISummarizedCandleRepository is the part of a market's K candle storage that reading a series needs.
+type ISummarizedCandleRepository[Candle IOpenedCandle] interface {
+	FindInRange(executionContext context.Context, query KCandleQueryDomain, limit int) ([]Candle, error)
+	// FindLatestBefore returns candles strictly before cutoffTime, newest first.
+	FindLatestBefore(
+		executionContext context.Context, symbol string, cutoffTime time.Time, limit int,
+	) ([]Candle, error)
+}
+
+// ISummaryDayRepository is a market's stored days of summaries, under the promises of IKCandleSummaryDayRepository.
+type ISummaryDayRepository[SummaryDay any] interface {
+	FindDaysInRange(
+		executionContext context.Context,
+		symbol string,
+		interval market.AggregationIntervalVo,
+		startTime time.Time,
+		endTime time.Time,
+	) ([]SummaryDay, error)
+	SaveSummarized(executionContext context.Context, summaryDay SummaryDay) (bool, error)
 }
 
 // IKCandleHistorySyncRunRepository persists runs before fetching and updates them as they go, since syncs outlive the request that started them.

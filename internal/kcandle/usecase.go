@@ -113,7 +113,7 @@ func (kCandleService *KCandleService) GetKCandleSeries(
 		return KCandleSeriesDto{}, validationError
 	}
 
-	sourceCandles, readError := kCandleService.summarizedSeriesReader.read(
+	sourceCandles, readError := kCandleService.summarizedSeriesReader.Read(
 		executionContext, seriesQueryDomain, kCandleService.now())
 	if readError != nil {
 		return KCandleSeriesDto{}, readError

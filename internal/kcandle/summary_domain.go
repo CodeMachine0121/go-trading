@@ -51,11 +51,61 @@ func (summaryDayDomain KCandleSummaryDayDomain) ToEntity() KCandleSummaryDay {
 	}
 }
 
-// Stretch ends stop one microsecond short, the storage's precision, so a boundary minute is never read twice.
+// SummarizedDayDomain is one stored UTC day of any market, its summaries in the shape of that market's stored minutes.
+type SummarizedDayDomain[Candle IOpenedCandle] struct {
+	day          time.Time
+	revision     int64
+	isSummarized bool
+	summaries    []SummarizedCandleVo[Candle]
+}
+
+func NewSummarizedDayDomain[Candle IOpenedCandle](
+	day time.Time, revision int64, isSummarized bool, summaries []SummarizedCandleVo[Candle],
+) SummarizedDayDomain[Candle] {
+	return SummarizedDayDomain[Candle]{
+		day: day, revision: revision, isSummarized: isSummarized, summaries: summaries,
+	}
+}
+
+func (dayDomain SummarizedDayDomain[Candle]) Day() time.Time {
+	return dayDomain.day
+}
+
+func (dayDomain SummarizedDayDomain[Candle]) Revision() int64 {
+	return dayDomain.revision
+}
+
+// IsSummarized is false for a day whose summaries were voided by a later minute write.
+func (dayDomain SummarizedDayDomain[Candle]) IsSummarized() bool {
+	return dayDomain.isSummarized
+}
+
+func (dayDomain SummarizedDayDomain[Candle]) Candles() []Candle {
+	candles := make([]Candle, 0, len(dayDomain.summaries))
+	for _, summary := range dayDomain.summaries {
+		candles = append(candles, summary.Candle)
+	}
+
+	return candles
+}
+
+// CandlesWithin leaves out the summaries of a freshly merged day that the plan did not ask for.
+func (dayDomain SummarizedDayDomain[Candle]) CandlesWithin(planDomain KCandleSummaryPlanDomain) []Candle {
+	candles := make([]Candle, 0, len(dayDomain.summaries))
+	for _, summary := range dayDomain.summaries {
+		if planDomain.IncludesSummary(summary.Interval, summary.Candle.OpenedAt()) {
+			candles = append(candles, summary.Candle)
+		}
+	}
+
+	return candles
+}
+
 // KCandleSummaryDayLength is the unit summaries are filled, invalidated and versioned in: one UTC day, the coarsest bucket, so every hour belongs to exactly one day.
 const KCandleSummaryDayLength = 24 * time.Hour
 
 // KCandleSummaryPlanDomain splits a coarse series request into finished days' summaries and live-merged minutes at both ends, so a request holds about a day of minutes at most.
+// Stretch ends stop one microsecond short, the storage's precision, so a boundary minute is never read twice.
 type KCandleSummaryPlanDomain struct {
 	rangeQuery      KCandleQueryDomain
 	summaryInterval market.AggregationIntervalDomain

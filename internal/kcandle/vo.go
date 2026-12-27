@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleVo is a K candle as an indicator script sees it; the open time is Unix seconds so a script can never reach the clock through it.
@@ -32,4 +34,10 @@ type SymbolTimeWindowVo struct {
 	Symbol    string
 	StartTime time.Time
 	EndTime   time.Time
+}
+
+// SummarizedCandleVo is one summary of a day, as a candle in the shape of a stored minute.
+type SummarizedCandleVo[Candle IOpenedCandle] struct {
+	Interval market.AggregationIntervalVo
+	Candle   Candle
 }

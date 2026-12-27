@@ -1204,7 +1204,7 @@ func TestSourceReachIsCoveredOnceEnoughBucketsHoldCandles(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			reachDomain := calculationFor(t, "1h", 3).SourceReach().
-				CountingKCandles(storedCandlesNewestFirst(testCase.openTimes...))
+				CountingOpenTimes(momentsAt(testCase.openTimes...))
 
 			assert.Equal(t, testCase.expected, reachDomain.IsCovered())
 		})
@@ -1267,7 +1267,7 @@ func TestSourceReachJumpsToTheEarlierCandlesBucketSizedByHowDenseTheLastStretchW
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			reachDomain := calculationFor(t, testCase.declaredInterval, testCase.candleCount).SourceReach().
-				CountingKCandles(storedCandlesNewestFirst(testCase.firstStretchOpens...)).
+				CountingOpenTimes(momentsAt(testCase.firstStretchOpens...)).
 				ReachingBackTo(momentAt(testCase.earlierOpenTime))
 
 			assert.Equal(t, testCase.expectedStretch, reachStretch(reachDomain))

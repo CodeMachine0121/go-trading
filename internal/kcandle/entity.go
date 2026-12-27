@@ -24,6 +24,10 @@ func (kCandle KCandle) TableName() string {
 	return "KCandles"
 }
 
+func (kCandle KCandle) OpenedAt() time.Time {
+	return kCandle.OpenTime
+}
+
 // ToDto returns the open time in UTC regardless of the zone it was read back in.
 func (kCandle KCandle) ToDto() KCandleDto {
 	return KCandleDto{

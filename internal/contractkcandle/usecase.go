@@ -52,7 +52,7 @@ func (kCandleContractService *KCandleContractService) GetKCandleContractSeries(
 			"%w: %w", ErrKCandleContractValidation, validationError)
 	}
 
-	sourceCandles, readError := kCandleContractService.summarizedSeriesReader.read(
+	sourceCandles, readError := kCandleContractService.summarizedSeriesReader.Read(
 		executionContext, seriesQueryDomain, kCandleContractService.now())
 	if readError != nil {
 		return KCandleContractSeriesDto{}, readError
