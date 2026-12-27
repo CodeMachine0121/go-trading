@@ -262,9 +262,9 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	queuedAutoOrders := []autoorder.ContractAutoOrder{}
 	autoOrderEnqueueFailure := error(nil)
-	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(controller)
-	contractAutoOrderRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, contractAutoOrder autoorder.ContractAutoOrder) error {
+	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(t)
+	contractAutoOrderRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, contractAutoOrder autoorder.ContractAutoOrder) error {
 			assert.True(t, isInsideTransaction(executionContext), "an auto order is queued outside its round's transaction")
 			if autoOrderEnqueueFailure != nil {
 				return autoOrderEnqueueFailure
@@ -272,7 +272,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 			queuedAutoOrders = append(queuedAutoOrders, contractAutoOrder)
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 	opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(t)
 	opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "round-link-1"}, nil).Maybe()
 

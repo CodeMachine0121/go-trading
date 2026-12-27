@@ -97,13 +97,13 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
 	outstandingEntry := false
 	contractAutoOrderRepository := autoordertest.NotInvolved(t)
-	contractAutoOrderRepository.EXPECT().ExistsOutstandingEntry(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, uint) (bool, error) { return outstandingEntry, nil }).AnyTimes()
+	contractAutoOrderRepository.EXPECT().ExistsOutstandingEntry(mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, uint) (bool, error) { return outstandingEntry, nil }).Maybe()
 	unsettledAutoOrderSymbols := map[string]bool{}
-	contractAutoOrderRepository.EXPECT().ExistsUnsettled(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ uint, symbol string) (bool, error) {
+	contractAutoOrderRepository.EXPECT().ExistsUnsettled(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ uint, symbol string) (bool, error) {
 			return unsettledAutoOrderSymbols[symbol], nil
-		}).AnyTimes()
+		}).Maybe()
 	transactionRepository := NewMockTransactionRepository(mockController)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {

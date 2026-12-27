@@ -7,8 +7,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=autoorder -self_package=github.com/CodeMachine0121/go-trading/internal/autoorder -mock_names=IContractOrderProxy=MockContractOrderProxy,IContractAutoOrderRepository=MockContractAutoOrderRepository,ITransactionRepository=MockTransactionRepository,IAutoOrderBotReader=MockAutoOrderBotReader,IStrategyBotPositionRecorder=MockStrategyBotPositionRecorder,IStrategyBotAutoOrderDisabler=MockStrategyBotAutoOrderDisabler
-
 // IContractOrderProxy trades perpetual contracts on an exchange with a person's own trading key; Binance is currently the only implementation.
 // Every answer, including the venue's refusals and failures on this side, comes back as a call outcome rather than an error, and none carries either key string.
 type IContractOrderProxy interface {

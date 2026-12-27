@@ -93,21 +93,21 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 	// The rounds' auto orders, read back beside the history; none unless a test stores some.
 	storedAutoOrders := []autoorder.ContractAutoOrder{}
 	autoOrderReadFailure := error(nil)
-	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(controller)
-	contractAutoOrderRepository.EXPECT().FindByBotRunNumbers(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, uint, []int) ([]autoorder.ContractAutoOrder, error) {
+	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(t)
+	contractAutoOrderRepository.EXPECT().FindByBotRunNumbers(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, uint, []int) ([]autoorder.ContractAutoOrder, error) {
 			return storedAutoOrders, autoOrderReadFailure
-		}).AnyTimes()
+		}).Maybe()
 
 	outstandingEntry := false
-	contractAutoOrderRepository.EXPECT().ExistsOutstandingEntry(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, uint) (bool, error) { return outstandingEntry, autoOrderReadFailure }).AnyTimes()
+	contractAutoOrderRepository.EXPECT().ExistsOutstandingEntry(mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, uint) (bool, error) { return outstandingEntry, autoOrderReadFailure }).Maybe()
 
 	unsettledAutoOrderSymbols := map[string]bool{}
-	contractAutoOrderRepository.EXPECT().ExistsUnsettled(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ uint, symbol string) (bool, error) {
+	contractAutoOrderRepository.EXPECT().ExistsUnsettled(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ uint, symbol string) (bool, error) {
 			return unsettledAutoOrderSymbols[symbol], autoOrderReadFailure
-		}).AnyTimes()
+		}).Maybe()
 
 	// A rewrite is one transaction; the mock runs it inline, so the real rollback is a storage test.
 	transactionRepository := strategybot.NewMockTransactionRepository(controller)

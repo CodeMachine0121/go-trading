@@ -494,24 +494,24 @@ func (journal *botJournal) runRecordBook(controller *gomock.Controller) *strateg
 	return repository
 }
 
-func (journal *botJournal) autoOrderQueue(controller *gomock.Controller) *autoorder.MockContractAutoOrderRepository {
-	repository := autoorder.NewMockContractAutoOrderRepository(controller)
-	repository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).DoAndReturn(
+func (journal *botJournal) autoOrderQueue() *autoorder.MockContractAutoOrderRepository {
+	repository := autoorder.NewMockContractAutoOrderRepository(journal.t)
+	repository.EXPECT().Enqueue(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, order autoorder.ContractAutoOrder) error {
 			return journal.step(executionContext, "queue auto order", journalJSON(order))
-		}).AnyTimes()
-	repository.EXPECT().ExistsUnsettled(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	repository.EXPECT().ExistsUnsettled(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint, symbol string) (bool, error) {
 			return journal.unsettled[symbol], journal.step(executionContext, "ask for unsettled orders", fmt.Sprintf("%d %s", id, symbol))
-		}).AnyTimes()
-	repository.EXPECT().ExistsOutstandingEntry(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	repository.EXPECT().ExistsOutstandingEntry(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) (bool, error) {
 			return journal.entryOutstanding, journal.step(executionContext, "ask for an outstanding entry", fmt.Sprint(id))
-		}).AnyTimes()
-	repository.EXPECT().FindByBotRunNumbers(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	repository.EXPECT().FindByBotRunNumbers(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint, runNumbers []int) ([]autoorder.ContractAutoOrder, error) {
 			return journal.autoOrders, journal.step(executionContext, "read auto orders of runs", fmt.Sprintf("%d %v", id, runNumbers))
-		}).AnyTimes()
+		}).Maybe()
 
 	return repository
 }
@@ -735,7 +735,7 @@ func (journal *botJournal) opensTheFeature() {
 
 	messages := journal.messageQueue()
 	bots, transactions := journal.strategyBots(controller), journal.transactions(controller)
-	runRecords, autoOrders := journal.runRecordBook(controller), journal.autoOrderQueue(controller)
+	runRecords, autoOrders := journal.runRecordBook(controller), journal.autoOrderQueue()
 	access := strategybot.NewStrategyBotAccessUseCase(bots, transactions)
 	journal.questions = access
 	deps := strategybot.Deps{

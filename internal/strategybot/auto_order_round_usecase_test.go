@@ -337,8 +337,8 @@ func TestStrategyBotRoundBookingUseCaseRecordRoundFailsWhenItsAutoOrderCannotBeQ
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
 	pendingMessageRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).Return(nil).Once()
 	queueFailure := errors.New("the database went away")
-	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(controller)
-	contractAutoOrderRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(queueFailure)
+	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(t)
+	contractAutoOrderRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).Return(queueFailure).Once()
 	transactionRepository := strategybot.NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {

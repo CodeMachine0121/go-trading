@@ -4,7 +4,7 @@ package autoordertest
 import (
 	"testing"
 
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 )
@@ -13,9 +13,9 @@ import (
 func NotInvolved(t *testing.T) *autoorder.MockContractAutoOrderRepository {
 	t.Helper()
 
-	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(gomock.NewController(t))
-	contractAutoOrderRepository.EXPECT().FindByBotRunNumbers(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
+	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(t)
+	contractAutoOrderRepository.EXPECT().FindByBotRunNumbers(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
 
 	return contractAutoOrderRepository
 }

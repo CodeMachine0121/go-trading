@@ -8,7 +8,6 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 	"gorm.io/gorm"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
@@ -55,13 +54,12 @@ func TestAnAutoOrdersEndingIsWrittenWhollyOrNotAtAll(t *testing.T) {
 					}
 				}))
 			}
-			controller := gomock.NewController(t)
 			now := func() time.Time { return autoOrderQueuedAt.Add(10 * time.Second) }
 			bots := strategybot.NewStrategyBotAccessUseCase(botRepository, NewTransactionRepository(database))
 			// No expectation on the venue: nothing may be asked without a key.
 			autoOrders := autoorder.NewContractAutoOrderUseCase(orderRepository, bots, botRepository, botRepository,
 				NewBinanceTradingKeyRepository(database), NewContractTradingSymbolRepository(database), NewPendingMessageRepository(database),
-				NewTransactionRepository(database), nil, autoorder.NewMockContractOrderProxy(controller), nil,
+				NewTransactionRepository(database), nil, autoorder.NewMockContractOrderProxy(t), nil,
 				now, "replica-a", time.Minute, 1)
 
 			settledCount, executeError := autoOrders.ExecuteDueAutoOrders(t.Context())

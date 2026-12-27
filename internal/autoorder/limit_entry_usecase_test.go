@@ -1,6 +1,7 @@
 package autoorder_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -9,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
@@ -46,14 +46,14 @@ func aPlacedEntryOrder(stopLoss string) autoorder.ContractAutoOrder {
 	return order
 }
 
-func (underTest autoOrderExecutionUnderTest) entryStands(state autoorder.ContractOrderStateVo) *gomock.Call {
-	return underTest.contractOrderProxy.EXPECT().FindOrder(gomock.Any(), theCredential, "BTCUSDT", openClientOrderID).
-		Return(state, autoorder.ContractOrderCallVo{})
+func (underTest autoOrderExecutionUnderTest) entryStands(state autoorder.ContractOrderStateVo) *mock.Call {
+	return underTest.contractOrderProxy.EXPECT().FindOrder(mock.Anything, theCredential, "BTCUSDT", openClientOrderID).
+		Return(state, autoorder.ContractOrderCallVo{}).Once()
 }
 
-func (underTest autoOrderExecutionUnderTest) entryCancelAnswers(state autoorder.ContractOrderStateVo, call autoorder.ContractOrderCallVo) *gomock.Call {
-	return underTest.contractOrderProxy.EXPECT().CancelOrder(gomock.Any(), theCredential, "BTCUSDT", openClientOrderID).
-		Return(state, call)
+func (underTest autoOrderExecutionUnderTest) entryCancelAnswers(state autoorder.ContractOrderStateVo, call autoorder.ContractOrderCallVo) *mock.Call {
+	return underTest.contractOrderProxy.EXPECT().CancelOrder(mock.Anything, theCredential, "BTCUSDT", openClientOrderID).
+		Return(state, call).Once()
 }
 
 func TestAnEntryOrderIsPricedFromTheReferenceWithinTheTolerance(t *testing.T) {
@@ -78,18 +78,18 @@ func TestAnEntryOrderIsPricedFromTheReferenceWithinTheTolerance(t *testing.T) {
 			underTest.queues(order)
 			underTest.entryIsNotAtTheVenue()
 			underTest.accountIsOneWay()
-			leverage := underTest.contractOrderProxy.EXPECT().PrepareIsolatedLeverage(gomock.Any(), theCredential, "BTCUSDT", 3).
-				Return(autoorder.ContractOrderCallVo{})
-			placing := underTest.contractOrderProxy.EXPECT().PlaceLimitOrder(gomock.Any(), theCredential, gomock.Any()).
-				DoAndReturn(func(_ any, _ binancetradingkey.TradingKeyCredentialVo, entryOrder autoorder.ContractLimitOrderVo) (autoorder.ContractOrderStateVo, autoorder.ContractOrderCallVo) {
+			leverage := underTest.contractOrderProxy.EXPECT().PrepareIsolatedLeverage(mock.Anything, theCredential, "BTCUSDT", 3).
+				Return(autoorder.ContractOrderCallVo{}).Once()
+			placing := underTest.contractOrderProxy.EXPECT().PlaceLimitOrder(mock.Anything, theCredential, mock.Anything).
+				RunAndReturn(func(_ context.Context, _ binancetradingkey.TradingKeyCredentialVo, entryOrder autoorder.ContractLimitOrderVo) (autoorder.ContractOrderStateVo, autoorder.ContractOrderCallVo) {
 					assert.Equal(t, testCase.expectedSide, entryOrder.Side)
 					assert.True(t, entryOrder.Price.Equal(decimal.RequireFromString(testCase.expectedPrice)), "限價 %s", entryOrder.Price)
 					assert.True(t, entryOrder.Quantity.Equal(decimal.RequireFromString("0.002")))
 					assert.Equal(t, openClientOrderID, entryOrder.ClientOrderID)
 
 					return workingEntry("0"), autoorder.ContractOrderCallVo{}
-				})
-			gomock.InOrder(leverage, placing)
+				}).Once()
+			mock.InOrder(leverage, placing)
 			// No PlaceMarketOrder expectation: opening at market fails the test.
 
 			underTest.execute(t)
@@ -129,11 +129,11 @@ func TestAnEntryOrderFilledAtOnceIsGuardedAndReportedWithItsSlippage(t *testing.
 	underTest.entryIsNotAtTheVenue()
 	underTest.accountIsOneWay()
 	underTest.leverageIsSet()
-	underTest.contractOrderProxy.EXPECT().PlaceLimitOrder(gomock.Any(), theCredential, gomock.Any()).
+	underTest.contractOrderProxy.EXPECT().PlaceLimitOrder(mock.Anything, theCredential, mock.Anything).
 		Return(autoorder.ContractOrderStateVo{
 			ExchangeOrderID: "9001", Progress: autoorder.ContractOrderFilled,
 			ExecutedQuantity: decimal.RequireFromString("0.002"), AveragePrice: decimal.NewFromInt(84180),
-		}, autoorder.ContractOrderCallVo{})
+		}, autoorder.ContractOrderCallVo{}).Once()
 	underTest.protectiveOrderAnswers(t, autoorder.ContractProtectiveOrderStopLoss, autoorder.ContractOrderSideSell,
 		"82917.3", "0.002", stopLossClientID, autoorder.ContractOrderCallVo{})
 
@@ -264,7 +264,7 @@ func TestAnEntryOrderThatMustComeDownIsCancelledAndResolvedByWhatItFilled(t *tes
 			testCase.setUp(underTest)
 			looking := underTest.entryStands(workingEntry("0.001"))
 			cancelling := underTest.entryCancelAnswers(endedEntry("0.001", "85000"), autoorder.ContractOrderCallVo{})
-			gomock.InOrder(looking, cancelling)
+			mock.InOrder(looking, cancelling)
 			underTest.protectiveOrderAnswers(t, autoorder.ContractProtectiveOrderStopLoss, autoorder.ContractOrderSideSell,
 				"83725", "0.001", stopLossClientID, autoorder.ContractOrderCallVo{})
 
@@ -321,7 +321,7 @@ func TestAnEntryOrderGoneWhenCancelledIsLookedUpAgain(t *testing.T) {
 		ExchangeOrderID: "9001", Progress: autoorder.ContractOrderFilled,
 		ExecutedQuantity: decimal.RequireFromString("0.002"), AveragePrice: decimal.NewFromInt(85050),
 	})
-	gomock.InOrder(looking, cancelling, lookingAgain)
+	mock.InOrder(looking, cancelling, lookingAgain)
 
 	underTest.execute(t)
 
@@ -395,8 +395,8 @@ func TestAWorkingEntryOrderWhoseKeyIsGoneIsHandedToTheOwner(t *testing.T) {
 			*underTest.unsealFailure = assert.AnError
 		}, expectedReason: "系統目前無法開啟你的幣安交易金鑰；進場單可能還掛在幣安上，請自己到幣安撤單"},
 		{name: "金鑰被拒", withdraw: func(underTest autoOrderExecutionUnderTest) {
-			underTest.contractOrderProxy.EXPECT().FindOrder(gomock.Any(), theCredential, "BTCUSDT", openClientOrderID).
-				Return(autoorder.ContractOrderStateVo{}, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureKeyRejected})
+			underTest.contractOrderProxy.EXPECT().FindOrder(mock.Anything, theCredential, "BTCUSDT", openClientOrderID).
+				Return(autoorder.ContractOrderStateVo{}, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureKeyRejected}).Once()
 			underTest.verificationProxy.EXPECT().VerifyTradingKey(mock.Anything, theCredential).
 				Return(binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected}, nil).Once()
 		}, expectedReason: "幣安不接受你的交易金鑰，已關掉你所有機器人的自動下單，請重存金鑰；進場單可能還掛在幣安上，請自己到幣安撤單"},

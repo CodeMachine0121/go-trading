@@ -92,20 +92,20 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	claimed := true
 	claims := 0
 	saved := []autoorder.ContractAutoOrder{}
-	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(controller)
+	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(t)
 	failures := autoOrderStorageFailures{}
-	contractAutoOrderRepository.EXPECT().FindDispatchCandidates(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, int) ([]autoorder.ContractAutoOrder, error) {
+	contractAutoOrderRepository.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, int) ([]autoorder.ContractAutoOrder, error) {
 			return queue, failures.candidates
-		}).AnyTimes()
-	contractAutoOrderRepository.EXPECT().Claim(gomock.Any(), autoOrderID, autoOrderReplica, gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, uint, string, time.Time, time.Time) (bool, error) {
+		}).Maybe()
+	contractAutoOrderRepository.EXPECT().Claim(mock.Anything, autoOrderID, autoOrderReplica, mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, uint, string, time.Time, time.Time) (bool, error) {
 			claims++
 
 			return claimed, nil
-		}).AnyTimes()
-	contractAutoOrderRepository.EXPECT().SaveProgress(gomock.Any(), gomock.Any(), autoOrderReplica).
-		DoAndReturn(func(_ context.Context, order autoorder.ContractAutoOrder, _ string) (bool, error) {
+		}).Maybe()
+	contractAutoOrderRepository.EXPECT().SaveProgress(mock.Anything, mock.Anything, autoOrderReplica).
+		RunAndReturn(func(_ context.Context, order autoorder.ContractAutoOrder, _ string) (bool, error) {
 			if failures.saveError != nil {
 				return false, failures.saveError
 			}
@@ -115,13 +115,13 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 			saved = append(saved, order)
 
 			return true, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	laterOrderQueued := false
-	contractAutoOrderRepository.EXPECT().ExistsUnsettledAfter(gomock.Any(), autoOrderBotID, "BTCUSDT", autoOrderID).
-		DoAndReturn(func(context.Context, uint, string, uint) (bool, error) {
+	contractAutoOrderRepository.EXPECT().ExistsUnsettledAfter(mock.Anything, autoOrderBotID, "BTCUSDT", autoOrderID).
+		RunAndReturn(func(context.Context, uint, string, uint) (bool, error) {
 			return laterOrderQueued, failures.laterOrders
-		}).AnyTimes()
+		}).Maybe()
 
 	bot := strategybot.StrategyBot{
 		ID: autoOrderBotID, OwnerID: autoOrderOwnerID, Name: autoOrderBotName, WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}},
@@ -197,13 +197,13 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 			return nil
 		}).Maybe()
 
-	transactionRepository := autoorder.NewMockTransactionRepository(controller)
-	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
+	transactionRepository := autoorder.NewMockTransactionRepository(t)
+	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(context.WithValue(executionContext, insideTransaction{}, true))
-		}).AnyTimes()
+		}).Maybe()
 
-	contractOrderProxy := autoorder.NewMockContractOrderProxy(controller)
+	contractOrderProxy := autoorder.NewMockContractOrderProxy(t)
 	verificationProxy := binancetradingkey.NewMockTradingKeyVerificationProxy(t)
 
 	return autoOrderExecutionUnderTest{
@@ -291,13 +291,13 @@ func (underTest autoOrderExecutionUnderTest) onlyMessage(t *testing.T) pendingme
 }
 
 func (underTest autoOrderExecutionUnderTest) venueHasNo(clientOrderID string) {
-	underTest.contractOrderProxy.EXPECT().FindMarketOrder(gomock.Any(), theCredential, "BTCUSDT", clientOrderID).
-		Return(autoorder.ContractOrderFillVo{}, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureNotFound})
+	underTest.contractOrderProxy.EXPECT().FindMarketOrder(mock.Anything, theCredential, "BTCUSDT", clientOrderID).
+		Return(autoorder.ContractOrderFillVo{}, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureNotFound}).Once()
 }
 
 func (underTest autoOrderExecutionUnderTest) entryIsNotAtTheVenue() {
-	underTest.contractOrderProxy.EXPECT().FindOrder(gomock.Any(), theCredential, "BTCUSDT", openClientOrderID).
-		Return(autoorder.ContractOrderStateVo{}, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureNotFound})
+	underTest.contractOrderProxy.EXPECT().FindOrder(mock.Anything, theCredential, "BTCUSDT", openClientOrderID).
+		Return(autoorder.ContractOrderStateVo{}, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureNotFound}).Once()
 }
 
 // entryLimitFor is the limit a 0.1% tolerance puts on a reference of 85000: 85085 to buy, 84915 to sell.
@@ -312,9 +312,9 @@ func entryLimitFor(side autoorder.ContractOrderSideVo) string {
 // entryOrderStands checks the entry order sent and answers with the order as the venue holds it.
 func (underTest autoOrderExecutionUnderTest) entryOrderStands(
 	t *testing.T, side autoorder.ContractOrderSideVo, quantity string, state autoorder.ContractOrderStateVo,
-) *gomock.Call {
-	return underTest.contractOrderProxy.EXPECT().PlaceLimitOrder(gomock.Any(), theCredential, gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ binancetradingkey.TradingKeyCredentialVo, order autoorder.ContractLimitOrderVo) (autoorder.ContractOrderStateVo, autoorder.ContractOrderCallVo) {
+) *mock.Call {
+	return underTest.contractOrderProxy.EXPECT().PlaceLimitOrder(mock.Anything, theCredential, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ binancetradingkey.TradingKeyCredentialVo, order autoorder.ContractLimitOrderVo) (autoorder.ContractOrderStateVo, autoorder.ContractOrderCallVo) {
 			assert.Equal(t, "BTCUSDT", order.Symbol)
 			assert.Equal(t, side, order.Side)
 			assert.True(t, order.Quantity.Equal(decimal.RequireFromString(quantity)), "數量 %s", order.Quantity)
@@ -322,13 +322,13 @@ func (underTest autoOrderExecutionUnderTest) entryOrderStands(
 			assert.Equal(t, openClientOrderID, order.ClientOrderID)
 
 			return state, autoorder.ContractOrderCallVo{}
-		})
+		}).Once()
 }
 
 // entryOrderFills is an entry order the venue fills at once.
 func (underTest autoOrderExecutionUnderTest) entryOrderFills(
 	t *testing.T, side autoorder.ContractOrderSideVo, quantity string, filledQuantity string, averagePrice string,
-) *gomock.Call {
+) *mock.Call {
 	return underTest.entryOrderStands(t, side, quantity, autoorder.ContractOrderStateVo{
 		ExchangeOrderID: "9001", Progress: autoorder.ContractOrderFilled,
 		ExecutedQuantity: decimal.RequireFromString(filledQuantity), AveragePrice: decimal.RequireFromString(averagePrice),
@@ -336,27 +336,27 @@ func (underTest autoOrderExecutionUnderTest) entryOrderFills(
 }
 
 func (underTest autoOrderExecutionUnderTest) entryOrderAnswers(call autoorder.ContractOrderCallVo) {
-	underTest.contractOrderProxy.EXPECT().PlaceLimitOrder(gomock.Any(), theCredential, gomock.Any()).
-		Return(autoorder.ContractOrderStateVo{}, call)
+	underTest.contractOrderProxy.EXPECT().PlaceLimitOrder(mock.Anything, theCredential, mock.Anything).
+		Return(autoorder.ContractOrderStateVo{}, call).Once()
 }
 
 func (underTest autoOrderExecutionUnderTest) accountIsOneWay() {
-	underTest.contractOrderProxy.EXPECT().ReadPositionMode(gomock.Any(), theCredential).
-		Return(false, autoorder.ContractOrderCallVo{})
+	underTest.contractOrderProxy.EXPECT().ReadPositionMode(mock.Anything, theCredential).
+		Return(false, autoorder.ContractOrderCallVo{}).Once()
 }
 
 func (underTest autoOrderExecutionUnderTest) leverageIsSet() {
-	underTest.contractOrderProxy.EXPECT().PrepareIsolatedLeverage(gomock.Any(), theCredential, "BTCUSDT", 3).
-		Return(autoorder.ContractOrderCallVo{})
+	underTest.contractOrderProxy.EXPECT().PrepareIsolatedLeverage(mock.Anything, theCredential, "BTCUSDT", 3).
+		Return(autoorder.ContractOrderCallVo{}).Once()
 }
 
 // marketOrderFills checks the order sent and answers that it filled this much at this price.
 func (underTest autoOrderExecutionUnderTest) marketOrderFills(
 	t *testing.T, side autoorder.ContractOrderSideVo, quantity string, reduceOnly bool, clientOrderID string,
 	filledQuantity string, averagePrice string,
-) *gomock.Call {
-	return underTest.contractOrderProxy.EXPECT().PlaceMarketOrder(gomock.Any(), theCredential, gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ binancetradingkey.TradingKeyCredentialVo, order autoorder.ContractMarketOrderVo) (autoorder.ContractOrderFillVo, autoorder.ContractOrderCallVo) {
+) *mock.Call {
+	return underTest.contractOrderProxy.EXPECT().PlaceMarketOrder(mock.Anything, theCredential, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ binancetradingkey.TradingKeyCredentialVo, order autoorder.ContractMarketOrderVo) (autoorder.ContractOrderFillVo, autoorder.ContractOrderCallVo) {
 			assert.Equal(t, "BTCUSDT", order.Symbol)
 			assert.Equal(t, side, order.Side)
 			assert.True(t, order.Quantity.Equal(decimal.RequireFromString(quantity)), "數量 %s", order.Quantity)
@@ -367,12 +367,12 @@ func (underTest autoOrderExecutionUnderTest) marketOrderFills(
 				ExecutedQuantity: decimal.RequireFromString(filledQuantity),
 				AveragePrice:     decimal.RequireFromString(averagePrice),
 			}, autoorder.ContractOrderCallVo{}
-		})
+		}).Once()
 }
 
 func (underTest autoOrderExecutionUnderTest) marketOrderAnswers(call autoorder.ContractOrderCallVo) {
-	underTest.contractOrderProxy.EXPECT().PlaceMarketOrder(gomock.Any(), theCredential, gomock.Any()).
-		Return(autoorder.ContractOrderFillVo{}, call)
+	underTest.contractOrderProxy.EXPECT().PlaceMarketOrder(mock.Anything, theCredential, mock.Anything).
+		Return(autoorder.ContractOrderFillVo{}, call).Once()
 }
 
 // protectiveOrderAnswers checks the protective order sent and gives the venue's answer.
@@ -380,10 +380,10 @@ func (underTest autoOrderExecutionUnderTest) protectiveOrderAnswers(
 	t *testing.T, kind autoorder.ContractProtectiveOrderKindVo, side autoorder.ContractOrderSideVo, triggerPrice string,
 	quantity string, clientOrderID string, call autoorder.ContractOrderCallVo,
 ) {
-	underTest.contractOrderProxy.EXPECT().FindProtectiveOrder(gomock.Any(), theCredential, "BTCUSDT", clientOrderID).
-		Return(autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureNotFound})
-	underTest.contractOrderProxy.EXPECT().PlaceProtectiveOrder(gomock.Any(), theCredential, gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ binancetradingkey.TradingKeyCredentialVo, order autoorder.ContractProtectiveOrderVo) autoorder.ContractOrderCallVo {
+	underTest.contractOrderProxy.EXPECT().FindProtectiveOrder(mock.Anything, theCredential, "BTCUSDT", clientOrderID).
+		Return(autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureNotFound}).Once()
+	underTest.contractOrderProxy.EXPECT().PlaceProtectiveOrder(mock.Anything, theCredential, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ binancetradingkey.TradingKeyCredentialVo, order autoorder.ContractProtectiveOrderVo) autoorder.ContractOrderCallVo {
 			assert.Equal(t, kind, order.Kind)
 			assert.Equal(t, side, order.Side)
 			assert.True(t, order.TriggerPrice.Equal(decimal.RequireFromString(triggerPrice)), "觸發價 %s", order.TriggerPrice)
@@ -391,25 +391,25 @@ func (underTest autoOrderExecutionUnderTest) protectiveOrderAnswers(
 			assert.Equal(t, clientOrderID, order.ClientOrderID)
 
 			return call
-		})
+		}).Once()
 }
 
-func (underTest autoOrderExecutionUnderTest) protectiveOrdersAreTakenDown(clientOrderIDs ...string) []any {
-	cancels := []any{}
+func (underTest autoOrderExecutionUnderTest) protectiveOrdersAreTakenDown(clientOrderIDs ...string) []*mock.Call {
+	cancels := []*mock.Call{}
 	for _, clientOrderID := range clientOrderIDs {
 		cancels = append(cancels, underTest.contractOrderProxy.EXPECT().
-			CancelProtectiveOrder(gomock.Any(), theCredential, "BTCUSDT", clientOrderID).
-			Return(autoorder.ContractOrderCallVo{}))
+			CancelProtectiveOrder(mock.Anything, theCredential, "BTCUSDT", clientOrderID).
+			Return(autoorder.ContractOrderCallVo{}).Once())
 	}
 
 	return cancels
 }
 
 func (underTest autoOrderExecutionUnderTest) venueHolds(longQuantity string, shortQuantity string) {
-	underTest.contractOrderProxy.EXPECT().ReadPosition(gomock.Any(), theCredential, "BTCUSDT").
+	underTest.contractOrderProxy.EXPECT().ReadPosition(mock.Anything, theCredential, "BTCUSDT").
 		Return(autoorder.ContractExchangePositionVo{
 			LongQuantity: decimal.RequireFromString(longQuantity), ShortQuantity: decimal.RequireFromString(shortQuantity),
-		}, autoorder.ContractOrderCallVo{})
+		}, autoorder.ContractOrderCallVo{}).Once()
 }
 
 func assertFigure(t *testing.T, expected string, figure decimal.NullDecimal) {
@@ -478,11 +478,11 @@ func TestAnAutoOrderTheVenueAlreadyFilledIsNotSentAgain(t *testing.T) {
 	retried := anAutoOrder("long", "0.002", "0", "0")
 	retried.AttemptCount = 1
 	underTest.queues(retried)
-	underTest.contractOrderProxy.EXPECT().FindOrder(gomock.Any(), theCredential, "BTCUSDT", openClientOrderID).
+	underTest.contractOrderProxy.EXPECT().FindOrder(mock.Anything, theCredential, "BTCUSDT", openClientOrderID).
 		Return(autoorder.ContractOrderStateVo{
 			Progress: autoorder.ContractOrderFilled, ExecutedQuantity: decimal.RequireFromString("0.002"),
 			AveragePrice: decimal.NewFromInt(85000),
-		}, autoorder.ContractOrderCallVo{})
+		}, autoorder.ContractOrderCallVo{}).Once()
 	// No PlaceMarketOrder expectation: sending it again fails the test.
 
 	underTest.execute(t)
@@ -560,7 +560,7 @@ func TestAnAutoOrderClosesOnlyWhatTheBotOpened(t *testing.T) {
 				closeClientOrderID, testCase.expectedQuantity, "84000")
 			cancels := underTest.protectiveOrdersAreTakenDown(earlierStopLossID, earlierTakeProfitID)
 			// The guards come down only once the position is gone, so a close that never happens leaves it guarded.
-			gomock.InOrder(append([]any{closing}, cancels...)...)
+			mock.InOrder(append([]*mock.Call{closing}, cancels...)...)
 
 			underTest.execute(t)
 
@@ -624,7 +624,7 @@ func TestAnAutoOrderClosesAShortByBuyingBack(t *testing.T) {
 	underTest.venueHolds("0", "0.002")
 	closing := underTest.marketOrderFills(t, autoorder.ContractOrderSideBuy, "0.002", true, closeClientOrderID, "0.002", "84000")
 	cancels := underTest.protectiveOrdersAreTakenDown(earlierStopLossID, earlierTakeProfitID)
-	gomock.InOrder(append([]any{closing}, cancels...)...)
+	mock.InOrder(append([]*mock.Call{closing}, cancels...)...)
 
 	underTest.execute(t)
 
@@ -643,7 +643,7 @@ func TestAnAutoOrderReversesByClosingThenOpening(t *testing.T) {
 	underTest.entryIsNotAtTheVenue()
 	underTest.leverageIsSet()
 	opening := underTest.entryOrderFills(t, autoorder.ContractOrderSideSell, "0.003", "0.003", "84000")
-	gomock.InOrder(closing, opening)
+	mock.InOrder(closing, opening)
 
 	underTest.execute(t)
 
@@ -735,10 +735,10 @@ func TestAnAutoOrderTheAccountSettingsRefuseKeepsAutoOrderOn(t *testing.T) {
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	underTest.entryIsNotAtTheVenue()
 	underTest.accountIsOneWay()
-	underTest.contractOrderProxy.EXPECT().PrepareIsolatedLeverage(gomock.Any(), theCredential, "BTCUSDT", 3).
+	underTest.contractOrderProxy.EXPECT().PrepareIsolatedLeverage(mock.Anything, theCredential, "BTCUSDT", 3).
 		Return(autoorder.ContractOrderCallVo{
 			Failure: autoorder.ContractOrderFailureAccountSettingRefused, ExchangeMessage: "Margin type cannot be changed if there exists position.",
-		})
+		}).Once()
 
 	underTest.execute(t)
 
@@ -752,8 +752,8 @@ func TestAnAutoOrderOnAHedgeModeAccountSendsNothing(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	underTest.entryIsNotAtTheVenue()
-	underTest.contractOrderProxy.EXPECT().ReadPositionMode(gomock.Any(), theCredential).
-		Return(true, autoorder.ContractOrderCallVo{})
+	underTest.contractOrderProxy.EXPECT().ReadPositionMode(mock.Anything, theCredential).
+		Return(true, autoorder.ContractOrderCallVo{}).Once()
 
 	underTest.execute(t)
 
@@ -789,8 +789,8 @@ func TestAnAutoOrderThatCannotReachTheVenueWaitsWithinItsDeadline(t *testing.T) 
 	underTest := newAutoOrderExecutionUnderTest(t)
 	underTest.queues(anAutoOrder("long", "0.002", "0", "0"))
 	*underTest.now = autoOrderRoundRanAt.Add(time.Minute)
-	underTest.contractOrderProxy.EXPECT().FindOrder(gomock.Any(), theCredential, "BTCUSDT", openClientOrderID).
-		Return(autoorder.ContractOrderStateVo{}, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureUncertain})
+	underTest.contractOrderProxy.EXPECT().FindOrder(mock.Anything, theCredential, "BTCUSDT", openClientOrderID).
+		Return(autoorder.ContractOrderStateVo{}, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureUncertain}).Once()
 
 	underTest.execute(t)
 
