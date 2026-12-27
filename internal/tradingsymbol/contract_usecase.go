@@ -3,6 +3,7 @@ package tradingsymbol
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -47,14 +48,8 @@ func (contractTradingSymbolService *ContractTradingSymbolService) ListContractTr
 		dtoBySymbol[registeredSymbol.Symbol] = registeredSymbol.ToDto()
 	}
 
-	symbolNames := make([]string, 0, len(dtoBySymbol))
-	for symbolName := range dtoBySymbol {
-		symbolNames = append(symbolNames, symbolName)
-	}
-	slices.Sort(symbolNames)
-
-	contractTradingSymbolDtos := make([]ContractTradingSymbolDto, 0, len(symbolNames))
-	for _, symbolName := range symbolNames {
+	contractTradingSymbolDtos := make([]ContractTradingSymbolDto, 0, len(dtoBySymbol))
+	for _, symbolName := range slices.Sorted(maps.Keys(dtoBySymbol)) {
 		contractTradingSymbolDtos = append(contractTradingSymbolDtos, dtoBySymbol[symbolName])
 	}
 
