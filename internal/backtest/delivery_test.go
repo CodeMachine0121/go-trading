@@ -73,7 +73,7 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestService, nil)
 	backtestHandler := NewBacktestHandler(NewBacktestApplication(
 		strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
-		runs.backtestRunService))
+		runs.backtestRunUseCase))
 
 	engine := gin.New()
 	engine.POST("/backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestHandler.SubmitBacktest)

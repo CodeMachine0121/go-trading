@@ -22,11 +22,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-func TestBacktestRunServiceHandsOnEveryFailedReadAndWrite(t *testing.T) {
+func TestBacktestRunUseCaseHandsOnEveryFailedReadAndWrite(t *testing.T) {
 	running := claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning)
 	succeeded := claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunSucceeded)
-	newFixture := func(t *testing.T) *backtestRunServiceUnderTest {
-		return newBacktestRunServiceUnderTest(t, time.Minute, 1, buyingThenSelling)
+	newFixture := func(t *testing.T) *backtestRunUseCaseUnderTest {
+		return newBacktestRunUseCaseUnderTest(t, time.Minute, 1, buyingThenSelling)
 	}
 
 	t.Run("a run that cannot be read is neither shown nor cancelled", func(t *testing.T) {
@@ -34,8 +34,8 @@ func TestBacktestRunServiceHandsOnEveryFailedReadAndWrite(t *testing.T) {
 		fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
 			Return(BacktestRun{}, false, errStorageUnavailable).Times(2)
 
-		_, getError := fixture.backtestRunService.Get(t.Context(), 1, claimedBacktestRunID, 0)
-		_, cancelError := fixture.backtestRunService.Cancel(t.Context(), 1, claimedBacktestRunID)
+		_, getError := fixture.backtestRunUseCase.Get(t.Context(), 1, claimedBacktestRunID, 0)
+		_, cancelError := fixture.backtestRunUseCase.Cancel(t.Context(), 1, claimedBacktestRunID)
 
 		require.ErrorIs(t, getError, errStorageUnavailable)
 		require.ErrorIs(t, cancelError, errStorageUnavailable)
@@ -47,7 +47,7 @@ func TestBacktestRunServiceHandsOnEveryFailedReadAndWrite(t *testing.T) {
 		fixture.resultRepository.EXPECT().FindOne(gomock.Any(), claimedBacktestRunID).
 			Return(BacktestRunResult{}, false, errStorageUnavailable)
 
-		_, err := fixture.backtestRunService.Get(t.Context(), 1, claimedBacktestRunID, 0)
+		_, err := fixture.backtestRunUseCase.Get(t.Context(), 1, claimedBacktestRunID, 0)
 
 		require.ErrorIs(t, err, errStorageUnavailable)
 	})
@@ -57,7 +57,7 @@ func TestBacktestRunServiceHandsOnEveryFailedReadAndWrite(t *testing.T) {
 		fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).Return(succeeded, true, nil)
 		fixture.resultRepository.EXPECT().FindOne(gomock.Any(), claimedBacktestRunID).Return(BacktestRunResult{}, false, nil)
 
-		detail, err := fixture.backtestRunService.Get(t.Context(), 1, claimedBacktestRunID, 0)
+		detail, err := fixture.backtestRunUseCase.Get(t.Context(), 1, claimedBacktestRunID, 0)
 
 		require.NoError(t, err)
 		assert.Equal(t, "succeeded", detail.Status)
@@ -69,7 +69,7 @@ func TestBacktestRunServiceHandsOnEveryFailedReadAndWrite(t *testing.T) {
 		fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).Return(running, true, nil)
 		fixture.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).Return(false, errStorageUnavailable)
 
-		_, err := fixture.backtestRunService.Cancel(t.Context(), 1, claimedBacktestRunID)
+		_, err := fixture.backtestRunUseCase.Cancel(t.Context(), 1, claimedBacktestRunID)
 
 		require.ErrorIs(t, err, errStorageUnavailable)
 	})
@@ -77,7 +77,7 @@ func TestBacktestRunServiceHandsOnEveryFailedReadAndWrite(t *testing.T) {
 	t.Run("a submission without its request is refused before the owner's runs are counted", func(t *testing.T) {
 		fixture := newFixture(t)
 
-		_, err := fixture.backtestRunService.Submit(t.Context(), 1, BacktestRunSubmissionDto{Kind: string(BacktestRunSpotScript)})
+		_, err := fixture.backtestRunUseCase.Submit(t.Context(), 1, BacktestRunSubmissionDto{Kind: string(BacktestRunSpotScript)})
 
 		require.EqualError(t, err, "backtest validation failed: 現貨腳本回測沒有帶請求")
 	})
@@ -113,7 +113,7 @@ func (locked *lockedBuffer) String() string {
 }
 
 func TestBacktestRunnerOutlivesWritesThatFail(t *testing.T) {
-	fixture := newBacktestRunServiceUnderTest(t, time.Minute, 1, buyingThenSelling)
+	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 1, buyingThenSelling)
 	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 	controller := gomock.NewController(t)
 	failing := NewMockBacktestRunRepository(controller)
@@ -126,7 +126,7 @@ func TestBacktestRunnerOutlivesWritesThatFail(t *testing.T) {
 
 			return false, errStorageUnavailable
 		}).AnyTimes()
-	fixture.backtestRunService.backtestRunRepository = failing
+	fixture.backtestRunUseCase.backtestRunRepository = failing
 
 	logged := loggedWhile(func() {
 		fixture.claim(t)
@@ -140,7 +140,7 @@ func TestBacktestRunnerOutlivesWritesThatFail(t *testing.T) {
 }
 
 func TestBacktestRunnerChecksAgainAfterAStatusItCouldNotRead(t *testing.T) {
-	fixture := newBacktestRunServiceCheckingStatusEvery(t, 5*time.Millisecond, time.Minute, 1, blockedBeforeAnyProgress)
+	fixture := newBacktestRunUseCaseCheckingStatusEvery(t, 5*time.Millisecond, time.Minute, 1, blockedBeforeAnyProgress)
 	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 	cancelled := claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunCancelled)
 	gomock.InOrder(

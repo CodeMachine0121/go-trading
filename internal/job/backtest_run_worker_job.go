@@ -9,16 +9,16 @@ import (
 // BacktestRunWorkerJob fills this replica's worker places from the queue every few seconds, on every replica; once stopped it cuts the runs in flight off and marks them interrupted.
 type BacktestRunWorkerJob struct {
 	*repeatingRound
-	backtestRunApplication IBacktestRunner
-	finished               chan struct{}
+	backtestRunUseCase IBacktestRunner
+	finished           chan struct{}
 }
 
 func NewBacktestRunWorkerJob(
-	backtestRunApplication IBacktestRunner, interval time.Duration,
+	backtestRunUseCase IBacktestRunner, interval time.Duration,
 ) *BacktestRunWorkerJob {
 	return &BacktestRunWorkerJob{
 		repeatingRound: newRepeatingRound(interval, func(executionContext context.Context) {
-			started, claimError := backtestRunApplication.RunClaimedBacktests(executionContext)
+			started, claimError := backtestRunUseCase.RunClaimedBacktests(executionContext)
 			if claimError != nil {
 				log.Printf("backtest runs could not be claimed this round: %v", claimError)
 			}
@@ -26,8 +26,8 @@ func NewBacktestRunWorkerJob(
 				log.Printf("backtest run worker started %d run(s)", started)
 			}
 		}),
-		backtestRunApplication: backtestRunApplication,
-		finished:               make(chan struct{}),
+		backtestRunUseCase: backtestRunUseCase,
+		finished:           make(chan struct{}),
 	}
 }
 
@@ -37,7 +37,7 @@ func (backtestRunWorkerJob *BacktestRunWorkerJob) Start(executionContext context
 
 	go func() {
 		<-backtestRunWorkerJob.repeatingRound.Finished()
-		backtestRunWorkerJob.backtestRunApplication.StopRunners()
+		backtestRunWorkerJob.backtestRunUseCase.StopRunners()
 		close(backtestRunWorkerJob.finished)
 	}()
 }

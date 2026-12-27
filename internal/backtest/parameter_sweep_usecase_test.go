@@ -400,7 +400,7 @@ func newParameterSweepServiceUnderTest(
 ) parameterSweepServiceUnderTest {
 	t.Helper()
 	controller := gomock.NewController(t)
-	now := func() time.Time { return backtestRunServiceNow }
+	now := func() time.Time { return backtestRunUseCaseNow }
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, kcandle.KCandleQueryDomain, int) ([]kcandle.KCandle, error) {
@@ -871,7 +871,7 @@ func sweptSpotScriptRun(stopLossPercentages ...int64) BacktestRunRequestDto {
 }
 
 func TestBacktestRunnerStoresASweepsMatrixInPlaceOfAReport(t *testing.T) {
-	fixture := newBacktestRunServiceUnderTest(t, time.Minute, 1, buyingThenSelling)
+	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 1, buyingThenSelling)
 	fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
 	stored := BacktestRunResult{}
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
@@ -900,7 +900,7 @@ func TestBacktestRunnerStoresASweepsMatrixInPlaceOfAReport(t *testing.T) {
 func TestBacktestRunnerFailsASweepPastItsAllowanceWithNoMatrix(t *testing.T) {
 	started := make(chan struct{})
 	// The single-run allowance is long, so only the sweep's own allowance can end it.
-	fixture := newBacktestRunServiceAllowing(t, time.Minute, time.Hour, 30*time.Millisecond, 1, waitingForTheEnd(started))
+	fixture := newBacktestRunUseCaseAllowing(t, time.Minute, time.Hour, 30*time.Millisecond, 1, waitingForTheEnd(started))
 	fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
@@ -912,7 +912,7 @@ func TestBacktestRunnerFailsASweepPastItsAllowanceWithNoMatrix(t *testing.T) {
 
 func TestBacktestRunnerStoresNoMatrixForACancelledSweep(t *testing.T) {
 	started := make(chan struct{})
-	fixture := newBacktestRunServiceUnderTest(t, time.Minute, 1, waitingForTheEnd(started))
+	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 1, waitingForTheEnd(started))
 	fixture.stillRunning = func(BacktestRun) bool { return false }
 	fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
@@ -927,7 +927,7 @@ func TestBacktestRunnerStoresNoMatrixForACancelledSweep(t *testing.T) {
 }
 
 func TestBacktestRunnerGivesASweepItsOwnAllowanceRatherThanASingleRuns(t *testing.T) {
-	fixture := newBacktestRunServiceAllowing(t, time.Minute, 30*time.Millisecond, time.Minute, 1,
+	fixture := newBacktestRunUseCaseAllowing(t, time.Minute, 30*time.Millisecond, time.Minute, 1,
 		func(executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			time.Sleep(40 * time.Millisecond)
@@ -953,7 +953,7 @@ func TestBacktestRunnerCompletesASweepWhoseCellsFail(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			replayed := atomic.Int32{}
-			fixture := newBacktestRunServiceUnderTest(t, time.Minute, 1, func(
+			fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 1, func(
 				executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 			) ([]map[string]indicator.IndicatorValueVo, error) {
 				stopLoss := []string{"50", "60"}[replayed.Add(1)-1]

@@ -71,11 +71,10 @@ type Deps struct {
 
 // Feature is what the backtest feature offers to the others.
 type Feature struct {
-	// Runs is the one the routes use: the shutdown stops the reads that wait in it.
-	Runs                    *BacktestRunApplication
+	// Runs is the one there is: the shutdown stops the reads that wait in it and the replays it started.
+	Runs                    *BacktestRunUseCase
 	TradingStrategyBacktest *TradingStrategyBacktestApplication
 
-	RunService          *BacktestRunService
 	Service             *BacktestService
 	ContractService     *ContractBacktestService
 	SignalSourceService *BacktestSignalSourceService
@@ -93,16 +92,22 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	walkForwardValidationService := NewBacktestWalkForwardValidationService(
 		parameterSweepService, deps.Now, deps.ParameterSweepMaximumCellCount)
 	portfolioService := NewBacktestPortfolioService(backtestService, deps.TradingSymbols, deps.Markets)
-	runService := NewBacktestRunService(deps.Runs, deps.RunResults, deps.Transactions, deps.Now, deps.Sleep,
+	runService := NewBacktestRunUseCase(deps.Runs, deps.RunResults, deps.Transactions, deps.Now, deps.Sleep,
 		backtestService, contractBacktestService, parameterSweepService, walkForwardValidationService, portfolioService,
-		NewBacktestRunAdmissionDomain(deps.RunOwnerActiveLimit), deps.ReplicaName, deps.RunTimeAllowance,
-		deps.ParameterSweepTimeAllowance, deps.RunProgressWriteEveryBars, deps.RunStatusCheckInterval)
+		NewBacktestRunAdmissionDomain(deps.RunOwnerActiveLimit), BacktestRunSettingsDto{
+			ReplicaName:                 deps.ReplicaName,
+			TimeAllowance:               deps.RunTimeAllowance,
+			ParameterSweepTimeAllowance: deps.ParameterSweepTimeAllowance,
+			ProgressWriteEveryBars:      deps.RunProgressWriteEveryBars,
+			StatusCheckInterval:         deps.RunStatusCheckInterval,
+			WorkerCount:                 deps.RunWorkerCount,
+			Retention:                   deps.RunRetention,
+		})
 	signalSourceService := NewBacktestSignalSourceService(deps.Scripts)
 	feature := Feature{
-		Runs: NewBacktestRunApplication(runService, deps.RunWorkerCount, deps.RunRetention),
+		Runs: runService,
 		TradingStrategyBacktest: NewTradingStrategyBacktestApplication(
 			deps.Strategies, signalSourceService, backtestService, runService, deps.OnDemandTimeAllowance),
-		RunService:          runService,
 		Service:             backtestService,
 		ContractService:     contractBacktestService,
 		SignalSourceService: signalSourceService,

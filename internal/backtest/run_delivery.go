@@ -13,11 +13,11 @@ import (
 )
 
 type BacktestRunHandler struct {
-	backtestRunApplication *BacktestRunApplication
+	backtestRunUseCase *BacktestRunUseCase
 }
 
-func NewBacktestRunHandler(backtestRunApplication *BacktestRunApplication) *BacktestRunHandler {
-	return &BacktestRunHandler{backtestRunApplication: backtestRunApplication}
+func NewBacktestRunHandler(backtestRunUseCase *BacktestRunUseCase) *BacktestRunHandler {
+	return &BacktestRunHandler{backtestRunUseCase: backtestRunUseCase}
 }
 
 // ListRuns handles GET /backtest-runs; limit and the two source filters are read leniently, falling back rather than failing.
@@ -26,7 +26,7 @@ func (backtestRunHandler *BacktestRunHandler) ListRuns(ginContext *gin.Context) 
 	strategyScriptID, _ := strconv.ParseUint(ginContext.Query("strategyScriptId"), 10, strconv.IntSize)
 	tradingStrategyID, _ := strconv.ParseUint(ginContext.Query("tradingStrategyId"), 10, strconv.IntSize)
 
-	pageDto, err := backtestRunHandler.backtestRunApplication.ListRuns(
+	pageDto, err := backtestRunHandler.backtestRunUseCase.List(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), BacktestRunListQueryDto{
 			Status:            ginContext.Query("status"),
 			StrategyScriptID:  uint(strategyScriptID),
@@ -48,7 +48,7 @@ func (backtestRunHandler *BacktestRunHandler) GetRun(ginContext *gin.Context) {
 	}
 	waitSeconds, _ := strconv.Atoi(ginContext.Query("waitSeconds"))
 
-	detailDto, err := backtestRunHandler.backtestRunApplication.GetRun(
+	detailDto, err := backtestRunHandler.backtestRunUseCase.Get(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id,
 		time.Duration(waitSeconds)*time.Second)
 	if err != nil {
@@ -65,7 +65,7 @@ func (backtestRunHandler *BacktestRunHandler) CancelRun(ginContext *gin.Context)
 		return
 	}
 
-	runDto, err := backtestRunHandler.backtestRunApplication.CancelRun(
+	runDto, err := backtestRunHandler.backtestRunUseCase.Cancel(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		backtestRunHandler.respondWithError(ginContext, err)

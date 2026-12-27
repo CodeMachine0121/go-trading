@@ -102,13 +102,13 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 		0,
 	)
 	runQueue := newBacktestRunQueue(controller)
-	backtestRunService := newQueueingBacktestRunService(t, controller, runQueue, backtestService, contractBacktestService)
+	backtestRunUseCase := newQueueingBacktestRunUseCase(t, controller, runQueue, backtestService, contractBacktestService)
 
 	return contractBacktestUnderTest{
-		backtestApplication: NewBacktestApplication(strategyScriptAccessUseCase, backtestRunService),
+		backtestApplication: NewBacktestApplication(strategyScriptAccessUseCase, backtestRunUseCase),
 		tradingStrategyBacktestApplication: NewTradingStrategyBacktestApplication(
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
-			NewBacktestSignalSourceService(strategyScriptAccessUseCase), backtestService, backtestRunService, time.Minute),
+			NewBacktestSignalSourceService(strategyScriptAccessUseCase), backtestService, backtestRunUseCase, time.Minute),
 		contractBacktestService:      contractBacktestService,
 		runQueue:                     runQueue,
 		kCandleContractRepository:    kCandleContractRepository,

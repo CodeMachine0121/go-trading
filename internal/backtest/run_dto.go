@@ -160,3 +160,17 @@ type BacktestRunSubmissionDto struct {
 	TradingStrategyID *uint
 	SubjectName       string
 }
+
+// BacktestRunSettingsDto is how this replica works through the queue.
+type BacktestRunSettingsDto struct {
+	// ReplicaName marks the runs this replica works on.
+	ReplicaName string
+	// TimeAllowance bounds one replay; ParameterSweepTimeAllowance bounds a whole sweep or walk-forward validation.
+	TimeAllowance               time.Duration
+	ParameterSweepTimeAllowance time.Duration
+	// ProgressWriteEveryBars and StatusCheckInterval say how often a run writes how far it is, and how often it looks whether it was cancelled.
+	ProgressWriteEveryBars int
+	StatusCheckInterval    time.Duration
+	WorkerCount            int
+	Retention              time.Duration
+}

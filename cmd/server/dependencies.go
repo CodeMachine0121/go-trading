@@ -528,7 +528,7 @@ func registerFeatures(
 			stored.replicaHeartbeat, currentTime,
 			settings.Replica.Name, settings.Replica.HeartbeatInterval),
 		assistants.ConversationService, candles.Ingestion, contractCandles.Ingestion,
-		backtests.RunService, screenings.Runs)
+		backtests.Runs, screenings.Runs)
 
 	return registeredFeatures{
 		symbols:            symbols,

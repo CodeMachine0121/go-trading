@@ -61,7 +61,7 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 			NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(
 				strategyScriptRepository, publishedStrategyScriptRepository)),
-			backtestService, runs.backtestRunService, time.Minute))
+			backtestService, runs.backtestRunUseCase, time.Minute))
 
 	engine := gin.New()
 	engine.POST("/trading-strategies/:id/backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID),

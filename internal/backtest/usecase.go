@@ -15,16 +15,16 @@ import (
 // BacktestApplication queues replays of strategy scripts.
 type BacktestApplication struct {
 	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase
-	backtestRunService          *BacktestRunService
+	backtestRunUseCase          *BacktestRunUseCase
 }
 
 func NewBacktestApplication(
 	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase,
-	backtestRunService *BacktestRunService,
+	backtestRunUseCase *BacktestRunUseCase,
 ) *BacktestApplication {
 	return &BacktestApplication{
 		strategyScriptAccessUseCase: strategyScriptAccessUseCase,
-		backtestRunService:          backtestRunService,
+		backtestRunUseCase:          backtestRunUseCase,
 	}
 }
 
@@ -71,7 +71,7 @@ func (backtestApplication *BacktestApplication) submit(
 	kind BacktestRunKindVo,
 	runRequest BacktestRunRequestDto,
 ) (BacktestRunDto, error) {
-	if validationError := backtestApplication.backtestRunService.ValidateRequest(
+	if validationError := backtestApplication.backtestRunUseCase.ValidateRequest(
 		executionContext, kind, runRequest); validationError != nil {
 		return BacktestRunDto{}, validationError
 	}
@@ -85,7 +85,7 @@ func (backtestApplication *BacktestApplication) submit(
 		}
 	}
 
-	return backtestApplication.backtestRunService.Submit(executionContext, viewerID, submission)
+	return backtestApplication.backtestRunUseCase.Submit(executionContext, viewerID, submission)
 }
 
 // resolveReplayable returns the written script or the visible named one, refusing a named script built for the other market kind rather than reporting it as malformed.

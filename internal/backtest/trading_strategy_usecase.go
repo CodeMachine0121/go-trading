@@ -14,7 +14,7 @@ type TradingStrategyBacktestApplication struct {
 	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase
 	signalSourceService    *BacktestSignalSourceService
 	backtestService        *BacktestService
-	backtestRunService     *BacktestRunService
+	backtestRunUseCase     *BacktestRunUseCase
 	onDemandAllowance      time.Duration
 }
 
@@ -22,14 +22,14 @@ func NewTradingStrategyBacktestApplication(
 	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 	signalSourceService *BacktestSignalSourceService,
 	backtestService *BacktestService,
-	backtestRunService *BacktestRunService,
+	backtestRunUseCase *BacktestRunUseCase,
 	onDemandAllowance time.Duration,
 ) *TradingStrategyBacktestApplication {
 	return &TradingStrategyBacktestApplication{
 		tradingStrategyUseCase: tradingStrategyUseCase,
 		signalSourceService:    signalSourceService,
 		backtestService:        backtestService,
-		backtestRunService:     backtestRunService,
+		backtestRunUseCase:     backtestRunUseCase,
 		onDemandAllowance:      onDemandAllowance,
 	}
 }
@@ -44,12 +44,12 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Su
 	}
 
 	runRequest := submissionDto.ToRunRequestDto(tradingStrategy)
-	if validationError := tradingStrategyBacktestApplication.backtestRunService.ValidateRequest(
+	if validationError := tradingStrategyBacktestApplication.backtestRunUseCase.ValidateRequest(
 		executionContext, BacktestRunSpotTradingStrategy, runRequest); validationError != nil {
 		return BacktestRunDto{}, authorship.AttributeFailure(validationError)
 	}
 
-	return tradingStrategyBacktestApplication.backtestRunService.Submit(executionContext, viewerID,
+	return tradingStrategyBacktestApplication.backtestRunUseCase.Submit(executionContext, viewerID,
 		BacktestRunSubmissionDto{
 			Kind:              string(BacktestRunSpotTradingStrategy),
 			Request:           runRequest,
@@ -68,12 +68,12 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Su
 	}
 
 	runRequest := submissionDto.ToRunRequestDto(tradingStrategy)
-	if validationError := tradingStrategyBacktestApplication.backtestRunService.ValidateRequest(
+	if validationError := tradingStrategyBacktestApplication.backtestRunUseCase.ValidateRequest(
 		executionContext, BacktestRunContractTradingStrategy, runRequest); validationError != nil {
 		return BacktestRunDto{}, authorship.AttributeFailure(validationError)
 	}
 
-	return tradingStrategyBacktestApplication.backtestRunService.Submit(executionContext, viewerID,
+	return tradingStrategyBacktestApplication.backtestRunUseCase.Submit(executionContext, viewerID,
 		BacktestRunSubmissionDto{
 			Kind:              string(BacktestRunContractTradingStrategy),
 			Request:           runRequest,

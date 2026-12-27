@@ -22,7 +22,7 @@ import (
 type mountedProgram struct {
 	backgroundJobs  []job.IBackgroundJob
 	liveFollows     livefollow.Feature
-	backtestRuns    *backtest.BacktestRunApplication
+	backtestRuns    *backtest.BacktestRunUseCase
 	screenings      *symbolscreening.SymbolScreeningRunUseCase
 	botRounds       *strategybot.StrategyBotRunApplication
 	pendingMessages *pendingmessage.PendingMessageUseCase

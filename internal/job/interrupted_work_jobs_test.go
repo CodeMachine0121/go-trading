@@ -79,9 +79,13 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 			contractkcandle.NewContractKCandleIngestionUseCase(contractkcandle.NewMockKCandleContractRepository(controller),
 				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 				contractkcandle.NewMockContractMarketDataProxy(controller), now, testsupport.NeverSleeps(t), catalog, 5, 24*time.Hour, nil, 2, "replica-a"),
-			backtest.NewBacktestRunService(backtestRunRepository, backtest.NewMockBacktestRunResultRepository(controller),
-				backtest.NewMockTransactionRepository(controller), now, testsupport.NeverSleeps(t), nil, nil, nil,
-				nil, nil, backtest.NewBacktestRunAdmissionDomain(3), "replica-a", 30*time.Minute, 0, 100, time.Minute),
+			backtest.NewBacktestRunUseCase(
+				backtestRunRepository, backtest.NewMockBacktestRunResultRepository(controller), backtest.NewMockTransactionRepository(controller), now, testsupport.NeverSleeps(t),
+				nil, nil, nil, nil, nil,
+				backtest.NewBacktestRunAdmissionDomain(3), backtest.BacktestRunSettingsDto{
+					ReplicaName: "replica-a", TimeAllowance: 30 * time.Minute, ProgressWriteEveryBars: 100,
+					StatusCheckInterval: time.Minute,
+				}),
 			symbolscreening.NewSymbolScreeningRunUseCase(screeningRunRepository,
 				screeningCandidateRepository, screeningTransactionRepository,
 				now, testsupport.NeverSleeps(t), nil, nil, nil, symbolscreening.SymbolScreeningRunSettingsDto{

@@ -12,7 +12,7 @@ import (
 const backtestRunWriteTimeout = 10 * time.Second
 
 type backtestRunner struct {
-	backtestRunService *BacktestRunService
+	backtestRunUseCase *BacktestRunUseCase
 	backtestRunID      uint
 	// claimedRun is the run as it was claimed, which nothing changes while it is replayed.
 	claimedRun BacktestRunDomain
@@ -28,11 +28,11 @@ type backtestRunner struct {
 	cancelled       bool
 }
 
-func newBacktestRunner(backtestRunService *BacktestRunService, run BacktestRunDomain) *backtestRunner {
+func newBacktestRunner(backtestRunUseCase *BacktestRunUseCase, run BacktestRunDomain) *backtestRunner {
 	replayContext, stopReplaying := context.WithCancel(context.Background())
 
 	return &backtestRunner{
-		backtestRunService: backtestRunService,
+		backtestRunUseCase: backtestRunUseCase,
 		backtestRunID:      run.ToEntity().ID,
 		claimedRun:         run,
 		replayContext:      replayContext,
@@ -42,7 +42,7 @@ func newBacktestRunner(backtestRunService *BacktestRunService, run BacktestRunDo
 }
 
 func (backtestRunner *backtestRunner) run() {
-	service := backtestRunner.backtestRunService
+	service := backtestRunner.backtestRunUseCase
 	defer service.runners.End(backtestRunner.backtestRunID)
 	defer backtestRunner.stopReplaying()
 	defer func() {
@@ -52,7 +52,7 @@ func (backtestRunner *backtestRunner) run() {
 		}
 	}()
 	go newCancellationWatch(service.backtestRunRepository, backtestRunner.claimedRun.ToEntity(),
-		service.statusCheckInterval, backtestRunner.cancel).Follow(backtestRunner.replayContext)
+		service.settings.StatusCheckInterval, backtestRunner.cancel).Follow(backtestRunner.replayContext)
 
 	resultDto, replayError := service.replayClaimed(backtestRunner.replayContext, backtestRunner.claimedRun, backtestRunner)
 	backtestRunner.end(replayError, resultDto)
@@ -69,7 +69,7 @@ func (backtestRunner *backtestRunner) ReplayAdvanced(completedBarCount int, tota
 	backtestRunner.backtestRun = backtestRunner.backtestRun.Advanced(completedBarCount, totalBarCount)
 	// Parts of different lengths each count the whole in their own bars, so a shorter one may start below what the last one wrote.
 	barsSinceWrite := completedBarCount - backtestRunner.writtenBarCount
-	if barsSinceWrite >= 0 && barsSinceWrite < backtestRunner.backtestRunService.progressWriteEveryBars &&
+	if barsSinceWrite >= 0 && barsSinceWrite < backtestRunner.backtestRunUseCase.settings.ProgressWriteEveryBars &&
 		completedBarCount != totalBarCount {
 		return
 	}
@@ -77,7 +77,7 @@ func (backtestRunner *backtestRunner) ReplayAdvanced(completedBarCount int, tota
 
 	writeContext, endWrite := context.WithTimeout(context.Background(), backtestRunWriteTimeout)
 	defer endWrite()
-	stillRunning, writeError := backtestRunner.backtestRunService.backtestRunRepository.UpdateIfRunning(
+	stillRunning, writeError := backtestRunner.backtestRunUseCase.backtestRunRepository.UpdateIfRunning(
 		writeContext, backtestRunner.backtestRun.ToEntity())
 	if writeError != nil {
 		log.Printf("backtest run %d progress could not be written: %v", backtestRunner.backtestRunID, writeError)
@@ -120,7 +120,7 @@ func (backtestRunner *backtestRunner) end(replayError error, resultDto BacktestR
 		return
 	}
 
-	service := backtestRunner.backtestRunService
+	service := backtestRunner.backtestRunUseCase
 	now := service.now()
 	if replayError == nil {
 		backtestRunner.backtestRun = backtestRunner.backtestRun.Succeeded(

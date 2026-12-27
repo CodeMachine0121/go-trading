@@ -50,7 +50,7 @@ func newPortfolioService(
 ) *BacktestPortfolioService {
 	t.Helper()
 	controller := gomock.NewController(t)
-	now := func() time.Time { return backtestRunServiceNow }
+	now := func() time.Time { return backtestRunUseCaseNow }
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
@@ -275,7 +275,7 @@ func portfolioRunWrites(
 ) ([]BacktestRun, *BacktestRunResult) {
 	t.Helper()
 	controller := gomock.NewController(t)
-	now := func() time.Time { return backtestRunServiceNow }
+	now := func() time.Time { return backtestRunUseCaseNow }
 	transactionRepository := NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
@@ -301,14 +301,18 @@ func portfolioRunWrites(
 			return nil
 		}).AnyTimes()
 	portfolioService := newPortfolioService(t, closes, portfolioSymbolReader(t, nil, nil), replay)
-	backtestRunService := NewBacktestRunService(runRepository, resultRepository, transactionRepository, now, testsupport.NeverSleeps(t),
-		nil, nil, nil, nil, portfolioService, NewBacktestRunAdmissionDomain(3), "replica-a",
-		timeAllowance, timeAllowance, 100, time.Minute)
+	backtestRunUseCase := NewBacktestRunUseCase(
+		runRepository, resultRepository, transactionRepository, now, testsupport.NeverSleeps(t),
+		nil, nil, nil, nil, portfolioService,
+		NewBacktestRunAdmissionDomain(3), BacktestRunSettingsDto{
+			ReplicaName: "replica-a", TimeAllowance: timeAllowance, ParameterSweepTimeAllowance: timeAllowance,
+			ProgressWriteEveryBars: 100, StatusCheckInterval: time.Minute,
+		})
 
-	claimed, claimError := backtestRunService.ClaimAndRun(t.Context())
+	claimed, claimError := backtestRunUseCase.ClaimAndRun(t.Context())
 	require.NoError(t, claimError)
 	require.True(t, claimed)
-	require.Eventually(t, func() bool { return backtestRunService.RunningCount() == 0 }, 5*time.Second, 5*time.Millisecond)
+	require.Eventually(t, func() bool { return backtestRunUseCase.RunningCount() == 0 }, 5*time.Second, 5*time.Millisecond)
 	writesMutex.Lock()
 	defer writesMutex.Unlock()
 

@@ -36,7 +36,7 @@ func newBacktestRunRouterUnderTest(t *testing.T) *backtestRunRouterUnderTest {
 	runs := newRouterBacktestRuns(t, mockController,
 		func() time.Time { return fixture.now() }, func(pause time.Duration) { fixture.sleep(pause) }, nil, nil)
 	backtestRunHandler := NewBacktestRunHandler(
-		NewBacktestRunApplication(runs.backtestRunService, 2, 30*24*time.Hour))
+		runs.backtestRunUseCase)
 
 	engine := gin.New()
 	engine.GET("/backtest-runs", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunHandler.ListRuns)
@@ -494,7 +494,7 @@ const (
 
 // routerBacktestRuns is the real run service over mocked storage; a submit that should leave nothing behind simply never expects a save.
 type routerBacktestRuns struct {
-	backtestRunService *BacktestRunService
+	backtestRunUseCase *BacktestRunUseCase
 	runRepository      *MockBacktestRunRepository
 	resultRepository   *MockBacktestRunResultRepository
 }
@@ -518,13 +518,13 @@ func newRouterBacktestRuns(
 	parameterSweepService := NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
 
 	return routerBacktestRuns{
-		backtestRunService: NewBacktestRunService(
+		backtestRunUseCase: NewBacktestRunUseCase(
 			runRepository, resultRepository, transactionRepository, now, sleep,
-			backtestService, contractBacktestService, parameterSweepService,
-			NewBacktestWalkForwardValidationService(parameterSweepService, now, 100),
-			NewBacktestPortfolioService(backtestService, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog()),
-			NewBacktestRunAdmissionDomain(routerBacktestRunOwnerActiveLimit),
-			"replica-a", 30*time.Minute, 0, 100, time.Minute),
+			backtestService, contractBacktestService, parameterSweepService, NewBacktestWalkForwardValidationService(parameterSweepService, now, 100), NewBacktestPortfolioService(backtestService, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog()),
+			NewBacktestRunAdmissionDomain(routerBacktestRunOwnerActiveLimit), BacktestRunSettingsDto{
+				ReplicaName: "replica-a", TimeAllowance: 30 * time.Minute, ProgressWriteEveryBars: 100,
+				StatusCheckInterval: time.Minute,
+			}),
 		runRepository:    runRepository,
 		resultRepository: resultRepository,
 	}

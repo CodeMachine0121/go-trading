@@ -98,11 +98,11 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 
 	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestService, contractBacktestService)
 
-	backtestHandler := NewBacktestHandler(NewBacktestApplication(strategyScriptAccessUseCase, runs.backtestRunService))
+	backtestHandler := NewBacktestHandler(NewBacktestApplication(strategyScriptAccessUseCase, runs.backtestRunUseCase))
 	tradingStrategyBacktestHandler := NewTradingStrategyBacktestHandler(
 		NewTradingStrategyBacktestApplication(
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
-			NewBacktestSignalSourceService(strategyScriptAccessUseCase), backtestService, runs.backtestRunService, time.Minute))
+			NewBacktestSignalSourceService(strategyScriptAccessUseCase), backtestService, runs.backtestRunUseCase, time.Minute))
 
 	engine := gin.New()
 	engine.POST("/contract-backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestHandler.SubmitContractBacktest)

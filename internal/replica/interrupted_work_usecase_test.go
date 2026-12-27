@@ -65,10 +65,13 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 				contractkcandle.NewMockContractMarketDataProxy(controller), now, testsupport.NeverSleeps(t), catalog, 5, 24*time.Hour, nil, 2,
 				thisSweepingReplica),
-			backtest.NewBacktestRunService(
-				backtestRunRepository, backtest.NewMockBacktestRunResultRepository(controller),
-				backtest.NewMockTransactionRepository(controller), now, testsupport.NeverSleeps(t), nil, nil, nil,
-				nil, nil, backtest.NewBacktestRunAdmissionDomain(3), thisSweepingReplica, 30*time.Minute, 0, 100, time.Minute),
+			backtest.NewBacktestRunUseCase(
+				backtestRunRepository, backtest.NewMockBacktestRunResultRepository(controller), backtest.NewMockTransactionRepository(controller), now, testsupport.NeverSleeps(t),
+				nil, nil, nil, nil, nil,
+				backtest.NewBacktestRunAdmissionDomain(3), backtest.BacktestRunSettingsDto{
+					ReplicaName: thisSweepingReplica, TimeAllowance: 30 * time.Minute, ProgressWriteEveryBars: 100,
+					StatusCheckInterval: time.Minute,
+				}),
 			symbolscreening.NewSymbolScreeningRunUseCase(screeningRunRepository, screeningCandidateRepository,
 				screeningTransactionRepository, now, testsupport.NeverSleeps(t), nil, nil, nil,
 				symbolscreening.SymbolScreeningRunSettingsDto{

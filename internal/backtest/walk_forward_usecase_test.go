@@ -328,7 +328,7 @@ type walkForwardServiceUnderTest struct {
 func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *walkForwardServiceUnderTest {
 	t.Helper()
 	controller := gomock.NewController(t)
-	now := func() time.Time { return backtestRunServiceNow }
+	now := func() time.Time { return backtestRunUseCaseNow }
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	// Every hour from the read's start to its end, at a price one higher each hour, so holding longer earns more.
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -418,7 +418,7 @@ func walkForwardSpotScript(thresholds ...int64) BacktestRunRequestDto {
 
 func walkForwardRequest(run BacktestRunRequestDto) WalkForwardValidationRequestDto {
 	return WalkForwardValidationRequestDto{
-		Kind: "spotScript", Request: run, SubmittedAt: backtestRunServiceNow, TimeAllowance: time.Minute,
+		Kind: "spotScript", Request: run, SubmittedAt: backtestRunUseCaseNow, TimeAllowance: time.Minute,
 	}
 }
 
@@ -680,8 +680,8 @@ func TestWalkForwardValidationIsJudgedAtSubmit(t *testing.T) {
 	tooManyTrials.ParameterSweep.Axes[0].From, tooManyTrials.ParameterSweep.Axes[0].To, tooManyTrials.ParameterSweep.Axes[0].Step = &from, &to, &step
 	// An end in the future is cut at now, which leaves the stretch too short for a window.
 	endingTomorrow := walkForwardSpotScript(10, 20)
-	endingTomorrow.SpotScript.StartTime = backtestRunServiceNow.Add(-24 * time.Hour)
-	endingTomorrow.SpotScript.EndTime = backtestRunServiceNow.Add(48 * time.Hour)
+	endingTomorrow.SpotScript.StartTime = backtestRunUseCaseNow.Add(-24 * time.Hour)
+	endingTomorrow.SpotScript.EndTime = backtestRunUseCaseNow.Add(48 * time.Hour)
 	testCases := []struct {
 		name          string
 		request       BacktestRunRequestDto
@@ -741,7 +741,7 @@ func walkForwardRun(dayCount int) BacktestRunRequestDto {
 }
 
 func TestBacktestRunnerStoresAWalkForwardValidationsWindowsInPlaceOfAReport(t *testing.T) {
-	fixture := newBacktestRunServiceReading(t, time.Minute, time.Minute, time.Minute, 100, buyingThenSelling, everyHourOfTheRead)
+	fixture := newBacktestRunUseCaseReading(t, time.Minute, time.Minute, time.Minute, 100, buyingThenSelling, everyHourOfTheRead)
 	fixture.queueHolds(BacktestRunSpotScript, walkForwardRun(3))
 	stored := BacktestRunResult{}
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
@@ -777,7 +777,7 @@ func TestBacktestRunnerCompletesAWalkForwardValidationWithNothingToChoose(t *tes
 		}
 		return perBar, nil
 	}
-	fixture := newBacktestRunServiceReading(t, time.Minute, time.Minute, time.Minute, 100, holdingThroughout, everyHourOfTheRead)
+	fixture := newBacktestRunUseCaseReading(t, time.Minute, time.Minute, time.Minute, 100, holdingThroughout, everyHourOfTheRead)
 	fixture.queueHolds(BacktestRunSpotScript, walkForwardRun(4))
 	stored := BacktestRunResult{}
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
@@ -803,7 +803,7 @@ func TestBacktestRunnerWritesProgressByFinishedWindows(t *testing.T) {
 	released := make(chan struct{})
 	replayed := atomic.Int32{}
 	// Each window replays its tuning day then its validation day; the seventh replay is the fourth window's tuning day.
-	fixture := newBacktestRunServiceReading(t, time.Minute, time.Minute, time.Minute, 100, func(
+	fixture := newBacktestRunUseCaseReading(t, time.Minute, time.Minute, time.Minute, 100, func(
 		executionContext context.Context, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
 		if replayed.Add(1) == 7 {
@@ -836,7 +836,7 @@ func waitingOutTheWindow(
 
 func TestBacktestRunnerFailsAWalkForwardValidationPastTheSweepAllowance(t *testing.T) {
 	// The single-run allowance is long, so only the sweep's allowance, which a walk-forward validation shares, can end it.
-	fixture := newBacktestRunServiceReading(t, time.Minute, time.Hour, 30*time.Millisecond, 100,
+	fixture := newBacktestRunUseCaseReading(t, time.Minute, time.Hour, 30*time.Millisecond, 100,
 		waitingOutTheWindow, everyHourOfTheRead)
 	fixture.queueHolds(BacktestRunSpotScript, walkForwardRun(3))
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
@@ -848,7 +848,7 @@ func TestBacktestRunnerFailsAWalkForwardValidationPastTheSweepAllowance(t *testi
 }
 
 func TestBacktestRunnerStoresNothingForACancelledWalkForwardValidation(t *testing.T) {
-	fixture := newBacktestRunServiceReading(t, time.Minute, time.Minute, time.Minute, 1, buyingThenSelling, everyHourOfTheRead)
+	fixture := newBacktestRunUseCaseReading(t, time.Minute, time.Minute, time.Minute, 1, buyingThenSelling, everyHourOfTheRead)
 	// The first window's progress write finds the run cancelled, so the second window never finishes.
 	fixture.stillRunning = func(BacktestRun) bool { return false }
 	fixture.queueHolds(BacktestRunSpotScript, walkForwardRun(3))

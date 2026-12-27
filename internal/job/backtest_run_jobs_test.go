@@ -21,11 +21,11 @@ import (
 )
 
 type backtestRunJobsUnderTest struct {
-	backtestRunApplication *backtest.BacktestRunApplication
-	runRepository          *backtest.MockBacktestRunRepository
-	replaying              chan struct{}
-	endingsMutex           *sync.Mutex
-	endings                *[]backtest.BacktestRun
+	backtestRunUseCase *backtest.BacktestRunUseCase
+	runRepository      *backtest.MockBacktestRunRepository
+	replaying          chan struct{}
+	endingsMutex       *sync.Mutex
+	endings            *[]backtest.BacktestRun
 }
 
 // newBacktestRunJobsUnderTest replays runs whose scripts run until their replay is cut off.
@@ -75,10 +75,13 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 		}).AnyTimes()
 
 	return backtestRunJobsUnderTest{
-		backtestRunApplication: backtest.NewBacktestRunApplication(backtest.NewBacktestRunService(
+		backtestRunUseCase: backtest.NewBacktestRunUseCase(
 			runRepository, backtest.NewMockBacktestRunResultRepository(controller), transactionRepository, now, testsupport.NeverSleeps(t),
-			backtest.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), nil, nil,
-			nil, nil, backtest.NewBacktestRunAdmissionDomain(3), "replica-a", time.Minute, 0, 100, time.Minute), 2, 30*24*time.Hour),
+			backtest.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), nil, nil, nil, nil,
+			backtest.NewBacktestRunAdmissionDomain(3), backtest.BacktestRunSettingsDto{
+				ReplicaName: "replica-a", TimeAllowance: time.Minute, ProgressWriteEveryBars: 100,
+				StatusCheckInterval: time.Minute, WorkerCount: 2, Retention: 30 * 24 * time.Hour,
+			}),
 		runRepository: runRepository,
 		replaying:     replaying,
 		endingsMutex:  endingsMutex,
@@ -142,7 +145,7 @@ func TestBacktestRunWorkerJobLetsGoOfItsRunsWhenItStops(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newBacktestRunJobsUnderTest(t)
 			underTest.queueHoldsOneRun()
-			workerJob := NewBacktestRunWorkerJob(underTest.backtestRunApplication, time.Hour)
+			workerJob := NewBacktestRunWorkerJob(underTest.backtestRunUseCase, time.Hour)
 			jobContext, cancel := context.WithCancel(t.Context())
 			defer cancel()
 			workerJob.Start(jobContext)
@@ -167,7 +170,7 @@ func TestBacktestRunRetentionJobClearsOutOnlyOnDuty(t *testing.T) {
 				deleted <- "deleted"
 				return 2, nil
 			})
-		retentionJob := NewBacktestRunRetentionJob(underTest.backtestRunApplication, onDuty(t), time.Hour)
+		retentionJob := NewBacktestRunRetentionJob(underTest.backtestRunUseCase, onDuty(t), time.Hour)
 		t.Cleanup(retentionJob.Stop)
 
 		retentionJob.Start(t.Context())
@@ -178,7 +181,7 @@ func TestBacktestRunRetentionJobClearsOutOnlyOnDuty(t *testing.T) {
 	t.Run("off duty", func(t *testing.T) {
 		underTest := newBacktestRunJobsUnderTest(t)
 		duty := newDuty(t, false)
-		retentionJob := NewBacktestRunRetentionJob(underTest.backtestRunApplication, duty.application, time.Hour)
+		retentionJob := NewBacktestRunRetentionJob(underTest.backtestRunUseCase, duty.application, time.Hour)
 
 		retentionJob.Start(t.Context())
 		retentionJob.Stop()

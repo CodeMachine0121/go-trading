@@ -15,7 +15,7 @@ type BacktestRunRetentionJob struct {
 }
 
 func NewBacktestRunRetentionJob(
-	backtestRunApplication IExpiredBacktestRunDeleter,
+	backtestRunUseCase IExpiredBacktestRunDeleter,
 	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *BacktestRunRetentionJob {
@@ -25,7 +25,7 @@ func NewBacktestRunRetentionJob(
 				return
 			}
 
-			deleted, deleteError := backtestRunApplication.DeleteExpiredRuns(executionContext)
+			deleted, deleteError := backtestRunUseCase.DeleteExpiredRuns(executionContext)
 			if deleteError != nil {
 				log.Printf("expired backtest runs could not be cleared: %v", deleteError)
 
