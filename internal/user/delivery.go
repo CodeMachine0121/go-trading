@@ -32,9 +32,9 @@ type Deps struct {
 
 // Register builds the feature once and registers its routes. The other features share what it returns: the service,
 // the memory of who has been identified, and the middleware that guards their routes.
-func Register(router gin.IRouter, deps Deps) (*UserService, *UserIdentityMemory, *AuthenticationMiddleware) {
+func Register(router gin.IRouter, deps Deps) (*UserUseCase, *UserIdentityMemory, *AuthenticationMiddleware) {
 	userIdentityMemory := NewUserIdentityMemory(deps.Now, deps.UserCacheTtl, userIdentityCacheCapacity)
-	userService := NewUserService(
+	userUseCase := NewUserUseCase(
 		deps.Users,
 		deps.Sessions,
 		deps.PasswordProofs,
@@ -46,9 +46,8 @@ func Register(router gin.IRouter, deps Deps) (*UserService, *UserIdentityMemory,
 		deps.SignInLockoutPolicy,
 		userIdentityMemory,
 	)
-	userApplication := NewUserApplication(userService)
-	authenticationMiddleware := NewAuthenticationMiddleware(userApplication)
-	userHandler := NewUserHandler(userApplication)
+	authenticationMiddleware := NewAuthenticationMiddleware(userUseCase)
+	userHandler := NewUserHandler(userUseCase)
 
 	router.POST("/users", deps.CredentialRequest, userHandler.RegisterUser)
 	router.POST("/sessions", deps.CredentialRequest, userHandler.SignIn)
@@ -61,15 +60,15 @@ func Register(router gin.IRouter, deps Deps) (*UserService, *UserIdentityMemory,
 	router.POST("/users/me/password", deps.CredentialRequest, authenticationMiddleware.Handle,
 		userHandler.ChangePassword)
 
-	return userService, userIdentityMemory, authenticationMiddleware
+	return userUseCase, userIdentityMemory, authenticationMiddleware
 }
 
 type UserHandler struct {
-	userApplication *UserApplication
+	userUseCase *UserUseCase
 }
 
-func NewUserHandler(userApplication *UserApplication) *UserHandler {
-	return &UserHandler{userApplication: userApplication}
+func NewUserHandler(userUseCase *UserUseCase) *UserHandler {
+	return &UserHandler{userUseCase: userUseCase}
 }
 
 // RegisterUser handles POST /users.
@@ -81,7 +80,7 @@ func (userHandler *UserHandler) RegisterUser(ginContext *gin.Context) {
 		return
 	}
 
-	userDto, err := userHandler.userApplication.RegisterUser(
+	userDto, err := userHandler.userUseCase.RegisterUser(
 		ginContext.Request.Context(), userRegistrationRequest.ToRegistrationDto())
 	if err != nil {
 		userHandler.respondWithError(ginContext, err)
@@ -101,7 +100,7 @@ func (userHandler *UserHandler) SignIn(ginContext *gin.Context) {
 		return
 	}
 
-	sessionTokensDto, err := userHandler.userApplication.SignIn(
+	sessionTokensDto, err := userHandler.userUseCase.SignIn(
 		ginContext.Request.Context(), signInRequest.ToSignInDto())
 	if err != nil {
 		userHandler.respondWithError(ginContext, err)
@@ -121,7 +120,7 @@ func (userHandler *UserHandler) RenewSession(ginContext *gin.Context) {
 		return
 	}
 
-	sessionTokensDto, err := userHandler.userApplication.RenewSession(
+	sessionTokensDto, err := userHandler.userUseCase.RenewSession(
 		ginContext.Request.Context(), sessionRenewalRequest.ToRenewalDto())
 	if err != nil {
 		userHandler.respondWithError(ginContext, err)
@@ -141,7 +140,7 @@ func (userHandler *UserHandler) RevokeSession(ginContext *gin.Context) {
 		return
 	}
 
-	if err := userHandler.userApplication.RevokeSession(
+	if err := userHandler.userUseCase.RevokeSession(
 		ginContext.Request.Context(), sessionRenewalRequest.ToRenewalDto()); err != nil {
 		userHandler.respondWithError(ginContext, err)
 		return
@@ -152,7 +151,7 @@ func (userHandler *UserHandler) RevokeSession(ginContext *gin.Context) {
 
 // GetCurrentUser handles GET /users/me.
 func (userHandler *UserHandler) GetCurrentUser(ginContext *gin.Context) {
-	userDto, err := userHandler.userApplication.IdentifyUser(
+	userDto, err := userHandler.userUseCase.IdentifyUser(
 		ginContext.Request.Context(), bearerTokenOf(ginContext))
 	if err != nil {
 		userHandler.respondWithError(ginContext, err)
@@ -172,7 +171,7 @@ func (userHandler *UserHandler) ChangePassword(ginContext *gin.Context) {
 		return
 	}
 
-	if err := userHandler.userApplication.ChangePassword(
+	if err := userHandler.userUseCase.ChangePassword(
 		ginContext.Request.Context(),
 		CurrentUserID(ginContext),
 		passwordChangeRequest.ToPasswordChangeDto(),

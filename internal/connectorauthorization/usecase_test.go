@@ -63,7 +63,7 @@ func aConnectorUser(id uint, email string) user.User {
 
 type connectorAuthorizationApplicationUnderTest struct {
 	connectorAuthorizationApplication       *ConnectorAuthorizationApplication
-	userApplication                         *user.UserApplication
+	userUseCase                             *user.UserUseCase
 	connectorClientRepository               *MockConnectorClientRepository
 	connectorAuthorizationRequestRepository *MockConnectorAuthorizationRequestRepository
 	connectorAuthorizationCodeRepository    *MockConnectorAuthorizationCodeRepository
@@ -93,7 +93,7 @@ func newConnectorAuthorizationApplicationUnderTest(t *testing.T) connectorAuthor
 		return value + "-digest"
 	}).AnyTimes()
 
-	userService := user.NewUserService(
+	userUseCase := user.NewUserUseCase(
 		userRepository, sessionRepository, user.NewMockPasswordProofProxy(mockController),
 		accessTokenProxy, refreshTokenProxy, now, connectorSessionLifetimes, connectorActivationPolicy, connectorLockoutPolicy, nil)
 
@@ -103,8 +103,8 @@ func newConnectorAuthorizationApplicationUnderTest(t *testing.T) connectorAuthor
 				connectorClientRepository, connectorAuthorizationRequestRepository,
 				connectorAuthorizationCodeRepository, sessionRepository, userRepository,
 				accessTokenProxy, refreshTokenProxy, opaqueIdentifierProxy, now, connectorSessionLifetimes,
-				connectorAuthorizationPolicy, user.NewUserIdentityMemory(now, 0, 0), userService)),
-		userApplication:                         user.NewUserApplication(userService),
+				connectorAuthorizationPolicy, user.NewUserIdentityMemory(now, 0, 0), userUseCase)),
+		userUseCase:                             userUseCase,
 		connectorClientRepository:               connectorClientRepository,
 		connectorAuthorizationRequestRepository: connectorAuthorizationRequestRepository,
 		connectorAuthorizationCodeRepository:    connectorAuthorizationCodeRepository,
@@ -936,7 +936,7 @@ func TestConnectorAuthorizationApplicationRenewConnectorSession(t *testing.T) {
 		fixture.sessionRepository.EXPECT().FindOneByDigest(gomock.Any(), gomock.Any()).
 			Return(aConnectorSession("client-A", nil), nil)
 
-		_, err := fixture.userApplication.RenewSession(t.Context(), user.SessionRenewalDto{
+		_, err := fixture.userUseCase.RenewSession(t.Context(), user.SessionRenewalDto{
 			RefreshToken: "a-connector-refresh-token", ConnectorClientIdentifier: "client-A",
 		})
 
@@ -1062,7 +1062,7 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 	now := func() time.Time { return baseTime }
 
 	sharedMemory := user.NewUserIdentityMemory(now, 30*time.Second, 100)
-	userService := user.NewUserService(
+	userUseCase := user.NewUserUseCase(
 		userRepository,
 		user.NewMockSessionRepository(mockController),
 		user.NewMockPasswordProofProxy(mockController),
@@ -1092,7 +1092,7 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 			CodeLifetime:    5 * time.Minute,
 		},
 		sharedMemory,
-		userService,
+		userUseCase,
 	)
 
 	accessTokenProxy.EXPECT().ClaimsOf("connector-jwt").Return(user.AccessTokenClaimsVo{
@@ -1110,7 +1110,7 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 	require.NoError(t, introspectError)
 	assert.True(t, introspectionDto.Active)
 
-	userDto, identifyError := userService.IdentifyActivatedUser(t.Context(), "connector-jwt")
+	userDto, identifyError := userUseCase.IdentifyActivatedUser(t.Context(), "connector-jwt")
 	require.NoError(t, identifyError)
 	assert.Equal(t, uint(7), userDto.ID)
 }

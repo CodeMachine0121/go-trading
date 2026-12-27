@@ -42,19 +42,17 @@ func DoorOpenFor(t *testing.T, viewerID uint) gin.HandlerFunc {
 	now := func() time.Time { return time.Date(2026, 9, 10, 8, 0, 0, 0, time.UTC) }
 
 	return user.NewAuthenticationMiddleware(
-		user.NewUserApplication(
-			user.NewUserService(
-				userRepository,
-				user.NewMockSessionRepository(mockController),
-				user.NewMockPasswordProofProxy(mockController),
-				accessTokenProxy,
-				user.NewMockRefreshTokenProxy(mockController),
-				now,
-				user.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour},
-				ActivationPolicy,
-				user.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour},
-				nil,
-			),
+		user.NewUserUseCase(
+			userRepository,
+			user.NewMockSessionRepository(mockController),
+			user.NewMockPasswordProofProxy(mockController),
+			accessTokenProxy,
+			user.NewMockRefreshTokenProxy(mockController),
+			now,
+			user.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour},
+			ActivationPolicy,
+			user.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour},
+			nil,
 		),
 	).Handle
 }

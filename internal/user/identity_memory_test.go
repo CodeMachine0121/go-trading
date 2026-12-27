@@ -282,7 +282,7 @@ func TestAnAbsentUserIdentityMemoryRemembersNothing(t *testing.T) {
 	assert.Equal(t, 2, fetchCount)
 }
 
-func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T) {
+func TestUserUseCaseAndConnectorAuthorizationServiceCacheInvariants(t *testing.T) {
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 	sessionLifetimes := SessionLifetimesVo{
 		AccessToken:  15 * time.Minute,
@@ -304,7 +304,7 @@ func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 		now := func() time.Time { return baseTime }
 
 		memory := NewUserIdentityMemory(now, 30*time.Second, 100)
-		userService := NewUserService(
+		userUseCase := NewUserUseCase(
 			userRepository,
 			NewMockSessionRepository(mockController),
 			NewMockPasswordProofProxy(mockController),
@@ -325,7 +325,7 @@ func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 		userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
 			Return(User{ID: 7, Email: "alice@example.com", IsEnabled: true}, nil).Times(1)
 
-		userDto, identifyError := userService.IdentifyActivatedWebUser(t.Context(), "web-jwt")
+		userDto, identifyError := userUseCase.IdentifyActivatedWebUser(t.Context(), "web-jwt")
 		require.NoError(t, identifyError)
 		assert.Equal(t, uint(7), userDto.ID)
 	})
@@ -338,7 +338,7 @@ func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 		now := func() time.Time { return baseTime }
 
 		memory := NewUserIdentityMemory(now, 30*time.Second, 100)
-		userService := NewUserService(
+		userUseCase := NewUserUseCase(
 			userRepository,
 			NewMockSessionRepository(mockController),
 			passwordProofProxy,
@@ -366,16 +366,16 @@ func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 		passwordProofProxy.EXPECT().Prove("NewStrongPass123!").Return("new-proof", nil).Times(1)
 		userRepository.EXPECT().ChangePasswordProof(gomock.Any(), uint(7), "new-proof").Return(nil).Times(1)
 
-		_, err := userService.IdentifyActivatedUser(t.Context(), "web-jwt")
+		_, err := userUseCase.IdentifyActivatedUser(t.Context(), "web-jwt")
 		require.NoError(t, err)
 
-		err = userService.ChangePassword(t.Context(), 7, PasswordChangeDto{
+		err = userUseCase.ChangePassword(t.Context(), 7, PasswordChangeDto{
 			CurrentPassword: "CurrentPass123!",
 			NewPassword:     "NewStrongPass123!",
 		})
 		require.NoError(t, err)
 
-		_, err = userService.IdentifyActivatedUser(t.Context(), "web-jwt")
+		_, err = userUseCase.IdentifyActivatedUser(t.Context(), "web-jwt")
 		require.NoError(t, err)
 	})
 
@@ -387,7 +387,7 @@ func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 		now := func() time.Time { return baseTime }
 
 		memory := NewUserIdentityMemory(now, 30*time.Second, 100)
-		userService := NewUserService(
+		userUseCase := NewUserUseCase(
 			userRepository,
 			NewMockSessionRepository(mockController),
 			passwordProofProxy,
@@ -429,10 +429,10 @@ func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 				Return(nil).Times(1),
 		)
 
-		_, err := userService.IdentifyActivatedUser(t.Context(), "web-jwt")
+		_, err := userUseCase.IdentifyActivatedUser(t.Context(), "web-jwt")
 		require.NoError(t, err)
 
-		_, signInError := userService.SignIn(t.Context(), SignInDto{
+		_, signInError := userUseCase.SignIn(t.Context(), SignInDto{
 			Email:    "alice@example.com",
 			Password: "wrong-password",
 		})

@@ -124,7 +124,7 @@ func registerFeatures(
 		AccessToken:  settings.Authentication.AccessTokenLifetime,
 		RefreshToken: settings.Authentication.RefreshTokenLifetime,
 	}
-	userService, userIdentityMemory, authenticationMiddleware := user.Register(engine, user.Deps{
+	userUseCase, userIdentityMemory, authenticationMiddleware := user.Register(engine, user.Deps{
 		Users:            stored.user,
 		Sessions:         stored.session,
 		PasswordProofs:   outside.passwordProof,
@@ -157,7 +157,7 @@ func registerFeatures(
 		SessionChains:         stored.session,
 		Users:                 stored.user,
 		UserIdentities:        userIdentityMemory,
-		Sessions:              userService,
+		Sessions:              userUseCase,
 		AccessTokens:          outside.accessToken,
 		RefreshTokens:         outside.refreshToken,
 		OpaqueIdentifiers:     outside.opaqueIdentifier,

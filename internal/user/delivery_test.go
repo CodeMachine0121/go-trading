@@ -41,13 +41,12 @@ func newUserRouterUnderTest(t *testing.T) userRouterUnderTest {
 		Return(nil).AnyTimes()
 
 	userHandler := NewUserHandler(
-		NewUserApplication(
-			NewUserService(
-				userRepository, sessionRepository, passwordProofProxy, accessTokenProxy,
-				refreshTokenProxy, func() time.Time { return userSignInMoment }, SessionLifetimesVo{
-					AccessToken:  15 * time.Minute,
-					RefreshToken: 30 * 24 * time.Hour,
-				}, doorActivationPolicy, SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil)))
+		NewUserUseCase(
+			userRepository, sessionRepository, passwordProofProxy, accessTokenProxy,
+			refreshTokenProxy, func() time.Time { return userSignInMoment }, SessionLifetimesVo{
+				AccessToken:  15 * time.Minute,
+				RefreshToken: 30 * 24 * time.Hour,
+			}, doorActivationPolicy, SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil))
 
 	engine := gin.New()
 	engine.POST("/users", userHandler.RegisterUser)
