@@ -78,45 +78,7 @@ func (intentDomain ContractAutoOrderIntentDomain) ToDto() (autoorder.ContractAut
 		return intent, true
 	}
 
-	intent.OpenQuantity, intent.HasOpenQuantity, intent.NoOpenReason = intentDomain.openQuantity()
+	intent.OpenQuantity, intent.HasOpenQuantity, intent.NoOpenReason = NewSuggestedPositionDomain(intentDomain.round).OpenQuantity()
 
 	return intent, true
-}
-
-// openQuantity takes the suggested quantity only when the suggestion is one the venue would accept; every other case names why nothing is opened, in the words the round's message uses.
-func (intentDomain ContractAutoOrderIntentDomain) openQuantity() (decimal.Decimal, bool, string) {
-	positionPlan := intentDomain.round.PositionPlan
-
-	if !intentDomain.round.PositionPlanSettings.Capital.IsPositive() {
-		return decimal.Zero, false, "沒有部位規劃，不下單"
-	}
-	if !intentDomain.round.HasPositionPlan {
-		return decimal.Zero, false, "這一輪算不出建議部位，不下單"
-	}
-	if !positionPlan.Affordable && positionPlan.PartiallyAllocated {
-		return decimal.Zero, false, fmt.Sprintf("這個標的分到的資金不足，押不下 %s，不下單", positionPlan.Stake.String())
-	}
-	if !positionPlan.Affordable {
-		return decimal.Zero, false, fmt.Sprintf("部位資金不足，押不下 %s，不下單", positionPlan.Stake.String())
-	}
-	if positionPlan.HasVenueRefusal {
-		refusal := positionPlan.VenueRefusal
-
-		switch position.ContractOrderRefusalReasonVo(refusal.Reason) {
-		case position.ContractOrderRefusalBelowMinimumQuantity:
-			return decimal.Zero, false, fmt.Sprintf("交易所不收這一筆：數量 %s 低於最小下單量 %s",
-				refusal.Quantity.String(), refusal.MinimumQuantity.String())
-		case position.ContractOrderRefusalBelowMinimumNotional:
-			return decimal.Zero, false, fmt.Sprintf("交易所不收這一筆：名目 %s 低於最小名目 %s",
-				refusal.Notional.String(), refusal.MinimumNotional.String())
-		}
-
-		return decimal.Zero, false, fmt.Sprintf("交易所不收這一筆：名目 %s 那一級最高只能開 %d 倍",
-			refusal.Notional.String(), refusal.TierMaximumLeverage)
-	}
-	if !positionPlan.HasQuantity || !positionPlan.Quantity.IsPositive() {
-		return decimal.Zero, false, "這個合約標的還沒有交易規格，算不出下單數量，不下單"
-	}
-
-	return positionPlan.Quantity, true, ""
 }

@@ -440,6 +440,26 @@ func (strategyBotMarketDomain StrategyBotMarketDomain) RequireCurrentMarket(
 	return nil
 }
 
+// ConditionLines say what the round was judged under: a contract's trading mode, because the same sell is a reversal under one mode and a close under another, and the reference price.
+// A missing price is stated explicitly: it means the judged candles are older than the newest stored one.
+func (strategyBotMarketDomain StrategyBotMarketDomain) ConditionLines(round StrategyBotRoundDto) []string {
+	lines := []string{}
+	if tradingModeInWords := strategyBotMarketDomain.TradingModeInWords(); tradingModeInWords != "" {
+		lines = append(lines, fmt.Sprintf("⚙️ 交易模式 %s", tradingModeInWords))
+	}
+
+	if !round.HasReference {
+		return append(lines, fmt.Sprintf("💰 參考價 目前讀不到這個交易標的的最新%s",
+			strategyBotMarketDomain.ReferenceCandleWords()))
+	}
+
+	return append(lines,
+		fmt.Sprintf("💰 參考價 %s", round.ReferencePrice.String()),
+		// On its own line so a phone wrap doesn't split it mid-meaning.
+		fmt.Sprintf("　　%s 那一根一分鐘%s的收盤價",
+			round.ReferenceTime.UTC().Format(strategyBotMessageTimeLayout), strategyBotMarketDomain.ReferenceCandleWords()))
+}
+
 // ReferenceCandleWords names the candle kind a reference price comes from; the spot variant's leading blank is intentional spacing.
 func (strategyBotMarketDomain StrategyBotMarketDomain) ReferenceCandleWords() string {
 	if !strategyBotMarketDomain.isContract {
