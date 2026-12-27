@@ -61,8 +61,8 @@ func aConnectorUser(id uint, email string) user.User {
 	}
 }
 
-type connectorAuthorizationApplicationUnderTest struct {
-	connectorAuthorizationApplication       *ConnectorAuthorizationApplication
+type connectorAuthorizationUseCaseUnderTest struct {
+	connectorAuthorizationUseCase           *ConnectorAuthorizationUseCase
 	userUseCase                             *user.UserUseCase
 	connectorClientRepository               *MockConnectorClientRepository
 	connectorAuthorizationRequestRepository *MockConnectorAuthorizationRequestRepository
@@ -74,8 +74,8 @@ type connectorAuthorizationApplicationUnderTest struct {
 	opaqueIdentifierProxy                   *MockOpaqueIdentifierProxy
 }
 
-// newConnectorAuthorizationApplicationUnderTest uses the real domain services, mocking only stores, token proxies and the clock.
-func newConnectorAuthorizationApplicationUnderTest(t *testing.T) connectorAuthorizationApplicationUnderTest {
+// newConnectorAuthorizationUseCaseUnderTest uses the real domain services, mocking only stores, token proxies and the clock.
+func newConnectorAuthorizationUseCaseUnderTest(t *testing.T) connectorAuthorizationUseCaseUnderTest {
 	mockController := gomock.NewController(t)
 	connectorClientRepository := NewMockConnectorClientRepository(mockController)
 	connectorAuthorizationRequestRepository := NewMockConnectorAuthorizationRequestRepository(mockController)
@@ -97,13 +97,12 @@ func newConnectorAuthorizationApplicationUnderTest(t *testing.T) connectorAuthor
 		userRepository, sessionRepository, user.NewMockPasswordProofProxy(mockController),
 		accessTokenProxy, refreshTokenProxy, now, connectorSessionLifetimes, connectorActivationPolicy, connectorLockoutPolicy, nil)
 
-	return connectorAuthorizationApplicationUnderTest{
-		connectorAuthorizationApplication: NewConnectorAuthorizationApplication(
-			NewConnectorAuthorizationService(
-				connectorClientRepository, connectorAuthorizationRequestRepository,
-				connectorAuthorizationCodeRepository, sessionRepository, userRepository,
-				accessTokenProxy, refreshTokenProxy, opaqueIdentifierProxy, now, connectorSessionLifetimes,
-				connectorAuthorizationPolicy, user.NewUserIdentityMemory(now, 0, 0), userUseCase)),
+	return connectorAuthorizationUseCaseUnderTest{
+		connectorAuthorizationUseCase: NewConnectorAuthorizationUseCase(
+			connectorClientRepository, connectorAuthorizationRequestRepository,
+			connectorAuthorizationCodeRepository, sessionRepository, userRepository,
+			accessTokenProxy, refreshTokenProxy, opaqueIdentifierProxy, now, connectorSessionLifetimes,
+			connectorAuthorizationPolicy, user.NewUserIdentityMemory(now, 0, 0), userUseCase),
 		userUseCase:                             userUseCase,
 		connectorClientRepository:               connectorClientRepository,
 		connectorAuthorizationRequestRepository: connectorAuthorizationRequestRepository,
@@ -123,7 +122,7 @@ func aConnectorClient(clientIdentifier string) ConnectorClient {
 	}
 }
 
-func (fixture connectorAuthorizationApplicationUnderTest) expectConnectorClients(clientIdentifiers ...string) {
+func (fixture connectorAuthorizationUseCaseUnderTest) expectConnectorClients(clientIdentifiers ...string) {
 	for _, clientIdentifier := range clientIdentifiers {
 		fixture.connectorClientRepository.EXPECT().
 			FindOneByClientIdentifier(gomock.Any(), clientIdentifier).
@@ -134,10 +133,10 @@ func (fixture connectorAuthorizationApplicationUnderTest) expectConnectorClients
 		Return(ConnectorClient{}, ErrConnectorClientNotFound).AnyTimes()
 }
 
-func TestConnectorAuthorizationApplicationDescribesItselfAtThePublicAddress(t *testing.T) {
-	fixture := newConnectorAuthorizationApplicationUnderTest(t)
+func TestConnectorAuthorizationUseCaseDescribesItselfAtThePublicAddress(t *testing.T) {
+	fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 
-	metadata := fixture.connectorAuthorizationApplication.DescribeAuthorizationServer()
+	metadata := fixture.connectorAuthorizationUseCase.DescribeAuthorizationServer()
 
 	assert.Equal(t, ConnectorAuthorizationServerMetadataDto{
 		Issuer:                            "https://trading-api.example.com",
@@ -152,9 +151,9 @@ func TestConnectorAuthorizationApplicationDescribesItselfAtThePublicAddress(t *t
 	}, metadata)
 }
 
-func TestConnectorAuthorizationApplicationRegisterConnectorClient(t *testing.T) {
+func TestConnectorAuthorizationUseCaseRegisterConnectorClient(t *testing.T) {
 	t.Run("a loopback connector gets a fresh identifier and the fixed capabilities", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "client-A", Digest: "unused"}, nil)
 		fixture.connectorClientRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, connectorClient ConnectorClient) (ConnectorClient, error) {
@@ -162,7 +161,7 @@ func TestConnectorAuthorizationApplicationRegisterConnectorClient(t *testing.T) 
 				return connectorClient, nil
 			})
 
-		connectorClientDto, err := fixture.connectorAuthorizationApplication.RegisterConnectorClient(
+		connectorClientDto, err := fixture.connectorAuthorizationUseCase.RegisterConnectorClient(
 			t.Context(), ConnectorClientRegistrationDto{
 				RedirectUris: []string{"http://localhost:33418/callback"}, ClientName: "Claude Code",
 			})
@@ -180,14 +179,14 @@ func TestConnectorAuthorizationApplicationRegisterConnectorClient(t *testing.T) 
 	})
 
 	t.Run("a hosted connector may register a trusted https callback", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "client-B"}, nil)
 		fixture.connectorClientRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, connectorClient ConnectorClient) (ConnectorClient, error) {
 				return connectorClient, nil
 			})
 
-		connectorClientDto, err := fixture.connectorAuthorizationApplication.RegisterConnectorClient(
+		connectorClientDto, err := fixture.connectorAuthorizationUseCase.RegisterConnectorClient(
 			t.Context(), ConnectorClientRegistrationDto{
 				RedirectUris: []string{"https://claude.ai/api/mcp/auth_callback"}, ClientName: "Claude",
 			})
@@ -197,9 +196,9 @@ func TestConnectorAuthorizationApplicationRegisterConnectorClient(t *testing.T) 
 	})
 
 	t.Run("an address elsewhere is refused before anything is minted or stored", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 
-		_, err := fixture.connectorAuthorizationApplication.RegisterConnectorClient(
+		_, err := fixture.connectorAuthorizationUseCase.RegisterConnectorClient(
 			t.Context(), ConnectorClientRegistrationDto{RedirectUris: []string{"https://evil.example.com/cb"}})
 
 		require.ErrorIs(t, err, ErrConnectorRedirectUriInvalid)
@@ -217,12 +216,12 @@ func TestConnectorAuthorizationApplicationRegisterConnectorClient(t *testing.T) 
 			{resource: "https://trading-mcp.example.com/mcp#part", expectedError: "invalid_target", expectedDescription: ErrConnectorResourceInvalid.Error()},
 		} {
 			t.Run(testCase.resource, func(t *testing.T) {
-				fixture := newConnectorAuthorizationApplicationUnderTest(t)
+				fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 				fixture.expectConnectorClients("client-A")
 				startDto := aStartDto()
 				startDto.Resource = testCase.resource
 
-				redirect, err := fixture.connectorAuthorizationApplication.StartConnectorAuthorization(t.Context(), startDto)
+				redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), startDto)
 
 				require.NoError(t, err)
 				sentBack, parseError := url.Parse(redirect.RedirectTo)
@@ -237,7 +236,7 @@ func TestConnectorAuthorizationApplicationRegisterConnectorClient(t *testing.T) 
 	})
 
 	t.Run("a loopback resource over plain http is recorded", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients("client-A")
 		fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "request-1"}, nil)
 		fixture.connectorAuthorizationRequestRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
@@ -248,20 +247,20 @@ func TestConnectorAuthorizationApplicationRegisterConnectorClient(t *testing.T) 
 		startDto := aStartDto()
 		startDto.Resource = "http://localhost:8787/mcp"
 
-		redirect, err := fixture.connectorAuthorizationApplication.StartConnectorAuthorization(t.Context(), startDto)
+		redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), startDto)
 
 		require.NoError(t, err)
 		assert.Equal(t, "https://web.example.com/connector-authorization?request=request-1", redirect.RedirectTo)
 	})
 
 	t.Run("an unknown connector without a resource is refused without any redirect", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients("client-A")
 		startDto := aStartDto()
 		startDto.ClientIdentifier = "nobody"
 		startDto.Resource = ""
 
-		redirect, err := fixture.connectorAuthorizationApplication.StartConnectorAuthorization(t.Context(), startDto)
+		redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), startDto)
 
 		require.ErrorIs(t, err, ErrConnectorClientNotFound)
 		assert.Empty(t, redirect.RedirectTo)
@@ -272,23 +271,23 @@ func TestConnectorAuthorizationApplicationRegisterConnectorClient(t *testing.T) 
 		storageFailure := errors.New("connection closed")
 		for _, testCase := range []struct {
 			name          string
-			arrange       func(fixture connectorAuthorizationApplicationUnderTest)
+			arrange       func(fixture connectorAuthorizationUseCaseUnderTest)
 			expectedError error
 		}{
-			{name: "mint", expectedError: mintFailure, arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
+			{name: "mint", expectedError: mintFailure, arrange: func(fixture connectorAuthorizationUseCaseUnderTest) {
 				fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{}, mintFailure)
 			}},
-			{name: "store", expectedError: storageFailure, arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
+			{name: "store", expectedError: storageFailure, arrange: func(fixture connectorAuthorizationUseCaseUnderTest) {
 				fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "client-A"}, nil)
 				fixture.connectorClientRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 					Return(ConnectorClient{}, storageFailure)
 			}},
 		} {
 			t.Run(testCase.name, func(t *testing.T) {
-				fixture := newConnectorAuthorizationApplicationUnderTest(t)
+				fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 				testCase.arrange(fixture)
 
-				_, err := fixture.connectorAuthorizationApplication.RegisterConnectorClient(
+				_, err := fixture.connectorAuthorizationUseCase.RegisterConnectorClient(
 					t.Context(), ConnectorClientRegistrationDto{RedirectUris: []string{"http://localhost/cb"}})
 
 				require.ErrorIs(t, err, testCase.expectedError)
@@ -304,9 +303,9 @@ func aStartDto() ConnectorAuthorizationStartDto {
 	}
 }
 
-func TestConnectorAuthorizationApplicationStartConnectorAuthorization(t *testing.T) {
+func TestConnectorAuthorizationUseCaseStartConnectorAuthorization(t *testing.T) {
 	t.Run("a complete request is recorded as sent and the browser goes to the web page", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients("client-A")
 		fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "request-1"}, nil)
 		fixture.connectorAuthorizationRequestRepository.EXPECT().
@@ -324,7 +323,7 @@ func TestConnectorAuthorizationApplicationStartConnectorAuthorization(t *testing
 				return authorizationRequest, nil
 			})
 
-		redirect, err := fixture.connectorAuthorizationApplication.StartConnectorAuthorization(t.Context(), aStartDto())
+		redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), aStartDto())
 
 		require.NoError(t, err)
 		assert.Equal(t, "https://web.example.com/connector-authorization?request=request-1", redirect.RedirectTo)
@@ -343,12 +342,12 @@ func TestConnectorAuthorizationApplicationStartConnectorAuthorization(t *testing
 			{name: "no address", change: func(startDto *ConnectorAuthorizationStartDto) { startDto.RedirectUri = "" }, expectedError: ErrConnectorRedirectUriNotRegistered},
 		} {
 			t.Run(testCase.name, func(t *testing.T) {
-				fixture := newConnectorAuthorizationApplicationUnderTest(t)
+				fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 				fixture.expectConnectorClients("client-A")
 				startDto := aStartDto()
 				testCase.change(&startDto)
 
-				redirect, err := fixture.connectorAuthorizationApplication.StartConnectorAuthorization(t.Context(), startDto)
+				redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), startDto)
 
 				require.ErrorIs(t, err, testCase.expectedError)
 				assert.Empty(t, redirect.RedirectTo)
@@ -357,12 +356,12 @@ func TestConnectorAuthorizationApplicationStartConnectorAuthorization(t *testing
 	})
 
 	t.Run("an incomplete request goes back to the connector and records nothing", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients("client-A")
 		startDto := aStartDto()
 		startDto.CodeChallenge = ""
 
-		redirect, err := fixture.connectorAuthorizationApplication.StartConnectorAuthorization(t.Context(), startDto)
+		redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), startDto)
 
 		require.NoError(t, err)
 		sentBack, parseError := url.Parse(redirect.RedirectTo)
@@ -378,24 +377,24 @@ func TestConnectorAuthorizationApplicationStartConnectorAuthorization(t *testing
 		storageFailure := errors.New("connection closed")
 		for _, testCase := range []struct {
 			name          string
-			arrange       func(fixture connectorAuthorizationApplicationUnderTest)
+			arrange       func(fixture connectorAuthorizationUseCaseUnderTest)
 			expectedError error
 		}{
-			{name: "mint", expectedError: mintFailure, arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
+			{name: "mint", expectedError: mintFailure, arrange: func(fixture connectorAuthorizationUseCaseUnderTest) {
 				fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{}, mintFailure)
 			}},
-			{name: "store", expectedError: storageFailure, arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
+			{name: "store", expectedError: storageFailure, arrange: func(fixture connectorAuthorizationUseCaseUnderTest) {
 				fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "request-1"}, nil)
 				fixture.connectorAuthorizationRequestRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 					Return(ConnectorAuthorizationRequest{}, storageFailure)
 			}},
 		} {
 			t.Run(testCase.name, func(t *testing.T) {
-				fixture := newConnectorAuthorizationApplicationUnderTest(t)
+				fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 				fixture.expectConnectorClients("client-A")
 				testCase.arrange(fixture)
 
-				_, err := fixture.connectorAuthorizationApplication.StartConnectorAuthorization(t.Context(), aStartDto())
+				_, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), aStartDto())
 
 				require.ErrorIs(t, err, testCase.expectedError)
 			})
@@ -412,22 +411,22 @@ func aPendingAuthorizationRequest(createdAt time.Time, decidedAt *time.Time) Con
 	}
 }
 
-func (fixture connectorAuthorizationApplicationUnderTest) expectAuthorizationRequest(
+func (fixture connectorAuthorizationUseCaseUnderTest) expectAuthorizationRequest(
 	authorizationRequest ConnectorAuthorizationRequest,
 ) {
 	fixture.connectorAuthorizationRequestRepository.EXPECT().
 		FindOneByRequestIdentifier(gomock.Any(), "request-1").Return(authorizationRequest, nil)
 }
 
-func TestConnectorAuthorizationApplicationGetConnectorAuthorizationRequest(t *testing.T) {
+func TestConnectorAuthorizationUseCaseGetConnectorAuthorizationRequest(t *testing.T) {
 	decidedAt := connectorMoment.Add(-time.Minute)
 
 	t.Run("a nine-minute-old request shows its connector and expiry", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients("client-A")
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment.Add(-9*time.Minute), nil))
 
-		authorizationRequestDto, err := fixture.connectorAuthorizationApplication.GetConnectorAuthorizationRequest(
+		authorizationRequestDto, err := fixture.connectorAuthorizationUseCase.GetConnectorAuthorizationRequest(
 			t.Context(), "request-1")
 
 		require.NoError(t, err)
@@ -444,52 +443,52 @@ func TestConnectorAuthorizationApplicationGetConnectorAuthorizationRequest(t *te
 		{name: "already decided", authorizationRequest: aPendingAuthorizationRequest(connectorMoment.Add(-time.Minute), &decidedAt)},
 	} {
 		t.Run(testCase.name+" is not found", func(t *testing.T) {
-			fixture := newConnectorAuthorizationApplicationUnderTest(t)
+			fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 			fixture.expectAuthorizationRequest(testCase.authorizationRequest)
 
-			_, err := fixture.connectorAuthorizationApplication.GetConnectorAuthorizationRequest(t.Context(), "request-1")
+			_, err := fixture.connectorAuthorizationUseCase.GetConnectorAuthorizationRequest(t.Context(), "request-1")
 
 			require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 		})
 	}
 
 	t.Run("an unknown request is not found", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.connectorAuthorizationRequestRepository.EXPECT().
 			FindOneByRequestIdentifier(gomock.Any(), "request-1").
 			Return(ConnectorAuthorizationRequest{}, ErrConnectorAuthorizationRequestNotFound)
 
-		_, err := fixture.connectorAuthorizationApplication.GetConnectorAuthorizationRequest(t.Context(), "request-1")
+		_, err := fixture.connectorAuthorizationUseCase.GetConnectorAuthorizationRequest(t.Context(), "request-1")
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
 
 	t.Run("a request whose connector is gone is not found", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients()
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment, nil))
 
-		_, err := fixture.connectorAuthorizationApplication.GetConnectorAuthorizationRequest(t.Context(), "request-1")
+		_, err := fixture.connectorAuthorizationUseCase.GetConnectorAuthorizationRequest(t.Context(), "request-1")
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
 
 	t.Run("a storage failure looking up the connector is passed on", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		storageFailure := errors.New("connection closed")
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment, nil))
 		fixture.connectorClientRepository.EXPECT().FindOneByClientIdentifier(gomock.Any(), "client-A").
 			Return(ConnectorClient{}, storageFailure)
 
-		_, err := fixture.connectorAuthorizationApplication.GetConnectorAuthorizationRequest(t.Context(), "request-1")
+		_, err := fixture.connectorAuthorizationUseCase.GetConnectorAuthorizationRequest(t.Context(), "request-1")
 
 		require.ErrorIs(t, err, storageFailure)
 	})
 }
 
-func TestConnectorAuthorizationApplicationApproveConnectorAuthorization(t *testing.T) {
+func TestConnectorAuthorizationUseCaseApproveConnectorAuthorization(t *testing.T) {
 	t.Run("approval issues a code bound to the user and sends it back with the state", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment.Add(-time.Minute), nil))
 		fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "the-code", Digest: "the-code-digest"}, nil)
 		fixture.connectorAuthorizationRequestRepository.EXPECT().
@@ -504,75 +503,75 @@ func TestConnectorAuthorizationApplicationApproveConnectorAuthorization(t *testi
 				CreatedAt:                 connectorMoment,
 			}).Return(nil)
 
-		redirect, err := fixture.connectorAuthorizationApplication.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
+		redirect, err := fixture.connectorAuthorizationUseCase.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
 
 		require.NoError(t, err)
 		assert.Equal(t, "http://localhost:51000/callback?code=the-code&state=abc", redirect.RedirectTo)
 	})
 
 	t.Run("losing a concurrent decision is not found", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment, nil))
 		fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "the-code"}, nil)
 		fixture.connectorAuthorizationRequestRepository.EXPECT().Approve(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(ErrConnectorAuthorizationRequestNotFound)
 
-		_, err := fixture.connectorAuthorizationApplication.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
+		_, err := fixture.connectorAuthorizationUseCase.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
 
 	t.Run("an expired request cannot be approved", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment.Add(-10*time.Minute), nil))
 
-		_, err := fixture.connectorAuthorizationApplication.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
+		_, err := fixture.connectorAuthorizationUseCase.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
 
 	t.Run("a request recorded without a resource cannot be approved and mints no code", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		requestWithoutResource := aPendingAuthorizationRequest(connectorMoment.Add(-time.Minute), nil)
 		requestWithoutResource.Resource = ""
 		fixture.expectAuthorizationRequest(requestWithoutResource)
 
-		_, err := fixture.connectorAuthorizationApplication.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
+		_, err := fixture.connectorAuthorizationUseCase.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
 
 	t.Run("a mint failure stores nothing", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		mintFailure := errors.New("no randomness")
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment, nil))
 		fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{}, mintFailure)
 
-		_, err := fixture.connectorAuthorizationApplication.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
+		_, err := fixture.connectorAuthorizationUseCase.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
 
 		require.ErrorIs(t, err, mintFailure)
 	})
 
 	t.Run("a stored address that is no longer trusted is never redirected to", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		authorizationRequest := aPendingAuthorizationRequest(connectorMoment, nil)
 		authorizationRequest.RedirectUri = "https://evil.example.com/cb"
 		fixture.expectAuthorizationRequest(authorizationRequest)
 		fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "the-code"}, nil)
 
-		_, err := fixture.connectorAuthorizationApplication.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
+		_, err := fixture.connectorAuthorizationUseCase.ApproveConnectorAuthorization(t.Context(), "request-1", 7)
 
 		require.ErrorIs(t, err, ErrConnectorRedirectUriInvalid)
 	})
 }
 
-func TestConnectorAuthorizationApplicationDenyConnectorAuthorization(t *testing.T) {
+func TestConnectorAuthorizationUseCaseDenyConnectorAuthorization(t *testing.T) {
 	t.Run("denial sends the browser back with access_denied and the state", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment, nil))
 		fixture.connectorAuthorizationRequestRepository.EXPECT().Deny(gomock.Any(), uint(21), connectorMoment).Return(nil)
 
-		redirect, err := fixture.connectorAuthorizationApplication.DenyConnectorAuthorization(t.Context(), "request-1")
+		redirect, err := fixture.connectorAuthorizationUseCase.DenyConnectorAuthorization(t.Context(), "request-1")
 
 		require.NoError(t, err)
 		assert.Equal(t, "http://localhost:51000/callback?error=access_denied&state=abc", redirect.RedirectTo)
@@ -580,32 +579,32 @@ func TestConnectorAuthorizationApplicationDenyConnectorAuthorization(t *testing.
 
 	t.Run("a decided request cannot be denied", func(t *testing.T) {
 		decidedAt := connectorMoment.Add(-time.Minute)
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment, &decidedAt))
 
-		_, err := fixture.connectorAuthorizationApplication.DenyConnectorAuthorization(t.Context(), "request-1")
+		_, err := fixture.connectorAuthorizationUseCase.DenyConnectorAuthorization(t.Context(), "request-1")
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
 
 	t.Run("losing a concurrent decision is not found", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectAuthorizationRequest(aPendingAuthorizationRequest(connectorMoment, nil))
 		fixture.connectorAuthorizationRequestRepository.EXPECT().Deny(gomock.Any(), uint(21), connectorMoment).
 			Return(ErrConnectorAuthorizationRequestNotFound)
 
-		_, err := fixture.connectorAuthorizationApplication.DenyConnectorAuthorization(t.Context(), "request-1")
+		_, err := fixture.connectorAuthorizationUseCase.DenyConnectorAuthorization(t.Context(), "request-1")
 
 		require.ErrorIs(t, err, ErrConnectorAuthorizationRequestNotFound)
 	})
 
 	t.Run("an untrusted stored address is never redirected to", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		authorizationRequest := aPendingAuthorizationRequest(connectorMoment, nil)
 		authorizationRequest.RedirectUri = "https://evil.example.com/cb"
 		fixture.expectAuthorizationRequest(authorizationRequest)
 
-		_, err := fixture.connectorAuthorizationApplication.DenyConnectorAuthorization(t.Context(), "request-1")
+		_, err := fixture.connectorAuthorizationUseCase.DenyConnectorAuthorization(t.Context(), "request-1")
 
 		require.ErrorIs(t, err, ErrConnectorRedirectUriInvalid)
 	})
@@ -633,16 +632,16 @@ func anExchangeDto() ConnectorAuthorizationCodeExchangeDto {
 	}
 }
 
-func (fixture connectorAuthorizationApplicationUnderTest) expectAuthorizationCode(
+func (fixture connectorAuthorizationUseCaseUnderTest) expectAuthorizationCode(
 	authorizationCode ConnectorAuthorizationCode,
 ) {
 	fixture.connectorAuthorizationCodeRepository.EXPECT().
 		FindOneByDigest(gomock.Any(), "the-code-digest").Return(authorizationCode, nil)
 }
 
-func TestConnectorAuthorizationApplicationExchangeAuthorizationCode(t *testing.T) {
+func TestConnectorAuthorizationUseCaseExchangeAuthorizationCode(t *testing.T) {
 	t.Run("a valid code opens a new chain for the connector with the audience on the token", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients("client-A")
 		fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment.Add(-4 * time.Minute)))
 		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
@@ -666,7 +665,7 @@ func TestConnectorAuthorizationApplicationExchangeAuthorizationCode(t *testing.T
 				return session, nil
 			})
 
-		tokens, err := fixture.connectorAuthorizationApplication.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
+		tokens, err := fixture.connectorAuthorizationUseCase.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
 
 		require.NoError(t, err)
 		assert.Equal(t, ConnectorTokensDto{
@@ -692,33 +691,33 @@ func TestConnectorAuthorizationApplicationExchangeAuthorizationCode(t *testing.T
 		{name: "a code bound to no resource", code: anAuthorizationCodeWithoutResource(), change: func(*ConnectorAuthorizationCodeExchangeDto) {}},
 	} {
 		t.Run(testCase.name+" is an invalid grant and opens nothing", func(t *testing.T) {
-			fixture := newConnectorAuthorizationApplicationUnderTest(t)
+			fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 			fixture.expectConnectorClients("client-A", "client-B")
 			fixture.expectAuthorizationCode(testCase.code)
 			exchangeDto := anExchangeDto()
 			testCase.change(&exchangeDto)
 
-			_, err := fixture.connectorAuthorizationApplication.ExchangeAuthorizationCode(t.Context(), exchangeDto)
+			_, err := fixture.connectorAuthorizationUseCase.ExchangeAuthorizationCode(t.Context(), exchangeDto)
 
 			require.ErrorIs(t, err, ErrConnectorGrantInvalid)
 		})
 	}
 
 	t.Run("a replayed code tears down the chain it produced", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients("client-A")
 		redeemedCode := anAuthorizationCode(connectorMoment.Add(-2 * time.Minute))
 		redeemedCode.SessionChainID = "chain-1"
 		fixture.expectAuthorizationCode(redeemedCode)
 		fixture.sessionRepository.EXPECT().RevokeChain(gomock.Any(), "chain-1").Return(nil)
 
-		_, err := fixture.connectorAuthorizationApplication.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
+		_, err := fixture.connectorAuthorizationUseCase.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
 
 		require.ErrorIs(t, err, ErrConnectorGrantInvalid)
 	})
 
 	t.Run("failing to tear down a replayed code's chain fails the request", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients("client-A")
 		storageFailure := errors.New("connection closed")
 		redeemedCode := anAuthorizationCode(connectorMoment)
@@ -726,13 +725,13 @@ func TestConnectorAuthorizationApplicationExchangeAuthorizationCode(t *testing.T
 		fixture.expectAuthorizationCode(redeemedCode)
 		fixture.sessionRepository.EXPECT().RevokeChain(gomock.Any(), "chain-1").Return(storageFailure)
 
-		_, err := fixture.connectorAuthorizationApplication.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
+		_, err := fixture.connectorAuthorizationUseCase.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
 
 		require.ErrorIs(t, err, storageFailure)
 	})
 
 	t.Run("losing a concurrent exchange tears down the winner's chain", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients("client-A")
 		fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment))
 		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
@@ -745,48 +744,48 @@ func TestConnectorAuthorizationApplicationExchangeAuthorizationCode(t *testing.T
 		fixture.expectAuthorizationCode(wonCode)
 		fixture.sessionRepository.EXPECT().RevokeChain(gomock.Any(), "winner-chain").Return(nil)
 
-		_, err := fixture.connectorAuthorizationApplication.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
+		_, err := fixture.connectorAuthorizationUseCase.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
 
 		require.ErrorIs(t, err, ErrConnectorGrantInvalid)
 	})
 
 	t.Run("an unknown code is an invalid grant", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients("client-A")
 		fixture.connectorAuthorizationCodeRepository.EXPECT().FindOneByDigest(gomock.Any(), "the-code-digest").
 			Return(ConnectorAuthorizationCode{}, ErrConnectorAuthorizationCodeNotFound)
 
-		_, err := fixture.connectorAuthorizationApplication.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
+		_, err := fixture.connectorAuthorizationUseCase.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
 
 		require.ErrorIs(t, err, ErrConnectorGrantInvalid)
 	})
 
 	t.Run("a code whose user is gone is an invalid grant", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients("client-A")
 		fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment))
 		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(user.User{}, user.ErrUserNotFound)
 
-		_, err := fixture.connectorAuthorizationApplication.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
+		_, err := fixture.connectorAuthorizationUseCase.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
 
 		require.ErrorIs(t, err, ErrConnectorGrantInvalid)
 	})
 
 	t.Run("an unknown connector is an invalid client", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.expectConnectorClients()
 
-		_, err := fixture.connectorAuthorizationApplication.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
+		_, err := fixture.connectorAuthorizationUseCase.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
 
 		require.ErrorIs(t, err, ErrConnectorClientNotFound)
 	})
 
 	t.Run("a request missing a field is invalid", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		exchangeDto := anExchangeDto()
 		exchangeDto.CodeVerifier = ""
 
-		_, err := fixture.connectorAuthorizationApplication.ExchangeAuthorizationCode(t.Context(), exchangeDto)
+		_, err := fixture.connectorAuthorizationUseCase.ExchangeAuthorizationCode(t.Context(), exchangeDto)
 
 		require.ErrorIs(t, err, ErrConnectorTokenRequestInvalid)
 	})
@@ -794,28 +793,28 @@ func TestConnectorAuthorizationApplicationExchangeAuthorizationCode(t *testing.T
 	storageFailure := errors.New("connection closed")
 	for _, testCase := range []struct {
 		name    string
-		arrange func(fixture connectorAuthorizationApplicationUnderTest)
+		arrange func(fixture connectorAuthorizationUseCaseUnderTest)
 	}{
-		{name: "reading the code", arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
+		{name: "reading the code", arrange: func(fixture connectorAuthorizationUseCaseUnderTest) {
 			fixture.connectorAuthorizationCodeRepository.EXPECT().FindOneByDigest(gomock.Any(), gomock.Any()).
 				Return(ConnectorAuthorizationCode{}, storageFailure)
 		}},
-		{name: "reading the user", arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
+		{name: "reading the user", arrange: func(fixture connectorAuthorizationUseCaseUnderTest) {
 			fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment))
 			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(user.User{}, storageFailure)
 		}},
-		{name: "minting", arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
+		{name: "minting", arrange: func(fixture connectorAuthorizationUseCaseUnderTest) {
 			fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment))
 			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
 			fixture.refreshTokenProxy.EXPECT().Mint().Return(user.RefreshTokenVo{}, storageFailure)
 		}},
-		{name: "signing", arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
+		{name: "signing", arrange: func(fixture connectorAuthorizationUseCaseUnderTest) {
 			fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment))
 			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
 			fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedConnectorRefreshToken(), nil)
 			fixture.accessTokenProxy.EXPECT().Issue(gomock.Any()).Return(user.AccessTokenVo{}, storageFailure)
 		}},
-		{name: "redeeming", arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
+		{name: "redeeming", arrange: func(fixture connectorAuthorizationUseCaseUnderTest) {
 			fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment))
 			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
 			fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedConnectorRefreshToken(), nil)
@@ -823,7 +822,7 @@ func TestConnectorAuthorizationApplicationExchangeAuthorizationCode(t *testing.T
 			fixture.connectorAuthorizationCodeRepository.EXPECT().Redeem(gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(user.Session{}, storageFailure)
 		}},
-		{name: "rereading a code lost in a race", arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
+		{name: "rereading a code lost in a race", arrange: func(fixture connectorAuthorizationUseCaseUnderTest) {
 			fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment))
 			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
 			fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedConnectorRefreshToken(), nil)
@@ -835,11 +834,11 @@ func TestConnectorAuthorizationApplicationExchangeAuthorizationCode(t *testing.T
 		}},
 	} {
 		t.Run("a failure "+testCase.name+" is passed on", func(t *testing.T) {
-			fixture := newConnectorAuthorizationApplicationUnderTest(t)
+			fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 			fixture.expectConnectorClients("client-A")
 			testCase.arrange(fixture)
 
-			_, err := fixture.connectorAuthorizationApplication.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
+			_, err := fixture.connectorAuthorizationUseCase.ExchangeAuthorizationCode(t.Context(), anExchangeDto())
 
 			require.ErrorIs(t, err, storageFailure)
 		})
@@ -858,9 +857,9 @@ func aConnectorSession(clientIdentifier string, revokedAt *time.Time) user.Sessi
 	}
 }
 
-func TestConnectorAuthorizationApplicationRenewConnectorSession(t *testing.T) {
+func TestConnectorAuthorizationUseCaseRenewConnectorSession(t *testing.T) {
 	t.Run("renewal keeps the connector and audience", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.sessionRepository.EXPECT().FindOneByDigest(gomock.Any(), "a-connector-refresh-token-digest").
 			Return(aConnectorSession("client-A", nil), nil)
 		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
@@ -881,7 +880,7 @@ func TestConnectorAuthorizationApplicationRenewConnectorSession(t *testing.T) {
 				return session, nil
 			})
 
-		tokens, err := fixture.connectorAuthorizationApplication.RenewConnectorSession(t.Context(), user.SessionRenewalDto{
+		tokens, err := fixture.connectorAuthorizationUseCase.RenewConnectorSession(t.Context(), user.SessionRenewalDto{
 			RefreshToken: "a-connector-refresh-token", ConnectorClientIdentifier: "client-A",
 		})
 
@@ -892,13 +891,13 @@ func TestConnectorAuthorizationApplicationRenewConnectorSession(t *testing.T) {
 	})
 
 	t.Run("a reused renewal token tears down the chain", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		revokedAt := connectorMoment.Add(-time.Minute)
 		fixture.sessionRepository.EXPECT().FindOneByDigest(gomock.Any(), gomock.Any()).
 			Return(aConnectorSession("client-A", &revokedAt), nil)
 		fixture.sessionRepository.EXPECT().RevokeChain(gomock.Any(), "chain-1").Return(nil)
 
-		_, err := fixture.connectorAuthorizationApplication.RenewConnectorSession(t.Context(), user.SessionRenewalDto{
+		_, err := fixture.connectorAuthorizationUseCase.RenewConnectorSession(t.Context(), user.SessionRenewalDto{
 			RefreshToken: "a-connector-refresh-token", ConnectorClientIdentifier: "client-A",
 		})
 
@@ -906,11 +905,11 @@ func TestConnectorAuthorizationApplicationRenewConnectorSession(t *testing.T) {
 	})
 
 	t.Run("another connector cannot renew it and nothing rotates", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.sessionRepository.EXPECT().FindOneByDigest(gomock.Any(), gomock.Any()).
 			Return(aConnectorSession("client-A", nil), nil)
 
-		_, err := fixture.connectorAuthorizationApplication.RenewConnectorSession(t.Context(), user.SessionRenewalDto{
+		_, err := fixture.connectorAuthorizationUseCase.RenewConnectorSession(t.Context(), user.SessionRenewalDto{
 			RefreshToken: "a-connector-refresh-token", ConnectorClientIdentifier: "client-B",
 		})
 
@@ -918,13 +917,13 @@ func TestConnectorAuthorizationApplicationRenewConnectorSession(t *testing.T) {
 	})
 
 	t.Run("a connector chain without audience is refused, left intact and nothing rotates", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		sessionWithoutAudience := aConnectorSession("client-A", nil)
 		sessionWithoutAudience.Audience = ""
 		fixture.sessionRepository.EXPECT().FindOneByDigest(gomock.Any(), gomock.Any()).
 			Return(sessionWithoutAudience, nil)
 
-		_, err := fixture.connectorAuthorizationApplication.RenewConnectorSession(t.Context(), user.SessionRenewalDto{
+		_, err := fixture.connectorAuthorizationUseCase.RenewConnectorSession(t.Context(), user.SessionRenewalDto{
 			RefreshToken: "a-connector-refresh-token", ConnectorClientIdentifier: "client-A",
 		})
 
@@ -932,7 +931,7 @@ func TestConnectorAuthorizationApplicationRenewConnectorSession(t *testing.T) {
 	})
 
 	t.Run("the web renewal path cannot renew a connector's session", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.sessionRepository.EXPECT().FindOneByDigest(gomock.Any(), gomock.Any()).
 			Return(aConnectorSession("client-A", nil), nil)
 
@@ -951,24 +950,24 @@ func TestConnectorAuthorizationApplicationRenewConnectorSession(t *testing.T) {
 		{name: "no connector", renewalDto: user.SessionRenewalDto{RefreshToken: "a-connector-refresh-token"}},
 	} {
 		t.Run(testCase.name+" is an invalid request", func(t *testing.T) {
-			fixture := newConnectorAuthorizationApplicationUnderTest(t)
+			fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 
-			_, err := fixture.connectorAuthorizationApplication.RenewConnectorSession(t.Context(), testCase.renewalDto)
+			_, err := fixture.connectorAuthorizationUseCase.RenewConnectorSession(t.Context(), testCase.renewalDto)
 
 			require.ErrorIs(t, err, ErrConnectorTokenRequestInvalid)
 		})
 	}
 }
 
-func TestConnectorAuthorizationApplicationIntrospectAccessToken(t *testing.T) {
+func TestConnectorAuthorizationUseCaseIntrospectAccessToken(t *testing.T) {
 	t.Run("a connector token reports its user, audience and expiry", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{
 			UserID: 7, Audience: connectorResource, ExpiresAt: accessTokenExpiryAfterConnectorMoment(),
 		}, nil)
 		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
 
-		introspection, err := fixture.connectorAuthorizationApplication.IntrospectAccessToken(t.Context(), "a-token")
+		introspection, err := fixture.connectorAuthorizationUseCase.IntrospectAccessToken(t.Context(), "a-token")
 
 		require.NoError(t, err)
 		subject, audience, expiresAt := "7", connectorResource, accessTokenExpiryAfterConnectorMoment().Unix()
@@ -978,13 +977,13 @@ func TestConnectorAuthorizationApplicationIntrospectAccessToken(t *testing.T) {
 	})
 
 	t.Run("a web token reports an empty audience", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		fixture.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{
 			UserID: 7, ExpiresAt: accessTokenExpiryAfterConnectorMoment(),
 		}, nil)
 		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
 
-		introspection, err := fixture.connectorAuthorizationApplication.IntrospectAccessToken(t.Context(), "a-token")
+		introspection, err := fixture.connectorAuthorizationUseCase.IntrospectAccessToken(t.Context(), "a-token")
 
 		require.NoError(t, err)
 		require.NotNil(t, introspection.Audience)
@@ -994,22 +993,22 @@ func TestConnectorAuthorizationApplicationIntrospectAccessToken(t *testing.T) {
 	for _, testCase := range []struct {
 		name        string
 		accessToken string
-		arrange     func(fixture connectorAuthorizationApplicationUnderTest)
+		arrange     func(fixture connectorAuthorizationUseCaseUnderTest)
 	}{
-		{name: "an empty token", accessToken: "", arrange: func(connectorAuthorizationApplicationUnderTest) {}},
-		{name: "a broken token", accessToken: "a-token", arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
+		{name: "an empty token", accessToken: "", arrange: func(connectorAuthorizationUseCaseUnderTest) {}},
+		{name: "a broken token", accessToken: "a-token", arrange: func(fixture connectorAuthorizationUseCaseUnderTest) {
 			fixture.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired)
 		}},
-		{name: "a token whose user is gone", accessToken: "a-token", arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
+		{name: "a token whose user is gone", accessToken: "a-token", arrange: func(fixture connectorAuthorizationUseCaseUnderTest) {
 			fixture.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{UserID: 7}, nil)
 			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(user.User{}, user.ErrUserNotFound)
 		}},
 	} {
 		t.Run(testCase.name+" is only inactive", func(t *testing.T) {
-			fixture := newConnectorAuthorizationApplicationUnderTest(t)
+			fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 			testCase.arrange(fixture)
 
-			introspection, err := fixture.connectorAuthorizationApplication.IntrospectAccessToken(t.Context(), testCase.accessToken)
+			introspection, err := fixture.connectorAuthorizationUseCase.IntrospectAccessToken(t.Context(), testCase.accessToken)
 
 			require.NoError(t, err)
 			assert.Equal(t, AccessTokenIntrospectionDto{Active: false}, introspection)
@@ -1017,25 +1016,25 @@ func TestConnectorAuthorizationApplicationIntrospectAccessToken(t *testing.T) {
 	}
 
 	t.Run("a storage failure is not reported as inactive", func(t *testing.T) {
-		fixture := newConnectorAuthorizationApplicationUnderTest(t)
+		fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 		storageFailure := errors.New("connection closed")
 		fixture.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{UserID: 7}, nil)
 		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(user.User{}, storageFailure)
 
-		_, err := fixture.connectorAuthorizationApplication.IntrospectAccessToken(t.Context(), "a-token")
+		_, err := fixture.connectorAuthorizationUseCase.IntrospectAccessToken(t.Context(), "a-token")
 
 		require.ErrorIs(t, err, storageFailure)
 	})
 }
 
-func TestConnectorAuthorizationApplicationNeverRedirectsIntoTheFrontEndWithAnUnescapedIdentifier(t *testing.T) {
-	fixture := newConnectorAuthorizationApplicationUnderTest(t)
+func TestConnectorAuthorizationUseCaseNeverRedirectsIntoTheFrontEndWithAnUnescapedIdentifier(t *testing.T) {
+	fixture := newConnectorAuthorizationUseCaseUnderTest(t)
 	fixture.expectConnectorClients("client-A")
 	fixture.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "a b&c"}, nil)
 	fixture.connectorAuthorizationRequestRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(ConnectorAuthorizationRequest{}, nil)
 
-	redirect, err := fixture.connectorAuthorizationApplication.StartConnectorAuthorization(t.Context(), aStartDto())
+	redirect, err := fixture.connectorAuthorizationUseCase.StartConnectorAuthorization(t.Context(), aStartDto())
 
 	require.NoError(t, err)
 	assert.True(t, strings.HasSuffix(redirect.RedirectTo, "?request=a+b%26c"))
@@ -1075,7 +1074,7 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 		sharedMemory,
 	)
 	authenticationUseCase := user.NewAuthenticationUseCase(userRepository, accessTokenProxy, activationPolicy, sharedMemory)
-	connectorService := NewConnectorAuthorizationService(
+	connectorAuthorizationUseCase := NewConnectorAuthorizationUseCase(
 		NewMockConnectorClientRepository(mockController),
 		NewMockConnectorAuthorizationRequestRepository(mockController),
 		NewMockConnectorAuthorizationCodeRepository(mockController),
@@ -1107,7 +1106,7 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 	userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
 		Return(user.User{ID: 7, Email: "alice@example.com", IsEnabled: true}, nil).Times(1)
 
-	introspectionDto, introspectError := connectorService.IntrospectAccessToken(t.Context(), "connector-jwt")
+	introspectionDto, introspectError := connectorAuthorizationUseCase.IntrospectAccessToken(t.Context(), "connector-jwt")
 	require.NoError(t, introspectError)
 	assert.True(t, introspectionDto.Active)
 

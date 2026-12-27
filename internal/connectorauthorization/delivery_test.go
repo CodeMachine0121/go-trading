@@ -57,20 +57,18 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 	sessionLifetimes := user.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour}
 
 	connectorAuthorizationHandler := NewConnectorAuthorizationHandler(
-		NewConnectorAuthorizationApplication(
-			NewConnectorAuthorizationService(
-				connectorClientRepository, connectorAuthorizationRequestRepository,
-				connectorAuthorizationCodeRepository, sessionRepository, userRepository,
-				accessTokenProxy, refreshTokenProxy, opaqueIdentifierProxy, now, sessionLifetimes,
-				ConnectorAuthorizationPolicyVo{
-					PublicBaseUrl: "https://trading-api.example.com", FrontendBaseUrl: "https://web.example.com",
-					RequestLifetime: 10 * time.Minute, CodeLifetime: 5 * time.Minute,
-				}, user.NewUserIdentityMemory(now, 0, 0),
-				user.NewUserUseCase(
-					userRepository, sessionRepository, user.NewMockPasswordProofProxy(mockController),
-					accessTokenProxy, refreshTokenProxy, now, sessionLifetimes, testsupport.ActivationPolicy,
-					user.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil)),
-		))
+		NewConnectorAuthorizationUseCase(
+			connectorClientRepository, connectorAuthorizationRequestRepository,
+			connectorAuthorizationCodeRepository, sessionRepository, userRepository,
+			accessTokenProxy, refreshTokenProxy, opaqueIdentifierProxy, now, sessionLifetimes,
+			ConnectorAuthorizationPolicyVo{
+				PublicBaseUrl: "https://trading-api.example.com", FrontendBaseUrl: "https://web.example.com",
+				RequestLifetime: 10 * time.Minute, CodeLifetime: 5 * time.Minute,
+			}, user.NewUserIdentityMemory(now, 0, 0),
+			user.NewUserUseCase(
+				userRepository, sessionRepository, user.NewMockPasswordProofProxy(mockController),
+				accessTokenProxy, refreshTokenProxy, now, sessionLifetimes, testsupport.ActivationPolicy,
+				user.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil)))
 
 	engine := gin.New()
 	engine.GET("/.well-known/oauth-authorization-server", connectorAuthorizationHandler.DescribeAuthorizationServer)

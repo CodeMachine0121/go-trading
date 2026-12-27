@@ -9,8 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// ConnectorAuthorizationService lets a connector act for a user without ever seeing the password; the sign-in it opens is an ordinary session chain.
-type ConnectorAuthorizationService struct {
+// ConnectorAuthorizationUseCase lets a connector act for a user without ever seeing the password; the sign-in it opens is an ordinary session chain.
+type ConnectorAuthorizationUseCase struct {
 	connectorClientRepository               IConnectorClientRepository
 	connectorAuthorizationRequestRepository IConnectorAuthorizationRequestRepository
 	singleUseCodes                          singleUseCodes
@@ -25,7 +25,7 @@ type ConnectorAuthorizationService struct {
 	sessionRotator                          ISessionRotator
 }
 
-func NewConnectorAuthorizationService(
+func NewConnectorAuthorizationUseCase(
 	connectorClientRepository IConnectorClientRepository,
 	connectorAuthorizationRequestRepository IConnectorAuthorizationRequestRepository,
 	connectorAuthorizationCodeRepository IConnectorAuthorizationCodeRepository,
@@ -39,8 +39,8 @@ func NewConnectorAuthorizationService(
 	authorizationPolicy ConnectorAuthorizationPolicyVo,
 	userIdentityRecaller IUserIdentityRecaller,
 	sessionRotator ISessionRotator,
-) *ConnectorAuthorizationService {
-	return &ConnectorAuthorizationService{
+) *ConnectorAuthorizationUseCase {
+	return &ConnectorAuthorizationUseCase{
 		connectorClientRepository:               connectorClientRepository,
 		connectorAuthorizationRequestRepository: connectorAuthorizationRequestRepository,
 		singleUseCodes: singleUseCodes{
@@ -59,27 +59,27 @@ func NewConnectorAuthorizationService(
 	}
 }
 
-func (connectorAuthorizationService *ConnectorAuthorizationService) DescribeAuthorizationServer() ConnectorAuthorizationServerMetadataDto {
-	return connectorAuthorizationService.authorizationPolicy.ToServerMetadataDto()
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) DescribeAuthorizationServer() ConnectorAuthorizationServerMetadataDto {
+	return connectorAuthorizationUseCase.authorizationPolicy.ToServerMetadataDto()
 }
 
-func (connectorAuthorizationService *ConnectorAuthorizationService) RegisterConnectorClient(
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) RegisterConnectorClient(
 	executionContext context.Context, registrationDto ConnectorClientRegistrationDto,
 ) (ConnectorClientDto, error) {
 	registration, validationError := NewConnectorClientRegistrationDomain(
-		registrationDto, connectorAuthorizationService.authorizationPolicy.TrustedRedirectUris)
+		registrationDto, connectorAuthorizationUseCase.authorizationPolicy.TrustedRedirectUris)
 	if validationError != nil {
 		return ConnectorClientDto{}, validationError
 	}
 
-	clientIdentifier, mintError := connectorAuthorizationService.opaqueIdentifierProxy.Mint()
+	clientIdentifier, mintError := connectorAuthorizationUseCase.opaqueIdentifierProxy.Mint()
 	if mintError != nil {
 		return ConnectorClientDto{}, mintError
 	}
 
-	savedClient, saveError := connectorAuthorizationService.connectorClientRepository.Save(
+	savedClient, saveError := connectorAuthorizationUseCase.connectorClientRepository.Save(
 		executionContext,
-		registration.ToEntity(clientIdentifier.Value, connectorAuthorizationService.now()))
+		registration.ToEntity(clientIdentifier.Value, connectorAuthorizationUseCase.now()))
 	if saveError != nil {
 		return ConnectorClientDto{}, saveError
 	}
@@ -88,17 +88,17 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) RegisterConn
 }
 
 // StartConnectorAuthorization refuses outright while the connector or its address is untrusted, and only then may send the browser back with an error.
-func (connectorAuthorizationService *ConnectorAuthorizationService) StartConnectorAuthorization(
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) StartConnectorAuthorization(
 	executionContext context.Context, startDto ConnectorAuthorizationStartDto,
 ) (ConnectorAuthorizationRedirectDto, error) {
-	connectorClient, findError := connectorAuthorizationService.connectorClientRepository.FindOneByClientIdentifier(
+	connectorClient, findError := connectorAuthorizationUseCase.connectorClientRepository.FindOneByClientIdentifier(
 		executionContext, startDto.ClientIdentifier)
 	if findError != nil {
 		return ConnectorAuthorizationRedirectDto{}, findError
 	}
 
 	redirectUri, redirectUriError := NewConnectorClientDomain(
-		connectorClient, connectorAuthorizationService.authorizationPolicy.TrustedRedirectUris).
+		connectorClient, connectorAuthorizationUseCase.authorizationPolicy.TrustedRedirectUris).
 		RegisteredRedirectUri(startDto.RedirectUri)
 	if redirectUriError != nil {
 		return ConnectorAuthorizationRedirectDto{}, redirectUriError
@@ -109,32 +109,32 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) StartConnect
 		return refusal, nil
 	}
 
-	requestIdentifier, mintError := connectorAuthorizationService.opaqueIdentifierProxy.Mint()
+	requestIdentifier, mintError := connectorAuthorizationUseCase.opaqueIdentifierProxy.Mint()
 	if mintError != nil {
 		return ConnectorAuthorizationRedirectDto{}, mintError
 	}
 
-	if _, saveError := connectorAuthorizationService.connectorAuthorizationRequestRepository.Save(
+	if _, saveError := connectorAuthorizationUseCase.connectorAuthorizationRequestRepository.Save(
 		executionContext,
-		start.ToEntity(requestIdentifier.Value, connectorAuthorizationService.now(),
-			connectorAuthorizationService.authorizationPolicy.RequestLifetime),
+		start.ToEntity(requestIdentifier.Value, connectorAuthorizationUseCase.now(),
+			connectorAuthorizationUseCase.authorizationPolicy.RequestLifetime),
 	); saveError != nil {
 		return ConnectorAuthorizationRedirectDto{}, saveError
 	}
 
-	return connectorAuthorizationService.authorizationPolicy.ConsentRedirect(requestIdentifier.Value), nil
+	return connectorAuthorizationUseCase.authorizationPolicy.ConsentRedirect(requestIdentifier.Value), nil
 }
 
-func (connectorAuthorizationService *ConnectorAuthorizationService) GetConnectorAuthorizationRequest(
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) GetConnectorAuthorizationRequest(
 	executionContext context.Context, requestIdentifier string,
 ) (ConnectorAuthorizationRequestDto, error) {
-	authorizationRequest, openError := connectorAuthorizationService.openAuthorizationRequest(
+	authorizationRequest, openError := connectorAuthorizationUseCase.openAuthorizationRequest(
 		executionContext, requestIdentifier)
 	if openError != nil {
 		return ConnectorAuthorizationRequestDto{}, openError
 	}
 
-	connectorClient, findError := connectorAuthorizationService.connectorClientRepository.FindOneByClientIdentifier(
+	connectorClient, findError := connectorAuthorizationUseCase.connectorClientRepository.FindOneByClientIdentifier(
 		executionContext, authorizationRequest.ConnectorClientIdentifier())
 	if errors.Is(findError, ErrConnectorClientNotFound) {
 		return ConnectorAuthorizationRequestDto{}, ErrConnectorAuthorizationRequestNotFound
@@ -147,16 +147,16 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) GetConnector
 }
 
 // ApproveConnectorAuthorization issues a single-use code bound to the user; the code and the decision are written together so neither survives alone.
-func (connectorAuthorizationService *ConnectorAuthorizationService) ApproveConnectorAuthorization(
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) ApproveConnectorAuthorization(
 	executionContext context.Context, requestIdentifier string, userID uint,
 ) (ConnectorAuthorizationRedirectDto, error) {
-	authorizationRequest, openError := connectorAuthorizationService.openAuthorizationRequest(
+	authorizationRequest, openError := connectorAuthorizationUseCase.openAuthorizationRequest(
 		executionContext, requestIdentifier)
 	if openError != nil {
 		return ConnectorAuthorizationRedirectDto{}, openError
 	}
 
-	authorizationCode, mintError := connectorAuthorizationService.opaqueIdentifierProxy.Mint()
+	authorizationCode, mintError := connectorAuthorizationUseCase.opaqueIdentifierProxy.Mint()
 	if mintError != nil {
 		return ConnectorAuthorizationRedirectDto{}, mintError
 	}
@@ -166,13 +166,13 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ApproveConne
 		return ConnectorAuthorizationRedirectDto{}, redirectError
 	}
 
-	now := connectorAuthorizationService.now()
-	if approveError := connectorAuthorizationService.connectorAuthorizationRequestRepository.Approve(
+	now := connectorAuthorizationUseCase.now()
+	if approveError := connectorAuthorizationUseCase.connectorAuthorizationRequestRepository.Approve(
 		executionContext,
 		authorizationRequest.ID(),
 		now,
 		authorizationRequest.ToAuthorizationCode(userID, authorizationCode.Digest, now,
-			connectorAuthorizationService.authorizationPolicy.CodeLifetime),
+			connectorAuthorizationUseCase.authorizationPolicy.CodeLifetime),
 	); approveError != nil {
 		return ConnectorAuthorizationRedirectDto{}, approveError
 	}
@@ -180,10 +180,10 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ApproveConne
 	return approvalRedirect, nil
 }
 
-func (connectorAuthorizationService *ConnectorAuthorizationService) DenyConnectorAuthorization(
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) DenyConnectorAuthorization(
 	executionContext context.Context, requestIdentifier string,
 ) (ConnectorAuthorizationRedirectDto, error) {
-	authorizationRequest, openError := connectorAuthorizationService.openAuthorizationRequest(
+	authorizationRequest, openError := connectorAuthorizationUseCase.openAuthorizationRequest(
 		executionContext, requestIdentifier)
 	if openError != nil {
 		return ConnectorAuthorizationRedirectDto{}, openError
@@ -194,8 +194,8 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) DenyConnecto
 		return ConnectorAuthorizationRedirectDto{}, redirectError
 	}
 
-	if denyError := connectorAuthorizationService.connectorAuthorizationRequestRepository.Deny(
-		executionContext, authorizationRequest.ID(), connectorAuthorizationService.now(),
+	if denyError := connectorAuthorizationUseCase.connectorAuthorizationRequestRepository.Deny(
+		executionContext, authorizationRequest.ID(), connectorAuthorizationUseCase.now(),
 	); denyError != nil {
 		return ConnectorAuthorizationRedirectDto{}, denyError
 	}
@@ -204,18 +204,18 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) DenyConnecto
 }
 
 // openAuthorizationRequest answers unknown, expired and decided with the same error so nothing can be probed.
-func (connectorAuthorizationService *ConnectorAuthorizationService) openAuthorizationRequest(
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) openAuthorizationRequest(
 	executionContext context.Context, requestIdentifier string,
 ) (ConnectorAuthorizationRequestDomain, error) {
-	storedRequest, findError := connectorAuthorizationService.connectorAuthorizationRequestRepository.
+	storedRequest, findError := connectorAuthorizationUseCase.connectorAuthorizationRequestRepository.
 		FindOneByRequestIdentifier(executionContext, requestIdentifier)
 	if findError != nil {
 		return ConnectorAuthorizationRequestDomain{}, findError
 	}
 
 	authorizationRequest := NewConnectorAuthorizationRequestDomain(
-		storedRequest, connectorAuthorizationService.authorizationPolicy.TrustedRedirectUris)
-	if !authorizationRequest.Open(connectorAuthorizationService.now()) {
+		storedRequest, connectorAuthorizationUseCase.authorizationPolicy.TrustedRedirectUris)
+	if !authorizationRequest.Open(connectorAuthorizationUseCase.now()) {
 		return ConnectorAuthorizationRequestDomain{}, ErrConnectorAuthorizationRequestNotFound
 	}
 
@@ -223,7 +223,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) openAuthoriz
 }
 
 // ExchangeAuthorizationCode opens a new session chain for the code's user; a replayed code means it leaked, so the chain it produced is torn down.
-func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuthorizationCode(
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) ExchangeAuthorizationCode(
 	executionContext context.Context, exchangeDto ConnectorAuthorizationCodeExchangeDto,
 ) (ConnectorTokensDto, error) {
 	exchange, validationError := NewConnectorAuthorizationCodeExchangeDomain(exchangeDto)
@@ -231,23 +231,23 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 		return ConnectorTokensDto{}, validationError
 	}
 
-	if _, clientError := connectorAuthorizationService.connectorClientRepository.FindOneByClientIdentifier(
+	if _, clientError := connectorAuthorizationUseCase.connectorClientRepository.FindOneByClientIdentifier(
 		executionContext, exchange.ClientIdentifier()); clientError != nil {
 		return ConnectorTokensDto{}, clientError
 	}
 
-	codeDigest := connectorAuthorizationService.opaqueIdentifierProxy.DigestOf(exchange.Code())
-	authorizationCode, findError := connectorAuthorizationService.singleUseCodes.unredeemed(executionContext, codeDigest)
+	codeDigest := connectorAuthorizationUseCase.opaqueIdentifierProxy.DigestOf(exchange.Code())
+	authorizationCode, findError := connectorAuthorizationUseCase.singleUseCodes.unredeemed(executionContext, codeDigest)
 	if findError != nil {
 		return ConnectorTokensDto{}, findError
 	}
 
-	now := connectorAuthorizationService.now()
+	now := connectorAuthorizationUseCase.now()
 	if authorizationCode.Expired(now) || !authorizationCode.Accepts(exchange) {
 		return ConnectorTokensDto{}, ErrConnectorGrantInvalid
 	}
 
-	if _, userError := connectorAuthorizationService.userReader.FindOne(
+	if _, userError := connectorAuthorizationUseCase.userReader.FindOne(
 		executionContext, authorizationCode.UserID()); userError != nil {
 		if errors.Is(userError, user.ErrUserNotFound) {
 			return ConnectorTokensDto{}, ErrConnectorGrantInvalid
@@ -256,21 +256,21 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 		return ConnectorTokensDto{}, userError
 	}
 
-	refreshToken, mintError := connectorAuthorizationService.refreshTokenProxy.Mint()
+	refreshToken, mintError := connectorAuthorizationUseCase.refreshTokenProxy.Mint()
 	if mintError != nil {
 		return ConnectorTokensDto{}, mintError
 	}
 
-	accessToken, issueError := connectorAuthorizationService.accessTokenProxy.Issue(
-		authorizationCode.ToAccessTokenClaims(now.Add(connectorAuthorizationService.sessionLifetimes.AccessToken)))
+	accessToken, issueError := connectorAuthorizationUseCase.accessTokenProxy.Issue(
+		authorizationCode.ToAccessTokenClaims(now.Add(connectorAuthorizationUseCase.sessionLifetimes.AccessToken)))
 	if issueError != nil {
 		return ConnectorTokensDto{}, issueError
 	}
 
-	savedSession, redeemError := connectorAuthorizationService.singleUseCodes.redeem(
+	savedSession, redeemError := connectorAuthorizationUseCase.singleUseCodes.redeem(
 		executionContext, codeDigest, authorizationCode.ID(),
 		authorizationCode.ToSession(refreshToken.Digest, now,
-			connectorAuthorizationService.sessionLifetimes.RefreshToken),
+			connectorAuthorizationUseCase.sessionLifetimes.RefreshToken),
 	)
 	if redeemError != nil {
 		return ConnectorTokensDto{}, redeemError
@@ -284,14 +284,14 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 }
 
 // RenewConnectorSession rotates a connector's renewal token under the same rules as the web, keeping the session's audience on the new access token.
-func (connectorAuthorizationService *ConnectorAuthorizationService) RenewConnectorSession(
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) RenewConnectorSession(
 	executionContext context.Context, renewalDto user.SessionRenewalDto,
 ) (ConnectorTokensDto, error) {
 	if renewalDto.RefreshToken == "" || renewalDto.ConnectorClientIdentifier == "" {
 		return ConnectorTokensDto{}, ErrConnectorTokenRequestInvalid
 	}
 
-	sessionTokens, now, renewError := connectorAuthorizationService.sessionRotator.RotateSession(executionContext, renewalDto)
+	sessionTokens, now, renewError := connectorAuthorizationUseCase.sessionRotator.RotateSession(executionContext, renewalDto)
 	if renewError != nil {
 		return ConnectorTokensDto{}, renewError
 	}
@@ -300,23 +300,23 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) RenewConnect
 }
 
 // IntrospectAccessToken says nothing about why a token is inactive.
-func (connectorAuthorizationService *ConnectorAuthorizationService) IntrospectAccessToken(
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) IntrospectAccessToken(
 	executionContext context.Context, accessToken string,
 ) (AccessTokenIntrospectionDto, error) {
 	if accessToken == "" {
 		return AccessTokenIntrospectionDto{Active: false}, nil
 	}
 
-	claims, claimsError := connectorAuthorizationService.accessTokenProxy.ClaimsOf(accessToken)
+	claims, claimsError := connectorAuthorizationUseCase.accessTokenProxy.ClaimsOf(accessToken)
 	if claimsError != nil {
 		return AccessTokenIntrospectionDto{Active: false}, nil
 	}
 
-	_, findError := connectorAuthorizationService.userIdentityRecaller.RecallOrFetch(
+	_, findError := connectorAuthorizationUseCase.userIdentityRecaller.RecallOrFetch(
 		executionContext,
 		claims.UserID,
 		func(fetchContext context.Context) (user.User, error) {
-			return connectorAuthorizationService.userReader.FindOne(fetchContext, claims.UserID)
+			return connectorAuthorizationUseCase.userReader.FindOne(fetchContext, claims.UserID)
 		},
 	)
 	if errors.Is(findError, user.ErrUserNotFound) {
@@ -335,76 +335,4 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) IntrospectAc
 		Audience:  &claims.Audience,
 		ExpiresAt: &expiresAt,
 	}, nil
-}
-
-type ConnectorAuthorizationApplication struct {
-	connectorAuthorizationService *ConnectorAuthorizationService
-}
-
-func NewConnectorAuthorizationApplication(
-	connectorAuthorizationService *ConnectorAuthorizationService,
-) *ConnectorAuthorizationApplication {
-	return &ConnectorAuthorizationApplication{
-		connectorAuthorizationService: connectorAuthorizationService,
-	}
-}
-
-func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) DescribeAuthorizationServer() ConnectorAuthorizationServerMetadataDto {
-	return connectorAuthorizationApplication.connectorAuthorizationService.DescribeAuthorizationServer()
-}
-
-func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) RegisterConnectorClient(
-	executionContext context.Context, registrationDto ConnectorClientRegistrationDto,
-) (ConnectorClientDto, error) {
-	return connectorAuthorizationApplication.connectorAuthorizationService.RegisterConnectorClient(
-		executionContext, registrationDto)
-}
-
-func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) StartConnectorAuthorization(
-	executionContext context.Context, startDto ConnectorAuthorizationStartDto,
-) (ConnectorAuthorizationRedirectDto, error) {
-	return connectorAuthorizationApplication.connectorAuthorizationService.StartConnectorAuthorization(
-		executionContext, startDto)
-}
-
-func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) GetConnectorAuthorizationRequest(
-	executionContext context.Context, requestIdentifier string,
-) (ConnectorAuthorizationRequestDto, error) {
-	return connectorAuthorizationApplication.connectorAuthorizationService.GetConnectorAuthorizationRequest(
-		executionContext, requestIdentifier)
-}
-
-func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) ApproveConnectorAuthorization(
-	executionContext context.Context, requestIdentifier string, userID uint,
-) (ConnectorAuthorizationRedirectDto, error) {
-	return connectorAuthorizationApplication.connectorAuthorizationService.ApproveConnectorAuthorization(
-		executionContext, requestIdentifier, userID)
-}
-
-func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) DenyConnectorAuthorization(
-	executionContext context.Context, requestIdentifier string,
-) (ConnectorAuthorizationRedirectDto, error) {
-	return connectorAuthorizationApplication.connectorAuthorizationService.DenyConnectorAuthorization(
-		executionContext, requestIdentifier)
-}
-
-func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) ExchangeAuthorizationCode(
-	executionContext context.Context, exchangeDto ConnectorAuthorizationCodeExchangeDto,
-) (ConnectorTokensDto, error) {
-	return connectorAuthorizationApplication.connectorAuthorizationService.ExchangeAuthorizationCode(
-		executionContext, exchangeDto)
-}
-
-func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) RenewConnectorSession(
-	executionContext context.Context, renewalDto user.SessionRenewalDto,
-) (ConnectorTokensDto, error) {
-	return connectorAuthorizationApplication.connectorAuthorizationService.RenewConnectorSession(
-		executionContext, renewalDto)
-}
-
-func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) IntrospectAccessToken(
-	executionContext context.Context, accessToken string,
-) (AccessTokenIntrospectionDto, error) {
-	return connectorAuthorizationApplication.connectorAuthorizationService.IntrospectAccessToken(
-		executionContext, accessToken)
 }

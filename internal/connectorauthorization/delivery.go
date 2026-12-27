@@ -44,22 +44,20 @@ type Deps struct {
 // Register builds the feature once and registers its routes.
 func Register(router gin.IRouter, deps Deps) {
 	connectorAuthorizationHandler := NewConnectorAuthorizationHandler(
-		NewConnectorAuthorizationApplication(
-			NewConnectorAuthorizationService(
-				deps.Clients,
-				deps.AuthorizationRequests,
-				deps.AuthorizationCodes,
-				deps.SessionChains,
-				deps.Users,
-				deps.AccessTokens,
-				deps.RefreshTokens,
-				deps.OpaqueIdentifiers,
-				deps.Now,
-				deps.SessionLifetimes,
-				deps.AuthorizationPolicy,
-				deps.UserIdentities,
-				deps.Sessions,
-			),
+		NewConnectorAuthorizationUseCase(
+			deps.Clients,
+			deps.AuthorizationRequests,
+			deps.AuthorizationCodes,
+			deps.SessionChains,
+			deps.Users,
+			deps.AccessTokens,
+			deps.RefreshTokens,
+			deps.OpaqueIdentifiers,
+			deps.Now,
+			deps.SessionLifetimes,
+			deps.AuthorizationPolicy,
+			deps.UserIdentities,
+			deps.Sessions,
 		),
 	)
 
@@ -85,14 +83,14 @@ func Register(router gin.IRouter, deps Deps) {
 
 // ConnectorAuthorizationHandler speaks OAuth (snake_case, {"error","error_description"}) to connectors, and the project's usual JSON to the web front end.
 type ConnectorAuthorizationHandler struct {
-	connectorAuthorizationApplication *ConnectorAuthorizationApplication
+	connectorAuthorizationUseCase *ConnectorAuthorizationUseCase
 }
 
 func NewConnectorAuthorizationHandler(
-	connectorAuthorizationApplication *ConnectorAuthorizationApplication,
+	connectorAuthorizationUseCase *ConnectorAuthorizationUseCase,
 ) *ConnectorAuthorizationHandler {
 	return &ConnectorAuthorizationHandler{
-		connectorAuthorizationApplication: connectorAuthorizationApplication,
+		connectorAuthorizationUseCase: connectorAuthorizationUseCase,
 	}
 }
 
@@ -100,7 +98,7 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) DescribeAuth
 	ginContext *gin.Context,
 ) {
 	ginContext.JSON(http.StatusOK,
-		connectorAuthorizationHandler.connectorAuthorizationApplication.DescribeAuthorizationServer())
+		connectorAuthorizationHandler.connectorAuthorizationUseCase.DescribeAuthorizationServer())
 }
 
 func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) RegisterConnectorClient(
@@ -114,7 +112,7 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) RegisterConn
 		return
 	}
 
-	connectorClientDto, err := connectorAuthorizationHandler.connectorAuthorizationApplication.
+	connectorClientDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
 		RegisterConnectorClient(ginContext.Request.Context(), registrationRequest.ToRegistrationDto())
 	if err != nil {
 		// Hosted connectors only show an opaque reference on refusal, so the submitted metadata is the one clue.
@@ -131,7 +129,7 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) RegisterConn
 func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) StartConnectorAuthorization(
 	ginContext *gin.Context,
 ) {
-	redirectDto, err := connectorAuthorizationHandler.connectorAuthorizationApplication.
+	redirectDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
 		StartConnectorAuthorization(ginContext.Request.Context(), ConnectorAuthorizationStartDto{
 			ResponseType:        ginContext.Query("response_type"),
 			ClientIdentifier:    ginContext.Query("client_id"),
@@ -152,7 +150,7 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) StartConnect
 func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) GetConnectorAuthorizationRequest(
 	ginContext *gin.Context,
 ) {
-	authorizationRequestDto, err := connectorAuthorizationHandler.connectorAuthorizationApplication.
+	authorizationRequestDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
 		GetConnectorAuthorizationRequest(ginContext.Request.Context(), ginContext.Param("requestId"))
 	if err != nil {
 		connectorAuthorizationHandler.respondWithDecisionError(ginContext, err)
@@ -165,7 +163,7 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) GetConnector
 func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) ApproveConnectorAuthorization(
 	ginContext *gin.Context,
 ) {
-	redirectDto, err := connectorAuthorizationHandler.connectorAuthorizationApplication.
+	redirectDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
 		ApproveConnectorAuthorization(ginContext.Request.Context(), ginContext.Param("requestId"),
 			user.CurrentUserID(ginContext))
 	if err != nil {
@@ -180,7 +178,7 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) ApproveConne
 func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) DenyConnectorAuthorization(
 	ginContext *gin.Context,
 ) {
-	redirectDto, err := connectorAuthorizationHandler.connectorAuthorizationApplication.
+	redirectDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
 		DenyConnectorAuthorization(ginContext.Request.Context(), ginContext.Param("requestId"))
 	if err != nil {
 		connectorAuthorizationHandler.respondWithDecisionError(ginContext, err)
@@ -206,7 +204,7 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) IssueConnect
 	executionContext := ginContext.Request.Context()
 	switch tokenRequest.GrantType {
 	case "authorization_code":
-		tokensDto, err := connectorAuthorizationHandler.connectorAuthorizationApplication.
+		tokensDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
 			ExchangeAuthorizationCode(executionContext, tokenRequest.ToCodeExchangeDto())
 		if err != nil {
 			connectorAuthorizationHandler.respondWithProtocolError(ginContext, err)
@@ -214,7 +212,7 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) IssueConnect
 		}
 		ginContext.JSON(http.StatusOK, tokensDto)
 	case "refresh_token":
-		tokensDto, err := connectorAuthorizationHandler.connectorAuthorizationApplication.
+		tokensDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
 			RenewConnectorSession(executionContext, tokenRequest.ToRenewalDto())
 		if err != nil {
 			connectorAuthorizationHandler.respondWithProtocolError(ginContext, err)
@@ -239,7 +237,7 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) IntrospectAc
 		return
 	}
 
-	introspectionDto, err := connectorAuthorizationHandler.connectorAuthorizationApplication.
+	introspectionDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
 		IntrospectAccessToken(ginContext.Request.Context(), introspectionRequest.Token)
 	if err != nil {
 		connectorAuthorizationHandler.respondWithProtocolError(ginContext, err)
