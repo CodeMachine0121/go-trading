@@ -56,8 +56,11 @@ func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJour
 	fixture.journalService = NewContractTradeJournalService(
 		fixture.contractTradeRecordRepository, fixture.tradeTagRepository, fixture.tradeJournalSettingRepository,
 		NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), fixture.contractTradingSymbolRepository,
-		fixture.contractMaintenanceMarginTierRepository, fixture.contractFundingRateSettlementRepository,
-		fixture.kCandleContractRepository, now)
+		NewContractTradeFiguresUseCase(fixture.contractTradingSymbolRepository, fixture.contractMaintenanceMarginTierRepository, fixture.kCandleContractRepository,
+			NewContractTradeMarketFactsUseCase(fixture.contractFundingRateSettlementRepository, fixture.kCandleContractRepository, now),
+			NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), now),
+		now,
+	)
 	fixture.application = NewContractTradeJournalApplication(fixture.journalService,
 		NewTradeJournalLinkService(user.NewMockOpaqueIdentifierProxy(mockController),
 			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"))

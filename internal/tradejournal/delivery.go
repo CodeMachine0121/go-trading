@@ -48,14 +48,11 @@ func Register(router gin.IRouter, deps Deps) {
 	followedStrategyUseCase := NewFollowedStrategyUseCase(deps.TradingStrategies)
 
 	contractTradeJournalService := NewContractTradeJournalService(
-		deps.ContractTradeRecords,
-		deps.TradeTags,
-		deps.Settings,
-		followedStrategyUseCase,
-		deps.ContractTradingSymbols,
-		deps.ContractMaintenanceMarginTiers,
-		deps.ContractFundingRateSettlements,
-		deps.ContractKCandles,
+		deps.ContractTradeRecords, deps.TradeTags, deps.Settings, followedStrategyUseCase, deps.ContractTradingSymbols,
+		NewContractTradeFiguresUseCase(
+			deps.ContractTradingSymbols, deps.ContractMaintenanceMarginTiers, deps.ContractKCandles,
+			NewContractTradeMarketFactsUseCase(deps.ContractFundingRateSettlements, deps.ContractKCandles, deps.Now),
+			followedStrategyUseCase, deps.Now),
 		deps.Now,
 	)
 	contractTradeRecordHandler := NewContractTradeRecordHandler(
@@ -83,12 +80,8 @@ func Register(router gin.IRouter, deps Deps) {
 		contractTradeRecordHandler.CompareWithBacktest)
 
 	spotTradeJournalService := NewSpotTradeJournalService(
-		deps.SpotTradeRecords,
-		deps.TradeTags,
-		followedStrategyUseCase,
-		deps.TradingSymbols,
-		deps.KCandles,
-		deps.Now,
+		deps.SpotTradeRecords, deps.TradeTags, followedStrategyUseCase, deps.TradingSymbols,
+		NewSpotTradeFiguresUseCase(deps.KCandles, followedStrategyUseCase, deps.Now), deps.Now,
 	)
 	spotTradeRecordHandler := NewSpotTradeRecordHandler(
 		NewSpotTradeJournalApplication(spotTradeJournalService, deps.JournalLinks),

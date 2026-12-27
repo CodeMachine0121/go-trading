@@ -75,10 +75,13 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 
 	fixture.application = NewContractTradeLiveComparisonApplication(
 		NewContractTradeJournalService(
-			fixture.contractTradeRecordRepository, NewMockTradeTagRepository(controller),
-			tradeJournalSettingRepository, NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), fixture.contractTradingSymbolRepository,
-			maintenanceMarginTierRepository, fundingRateSettlementRepository, fixture.kCandleContractRepository,
-			now),
+			fixture.contractTradeRecordRepository, NewMockTradeTagRepository(controller), tradeJournalSettingRepository,
+			NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), fixture.contractTradingSymbolRepository,
+			NewContractTradeFiguresUseCase(fixture.contractTradingSymbolRepository, maintenanceMarginTierRepository, fixture.kCandleContractRepository,
+				NewContractTradeMarketFactsUseCase(fundingRateSettlementRepository, fixture.kCandleContractRepository, now),
+				NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), now),
+			now,
+		),
 		tradingstrategy.NewTradingStrategyUseCase(fixture.tradingStrategyRepository, nil, nil),
 		backtest.NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(fixture.strategyScriptRepository, publishedStrategyScriptRepository)),
 		backtest.NewContractBacktestUseCase(
@@ -298,9 +301,11 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		journalService := NewContractTradeJournalService(
 			recordRepository, NewMockTradeTagRepository(controller), settingRepository,
 			NewFollowedStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(controller)), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
-			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
-			contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), contractkcandle.NewMockKCandleContractRepository(controller),
-			testsupport.NeverReadsTime(t))
+			NewContractTradeFiguresUseCase(tradingsymbol.NewMockContractTradingSymbolRepository(controller), contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller), contractkcandle.NewMockKCandleContractRepository(controller),
+				NewContractTradeMarketFactsUseCase(contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), contractkcandle.NewMockKCandleContractRepository(controller), testsupport.NeverReadsTime(t)),
+				NewFollowedStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(controller)), testsupport.NeverReadsTime(t)),
+			testsupport.NeverReadsTime(t),
+		)
 
 		_, err := journalService.PlanLiveComparison(context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 

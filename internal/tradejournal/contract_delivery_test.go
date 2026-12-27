@@ -71,8 +71,12 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 
 	journalService := NewContractTradeJournalService(
 		fixture.contractTradeRecordRepository, fixture.tradeTagRepository, fixture.tradeJournalSettingRepository,
-		NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), contractTradingSymbolRepository, maintenanceMarginTierRepository,
-		fundingRateSettlementRepository, kCandleContractRepository, now)
+		NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), contractTradingSymbolRepository,
+		NewContractTradeFiguresUseCase(contractTradingSymbolRepository, maintenanceMarginTierRepository, kCandleContractRepository,
+			NewContractTradeMarketFactsUseCase(fundingRateSettlementRepository, kCandleContractRepository, now),
+			NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), now),
+		now,
+	)
 	recordHandler := NewContractTradeRecordHandler(
 		NewContractTradeJournalApplication(journalService, NewTradeJournalLinkService(
 			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,

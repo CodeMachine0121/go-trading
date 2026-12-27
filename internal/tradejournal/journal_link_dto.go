@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // JournalLinkRoundDto is the remembered bot round a journal link names, read back only for the bot's owner.
@@ -23,4 +25,11 @@ type JournalLinkRoundDto struct {
 	SuggestedLeverage        decimal.NullDecimal
 	SuggestedStopLossPrice   decimal.NullDecimal
 	SuggestedTakeProfitPrice decimal.NullDecimal
+}
+
+// IsContract tells which journal the round belongs to; a round of an unknown kind belongs to the spot journal.
+func (roundDto JournalLinkRoundDto) IsContract() bool {
+	marketDataKind, _ := market.NewMarketDataKindDomain(roundDto.MarketDataKind)
+
+	return marketDataKind.IsContract()
 }

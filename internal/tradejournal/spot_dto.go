@@ -1,6 +1,7 @@
 package tradejournal
 
 import (
+	"strings"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -180,4 +181,20 @@ type SpotTradeFillWriteDto struct {
 	Quantity decimal.Decimal
 	// Fee left null is zero; spot has no fee rates.
 	Fee decimal.NullDecimal
+}
+
+// ToEntity is a buy or sell as it is kept: a blank time is now and a blank fee is zero, since spot keeps no fee rates.
+func (fillDto SpotTradeFillWriteDto) ToEntity(now time.Time) SpotTradeFill {
+	filledAt := now
+	if fillDto.FilledAt != nil {
+		filledAt = *fillDto.FilledAt
+	}
+
+	return SpotTradeFill{
+		Kind:     strings.TrimSpace(fillDto.Kind),
+		FilledAt: filledAt.UTC(),
+		Price:    fillDto.Price,
+		Quantity: fillDto.Quantity,
+		Fee:      fillDto.Fee.Decimal,
+	}
 }

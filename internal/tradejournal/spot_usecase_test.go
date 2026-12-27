@@ -57,8 +57,10 @@ func newSpotTradeJournalApplicationUnderTest(t *testing.T) spotTradeJournalAppli
 
 	fixture.application = NewSpotTradeJournalApplication(
 		NewSpotTradeJournalService(
-			fixture.spotTradeRecordRepository, fixture.tradeTagRepository, NewFollowedStrategyUseCase(fixture.tradingStrategyRepository),
-			fixture.tradingSymbolRepository, fixture.kCandleRepository, now),
+			fixture.spotTradeRecordRepository, fixture.tradeTagRepository,
+			NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), fixture.tradingSymbolRepository,
+			NewSpotTradeFiguresUseCase(fixture.kCandleRepository, NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), now), now,
+		),
 		NewTradeJournalLinkService(user.NewMockOpaqueIdentifierProxy(mockController),
 			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"))
 
@@ -738,8 +740,11 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 			Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 		comparisonApplication := NewSpotTradeLiveComparisonApplication(
-			NewSpotTradeJournalService(spotTradeRecordRepository, NewMockTradeTagRepository(controller),
-				NewFollowedStrategyUseCase(tradingStrategyRepository), tradingsymbol.NewMockTradingSymbolRepository(controller), kCandleRepository, now),
+			NewSpotTradeJournalService(
+				spotTradeRecordRepository, NewMockTradeTagRepository(controller),
+				NewFollowedStrategyUseCase(tradingStrategyRepository), tradingsymbol.NewMockTradingSymbolRepository(controller),
+				NewSpotTradeFiguresUseCase(kCandleRepository, NewFollowedStrategyUseCase(tradingStrategyRepository), now), now,
+			),
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 			backtest.NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
 			backtest.NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), journalQueryMaxResults, 0),

@@ -102,3 +102,14 @@ func (tradeJournalSettingDomain TradeJournalSettingDomain) PricedFill(
 
 	return fill
 }
+
+func (tradeJournalSettingDomain TradeJournalSettingDomain) PricedFills(
+	writeDtos []ContractTradeFillWriteDto, now time.Time,
+) []ContractTradeFill {
+	fills := make([]ContractTradeFill, 0, len(writeDtos))
+	for _, writeDto := range writeDtos {
+		fills = append(fills, tradeJournalSettingDomain.PricedFill(writeDto, now))
+	}
+
+	return fills
+}

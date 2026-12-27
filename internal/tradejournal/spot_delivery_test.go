@@ -56,8 +56,10 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 	fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 
 	journalService := NewSpotTradeJournalService(
-		fixture.spotTradeRecordRepository, fixture.tradeTagRepository, NewFollowedStrategyUseCase(fixture.tradingStrategyRepository),
-		tradingSymbolRepository, kCandleRepository, now)
+		fixture.spotTradeRecordRepository, fixture.tradeTagRepository,
+		NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), tradingSymbolRepository,
+		NewSpotTradeFiguresUseCase(kCandleRepository, NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), now), now,
+	)
 	recordHandler := NewSpotTradeRecordHandler(
 		NewSpotTradeJournalApplication(journalService, NewTradeJournalLinkService(
 			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
