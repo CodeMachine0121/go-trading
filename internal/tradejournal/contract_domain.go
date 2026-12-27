@@ -13,17 +13,21 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-// maximumFillsPerSubmission bounds one submission, so a single request cannot carry an unbounded batch.
-const maximumFillsPerSubmission = 100
-
-// contractTradeLedgerWording names a contract trade's entries and exits the way the venue does.
-var contractTradeLedgerWording = TradeLedgerWordingVo{
-	Entry:           "開倉",
-	Exit:            "平倉",
-	Holding:         "持倉",
-	Price:           "開倉價、平倉價",
-	OverExitAdvice:  "，要反手請先平倉再新增一筆反方向的交易",
+// contractTradeRulesWording names a contract trade's entries and exits the way the venue does.
+var contractTradeRulesWording = TradeRulesWordingVo{
+	NoMoreFills:     "不能再加倉或減倉",
+	SubmittedFills:  "成交",
+	RecordedFills:   "開平倉紀錄",
 	ValidationError: ErrContractTradeValidation,
+	LockedError:     ErrContractTradeLocked,
+	Ledger: TradeLedgerWordingVo{
+		Entry:           "開倉",
+		Exit:            "平倉",
+		Holding:         "持倉",
+		Price:           "開倉價、平倉價",
+		OverExitAdvice:  "，要反手請先平倉再新增一筆反方向的交易",
+		ValidationError: ErrContractTradeValidation,
+	},
 }
 
 // smallestTradeLeverage borrows nothing.
@@ -105,7 +109,7 @@ func (recordDomain ContractTradeRecordDomain) DirectionInWords() string {
 }
 
 func (recordDomain ContractTradeRecordDomain) Ledger() TradeLedgerDomain {
-	return recordDomain.ledgerOf(recordDomain.record.Fills)
+	return recordDomain.fills().Ledger()
 }
 
 // FeeRateMissing means at least one fee is zero only because no rate was set.
@@ -138,17 +142,17 @@ func (recordDomain *ContractTradeRecordDomain) WithSource(round JournalLinkRound
 }
 
 func (recordDomain *ContractTradeRecordDomain) AddFill(fill ContractTradeFill, now time.Time) error {
-	if !recordDomain.IsOpen() {
-		return fmt.Errorf("%w: 這筆交易已經平倉，不能再加倉或減倉", ErrContractTradeLocked)
+	if lockedError := recordDomain.rules().CheckNewFill(); lockedError != nil {
+		return lockedError
 	}
 
-	return recordDomain.settle(append(slices.Clone(recordDomain.record.Fills), fill), now)
+	return recordDomain.settle(recordDomain.fills().With(fill), now)
 }
 
 // AddFills adds every fill in order or none of them: the first rejection leaves the trade exactly as it was.
 func (recordDomain *ContractTradeRecordDomain) AddFills(fills []ContractTradeFill, now time.Time) error {
-	if len(fills) == 0 || len(fills) > maximumFillsPerSubmission {
-		return fmt.Errorf("%w: 一次要加 1 到 %d 筆成交", ErrContractTradeValidation, maximumFillsPerSubmission)
+	if countError := recordDomain.rules().CheckSubmittedFillCount(len(fills)); countError != nil {
+		return countError
 	}
 
 	pending := *recordDomain
@@ -162,48 +166,32 @@ func (recordDomain *ContractTradeRecordDomain) AddFills(fills []ContractTradeFil
 	return nil
 }
 
-func (recordDomain *ContractTradeRecordDomain) AmendFill(
-	fillID uint, fill ContractTradeFill, now time.Time,
-) error {
-	if !recordDomain.IsOpen() {
-		return fmt.Errorf("%w: 平倉後開平倉紀錄已鎖定，可以加附註或刪除整筆重記", ErrContractTradeLocked)
+func (recordDomain *ContractTradeRecordDomain) AmendFill(fillID uint, fill ContractTradeFill, now time.Time) error {
+	if lockedError := recordDomain.rules().CheckRecordedFillChange(); lockedError != nil {
+		return lockedError
 	}
 
-	index, findError := recordDomain.indexOfFill(fillID)
+	fill.ID = fillID
+	fill.ContractTradeRecordID = recordDomain.record.ID
+	amendedFills, findError := recordDomain.fills().Amended(fillID, fill)
 	if findError != nil {
 		return findError
 	}
-
-	amendedFills := slices.Clone(recordDomain.record.Fills)
-	fill.ID = fillID
-	fill.ContractTradeRecordID = recordDomain.record.ID
-	amendedFills[index] = fill
 
 	return recordDomain.settle(amendedFills, now)
 }
 
 func (recordDomain *ContractTradeRecordDomain) RemoveFill(fillID uint, now time.Time) error {
-	if !recordDomain.IsOpen() {
-		return fmt.Errorf("%w: 平倉後開平倉紀錄已鎖定，可以加附註或刪除整筆重記", ErrContractTradeLocked)
+	if lockedError := recordDomain.rules().CheckRecordedFillChange(); lockedError != nil {
+		return lockedError
 	}
 
-	index, findError := recordDomain.indexOfFill(fillID)
+	remainingFills, findError := recordDomain.fills().Without(fillID)
 	if findError != nil {
 		return findError
 	}
 
-	return recordDomain.settle(slices.Delete(slices.Clone(recordDomain.record.Fills), index, index+1), now)
-}
-
-func (recordDomain ContractTradeRecordDomain) indexOfFill(fillID uint) (int, error) {
-	index := slices.IndexFunc(recordDomain.record.Fills, func(fill ContractTradeFill) bool {
-		return fill.ID == fillID
-	})
-	if index < 0 {
-		return -1, fmt.Errorf("%w: 這筆交易沒有識別碼為 %d 的開平倉紀錄", ErrContractTradeValidation, fillID)
-	}
-
-	return index, nil
+	return recordDomain.settle(remainingFills, now)
 }
 
 // settle takes the fills only when they still make one trade, and closes it the moment its position reaches exactly zero, dated by the last fill rather than by when it was typed in.
@@ -214,7 +202,7 @@ func (recordDomain *ContractTradeRecordDomain) settle(fills []ContractTradeFill,
 		}
 	}
 
-	ledger := recordDomain.ledgerOf(fills)
+	ledger := NewTradeFillsDomain(fills, contractTradeRulesWording).Ledger()
 	if ledgerError := ledger.Validate(now); ledgerError != nil {
 		return ledgerError
 	}
@@ -238,12 +226,8 @@ func (recordDomain *ContractTradeRecordDomain) settle(fills []ContractTradeFill,
 }
 
 func (recordDomain *ContractTradeRecordDomain) AmendPlan(planDto TradePlanWriteDto) error {
-	if !recordDomain.IsOpen() {
-		return fmt.Errorf("%w: 平倉後計畫已鎖定，可以加附註", ErrContractTradeLocked)
-	}
-
-	if planDto.Confidence != nil && (*planDto.Confidence < 1 || *planDto.Confidence > 5) {
-		return fmt.Errorf("%w: 信心只能是 1 到 5", ErrContractTradeValidation)
+	if ruleError := recordDomain.rules().CheckPlan(planDto); ruleError != nil {
+		return ruleError
 	}
 
 	if planError := recordDomain.planFitsEntry(
@@ -295,15 +279,15 @@ func (recordDomain ContractTradeRecordDomain) planFitsEntry(
 }
 
 func (recordDomain *ContractTradeRecordDomain) AddNote(content string, now time.Time) error {
-	trimmedContent := strings.TrimSpace(content)
-	if trimmedContent == "" {
-		return fmt.Errorf("%w: 附註不得為空白", ErrContractTradeValidation)
+	note, blankError := recordDomain.rules().NoteOf(content, now)
+	if blankError != nil {
+		return blankError
 	}
 
 	recordDomain.record.Notes = append(recordDomain.record.Notes, ContractTradeNote{
 		ContractTradeRecordID: recordDomain.record.ID,
-		Content:               trimmedContent,
-		CreatedAt:             now.UTC(),
+		Content:               note.Content,
+		CreatedAt:             note.CreatedAt,
 	})
 
 	return nil
@@ -312,12 +296,8 @@ func (recordDomain *ContractTradeRecordDomain) AddNote(content string, now time.
 func (recordDomain *ContractTradeRecordDomain) WriteReview(
 	reviewDto TradeReviewWriteDto, mistakeTags []TradeTag, now time.Time,
 ) error {
-	if recordDomain.IsOpen() {
-		return fmt.Errorf("%w: 平倉後才能檢討", ErrContractTradeValidation)
-	}
-
-	if reviewDto.ExecutionScore < 1 || reviewDto.ExecutionScore > 5 {
-		return fmt.Errorf("%w: 執行評分只能是 1 到 5", ErrContractTradeValidation)
+	if ruleError := recordDomain.rules().CheckReview(reviewDto); ruleError != nil {
+		return ruleError
 	}
 
 	if tagError := recordDomain.replaceTagsOfKind(TradeTagKindMistake, mistakeTags); tagError != nil {
@@ -355,13 +335,12 @@ func (recordDomain ContractTradeRecordDomain) ToEntity() ContractTradeRecord {
 	return recordDomain.record
 }
 
-func (recordDomain ContractTradeRecordDomain) ledgerOf(fills []ContractTradeFill) TradeLedgerDomain {
-	ledgerFills := make([]TradeLedgerFillVo, 0, len(fills))
-	for _, fill := range fills {
-		ledgerFills = append(ledgerFills, fill.ToTradeLedgerFillVo())
-	}
+func (recordDomain ContractTradeRecordDomain) fills() TradeFillsDomain[ContractTradeFill] {
+	return NewTradeFillsDomain(recordDomain.record.Fills, contractTradeRulesWording)
+}
 
-	return NewTradeLedgerDomain(ledgerFills, contractTradeLedgerWording)
+func (recordDomain ContractTradeRecordDomain) rules() TradeRulesDomain {
+	return NewTradeRulesDomain(recordDomain.IsOpen(), contractTradeRulesWording)
 }
 
 // ErrContractTradeValidation is the single sentinel for every trade rule violation; the wrapped message names the rule.

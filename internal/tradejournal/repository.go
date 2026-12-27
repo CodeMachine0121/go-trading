@@ -7,7 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=tradejournal -self_package=github.com/CodeMachine0121/go-trading/internal/tradejournal -mock_names=IContractTradeRecordRepository=MockContractTradeRecordRepository,ISpotTradeRecordRepository=MockSpotTradeRecordRepository,ITradeJournalSettingRepository=MockTradeJournalSettingRepository,ITradeTagRepository=MockTradeTagRepository,IContractTradingSymbolReader=MockContractTradingSymbolReader,ITradingSymbolReader=MockTradingSymbolReader
+//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=tradejournal -self_package=github.com/CodeMachine0121/go-trading/internal/tradejournal -mock_names=IContractTradeRecordRepository=MockContractTradeRecordRepository,ISpotTradeRecordRepository=MockSpotTradeRecordRepository,ITradeJournalSettingRepository=MockTradeJournalSettingRepository,ITradeTagRepository=MockTradeTagRepository,IContractTradingSymbolReader=MockContractTradingSymbolReader,ITradingSymbolReader=MockTradingSymbolReader -exclude_interfaces=ITradeFill
 
 // IContractTradeRecordRepository stores a trade together with its fills, notes and tags; every method sees only trades not deleted, and ownership checks are the domain's job.
 type IContractTradeRecordRepository interface {
@@ -67,6 +67,11 @@ type ISpotTradeRecordRepository interface {
 	// MarkDeleted keeps the trade on record as deleted; a trade already deleted is reported as ErrSpotTradeNotFound.
 	MarkDeleted(executionContext context.Context, id uint, deletedAt time.Time) error
 	CountByTag(executionContext context.Context, tagID uint) (int64, error)
+}
+
+// ITradeFill is a recorded fill of either journal, handed over as the ledger reads it.
+type ITradeFill interface {
+	ToTradeLedgerFillVo() TradeLedgerFillVo
 }
 
 // ITradeJournalSettingRepository keys every method by user, since each person has at most one setting.

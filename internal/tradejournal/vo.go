@@ -37,6 +37,19 @@ type TradeLedgerWordingVo struct {
 	ValidationError error
 }
 
+// TradeRulesWordingVo is how a journal words the rules both share, and the sentinels its refusals carry.
+type TradeRulesWordingVo struct {
+	// NoMoreFills is what a closed trade can no longer do.
+	NoMoreFills string
+	// SubmittedFills counts the fills of one submission.
+	SubmittedFills string
+	// RecordedFills names the fills already on the trade.
+	RecordedFills   string
+	ValidationError error
+	LockedError     error
+	Ledger          TradeLedgerWordingVo
+}
+
 // TradeListFilterVo leaves Status, Symbol and Market blank and OpenedSince nil to mean no narrowing.
 type TradeListFilterVo struct {
 	Status      string
