@@ -785,6 +785,14 @@ func TestUserApplicationIdentifyActivatedWebUser(t *testing.T) {
 		})
 	}
 
+	t.Run("no proof at all is refused without reading any", func(t *testing.T) {
+		fixture := newUserApplicationUnderTest(t, sessionLifetimes)
+
+		_, err := fixture.userApplication.IdentifyActivatedWebUser(t.Context(), "")
+
+		require.ErrorIs(t, err, ErrAuthenticationRequired)
+	})
+
 	t.Run("a proof nobody can read is refused", func(t *testing.T) {
 		fixture := newUserApplicationUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().ClaimsOf("a-tampered-token").

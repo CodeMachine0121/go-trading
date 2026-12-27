@@ -607,3 +607,71 @@ func TestAMarketSaysWhetherItIsFollowedFromARoster(t *testing.T) {
 		})
 	}
 }
+
+func TestTradingKCandleCountIncludesBothEnds(t *testing.T) {
+	testCases := []struct {
+		name          string
+		market        MarketDomain
+		startTime     string
+		endTime       string
+		expectedCount int
+	}{
+		{name: "a market that never closes counts both ends", market: cryptoMarket(),
+			startTime: "2026-09-07T00:00:00Z", endTime: "2026-09-07T00:10:00Z", expectedCount: 11},
+		{name: "a market that never closes has nothing in a stretch that runs backwards", market: cryptoMarket(),
+			startTime: "2026-09-07T00:10:00Z", endTime: "2026-09-07T00:00:00Z", expectedCount: 0},
+		{name: "a market with hours counts only what its session holds", market: taiwanStockMarket(),
+			startTime: "2026-09-07T13:25:00+08:00", endTime: "2026-09-07T15:00:00+08:00", expectedCount: 5},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			assert.Equal(t, testCase.expectedCount, testCase.market.TradingKCandleCountBetween(
+				mustParseTime(t, testCase.startTime), mustParseTime(t, testCase.endTime)))
+		})
+	}
+}
+
+func TestSessionElapsedStaysWithinTheSession(t *testing.T) {
+	testCases := []struct {
+		name            string
+		market          MarketDomain
+		moment          string
+		expectedElapsed time.Duration
+	}{
+		{name: "before the open nothing has passed", market: taiwanStockMarket(),
+			moment: "2026-09-07T08:59:00+08:00", expectedElapsed: 0},
+		{name: "in the middle of the session", market: taiwanStockMarket(),
+			moment: "2026-09-07T10:30:00+08:00", expectedElapsed: 90 * time.Minute},
+		{name: "after the close the whole session has passed", market: taiwanStockMarket(),
+			moment: "2026-09-07T20:00:00+08:00", expectedElapsed: 4*time.Hour + 30*time.Minute},
+		{name: "on a day without trading nothing has passed", market: taiwanStockMarket(),
+			moment: "2026-09-12T10:30:00+08:00", expectedElapsed: 0},
+		{name: "a market that never closes counts from midnight UTC", market: cryptoMarket(),
+			moment: "2026-09-07T10:30:15+08:00", expectedElapsed: 2*time.Hour + 30*time.Minute + 15*time.Second},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			assert.Equal(t, testCase.expectedElapsed,
+				testCase.market.SessionElapsedAt(mustParseTime(t, testCase.moment)))
+		})
+	}
+}
+
+// A session shorter than one candle holds none of its own; these answers are what a mistyped setting gives today.
+func TestASessionShorterThanOneCandle(t *testing.T) {
+	rules := taiwanStockRules()
+	rules.TradingSession.DailyEnd = rules.TradingSession.DailyStart
+	market := NewMarketCatalogDomain(map[MarketVo]MarketRulesVo{MarketTaiwanStock: rules}).MarketOf(string(MarketTaiwanStock))
+	monday := mustParseTime(t, "2026-09-07T00:00:00+08:00")
+	wednesday := mustParseTime(t, "2026-09-09T00:00:00+08:00")
+
+	assert.False(t, market.HoldsTrading(monday, wednesday))
+	assert.Zero(t, market.TradingBucketCountBetween(monday, wednesday, time.Hour))
+
+	clampedWindow := market.ClampToTradingSession(
+		NewKCandleFetchWindowVo("2330", MarketTaiwanStock, monday, wednesday))
+	assert.Equal(t, mustParseTime(t, "2026-09-07T09:00:00+08:00").UTC(), clampedWindow.StartTime)
+	assert.Equal(t, mustParseTime(t, "2026-09-08T08:59:00+08:00").UTC(), clampedWindow.EndTime)
+}

@@ -218,6 +218,70 @@ func TestUserIdentityMemoryRePanicsInTheCallerWhenTheLookupPanics(t *testing.T) 
 	assert.Equal(t, 2, fetchCount)
 }
 
+func TestUserIdentityMemoryStaysWithinItsCapacity(t *testing.T) {
+	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	currentTime := baseTime
+	memory := NewUserIdentityMemory(func() time.Time { return currentTime }, 30*time.Second, 2)
+	fetchCount := map[uint]int{}
+	recall := func(userID uint) {
+		_, recallError := memory.RecallOrFetch(t.Context(), userID, func(context.Context) (User, error) {
+			fetchCount[userID]++
+
+			return User{ID: userID, IsEnabled: true}, nil
+		})
+		require.NoError(t, recallError)
+	}
+
+	recall(1)
+	currentTime = baseTime.Add(20 * time.Second)
+	recall(2)
+
+	// User 1 has expired by now, so remembering user 3 costs user 2 nothing.
+	currentTime = baseTime.Add(31 * time.Second)
+	recall(3)
+	recall(2)
+	recall(3)
+	assert.Equal(t, map[uint]int{1: 1, 2: 1, 3: 1}, fetchCount)
+
+	// Nobody has expired, so remembering user 4 makes one of the other two forgotten.
+	recall(4)
+	recall(4)
+	assert.Equal(t, 1, fetchCount[4])
+	recall(2)
+	recall(3)
+	assert.Greater(t, fetchCount[2]+fetchCount[3], 2)
+}
+
+func TestUserIdentityMemoryLooksNothingUpForACallerWhoHasLeft(t *testing.T) {
+	memory := NewUserIdentityMemory(time.Now, 30*time.Second, 100)
+	executionContext, leave := context.WithCancel(t.Context())
+	leave()
+
+	_, recallError := memory.RecallOrFetch(executionContext, 7, func(context.Context) (User, error) {
+		t.Error("nobody is waiting for this lookup")
+
+		return User{}, nil
+	})
+
+	require.ErrorIs(t, recallError, context.Canceled)
+}
+
+func TestAnAbsentUserIdentityMemoryRemembersNothing(t *testing.T) {
+	var memory *UserIdentityMemory
+	fetchCount := 0
+	for range 2 {
+		_, recallError := memory.RecallOrFetch(t.Context(), 7, func(context.Context) (User, error) {
+			fetchCount++
+
+			return User{ID: 7, IsEnabled: true}, nil
+		})
+		require.NoError(t, recallError)
+	}
+
+	assert.NotPanics(t, func() { memory.Forget(7) })
+	assert.Equal(t, 2, fetchCount)
+}
+
 func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T) {
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 	sessionLifetimes := SessionLifetimesVo{
