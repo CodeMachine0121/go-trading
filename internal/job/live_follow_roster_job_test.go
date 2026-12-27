@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
@@ -40,12 +39,11 @@ func newRosterJobUnderTestEvery(
 ) rosterJobUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
 	rosterReads := make(chan string, 256)
 	sourceOpened := make(chan string, 16)
 	sourceEnded := make(chan string, 16)
-	liveMarketDataProxy := livefollow.NewMockLiveMarketDataProxy(mockController)
-	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
+	liveMarketDataProxy := livefollow.NewMockLiveMarketDataProxy(t)
+	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan livefollow.LiveKCandleVo, error) {
 			sourceOpened <- channel.Key
 			go func() {
@@ -54,7 +52,7 @@ func newRosterJobUnderTestEvery(
 			}()
 
 			return make(chan livefollow.LiveKCandleVo), nil
-		}).AnyTimes()
+		}).Maybe()
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).RunAndReturn(
 		func(context.Context) ([]tradingsymbol.TradingSymbol, error) {
@@ -135,10 +133,10 @@ func TestTheRosterJobLetsGoOfTheSourceAtTheNextDutyCheckAfterLeavingDuty(t *test
 func allowingSnapshots(t *testing.T) *livefollow.MockLiveKCandleSnapshotRepository {
 	t.Helper()
 
-	snapshotRepository := livefollow.NewMockLiveKCandleSnapshotRepository(gomock.NewController(t))
-	snapshotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	snapshotRepository.EXPECT().FindObservedAfter(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	snapshotRepository.EXPECT().DeleteObservedBefore(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	snapshotRepository := livefollow.NewMockLiveKCandleSnapshotRepository(t)
+	snapshotRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Maybe()
+	snapshotRepository.EXPECT().FindObservedAfter(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	snapshotRepository.EXPECT().DeleteObservedBefore(mock.Anything, mock.Anything).Return(nil).Maybe()
 
 	return snapshotRepository
 }

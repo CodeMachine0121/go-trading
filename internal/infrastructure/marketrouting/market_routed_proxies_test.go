@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
@@ -52,12 +51,11 @@ func TestFetchingForAMarketWithNoSourceIsAFailureRatherThanNothing(t *testing.T)
 }
 
 func TestFollowingIsSentToTheSourceThatServesTheTargetsMarket(t *testing.T) {
-	mockController := gomock.NewController(t)
-	taiwanSource := livefollow.NewMockLiveMarketDataProxy(mockController)
-	cryptoSource := livefollow.NewMockLiveMarketDataProxy(mockController)
+	taiwanSource := livefollow.NewMockLiveMarketDataProxy(t)
+	cryptoSource := livefollow.NewMockLiveMarketDataProxy(t)
 	target := tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"})
 	feed := make(chan livefollow.LiveKCandleVo)
-	taiwanSource.EXPECT().FollowKCandles(gomock.Any(), target).Return(feed, nil)
+	taiwanSource.EXPECT().FollowKCandles(mock.Anything, target).Return(feed, nil).Once()
 
 	liveKCandles, followError := NewMarketRoutedLiveMarketDataProxy(
 		map[market.MarketVo]livefollow.ILiveMarketDataProxy{

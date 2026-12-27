@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -32,7 +31,6 @@ type contractFollowRouterUnderTest struct {
 
 func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contractFollowRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 
 	var readings atomic.Int64
 	now := func() time.Time {
@@ -40,9 +38,9 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 	}
 
 	liveKCandles := make(chan LiveKCandleVo, 4)
-	contractLiveMarketDataProxy := NewMockLiveMarketDataProxy(mockController)
-	contractLiveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).
-		Return(liveKCandles, nil).AnyTimes()
+	contractLiveMarketDataProxy := NewMockLiveMarketDataProxy(t)
+	contractLiveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).
+		Return(liveKCandles, nil).Maybe()
 
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
@@ -68,7 +66,7 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 
 	// The spot follow's mocks have no expectations, so reaching them fails the test.
 	spotFollowUseCase := NewKCandleFollowUseCase(
-		NewMockLiveMarketDataProxy(mockController), kcandle.NewMockKCandleRepository(t),
+		NewMockLiveMarketDataProxy(t), kcandle.NewMockKCandleRepository(t),
 		tradingsymbol.NewMockTradingSymbolRepository(t), now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second)
 	t.Cleanup(spotFollowUseCase.Stop)

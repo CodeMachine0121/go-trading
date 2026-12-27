@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -30,8 +29,7 @@ func newContractFollowTestBed(
 ) *contractFollowTestBed {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
-	liveMarketDataProxy := NewMockLiveMarketDataProxy(mockController)
+	liveMarketDataProxy := NewMockLiveMarketDataProxy(t)
 
 	var readings atomic.Int64
 	now := func() time.Time {
@@ -54,7 +52,7 @@ func newContractFollowTestBed(
 	testBed := &contractFollowTestBed{feedsRequested: make(chan tradingsymbol.LiveFollowChannelVo, 16)}
 
 	var attempts atomic.Int64
-	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
+	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan LiveKCandleVo, error) {
 			select {
 			case testBed.feedsRequested <- channel:
@@ -62,7 +60,7 @@ func newContractFollowTestBed(
 			}
 
 			return feedFor(int(attempts.Add(1)))
-		}).AnyTimes()
+		}).Maybe()
 
 	testBed.useCase = NewKCandleContractFollowUseCase(
 		liveMarketDataProxy, contractTradingSymbolRepository, now,
@@ -215,12 +213,11 @@ func TestOnlyAContractOnTheContractWatchlistIsFollowed(t *testing.T) {
 }
 
 func TestWatchingAContractFailsWhenItsEntryCannotBeRead(t *testing.T) {
-	mockController := gomock.NewController(t)
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("the database went away")).Once()
 	followUseCase := NewKCandleContractFollowUseCase(
-		NewMockLiveMarketDataProxy(mockController), contractTradingSymbolRepository,
+		NewMockLiveMarketDataProxy(t), contractTradingSymbolRepository,
 		testsupport.NeverReadsTime(t), time.Nanosecond, time.Hour, time.Millisecond)
 
 	_, watchError := followUseCase.WatchKCandleContracts(context.Background(), "BTCUSDT")
@@ -370,16 +367,15 @@ func TestACandleNamingAnotherContractIsDropped(t *testing.T) {
 
 // Watch status is checked only on arrival: a contract removed mid-watch keeps its viewer while newcomers are refused.
 func TestAContractTakenOffTheWatchlistMidWatchKeepsItsViewer(t *testing.T) {
-	mockController := gomock.NewController(t)
 	var readings atomic.Int64
 	now := func() time.Time {
 		return followStartedAt.Add(time.Duration(readings.Add(1)) * time.Second)
 	}
 
 	feed := newLiveFeed()
-	liveMarketDataProxy := NewMockLiveMarketDataProxy(mockController)
-	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).
-		Return(feed.kCandles, nil).AnyTimes()
+	liveMarketDataProxy := NewMockLiveMarketDataProxy(t)
+	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).
+		Return(feed.kCandles, nil).Maybe()
 
 	var isWatched atomic.Bool
 	isWatched.Store(true)
@@ -434,11 +430,10 @@ func TestTheFirstFormingContractCandleArrivesAtOnceAndTheNextIsThrottled(t *test
 
 // Shutting down closes every contract viewer's updates and turns later ones away.
 func TestStoppingTheContractLiveFollowEndsEveryViewer(t *testing.T) {
-	mockController := gomock.NewController(t)
 	now := func() time.Time { return time.Date(2026, 9, 24, 9, 0, 0, 0, time.UTC) }
-	liveMarketDataProxy := NewMockLiveMarketDataProxy(mockController)
-	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).
-		Return(make(chan LiveKCandleVo), nil).AnyTimes()
+	liveMarketDataProxy := NewMockLiveMarketDataProxy(t)
+	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).
+		Return(make(chan LiveKCandleVo), nil).Maybe()
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Maybe()

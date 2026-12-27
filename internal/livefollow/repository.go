@@ -8,8 +8,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=livefollow -self_package=github.com/CodeMachine0121/go-trading/internal/livefollow -mock_names=ILiveKCandleSnapshotRepository=MockLiveKCandleSnapshotRepository,ILiveMarketDataProxy=MockLiveMarketDataProxy,ITradingSymbolReader=MockTradingSymbolReader,IContractTradingSymbolReader=MockContractTradingSymbolReader,IKCandleSaver=MockKCandleSaver
-
 // ILiveKCandleSnapshotRepository holds the latest the replica on duty saw of each rostered symbol's minute, read by the rest.
 type ILiveKCandleSnapshotRepository interface {
 	// Save replaces that symbol's snapshot of that minute.

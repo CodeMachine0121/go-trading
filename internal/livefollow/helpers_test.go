@@ -6,17 +6,17 @@ import (
 	"sync"
 	"testing"
 
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 )
 
 // allowingSnapshots is a snapshot store that accepts every live candle passed on and has none to relay.
 func allowingSnapshots(t *testing.T) *MockLiveKCandleSnapshotRepository {
 	t.Helper()
 
-	snapshotRepository := NewMockLiveKCandleSnapshotRepository(gomock.NewController(t))
-	snapshotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	snapshotRepository.EXPECT().FindObservedAfter(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	snapshotRepository.EXPECT().DeleteObservedBefore(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	snapshotRepository := NewMockLiveKCandleSnapshotRepository(t)
+	snapshotRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Maybe()
+	snapshotRepository.EXPECT().FindObservedAfter(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	snapshotRepository.EXPECT().DeleteObservedBefore(mock.Anything, mock.Anything).Return(nil).Maybe()
 
 	return snapshotRepository
 }

@@ -19,7 +19,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -85,8 +84,7 @@ func newFollowRouterUnderTest(
 	t *testing.T, followError error, options ...KCandleFollowHandlerOption,
 ) followRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
-	liveMarketDataProxy := NewMockLiveMarketDataProxy(mockController)
+	liveMarketDataProxy := NewMockLiveMarketDataProxy(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	// Storing closed candles is covered by the follow's own tests; here it is just allowed.
 	kCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(kcandle.KCandle{}, nil).Maybe()
@@ -98,14 +96,14 @@ func newFollowRouterUnderTest(
 	}
 
 	liveKCandles := make(chan LiveKCandleVo, 4)
-	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
+	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).RunAndReturn(
 		func(context.Context, tradingsymbol.LiveFollowChannelVo) (<-chan LiveKCandleVo, error) {
 			if followError != nil {
 				return nil, followError
 			}
 
 			return liveKCandles, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
@@ -368,14 +366,13 @@ func TestASourceThatRefusesStillOpensTheStream(t *testing.T) {
 func TestWatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 	// An unknown symbol is the caller's to fix, so it must not be answered like a system shutting down.
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2454").
 		Return(tradingsymbol.TradingSymbol{}, false, nil).Once()
 	now := func() time.Time { return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC) }
 
 	kCandleFollowUseCase := NewKCandleFollowUseCase(
-		NewMockLiveMarketDataProxy(mockController),
+		NewMockLiveMarketDataProxy(t),
 		kcandle.NewMockKCandleRepository(t),
 		tradingSymbolRepository, now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),

@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -66,7 +65,6 @@ func newRelayTestBedWith(
 ) *relayTestBed {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
 	testBed := &relayTestBed{
 		sourceFeed:     make(chan LiveKCandleVo, 8),
 		sourceAsked:    make(chan string, 16),
@@ -74,8 +72,8 @@ func newRelayTestBedWith(
 		savedSnapshots: make(chan LiveKCandleSnapshot, 16),
 		trimmedBefore:  make(chan time.Time, 16),
 	}
-	liveMarketDataProxy := NewMockLiveMarketDataProxy(mockController)
-	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
+	liveMarketDataProxy := NewMockLiveMarketDataProxy(t)
+	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan LiveKCandleVo, error) {
 			testBed.sourceAsked <- channel.Key
 			go func() {
@@ -84,20 +82,20 @@ func newRelayTestBedWith(
 			}()
 
 			return testBed.sourceFeed, nil
-		}).AnyTimes()
-	snapshotRepository := NewMockLiveKCandleSnapshotRepository(mockController)
-	snapshotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, snapshot LiveKCandleSnapshot) error {
+		}).Maybe()
+	snapshotRepository := NewMockLiveKCandleSnapshotRepository(t)
+	snapshotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, snapshot LiveKCandleSnapshot) error {
 			testBed.savedSnapshots <- snapshot
 			if snapshotGate != nil {
 				<-snapshotGate
 			}
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 	// Answers as the table would: only sightings after since, oldest minute first.
-	snapshotRepository.EXPECT().FindObservedAfter(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ []string, since time.Time) ([]LiveKCandleSnapshot, error) {
+	snapshotRepository.EXPECT().FindObservedAfter(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ []string, since time.Time) ([]LiveKCandleSnapshot, error) {
 			testBed.mutex.Lock()
 			defer testBed.mutex.Unlock()
 
@@ -112,13 +110,13 @@ func newRelayTestBedWith(
 			})
 
 			return found, nil
-		}).AnyTimes()
-	snapshotRepository.EXPECT().DeleteObservedBefore(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, cutoff time.Time) error {
+		}).Maybe()
+	snapshotRepository.EXPECT().DeleteObservedBefore(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, cutoff time.Time) error {
 			testBed.trimmedBefore <- cutoff
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	kCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(kcandle.KCandle{}, nil).Maybe()
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)

@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -60,17 +59,16 @@ func newSnapshotFollowUnderTest(
 ) *KCandleFollowUseCase {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
-	liveMarketDataProxy := NewMockLiveMarketDataProxy(mockController)
-	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).Return(sourceFeed, nil).AnyTimes()
-	kCandles := NewMockKCandleSaver(mockController)
-	kCandles.EXPECT().Save(gomock.Any(), gomock.Any()).Return(kcandle.KCandle{}, nil).AnyTimes()
-	tradingSymbols := NewMockTradingSymbolReader(mockController)
-	tradingSymbols.EXPECT().FindWatched(gomock.Any()).Return(taiwanWatchlist("2330"), nil).AnyTimes()
-	tradingSymbols.EXPECT().FindBySymbol(gomock.Any(), "2330").DoAndReturn(
+	liveMarketDataProxy := NewMockLiveMarketDataProxy(t)
+	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).Return(sourceFeed, nil).Maybe()
+	kCandles := NewMockKCandleSaver(t)
+	kCandles.EXPECT().Save(mock.Anything, mock.Anything).Return(kcandle.KCandle{}, nil).Maybe()
+	tradingSymbols := NewMockTradingSymbolReader(t)
+	tradingSymbols.EXPECT().FindWatched(mock.Anything).Return(taiwanWatchlist("2330"), nil).Maybe()
+	tradingSymbols.EXPECT().FindBySymbol(mock.Anything, "2330").RunAndReturn(
 		func(context.Context, string) (tradingsymbol.TradingSymbol, bool, error) {
 			return taiwanWatchlist("2330")[0], true, nil
-		}).AnyTimes()
+		}).Maybe()
 	useCase := NewKCandleFollowUseCase(liveMarketDataProxy, kCandles, tradingSymbols,
 		func() time.Time { return taipeiFollowAt(t, "2026-09-08T10:00:00+08:00") },
 		followMarketCatalog(), time.Nanosecond, time.Hour, 10*time.Millisecond, snapshots, 5*time.Millisecond)
@@ -81,22 +79,22 @@ func newSnapshotFollowUnderTest(
 
 func TestASnapshotStoreThatFailsIsLoggedAndTheNextSightingStillWritten(t *testing.T) {
 	logged := recordLog(t)
-	snapshots := NewMockLiveKCandleSnapshotRepository(gomock.NewController(t))
+	snapshots := NewMockLiveKCandleSnapshotRepository(t)
 	observedAt := taipeiFollowAt(t, "2026-09-08T10:00:00+08:00").UTC()
 	trimmed, written := make(chan struct{}), make(chan struct{})
-	gomock.InOrder(
-		snapshots.EXPECT().Save(gomock.Any(), gomock.Any()).Return(errors.New("snapshots unreachable")),
-		snapshots.EXPECT().DeleteObservedBefore(gomock.Any(), observedAt.Add(-liveKCandleSnapshotRetention)).DoAndReturn(
+	mock.InOrder(
+		snapshots.EXPECT().Save(mock.Anything, mock.Anything).Return(errors.New("snapshots unreachable")).Once(),
+		snapshots.EXPECT().DeleteObservedBefore(mock.Anything, observedAt.Add(-liveKCandleSnapshotRetention)).RunAndReturn(
 			func(context.Context, time.Time) error {
 				close(trimmed)
 
 				return errors.New("trim refused")
-			}),
-		snapshots.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(func(context.Context, LiveKCandleSnapshot) error {
+			}).Once(),
+		snapshots.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(func(context.Context, LiveKCandleSnapshot) error {
 			close(written)
 
 			return nil
-		}),
+		}).Once(),
 	)
 	sourceFeed := make(chan LiveKCandleVo)
 	useCase := newSnapshotFollowUnderTest(t, snapshots, sourceFeed)
@@ -115,24 +113,24 @@ func TestASnapshotStoreThatFailsIsLoggedAndTheNextSightingStillWritten(t *testin
 }
 
 func TestARelayThatCannotReadIsToldAsStalledAndTriesAgainFromTheSamePlace(t *testing.T) {
-	snapshots := NewMockLiveKCandleSnapshotRepository(gomock.NewController(t))
+	snapshots := NewMockLiveKCandleSnapshotRepository(t)
 	freshSince := taipeiFollowAt(t, "2026-09-08T09:00:00+08:00")
 	observedAt := taipeiFollowAt(t, "2026-09-08T09:59:59+08:00").UTC()
-	since := func(moment time.Time) gomock.Matcher {
-		return gomock.Cond(func(asked time.Time) bool { return asked.Equal(moment) })
+	since := func(moment time.Time) any {
+		return mock.MatchedBy(func(asked time.Time) bool { return asked.Equal(moment) })
 	}
 	letTheFirstReadFail := make(chan struct{})
-	gomock.InOrder(
-		snapshots.EXPECT().FindObservedAfter(gomock.Any(), []string{"2330"}, since(freshSince)).DoAndReturn(
+	mock.InOrder(
+		snapshots.EXPECT().FindObservedAfter(mock.Anything, []string{"2330"}, since(freshSince)).RunAndReturn(
 			func(context.Context, []string, time.Time) ([]LiveKCandleSnapshot, error) {
 				<-letTheFirstReadFail
 
 				return nil, errors.New("snapshots unreachable")
-			}),
-		snapshots.EXPECT().FindObservedAfter(gomock.Any(), []string{"2330"}, since(freshSince)).Return(
+			}).Once(),
+		snapshots.EXPECT().FindObservedAfter(mock.Anything, []string{"2330"}, since(freshSince)).Return(
 			[]LiveKCandleSnapshot{NewLiveKCandleSnapshotDomain(
-				taiwanLiveKCandleOf(observedAt.Truncate(time.Minute), "1005", true), observedAt).ToEntity()}, nil),
-		snapshots.EXPECT().FindObservedAfter(gomock.Any(), []string{"2330"}, since(observedAt)).Return(nil, nil).AnyTimes(),
+				taiwanLiveKCandleOf(observedAt.Truncate(time.Minute), "1005", true), observedAt).ToEntity()}, nil).Once(),
+		snapshots.EXPECT().FindObservedAfter(mock.Anything, []string{"2330"}, since(observedAt)).Return(nil, nil).Maybe(),
 	)
 	useCase := newSnapshotFollowUnderTest(t, snapshots, nil)
 	require.NoError(t, useCase.RefreshRelayedFollows(t.Context()))
