@@ -18,8 +18,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.messagesFor", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.replyOf", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.toolsFor", reason: baseline},
-	{function: "internal/infrastructure/telegram.TelegramMessageDeliveryProxy.reasonFrom", reason: baseline},
-	{function: "internal/infrastructure/telegram.TelegramMessageDeliveryProxy.sendMessageAddress", reason: baseline},
 	{function: "internal/infrastructure/postgres.ConversationRepository.appendFailureOf", reason: baseline},
 	{function: "internal/infrastructure/postgres.KCandleContractHistorySyncRunRepository.writeFailureOf", reason: baseline},
 	{function: "internal/infrastructure/postgres.KCandleHistorySyncRunRepository.writeFailureOf", reason: baseline},

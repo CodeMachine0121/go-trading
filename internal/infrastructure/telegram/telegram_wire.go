@@ -1,6 +1,11 @@
 package telegram
 
-import "strings"
+import (
+	"net/http"
+	"strings"
+
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+)
 
 // telegramSendMessageRequest keeps the chat ID as text because Telegram accepts both numeric IDs and @names.
 type telegramSendMessageRequest struct {
@@ -36,8 +41,8 @@ var unknownChatDescriptions = []string{
 }
 
 // BlamesTheChat returns false for unfamiliar wording, so the caller reports unreachable rather than guessing.
-func (telegramSendMessageResponse telegramSendMessageResponse) BlamesTheChat() bool {
-	loweredDescription := strings.ToLower(telegramSendMessageResponse.Description)
+func (sendMessageResponse telegramSendMessageResponse) BlamesTheChat() bool {
+	loweredDescription := strings.ToLower(sendMessageResponse.Description)
 	for _, phrase := range unknownChatDescriptions {
 		if strings.Contains(loweredDescription, phrase) {
 			return true
@@ -45,4 +50,33 @@ func (telegramSendMessageResponse telegramSendMessageResponse) BlamesTheChat() b
 	}
 
 	return false
+}
+
+// toDeliveryFailureReasonVo treats an undecodable answer as unreachable rather than an error; what could still be read of it counts.
+func (sendMessageResponse telegramSendMessageResponse) toDeliveryFailureReasonVo(
+	statusCode int, decodeError error,
+) telegramdelivery.DeliveryFailureReasonVo {
+	if decodeError == nil && sendMessageResponse.Ok {
+		return telegramdelivery.DeliveryFailureNone
+	}
+	if statusCode == http.StatusOK && decodeError == nil {
+		// A 200 with ok:false is treated as unreachable so nobody is told to change anything.
+		return telegramdelivery.DeliveryFailureUnreachable
+	}
+
+	// Telegram answers 404 for an unknown token, because the token is part of the path.
+	if statusCode == http.StatusUnauthorized || statusCode == http.StatusNotFound {
+		return telegramdelivery.DeliveryFailureCredentialRejected
+	}
+
+	if statusCode == http.StatusBadRequest || statusCode == http.StatusForbidden {
+		if sendMessageResponse.BlamesTheChat() {
+			return telegramdelivery.DeliveryFailureDestinationNotFound
+		}
+
+		// Unfamiliar wording is not guessed at; telling someone to retry is cheaper than sending them to regenerate a working token.
+		return telegramdelivery.DeliveryFailureUnreachable
+	}
+
+	return telegramdelivery.DeliveryFailureUnreachable
 }

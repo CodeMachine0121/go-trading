@@ -43,10 +43,10 @@ func (telegramMessageDeliveryProxy *TelegramMessageDeliveryProxy) Deliver(
 	}
 
 	request, buildError := http.NewRequestWithContext(executionContext, http.MethodPost,
-		telegramMessageDeliveryProxy.sendMessageAddress(credential.BotToken),
+		telegramMessageDeliveryProxy.apiBaseUrl+"/bot"+credential.BotToken+"/sendMessage",
 		bytes.NewReader(body))
 	if buildError != nil {
-		// The address is omitted because it carries the token.
+		// The address carries the token in its path, so it must never appear in a log or an error.
 		return telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureUnreachable}, errors.New("build message request failed")
 	}
 	request.Header.Set("Content-Type", "application/json")
@@ -74,42 +74,6 @@ func (telegramMessageDeliveryProxy *TelegramMessageDeliveryProxy) Deliver(
 	}
 
 	return telegramdelivery.DeliveryResultVo{
-		FailureReason: telegramMessageDeliveryProxy.reasonFrom(response, sendMessageResponse, decodeError),
+		FailureReason: sendMessageResponse.toDeliveryFailureReasonVo(response.StatusCode, decodeError),
 	}, nil
-}
-
-// reasonFrom treats an undecodable answer as unreachable rather than an error.
-func (telegramMessageDeliveryProxy *TelegramMessageDeliveryProxy) reasonFrom(
-	response *http.Response, sendMessageResponse telegramSendMessageResponse, decodeError error,
-) telegramdelivery.DeliveryFailureReasonVo {
-	if decodeError == nil && sendMessageResponse.Ok {
-		return telegramdelivery.DeliveryFailureNone
-	}
-	if response.StatusCode == http.StatusOK && decodeError == nil {
-		// A 200 with ok:false is treated as unreachable so nobody is told to change anything.
-		return telegramdelivery.DeliveryFailureUnreachable
-	}
-
-	// Telegram answers 404 for an unknown token, because the token is part of the path.
-	if response.StatusCode == http.StatusUnauthorized || response.StatusCode == http.StatusNotFound {
-		return telegramdelivery.DeliveryFailureCredentialRejected
-	}
-
-	if response.StatusCode == http.StatusBadRequest || response.StatusCode == http.StatusForbidden {
-		if sendMessageResponse.BlamesTheChat() {
-			return telegramdelivery.DeliveryFailureDestinationNotFound
-		}
-
-		// Unfamiliar wording is not guessed at; telling someone to retry is cheaper than sending them to regenerate a working token.
-		return telegramdelivery.DeliveryFailureUnreachable
-	}
-
-	return telegramdelivery.DeliveryFailureUnreachable
-}
-
-// sendMessageAddress contains the token in its path, so it must never appear in logs or errors.
-func (telegramMessageDeliveryProxy *TelegramMessageDeliveryProxy) sendMessageAddress(
-	botToken string,
-) string {
-	return telegramMessageDeliveryProxy.apiBaseUrl + "/bot" + botToken + "/sendMessage"
 }
