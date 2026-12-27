@@ -4044,3 +4044,71 @@ Run on `fd309522`, rebased onto `21c40670`:
 | Acceptance | 20 pass; `TestAServiceThatCannotFindItsOwnBinaryRefusesToStart` skips on macOS and runs in CI |
 | Tests listed by `go test -list` | 3,295 before and after |
 | `govulncheck` | nothing found (before the rebase, which changed only this document) |
+
+## Wave 32 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `96893010..81a4dcc1`, the first included: 5 commits, then this document.
+- **What changed:** mocks are written by mockery (testify) for `strategyscript`, `indicator`, `tradingstrategy`, `symbolscreening` and `backtest`.
+- **No production line changed** apart from the `go:generate` line of five `repository.go`. No test was dropped or renamed and no expected value changed.
+
+### Features
+
+| Commit | Feature | `EXPECT()` before | after | `Times(0)` removed | Tests before and after |
+|---|---|---:|---:|---:|---:|
+| `96893010` | `strategyscript` | 139 | 138 | 1 | 122 |
+| `7139521e` | `indicator` | 192 | 192 | 0 | 123 |
+| `c9698ead` | `tradingstrategy` | 82 | 81 | 1 | 69 |
+| `521062ea` | `symbolscreening` | 232 | 231 | 1 | 70 |
+| `81a4dcc1` | `backtest` | 307 | 300 | 7 | 351 |
+
+- Counted are all `EXPECT()` in the folder, also those of mocks of other features. Those stay gomock until their wave, so gomock is still imported in most of these files.
+- **Lines in other packages** changed only where they use these mocks: `assistant`, `job`, `replica`, `strategybot`, `tradejournal`, `testsupport/strategyscripttest`,
+  `infrastructure/postgres` and `infrastructure/yaegi`. Five more `Times(0)` went there (3 in `assistant`, 2 in `tradejournal`).
+- A type-aware script (not committed) did the conversion. By hand: `Times(0)`, `MaxTimes`, `MinTimes`, and helpers that were handed a controller and now get `t`.
+- Two empty helpers went with their `Times(0)`: `expectNoMarketplaceQuestion` and `queuesNothing`. A comment on their fixture says that a call nobody expects fails the test.
+
+### Not a plain translation
+
+| Where | Before | Now |
+|---|---|---|
+| `TestStrategyScriptRouterSwitchesUsage` | `MaxTimes(1)`: a refusal could write once | Exactly one write when the switch succeeds, none when it is refused. testify cannot say "at most once" |
+| `TestBacktestRunnerStopsPromptlyOnceItsRunIsCancelled` | `MinTimes(1)` status reads | `Once()`: the watch returns when it sees the cancel |
+| `backtest/run_usecase_test.go` | — | `backtestRunner` has a `String()` in the tests. testify prints every argument of a call, and read the fields of a runner that another goroutine was writing: `-race` failed in two tests. Production code has no such race |
+
+### Proof that a wrong call still fails
+
+Faults were put in one at a time with `go test -overlay`, before the rebase; nothing was committed.
+
+| Feature | One call dropped | One call added | Two calls swapped |
+|---|---|---|---|
+| `strategyscript` | a withdrawal is not stored | the marketplace is asked about an own script; a script is deleted twice | the two reads of a rewrite |
+| `indicator` | a contract script is not run; window progress is not told | a refused request runs its script; a spot script runs twice | window progress told backwards (production code, caught in `backtest`) |
+| `tradingstrategy` | a deletion is not stored | a refused strategy is saved (also caught in `assistant`); deleted twice | the two reads of a rewrite |
+| `symbolscreening` | a failed run keeps its unfinished candidates | a run ended elsewhere cancels its candidates; a profile is deleted twice | two saves of candidates |
+| `backtest` | a result is not saved | a refused request counts the owner's runs; a run is saved over the limit; a result is saved for a run ended elsewhere; a claim is saved twice | two status reads |
+
+- Every fault in the table failed at least one test. Drops and additions were made in production code; swaps in the expectations, except where noted.
+- `indicator` has no ordered expectation on its own mocks in its own tests. Its three `InOrder` are on a mock of `contractorderflow`.
+- One extra fault passed in `tradingstrategy`: it sat in `ResolveRunnableStrategyScript`, which that feature does not call. The same fault in `ResolveOwnedStrategyScript` fails there.
+
+### Tests that stay in an external package
+
+`strategyscript` (5 files), `tradingstrategy` (2) and `indicator` (1). This wave did not move them. The use case and route tests build real use cases of higher features, so joining would be an
+import cycle; whether each file still needs it was not checked one by one.
+
+### Checks
+
+On `81a4dcc1`, on top of `312a14fc`:
+
+| Check | Result |
+|---|---|
+| `go build`, `go vet` (also with the tags `acceptance` and `livecheck`), `golangci-lint`, `singleuse` | clean |
+| `make mock` | no difference |
+| `go test -race ./...` | 44 packages pass, no race, on the second run. In the first, `TestFetchKCandlesHoldsItselfToTheRateTheSourceAllows` in `binance` failed: 32.5 ms between two requests instead of 35, on a busy machine. This wave does not touch that package, and the test passed 10 times alone |
+| Storage, on a PostgreSQL of its own | 783 tests and subtests pass, 0 skipped |
+| Acceptance | 20 pass; `TestAServiceThatCannotFindItsOwnBinaryRefusesToStart` skips on macOS and runs in CI |
+| Tests listed by `go test -list` | 3,295 before and after |
+
+- Each of the five commits builds and vets after the rebase. The `-race` tests of the touched packages ran on each commit before it.
+- Before the rebase `backtest` and `symbolscreening` each ran 12 times with `-race`: green.
