@@ -38,20 +38,7 @@ func newGuard(t *testing.T, storedUser User, proofIsGood bool) *AuthenticationMi
 			Return(storedUser, nil).AnyTimes()
 	}
 
-	return NewAuthenticationMiddleware(
-		NewUserUseCase(
-			userRepository,
-			NewMockSessionRepository(mockController),
-			NewMockPasswordProofProxy(mockController),
-			accessTokenProxy,
-			NewMockRefreshTokenProxy(mockController),
-			nil,
-			SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour},
-			doorActivationPolicy,
-			SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour},
-			nil,
-		),
-	)
+	return NewAuthenticationMiddleware(NewAuthenticationUseCase(userRepository, accessTokenProxy, doorActivationPolicy, nil))
 }
 
 func newDoorUnderTest(t *testing.T, storedUser User, proofIsGood bool) doorUnderTest {
@@ -198,10 +185,7 @@ func TestTheDoorTakesTheTokenOutOfTheHeader(t *testing.T) {
 				return 0, ErrAuthenticationRequired
 			}).AnyTimes()
 			engine := gin.New()
-			engine.GET("/behind-the-door", NewAuthenticationMiddleware(NewUserUseCase(
-				nil, nil, nil, accessTokenProxy, nil, nil,
-				SessionLifetimesVo{}, doorActivationPolicy, SignInLockoutPolicyVo{}, nil,
-			)).Handle)
+			engine.GET("/behind-the-door", NewAuthenticationMiddleware(NewAuthenticationUseCase(nil, accessTokenProxy, doorActivationPolicy, nil)).Handle)
 
 			recorder := doorUnderTest{engine: engine}.knock(tt.authorization)
 
@@ -243,20 +227,7 @@ func TestTheWebOnlyDoorTurnsAwayAConnectorsSignIn(t *testing.T) {
 				ConnectorClientIdentifier: testCase.connectorClientIdentifier, ExpiresAt: time.Now().Add(time.Minute),
 			}, nil).AnyTimes()
 
-			middleware := NewAuthenticationMiddleware(
-				NewUserUseCase(
-					userRepository,
-					NewMockSessionRepository(mockController),
-					NewMockPasswordProofProxy(mockController),
-					accessTokenProxy,
-					NewMockRefreshTokenProxy(mockController),
-					nil,
-					SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour},
-					doorActivationPolicy,
-					SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour},
-					nil,
-				),
-			)
+			middleware := NewAuthenticationMiddleware(NewAuthenticationUseCase(userRepository, accessTokenProxy, doorActivationPolicy, nil))
 			handlerRunCount := 0
 			engine := gin.New()
 			engine.POST("/web-only", middleware.HandleWebSignIn, func(ginContext *gin.Context) {
@@ -284,11 +255,7 @@ func administratorDoorFor(t *testing.T, storedUser User) *gin.Engine {
 	accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(storedUser.ID, nil).AnyTimes()
 	userRepository.EXPECT().FindOne(gomock.Any(), storedUser.ID).Return(storedUser, nil).AnyTimes()
 
-	middleware := NewAuthenticationMiddleware(NewUserUseCase(
-		userRepository, NewMockSessionRepository(mockController), NewMockPasswordProofProxy(mockController),
-		accessTokenProxy, NewMockRefreshTokenProxy(mockController), nil,
-		SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour}, doorActivationPolicy,
-		SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil))
+	middleware := NewAuthenticationMiddleware(NewAuthenticationUseCase(userRepository, accessTokenProxy, doorActivationPolicy, nil))
 
 	engine := gin.New()
 	engine.GET("/screening", middleware.HandleAdministrator, func(ginContext *gin.Context) {

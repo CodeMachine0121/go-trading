@@ -2,7 +2,6 @@ package testsupport
 
 import (
 	"testing"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/mock/gomock"
@@ -39,20 +38,7 @@ func DoorOpenFor(t *testing.T, viewerID uint) gin.HandlerFunc {
 	accessTokenProxy := user.NewMockAccessTokenProxy(mockController)
 	accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(viewerID, nil).AnyTimes()
 
-	now := func() time.Time { return time.Date(2026, 9, 10, 8, 0, 0, 0, time.UTC) }
-
 	return user.NewAuthenticationMiddleware(
-		user.NewUserUseCase(
-			userRepository,
-			user.NewMockSessionRepository(mockController),
-			user.NewMockPasswordProofProxy(mockController),
-			accessTokenProxy,
-			user.NewMockRefreshTokenProxy(mockController),
-			now,
-			user.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour},
-			ActivationPolicy,
-			user.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour},
-			nil,
-		),
+		user.NewAuthenticationUseCase(userRepository, accessTokenProxy, ActivationPolicy, nil),
 	).Handle
 }

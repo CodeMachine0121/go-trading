@@ -30,7 +30,7 @@ type Deps struct {
 	CredentialRequest gin.HandlerFunc
 }
 
-// Register builds the feature once and registers its routes. The other features share what it returns: the service,
+// Register builds the feature once and registers its routes. The other features share what it returns: the use case,
 // the memory of who has been identified, and the middleware that guards their routes.
 func Register(router gin.IRouter, deps Deps) (*UserUseCase, *UserIdentityMemory, *AuthenticationMiddleware) {
 	userIdentityMemory := NewUserIdentityMemory(deps.Now, deps.UserCacheTtl, userIdentityCacheCapacity)
@@ -46,8 +46,10 @@ func Register(router gin.IRouter, deps Deps) (*UserUseCase, *UserIdentityMemory,
 		deps.SignInLockoutPolicy,
 		userIdentityMemory,
 	)
-	authenticationMiddleware := NewAuthenticationMiddleware(userUseCase)
-	userHandler := NewUserHandler(userUseCase)
+	authenticationUseCase := NewAuthenticationUseCase(
+		deps.Users, deps.AccessTokens, deps.AccountActivationPolicy, userIdentityMemory)
+	authenticationMiddleware := NewAuthenticationMiddleware(authenticationUseCase)
+	userHandler := NewUserHandler(userUseCase, authenticationUseCase)
 
 	router.POST("/users", deps.CredentialRequest, userHandler.RegisterUser)
 	router.POST("/sessions", deps.CredentialRequest, userHandler.SignIn)
@@ -64,11 +66,12 @@ func Register(router gin.IRouter, deps Deps) (*UserUseCase, *UserIdentityMemory,
 }
 
 type UserHandler struct {
-	userUseCase *UserUseCase
+	userUseCase           *UserUseCase
+	authenticationUseCase *AuthenticationUseCase
 }
 
-func NewUserHandler(userUseCase *UserUseCase) *UserHandler {
-	return &UserHandler{userUseCase: userUseCase}
+func NewUserHandler(userUseCase *UserUseCase, authenticationUseCase *AuthenticationUseCase) *UserHandler {
+	return &UserHandler{userUseCase: userUseCase, authenticationUseCase: authenticationUseCase}
 }
 
 // RegisterUser handles POST /users.
@@ -151,7 +154,7 @@ func (userHandler *UserHandler) RevokeSession(ginContext *gin.Context) {
 
 // GetCurrentUser handles GET /users/me.
 func (userHandler *UserHandler) GetCurrentUser(ginContext *gin.Context) {
-	userDto, err := userHandler.userUseCase.IdentifyUser(
+	userDto, err := userHandler.authenticationUseCase.IdentifyUser(
 		ginContext.Request.Context(), bearerTokenOf(ginContext))
 	if err != nil {
 		userHandler.respondWithError(ginContext, err)

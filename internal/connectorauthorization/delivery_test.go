@@ -176,11 +176,9 @@ func TestConnectorAuthorizationControllerRefusesApprovalFromAPendingAccount(t *t
 		Return(user.User{ID: 9, Email: "pending@example.com", IsEnabled: false}, nil)
 	accessTokenProxy := user.NewMockAccessTokenProxy(mockController)
 	accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(uint(9), nil)
-	pendingDoor := user.NewAuthenticationMiddleware(user.NewUserUseCase(
-		userRepository, user.NewMockSessionRepository(mockController), user.NewMockPasswordProofProxy(mockController),
-		accessTokenProxy, user.NewMockRefreshTokenProxy(mockController), nil,
-		user.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour}, testsupport.ActivationPolicy,
-		user.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil)).Handle
+	pendingDoor := user.NewAuthenticationMiddleware(
+		user.NewAuthenticationUseCase(userRepository, accessTokenProxy, testsupport.ActivationPolicy, nil),
+	).Handle
 	engine := gin.New()
 	engine.POST("/oauth/authorization-requests/:requestId/approval", pendingDoor, func(*gin.Context) {
 		t.Error("a pending account must never reach the approval")

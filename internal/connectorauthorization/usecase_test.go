@@ -1074,6 +1074,7 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 		lockoutPolicy,
 		sharedMemory,
 	)
+	authenticationUseCase := user.NewAuthenticationUseCase(userRepository, accessTokenProxy, activationPolicy, sharedMemory)
 	connectorService := NewConnectorAuthorizationService(
 		NewMockConnectorClientRepository(mockController),
 		NewMockConnectorAuthorizationRequestRepository(mockController),
@@ -1110,7 +1111,7 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 	require.NoError(t, introspectError)
 	assert.True(t, introspectionDto.Active)
 
-	userDto, identifyError := userUseCase.IdentifyActivatedUser(t.Context(), "connector-jwt")
+	userDto, identifyError := authenticationUseCase.IdentifyActivatedUser(t.Context(), "connector-jwt")
 	require.NoError(t, identifyError)
 	assert.Equal(t, uint(7), userDto.ID)
 }

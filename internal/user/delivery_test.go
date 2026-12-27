@@ -46,7 +46,8 @@ func newUserRouterUnderTest(t *testing.T) userRouterUnderTest {
 			refreshTokenProxy, func() time.Time { return userSignInMoment }, SessionLifetimesVo{
 				AccessToken:  15 * time.Minute,
 				RefreshToken: 30 * 24 * time.Hour,
-			}, doorActivationPolicy, SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil))
+			}, doorActivationPolicy, SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil),
+		NewAuthenticationUseCase(userRepository, accessTokenProxy, doorActivationPolicy, nil))
 
 	engine := gin.New()
 	engine.POST("/users", userHandler.RegisterUser)

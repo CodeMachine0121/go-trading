@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// UserUseCase owns registration, sign-in and identification.
+// UserUseCase owns registration, sign-in and the sessions a sign-in opens.
 type UserUseCase struct {
 	userRepository     IUserRepository
 	sessionRepository  ISessionRepository
@@ -268,120 +268,6 @@ func (userUseCase *UserUseCase) newSessionMaterial(
 	}
 
 	return refreshToken, accessToken, nil
-}
-
-// IdentifyUser resolves a token's user even if not yet activated, so a waiting user can check their status.
-func (userUseCase *UserUseCase) IdentifyUser(
-	executionContext context.Context, accessToken string,
-) (UserDto, error) {
-	if accessToken == "" {
-		return UserDto{}, ErrAuthenticationRequired
-	}
-
-	userID, identifyError := userUseCase.accessTokenProxy.UserIdentifiedBy(accessToken)
-	if identifyError != nil {
-		return UserDto{}, identifyError
-	}
-
-	user, findError := userUseCase.identifiedUserByID(executionContext, userID)
-	if findError != nil {
-		return UserDto{}, findError
-	}
-
-	return NewAccountActivationDomain(user, userUseCase.activationPolicy).ToUserDto(), nil
-}
-
-// IdentifyActivatedUser is the single activation check every endpoint uses; identification happens first so a broken token is not reported as "not activated".
-func (userUseCase *UserUseCase) IdentifyActivatedUser(
-	executionContext context.Context, accessToken string,
-) (UserDto, error) {
-	return userUseCase.activatedUser(executionContext, accessToken)
-}
-
-// IdentifyActivatedWebUser refuses connector tokens, so a connector cannot act where only the user in the browser may.
-func (userUseCase *UserUseCase) IdentifyActivatedWebUser(
-	executionContext context.Context, accessToken string,
-) (UserDto, error) {
-	if accessToken == "" {
-		return UserDto{}, ErrAuthenticationRequired
-	}
-
-	claims, claimsError := userUseCase.accessTokenProxy.ClaimsOf(accessToken)
-	if claimsError != nil {
-		return UserDto{}, claimsError
-	}
-	if claims.BelongsToConnector() {
-		return UserDto{}, ErrAuthenticationRequired
-	}
-
-	return userUseCase.activatedUserByID(executionContext, claims.UserID)
-}
-
-// IdentifyActivatedAdministrator checks activation first, so a pending administrator gets the activation instruction rather than a refusal.
-func (userUseCase *UserUseCase) IdentifyActivatedAdministrator(
-	executionContext context.Context, accessToken string,
-) (UserDto, error) {
-	userDto, identifyError := userUseCase.activatedUser(executionContext, accessToken)
-	if identifyError != nil {
-		return UserDto{}, identifyError
-	}
-	if !userDto.IsAdmin {
-		return UserDto{}, ErrAdministratorRequired
-	}
-
-	return userDto, nil
-}
-
-func (userUseCase *UserUseCase) activatedUser(
-	executionContext context.Context, accessToken string,
-) (UserDto, error) {
-	if accessToken == "" {
-		return UserDto{}, ErrAuthenticationRequired
-	}
-
-	userID, identifyError := userUseCase.accessTokenProxy.UserIdentifiedBy(accessToken)
-	if identifyError != nil {
-		return UserDto{}, identifyError
-	}
-
-	return userUseCase.activatedUserByID(executionContext, userID)
-}
-
-func (userUseCase *UserUseCase) activatedUserByID(
-	executionContext context.Context, userID uint,
-) (UserDto, error) {
-	user, identifyError := userUseCase.identifiedUserByID(executionContext, userID)
-	if identifyError != nil {
-		return UserDto{}, identifyError
-	}
-
-	activation := NewAccountActivationDomain(user, userUseCase.activationPolicy)
-	if activation.Pending() {
-		return UserDto{}, activation.NotActivatedError()
-	}
-
-	return activation.ToUserDto(), nil
-}
-
-// identifiedUserByID reads the user through userIdentityMemory when enabled so activated lookups avoid repeating DB reads while pending and missing accounts are never cached.
-func (userUseCase *UserUseCase) identifiedUserByID(
-	executionContext context.Context, userID uint,
-) (User, error) {
-	user, findError := userUseCase.userIdentityMemory.RecallOrFetch(
-		executionContext,
-		userID,
-		func(fetchContext context.Context) (User, error) {
-			return userUseCase.userRepository.FindOne(fetchContext, userID)
-		},
-	)
-	if errors.Is(findError, ErrUserNotFound) {
-		return User{}, ErrAuthenticationRequired
-	}
-	if findError != nil {
-		return User{}, findError
-	}
-
-	return user, nil
 }
 
 // ChangePassword runs cheap validation before the slow bcrypt check and revokes every open session; the user ID comes from the token, never the request.

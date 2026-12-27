@@ -14,30 +14,30 @@ const currentUserKey = "currentUserID"
 
 // AuthenticationMiddleware resolves the bearer token to a user; any invalid token answers 401 (sign in again), while a recognised but not-yet-activated account answers 403.
 type AuthenticationMiddleware struct {
-	userUseCase *UserUseCase
+	authenticationUseCase *AuthenticationUseCase
 }
 
-func NewAuthenticationMiddleware(userUseCase *UserUseCase) *AuthenticationMiddleware {
-	return &AuthenticationMiddleware{userUseCase: userUseCase}
+func NewAuthenticationMiddleware(authenticationUseCase *AuthenticationUseCase) *AuthenticationMiddleware {
+	return &AuthenticationMiddleware{authenticationUseCase: authenticationUseCase}
 }
 
 // Handle lets through only identified, activated users; activation is decided by the domain, not here.
 func (authenticationMiddleware *AuthenticationMiddleware) Handle(ginContext *gin.Context) {
-	userDto, identifyError := authenticationMiddleware.userUseCase.IdentifyActivatedUser(
+	userDto, identifyError := authenticationMiddleware.authenticationUseCase.IdentifyActivatedUser(
 		ginContext.Request.Context(), bearerTokenOf(ginContext))
 	authenticationMiddleware.admitOrRefuse(ginContext, userDto, identifyError)
 }
 
 // HandleWebSignIn also refuses connector tokens, for the routes only the user in the browser may use.
 func (authenticationMiddleware *AuthenticationMiddleware) HandleWebSignIn(ginContext *gin.Context) {
-	userDto, identifyError := authenticationMiddleware.userUseCase.IdentifyActivatedWebUser(
+	userDto, identifyError := authenticationMiddleware.authenticationUseCase.IdentifyActivatedWebUser(
 		ginContext.Request.Context(), bearerTokenOf(ginContext))
 	authenticationMiddleware.admitOrRefuse(ginContext, userDto, identifyError)
 }
 
 // HandleAdministrator admits connector tokens too, since an administrator may work through a plugin.
 func (authenticationMiddleware *AuthenticationMiddleware) HandleAdministrator(ginContext *gin.Context) {
-	userDto, identifyError := authenticationMiddleware.userUseCase.IdentifyActivatedAdministrator(
+	userDto, identifyError := authenticationMiddleware.authenticationUseCase.IdentifyActivatedAdministrator(
 		ginContext.Request.Context(), bearerTokenOf(ginContext))
 	if errors.Is(identifyError, ErrAdministratorRequired) {
 		ginContext.AbortWithStatusJSON(http.StatusForbidden, gin.H{"message": identifyError.Error()})

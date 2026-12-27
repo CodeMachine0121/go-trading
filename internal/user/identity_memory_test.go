@@ -282,7 +282,7 @@ func TestAnAbsentUserIdentityMemoryRemembersNothing(t *testing.T) {
 	assert.Equal(t, 2, fetchCount)
 }
 
-func TestUserUseCaseAndConnectorAuthorizationServiceCacheInvariants(t *testing.T) {
+func TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn(t *testing.T) {
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 	sessionLifetimes := SessionLifetimesVo{
 		AccessToken:  15 * time.Minute,
@@ -304,18 +304,7 @@ func TestUserUseCaseAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 		now := func() time.Time { return baseTime }
 
 		memory := NewUserIdentityMemory(now, 30*time.Second, 100)
-		userUseCase := NewUserUseCase(
-			userRepository,
-			NewMockSessionRepository(mockController),
-			NewMockPasswordProofProxy(mockController),
-			accessTokenProxy,
-			NewMockRefreshTokenProxy(mockController),
-			now,
-			sessionLifetimes,
-			activationPolicy,
-			lockoutPolicy,
-			memory,
-		)
+		authenticationUseCase := NewAuthenticationUseCase(userRepository, accessTokenProxy, activationPolicy, memory)
 
 		accessTokenProxy.EXPECT().ClaimsOf("web-jwt").Return(AccessTokenClaimsVo{
 			UserID:    7,
@@ -325,7 +314,7 @@ func TestUserUseCaseAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 		userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
 			Return(User{ID: 7, Email: "alice@example.com", IsEnabled: true}, nil).Times(1)
 
-		userDto, identifyError := userUseCase.IdentifyActivatedWebUser(t.Context(), "web-jwt")
+		userDto, identifyError := authenticationUseCase.IdentifyActivatedWebUser(t.Context(), "web-jwt")
 		require.NoError(t, identifyError)
 		assert.Equal(t, uint(7), userDto.ID)
 	})
@@ -350,6 +339,7 @@ func TestUserUseCaseAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 			lockoutPolicy,
 			memory,
 		)
+		authenticationUseCase := NewAuthenticationUseCase(userRepository, accessTokenProxy, activationPolicy, memory)
 
 		storedUser := User{
 			ID:            7,
@@ -366,7 +356,7 @@ func TestUserUseCaseAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 		passwordProofProxy.EXPECT().Prove("NewStrongPass123!").Return("new-proof", nil).Times(1)
 		userRepository.EXPECT().ChangePasswordProof(gomock.Any(), uint(7), "new-proof").Return(nil).Times(1)
 
-		_, err := userUseCase.IdentifyActivatedUser(t.Context(), "web-jwt")
+		_, err := authenticationUseCase.IdentifyActivatedUser(t.Context(), "web-jwt")
 		require.NoError(t, err)
 
 		err = userUseCase.ChangePassword(t.Context(), 7, PasswordChangeDto{
@@ -375,7 +365,7 @@ func TestUserUseCaseAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 		})
 		require.NoError(t, err)
 
-		_, err = userUseCase.IdentifyActivatedUser(t.Context(), "web-jwt")
+		_, err = authenticationUseCase.IdentifyActivatedUser(t.Context(), "web-jwt")
 		require.NoError(t, err)
 	})
 
@@ -399,6 +389,7 @@ func TestUserUseCaseAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 			lockoutPolicy,
 			memory,
 		)
+		authenticationUseCase := NewAuthenticationUseCase(userRepository, accessTokenProxy, activationPolicy, memory)
 
 		storedUser := User{
 			ID:                7,
@@ -429,7 +420,7 @@ func TestUserUseCaseAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 				Return(nil).Times(1),
 		)
 
-		_, err := userUseCase.IdentifyActivatedUser(t.Context(), "web-jwt")
+		_, err := authenticationUseCase.IdentifyActivatedUser(t.Context(), "web-jwt")
 		require.NoError(t, err)
 
 		_, signInError := userUseCase.SignIn(t.Context(), SignInDto{
