@@ -65,44 +65,27 @@ func (interruptedWorkApplication *InterruptedWorkApplication) FailWorkOfVanished
 		append(otherLiveReplicaNames, interruptedWorkApplication.replicaPresenceService.ThisReplicaName()))
 }
 
-// failWorkOutside is shared by both sweeps, which differ only in whether this replica's own work is spared.
+// failWorkOutside is shared by both sweeps, which differ only in whether this replica's own work is spared; it stops at the first kind that cannot be swept.
 func (interruptedWorkApplication *InterruptedWorkApplication) failWorkOutside(
 	executionContext context.Context, liveReplicaNames []string,
 ) (InterruptedWorkDto, error) {
-	answerCount, answerError := interruptedWorkApplication.answers.
-		FailInterruptedWork(executionContext, liveReplicaNames)
-	if answerError != nil {
-		return InterruptedWorkDto{}, answerError
+	interrupted := InterruptedWorkDto{}
+	for _, kind := range []struct {
+		failer IInterruptedWorkFailer
+		count  *int
+	}{
+		{failer: interruptedWorkApplication.answers, count: &interrupted.Answers},
+		{failer: interruptedWorkApplication.historySyncs, count: &interrupted.HistorySyncs},
+		{failer: interruptedWorkApplication.contractHistorySyncs, count: &interrupted.ContractHistorySyncs},
+		{failer: interruptedWorkApplication.backtestRuns, count: &interrupted.BacktestRuns},
+		{failer: interruptedWorkApplication.symbolScreeningRuns, count: &interrupted.SymbolScreeningRuns},
+	} {
+		failedCount, failError := kind.failer.FailInterruptedWork(executionContext, liveReplicaNames)
+		if failError != nil {
+			return interrupted, failError
+		}
+		*kind.count = failedCount
 	}
 
-	historySyncCount, historySyncError := interruptedWorkApplication.historySyncs.
-		FailInterruptedWork(executionContext, liveReplicaNames)
-	if historySyncError != nil {
-		return InterruptedWorkDto{Answers: answerCount}, historySyncError
-	}
-
-	contractHistorySyncCount, contractHistorySyncError := interruptedWorkApplication.contractHistorySyncs.
-		FailInterruptedWork(executionContext, liveReplicaNames)
-	if contractHistorySyncError != nil {
-		return InterruptedWorkDto{Answers: answerCount, HistorySyncs: historySyncCount}, contractHistorySyncError
-	}
-
-	backtestRunCount, backtestRunError := interruptedWorkApplication.backtestRuns.FailInterruptedWork(
-		executionContext, liveReplicaNames)
-	if backtestRunError != nil {
-		return InterruptedWorkDto{
-			Answers: answerCount, HistorySyncs: historySyncCount, ContractHistorySyncs: contractHistorySyncCount,
-		}, backtestRunError
-	}
-
-	symbolScreeningRunCount, symbolScreeningRunError := interruptedWorkApplication.symbolScreeningRuns.
-		FailInterruptedWork(executionContext, liveReplicaNames)
-
-	return InterruptedWorkDto{
-		Answers:              answerCount,
-		HistorySyncs:         historySyncCount,
-		ContractHistorySyncs: contractHistorySyncCount,
-		BacktestRuns:         backtestRunCount,
-		SymbolScreeningRuns:  symbolScreeningRunCount,
-	}, symbolScreeningRunError
+	return interrupted, nil
 }
