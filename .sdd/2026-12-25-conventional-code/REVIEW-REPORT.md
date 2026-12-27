@@ -4304,7 +4304,7 @@ Wave 25 (`tradejournal`) **PASS** and Wave 26 (`assistant`, `job`, `config`, `cm
 ## Wave 33 — implementer
 
 - **Date:** 2026-12-27
-- **Range:** `2e89d853..8e056d31`, the first included: 4 commits, then this document.
+- **Range:** `b8a01088..46fa5cda`, the first included: 4 commits, then this document.
 - **What changed:** mocks are written by mockery (testify) for `pendingmessage`, `autoorder`, `strategybot` and `tradejournal`.
 - **No production line changed** apart from the `go:generate` line of four `repository.go`. No test was dropped or renamed and no expected value changed.
 
@@ -4312,10 +4312,10 @@ Wave 25 (`tradejournal`) **PASS** and Wave 26 (`assistant`, `job`, `config`, `cm
 
 | Commit | Feature | `EXPECT()` before | after | `Times(0)` removed |
 |---|---|---:|---:|---:|
-| `2e89d853` | `pendingmessage` | 55 | 55 | 0 |
-| `48dfecaf` | `autoorder` | 86 | 86 | 0 |
-| `c1c39dfb` | `strategybot` | 477 | 466 | 11 |
-| `8e056d31` | `tradejournal` | 439 | 437 | 2, both by wave 32 |
+| `b8a01088` | `pendingmessage` | 55 | 55 | 0 |
+| `7f90952c` | `autoorder` | 86 | 86 | 0 |
+| `6bc7e966` | `strategybot` | 477 | 466 | 11 |
+| `46fa5cda` | `tradejournal` | 439 | 437 | 2, both by wave 32 |
 
 - Counted are all `EXPECT()` in the folder, also those of mocks of other features. Mocks of market-data features stay gomock until their wave, so gomock is still imported in
   `autoorder`, `strategybot` and `tradejournal`.
@@ -4376,7 +4376,7 @@ Files of `pendingmessage`, `autoorder`, `strategybot` and `tradejournal` that ar
 
 ### Checks
 
-On `8e056d31`, on top of `77cbbb24` (the suites ran on `aad30de9`; the one commit between them changes only this document):
+On `46fa5cda`, on top of `77cbbb24` (the suites ran on `aad30de9`; the one commit between them changes only this document):
 
 | Check | Result |
 |---|---|
