@@ -18,10 +18,6 @@ func (failure *positionSizingFailure) Error() string {
 	return failure.reason
 }
 
-func positionSizingModeFailure(reason string) error {
-	return &positionSizingFailure{reason: reason}
-}
-
 func positionSizingFigureFailure(reason string) error {
 	return &positionSizingFailure{reason: reason, aboutFigure: true}
 }
@@ -75,8 +71,8 @@ func NewPositionSizingDomain(
 		selectableSpellings = append(selectableSpellings, string(selectableMode))
 	}
 
-	return PositionSizingDomain{}, positionSizingModeFailure(fmt.Sprintf(
-		"每次開倉押多少只能是 %s 其中之一", strings.Join(selectableSpellings, "、")))
+	return PositionSizingDomain{}, &positionSizingFailure{reason: fmt.Sprintf(
+		"每次開倉押多少只能是 %s 其中之一", strings.Join(selectableSpellings, "、"))}
 }
 
 // newPositionSizingDomain is the only constructor, so a mode never coexists with a figure its rule refuses.
