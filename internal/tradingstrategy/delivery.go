@@ -81,40 +81,38 @@ type TradingStrategyConditionRequest struct {
 
 // ToWriteDto takes the strategy ID from the argument (zero means new); the owner is set by the application.
 func (tradingStrategyRequest TradingStrategyRequest) ToWriteDto(id uint) TradingStrategyWriteDto {
+	signalSources := make([]TradingStrategySignalSourceWriteDto, 0, len(tradingStrategyRequest.SignalSources))
+	for _, signalSource := range tradingStrategyRequest.SignalSources {
+		signalSources = append(signalSources, signalSource.ToWriteDto())
+	}
+
 	return TradingStrategyWriteDto{
 		ID:                  id,
 		Name:                tradingStrategyRequest.Name,
 		DeclaredTradingMode: tradingStrategyRequest.TradingMode,
 		MarketDataKind:      tradingStrategyRequest.MarketDataKind,
-		SignalSources:       tradingStrategyRequest.signalSourceWriteDtos(),
+		SignalSources:       signalSources,
 		BuyCondition:        tradingStrategyRequest.BuyCondition.ToDto(),
 		SellCondition:       tradingStrategyRequest.SellCondition.ToDto(),
 	}
 }
 
-func (tradingStrategyRequest TradingStrategyRequest) signalSourceWriteDtos() []TradingStrategySignalSourceWriteDto {
-	signalSourceWriteDtos := make(
-		[]TradingStrategySignalSourceWriteDto, 0, len(tradingStrategyRequest.SignalSources))
-
-	for _, signalSource := range tradingStrategyRequest.SignalSources {
-		parameterValues := make(
-			[]strategyscript.StrategyScriptParameterValueDto, 0, len(signalSource.ParameterValues))
-		for _, parameterValue := range signalSource.ParameterValues {
-			parameterValues = append(parameterValues, strategyscript.StrategyScriptParameterValueDto{
-				Name:  parameterValue.Name,
-				Value: parameterValue.Value,
-			})
-		}
-
-		signalSourceWriteDtos = append(signalSourceWriteDtos, TradingStrategySignalSourceWriteDto{
-			Label:               signalSource.Label,
-			StrategyScriptID:    signalSource.StrategyScriptID,
-			AggregationInterval: signalSource.AggregationInterval,
-			ParameterValues:     parameterValues,
+// ToWriteDto leaves what the script declares to the use case, which reads it from the script itself.
+func (signalSourceRequest TradingStrategySignalSourceRequest) ToWriteDto() TradingStrategySignalSourceWriteDto {
+	parameterValues := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(signalSourceRequest.ParameterValues))
+	for _, parameterValue := range signalSourceRequest.ParameterValues {
+		parameterValues = append(parameterValues, strategyscript.StrategyScriptParameterValueDto{
+			Name:  parameterValue.Name,
+			Value: parameterValue.Value,
 		})
 	}
 
-	return signalSourceWriteDtos
+	return TradingStrategySignalSourceWriteDto{
+		Label:               signalSourceRequest.Label,
+		StrategyScriptID:    signalSourceRequest.StrategyScriptID,
+		AggregationInterval: signalSourceRequest.AggregationInterval,
+		ParameterValues:     parameterValues,
+	}
 }
 
 func (tradingStrategyConditionRequest TradingStrategyConditionRequest) ToDto() TradingStrategyConditionDto {

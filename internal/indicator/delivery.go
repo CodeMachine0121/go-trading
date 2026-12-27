@@ -94,22 +94,18 @@ func (indicatorCalculationRequest IndicatorCalculationRequest) ToParameterWriteD
 }
 
 func (indicatorCalculationRequest IndicatorCalculationRequest) ToRequestDto() IndicatorCalculationRequestDto {
-	return IndicatorCalculationRequestDto{
-		Symbol:              indicatorCalculationRequest.Symbol,
-		AggregationInterval: indicatorCalculationRequest.AggregationInterval,
-		StartTime:           indicatorCalculationRequest.StartTime,
-		EndTime:             indicatorCalculationRequest.EndTime,
-		ParameterValues:     indicatorCalculationRequest.parameterValueDtos(),
-	}
-}
-
-func (indicatorCalculationRequest IndicatorCalculationRequest) parameterValueDtos() []strategyscript.StrategyScriptParameterValueDto {
 	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(indicatorCalculationRequest.ParameterValues))
 	for _, valueRequest := range indicatorCalculationRequest.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, valueRequest.ToValueDto())
 	}
 
-	return parameterValueDtos
+	return IndicatorCalculationRequestDto{
+		Symbol:              indicatorCalculationRequest.Symbol,
+		AggregationInterval: indicatorCalculationRequest.AggregationInterval,
+		StartTime:           indicatorCalculationRequest.StartTime,
+		EndTime:             indicatorCalculationRequest.EndTime,
+		ParameterValues:     parameterValueDtos,
+	}
 }
 
 type IndicatorCalculationHandler struct {

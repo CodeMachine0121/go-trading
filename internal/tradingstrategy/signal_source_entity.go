@@ -19,23 +19,19 @@ func (tradingStrategySignalSource TradingStrategySignalSource) TableName() strin
 }
 
 func (tradingStrategySignalSource TradingStrategySignalSource) ToDto() TradingStrategySignalSourceDto {
-	return TradingStrategySignalSourceDto{
-		Label:               tradingStrategySignalSource.Label,
-		StrategyScriptID:    tradingStrategySignalSource.StrategyScriptID,
-		AggregationInterval: tradingStrategySignalSource.AggregationInterval,
-		ParameterValues:     tradingStrategySignalSource.parameterValueDtos(),
-	}
-}
-
-// parameterValueDtos always returns a non-nil list.
-func (tradingStrategySignalSource TradingStrategySignalSource) parameterValueDtos() []strategyscript.StrategyScriptParameterValueDto {
+	// A list even when no value is set.
 	parameterValueDtos := make(
 		[]strategyscript.StrategyScriptParameterValueDto, 0, len(tradingStrategySignalSource.ParameterValues))
 	for _, parameterValue := range tradingStrategySignalSource.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, parameterValue.ToDto())
 	}
 
-	return parameterValueDtos
+	return TradingStrategySignalSourceDto{
+		Label:               tradingStrategySignalSource.Label,
+		StrategyScriptID:    tradingStrategySignalSource.StrategyScriptID,
+		AggregationInterval: tradingStrategySignalSource.AggregationInterval,
+		ParameterValues:     parameterValueDtos,
+	}
 }
 
 // TradingStrategySignalSourceParameterValue is one parameter value inside one signal source; it has no kind because the kind is the strategy script's to declare.

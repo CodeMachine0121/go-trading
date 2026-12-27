@@ -47,7 +47,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/config.nonNegativeSecondsWithDefault", reason: baseline},
 	{function: "internal/config.timeZoneWithDefault", reason: baseline},
 	{function: "internal/indicator.IndicatorCalculationHandler.respondWithError", reason: baseline},
-	{function: "internal/indicator.IndicatorCalculationRequest.parameterValueDtos", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.messagesFor", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.replyOf", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.toolsFor", reason: baseline},
@@ -115,10 +114,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/strategybot.skippedRound", reason: baseline},
 	{function: "internal/strategybot.suggestingRound", reason: baseline},
 	{function: "internal/strategyscript.StrategyScriptMarketplaceService.requireOwnership", reason: baseline},
-	{function: "internal/strategyscript.StrategyScriptRequest.parameterWriteDtos", reason: baseline},
 	{function: "internal/strategyscript.StrategyScriptService.isPublished", reason: baseline},
 	{function: "internal/tradejournal.SpotTradeJournalService.holdingEndOf", reason: baseline},
-	{function: "internal/tradingstrategy.TradingStrategy.signalSourceDtos", reason: baseline},
-	{function: "internal/tradingstrategy.TradingStrategyRequest.signalSourceWriteDtos", reason: baseline},
-	{function: "internal/tradingstrategy.TradingStrategySignalSource.parameterValueDtos", reason: baseline},
 }

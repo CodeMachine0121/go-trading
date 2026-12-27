@@ -79,6 +79,12 @@ type StrategyScriptRequest struct {
 
 // ToWriteDto takes the ID (zero means new) and the owner from the arguments, since the owner must come from the token, never the body.
 func (strategyScriptRequest StrategyScriptRequest) ToWriteDto(id uint, ownerID uint) StrategyScriptWriteDto {
+	// A list even when no parameter is declared.
+	parameterWriteDtos := make([]StrategyScriptParameterWriteDto, 0, len(strategyScriptRequest.Parameters))
+	for _, parameterRequest := range strategyScriptRequest.Parameters {
+		parameterWriteDtos = append(parameterWriteDtos, parameterRequest.ToWriteDto())
+	}
+
 	return StrategyScriptWriteDto{
 		ID:             id,
 		OwnerID:        ownerID,
@@ -88,18 +94,8 @@ func (strategyScriptRequest StrategyScriptRequest) ToWriteDto(id uint, ownerID u
 		ResultType:     strategyScriptRequest.ResultType,
 		MarketDataKind: strategyScriptRequest.MarketDataKind,
 		Usage:          strategyScriptRequest.Usage,
-		Parameters:     strategyScriptRequest.parameterWriteDtos(),
+		Parameters:     parameterWriteDtos,
 	}
-}
-
-// parameterWriteDtos always returns a list, empty rather than nil when no parameters are declared.
-func (strategyScriptRequest StrategyScriptRequest) parameterWriteDtos() []StrategyScriptParameterWriteDto {
-	parameterWriteDtos := make([]StrategyScriptParameterWriteDto, 0, len(strategyScriptRequest.Parameters))
-	for _, parameterRequest := range strategyScriptRequest.Parameters {
-		parameterWriteDtos = append(parameterWriteDtos, parameterRequest.ToWriteDto())
-	}
-
-	return parameterWriteDtos
 }
 
 // StrategyScriptUsageRequest is the body of a usage switch; the script comes from the path.

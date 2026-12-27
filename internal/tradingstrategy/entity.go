@@ -35,28 +35,23 @@ func (tradingStrategy TradingStrategy) ToDto() TradingStrategyDto {
 	if marketDataKind == "" {
 		marketDataKind = string(market.MarketDataKindKCandle)
 	}
+	// A list even when there is no source.
+	signalSourceDtos := make([]TradingStrategySignalSourceDto, 0, len(tradingStrategy.SignalSources))
+	for _, signalSource := range tradingStrategy.SignalSources {
+		signalSourceDtos = append(signalSourceDtos, signalSource.ToDto())
+	}
 
 	return TradingStrategyDto{
 		ID:             tradingStrategy.ID,
 		OwnerID:        tradingStrategy.OwnerID,
 		Name:           tradingStrategy.Name,
 		MarketDataKind: marketDataKind,
-		SignalSources:  tradingStrategy.signalSourceDtos(),
+		SignalSources:  signalSourceDtos,
 		BuyCondition:   tradingStrategy.conditionDto(TradingStrategyConditionSideBuy),
 		SellCondition:  tradingStrategy.conditionDto(TradingStrategyConditionSideSell),
 		CreatedAt:      tradingStrategy.CreatedAt.UTC(),
 		UpdatedAt:      tradingStrategy.UpdatedAt.UTC(),
 	}
-}
-
-// signalSourceDtos always returns a non-nil list.
-func (tradingStrategy TradingStrategy) signalSourceDtos() []TradingStrategySignalSourceDto {
-	signalSourceDtos := make([]TradingStrategySignalSourceDto, 0, len(tradingStrategy.SignalSources))
-	for _, signalSource := range tradingStrategy.SignalSources {
-		signalSourceDtos = append(signalSourceDtos, signalSource.ToDto())
-	}
-
-	return signalSourceDtos
 }
 
 // conditionDto rebuilds one tree by indexing children by parent once, rather than rescanning all rows at every node.
