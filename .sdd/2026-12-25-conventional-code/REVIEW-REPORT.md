@@ -3413,7 +3413,7 @@ Wave 22 (`pendingmessage`, `autoorder`) **PASS** (0 Important, 0 Nit, 0 Pre-exis
 ## Wave 23 — implementer
 
 - **Date:** 2026-12-27
-- **Range:** `2817b046..cb53fb2b`, 16 commits, the first included. The commit of these sections comes after them and changes this document only.
+- **Range:** `2817b046..d6e8965f`, the first included: 16 commits up to `cb53fb2b`, then `ec1f8485` (this document) and `d6e8965f` (one test, see "The red CI run").
 - **What changed shape:** `backtest`. Every orchestration in it is called `UseCase`.
 - **Rows of the commit table in DESIGN that belong to this feature** were done in wave 1a, nothing was left to do: K1 `e20b50d1`, P2 `76bbf02d`,
   S1 `db60364d`, M4 `b743216b`, P1 `0854899e`, B4 `ae6540a8`.
@@ -3439,6 +3439,7 @@ Wave 22 (`pendingmessage`, `autoorder`) **PASS** (0 Important, 0 Nit, 0 Pre-exis
 | `cbd177d7` | `Service` and `Application` → `UseCase`, with `UL-MAP.md` and 「遷移狀態」 | Names only |
 | `60e96e39` | One comment stood above the wrong method | Comment only |
 | `cb53fb2b` | Seven long domain files, and `run_domain.go`, split by duty | `declarationdiff`: 0 differ, of 10,809 names |
+| `d6e8965f` | Tests only: the fractions of a report are compared to ten digits | No production line |
 
 ### The queue
 
@@ -3462,6 +3463,16 @@ every read with its stretch and limit, every script call with a digest of its ba
 - To see that the test can fail, one figure of the portfolio was changed by one part in ten million: 233 of 1,500 differed.
 - **What it does not cover:** the scripts are stand-ins that trade on price moves, not compiled ones; no run was cancelled in it. Cancelling, interrupting and failed writes are held by
   the tests of the runs.
+
+### The red CI run
+
+CI `52107290418` on `ec1f8485` failed: 9 of the 91 cases of the new `TestEverySubmissionIsAnsweredReadAndRunTheSameWay`. The golden held digests of whole reports, recorded on an
+arm64 Mac. That processor multiplies and adds in one step, the one of CI does not, so some floating-point figures end in other digits. **It is not the reshaping:** built for
+amd64, the old production code fails the same 9 cases. `d6e8965f` rounds the fractions to ten digits before the digest; amounts of money are still compared whole. The
+golden was recorded again on the **old** production code; only its 28 lines "result of … bytes …" changed. Old and new code pass it on both arm64 and amd64.
+
+- **Until `d6e8965f`, each commit of this wave is red on amd64 in that one test.** The history was not rewritten, as it was pushed.
+- The random comparison compares every digit. Repeated with both codes built for amd64, 4,500 submissions: no difference.
 
 ### Characterization tests added
 
@@ -3496,7 +3507,7 @@ Baseline 89 → 86; the target was 93. Gone, by name: `backtest.BacktestRequest.
 
 ## Wave 23 — checks
 
-- Every one of the 16 commits passed the whole gate by itself, checked out in a clone, one commit at a time: build, vet (also with the tags), lint, `singleuse`, all
+- Every one of the 16 commits, and `d6e8965f`, passed the whole gate by itself on an arm64 Mac, checked out in a clone, one commit at a time: build, vet (also with the tags), lint, `singleuse`, all
   mocks deleted and generated again without a difference, all tests with `-race`, storage on a PostgreSQL (495 tests, 0 skipped) and acceptance (20 passed; the one
   that needs Linux skips on macOS and runs in CI). The parts of one gate ran side by side, `yaegi` and `cmd/server` in four processes each, and storage and acceptance
   each on a database of its own. In that gate storage ran without `-race`; on `cb53fb2b` it ran with it too. The commit of these sections, documents only, is checked by CI.
@@ -3504,7 +3515,7 @@ Baseline 89 → 86; the target was 93. Gone, by name: `backtest.BacktestRequest.
 - Test functions: 3,306 → 3,312: 6 new, none dropped, 18 renamed from `Service` or `Application` to `UseCase`.
 - The tests of `backtest` ran 40 times with `-race` on the final code: green.
 - Goldens, `testdata/`, `test/`, `postman/`, `go.mod`, `go.sum` and `.github/`: **no line that was there before changed**. One golden is new, `submissions.golden.txt`
-  (1,377 lines); it was not touched after `2817b046`.
+  (1,377 lines); `d6e8965f` recorded 28 of its lines again, on the old code.
 - Assertions and mock expectations: every removed line of the tests was compared with the added ones, with the renamed types taken out. Only the way things are built or
   called differs. No expected value was edited.
 - The packages `backtest` imports are the same as before.
