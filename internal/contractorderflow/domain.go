@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -145,21 +146,61 @@ func (dayDomain ContractOrderFlowDayDomain) NeededUntil(moment time.Time) time.T
 type OrderFlowMinuteLedgerDomain struct {
 	priceStep OrderFlowPriceStepDomain
 	// tallies is minute open (Unix seconds) → level → tally.
-	tallies         map[int64]map[int64]*orderFlowTally
+	tallies         map[int64]orderFlowTallies
 	latestTradeTime time.Time
 }
 
-// orderFlowTally is what traded at one level in one minute.
+// orderFlowTally is what traded at one level in one stretch of time.
 type orderFlowTally struct {
 	buyVolume  float64
 	sellVolume float64
 	tradeCount int64
 }
 
+// orderFlowTallies is what traded in one stretch of time, by price level.
+type orderFlowTallies map[int64]*orderFlowTally
+
+// at is the level's tally, started empty when nothing traded there yet.
+func (tallies orderFlowTallies) at(level int64) *orderFlowTally {
+	tally, hasLevel := tallies[level]
+	if !hasLevel {
+		tally = &orderFlowTally{}
+		tallies[level] = tally
+	}
+
+	return tally
+}
+
+// footprint lists the levels lowest first; the busiest is kept on the lower level when two tie.
+func (tallies orderFlowTallies) footprint(priceStep OrderFlowPriceStepDomain) contractkcandle.OrderFlowFootprintVo {
+	footprint := contractkcandle.OrderFlowFootprintVo{
+		PriceStep: priceStep.Value(),
+		Levels:    make([]contractkcandle.OrderFlowPriceLevelVo, 0, len(tallies)),
+	}
+	busiestVolume := 0.0
+	for _, level := range slices.Sorted(maps.Keys(tallies)) {
+		tally := tallies[level]
+		price := priceStep.PriceOf(level)
+		footprint.Levels = append(footprint.Levels, contractkcandle.OrderFlowPriceLevelVo{
+			Price:      price,
+			BuyVolume:  tally.buyVolume,
+			SellVolume: tally.sellVolume,
+			TradeCount: tally.tradeCount,
+		})
+		footprint.Delta += tally.buyVolume - tally.sellVolume
+		if levelVolume := tally.buyVolume + tally.sellVolume; levelVolume > busiestVolume {
+			busiestVolume = levelVolume
+			footprint.PointOfControl = price
+		}
+	}
+
+	return footprint
+}
+
 func NewOrderFlowMinuteLedgerDomain(priceStep OrderFlowPriceStepDomain) *OrderFlowMinuteLedgerDomain {
 	return &OrderFlowMinuteLedgerDomain{
 		priceStep: priceStep,
-		tallies:   map[int64]map[int64]*orderFlowTally{},
+		tallies:   map[int64]orderFlowTallies{},
 	}
 }
 
@@ -169,17 +210,11 @@ func (ledgerDomain *OrderFlowMinuteLedgerDomain) Record(trade ContractAggregated
 	minuteOpen := tradeTime.Truncate(time.Minute).Unix()
 	levels, hasMinute := ledgerDomain.tallies[minuteOpen]
 	if !hasMinute {
-		levels = map[int64]*orderFlowTally{}
+		levels = orderFlowTallies{}
 		ledgerDomain.tallies[minuteOpen] = levels
 	}
 
-	level := ledgerDomain.priceStep.LevelOf(trade.Price)
-	tally, hasLevel := levels[level]
-	if !hasLevel {
-		tally = &orderFlowTally{}
-		levels[level] = tally
-	}
-
+	tally := levels.at(ledgerDomain.priceStep.LevelOf(trade.Price))
 	if trade.BuyerIsTaker {
 		tally.buyVolume += trade.Quantity
 	} else {
@@ -338,14 +373,10 @@ func (reachDomain OrderFlowReachDomain) Footprinting(
 			nextMinute++
 		}
 
-		tallies := map[int64]*orderFlowTally{}
+		tallies := orderFlowTallies{}
 		for ; nextMinute < len(minutes) && minutes[nextMinute].openUnix < barClose; nextMinute++ {
 			for _, minuteLevel := range minutes[nextMinute].levels {
-				tally, hasLevel := tallies[minuteLevel.level]
-				if !hasLevel {
-					tally = &orderFlowTally{}
-					tallies[minuteLevel.level] = tally
-				}
+				tally := tallies.at(minuteLevel.level)
 				tally.buyVolume += minuteLevel.buyVolume
 				tally.sellVolume += minuteLevel.sellVolume
 				tally.tradeCount += minuteLevel.tradeCount
@@ -365,36 +396,8 @@ func (reachDomain OrderFlowReachDomain) Footprinting(
 				ErrContractOrderFlowRefused, orderFlowMaximumLevelsPerRun)
 		}
 
-		// Levels are listed lowest first, and the busiest is kept on the lower level when two tie.
-		levels := make([]int64, 0, len(tallies))
-		for level := range tallies {
-			levels = append(levels, level)
-		}
-		slices.SortFunc(levels, cmp.Compare[int64])
-
-		footprint := contractkcandle.OrderFlowFootprintVo{
-			PriceStep: reachDomain.priceStep.Value(),
-			Levels:    make([]contractkcandle.OrderFlowPriceLevelVo, 0, len(levels)),
-		}
-		busiestVolume := 0.0
-		for _, level := range levels {
-			tally := tallies[level]
-			price := reachDomain.priceStep.PriceOf(level)
-			footprint.Levels = append(footprint.Levels, contractkcandle.OrderFlowPriceLevelVo{
-				Price:      price,
-				BuyVolume:  tally.buyVolume,
-				SellVolume: tally.sellVolume,
-				TradeCount: tally.tradeCount,
-			})
-			footprint.Delta += tally.buyVolume - tally.sellVolume
-			if levelVolume := tally.buyVolume + tally.sellVolume; levelVolume > busiestVolume {
-				busiestVolume = levelVolume
-				footprint.PointOfControl = price
-			}
-		}
-
 		footprintedBar := bar
-		footprintedBar.Footprint = footprint
+		footprintedBar.Footprint = tallies.footprint(reachDomain.priceStep)
 		footprintedBars = append(footprintedBars, footprintedBar)
 	}
 
