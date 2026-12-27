@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -74,39 +74,39 @@ func (diary *jobDiary) Write(line []byte) (int, error) {
 	return len(line), nil
 }
 
-func (diary *jobDiary) duty(controller *gomock.Controller) *MockJobLeadershipReader {
-	duty := NewMockJobLeadershipReader(controller)
-	duty.EXPECT().IsLeader().DoAndReturn(func() bool {
+func (diary *jobDiary) duty(t *testing.T) *MockJobLeadershipReader {
+	duty := NewMockJobLeadershipReader(t)
+	duty.EXPECT().IsLeader().RunAndReturn(func() bool {
 		return diary.onDuty(time.Since(diary.startedAt))
-	}).AnyTimes()
+	}).Maybe()
 
 	return duty
 }
 
-func (diary *jobDiary) ingestion(controller *gomock.Controller) *MockKCandleIngestionRunner {
+func (diary *jobDiary) ingestion(t *testing.T) *MockKCandleIngestionRunner {
 	report := kcandle.KCandleIngestionReportDto{SymbolReports: []kcandle.KCandleSymbolIngestionReportDto{{
 		Symbol: "BTCUSDT", FetchFailureReason: "no answer",
 		SkippedKCandles: []kcandle.SkippedKCandleDto{{OpenTime: time.Date(2026, 9, 7, 2, 0, 0, 0, time.UTC), Reason: "broken"}},
 	}}}
-	runner := NewMockKCandleIngestionRunner(controller)
-	runner.EXPECT().RunBackfill(gomock.Any()).DoAndReturn(func(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error) {
+	runner := NewMockKCandleIngestionRunner(t)
+	runner.EXPECT().RunBackfill(mock.Anything).RunAndReturn(func(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error) {
 		return report, diary.call(executionContext, "backfill")
-	}).AnyTimes()
-	runner.EXPECT().RunScheduledRound(gomock.Any()).DoAndReturn(func(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error) {
+	}).Maybe()
+	runner.EXPECT().RunScheduledRound(mock.Anything).RunAndReturn(func(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error) {
 		return report, diary.call(executionContext, "scheduled round")
-	}).AnyTimes()
+	}).Maybe()
 
 	return runner
 }
 
-func (diary *jobDiary) series(controller *gomock.Controller) *MockContractSeriesIngestionRunner {
+func (diary *jobDiary) series(t *testing.T) *MockContractSeriesIngestionRunner {
 	report := contractmarketdata.ContractSeriesIngestionReportDto{SymbolReports: []contractmarketdata.ContractSeriesSymbolReportDto{{
 		Symbol: "BTCUSDT", FetchFailureReason: "no answer",
 	}}}
-	runner := NewMockContractSeriesIngestionRunner(controller)
-	runner.EXPECT().RunRound(gomock.Any()).DoAndReturn(func(executionContext context.Context) (contractmarketdata.ContractSeriesIngestionReportDto, error) {
+	runner := NewMockContractSeriesIngestionRunner(t)
+	runner.EXPECT().RunRound(mock.Anything).RunAndReturn(func(executionContext context.Context) (contractmarketdata.ContractSeriesIngestionReportDto, error) {
 		return report, diary.call(executionContext, "round")
-	}).AnyTimes()
+	}).Maybe()
 
 	return runner
 }
@@ -114,140 +114,140 @@ func (diary *jobDiary) series(controller *gomock.Controller) *MockContractSeries
 // scheduledJobs builds every job there is around a diary, all with the same interval.
 var scheduledJobs = []struct {
 	name  string
-	build func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob
+	build func(diary *jobDiary, t *testing.T) IBackgroundJob
 }{
-	{"BacktestRunRetentionJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		runs := NewMockExpiredBacktestRunDeleter(controller)
-		runs.EXPECT().DeleteExpiredRuns(gomock.Any()).DoAndReturn(func(executionContext context.Context) (int, error) {
+	{"BacktestRunRetentionJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		runs := NewMockExpiredBacktestRunDeleter(t)
+		runs.EXPECT().DeleteExpiredRuns(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
 			return 2, diary.call(executionContext, "delete expired runs")
-		}).AnyTimes()
+		}).Maybe()
 
-		return NewBacktestRunRetentionJob(runs, diary.duty(controller), scheduledInterval)
+		return NewBacktestRunRetentionJob(runs, diary.duty(t), scheduledInterval)
 	}},
-	{"BacktestRunWorkerJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		runs := NewMockBacktestRunner(controller)
-		runs.EXPECT().RunClaimedBacktests(gomock.Any()).DoAndReturn(func(executionContext context.Context) (int, error) {
+	{"BacktestRunWorkerJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		runs := NewMockBacktestRunner(t)
+		runs.EXPECT().RunClaimedBacktests(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
 			return 1, diary.call(executionContext, "claim runs")
-		}).AnyTimes()
-		runs.EXPECT().StopRunners().Do(func() { diary.note("stop runners") }).AnyTimes()
+		}).Maybe()
+		runs.EXPECT().StopRunners().Run(func() { diary.note("stop runners") }).Maybe()
 
 		return NewBacktestRunWorkerJob(runs, scheduledInterval)
 	}},
-	{"ContractAutoOrderExecutionJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		orders := NewMockContractAutoOrderExecutor(controller)
-		orders.EXPECT().ExecuteDueAutoOrders(gomock.Any()).DoAndReturn(func(executionContext context.Context) (int, error) {
+	{"ContractAutoOrderExecutionJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		orders := NewMockContractAutoOrderExecutor(t)
+		orders.EXPECT().ExecuteDueAutoOrders(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
 			return 1, diary.call(executionContext, "execute orders")
-		}).AnyTimes()
+		}).Maybe()
 
 		return NewContractAutoOrderExecutionJob(orders, scheduledInterval)
 	}},
-	{"ContractFundingRateIngestionJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		return NewContractFundingRateIngestionJob(diary.series(controller), diary.duty(controller), scheduledInterval)
+	{"ContractFundingRateIngestionJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		return NewContractFundingRateIngestionJob(diary.series(t), diary.duty(t), scheduledInterval)
 	}},
-	{"ContractKCandleIngestionJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		return NewContractKCandleIngestionJob(diary.ingestion(controller), diary.duty(controller), scheduledInterval)
+	{"ContractKCandleIngestionJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		return NewContractKCandleIngestionJob(diary.ingestion(t), diary.duty(t), scheduledInterval)
 	}},
-	{"ContractMaintenanceMarginTierRefreshJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		tiers := NewMockContractMaintenanceMarginTierRefresher(controller)
-		tiers.EXPECT().RefreshLadders(gomock.Any()).DoAndReturn(
+	{"ContractMaintenanceMarginTierRefreshJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		tiers := NewMockContractMaintenanceMarginTierRefresher(t)
+		tiers.EXPECT().RefreshLadders(mock.Anything).RunAndReturn(
 			func(executionContext context.Context) (contractmarketdata.ContractMaintenanceMarginRefreshReportDto, error) {
 				return contractmarketdata.ContractMaintenanceMarginRefreshReportDto{RefreshedCount: 3},
 					diary.call(executionContext, "refresh ladders")
-			}).AnyTimes()
+			}).Maybe()
 
-		return NewContractMaintenanceMarginTierRefreshJob(tiers, diary.duty(controller), scheduledInterval)
+		return NewContractMaintenanceMarginTierRefreshJob(tiers, diary.duty(t), scheduledInterval)
 	}},
-	{"ContractPositionStatisticIngestionJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		return NewContractPositionStatisticIngestionJob(diary.series(controller), diary.duty(controller), scheduledInterval)
+	{"ContractPositionStatisticIngestionJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		return NewContractPositionStatisticIngestionJob(diary.series(t), diary.duty(t), scheduledInterval)
 	}},
-	{"ContractTradingSpecificationRefreshJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		symbols := NewMockContractTradingSpecificationRefresher(controller)
-		symbols.EXPECT().RefreshTradingSpecifications(gomock.Any()).DoAndReturn(func(executionContext context.Context) (int, error) {
+	{"ContractTradingSpecificationRefreshJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		symbols := NewMockContractTradingSpecificationRefresher(t)
+		symbols.EXPECT().RefreshTradingSpecifications(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
 			return 4, diary.call(executionContext, "refresh specifications")
-		}).AnyTimes()
+		}).Maybe()
 
-		return NewContractTradingSpecificationRefreshJob(symbols, diary.duty(controller), scheduledInterval)
+		return NewContractTradingSpecificationRefreshJob(symbols, diary.duty(t), scheduledInterval)
 	}},
-	{"InterruptedWorkSweepJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		work := NewMockInterruptedWorkSweeper(controller)
-		work.EXPECT().FailWorkOfVanishedReplicas(gomock.Any()).DoAndReturn(func(executionContext context.Context) (replica.InterruptedWorkDto, error) {
+	{"InterruptedWorkSweepJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		work := NewMockInterruptedWorkSweeper(t)
+		work.EXPECT().FailWorkOfVanishedReplicas(mock.Anything).RunAndReturn(func(executionContext context.Context) (replica.InterruptedWorkDto, error) {
 			return replica.InterruptedWorkDto{Answers: 1, BacktestRuns: 2}, diary.call(executionContext, "sweep")
-		}).AnyTimes()
+		}).Maybe()
 
-		return NewInterruptedWorkSweepJob(work, diary.duty(controller), scheduledInterval)
+		return NewInterruptedWorkSweepJob(work, diary.duty(t), scheduledInterval)
 	}},
-	{"JobLeadershipLeaseJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		leadership := NewMockJobLeadershipRenewer(controller)
-		leadership.EXPECT().RenewLeadership(gomock.Any()).DoAndReturn(func(executionContext context.Context) (replica.JobLeadershipChangeDto, error) {
+	{"JobLeadershipLeaseJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		leadership := NewMockJobLeadershipRenewer(t)
+		leadership.EXPECT().RenewLeadership(mock.Anything).RunAndReturn(func(executionContext context.Context) (replica.JobLeadershipChangeDto, error) {
 			renewError := diary.call(executionContext, "renew")
 
 			return replica.JobLeadershipChangeDto{Gained: diary.callCount == 1, Lost: renewError != nil}, renewError
-		}).AnyTimes()
+		}).Maybe()
 
 		return NewJobLeadershipLeaseJob(leadership, scheduledInterval)
 	}},
-	{"KCandleIngestionJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		return NewKCandleIngestionJob(diary.ingestion(controller), diary.duty(controller), scheduledInterval)
+	{"KCandleIngestionJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		return NewKCandleIngestionJob(diary.ingestion(t), diary.duty(t), scheduledInterval)
 	}},
-	{"KCandleSummaryJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		summaries := NewMockKCandleSummaryRunner(controller)
-		summaries.EXPECT().RunRound(gomock.Any()).DoAndReturn(func(executionContext context.Context) error {
+	{"KCandleSummaryJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		summaries := NewMockKCandleSummaryRunner(t)
+		summaries.EXPECT().RunRound(mock.Anything).RunAndReturn(func(executionContext context.Context) error {
 			return diary.call(executionContext, "summarize")
-		}).AnyTimes()
+		}).Maybe()
 
-		return NewKCandleSummaryJob(summaries, diary.duty(controller), scheduledInterval)
+		return NewKCandleSummaryJob(summaries, diary.duty(t), scheduledInterval)
 	}},
-	{"LiveFollowRosterJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		follows := NewMockLiveFollowRefresher(controller)
-		follows.EXPECT().RefreshFixedFollows(gomock.Any()).DoAndReturn(func(executionContext context.Context) error {
+	{"LiveFollowRosterJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		follows := NewMockLiveFollowRefresher(t)
+		follows.EXPECT().RefreshFixedFollows(mock.Anything).RunAndReturn(func(executionContext context.Context) error {
 			return diary.call(executionContext, "follow at the source")
-		}).AnyTimes()
-		follows.EXPECT().RefreshRelayedFollows(gomock.Any()).DoAndReturn(func(executionContext context.Context) error {
+		}).Maybe()
+		follows.EXPECT().RefreshRelayedFollows(mock.Anything).RunAndReturn(func(executionContext context.Context) error {
 			return diary.call(executionContext, "relay")
-		}).AnyTimes()
+		}).Maybe()
 
-		return NewLiveFollowRosterJob(follows, diary.duty(controller), scheduledInterval, scheduledInterval/4)
+		return NewLiveFollowRosterJob(follows, diary.duty(t), scheduledInterval, scheduledInterval/4)
 	}},
-	{"PendingMessageDispatchJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		messages := NewMockPendingMessageDispatcher(controller)
-		messages.EXPECT().DispatchPendingMessages(gomock.Any()).DoAndReturn(func(executionContext context.Context) (int, error) {
+	{"PendingMessageDispatchJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		messages := NewMockPendingMessageDispatcher(t)
+		messages.EXPECT().DispatchPendingMessages(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
 			return 1, diary.call(executionContext, "dispatch")
-		}).AnyTimes()
+		}).Maybe()
 
 		return NewPendingMessageDispatchJob(messages, scheduledInterval)
 	}},
-	{"ReplicaHeartbeatJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		heartbeat := NewMockReplicaHeartbeatRecorder(controller)
-		heartbeat.EXPECT().BeatHeartbeat(gomock.Any()).DoAndReturn(func(executionContext context.Context) error {
+	{"ReplicaHeartbeatJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		heartbeat := NewMockReplicaHeartbeatRecorder(t)
+		heartbeat.EXPECT().BeatHeartbeat(mock.Anything).RunAndReturn(func(executionContext context.Context) error {
 			return diary.call(executionContext, "beat")
-		}).AnyTimes()
+		}).Maybe()
 
 		return NewReplicaHeartbeatJob(heartbeat, scheduledInterval)
 	}},
-	{"StrategyBotScanJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		rounds := NewMockStrategyBotRoundRunner(controller)
-		rounds.EXPECT().RunDueRounds(gomock.Any()).DoAndReturn(func(executionContext context.Context) (int, error) {
+	{"StrategyBotScanJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		rounds := NewMockStrategyBotRoundRunner(t)
+		rounds.EXPECT().RunDueRounds(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
 			return 2, diary.call(executionContext, "scan")
-		}).AnyTimes()
+		}).Maybe()
 
 		return NewStrategyBotScanJob(rounds, scheduledInterval)
 	}},
-	{"SymbolScreeningRetentionJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		runs := NewMockExpiredSymbolScreeningDeleter(controller)
-		runs.EXPECT().DeleteExpired(gomock.Any()).DoAndReturn(func(executionContext context.Context) (int, int, error) {
+	{"SymbolScreeningRetentionJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		runs := NewMockExpiredSymbolScreeningDeleter(t)
+		runs.EXPECT().DeleteExpired(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, int, error) {
 			return 1, 5, diary.call(executionContext, "delete expired")
-		}).AnyTimes()
+		}).Maybe()
 
-		return NewSymbolScreeningRetentionJob(runs, diary.duty(controller), scheduledInterval)
+		return NewSymbolScreeningRetentionJob(runs, diary.duty(t), scheduledInterval)
 	}},
-	{"SymbolScreeningRunWorkerJob", func(diary *jobDiary, controller *gomock.Controller) IBackgroundJob {
-		runs := NewMockSymbolScreeningRunner(controller)
-		runs.EXPECT().RunClaimedScreening(gomock.Any()).DoAndReturn(func(executionContext context.Context) (bool, error) {
+	{"SymbolScreeningRunWorkerJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
+		runs := NewMockSymbolScreeningRunner(t)
+		runs.EXPECT().RunClaimedScreening(mock.Anything).RunAndReturn(func(executionContext context.Context) (bool, error) {
 			return true, diary.call(executionContext, "claim a run")
-		}).AnyTimes()
-		runs.EXPECT().StopRunner().Do(func() { diary.note("stop runner") }).AnyTimes()
+		}).Maybe()
+		runs.EXPECT().StopRunner().Run(func() { diary.note("stop runner") }).Maybe()
 
-		return NewSymbolScreeningRunWorkerJob(runs, diary.duty(controller), scheduledInterval)
+		return NewSymbolScreeningRunWorkerJob(runs, diary.duty(t), scheduledInterval)
 	}},
 }
 
@@ -301,7 +301,7 @@ func TestEveryJobKeepsItsSchedule(t *testing.T) {
 						diary.onDuty = func(time.Duration) bool { return true }
 					}
 					log.SetOutput(diary)
-					backgroundJob := scheduled.build(diary, gomock.NewController(t))
+					backgroundJob := scheduled.build(diary, t)
 					executionContext, cutOff := context.WithCancel(t.Context())
 					defer cutOff()
 					if day.cutOffAfter > 0 {

@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/job"
@@ -28,10 +27,9 @@ func listeningOnAnyFreePort() *http.Server {
 }
 
 func TestServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
-	mockController := gomock.NewController(t)
-	backgroundJob := job.NewMockBackgroundJob(mockController)
-	backgroundJob.EXPECT().Start(gomock.Any()).Times(1)
-	backgroundJob.EXPECT().Stop().Times(1)
+	backgroundJob := job.NewMockBackgroundJob(t)
+	backgroundJob.EXPECT().Start(mock.Anything).Once()
+	backgroundJob.EXPECT().Stop().Once()
 
 	// Follows hold requests open, so they must end before draining or shutdown waits out the grace period.
 	liveFollowsStopped := make(chan struct{}, 1)
@@ -60,10 +58,9 @@ func TestServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
 }
 
 func TestServeReportsAnAddressItCannotListenOn(t *testing.T) {
-	mockController := gomock.NewController(t)
-	backgroundJob := job.NewMockBackgroundJob(mockController)
-	backgroundJob.EXPECT().Start(gomock.Any()).Times(1)
-	backgroundJob.EXPECT().Stop().Times(1)
+	backgroundJob := job.NewMockBackgroundJob(t)
+	backgroundJob.EXPECT().Start(mock.Anything).Once()
+	backgroundJob.EXPECT().Stop().Once()
 
 	takenListener, listenError := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, listenError)
@@ -176,7 +173,6 @@ func TestServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody(t *testing.T)
 }
 
 func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *testing.T) {
-	mockController := gomock.NewController(t)
 	events := make(chan string, 8)
 	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
 	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
@@ -190,9 +186,9 @@ func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *
 			events <- "released"
 			return nil
 		}).Once()
-	backgroundJob := job.NewMockBackgroundJob(mockController)
+	backgroundJob := job.NewMockBackgroundJob(t)
 	roundEnded := make(chan struct{})
-	backgroundJob.EXPECT().Start(gomock.Any()).Do(func(executionContext context.Context) {
+	backgroundJob.EXPECT().Start(mock.Anything).Run(func(executionContext context.Context) {
 		events <- "started"
 		go func() {
 			<-executionContext.Done()
@@ -201,9 +197,9 @@ func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *
 			events <- "round ended"
 			close(roundEnded)
 		}()
-	})
-	backgroundJob.EXPECT().Stop()
-	backgroundJob.EXPECT().Finished().Return(roundEnded)
+	}).Once()
+	backgroundJob.EXPECT().Stop().Once()
+	backgroundJob.EXPECT().Finished().Return(roundEnded).Once()
 	jobLeadership := replica.NewJobLeadershipUseCase(
 		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
 
@@ -311,16 +307,15 @@ func TestServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
 }
 
 func TestServeKeepsTheDutyWhenARoundWillNotEnd(t *testing.T) {
-	mockController := gomock.NewController(t)
 	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
 	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
 	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(true, nil).Once()
 	// No Release expectation: a round still running keeps the duty until the lease runs out.
-	backgroundJob := job.NewMockBackgroundJob(mockController)
-	backgroundJob.EXPECT().Start(gomock.Any())
-	backgroundJob.EXPECT().Stop()
-	backgroundJob.EXPECT().Finished().Return(make(chan struct{}))
+	backgroundJob := job.NewMockBackgroundJob(t)
+	backgroundJob.EXPECT().Start(mock.Anything).Once()
+	backgroundJob.EXPECT().Stop().Once()
+	backgroundJob.EXPECT().Finished().Return(make(chan struct{})).Once()
 	jobLeadership := replica.NewJobLeadershipUseCase(
 		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
 

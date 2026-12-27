@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
@@ -52,7 +51,6 @@ func TestServeStartsAndStopsEverythingInOrder(t *testing.T) {
 			log.SetFlags(0)
 			t.Cleanup(func() { log.SetOutput(previousOutput); log.SetFlags(previousFlags) })
 
-			mockController := gomock.NewController(t)
 			events := make(chan string, 16)
 			leases := replica.NewMockJobLeadershipLeaseRepository(t)
 			leases.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -63,17 +61,17 @@ func TestServeStartsAndStopsEverythingInOrder(t *testing.T) {
 			leases.EXPECT().Release(mock.Anything, mock.Anything, mock.Anything).
 				RunAndReturn(func(context.Context, string, string) error { events <- "duty given back"; return nil }).Once()
 			roundEnded := make(chan struct{})
-			backgroundJob := job.NewMockBackgroundJob(mockController)
-			backgroundJob.EXPECT().Start(gomock.Any()).Do(func(executionContext context.Context) {
+			backgroundJob := job.NewMockBackgroundJob(t)
+			backgroundJob.EXPECT().Start(mock.Anything).Run(func(executionContext context.Context) {
 				events <- "jobs started"
 				go func() {
 					<-executionContext.Done()
 					events <- "rounds cut off"
 					close(roundEnded)
 				}()
-			})
-			backgroundJob.EXPECT().Stop().Do(func() { events <- "jobs stopped" })
-			backgroundJob.EXPECT().Finished().Return(roundEnded)
+			}).Once()
+			backgroundJob.EXPECT().Stop().Run(func() { events <- "jobs stopped" }).Once()
+			backgroundJob.EXPECT().Finished().Return(roundEnded).Once()
 
 			listener, listenError := net.Listen("tcp", "127.0.0.1:0")
 			require.NoError(t, listenError)

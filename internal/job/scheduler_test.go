@@ -6,15 +6,14 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 )
 
 func TestStartAllStartsEveryJobItHolds(t *testing.T) {
-	mockController := gomock.NewController(t)
 	backgroundJobs := make([]IBackgroundJob, 0, 3)
 	for range 3 {
-		backgroundJob := NewMockBackgroundJob(mockController)
-		backgroundJob.EXPECT().Start(gomock.Any()).Times(1)
+		backgroundJob := NewMockBackgroundJob(t)
+		backgroundJob.EXPECT().Start(mock.Anything).Once()
 		backgroundJobs = append(backgroundJobs, backgroundJob)
 	}
 
@@ -26,11 +25,10 @@ func TestStartAllWithNoJobsDoesNothing(t *testing.T) {
 }
 
 func TestStopAllStopsEveryJobItHolds(t *testing.T) {
-	mockController := gomock.NewController(t)
 	backgroundJobs := make([]IBackgroundJob, 0, 3)
 	for range 3 {
-		backgroundJob := NewMockBackgroundJob(mockController)
-		backgroundJob.EXPECT().Stop().Times(1)
+		backgroundJob := NewMockBackgroundJob(t)
+		backgroundJob.EXPECT().Stop().Once()
 		backgroundJobs = append(backgroundJobs, backgroundJob)
 	}
 
@@ -42,19 +40,17 @@ func TestStopAllWithNoJobsDoesNothing(t *testing.T) {
 }
 
 func TestWaitAllReturnsOnceEveryJobHasFinished(t *testing.T) {
-	mockController := gomock.NewController(t)
 	finished := make(chan struct{})
 	close(finished)
-	backgroundJob := NewMockBackgroundJob(mockController)
-	backgroundJob.EXPECT().Finished().Return(finished)
+	backgroundJob := NewMockBackgroundJob(t)
+	backgroundJob.EXPECT().Finished().Return(finished).Once()
 
 	assert.True(t, NewJobScheduler([]IBackgroundJob{backgroundJob}).WaitAll(t.Context()))
 }
 
 func TestWaitAllGivesUpWhenAJobNeverFinishes(t *testing.T) {
-	mockController := gomock.NewController(t)
-	backgroundJob := NewMockBackgroundJob(mockController)
-	backgroundJob.EXPECT().Finished().Return(make(chan struct{}))
+	backgroundJob := NewMockBackgroundJob(t)
+	backgroundJob.EXPECT().Finished().Return(make(chan struct{})).Once()
 	waiting, giveUp := context.WithTimeout(t.Context(), 50*time.Millisecond)
 	defer giveUp()
 
