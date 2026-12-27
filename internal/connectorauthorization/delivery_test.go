@@ -1,9 +1,11 @@
 package connectorauthorization
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -621,6 +623,20 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 			assert.Equal(t, "no-store", recorder.Header().Get("Cache-Control"))
 		})
 	}
+
+	t.Run("an unsupported grant is told which ones are, and leaves no log line", func(t *testing.T) {
+		logged := &bytes.Buffer{}
+		previousOutput := log.Writer()
+		log.SetOutput(logged)
+		t.Cleanup(func() { log.SetOutput(previousOutput) })
+
+		recorder := newConnectorRouterUnderTest(t).postForm("/oauth/token", url.Values{"grant_type": {"password"}})
+
+		assert.Equal(t, http.StatusBadRequest, recorder.Code)
+		assert.Equal(t, `{"error":"unsupported_grant_type","error_description":"只支援 authorization_code 與 refresh_token"}`,
+			recorder.Body.String())
+		assert.Empty(t, logged.String())
+	})
 
 	t.Run("a body that cannot be read is an invalid request", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
