@@ -60,6 +60,10 @@ func (runDomain SymbolScreeningRunDomain) IsActive() bool {
 	return runDomain.status == SymbolScreeningRunQueued || runDomain.status == SymbolScreeningRunRunning
 }
 
+func (runDomain SymbolScreeningRunDomain) HasFailed() bool {
+	return runDomain.status == SymbolScreeningRunFailed
+}
+
 func (runDomain SymbolScreeningRunDomain) Snapshot() SymbolScreeningSnapshotDto {
 	return runDomain.run.Snapshot
 }

@@ -39,6 +39,10 @@ func NewSymbolScreeningMarketDataDomain(
 	return SymbolScreeningMarketDataDomain{symbol: symbol, listing: listing, kCandles: kCandles, replayInput: replayInput}
 }
 
+func (marketDataDomain SymbolScreeningMarketDataDomain) Symbol() string {
+	return marketDataDomain.symbol
+}
+
 // IsKnownContract is false for a symbol the venue lacks, or one not settled in the quote asset screening compares in.
 func (marketDataDomain SymbolScreeningMarketDataDomain) IsKnownContract() bool {
 	return strings.HasSuffix(marketDataDomain.symbol, symbolScreeningQuoteAsset) && marketDataDomain.listing.IsKnownToVenue

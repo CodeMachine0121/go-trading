@@ -19,6 +19,10 @@ func NewSymbolScreeningCandidateDomain(candidate SymbolScreeningCandidate) Symbo
 	return SymbolScreeningCandidateDomain{candidate: candidate}
 }
 
+func (candidateDomain SymbolScreeningCandidateDomain) Symbol() string {
+	return candidateDomain.candidate.Symbol
+}
+
 func (candidateDomain SymbolScreeningCandidateDomain) Processing() SymbolScreeningCandidateDomain {
 	candidateDomain.candidate.Status = string(SymbolScreeningCandidateProcessing)
 
@@ -223,6 +227,12 @@ func NewSymbolScreeningRecommendationDomain(
 	candidates []SymbolScreeningCandidate,
 ) SymbolScreeningRecommendationDomain {
 	return SymbolScreeningRecommendationDomain{candidates: slices.Clone(candidates)}
+}
+
+func (recommendationDomain SymbolScreeningRecommendationDomain) HasPassed() bool {
+	return slices.ContainsFunc(recommendationDomain.candidates, func(candidate SymbolScreeningCandidate) bool {
+		return candidate.Status == string(SymbolScreeningCandidatePassed)
+	})
 }
 
 func (recommendationDomain SymbolScreeningRecommendationDomain) Ranked() []SymbolScreeningCandidate {

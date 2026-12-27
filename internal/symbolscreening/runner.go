@@ -63,125 +63,54 @@ func (runner *symbolScreeningRunner) run() {
 		}
 	}()
 
-	screeningContext := runner.screeningContext
-	runStopped := func() error {
-		if screeningContext.Err() == nil {
-			return nil
-		}
-		if cause := context.Cause(screeningContext); errors.Is(cause, backtest.ErrBacktestTimeAllowanceSpent) {
-			return cause
-		}
-
-		return errSymbolScreeningRunEndedElsewhere
-	}
 	snapshot := runner.screeningRun.Snapshot()
 	period := NewSymbolScreeningPeriodDomain(snapshot, service.now(), service.defaultWarmupBarCount)
-	marginTiersBySymbol, tiersError := service.marketDataService.MarginTiersBySymbol(screeningContext)
+	marginTiersBySymbol, tiersError := service.marketDataService.MarginTiersBySymbol(runner.screeningContext)
 	if tiersError != nil {
 		log.Printf("symbol screening run %d replays without margin ladders: %v", runner.runID, tiersError)
 	}
-
-	// replayedTrades replays every segment of one symbol; a replay error that is not the run stopping is that symbol's own failure.
-	replayedTrades := func(symbol string, replayInput backtest.ContractReplayInputDomain) ([]backtest.ContractBacktestResultDto, error) {
-		results := []backtest.ContractBacktestResultDto{}
-		for _, request := range period.ReplayRequests(symbol) {
-			result, replayError := service.contractBacktestService.RunContractBacktestOn(
-				screeningContext, request, replayInput, nil)
-			if replayError != nil {
-				return nil, replayError
-			}
-			results = append(results, result)
-		}
-
-		return results, nil
+	screening := symbolScreening{
+		marketDataService:       service.marketDataService,
+		contractBacktestService: service.contractBacktestService,
+		snapshot:                snapshot,
+		period:                  period,
+		marginTiersBySymbol:     marginTiersBySymbol,
 	}
 
-	candidates, findError := service.candidateRepository.FindByRun(screeningContext, runner.runID)
+	candidates, findError := service.candidateRepository.FindByRun(runner.screeningContext, runner.runID)
 	if findError != nil {
 		runner.end(findError, nil, "")
 		return
 	}
 
 	closedTradesBySymbol := map[string][]position.ContractClosedTradeDto{}
-	for index, storedCandidate := range candidates {
-		candidate := NewSymbolScreeningCandidateDomain(storedCandidate).Processing()
-		symbol := storedCandidate.Symbol
-		if recordError := runner.record(candidate.ToEntity(), index); recordError != nil {
+	for index, waiting := range candidates {
+		processing := NewSymbolScreeningCandidateDomain(waiting).Processing()
+		if recordError := runner.record(processing.ToEntity(), index); recordError != nil {
 			runner.end(recordError, nil, "")
 			return
 		}
-
-		marketData, prepareError := service.marketDataService.Prepare(
-			screeningContext, symbol, period, marginTiersBySymbol[symbol])
-		if stopped := runStopped(); stopped != nil {
+		judged, closedTrades, stopped := screening.judge(runner.screeningContext, processing)
+		if stopped != nil {
 			runner.end(stopped, nil, "")
 			return
 		}
-		switch {
-		case prepareError != nil:
-			candidate = candidate.Unfinished(prepareError.Error(), SymbolScreeningFindingsDto{})
-		default:
-			passed, reason, findings := NewSymbolScreeningBasicConditionDomain(
-				marketData, period, snapshot.MinimumAverageDailyQuoteVolume).Judge()
-			if !passed {
-				candidate = candidate.Rejected(SymbolScreeningStageBasicCondition, reason, findings)
-				break
-			}
-
-			results, replayError := replayedTrades(symbol, marketData.ReplayInput())
-			if stopped := runStopped(); stopped != nil {
-				runner.end(stopped, nil, "")
-				return
-			}
-			if replayError != nil {
-				candidate = candidate.Unfinished(replayError.Error(), findings)
-				break
-			}
-
-			passed, reason, findings = NewSymbolScreeningPortabilityDomain(
-				period.Segments(), results, snapshot.MinimumTradeCount).Judge(findings)
-			candidate = candidate.Passed(findings)
-			if !passed {
-				candidate = candidate.Rejected(SymbolScreeningStagePortability, reason, findings)
-			}
-			closedTradesBySymbol[symbol] = period.ClosedTradesOf(results)
-		}
-
-		if recordError := runner.record(candidate.ToEntity(), index+1); recordError != nil {
+		if recordError := runner.record(judged.ToEntity(), index+1); recordError != nil {
 			runner.end(recordError, nil, "")
 			return
 		}
-		candidates[index] = candidate.ToEntity()
+		candidates[index] = judged.ToEntity()
+		closedTradesBySymbol[waiting.Symbol] = closedTrades
 	}
 
 	baseline := NewSymbolScreeningBaselineDomain(period)
-	hasPassed := false
-	for _, candidate := range candidates {
-		hasPassed = hasPassed || candidate.Status == string(SymbolScreeningCandidatePassed)
-	}
-	if hasPassed && len(snapshot.BaselineSymbols) > 0 {
-		for _, baselineSymbol := range snapshot.BaselineSymbols {
-			marketData, prepareError := service.marketDataService.Prepare(
-				screeningContext, baselineSymbol, period, marginTiersBySymbol[baselineSymbol])
-			results, replayError := []backtest.ContractBacktestResultDto{}, error(nil)
-			switch {
-			case prepareError != nil:
-				replayError = prepareError
-			case !marketData.IsTrading():
-				replayError = ErrSymbolScreeningSymbolNotTrading
-			default:
-				results, replayError = replayedTrades(baselineSymbol, marketData.ReplayInput())
-			}
-			if stopped := runStopped(); stopped != nil {
-				runner.end(stopped, nil, "")
-				return
-			}
-			if replayError != nil {
-				baseline = baseline.Unavailable(baselineSymbol, replayError)
-				break
-			}
-			baseline = baseline.Including(results)
+	if len(snapshot.BaselineSymbols) > 0 && NewSymbolScreeningRecommendationDomain(candidates).HasPassed() {
+		replayedBaseline, stopped := screening.baseline(runner.screeningContext)
+		if stopped != nil {
+			runner.end(stopped, nil, "")
+			return
 		}
+		baseline = replayedBaseline
 		candidates = baseline.Compared(candidates, closedTradesBySymbol)
 	}
 
@@ -193,25 +122,8 @@ func (runner *symbolScreeningRunner) record(candidate SymbolScreeningCandidate, 
 	runner.mutex.Lock()
 	defer runner.mutex.Unlock()
 
-	service := runner.runService
 	advanced := runner.screeningRun.Advanced(processedCandidateCount)
-	writeContext, endWrite := context.WithTimeout(context.Background(), symbolScreeningWriteTimeout)
-	defer endWrite()
-	writeError := service.transactionRepository.Atomically(writeContext,
-		func(transactionContext context.Context) error {
-			if saveError := service.candidateRepository.Save(transactionContext, candidate); saveError != nil {
-				return saveError
-			}
-			stillRunning, updateError := service.runRepository.UpdateIfRunning(transactionContext, advanced.ToEntity())
-			if updateError != nil {
-				return updateError
-			}
-			if !stillRunning {
-				return errSymbolScreeningRunEndedElsewhere
-			}
-
-			return nil
-		})
+	writeError := runner.writeWhileRunning(advanced, []SymbolScreeningCandidate{candidate})
 	if errors.Is(writeError, errSymbolScreeningRunEndedElsewhere) {
 		runner.cancelled = true
 	}
@@ -254,37 +166,45 @@ func (runner *symbolScreeningRunner) end(
 		return
 	}
 
-	service := runner.runService
-	now := service.now()
+	now := runner.runService.now()
 	if screeningError == nil {
 		runner.screeningRun = runner.screeningRun.Succeeded(contributionFailureReason, now)
 	} else {
 		runner.screeningRun = runner.screeningRun.FailedFor(screeningError, runner.interrupted, now)
 	}
 
-	writeContext, endWrite := context.WithTimeout(context.Background(), symbolScreeningWriteTimeout)
-	defer endWrite()
-	writeError := service.transactionRepository.Atomically(writeContext,
-		func(transactionContext context.Context) error {
-			for _, candidate := range rankedCandidates {
-				if saveError := service.candidateRepository.Save(transactionContext, candidate); saveError != nil {
-					return saveError
-				}
-			}
-			stillRunning, updateError := service.runRepository.UpdateIfRunning(transactionContext, runner.screeningRun.ToEntity())
-			if updateError != nil {
-				return updateError
-			}
-			if !stillRunning {
-				return errSymbolScreeningRunEndedElsewhere
-			}
-			if screeningError != nil {
-				return service.candidateRepository.CancelUnfinished(transactionContext, runner.runID)
-			}
-
-			return nil
-		})
+	writeError := runner.writeWhileRunning(runner.screeningRun, rankedCandidates)
 	if writeError != nil && !errors.Is(writeError, errSymbolScreeningRunEndedElsewhere) {
 		log.Printf("symbol screening run %d ending could not be written: %v", runner.runID, writeError)
 	}
+}
+
+// writeWhileRunning lands the run together with these candidates, or nothing at all when it was ended elsewhere. A failed run
+// takes its unfinished candidates with it. The write has a time limit of its own, since the run's own time may be up.
+func (runner *symbolScreeningRunner) writeWhileRunning(
+	run SymbolScreeningRunDomain, candidates []SymbolScreeningCandidate,
+) error {
+	service := runner.runService
+	writeContext, endWrite := context.WithTimeout(context.Background(), symbolScreeningWriteTimeout)
+	defer endWrite()
+
+	return service.transactionRepository.Atomically(writeContext, func(transactionContext context.Context) error {
+		for _, candidate := range candidates {
+			if saveError := service.candidateRepository.Save(transactionContext, candidate); saveError != nil {
+				return saveError
+			}
+		}
+		stillRunning, updateError := service.runRepository.UpdateIfRunning(transactionContext, run.ToEntity())
+		if updateError != nil {
+			return updateError
+		}
+		if !stillRunning {
+			return errSymbolScreeningRunEndedElsewhere
+		}
+		if run.HasFailed() {
+			return service.candidateRepository.CancelUnfinished(transactionContext, runner.runID)
+		}
+
+		return nil
+	})
 }
