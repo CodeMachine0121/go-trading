@@ -2,18 +2,14 @@ package binance
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/url"
-	"strconv"
 	"time"
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
@@ -71,22 +67,11 @@ func (tierProxy *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarg
 		return nil, waitError
 	}
 
-	queryValues := url.Values{}
-	queryValues.Set("timestamp", strconv.FormatInt(tierProxy.now().UnixMilli(), 10))
-	queryValues.Set("recvWindow", strconv.FormatInt(signedRequestWindow.Milliseconds(), 10))
-	unsignedQuery := queryValues.Encode()
-	signer := hmac.New(sha256.New, []byte(tierProxy.apiSecret))
-	signer.Write([]byte(unsignedQuery))
-	signedQuery := unsignedQuery + "&signature=" + hex.EncodeToString(signer.Sum(nil))
-
-	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet,
-		tierProxy.leverageBracketUrl+"?"+signedQuery, nil)
-	if buildError != nil {
-		return nil, fmt.Errorf("reach contract account source: %w", buildError)
-	}
-	request.Header.Set("X-MBX-APIKEY", tierProxy.apiKey)
-
-	response, requestError := tierProxy.httpClient.Do(request)
+	response, requestError := binanceSignedRequest{
+		method:     http.MethodGet,
+		address:    tierProxy.leverageBracketUrl,
+		credential: binancetradingkey.TradingKeyCredentialVo{ApiKey: tierProxy.apiKey, SecretKey: tierProxy.apiSecret},
+	}.sendThrough(executionContext, tierProxy.httpClient, tierProxy.now())
 	if requestError != nil {
 		return nil, fmt.Errorf("reach contract account source: %w", requestError)
 	}

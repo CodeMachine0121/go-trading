@@ -2,23 +2,15 @@ package binance
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net"
 	"net/http"
-	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 )
-
-// signedRequestWindow is Binance's default recvWindow, stated explicitly.
-const signedRequestWindow = 5 * time.Second
 
 const apiRestrictionsPath = "/sapi/v1/account/apiRestrictions"
 
@@ -43,22 +35,9 @@ func NewBinanceTradingKeyVerificationProxy(
 func (verificationProxy *BinanceTradingKeyVerificationProxy) VerifyTradingKey(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo,
 ) (binancetradingkey.TradingKeyVerificationVo, error) {
-	queryValues := url.Values{}
-	queryValues.Set("timestamp", strconv.FormatInt(verificationProxy.now().UnixMilli(), 10))
-	queryValues.Set("recvWindow", strconv.FormatInt(signedRequestWindow.Milliseconds(), 10))
-	unsignedQuery := queryValues.Encode()
-	signer := hmac.New(sha256.New, []byte(credential.SecretKey))
-	signer.Write([]byte(unsignedQuery))
-	signedQuery := unsignedQuery + "&signature=" + hex.EncodeToString(signer.Sum(nil))
-
-	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet,
-		verificationProxy.apiBaseUrl+apiRestrictionsPath+"?"+signedQuery, nil)
-	if buildError != nil {
-		return binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureUnreachable}, nil
-	}
-	request.Header.Set("X-MBX-APIKEY", credential.ApiKey)
-
-	response, requestError := verificationProxy.httpClient.Do(request)
+	response, requestError := binanceSignedRequest{
+		method: http.MethodGet, address: verificationProxy.apiBaseUrl + apiRestrictionsPath, credential: credential,
+	}.sendThrough(executionContext, verificationProxy.httpClient, verificationProxy.now())
 	if requestError != nil {
 		timeoutError, isNetworkError := errors.AsType[net.Error](requestError)
 		if errors.Is(requestError, context.DeadlineExceeded) || (isNetworkError && timeoutError.Timeout()) {

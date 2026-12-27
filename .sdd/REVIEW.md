@@ -62,7 +62,7 @@ be covered by CODEOWNERS (or the platform's equivalent).
 | `internal/user/**`<br>`internal/requestadmission/**`<br>`internal/connectorauthorization/**`<br>`internal/telegramdelivery/**`<br>`internal/binancetradingkey/**`<br>`internal/autoorder/**`<br>`internal/strategybot/**` |
 | `internal/infrastructure/postgres/contract_auto_order_repository.go` |
 | `cmd/server/dependencies.go` |
-| `internal/infrastructure/binance/binance_contract_order_*.go`<br>`internal/infrastructure/binance/binance_trading_key_*.go`<br>`internal/infrastructure/binance/binance_contract_maintenance_margin_tier_proxy.go` |
+| `internal/infrastructure/binance/binance_signed_request.go`<br>`internal/infrastructure/binance/binance_contract_order_*.go`<br>`internal/infrastructure/binance/binance_trading_key_*.go`<br>`internal/infrastructure/binance/binance_contract_maintenance_margin_tier_proxy.go` |
 | `internal/infrastructure/claude/**` |
 | `internal/infrastructure/telegram/**` |
 | `internal/infrastructure/yaegi/**` |

@@ -2,10 +2,8 @@ package binance
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -300,28 +298,19 @@ func (contractOrderProxy *BinanceContractOrderProxy) stateOf(body []byte) (autoo
 	}, autoorder.ContractOrderCallVo{}
 }
 
-// send signs the parameters into the query string, which the venue accepts for every method, and sorts whatever comes back by what can be done about it.
+// send asks the venue as the account and sorts whatever comes back by what can be done about it.
 // A request that may have reached the venue without a clear answer is uncertain, never failed, since what it asked for may have happened.
 func (contractOrderProxy *BinanceContractOrderProxy) send(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, method string, path string,
 	parameters url.Values,
 ) ([]byte, autoorder.ContractOrderCallVo) {
-	parameters.Set("timestamp", strconv.FormatInt(contractOrderProxy.now().UnixMilli(), 10))
-	parameters.Set("recvWindow", strconv.FormatInt(signedRequestWindow.Milliseconds(), 10))
-	unsignedQuery := parameters.Encode()
-	signer := hmac.New(sha256.New, []byte(credential.SecretKey))
-	signer.Write([]byte(unsignedQuery))
-	signedQuery := unsignedQuery + "&signature=" + hex.EncodeToString(signer.Sum(nil))
-
-	request, buildError := http.NewRequestWithContext(executionContext, method,
-		contractOrderProxy.apiBaseUrl+path+"?"+signedQuery, nil)
-	if buildError != nil {
+	response, sendError := binanceSignedRequest{
+		method: method, address: contractOrderProxy.apiBaseUrl + path, parameters: parameters, credential: credential,
+	}.sendThrough(executionContext, contractOrderProxy.httpClient, contractOrderProxy.now())
+	if _, neverLeft := errors.AsType[binanceUnbuildableRequestError](sendError); neverLeft {
 		return nil, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureOtherRefusal, ExchangeMessage: "無法組出這個請求"}
 	}
-	request.Header.Set("X-MBX-APIKEY", credential.ApiKey)
-
-	response, requestError := contractOrderProxy.httpClient.Do(request)
-	if requestError != nil {
+	if sendError != nil {
 		return nil, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureUncertain, ExchangeMessage: "連不上幣安"}
 	}
 	defer func() { _ = response.Body.Close() }()
@@ -336,43 +325,19 @@ func (contractOrderProxy *BinanceContractOrderProxy) send(
 		return nil, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureUncertain, ExchangeMessage: "幣安暫時無法處理"}
 	}
 
-	if response.StatusCode != http.StatusOK {
-		return nil, contractOrderProxy.failureOf(response.StatusCode, body, path)
+	if response.StatusCode == http.StatusOK {
+		return body, autoorder.ContractOrderCallVo{}
 	}
 
-	return body, autoorder.ContractOrderCallVo{}
-}
-
-func (contractOrderProxy *BinanceContractOrderProxy) failureOf(
-	statusCode int, body []byte, path string,
-) autoorder.ContractOrderCallVo {
 	errorResponse := binanceErrorResponse{}
 	if decodeError := json.Unmarshal(body, &errorResponse); decodeError != nil {
-		if statusCode == http.StatusUnauthorized {
-			return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureKeyRejected}
+		if response.StatusCode == http.StatusUnauthorized {
+			return nil, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureKeyRejected}
 		}
 
-		return autoorder.ContractOrderCallVo{
-			Failure: autoorder.ContractOrderFailureOtherRefusal, ExchangeMessage: fmt.Sprintf("HTTP %d", statusCode)}
+		return nil, autoorder.ContractOrderCallVo{
+			Failure: autoorder.ContractOrderFailureOtherRefusal, ExchangeMessage: fmt.Sprintf("HTTP %d", response.StatusCode)}
 	}
 
-	message := errorResponse.Message
-	switch {
-	case path == marginTypePath && errorResponse.Code == marginTypeAlreadySetCode:
-		return autoorder.ContractOrderCallVo{}
-	case errorResponse.BlamesTheKey() || statusCode == http.StatusUnauthorized:
-		return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureKeyRejected, ExchangeMessage: message}
-	case insufficientBalanceCodes[errorResponse.Code]:
-		return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureInsufficientBalance, ExchangeMessage: message}
-	case venueRefusedCodes[errorResponse.Code]:
-		return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureVenueRefused, ExchangeMessage: message}
-	case accountSettingRefusedCodes[errorResponse.Code]:
-		return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureAccountSettingRefused, ExchangeMessage: message}
-	case orderNotFoundCodes[errorResponse.Code]:
-		return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureNotFound, ExchangeMessage: message}
-	case unknownOutcomeCodes[errorResponse.Code]:
-		return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureUncertain, ExchangeMessage: message}
-	}
-
-	return autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureOtherRefusal, ExchangeMessage: message}
+	return nil, errorResponse.toContractOrderCallVo(response.StatusCode, path)
 }
