@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"net/url"
 	"strconv"
 	"time"
@@ -32,8 +31,7 @@ type binanceFundingRateSettlement struct {
 // BinanceContractFundingRateProxy fetches funding rate settlements; it shares the contract K candles' pacer because the venue counts both against one budget.
 type BinanceContractFundingRateProxy struct {
 	fundingRateUrl string
-	httpClient     *http.Client
-	pacer          venuehttp.RequestPacer
+	source         binancePublicSource
 }
 
 func NewBinanceContractFundingRateProxy(
@@ -41,8 +39,9 @@ func NewBinanceContractFundingRateProxy(
 ) *BinanceContractFundingRateProxy {
 	return &BinanceContractFundingRateProxy{
 		fundingRateUrl: fundingRateUrl,
-		httpClient:     venuehttp.NewHttpClient(requestTimeout),
-		pacer:          pacer,
+		source: binancePublicSource{
+			name: "contract funding rate source", httpClient: venuehttp.NewHttpClient(requestTimeout), pacer: pacer,
+		},
 	}
 }
 
@@ -58,10 +57,23 @@ func (binanceContractFundingRateProxy *BinanceContractFundingRateProxy) FetchFun
 
 	settlements := make([]contractmarketdata.ContractFundingRateSettlementVo, 0)
 	for {
-		page, fetchError := binanceContractFundingRateProxy.fetchPage(
-			executionContext, symbol, nextStartTime)
-		if fetchError != nil {
-			return nil, fetchError
+		queryValues := url.Values{}
+		queryValues.Set("symbol", symbol)
+		queryValues.Set("startTime", strconv.FormatInt(nextStartTime.UnixMilli(), 10))
+		queryValues.Set("limit", strconv.Itoa(fundingRatePageLimit))
+		response, openError := binanceContractFundingRateProxy.source.open(
+			executionContext, binanceContractFundingRateProxy.fundingRateUrl+"?"+queryValues.Encode(), symbol)
+		if openError != nil {
+			return nil, openError
+		}
+
+		var page []binanceFundingRateSettlement
+		decodeError := json.NewDecoder(response.Body).Decode(&page)
+		// Closed here rather than deferred, so no page stays open while the next is fetched.
+		_ = response.Body.Close()
+		if decodeError != nil {
+			return nil, fmt.Errorf("read contract funding rate answer for %s: %w", symbol,
+				wiretypename.Keep(decodeError, wiretypename.MarketData))
 		}
 
 		for _, reportedSettlement := range page {
@@ -83,45 +95,6 @@ func (binanceContractFundingRateProxy *BinanceContractFundingRateProxy) FetchFun
 		}
 		nextStartTime = lastSettlementTime.Add(time.Millisecond)
 	}
-}
-
-// fetchPage is separate so each page's response body is closed before the next is fetched.
-func (binanceContractFundingRateProxy *BinanceContractFundingRateProxy) fetchPage(
-	executionContext context.Context, symbol string, startTime time.Time,
-) ([]binanceFundingRateSettlement, error) {
-	if waitError := binanceContractFundingRateProxy.pacer.WaitForTurn(executionContext); waitError != nil {
-		return nil, waitError
-	}
-
-	queryValues := url.Values{}
-	queryValues.Set("symbol", symbol)
-	queryValues.Set("startTime", strconv.FormatInt(startTime.UnixMilli(), 10))
-	queryValues.Set("limit", strconv.Itoa(fundingRatePageLimit))
-
-	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet,
-		binanceContractFundingRateProxy.fundingRateUrl+"?"+queryValues.Encode(), nil)
-	if buildError != nil {
-		return nil, fmt.Errorf("reach contract funding rate source for %s: %w", symbol, buildError)
-	}
-
-	response, requestError := binanceContractFundingRateProxy.httpClient.Do(request)
-	if requestError != nil {
-		return nil, fmt.Errorf("reach contract funding rate source for %s: %w", symbol, requestError)
-	}
-	defer func() { _ = response.Body.Close() }()
-
-	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf(
-			"contract funding rate source answered %d for %s", response.StatusCode, symbol)
-	}
-
-	var page []binanceFundingRateSettlement
-	if decodeError := json.NewDecoder(response.Body).Decode(&page); decodeError != nil {
-		return nil, fmt.Errorf("read contract funding rate answer for %s: %w", symbol,
-			wiretypename.Keep(decodeError, wiretypename.MarketData))
-	}
-
-	return page, nil
 }
 
 func (reportedSettlement binanceFundingRateSettlement) toContractFundingRateSettlementVo(

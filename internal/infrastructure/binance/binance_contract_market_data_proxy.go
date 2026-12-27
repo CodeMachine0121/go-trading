@@ -2,18 +2,12 @@ package binance
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
-	"net/http"
-	"net/url"
-	"strconv"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
-	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // contractSourceRow carries the open time parsed once, since answers are aligned and paged by it.
@@ -34,8 +28,7 @@ type BinanceContractMarketDataProxy struct {
 	markPriceUrl    string
 	indexPriceUrl   string
 	premiumIndexUrl string
-	httpClient      *http.Client
-	pacer           venuehttp.RequestPacer
+	source          binancePublicSource
 }
 
 func NewBinanceContractMarketDataProxy(
@@ -51,8 +44,9 @@ func NewBinanceContractMarketDataProxy(
 		markPriceUrl:    markPriceUrl,
 		indexPriceUrl:   indexPriceUrl,
 		premiumIndexUrl: premiumIndexUrl,
-		httpClient:      venuehttp.NewHttpClient(requestTimeout),
-		pacer:           pacer,
+		source: binancePublicSource{
+			name: "contract market source", httpClient: venuehttp.NewHttpClient(requestTimeout), pacer: pacer,
+		},
 	}
 }
 
@@ -198,87 +192,33 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) fetchRows(
 	rows := make([]contractSourceRow, 0)
 
 	for nextStartTime := window.StartTime; !nextStartTime.After(window.EndTime); {
-		page, fetchError := binanceContractMarketDataProxy.fetchPage(
-			executionContext, address, contractParameter, window.Symbol, window.Interval, nextStartTime, window.EndTime)
-		if fetchError != nil {
-			return nil, fetchError
+		page := binanceKLinePageVo{
+			address: address, symbolParameter: contractParameter,
+			symbol: window.Symbol, interval: window.Interval, startTime: nextStartTime, endTime: window.EndTime,
+		}
+		kLines, readError := binanceContractMarketDataProxy.source.readKLines(executionContext, page)
+		if readError != nil {
+			return nil, readError
 		}
 
-		if len(page) == 0 {
+		pageRows := make([]contractSourceRow, 0, len(kLines))
+		for _, kLine := range kLines {
+			openTime, openTimeError := kLine.openTime()
+			if openTimeError != nil {
+				return nil, openTimeError
+			}
+			if page.holds(openTime) {
+				pageRows = append(pageRows, contractSourceRow{openTime: openTime, kLine: kLine})
+			}
+		}
+
+		if len(pageRows) == 0 {
 			break
 		}
 
-		rows = append(rows, page...)
-		nextStartTime = page[len(page)-1].openTime.Add(window.Step)
+		rows = append(rows, pageRows...)
+		nextStartTime = pageRows[len(pageRows)-1].openTime.Add(window.Step)
 	}
 
 	return rows, nil
-}
-
-// fetchPage keeps only in-window rows and is separate so each response body is closed before the next page.
-func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) fetchPage(
-	executionContext context.Context,
-	address string,
-	contractParameter string,
-	symbol string,
-	interval string,
-	startTime time.Time,
-	endTime time.Time,
-) ([]contractSourceRow, error) {
-	if waitError := binanceContractMarketDataProxy.pacer.WaitForTurn(executionContext); waitError != nil {
-		return nil, waitError
-	}
-
-	queryValues := url.Values{}
-	queryValues.Set(contractParameter, symbol)
-	queryValues.Set("interval", interval)
-	queryValues.Set("startTime", strconv.FormatInt(startTime.UnixMilli(), 10))
-	queryValues.Set("endTime", strconv.FormatInt(endTime.UnixMilli(), 10))
-	queryValues.Set("limit", strconv.Itoa(pageLimit))
-
-	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet,
-		address+"?"+queryValues.Encode(), nil)
-	if buildError != nil {
-		return nil, fmt.Errorf("reach contract market source for %s: %w", symbol, buildError)
-	}
-
-	response, requestError := binanceContractMarketDataProxy.httpClient.Do(request)
-	if requestError != nil {
-		return nil, fmt.Errorf("reach contract market source for %s: %w", symbol, requestError)
-	}
-	defer func() { _ = response.Body.Close() }()
-
-	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf(
-			"contract market source answered %d for %s", response.StatusCode, symbol)
-	}
-
-	var kLines []binanceKLine
-
-	answer := json.NewDecoder(response.Body)
-	if decodeError := answer.Decode(&kLines); decodeError != nil {
-		return nil, fmt.Errorf("read contract market source answer for %s: %w", symbol,
-			wiretypename.Keep(decodeError, wiretypename.MarketData))
-	}
-
-	// Trailing data after the array means an unreadable response, not an empty one.
-	if answer.More() {
-		return nil, fmt.Errorf(
-			"read contract market source answer for %s: trailing content after the answer", symbol)
-	}
-
-	rowsInsideWindow := make([]contractSourceRow, 0, len(kLines))
-	for _, kLine := range kLines {
-		openTime, openTimeError := kLine.openTime()
-		if openTimeError != nil {
-			return nil, openTimeError
-		}
-
-		if openTime.Before(startTime) || openTime.After(endTime) {
-			continue
-		}
-		rowsInsideWindow = append(rowsInsideWindow, contractSourceRow{openTime: openTime, kLine: kLine})
-	}
-
-	return rowsInsideWindow, nil
 }

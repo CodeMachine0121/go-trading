@@ -55,9 +55,8 @@ type BinanceContractTradeHistoryProxy struct {
 	archiveBaseUrl    string
 	liveTradesUrl     string
 	archiveHttpClient *http.Client
-	liveHttpClient    *http.Client
 	archivePacer      venuehttp.RequestPacer
-	livePacer         venuehttp.RequestPacer
+	liveSource        binancePublicSource
 	// archiveDownloads holds one token per download allowed at once.
 	archiveDownloads chan struct{}
 }
@@ -75,10 +74,11 @@ func NewBinanceContractTradeHistoryProxy(
 		archiveBaseUrl:    strings.TrimRight(archiveBaseUrl, "/"),
 		liveTradesUrl:     liveTradesUrl,
 		archiveHttpClient: venuehttp.NewHttpClient(archiveTimeout),
-		liveHttpClient:    venuehttp.NewHttpClient(liveTimeout),
 		archivePacer:      archivePacer,
-		livePacer:         livePacer,
-		archiveDownloads:  make(chan struct{}, max(concurrentArchiveDownloads, 1)),
+		liveSource: binancePublicSource{
+			name: "live trades", httpClient: venuehttp.NewHttpClient(liveTimeout), pacer: livePacer,
+		},
+		archiveDownloads: make(chan struct{}, max(concurrentArchiveDownloads, 1)),
 	}
 }
 
@@ -248,26 +248,14 @@ func (tradeHistoryProxy *BinanceContractTradeHistoryProxy) VisitTradesBetween(
 func (tradeHistoryProxy *BinanceContractTradeHistoryProxy) fetchLivePage(
 	executionContext context.Context, symbol string, query url.Values,
 ) ([]liveAggregatedTrade, error) {
-	if waitError := tradeHistoryProxy.livePacer.WaitForTurn(executionContext); waitError != nil {
-		return nil, waitError
-	}
-
 	query.Set("symbol", symbol)
 	query.Set("limit", strconv.Itoa(liveTradePageLength))
-	request, buildError := http.NewRequestWithContext(
-		executionContext, http.MethodGet, tradeHistoryProxy.liveTradesUrl+"?"+query.Encode(), nil)
-	if buildError != nil {
-		return nil, fmt.Errorf("reach live trades for %s: %w", symbol, buildError)
-	}
-	response, requestError := tradeHistoryProxy.liveHttpClient.Do(request)
-	if requestError != nil {
-		return nil, fmt.Errorf("reach live trades for %s: %w", symbol, requestError)
+	response, openError := tradeHistoryProxy.liveSource.open(
+		executionContext, tradeHistoryProxy.liveTradesUrl+"?"+query.Encode(), symbol)
+	if openError != nil {
+		return nil, openError
 	}
 	defer func() { _ = response.Body.Close() }()
-
-	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("live trades answered %d for %s", response.StatusCode, symbol)
-	}
 
 	page := []liveAggregatedTrade{}
 	if decodeError := json.NewDecoder(response.Body).Decode(&page); decodeError != nil {

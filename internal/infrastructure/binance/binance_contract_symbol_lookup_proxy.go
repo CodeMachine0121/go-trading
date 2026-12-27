@@ -5,12 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"net/http"
-	"sync"
 	"time"
 
 	"github.com/shopspring/decimal"
-	"golang.org/x/sync/singleflight"
 
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -57,35 +54,21 @@ type binanceFundingInterval struct {
 }
 
 type binanceContractCatalogueSnapshot struct {
-	symbols   []binanceContractListing
-	bySymbol  map[string]binanceContractListing
-	expiresAt time.Time
+	symbols  []binanceContractListing
+	bySymbol map[string]binanceContractListing
 }
 
-type binanceFundingIntervalSnapshot struct {
-	intervals map[string]int
-	expiresAt time.Time
-}
-
-// BinanceContractSymbolLookupProxy caches the venue's full contract catalogue and funding interval list in memory with TTL and singleflight deduplication; errors are never cached.
+// BinanceContractSymbolLookupProxy caches the venue's full contract catalogue and funding interval list in memory so that asking about many contracts costs the venue one request each.
 type BinanceContractSymbolLookupProxy struct {
 	baseUrl        string
 	fundingInfoUrl string
-	httpClient     *http.Client
-	// The pacer is shared with every proxy on the contract venue, since the allowance is per venue.
-	pacer    venuehttp.RequestPacer
-	cacheTTL time.Duration
-	now      func() time.Time
+	source         binancePublicSource
 
-	catalogueMutex    sync.RWMutex
-	catalogueSnapshot *binanceContractCatalogueSnapshot
-	catalogueFlight   singleflight.Group
-
-	fundingInfoMutex    sync.RWMutex
-	fundingInfoSnapshot *binanceFundingIntervalSnapshot
-	fundingInfoFlight   singleflight.Group
+	catalogue        *binanceCoalescedSnapshot[binanceContractCatalogueSnapshot]
+	fundingIntervals *binanceCoalescedSnapshot[map[string]int]
 }
 
+// NewBinanceContractSymbolLookupProxy takes the pacer shared with every proxy on the contract venue, since the allowance is per venue.
 func NewBinanceContractSymbolLookupProxy(
 	baseUrl string,
 	fundingInfoUrl string,
@@ -97,10 +80,15 @@ func NewBinanceContractSymbolLookupProxy(
 	return &BinanceContractSymbolLookupProxy{
 		baseUrl:        baseUrl,
 		fundingInfoUrl: fundingInfoUrl,
-		httpClient:     venuehttp.NewHttpClient(requestTimeout),
-		pacer:          pacer,
-		cacheTTL:       cacheTTL,
-		now:            now,
+		source: binancePublicSource{
+			name: "contract market source", httpClient: venuehttp.NewHttpClient(requestTimeout), pacer: pacer,
+		},
+		catalogue: &binanceCoalescedSnapshot[binanceContractCatalogueSnapshot]{
+			keptFor: cacheTTL, now: now, fetchTimeout: requestTimeout,
+		},
+		fundingIntervals: &binanceCoalescedSnapshot[map[string]int]{
+			keptFor: cacheTTL, now: now, fetchTimeout: requestTimeout,
+		},
 	}
 }
 
@@ -181,31 +169,22 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) FetchT
 	return specifications, nil
 }
 
-// fetchCatalogue serves an unexpired catalogue snapshot or coalesces concurrent misses; subject only labels the error.
+// fetchCatalogue returns every contract the venue knows; subject only labels the error.
 func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) fetchCatalogue(
 	executionContext context.Context, subject string,
 ) (binanceContractCatalogueSnapshot, error) {
-	if cached, isFresh := binanceContractSymbolLookupProxy.cachedCatalogue(); isFresh {
-		return cached, nil
-	}
-
-	resultChannel := binanceContractSymbolLookupProxy.catalogueFlight.DoChan("catalogue", func() (any, error) {
-		if cached, isFresh := binanceContractSymbolLookupProxy.cachedCatalogue(); isFresh {
-			return cached, nil
-		}
-
-		workContext, cancelWork := binanceContractSymbolLookupProxy.detachedWorkContext(executionContext)
-		defer cancelWork()
-
+	return binanceContractSymbolLookupProxy.catalogue.read(executionContext, func(fetchContext context.Context) (
+		binanceContractCatalogueSnapshot, error,
+	) {
 		answer, askError := binanceContractSymbolLookupProxy.ask(
-			workContext, binanceContractSymbolLookupProxy.baseUrl, subject)
+			fetchContext, binanceContractSymbolLookupProxy.baseUrl, subject)
 		if askError != nil {
-			return nil, askError
+			return binanceContractCatalogueSnapshot{}, askError
 		}
 
 		var exchangeInfo binanceContractExchangeInfo
 		if decodeError := json.Unmarshal(answer, &exchangeInfo); decodeError != nil {
-			return nil, fmt.Errorf("read contract market source answer for %s: %w", subject,
+			return binanceContractCatalogueSnapshot{}, fmt.Errorf("read contract market source answer for %s: %w", subject,
 				wiretypename.Keep(decodeError, wiretypename.MarketData))
 		}
 
@@ -216,48 +195,19 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) fetchC
 			}
 		}
 
-		snapshot := binanceContractCatalogueSnapshot{
-			symbols:  exchangeInfo.Symbols,
-			bySymbol: bySymbol,
-		}
-		if binanceContractSymbolLookupProxy.cacheTTL > 0 && binanceContractSymbolLookupProxy.now != nil {
-			snapshot.expiresAt = binanceContractSymbolLookupProxy.now().Add(
-				binanceContractSymbolLookupProxy.cacheTTL)
-			binanceContractSymbolLookupProxy.storeCatalogue(snapshot)
-		}
-
-		return snapshot, nil
+		return binanceContractCatalogueSnapshot{symbols: exchangeInfo.Symbols, bySymbol: bySymbol}, nil
 	})
-
-	select {
-	case <-executionContext.Done():
-		return binanceContractCatalogueSnapshot{}, executionContext.Err()
-	case result := <-resultChannel:
-		if result.Err != nil {
-			return binanceContractCatalogueSnapshot{}, result.Err
-		}
-
-		return result.Val.(binanceContractCatalogueSnapshot), nil
-	}
 }
 
+// fetchFundingIntervals returns the hours between settlements of each contract that departs from the default; subject only labels the error.
 func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) fetchFundingIntervals(
 	executionContext context.Context, subject string,
 ) (map[string]int, error) {
-	if cached, isFresh := binanceContractSymbolLookupProxy.cachedFundingIntervals(); isFresh {
-		return cached, nil
-	}
-
-	resultChannel := binanceContractSymbolLookupProxy.fundingInfoFlight.DoChan("fundingInfo", func() (any, error) {
-		if cached, isFresh := binanceContractSymbolLookupProxy.cachedFundingIntervals(); isFresh {
-			return cached, nil
-		}
-
-		workContext, cancelWork := binanceContractSymbolLookupProxy.detachedWorkContext(executionContext)
-		defer cancelWork()
-
+	return binanceContractSymbolLookupProxy.fundingIntervals.read(executionContext, func(fetchContext context.Context) (
+		map[string]int, error,
+	) {
 		answer, askError := binanceContractSymbolLookupProxy.ask(
-			workContext, binanceContractSymbolLookupProxy.fundingInfoUrl, subject)
+			fetchContext, binanceContractSymbolLookupProxy.fundingInfoUrl, subject)
 		if askError != nil {
 			return nil, askError
 		}
@@ -273,120 +223,19 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) fetchF
 			intervalsBySymbol[fundingInterval.Symbol] = fundingInterval.FundingIntervalHours
 		}
 
-		if binanceContractSymbolLookupProxy.cacheTTL > 0 && binanceContractSymbolLookupProxy.now != nil {
-			binanceContractSymbolLookupProxy.storeFundingIntervals(binanceFundingIntervalSnapshot{
-				intervals: intervalsBySymbol,
-				expiresAt: binanceContractSymbolLookupProxy.now().Add(
-					binanceContractSymbolLookupProxy.cacheTTL),
-			})
-		}
-
 		return intervalsBySymbol, nil
 	})
-
-	select {
-	case <-executionContext.Done():
-		return nil, executionContext.Err()
-	case result := <-resultChannel:
-		if result.Err != nil {
-			return nil, result.Err
-		}
-
-		return result.Val.(map[string]int), nil
-	}
 }
 
-// cachedCatalogue scopes the read lock so callers never hold catalogueMutex across network I/O.
-func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) cachedCatalogue() (
-	binanceContractCatalogueSnapshot, bool,
-) {
-	if binanceContractSymbolLookupProxy.cacheTTL <= 0 || binanceContractSymbolLookupProxy.now == nil {
-		return binanceContractCatalogueSnapshot{}, false
-	}
-
-	binanceContractSymbolLookupProxy.catalogueMutex.RLock()
-	defer binanceContractSymbolLookupProxy.catalogueMutex.RUnlock()
-
-	if binanceContractSymbolLookupProxy.catalogueSnapshot == nil ||
-		!binanceContractSymbolLookupProxy.now().Before(binanceContractSymbolLookupProxy.catalogueSnapshot.expiresAt) {
-		return binanceContractCatalogueSnapshot{}, false
-	}
-
-	return *binanceContractSymbolLookupProxy.catalogueSnapshot, true
-}
-
-// storeCatalogue scopes the write lock for publishing an immutable catalogue snapshot.
-func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) storeCatalogue(
-	snapshot binanceContractCatalogueSnapshot,
-) {
-	binanceContractSymbolLookupProxy.catalogueMutex.Lock()
-	defer binanceContractSymbolLookupProxy.catalogueMutex.Unlock()
-	binanceContractSymbolLookupProxy.catalogueSnapshot = &snapshot
-}
-
-// cachedFundingIntervals scopes the read lock so callers never hold fundingInfoMutex across network I/O.
-func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) cachedFundingIntervals() (
-	map[string]int, bool,
-) {
-	if binanceContractSymbolLookupProxy.cacheTTL <= 0 || binanceContractSymbolLookupProxy.now == nil {
-		return nil, false
-	}
-
-	binanceContractSymbolLookupProxy.fundingInfoMutex.RLock()
-	defer binanceContractSymbolLookupProxy.fundingInfoMutex.RUnlock()
-
-	if binanceContractSymbolLookupProxy.fundingInfoSnapshot == nil ||
-		!binanceContractSymbolLookupProxy.now().Before(binanceContractSymbolLookupProxy.fundingInfoSnapshot.expiresAt) {
-		return nil, false
-	}
-
-	return binanceContractSymbolLookupProxy.fundingInfoSnapshot.intervals, true
-}
-
-// storeFundingIntervals scopes the write lock for publishing an immutable funding interval snapshot.
-func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) storeFundingIntervals(
-	snapshot binanceFundingIntervalSnapshot,
-) {
-	binanceContractSymbolLookupProxy.fundingInfoMutex.Lock()
-	defer binanceContractSymbolLookupProxy.fundingInfoMutex.Unlock()
-	binanceContractSymbolLookupProxy.fundingInfoSnapshot = &snapshot
-}
-
-// detachedWorkContext keeps a coalesced upstream fetch alive if one waiter cancels while still bounding it by the HTTP client timeout.
-func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) detachedWorkContext(
-	executionContext context.Context,
-) (context.Context, context.CancelFunc) {
-	detached := context.WithoutCancel(executionContext)
-	if binanceContractSymbolLookupProxy.httpClient.Timeout > 0 {
-		return context.WithTimeout(detached, binanceContractSymbolLookupProxy.httpClient.Timeout)
-	}
-
-	return detached, func() {}
-}
-
-// ask is separate so each response body (the catalogue is about a megabyte) is closed promptly.
+// ask reads the whole answer, which for the catalogue is about a megabyte, and closes it promptly.
 func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) ask(
 	executionContext context.Context, address string, subject string,
 ) ([]byte, error) {
-	if waitError := binanceContractSymbolLookupProxy.pacer.WaitForTurn(executionContext); waitError != nil {
-		return nil, waitError
-	}
-
-	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet, address, nil)
-	if buildError != nil {
-		return nil, fmt.Errorf("reach contract market source for %s: %w", subject, buildError)
-	}
-
-	response, requestError := binanceContractSymbolLookupProxy.httpClient.Do(request)
-	if requestError != nil {
-		return nil, fmt.Errorf("reach contract market source for %s: %w", subject, requestError)
+	response, openError := binanceContractSymbolLookupProxy.source.open(executionContext, address, subject)
+	if openError != nil {
+		return nil, openError
 	}
 	defer func() { _ = response.Body.Close() }()
-
-	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf(
-			"contract market source answered %d for %s", response.StatusCode, subject)
-	}
 
 	answer, readError := io.ReadAll(response.Body)
 	if readError != nil {
