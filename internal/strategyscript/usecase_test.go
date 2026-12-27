@@ -46,7 +46,7 @@ func newStrategyScriptUseCaseUnderTest(t *testing.T) strategyScriptUseCaseUnderT
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
-	screeningProfileRepository := symbolscreening.NewMockSymbolScreeningProfileRepository(controller)
+	screeningProfileRepository := symbolscreening.NewMockSymbolScreeningProfileRepository(t)
 	botsUsingScript := &[]strategybot.StrategyBot{}
 	botLookupError := new(error)
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
@@ -61,7 +61,7 @@ func newStrategyScriptUseCaseUnderTest(t *testing.T) strategyScriptUseCaseUnderT
 			strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, nil),
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 			symbolscreening.NewSymbolScreeningProfileUseCase(
-				screeningProfileRepository, symbolscreening.NewMockSymbolScreeningRunRepository(controller), nil)),
+				screeningProfileRepository, symbolscreening.NewMockSymbolScreeningRunRepository(t), nil)),
 		strategyScriptAccessUseCase:       strategyScriptAccessUseCase,
 		strategyScriptRepository:          strategyScriptRepository,
 		tradingStrategyRepository:         tradingStrategyRepository,
@@ -1134,7 +1134,7 @@ func (fixture strategyScriptUseCaseUnderTest) expectComputingWith(
 	fixture.tradingStrategyRepository.EXPECT().
 		FindNamesByStrategyScript(mock.Anything, strategyScriptID).Return(tradingStrategyNames, nil).Maybe()
 	fixture.screeningProfileRepository.EXPECT().
-		FindNamesByStrategyScript(gomock.Any(), strategyScriptID).Return(screeningProfileNames, nil).AnyTimes()
+		FindNamesByStrategyScript(mock.Anything, strategyScriptID).Return(screeningProfileNames, nil).Maybe()
 }
 
 func TestStrategyScriptUseCaseSwitchesUsage(t *testing.T) {
@@ -1295,7 +1295,7 @@ func TestStrategyScriptUseCaseReportsAUsageSwitchItCouldNotCarryOut(t *testing.T
 		}},
 		{name: "the screening profiles could not be read", setUp: func(fixture strategyScriptUseCaseUnderTest) {
 			fixture.tradingStrategyRepository.EXPECT().FindNamesByStrategyScript(mock.Anything, uint(4)).Return([]string{}, nil).Once()
-			fixture.screeningProfileRepository.EXPECT().FindNamesByStrategyScript(gomock.Any(), uint(4)).Return(nil, storageFailure)
+			fixture.screeningProfileRepository.EXPECT().FindNamesByStrategyScript(mock.Anything, uint(4)).Return(nil, storageFailure).Once()
 		}},
 		{name: "the usage could not be written", setUp: func(fixture strategyScriptUseCaseUnderTest) {
 			fixture.expectComputingWith(4, []string{}, []string{})

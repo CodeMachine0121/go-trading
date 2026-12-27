@@ -56,16 +56,16 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 	backtestRunRepository := backtest.NewMockBacktestRunRepository(controller)
 	backtestRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(4, nil).AnyTimes()
-	screeningRunRepository := symbolscreening.NewMockSymbolScreeningRunRepository(controller)
-	screeningRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]uint{1, 2, 3, 4, 5}, nil).AnyTimes()
-	screeningCandidateRepository := symbolscreening.NewMockSymbolScreeningCandidateRepository(controller)
-	screeningCandidateRepository.EXPECT().CancelUnfinishedOfRuns(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	screeningTransactionRepository := symbolscreening.NewMockTransactionRepository(controller)
-	screeningTransactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
+	screeningRunRepository := symbolscreening.NewMockSymbolScreeningRunRepository(t)
+	screeningRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return([]uint{1, 2, 3, 4, 5}, nil).Maybe()
+	screeningCandidateRepository := symbolscreening.NewMockSymbolScreeningCandidateRepository(t)
+	screeningCandidateRepository.EXPECT().CancelUnfinishedOfRuns(mock.Anything, mock.Anything).Return(nil).Maybe()
+	screeningTransactionRepository := symbolscreening.NewMockTransactionRepository(t)
+	screeningTransactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
-		}).AnyTimes()
+		}).Maybe()
 	now := func() time.Time { return currentTime }
 	catalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 

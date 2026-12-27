@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=symbolscreening -self_package=github.com/CodeMachine0121/go-trading/internal/symbolscreening -mock_names=ISymbolScreeningCandidateRepository=MockSymbolScreeningCandidateRepository,ISymbolScreeningFundingRateSettlementRepository=MockSymbolScreeningFundingRateSettlementRepository,ISymbolScreeningKCandleRepository=MockSymbolScreeningKCandleRepository,ISymbolScreeningProfileRepository=MockSymbolScreeningProfileRepository,ISymbolScreeningRunRepository=MockSymbolScreeningRunRepository,ITransactionRepository=MockTransactionRepository
-
 type ISymbolScreeningCandidateRepository interface {
 	FindByRun(executionContext context.Context, runID uint) ([]SymbolScreeningCandidate, error)
 	Save(executionContext context.Context, candidate SymbolScreeningCandidate) error

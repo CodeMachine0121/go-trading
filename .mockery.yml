@@ -67,7 +67,7 @@ packages:
       all: true
   github.com/CodeMachine0121/go-trading/internal/symbolscreening:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/telegramdelivery:
     config:
       all: true

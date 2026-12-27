@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -21,13 +20,13 @@ func TestCreateSymbolScreeningProfile(t *testing.T) {
 	t.Run("only the essentials are needed, the rest take the defaults", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.theScriptIsOwned()
-		underTest.profileRepository.EXPECT().ExistsName(gomock.Any(), screeningAdministratorID, "趨勢 V3", uint(0)).
-			Return(false, nil)
-		underTest.profileRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, profile SymbolScreeningProfile) (SymbolScreeningProfile, error) {
+		underTest.profileRepository.EXPECT().ExistsName(mock.Anything, screeningAdministratorID, "趨勢 V3", uint(0)).
+			Return(false, nil).Once()
+		underTest.profileRepository.EXPECT().Save(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, profile SymbolScreeningProfile) (SymbolScreeningProfile, error) {
 				profile.ID = screeningProfileID
 				return profile, nil
-			})
+			}).Once()
 
 		profile, createError := underTest.profiles.Create(
 			t.Context(), screeningAdministratorID, aProfileWriteNaming(screeningScriptID))
@@ -58,8 +57,8 @@ func TestCreateSymbolScreeningProfile(t *testing.T) {
 	t.Run("a name already used by another of my profiles", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.theScriptIsOwned()
-		underTest.profileRepository.EXPECT().ExistsName(gomock.Any(), screeningAdministratorID, "趨勢 V3", uint(0)).
-			Return(true, nil)
+		underTest.profileRepository.EXPECT().ExistsName(mock.Anything, screeningAdministratorID, "趨勢 V3", uint(0)).
+			Return(true, nil).Once()
 
 		_, createError := underTest.profiles.Create(
 			t.Context(), screeningAdministratorID, aProfileWriteNaming(screeningScriptID))
@@ -71,8 +70,8 @@ func TestCreateSymbolScreeningProfile(t *testing.T) {
 func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 	t.Run("another administrator's profile cannot be found", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, uint(5)).
-			Return(SymbolScreeningProfile{}, false, nil)
+		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, uint(5)).
+			Return(SymbolScreeningProfile{}, false, nil).Once()
 
 		_, getError := underTest.profiles.Get(t.Context(), screeningAdministratorID, 5)
 
@@ -82,14 +81,14 @@ func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 	t.Run("changing the history days keeps the same profile", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.theScriptIsOwned()
-		underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, screeningProfileID).
-			Return(aStoredScreeningProfile(), true, nil)
-		underTest.profileRepository.EXPECT().ExistsName(gomock.Any(), screeningAdministratorID, "趨勢 V3", screeningProfileID).
-			Return(false, nil)
-		underTest.profileRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, profile SymbolScreeningProfile) (SymbolScreeningProfile, error) {
+		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+			Return(aStoredScreeningProfile(), true, nil).Once()
+		underTest.profileRepository.EXPECT().ExistsName(mock.Anything, screeningAdministratorID, "趨勢 V3", screeningProfileID).
+			Return(false, nil).Once()
+		underTest.profileRepository.EXPECT().Save(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, profile SymbolScreeningProfile) (SymbolScreeningProfile, error) {
 				return profile, nil
-			})
+			}).Once()
 		writeDto := aProfileWriteNaming(screeningScriptID)
 		threeHundredSixtyFive := 365
 		writeDto.HistoryDays = &threeHundredSixtyFive
@@ -104,9 +103,9 @@ func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 
 	t.Run("a profile a queued run uses cannot be deleted", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, screeningProfileID).
-			Return(aStoredScreeningProfile(), true, nil)
-		underTest.runRepository.EXPECT().CountActiveByProfile(gomock.Any(), screeningProfileID).Return(1, nil)
+		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+			Return(aStoredScreeningProfile(), true, nil).Once()
+		underTest.runRepository.EXPECT().CountActiveByProfile(mock.Anything, screeningProfileID).Return(1, nil).Once()
 
 		deleteError := underTest.profiles.Delete(t.Context(), screeningAdministratorID, screeningProfileID)
 
@@ -115,11 +114,11 @@ func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 
 	t.Run("a profile whose runs have all ended is deleted", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, screeningProfileID).
-			Return(aStoredScreeningProfile(), true, nil)
-		underTest.runRepository.EXPECT().CountActiveByProfile(gomock.Any(), screeningProfileID).Return(0, nil)
-		underTest.profileRepository.EXPECT().DeleteOwned(gomock.Any(), screeningAdministratorID, screeningProfileID).
-			Return(nil)
+		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+			Return(aStoredScreeningProfile(), true, nil).Once()
+		underTest.runRepository.EXPECT().CountActiveByProfile(mock.Anything, screeningProfileID).Return(0, nil).Once()
+		underTest.profileRepository.EXPECT().DeleteOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+			Return(nil).Once()
 
 		assert.NoError(t, underTest.profiles.Delete(t.Context(), screeningAdministratorID, screeningProfileID))
 	})
@@ -129,18 +128,18 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 	t.Run("the pasted list is tidied and the profile and script are frozen into the queued run", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.theScriptIsOwned()
-		underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, screeningProfileID).
-			Return(aStoredScreeningProfile(), true, nil)
-		underTest.profileRepository.EXPECT().ExistsName(gomock.Any(), screeningAdministratorID, "趨勢 V3", screeningProfileID).
-			Return(false, nil)
-		underTest.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), screeningAdministratorID).Return(0, nil)
+		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+			Return(aStoredScreeningProfile(), true, nil).Once()
+		underTest.profileRepository.EXPECT().ExistsName(mock.Anything, screeningAdministratorID, "趨勢 V3", screeningProfileID).
+			Return(false, nil).Once()
+		underTest.runRepository.EXPECT().CountActiveByOwner(mock.Anything, screeningAdministratorID).Return(0, nil).Once()
 		savedRun := SymbolScreeningRun{}
-		underTest.runRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, run SymbolScreeningRun) (SymbolScreeningRun, error) {
+		underTest.runRepository.EXPECT().Save(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, run SymbolScreeningRun) (SymbolScreeningRun, error) {
 				run.ID = screeningRunID
 				savedRun = run
 				return run, nil
-			})
+			}).Once()
 
 		runDto, submitError := underTest.runs.Submit(t.Context(), screeningAdministratorID,
 			SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: "xrpusdt, DOGEUSDT，linkusdt"})
@@ -161,11 +160,11 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 	t.Run("one run of mine is already queued", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.theScriptIsOwned()
-		underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, screeningProfileID).
-			Return(aStoredScreeningProfile(), true, nil)
-		underTest.profileRepository.EXPECT().ExistsName(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(false, nil)
-		underTest.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), screeningAdministratorID).Return(1, nil)
+		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+			Return(aStoredScreeningProfile(), true, nil).Once()
+		underTest.profileRepository.EXPECT().ExistsName(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(false, nil).Once()
+		underTest.runRepository.EXPECT().CountActiveByOwner(mock.Anything, screeningAdministratorID).Return(1, nil).Once()
 
 		_, submitError := underTest.runs.Submit(t.Context(), screeningAdministratorID,
 			SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: "XRPUSDT"})
@@ -176,10 +175,10 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 	t.Run("nothing left after tidying leaves no run behind", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.theScriptIsOwned()
-		underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, screeningProfileID).
-			Return(aStoredScreeningProfile(), true, nil)
-		underTest.profileRepository.EXPECT().ExistsName(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(false, nil)
+		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+			Return(aStoredScreeningProfile(), true, nil).Once()
+		underTest.profileRepository.EXPECT().ExistsName(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(false, nil).Once()
 
 		_, submitError := underTest.runs.Submit(t.Context(), screeningAdministratorID,
 			SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: " , ，"})
@@ -190,8 +189,8 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 
 	t.Run("another administrator's profile cannot be found", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, uint(5)).
-			Return(SymbolScreeningProfile{}, false, nil)
+		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, uint(5)).
+			Return(SymbolScreeningProfile{}, false, nil).Once()
 
 		_, submitError := underTest.runs.Submit(t.Context(), screeningAdministratorID,
 			SymbolScreeningRunSubmissionDto{ProfileID: 5, SymbolList: "XRPUSDT"})

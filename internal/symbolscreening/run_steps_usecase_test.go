@@ -11,6 +11,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
@@ -22,31 +23,31 @@ import (
 // writesDownEveryStep notes every write of the run in the order it lands, and hands the ending on.
 func (underTest symbolScreeningUnderTest) writesDownEveryStep(run SymbolScreeningRun, symbols ...string) *[]string {
 	steps := &[]string{}
-	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(run, true, nil)
-	underTest.runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
+	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(run, true, nil).Once()
+	underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
 		DoAndReturn(func(context.Context) ([]contractmarketdata.ContractMaintenanceMarginLadderVo, error) {
 			*steps = append(*steps, "read the margin ladders")
 			return nil, nil
 		})
-	underTest.candidateRepository.EXPECT().FindByRun(gomock.Any(), screeningRunID).
-		DoAndReturn(func(context.Context, uint) ([]SymbolScreeningCandidate, error) {
+	underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).
+		RunAndReturn(func(context.Context, uint) ([]SymbolScreeningCandidate, error) {
 			*steps = append(*steps, "read the candidates")
 			return screeningCandidates(symbols...), nil
-		})
-	underTest.candidateRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, candidate SymbolScreeningCandidate) error {
+		}).Once()
+	underTest.candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, candidate SymbolScreeningCandidate) error {
 			*steps = append(*steps, fmt.Sprintf("%s %s", candidate.Symbol, candidate.Status))
 			return nil
-		}).AnyTimes()
-	underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, written SymbolScreeningRun) (bool, error) {
+		}).Maybe()
+	underTest.runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, written SymbolScreeningRun) (bool, error) {
 			*steps = append(*steps, fmt.Sprintf("run %s %d", written.Status, written.ProcessedCandidateCount))
 			if written.Status != "running" {
 				underTest.runEnded <- written
 			}
 			return true, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return steps
 }
@@ -167,16 +168,18 @@ func TestSymbolScreeningFetchesOnlyTheCandlesItIsMissing(t *testing.T) {
 			underTest.runWritesSucceed()
 			underTest.scriptTradesEveryTenBars()
 			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "LINKUSDT").Return(screeningListing("LINKUSDT"), nil)
-			underTest.kCandleRepository.EXPECT().FindInRange(gomock.Any(), "LINKUSDT", "1d", fetchStart, screeningPeriodEnd).
-				Return(testCase.kept, nil)
+			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", fetchStart, screeningPeriodEnd).
+				Return(testCase.kept, nil).Once()
 			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), kcandle.AggregatedKCandleFetchWindowVo{
 				Symbol: "LINKUSDT", Interval: "1d", Step: screeningDay,
 				StartTime: allBars[testCase.expectedFetchFrom].OpenTime, EndTime: screeningPeriodEnd.Add(-time.Millisecond),
 			}).Return(allBars[testCase.expectedFetchFrom:], nil)
-			underTest.kCandleRepository.EXPECT().SaveAll(gomock.Any(), gomock.Len(len(allBars)-testCase.expectedFetchFrom)).Return(nil)
-			underTest.settlementRepository.EXPECT().FindInRange(gomock.Any(), "LINKUSDT", gomock.Any(), gomock.Any()).Return(nil, nil)
+			underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.MatchedBy(func(items []SymbolScreeningKCandle) bool {
+				return len(items) == len(allBars)-testCase.expectedFetchFrom
+			})).Return(nil).Once()
+			underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).Return(nil, nil).Once()
 			underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), "LINKUSDT", gomock.Any()).Return(nil, nil)
-			underTest.settlementRepository.EXPECT().SaveAll(gomock.Any(), gomock.Len(0)).Return(nil)
+			underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.MatchedBy(func(items []SymbolScreeningFundingRateSettlement) bool { return len(items) == 0 })).Return(nil).Once()
 
 			underTest.startsScreening(t)
 			underTest.endingOf(t)
@@ -201,25 +204,25 @@ func TestSymbolScreeningKeepsWhatItFetchedWithTheMomentItWasFetched(t *testing.T
 	underTest.scriptTradesEveryTenBars()
 	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "LINKUSDT").Return(tradingsymbol.ContractSymbolListingVo{
 		IsListed: true, IsKnownToVenue: true, Specification: screeningSpecification}, nil)
-	underTest.kCandleRepository.EXPECT().FindInRange(gomock.Any(), "LINKUSDT", "1d", gomock.Any(), gomock.Any()).Return(nil, nil)
+	underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).Return(nil, nil).Once()
 	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Any()).Return(bars, nil)
 	keptKCandles := []SymbolScreeningKCandle{}
-	underTest.kCandleRepository.EXPECT().SaveAll(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, kCandles []SymbolScreeningKCandle) error {
+	underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, kCandles []SymbolScreeningKCandle) error {
 			keptKCandles = kCandles
 			return nil
-		})
-	underTest.settlementRepository.EXPECT().FindInRange(gomock.Any(), "LINKUSDT", gomock.Any(), gomock.Any()).Return(nil, nil)
+		}).Once()
+	underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).Return(nil, nil).Once()
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), "LINKUSDT", gomock.Any()).
 		Return([]contractmarketdata.ContractFundingRateSettlementVo{
 			{Symbol: "LINKUSDT", SettlementTime: settledEarly, FundingRate: decimal.RequireFromString("0.0001")},
 			{Symbol: "LINKUSDT", SettlementTime: settledLast, FundingRate: decimal.Zero},
 			{Symbol: "LINKUSDT", SettlementTime: screeningPeriodEnd, FundingRate: decimal.Zero},
 		}, nil)
-	underTest.settlementRepository.EXPECT().SaveAll(gomock.Any(), []SymbolScreeningFundingRateSettlement{
+	underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, []SymbolScreeningFundingRateSettlement{
 		{Symbol: "LINKUSDT", SettlementTime: settledEarly, FundingRate: decimal.RequireFromString("0.0001"), FetchedAt: screeningMoment},
 		{Symbol: "LINKUSDT", SettlementTime: settledLast, FundingRate: decimal.Zero, FetchedAt: screeningMoment},
-	}).Return(nil)
+	}).Return(nil).Once()
 
 	underTest.startsScreening(t)
 	underTest.endingOf(t)
@@ -278,16 +281,16 @@ func TestSymbolScreeningFetchesOnlyTheSettlementsItIsMissing(t *testing.T) {
 			underTest.runWritesSucceed()
 			underTest.scriptTradesEveryTenBars()
 			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "LINKUSDT").Return(screeningListing("LINKUSDT"), nil)
-			underTest.kCandleRepository.EXPECT().FindInRange(gomock.Any(), "LINKUSDT", "1d", gomock.Any(), gomock.Any()).Return(nil, nil)
+			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).Return(nil, nil).Once()
 			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Any()).
 				Return(dailyBars("LINKUSDT", fetchStart.Add(400*screeningDay), 0.01), nil)
-			underTest.kCandleRepository.EXPECT().SaveAll(gomock.Any(), gomock.Any()).Return(nil)
-			underTest.settlementRepository.EXPECT().FindInRange(gomock.Any(), "LINKUSDT", settlementStart, screeningPeriodEnd).
-				Return(testCase.kept, nil)
+			underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Once()
+			underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", settlementStart, screeningPeriodEnd).
+				Return(testCase.kept, nil).Once()
 			if testCase.isAskedFor {
 				underTest.fundingRateProxy.EXPECT().
 					FetchFundingRateSettlements(gomock.Any(), "LINKUSDT", testCase.expectedAskedFrom).Return(nil, nil)
-				underTest.settlementRepository.EXPECT().SaveAll(gomock.Any(), gomock.Len(0)).Return(nil)
+				underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.MatchedBy(func(items []SymbolScreeningFundingRateSettlement) bool { return len(items) == 0 })).Return(nil).Once()
 			}
 
 			underTest.startsScreening(t)
@@ -315,10 +318,10 @@ func TestSymbolScreeningFailsWhatAVanishedReplicaLeftRunning(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newSymbolScreeningUnderTest(t, 0)
 			underTest.runRepository.EXPECT().
-				FailRunningOutside(gomock.Any(), []string{"replica-b"}, "被重新啟動打斷", screeningMoment).
-				Return([]uint{3, 5}, testCase.failError)
+				FailRunningOutside(mock.Anything, []string{"replica-b"}, "被重新啟動打斷", screeningMoment).
+				Return([]uint{3, 5}, testCase.failError).Once()
 			if testCase.failError == nil {
-				underTest.candidateRepository.EXPECT().CancelUnfinishedOfRuns(gomock.Any(), []uint{3, 5}).Return(testCase.cancelError)
+				underTest.candidateRepository.EXPECT().CancelUnfinishedOfRuns(mock.Anything, []uint{3, 5}).Return(testCase.cancelError).Once()
 			}
 
 			failedCount, err := underTest.runs.FailInterruptedWork(t.Context(), []string{"replica-b"})
