@@ -11,6 +11,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -472,6 +474,10 @@ func (fixture *wholeFeatureUnderTest) transactionRepository(controller *gomock.C
 	return transactionRepository
 }
 
+// wholeFeatureFraction is a floating-point number of a report. Its last digits depend on the processor, since some
+// multiply and add in one step, so a report is compared to ten digits. Amounts of money are quoted, and compared whole.
+var wholeFeatureFraction = regexp.MustCompile(`[:\[,]-?\d+(\.\d+)?([eE][-+]?\d+)?\b`)
+
 func wholeFeatureJSON(value any) string {
 	encoded, encodeError := json.Marshal(value)
 	if encodeError != nil {
@@ -505,7 +511,12 @@ func (fixture *wholeFeatureUnderTest) submitted(t *testing.T, path string, body 
 	seen := []string{fmt.Sprintf("%d %s", recorder.Code, recorder.Body.String())}
 	seen = append(seen, fixture.heardSoFar()...)
 	if fixture.savedResult != nil {
-		encoded := wholeFeatureJSON(fixture.savedResult)
+		encoded := wholeFeatureFraction.ReplaceAllStringFunc(wholeFeatureJSON(fixture.savedResult), func(fraction string) string {
+			value, parseError := strconv.ParseFloat(fraction[1:], 64)
+			require.NoError(t, parseError)
+
+			return fraction[:1] + strconv.FormatFloat(value, 'g', 10, 64)
+		})
 		seen = append(seen, fmt.Sprintf("result of %d bytes %x", len(encoded), sha256.Sum256([]byte(encoded))))
 	}
 
