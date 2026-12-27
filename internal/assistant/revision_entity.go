@@ -29,6 +29,10 @@ func (assistantPendingRevision AssistantPendingRevision) TableName() string {
 	return "AssistantPendingRevisions"
 }
 
+func (assistantPendingRevision AssistantPendingRevision) ToDomain() AssistantPendingRevisionDomain {
+	return AssistantPendingRevisionDomain{assistantPendingRevision: assistantPendingRevision}
+}
+
 func (assistantPendingRevision AssistantPendingRevision) ToDto() AssistantPendingRevisionDto {
 	return AssistantPendingRevisionDto{
 		ID:               assistantPendingRevision.ID,

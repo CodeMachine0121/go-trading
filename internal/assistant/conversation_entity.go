@@ -19,6 +19,10 @@ func (conversation Conversation) TableName() string {
 	return "Conversations"
 }
 
+func (conversation Conversation) ToDomain() ConversationDomain {
+	return ConversationDomain{conversation: conversation}
+}
+
 // AssistantTurn is written when the question is accepted, so the row itself is the
 // in-progress work that a refresh can find and a restart can sweep up.
 type AssistantTurn struct {

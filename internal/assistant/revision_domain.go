@@ -12,12 +12,6 @@ type AssistantPendingRevisionDomain struct {
 	assistantPendingRevision AssistantPendingRevision
 }
 
-func NewAssistantPendingRevisionDomain(
-	assistantPendingRevision AssistantPendingRevision,
-) AssistantPendingRevisionDomain {
-	return AssistantPendingRevisionDomain{assistantPendingRevision: assistantPendingRevision}
-}
-
 // RequireActionableBy checks ownership before state, so probing someone else's proposal reads as not found rather than handled.
 func (assistantPendingRevisionDomain AssistantPendingRevisionDomain) RequireActionableBy(viewerID uint) error {
 	if viewerID == 0 || assistantPendingRevisionDomain.assistantPendingRevision.OwnerID != viewerID {

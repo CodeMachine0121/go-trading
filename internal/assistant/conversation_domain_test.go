@@ -64,7 +64,7 @@ func TestConversationDomainShowsTheAssistantAtMostTheRecentLimit(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			conversationDomain := NewConversationDomain(conversationOf(testCase.exchangeCount))
+			conversationDomain := conversationOf(testCase.exchangeCount).ToDomain()
 
 			recentMessages := conversationDomain.RecentMessages(testCase.limit)
 
@@ -85,7 +85,7 @@ func TestConversationDomainShowsTheAssistantOnlyQuestionsAndAnswers(t *testing.T
 		{Sequence: 1, QueryName: "get_k_candle_series", Outcome: "一大包 K 線"},
 	}
 
-	recentMessages := NewConversationDomain(conversation).RecentMessages(20)
+	recentMessages := conversation.ToDomain().RecentMessages(20)
 
 	require.Len(t, recentMessages, 2)
 	assert.Equal(t, AssistantMessageRoleAsk, recentMessages[0].Role)
@@ -97,7 +97,7 @@ func TestConversationDomainShowsTheAssistantOnlyQuestionsAndAnswers(t *testing.T
 
 func TestConversationDomainToDtoKeepsEveryMessageEverSaid(t *testing.T) {
 	// The assistant's memory is trimmed but the reader's record is not.
-	conversationDto := NewConversationDomain(conversationOf(13)).ToDto()
+	conversationDto := conversationOf(13).ToDomain().ToDto()
 
 	assert.Equal(t, uint(7), conversationDto.ID)
 	require.Len(t, conversationDto.Messages, 26)
@@ -113,14 +113,14 @@ func TestConversationDomainToDtoHandsOutTimesInUniversalTime(t *testing.T) {
 	conversation.LastActiveAt = conversation.LastActiveAt.In(elsewhere)
 	conversation.Turns[0].CreatedAt = conversation.Turns[0].CreatedAt.In(elsewhere)
 
-	conversationDto := NewConversationDomain(conversation).ToDto()
+	conversationDto := conversation.ToDomain().ToDto()
 
 	assert.Equal(t, time.UTC, conversationDto.LastActiveAt.Location())
 	assert.Equal(t, time.UTC, conversationDto.Messages[0].CreatedAt.Location())
 }
 
 func TestConversationDomainToSummaryDtoCountsWhatIsInIt(t *testing.T) {
-	summaryDto := NewConversationDomain(conversationOf(3)).ToSummaryDto()
+	summaryDto := conversationOf(3).ToDomain().ToSummaryDto()
 
 	assert.Equal(t, uint(7), summaryDto.ID)
 	assert.Equal(t, 6, summaryDto.MessageCount)
@@ -128,7 +128,7 @@ func TestConversationDomainToSummaryDtoCountsWhatIsInIt(t *testing.T) {
 }
 
 func TestConversationDomainToSummaryDtoCountsNothingAsNothing(t *testing.T) {
-	summaryDto := NewConversationDomain(conversationOf(0)).ToSummaryDto()
+	summaryDto := conversationOf(0).ToDomain().ToSummaryDto()
 
 	assert.Equal(t, 0, summaryDto.MessageCount)
 }
@@ -188,8 +188,7 @@ func TestConversationDomainToDtoSaysWhatStateEachExchangeIsIn(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			conversationDto := NewConversationDomain(
-				conversationEndingWith(testCase.turn)).ToDto()
+			conversationDto := conversationEndingWith(testCase.turn).ToDomain().ToDto()
 
 			require.Len(t, conversationDto.Messages, testCase.expectedMessageCount)
 
@@ -212,7 +211,7 @@ func TestConversationDomainDoesNotShowTheAssistantAQuestionThatWasNeverAnswered(
 		CreatedAt:     time.Date(2026, 9, 4, 10, 2, 0, 0, time.UTC),
 	})
 
-	recentMessages := NewConversationDomain(conversation).RecentMessages(20)
+	recentMessages := conversation.ToDomain().RecentMessages(20)
 
 	require.Len(t, recentMessages, 2)
 	assert.Equal(t, "問題 1", recentMessages[0].Content)
@@ -239,14 +238,14 @@ func TestConversationDomainKnowsWhetherAnAnswerIsStillBeingWritten(t *testing.T)
 			})
 
 			assert.Equal(t, testCase.expectedInFlight,
-				NewConversationDomain(conversation).HasAnswerInFlight())
+				conversation.ToDomain().HasAnswerInFlight())
 		})
 	}
 }
 
 func TestConversationDomainReadsAnExchangeStoredBeforeStatesExistedAsAnswered(t *testing.T) {
 	// Legacy rows with no status and a full answer read as answered.
-	conversationDto := NewConversationDomain(conversationOf(1)).ToDto()
+	conversationDto := conversationOf(1).ToDomain().ToDto()
 
 	require.Len(t, conversationDto.Messages, 2)
 	assert.Equal(t, "answered", conversationDto.Messages[0].Status)
@@ -261,7 +260,7 @@ func TestConversationDomainToDtoCarriesWhatAnAnswerCost(t *testing.T) {
 		CreatedAt: time.Date(2026, 9, 4, 10, 2, 0, 0, time.UTC),
 	})
 
-	conversationDto := NewConversationDomain(conversation).ToDto()
+	conversationDto := conversation.ToDomain().ToDto()
 
 	require.Len(t, conversationDto.Messages, 4)
 	answerMessage := conversationDto.Messages[3]
@@ -286,7 +285,7 @@ func TestConversationDomainToDtoKeepsFinishedAndUnfinishedExchangesInOrder(t *te
 		CreatedAt: time.Date(2026, 9, 4, 10, 4, 0, 0, time.UTC),
 	})
 
-	conversationDto := NewConversationDomain(conversation).ToDto()
+	conversationDto := conversation.ToDomain().ToDto()
 
 	// Three finished exchanges of two messages, plus the unfinished question alone.
 	require.Len(t, conversationDto.Messages, 7)
@@ -649,7 +648,7 @@ func TestConversationDomainToDtoCarriesEachExchangesProposalsOnItsLastMessage(t 
 				},
 			}}}
 
-			messages := NewConversationDomain(conversation).ToDto().Messages
+			messages := conversation.ToDomain().ToDto().Messages
 
 			require.Len(t, messages, testCase.expectedMessageCount)
 			for index, message := range messages {
@@ -672,7 +671,7 @@ func TestConversationDomainToDtoCarriesEachExchangesProposalsOnItsLastMessage(t 
 }
 
 func TestConversationDomainToDtoCarriesNoProposalsWhenThereAreNone(t *testing.T) {
-	conversationDto := NewConversationDomain(conversationOf(1)).ToDto()
+	conversationDto := conversationOf(1).ToDomain().ToDto()
 
 	payload, marshalError := json.Marshal(conversationDto)
 	require.NoError(t, marshalError)

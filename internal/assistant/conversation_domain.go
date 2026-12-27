@@ -7,8 +7,23 @@ type ConversationDomain struct {
 	conversation Conversation
 }
 
-func NewConversationDomain(conversation Conversation) ConversationDomain {
-	return ConversationDomain{conversation: conversation}
+// NewConversationDomain starts a conversation for its owner, with nothing asked in it and nothing stored yet.
+func NewConversationDomain(ownerID uint) ConversationDomain {
+	return ConversationDomain{conversation: Conversation{OwnerID: ownerID}}
+}
+
+// ID is zero until the conversation is stored.
+func (conversationDomain ConversationDomain) ID() uint {
+	return conversationDomain.conversation.ID
+}
+
+// StartedWith is what is stored of a new conversation: its owner, and its first exchange.
+func (conversationDomain ConversationDomain) StartedWith(turn AssistantTurn) Conversation {
+	return Conversation{
+		OwnerID:      conversationDomain.conversation.OwnerID,
+		LastActiveAt: turn.CreatedAt,
+		Turns:        []AssistantTurn{turn},
+	}
 }
 
 // RequireOwnership returns the same not-found error for non-owners so identifiers cannot be probed; a zero viewer owns nothing.
@@ -243,7 +258,7 @@ func (assistantExchangeDomain AssistantExchangeDomain) RecordRound(
 		len(assistantExchangeDomain.records)+len(exchanges))
 	records = append(records, assistantExchangeDomain.records...)
 
-	// 序號從整次問答的第一次查詢連續數下去，而非每輪重新計。
+	// Numbered on from the first lookup of the whole exchange, not afresh in every round.
 	sequence := len(assistantExchangeDomain.records)
 	for _, exchange := range exchanges {
 		sequence++
@@ -289,6 +304,15 @@ func (assistantExchangeDomain AssistantExchangeDomain) ToAnsweredTurn(
 	}
 }
 
+// ToEndedTurn closes the exchange with the assistant's last words; saying nothing counts as no answer.
+func (assistantExchangeDomain AssistantExchangeDomain) ToEndedTurn(turnID uint, answer string) AssistantTurn {
+	if answer == "" {
+		return assistantExchangeDomain.ToFailedTurn(turnID, AssistantAnsweredNothing().Error())
+	}
+
+	return assistantExchangeDomain.ToAnsweredTurn(turnID, answer)
+}
+
 // ToFailedTurn deliberately records zero usage so failed attempts never consume the person's daily allowance, and drops the lookups since there is no answer to explain.
 func (assistantExchangeDomain AssistantExchangeDomain) ToFailedTurn(
 	turnID uint, reason string,
@@ -332,4 +356,13 @@ func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) Exhausted(usageToday 
 
 func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) Allowance() int {
 	return dailyUsageAllowanceDomain.allowance
+}
+
+// CheckRemaining refuses a question once the day's allowance is spent, naming when it comes back.
+func (dailyUsageAllowanceDomain DailyUsageAllowanceDomain) CheckRemaining(usageToday int) error {
+	if dailyUsageAllowanceDomain.Exhausted(usageToday) {
+		return DailyUsageAllowanceExhausted(dailyUsageAllowanceDomain.Allowance(), dailyUsageAllowanceDomain.ResetsAt())
+	}
+
+	return nil
 }

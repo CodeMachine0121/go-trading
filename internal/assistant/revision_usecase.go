@@ -173,7 +173,7 @@ func (assistantRevisionService *AssistantRevisionService) findActionable(
 		return AssistantPendingRevisionDomain{}, findError
 	}
 
-	revisionDomain := NewAssistantPendingRevisionDomain(assistantPendingRevision)
+	revisionDomain := assistantPendingRevision.ToDomain()
 
 	return revisionDomain, revisionDomain.RequireActionableBy(viewerID)
 }
