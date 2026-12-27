@@ -23,7 +23,7 @@ type Deps struct {
 
 	// TradingStrategies names the strategies trades follow; Strategies reads the one that is replayed.
 	TradingStrategies tradingstrategy.ITradingStrategyRepository
-	Strategies        *tradingstrategy.TradingStrategyService
+	Strategies        *tradingstrategy.TradingStrategyUseCase
 
 	TradingSymbols ITradingSymbolReader
 	KCandles       kcandle.IKCandleRepository

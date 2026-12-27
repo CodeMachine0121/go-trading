@@ -21,13 +21,13 @@ import (
 // TradingStrategyListAssistantQuery lets the assistant find the person's existing trading
 // strategies, e.g. to resume "the one we built yesterday".
 type TradingStrategyListAssistantQuery struct {
-	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication
+	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase
 }
 
 func NewTradingStrategyListAssistantQuery(
-	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication,
+	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 ) *TradingStrategyListAssistantQuery {
-	return &TradingStrategyListAssistantQuery{tradingStrategyApplication: tradingStrategyApplication}
+	return &TradingStrategyListAssistantQuery{tradingStrategyUseCase: tradingStrategyUseCase}
 }
 
 func (tradingStrategyListAssistantQuery *TradingStrategyListAssistantQuery) Name() string {
@@ -58,7 +58,7 @@ type tradingStrategyDigest struct {
 func (tradingStrategyListAssistantQuery *TradingStrategyListAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, _ string,
 ) (string, error) {
-	tradingStrategyDtos, listError := tradingStrategyListAssistantQuery.tradingStrategyApplication.
+	tradingStrategyDtos, listError := tradingStrategyListAssistantQuery.tradingStrategyUseCase.
 		ListTradingStrategies(executionContext, origin.ViewerID)
 	if listError != nil {
 		return "", listError
@@ -98,13 +98,13 @@ type tradingStrategyGetAssistantArguments struct {
 // TradingStrategyGetAssistantQuery hands over a trading strategy in full so a rewrite can send the
 // rest back unchanged; someone else's reads exactly like a missing one, so IDs reveal no owners.
 type TradingStrategyGetAssistantQuery struct {
-	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication
+	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase
 }
 
 func NewTradingStrategyGetAssistantQuery(
-	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication,
+	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 ) *TradingStrategyGetAssistantQuery {
-	return &TradingStrategyGetAssistantQuery{tradingStrategyApplication: tradingStrategyApplication}
+	return &TradingStrategyGetAssistantQuery{tradingStrategyUseCase: tradingStrategyUseCase}
 }
 
 func (tradingStrategyGetAssistantQuery *TradingStrategyGetAssistantQuery) Name() string {
@@ -131,7 +131,7 @@ func (tradingStrategyGetAssistantQuery *TradingStrategyGetAssistantQuery) Run(
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
-	tradingStrategyDto, findError := tradingStrategyGetAssistantQuery.tradingStrategyApplication.
+	tradingStrategyDto, findError := tradingStrategyGetAssistantQuery.tradingStrategyUseCase.
 		GetTradingStrategy(executionContext, origin.ViewerID, getArguments.TradingStrategyID)
 	if findError != nil {
 		return "", findError
@@ -143,16 +143,16 @@ func (tradingStrategyGetAssistantQuery *TradingStrategyGetAssistantQuery) Run(
 // TradingStrategyCreateAssistantQuery lets the assistant assemble scripts and buy/sell trees into
 // a saved trading strategy; deleting is not offered, and domain refusals go back for it to fix.
 type TradingStrategyCreateAssistantQuery struct {
-	tradingStrategyApplication   *tradingstrategy.TradingStrategyApplication
+	tradingStrategyUseCase       *tradingstrategy.TradingStrategyUseCase
 	assistantRevisionApplication *AssistantRevisionApplication
 }
 
 func NewTradingStrategyCreateAssistantQuery(
-	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication,
+	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 	assistantRevisionApplication *AssistantRevisionApplication,
 ) *TradingStrategyCreateAssistantQuery {
 	return &TradingStrategyCreateAssistantQuery{
-		tradingStrategyApplication:   tradingStrategyApplication,
+		tradingStrategyUseCase:       tradingStrategyUseCase,
 		assistantRevisionApplication: assistantRevisionApplication,
 	}
 }
@@ -182,7 +182,7 @@ func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) 
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
-	tradingStrategyDto, createError := tradingStrategyCreateAssistantQuery.tradingStrategyApplication.
+	tradingStrategyDto, createError := tradingStrategyCreateAssistantQuery.tradingStrategyUseCase.
 		CreateTradingStrategy(executionContext, origin.ViewerID, writeArguments.ToWriteDto(0))
 	if createError != nil {
 		return "", createError
@@ -435,13 +435,13 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 // TradingStrategyRevisionApplier reads a rewrite in the shape update_trading_strategy takes and carries it out
 // through the same rewrite a person makes, running-bot refusal included.
 type TradingStrategyRevisionApplier struct {
-	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication
+	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase
 }
 
 func NewTradingStrategyRevisionApplier(
-	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication,
+	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 ) *TradingStrategyRevisionApplier {
-	return &TradingStrategyRevisionApplier{tradingStrategyApplication: tradingStrategyApplication}
+	return &TradingStrategyRevisionApplier{tradingStrategyUseCase: tradingStrategyUseCase}
 }
 
 func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) SubjectKind() AssistantRevisionSubjectKindVo {
@@ -456,7 +456,7 @@ func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) Inspect(
 		return strategyscript.RewriteTargetDto{}, readError
 	}
 
-	return tradingStrategyRevisionApplier.tradingStrategyApplication.InspectTradingStrategyRewrite(
+	return tradingStrategyRevisionApplier.tradingStrategyUseCase.InspectTradingStrategyRewrite(
 		executionContext, viewerID, writeDto)
 }
 
@@ -468,7 +468,7 @@ func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) Apply(
 		return "", readError
 	}
 
-	tradingStrategyDto, updateError := tradingStrategyRevisionApplier.tradingStrategyApplication.
+	tradingStrategyDto, updateError := tradingStrategyRevisionApplier.tradingStrategyUseCase.
 		UpdateTradingStrategy(executionContext, viewerID, writeDto)
 	if updateError != nil {
 		return "", updateError

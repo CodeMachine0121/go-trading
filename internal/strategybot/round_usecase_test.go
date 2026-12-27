@@ -281,7 +281,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 				strategyBotRepository, strategyBotRunRecordRepository,
 				contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
 				contractFundingRateSettlementRepository, pendingMessageRepository, contractAutoOrderRepository, transactionRepository, now),
-			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
+			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 			indicator.NewIndicatorCalculationService(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, now,

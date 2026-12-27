@@ -83,8 +83,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), nil, autoordertest.NotInvolved(t), nil,
 				now),
-			tradingstrategy.NewTradingStrategyService(
-				tradingstrategy.NewMockTradingStrategyRepository(mockController)),
+			tradingstrategy.NewTradingStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(mockController), nil, nil),
 			strategyscript.NewStrategyScriptAccessUseCase(
 				strategyscript.NewMockStrategyScriptRepository(mockController), publishedStrategyScriptRepository),
 			indicator.NewIndicatorCalculationService(

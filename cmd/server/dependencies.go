@@ -314,7 +314,8 @@ func registerFeatures(
 		stored.transaction,
 		currentTime,
 	)
-	tradingStrategyService := tradingstrategy.NewTradingStrategyService(stored.tradingStrategy)
+	tradingStrategyUseCase := tradingstrategy.NewTradingStrategyUseCase(
+		stored.tradingStrategy, strategyScriptAccessUseCase, strategyBotService)
 	symbolScreeningProfileService := symbolscreening.NewSymbolScreeningProfileService(
 		stored.symbolScreeningProfile, stored.symbolScreeningRun, strategyScriptAccessUseCase)
 	tradeJournalLinkService := tradejournal.NewTradeJournalLinkService(
@@ -341,7 +342,7 @@ func registerFeatures(
 		StoredScripts:     stored.strategyScript,
 		PublishedScripts:  stored.publishedStrategyScript,
 		StrategyBots:      strategyBotService,
-		TradingStrategies: tradingStrategyService,
+		TradingStrategies: tradingStrategyUseCase,
 		ScreeningProfiles: symbolScreeningProfileService,
 		Now:               currentTime,
 		RequiresSignIn:    requiresSignIn,
@@ -385,15 +386,13 @@ func registerFeatures(
 		RequiresSignIn:                 requiresSignIn,
 	})
 
-	strategies := tradingstrategy.Register(engine, tradingstrategy.Deps{
-		Strategies:     tradingStrategyService,
-		Scripts:        scripts.Access,
-		StrategyBots:   strategyBotService,
+	tradingstrategy.Register(engine, tradingstrategy.Deps{
+		UseCase:        tradingStrategyUseCase,
 		RequiresSignIn: requiresSignIn,
 	})
 	backtests := backtest.Register(engine, backtest.Deps{
 		Scripts:                        scripts.Access,
-		Strategies:                     strategies.Service,
+		Strategies:                     tradingStrategyUseCase,
 		KCandles:                       stored.kCandle,
 		TradingSymbols:                 stored.tradingSymbol,
 		ContractKCandles:               stored.kCandleContract,
@@ -427,7 +426,7 @@ func registerFeatures(
 	bots := strategybot.Register(engine, strategybot.Deps{
 		Service:                        strategyBotService,
 		Scripts:                        scripts.Access,
-		Strategies:                     strategies.Service,
+		Strategies:                     tradingStrategyUseCase,
 		JournalLinks:                   tradeJournalLinkService,
 		TelegramDelivery:               telegramDeliveryUseCase,
 		TradingKeys:                    binanceTradingKeyUseCase,
@@ -486,7 +485,7 @@ func registerFeatures(
 		Settings:                       stored.tradeJournalSetting,
 		JournalLinks:                   tradeJournalLinkService,
 		TradingStrategies:              stored.tradingStrategy,
-		Strategies:                     strategies.Service,
+		Strategies:                     tradingStrategyUseCase,
 		TradingSymbols:                 stored.tradingSymbol,
 		KCandles:                       stored.kCandle,
 		ContractTradingSymbols:         stored.contractTradingSymbol,
@@ -510,7 +509,7 @@ func registerFeatures(
 		Indicators:               indicators.Application,
 		StrategyScripts:          scripts.UseCase,
 		StrategyScriptAccess:     scripts.Access,
-		TradingStrategies:        strategies.Application,
+		TradingStrategies:        tradingStrategyUseCase,
 		TradingStrategyBacktests: backtests.TradingStrategyBacktest,
 		ChartDrawings:            drawings.UseCase,
 		Now:                      currentTime,

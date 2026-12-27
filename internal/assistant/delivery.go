@@ -27,7 +27,7 @@ type Deps struct {
 	Indicators               *indicator.IndicatorCalculationApplication
 	StrategyScripts          *strategyscript.StrategyScriptUseCase
 	StrategyScriptAccess     *strategyscript.StrategyScriptAccessUseCase
-	TradingStrategies        *tradingstrategy.TradingStrategyApplication
+	TradingStrategies        *tradingstrategy.TradingStrategyUseCase
 	TradingStrategyBacktests *backtest.TradingStrategyBacktestApplication
 	ChartDrawings            *chartdrawing.ChartDrawingUseCase
 

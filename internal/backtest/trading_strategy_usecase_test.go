@@ -55,7 +55,7 @@ func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUn
 
 	return tradingStrategyBacktestUnderTest{
 		application: NewTradingStrategyBacktestApplication(
-			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
+			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 			NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(
 				strategyScriptRepository, publishedStrategyScriptRepository)),
 			NewBacktestService(
@@ -348,7 +348,7 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	backtestApplication := NewTradingStrategyBacktestApplication(
-		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
+		tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 		NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(
 			strategyScriptRepository, publishedStrategyScriptRepository)),
 		NewBacktestService(
@@ -516,7 +516,7 @@ func TestTradingStrategyBacktestApplicationMarksAReplayWithAnyForeignSourceAsFor
 				strategyscripttest.OwnedByViewerExceptSomeoneElses(controller, backtestViewerID)
 
 			tradingStrategyBacktestApplication := NewTradingStrategyBacktestApplication(
-				tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
+				tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 				NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
 				NewBacktestService(
 					kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0),
@@ -552,7 +552,7 @@ func TestTradingStrategyBacktestApplicationRefusesToReplaySomeoneElsesScript(t *
 		}).AnyTimes()
 
 	tradingStrategyBacktestApplication := NewTradingStrategyBacktestApplication(
-		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
+		tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 		NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(withPublication, publishedStrategyScriptRepository)),
 		NewBacktestService(
 			kcandle.NewMockKCandleRepository(controller), indicator.NewMockIndicatorScriptProxy(controller),

@@ -29,7 +29,7 @@ const strategyBotRecordTimeout = 15 * time.Second
 // share one path and differ only in how the market is read.
 type StrategyBotRunApplication struct {
 	strategyBotService                  *StrategyBotService
-	tradingStrategyService              *tradingstrategy.TradingStrategyService
+	tradingStrategyUseCase              *tradingstrategy.TradingStrategyUseCase
 	strategyScriptAccessUseCase         *strategyscript.StrategyScriptAccessUseCase
 	indicatorCalculationService         *indicator.IndicatorCalculationService
 	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService
@@ -47,7 +47,7 @@ type StrategyBotRunApplication struct {
 
 func NewStrategyBotRunApplication(
 	strategyBotService *StrategyBotService,
-	tradingStrategyService *tradingstrategy.TradingStrategyService,
+	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase,
 	indicatorCalculationService *indicator.IndicatorCalculationService,
 	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService,
@@ -62,7 +62,7 @@ func NewStrategyBotRunApplication(
 ) *StrategyBotRunApplication {
 	return &StrategyBotRunApplication{
 		strategyBotService:                  strategyBotService,
-		tradingStrategyService:              tradingStrategyService,
+		tradingStrategyUseCase:              tradingStrategyUseCase,
 		strategyScriptAccessUseCase:         strategyScriptAccessUseCase,
 		indicatorCalculationService:         indicatorCalculationService,
 		contractIndicatorCalculationService: contractIndicatorCalculationService,
@@ -211,7 +211,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) playRound(
 
 	// The rules and their scripts are read once per round, as the bot's owner, so every symbol follows the same version and edits apply on the next round.
 	// A trading strategy gone is nearly unreachable since deleting a followed one is refused, but like a script gone it halts rather than skips, so the bot does not silently report itself as running.
-	tradingStrategyDto, roundError := strategyBotRunApplication.tradingStrategyService.
+	tradingStrategyDto, roundError := strategyBotRunApplication.tradingStrategyUseCase.
 		GetTradingStrategy(executionContext, botDto.OwnerID, botDto.TradingStrategyID)
 	runnableStrategyScripts := make([]strategyscript.RunnableStrategyScriptDto, len(tradingStrategyDto.SignalSources))
 	for index, signalSource := range tradingStrategyDto.SignalSources {

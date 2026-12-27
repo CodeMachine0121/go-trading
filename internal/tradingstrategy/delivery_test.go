@@ -47,8 +47,8 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 	now := func() time.Time { return time.Date(2026, 9, 17, 13, 0, 0, 0, time.UTC) }
 
 	tradingStrategyHandler := tradingstrategy.NewTradingStrategyHandler(
-		tradingstrategy.NewTradingStrategyApplication(
-			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
+		tradingstrategy.NewTradingStrategyUseCase(
+			tradingStrategyRepository,
 			strategyscript.NewStrategyScriptAccessUseCase(
 				strategyScriptRepository, publishedStrategyScriptRepository),
 			strategybot.NewStrategyBotService(

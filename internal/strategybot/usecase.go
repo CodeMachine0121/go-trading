@@ -863,7 +863,7 @@ func (strategyBotService *StrategyBotService) ForgetSentSignal(
 // StrategyBotApplication joins the bot, trading strategy, delivery, trading key and pending message services for the bot's own use cases.
 type StrategyBotApplication struct {
 	strategyBotService       *StrategyBotService
-	tradingStrategyService   *tradingstrategy.TradingStrategyService
+	tradingStrategyUseCase   *tradingstrategy.TradingStrategyUseCase
 	telegramDeliveryUseCase  *telegramdelivery.TelegramDeliveryUseCase
 	binanceTradingKeyUseCase *binancetradingkey.BinanceTradingKeyUseCase
 	pendingMessageService    *pendingmessage.PendingMessageService
@@ -871,14 +871,14 @@ type StrategyBotApplication struct {
 
 func NewStrategyBotApplication(
 	strategyBotService *StrategyBotService,
-	tradingStrategyService *tradingstrategy.TradingStrategyService,
+	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 	telegramDeliveryUseCase *telegramdelivery.TelegramDeliveryUseCase,
 	binanceTradingKeyUseCase *binancetradingkey.BinanceTradingKeyUseCase,
 	pendingMessageService *pendingmessage.PendingMessageService,
 ) *StrategyBotApplication {
 	return &StrategyBotApplication{
 		strategyBotService:       strategyBotService,
-		tradingStrategyService:   tradingStrategyService,
+		tradingStrategyUseCase:   tradingStrategyUseCase,
 		telegramDeliveryUseCase:  telegramDeliveryUseCase,
 		binanceTradingKeyUseCase: binanceTradingKeyUseCase,
 		pendingMessageService:    pendingMessageService,
@@ -1019,6 +1019,6 @@ func (strategyBotApplication *StrategyBotApplication) readFollowedTradingStrateg
 		return tradingstrategy.TradingStrategyDto{}, nil
 	}
 
-	return strategyBotApplication.tradingStrategyService.GetTradingStrategy(
+	return strategyBotApplication.tradingStrategyUseCase.GetTradingStrategy(
 		executionContext, viewerID, tradingStrategyID)
 }

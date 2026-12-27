@@ -24,7 +24,7 @@ import (
 type Deps struct {
 	// Scripts and Strategies resolve what a replay runs.
 	Scripts    *strategyscript.StrategyScriptAccessUseCase
-	Strategies *tradingstrategy.TradingStrategyService
+	Strategies *tradingstrategy.TradingStrategyUseCase
 
 	KCandles       kcandle.IKCandleRepository
 	TradingSymbols ITradingSymbolReader

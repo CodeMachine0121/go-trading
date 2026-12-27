@@ -12,7 +12,7 @@ import (
 // ContractTradeLiveComparisonApplication replays a strategy over the stretches its live trades covered, so the person sees whether live results drift from the replay.
 type ContractTradeLiveComparisonApplication struct {
 	contractTradeJournalService *ContractTradeJournalService
-	tradingStrategyService      *tradingstrategy.TradingStrategyService
+	tradingStrategyUseCase      *tradingstrategy.TradingStrategyUseCase
 	signalSourceService         *backtest.BacktestSignalSourceService
 	contractBacktestService     *backtest.ContractBacktestService
 	onDemandAllowance           time.Duration
@@ -20,14 +20,14 @@ type ContractTradeLiveComparisonApplication struct {
 
 func NewContractTradeLiveComparisonApplication(
 	contractTradeJournalService *ContractTradeJournalService,
-	tradingStrategyService *tradingstrategy.TradingStrategyService,
+	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 	signalSourceService *backtest.BacktestSignalSourceService,
 	contractBacktestService *backtest.ContractBacktestService,
 	onDemandAllowance time.Duration,
 ) *ContractTradeLiveComparisonApplication {
 	return &ContractTradeLiveComparisonApplication{
 		contractTradeJournalService: contractTradeJournalService,
-		tradingStrategyService:      tradingStrategyService,
+		tradingStrategyUseCase:      tradingStrategyUseCase,
 		signalSourceService:         signalSourceService,
 		contractBacktestService:     contractBacktestService,
 		onDemandAllowance:           onDemandAllowance,
@@ -52,7 +52,7 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 		EntrySlippageTradeCount:        plan.EntrySlippageTradeCount,
 	}
 
-	tradingStrategyDto, strategyError := comparisonApplication.tradingStrategyService.GetTradingStrategy(
+	tradingStrategyDto, strategyError := comparisonApplication.tradingStrategyUseCase.GetTradingStrategy(
 		executionContext, viewerID, tradingStrategyID)
 	// Live trades still pointing at the strategy prove it was the person's, so a missing one was deleted.
 	if errors.Is(strategyError, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
@@ -103,7 +103,7 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 // SpotTradeLiveComparisonApplication replays a spot strategy over the stretches its live trades covered, so the person sees whether live results drift from the replay.
 type SpotTradeLiveComparisonApplication struct {
 	spotTradeJournalService *SpotTradeJournalService
-	tradingStrategyService  *tradingstrategy.TradingStrategyService
+	tradingStrategyUseCase  *tradingstrategy.TradingStrategyUseCase
 	signalSourceService     *backtest.BacktestSignalSourceService
 	backtestService         *backtest.BacktestService
 	onDemandAllowance       time.Duration
@@ -111,14 +111,14 @@ type SpotTradeLiveComparisonApplication struct {
 
 func NewSpotTradeLiveComparisonApplication(
 	spotTradeJournalService *SpotTradeJournalService,
-	tradingStrategyService *tradingstrategy.TradingStrategyService,
+	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 	signalSourceService *backtest.BacktestSignalSourceService,
 	backtestService *backtest.BacktestService,
 	onDemandAllowance time.Duration,
 ) *SpotTradeLiveComparisonApplication {
 	return &SpotTradeLiveComparisonApplication{
 		spotTradeJournalService: spotTradeJournalService,
-		tradingStrategyService:  tradingStrategyService,
+		tradingStrategyUseCase:  tradingStrategyUseCase,
 		signalSourceService:     signalSourceService,
 		backtestService:         backtestService,
 		onDemandAllowance:       onDemandAllowance,
@@ -143,7 +143,7 @@ func (comparisonApplication *SpotTradeLiveComparisonApplication) CompareWithBack
 		EntrySlippageTradeCount:        plan.EntrySlippageTradeCount,
 	}
 
-	tradingStrategyDto, strategyError := comparisonApplication.tradingStrategyService.GetTradingStrategy(
+	tradingStrategyDto, strategyError := comparisonApplication.tradingStrategyUseCase.GetTradingStrategy(
 		executionContext, viewerID, tradingStrategyID)
 	// Live trades still pointing at the strategy prove it was the person's, so a missing one was deleted.
 	if errors.Is(strategyError, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {

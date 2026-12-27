@@ -63,8 +63,8 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	tradingStrategyApplication := tradingstrategy.NewTradingStrategyApplication(
-		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
+	tradingStrategyUseCase := tradingstrategy.NewTradingStrategyUseCase(
+		tradingStrategyRepository,
 		strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 		strategybot.NewStrategyBotService(
 			strategyBotRepository, strategyBotRunRecordRepository,
@@ -74,15 +74,15 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 			testsupport.NeverReadsTime(t)),
 	)
 
-	revision := newAssistantRevisionUnderTest(controller, nil, tradingStrategyApplication)
+	revision := newAssistantRevisionUnderTest(controller, nil, tradingStrategyUseCase)
 
 	return tradingStrategyAssistantQueriesUnderTest{
 		createAssistantQuery: NewTradingStrategyCreateAssistantQuery(
-			tradingStrategyApplication, revision.application),
+			tradingStrategyUseCase, revision.application),
 		updateAssistantQuery:      NewTradingStrategyUpdateAssistantQuery(revision.application),
 		revision:                  revision,
-		getAssistantQuery:         NewTradingStrategyGetAssistantQuery(tradingStrategyApplication),
-		listAssistantQuery:        NewTradingStrategyListAssistantQuery(tradingStrategyApplication),
+		getAssistantQuery:         NewTradingStrategyGetAssistantQuery(tradingStrategyUseCase),
+		listAssistantQuery:        NewTradingStrategyListAssistantQuery(tradingStrategyUseCase),
 		tradingStrategyRepository: tradingStrategyRepository,
 		strategyBotRepository:     strategyBotRepository,
 	}
@@ -349,8 +349,8 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 	tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 	createAssistantQuery := NewTradingStrategyCreateAssistantQuery(
-		tradingstrategy.NewTradingStrategyApplication(
-			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
+		tradingstrategy.NewTradingStrategyUseCase(
+			tradingStrategyRepository,
 			strategyscript.NewStrategyScriptAccessUseCase(
 				strategyScriptRepository, publishedStrategyScriptRepository),
 			strategybot.NewStrategyBotService(
@@ -451,7 +451,7 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	tradingStrategyBacktestApplication := backtest.NewTradingStrategyBacktestApplication(
-		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
+		tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 		backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
 		backtest.NewBacktestService(
 			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, onDemandAllowance)

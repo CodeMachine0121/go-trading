@@ -79,7 +79,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 			tradeJournalSettingRepository, fixture.tradingStrategyRepository, fixture.contractTradingSymbolRepository,
 			maintenanceMarginTierRepository, fundingRateSettlementRepository, fixture.kCandleContractRepository,
 			now),
-		tradingstrategy.NewTradingStrategyService(fixture.tradingStrategyRepository),
+		tradingstrategy.NewTradingStrategyUseCase(fixture.tradingStrategyRepository, nil, nil),
 		backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(fixture.strategyScriptRepository, publishedStrategyScriptRepository)),
 		backtest.NewContractBacktestService(
 			fixture.kCandleContractRepository, fundingRateSettlementRepository, positionStatisticRepository,

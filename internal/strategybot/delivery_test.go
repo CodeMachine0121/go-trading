@@ -119,7 +119,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, now)
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
-	tradingStrategyService := tradingstrategy.NewTradingStrategyService(tradingStrategyRepository)
+	tradingStrategyUseCase := tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil)
 	telegramDeliveryUseCase := telegramdelivery.NewTelegramDeliveryUseCase(
 		telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy)
 
@@ -130,7 +130,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 
 	strategyBotHandler := NewStrategyBotHandler(
 		NewStrategyBotApplication(
-			strategyBotService, tradingStrategyService, telegramDeliveryUseCase,
+			strategyBotService, tradingStrategyUseCase, telegramDeliveryUseCase,
 			binanceTradingKeyUseCase,
 			pendingmessage.NewPendingMessageService(
 				pendingMessageRepository, strategyBotService, strategyBotService, telegramDeliveryUseCase, now,
@@ -138,7 +138,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		// 「立即運算」那一條走時鐘那一側，而它走的必須是同一條路。
 		NewStrategyBotRunApplication(
 			strategyBotService,
-			tradingStrategyService,
+			tradingStrategyUseCase,
 			strategyScriptAccessUseCase,
 			indicator.NewIndicatorCalculationService(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,

@@ -53,7 +53,7 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 			contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, autoordertest.NotInvolved(t), nil,
 			testsupport.NeverReadsTime(t)),
-		tradingstrategy.NewTradingStrategyService(tradingstrategy.NewMockTradingStrategyRepository(controller)),
+		tradingstrategy.NewTradingStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(controller), nil, nil),
 		strategyscript.NewMockSymbolScreeningProfileNameReader(controller))
 
 	revision := newAssistantRevisionUnderTest(controller, strategyScriptUseCase, nil)

@@ -30,7 +30,7 @@ type Deps struct {
 	// Service is built before the features: lower ones ask it whether a bot still uses what they keep.
 	Service    *StrategyBotService
 	Scripts    *strategyscript.StrategyScriptAccessUseCase
-	Strategies *tradingstrategy.TradingStrategyService
+	Strategies *tradingstrategy.TradingStrategyUseCase
 	// JournalLinks invites a round's reader to record the trade it suggests.
 	JournalLinks IJournalLinkOfferer
 

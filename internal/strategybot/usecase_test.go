@@ -130,7 +130,7 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 				strategyBotRepository, strategyBotRunRecordRepository,
 				contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
 				contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, now),
-			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
+			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 			telegramDeliveryUseCase,
 			binancetradingkey.NewBinanceTradingKeyUseCase(
 				binanceTradingKeyRepository, secretSealProxy,

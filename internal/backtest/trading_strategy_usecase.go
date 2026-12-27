@@ -11,7 +11,7 @@ import (
 // TradingStrategyBacktestApplication joins the trading strategy and backtest
 // services to replay a strategy over past market data.
 type TradingStrategyBacktestApplication struct {
-	tradingStrategyService  *tradingstrategy.TradingStrategyService
+	tradingStrategyUseCase  *tradingstrategy.TradingStrategyUseCase
 	signalSourceService     *BacktestSignalSourceService
 	backtestService         *BacktestService
 	contractBacktestService *ContractBacktestService
@@ -23,7 +23,7 @@ type TradingStrategyBacktestApplication struct {
 }
 
 func NewTradingStrategyBacktestApplication(
-	tradingStrategyService *tradingstrategy.TradingStrategyService,
+	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 	signalSourceService *BacktestSignalSourceService,
 	backtestService *BacktestService,
 	contractBacktestService *ContractBacktestService,
@@ -34,7 +34,7 @@ func NewTradingStrategyBacktestApplication(
 	onDemandAllowance time.Duration,
 ) *TradingStrategyBacktestApplication {
 	return &TradingStrategyBacktestApplication{
-		tradingStrategyService:  tradingStrategyService,
+		tradingStrategyUseCase:  tradingStrategyUseCase,
 		signalSourceService:     signalSourceService,
 		backtestService:         backtestService,
 		contractBacktestService: contractBacktestService,
@@ -185,7 +185,7 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Ru
 func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) resolveTradingStrategy(
 	executionContext context.Context, viewerID uint, tradingStrategyID uint,
 ) (tradingstrategy.TradingStrategyDto, []ResolvedSignalSourceDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
-	tradingStrategyDto, findError := tradingStrategyBacktestApplication.tradingStrategyService.
+	tradingStrategyDto, findError := tradingStrategyBacktestApplication.tradingStrategyUseCase.
 		GetTradingStrategy(executionContext, viewerID, tradingStrategyID)
 	if findError != nil {
 		return tradingstrategy.TradingStrategyDto{}, nil, strategyscript.StrategyScriptAuthorshipDomain{}, findError

@@ -15,36 +15,19 @@ import (
 
 // Deps is what the trading strategy feature needs of the rest of the program.
 type Deps struct {
-	// Strategies is the one service the rest of the program reads trading strategies through too.
-	Strategies *TradingStrategyService
-	// Scripts resolves the strategy script each signal source names.
-	Scripts *strategyscript.StrategyScriptAccessUseCase
-	// StrategyBots says which bots still follow a trading strategy.
-	StrategyBots   IStrategyBotReferenceReader
+	// UseCase is the one the rest of the program reads trading strategies through too.
+	UseCase        *TradingStrategyUseCase
 	RequiresSignIn gin.HandlerFunc
 }
 
-// Feature is what the trading strategy feature offers to the others.
-type Feature struct {
-	Application *TradingStrategyApplication
-	Service     *TradingStrategyService
-}
-
-// Register builds the feature once and registers its routes.
-func Register(router gin.IRouter, deps Deps) Feature {
-	feature := Feature{
-		Application: NewTradingStrategyApplication(deps.Strategies, deps.Scripts, deps.StrategyBots),
-		Service:     deps.Strategies,
-	}
-
-	tradingStrategyHandler := NewTradingStrategyHandler(feature.Application)
+// Register registers the routes of the feature.
+func Register(router gin.IRouter, deps Deps) {
+	tradingStrategyHandler := NewTradingStrategyHandler(deps.UseCase)
 	router.POST("/trading-strategies", deps.RequiresSignIn, tradingStrategyHandler.CreateTradingStrategy)
 	router.GET("/trading-strategies", deps.RequiresSignIn, tradingStrategyHandler.ListTradingStrategies)
 	router.GET("/trading-strategies/:id", deps.RequiresSignIn, tradingStrategyHandler.GetTradingStrategy)
 	router.PUT("/trading-strategies/:id", deps.RequiresSignIn, tradingStrategyHandler.UpdateTradingStrategy)
 	router.DELETE("/trading-strategies/:id", deps.RequiresSignIn, tradingStrategyHandler.DeleteTradingStrategy)
-
-	return feature
 }
 
 // TradingStrategyRequest serves create and full rewrite; the ID and owner never come from the body, and it holds rules only, no bot settings.
@@ -131,13 +114,13 @@ func (tradingStrategyConditionRequest TradingStrategyConditionRequest) ToDto() T
 }
 
 type TradingStrategyHandler struct {
-	tradingStrategyApplication *TradingStrategyApplication
+	tradingStrategyUseCase *TradingStrategyUseCase
 }
 
 func NewTradingStrategyHandler(
-	tradingStrategyApplication *TradingStrategyApplication,
+	tradingStrategyUseCase *TradingStrategyUseCase,
 ) *TradingStrategyHandler {
-	return &TradingStrategyHandler{tradingStrategyApplication: tradingStrategyApplication}
+	return &TradingStrategyHandler{tradingStrategyUseCase: tradingStrategyUseCase}
 }
 
 // CreateTradingStrategy handles POST /trading-strategies.
@@ -151,7 +134,7 @@ func (tradingStrategyHandler *TradingStrategyHandler) CreateTradingStrategy(
 		return
 	}
 
-	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyApplication.CreateTradingStrategy(
+	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyUseCase.CreateTradingStrategy(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		tradingStrategyRequest.ToWriteDto(0))
@@ -167,7 +150,7 @@ func (tradingStrategyHandler *TradingStrategyHandler) CreateTradingStrategy(
 func (tradingStrategyHandler *TradingStrategyHandler) ListTradingStrategies(
 	ginContext *gin.Context,
 ) {
-	tradingStrategyDtos, err := tradingStrategyHandler.tradingStrategyApplication.ListTradingStrategies(
+	tradingStrategyDtos, err := tradingStrategyHandler.tradingStrategyUseCase.ListTradingStrategies(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		tradingStrategyHandler.respondWithError(ginContext, err)
@@ -186,7 +169,7 @@ func (tradingStrategyHandler *TradingStrategyHandler) GetTradingStrategy(
 		return
 	}
 
-	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyApplication.GetTradingStrategy(
+	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyUseCase.GetTradingStrategy(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		tradingStrategyHandler.respondWithError(ginContext, err)
@@ -212,7 +195,7 @@ func (tradingStrategyHandler *TradingStrategyHandler) UpdateTradingStrategy(
 		return
 	}
 
-	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyApplication.UpdateTradingStrategy(
+	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyUseCase.UpdateTradingStrategy(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		tradingStrategyRequest.ToWriteDto(id))
@@ -233,7 +216,7 @@ func (tradingStrategyHandler *TradingStrategyHandler) DeleteTradingStrategy(
 		return
 	}
 
-	if err := tradingStrategyHandler.tradingStrategyApplication.DeleteTradingStrategy(
+	if err := tradingStrategyHandler.tradingStrategyUseCase.DeleteTradingStrategy(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		tradingStrategyHandler.respondWithError(ginContext, err)
 		return
