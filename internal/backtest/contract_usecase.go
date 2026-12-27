@@ -133,14 +133,17 @@ func (contractBacktestService *ContractBacktestService) RunContractBacktest(
 		return ContractBacktestResultDto{}, validationError
 	}
 
-	alignment, alignedBars, settlements, _, _, readError := contractBacktestService.readReplayBars(
-		replayContext, contractBacktestDomain)
+	bars, readError := contractBacktestService.readReplayBars(replayContext, contractBacktestDomain)
 	if readError != nil {
 		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, readError)
 	}
+	signals, signalsError := contractBacktestService.signalsOver(replayContext, contractBacktestDomain,
+		SignalScriptVo{Script: requestDto.Script, Parameters: contractBacktestDomain.Parameters()}, bars, progress)
+	if signalsError != nil {
+		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, signalsError)
+	}
 
-	return contractBacktestService.replayContractScript(
-		replayContext, allowance, requestDto.Script, contractBacktestDomain, alignment, alignedBars, settlements, progress)
+	return contractBacktestDomain.ReplayOver(bars.Alignment, signals, bars.Settlements, nil), nil
 }
 
 // RunContractBacktestOn replays one contract script on market data prepared by the caller instead of the stored minute candles; position statistics read as absent.
@@ -178,46 +181,16 @@ func (contractBacktestService *ContractBacktestService) RunContractBacktestOn(
 		settlements = append(settlements, leadInSettlement)
 	}
 
-	return contractBacktestService.replayContractScript(
-		replayContext, allowance, requestDto.Script, contractBacktestDomain, alignment,
-		alignment.Aligning(settlements, nil), settlements, progress)
-}
-
-// replayContractScript is the replay itself once bars are read, shared by stored and prepared market data.
-func (contractBacktestService *ContractBacktestService) replayContractScript(
-	replayContext context.Context,
-	allowance ReplayAllowanceDomain,
-	script string,
-	contractBacktestDomain ContractBacktestDomain,
-	alignment indicator.ContractKCandleAlignmentDomain,
-	alignedBars []contractkcandle.ContractKCandleVo,
-	settlements []contractmarketdata.ContractFundingRateSettlement,
-	progress indicator.IReplayProgressSink,
-) (ContractBacktestResultDto, error) {
-	orderFlowReach, reachError := alignment.DeclaredOrderFlowReach(contractBacktestDomain.Parameters())
-	if reachError != nil {
-		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, reachError)
+	bars := ContractReplayBarsVo{
+		Alignment: alignment, ScriptBars: alignment.Aligning(settlements, nil), Settlements: settlements,
+	}
+	signals, signalsError := contractBacktestService.signalsOver(replayContext, contractBacktestDomain,
+		SignalScriptVo{Script: requestDto.Script, Parameters: contractBacktestDomain.Parameters()}, bars, progress)
+	if signalsError != nil {
+		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, signalsError)
 	}
 
-	contractKCandles, attachError := contractBacktestService.contractOrderFlowUseCase.AttachFootprints(
-		replayContext, orderFlowReach, alignedBars, 0)
-	if attachError != nil {
-		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, attachError)
-	}
-
-	perBarIndicatorValues, executionError := contractBacktestService.contractIndicatorScriptProxy.ExecuteForEachCandle(
-		replayContext,
-		script,
-		contractBacktestDomain.ResultType(),
-		contractKCandles,
-		contractBacktestDomain.Parameters(),
-		progress)
-	if executionError != nil {
-		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, executionError)
-	}
-
-	return contractBacktestDomain.ReplayOver(
-		alignment, signalsOf(perBarIndicatorValues), settlements, nil), nil
+	return contractBacktestDomain.ReplayOver(alignment, signals, settlements, nil), nil
 }
 
 // RunContractTradingStrategyBacktest replays a contract trading strategy by its trading mode; bars are read once so every source sees the identical stretch.
@@ -244,8 +217,7 @@ func (contractBacktestService *ContractBacktestService) RunContractTradingStrate
 	}
 
 	contractBacktestDomain := strategyBacktestDomain.ContractBacktest()
-	alignment, contractKCandles, settlements, statistics, kCandleContracts, readError :=
-		contractBacktestService.readReplayBars(replayContext, contractBacktestDomain)
+	bars, readError := contractBacktestService.readReplayBars(replayContext, contractBacktestDomain)
 	if readError != nil {
 		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, readError)
 	}
@@ -253,50 +225,54 @@ func (contractBacktestService *ContractBacktestService) RunContractTradingStrate
 	sourceCount := strategyBacktestDomain.SourceCount()
 	signalsBySource := make([][]position.SignalDomain, 0, sourceCount)
 	for sourceIndex := range sourceCount {
-		sourceAlignment, sourceKCandles := alignment, contractKCandles
-		if !strategyBacktestDomain.SourceIsAtPace(sourceIndex) {
-			coarserAlignment, hasFinishedBar := strategyBacktestDomain.SourceAlignment(sourceIndex, kCandleContracts)
-			if !hasFinishedBar {
-				signalsBySource = append(signalsBySource, strategyBacktestDomain.SignalsAtPace(
-					sourceIndex, coarserAlignment, nil, alignment))
-
-				continue
+		sourceBars, hasFinishedBar := strategyBacktestDomain.SourceBars(sourceIndex, bars)
+		sourceSignals := []position.SignalDomain(nil)
+		if hasFinishedBar {
+			// Each source gets footprints at its own price step; sources sharing a step share remembered days.
+			executed, signalsError := contractBacktestService.signalsOver(replayContext, contractBacktestDomain,
+				strategyBacktestDomain.SourceSignalScript(sourceIndex), sourceBars,
+				newSourceReplayProgress(progress, sourceIndex, sourceCount))
+			// One failing source ends the replay; missing signals would silently make conditions false.
+			if signalsError != nil {
+				return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, signalsError)
 			}
-			sourceAlignment, sourceKCandles = coarserAlignment, coarserAlignment.Aligning(settlements, statistics)
+			sourceSignals = executed
 		}
 
-		// Each source gets footprints at its own price step; sources sharing a step share remembered days.
-		orderFlowReach, reachError := sourceAlignment.DeclaredOrderFlowReach(strategyBacktestDomain.SourceParameters(sourceIndex))
-		if reachError != nil {
-			return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, reachError)
-		}
-		sourceBars, attachError := contractBacktestService.contractOrderFlowUseCase.AttachFootprints(
-			replayContext, orderFlowReach, sourceKCandles, 0)
-		if attachError != nil {
-			return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, attachError)
-		}
-
-		perBarIndicatorValues, executionError := contractBacktestService.contractIndicatorScriptProxy.ExecuteForEachCandle(
-			replayContext,
-			strategyBacktestDomain.SourceScript(sourceIndex),
-			contractBacktestDomain.ResultType(),
-			sourceBars,
-			strategyBacktestDomain.SourceParameters(sourceIndex),
-			newSourceReplayProgress(progress, sourceIndex, sourceCount))
-		// One failing source ends the replay; missing signals would silently make conditions false.
-		if executionError != nil {
-			return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, executionError)
-		}
-
-		sourceSignals := signalsOf(perBarIndicatorValues)
-		if !strategyBacktestDomain.SourceIsAtPace(sourceIndex) {
-			sourceSignals = strategyBacktestDomain.SignalsAtPace(sourceIndex, sourceAlignment, sourceSignals, alignment)
-		}
-
-		signalsBySource = append(signalsBySource, sourceSignals)
+		signalsBySource = append(signalsBySource, strategyBacktestDomain.SignalsAtPace(
+			sourceIndex, sourceBars.Alignment, sourceSignals, bars.Alignment))
 	}
 
-	return strategyBacktestDomain.ReplayOver(alignment, signalsBySource, settlements), nil
+	return strategyBacktestDomain.ReplayOver(bars.Alignment, signalsBySource, bars.Settlements), nil
+}
+
+// signalsOver runs one script over the bars it reads, once per bar, with the footprints it declared attached.
+func (contractBacktestService *ContractBacktestService) signalsOver(
+	replayContext context.Context,
+	contractBacktestDomain ContractBacktestDomain,
+	signalScript SignalScriptVo,
+	bars ContractReplayBarsVo,
+	progress indicator.IReplayProgressSink,
+) ([]position.SignalDomain, error) {
+	orderFlowReach, reachError := bars.Alignment.DeclaredOrderFlowReach(signalScript.Parameters)
+	if reachError != nil {
+		return nil, reachError
+	}
+
+	contractKCandles, attachError := contractBacktestService.contractOrderFlowUseCase.AttachFootprints(
+		replayContext, orderFlowReach, bars.ScriptBars, 0)
+	if attachError != nil {
+		return nil, attachError
+	}
+
+	perBarIndicatorValues, executionError := contractBacktestService.contractIndicatorScriptProxy.ExecuteForEachCandle(
+		replayContext, signalScript.Script, contractBacktestDomain.ResultType(), contractKCandles,
+		signalScript.Parameters, progress)
+	if executionError != nil {
+		return nil, executionError
+	}
+
+	return signalsOf(perBarIndicatorValues), nil
 }
 
 // readTradingRules reads the symbol's specification and margin ladder first, since the allowed leverage depends on them.
@@ -324,39 +300,32 @@ func (contractBacktestService *ContractBacktestService) readTradingRules(
 	return NewReplayContractTradingRulesDomain(contractTradingSymbol, isRegistered, maintenanceMarginTiers)
 }
 
-// readReplayBars merges stored contract K candles into bars with funding and positioning aligned, exactly as indicator calculation does, returning the account view, the script view, the settlements and statistics, and the raw candles coarser sources merge again.
+// readReplayBars merges stored contract K candles into bars with funding and positioning aligned, exactly as indicator calculation does.
 func (contractBacktestService *ContractBacktestService) readReplayBars(
 	executionContext context.Context, contractBacktestDomain ContractBacktestDomain,
-) (
-	indicator.ContractKCandleAlignmentDomain,
-	[]contractkcandle.ContractKCandleVo,
-	[]contractmarketdata.ContractFundingRateSettlement,
-	[]contractmarketdata.ContractPositionStatistic,
-	[]contractkcandle.KCandleContract,
-	error,
-) {
+) (ContractReplayBarsVo, error) {
 	kCandleContracts, findCandlesError := contractBacktestService.kCandleContractRepository.FindInRange(
 		executionContext, contractBacktestDomain.KCandleQuery(), contractBacktestDomain.SourceCandleLimit())
 	if findCandlesError != nil {
-		return indicator.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, findCandlesError
+		return ContractReplayBarsVo{}, findCandlesError
 	}
 
 	alignment, selectionError := contractBacktestDomain.SelectInput(kCandleContracts)
 	if selectionError != nil {
-		return indicator.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, selectionError
+		return ContractReplayBarsVo{}, selectionError
 	}
 
 	settlements, findSettlementsError := contractBacktestService.contractFundingRateSettlementRepository.
 		FindInRange(executionContext, alignment.SettlementQuery(), alignment.SettlementReadLimit())
 	if findSettlementsError != nil {
-		return indicator.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, findSettlementsError
+		return ContractReplayBarsVo{}, findSettlementsError
 	}
 
 	leadInSettlement, hasLeadIn, findLeadInError := contractBacktestService.
 		contractFundingRateSettlementRepository.
 		FindLatestBefore(executionContext, contractBacktestDomain.Symbol(), alignment.SettlementLeadInCutoff())
 	if findLeadInError != nil {
-		return indicator.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, findLeadInError
+		return ContractReplayBarsVo{}, findLeadInError
 	}
 	if hasLeadIn {
 		settlements = append(settlements, leadInSettlement)
@@ -365,8 +334,14 @@ func (contractBacktestService *ContractBacktestService) readReplayBars(
 	statistics, findStatisticsError := contractBacktestService.contractPositionStatisticRepository.
 		FindInRange(executionContext, alignment.StatisticQuery(), alignment.StatisticReadLimit())
 	if findStatisticsError != nil {
-		return indicator.ContractKCandleAlignmentDomain{}, nil, nil, nil, nil, findStatisticsError
+		return ContractReplayBarsVo{}, findStatisticsError
 	}
 
-	return alignment, alignment.Aligning(settlements, statistics), settlements, statistics, kCandleContracts, nil
+	return ContractReplayBarsVo{
+		Alignment:        alignment,
+		ScriptBars:       alignment.Aligning(settlements, statistics),
+		Settlements:      settlements,
+		Statistics:       statistics,
+		KCandleContracts: kCandleContracts,
+	}, nil
 }

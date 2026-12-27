@@ -253,38 +253,17 @@ func (backtestService *BacktestService) replayScript(
 		return BacktestReplayDomain{}, kindError
 	}
 
-	market, marketError := backtestService.marketOf(replayContext, backtestDomain.Symbol())
-	if marketError != nil {
-		return BacktestReplayDomain{}, allowance.RefusalFor(replayContext, marketError)
+	candles, readError := backtestService.readReplayCandles(replayContext, backtestDomain)
+	if readError != nil {
+		return BacktestReplayDomain{}, allowance.RefusalFor(replayContext, readError)
+	}
+	signals, signalsError := backtestService.signalsOver(replayContext, backtestDomain,
+		SignalScriptVo{Script: requestDto.Script, Parameters: backtestDomain.Parameters()}, candles.InputKCandles, progress)
+	if signalsError != nil {
+		return BacktestReplayDomain{}, allowance.RefusalFor(replayContext, signalsError)
 	}
 
-	kCandles, findError := backtestService.kCandleRepository.FindInRange(
-		replayContext, backtestDomain.KCandleQuery(), backtestDomain.SourceCandleLimit())
-	if findError != nil {
-		return BacktestReplayDomain{}, allowance.RefusalFor(replayContext, findError)
-	}
-
-	// Adjusted once, before anything reads them, so signals, fills and the benchmark all see one series.
-	kCandles = kcandle.NewPriceAdjustmentDomain(market).Adjusted(backtestDomain.ReplayedCandles(kCandles))
-
-	inputKCandles, selectionError := backtestDomain.SelectInputCandles(kCandles)
-	if selectionError != nil {
-		return BacktestReplayDomain{}, allowance.RefusalFor(replayContext, selectionError)
-	}
-
-	perCandleIndicatorValues, executionError := backtestService.indicatorScriptProxy.ExecuteForEachCandle(
-		replayContext,
-		requestDto.Script,
-		backtestDomain.ResultType(),
-		inputKCandles,
-		backtestDomain.Parameters(),
-		progress)
-	if executionError != nil {
-		return BacktestReplayDomain{}, allowance.RefusalFor(replayContext, executionError)
-	}
-
-	return backtestDomain.ReadyToReplay(
-		inputKCandles, signalsOf(perCandleIndicatorValues), nil, market), nil
+	return backtestDomain.ReadyToReplay(candles.InputKCandles, signals, nil, candles.Market), nil
 }
 
 func (backtestService *BacktestService) replayTradingStrategy(
@@ -303,76 +282,79 @@ func (backtestService *BacktestService) replayTradingStrategy(
 		return BacktestReplayDomain{}, validationError
 	}
 
-	market, marketError := backtestService.marketOf(replayContext, tradingStrategyBacktestDomain.Symbol())
-	if marketError != nil {
-		return BacktestReplayDomain{}, allowance.RefusalFor(replayContext, marketError)
-	}
-
-	kCandles, findError := backtestService.kCandleRepository.FindInRange(
-		replayContext,
-		tradingStrategyBacktestDomain.KCandleQuery(),
-		tradingStrategyBacktestDomain.SourceCandleLimit())
-	if findError != nil {
-		return BacktestReplayDomain{}, allowance.RefusalFor(replayContext, findError)
-	}
-
-	// Adjusted once, before anything reads them, so signals, fills and the benchmark all see one series.
-	kCandles = kcandle.NewPriceAdjustmentDomain(market).Adjusted(tradingStrategyBacktestDomain.ReplayedCandles(kCandles))
-
-	inputKCandles, selectionError := tradingStrategyBacktestDomain.SelectInputCandles(kCandles)
-	if selectionError != nil {
-		return BacktestReplayDomain{}, allowance.RefusalFor(replayContext, selectionError)
+	backtestDomain := tradingStrategyBacktestDomain.Backtest()
+	candles, readError := backtestService.readReplayCandles(replayContext, backtestDomain)
+	if readError != nil {
+		return BacktestReplayDomain{}, allowance.RefusalFor(replayContext, readError)
 	}
 
 	sourceCount := tradingStrategyBacktestDomain.SourceCount()
 	signalsBySource := make([][]position.SignalDomain, 0, sourceCount)
 	for sourceIndex := range sourceCount {
-		sourceKCandles := inputKCandles
-		if !tradingStrategyBacktestDomain.SourceIsAtPace(sourceIndex) {
-			sourceKCandles = tradingStrategyBacktestDomain.SourceInputCandles(sourceIndex, kCandles)
-			if len(sourceKCandles) == 0 {
-				signalsBySource = append(signalsBySource, tradingStrategyBacktestDomain.SignalsAtPace(
-					sourceIndex, nil, nil, inputKCandles))
-
-				continue
+		sourceKCandles := tradingStrategyBacktestDomain.SourceCandles(sourceIndex, candles)
+		sourceSignals := []position.SignalDomain(nil)
+		// A coarser source with not one finished bar has nothing to run on.
+		if len(sourceKCandles) > 0 {
+			executed, signalsError := backtestService.signalsOver(replayContext, backtestDomain,
+				tradingStrategyBacktestDomain.SourceSignalScript(sourceIndex), sourceKCandles,
+				newSourceReplayProgress(progress, sourceIndex, sourceCount))
+			// One failing source ends the replay; missing signals would silently make conditions false.
+			if signalsError != nil {
+				return BacktestReplayDomain{}, allowance.RefusalFor(replayContext, signalsError)
 			}
+			sourceSignals = executed
 		}
 
-		perCandleIndicatorValues, executionError := backtestService.indicatorScriptProxy.ExecuteForEachCandle(
-			replayContext,
-			tradingStrategyBacktestDomain.SourceScript(sourceIndex),
-			tradingStrategyBacktestDomain.ResultType(),
-			sourceKCandles,
-			tradingStrategyBacktestDomain.SourceParameters(sourceIndex),
-			newSourceReplayProgress(progress, sourceIndex, sourceCount))
-		// One failing source ends the replay; missing signals would silently make conditions false.
-		if executionError != nil {
-			return BacktestReplayDomain{}, allowance.RefusalFor(replayContext, executionError)
-		}
-
-		sourceSignals := signalsOf(perCandleIndicatorValues)
-		if !tradingStrategyBacktestDomain.SourceIsAtPace(sourceIndex) {
-			sourceSignals = tradingStrategyBacktestDomain.SignalsAtPace(
-				sourceIndex, sourceKCandles, sourceSignals, inputKCandles)
-		}
-
-		signalsBySource = append(signalsBySource, sourceSignals)
+		signalsBySource = append(signalsBySource, tradingStrategyBacktestDomain.SignalsAtPace(
+			sourceIndex, sourceKCandles, sourceSignals, candles.InputKCandles))
 	}
 
-	return tradingStrategyBacktestDomain.ReadyToReplay(inputKCandles, signalsBySource, market), nil
+	return tradingStrategyBacktestDomain.ReadyToReplay(candles.InputKCandles, signalsBySource, candles.Market), nil
 }
 
-// marketOf reads an unregistered symbol as the round-the-clock fallback market, as every other spot path does.
-func (backtestService *BacktestService) marketOf(
-	executionContext context.Context, symbol string,
-) (market.MarketDomain, error) {
+// readReplayCandles reads an unregistered symbol as the round-the-clock fallback market, as every other spot path does.
+func (backtestService *BacktestService) readReplayCandles(
+	replayContext context.Context, backtestDomain BacktestDomain,
+) (SpotReplayCandlesVo, error) {
 	registeredSymbol, _, findSymbolError := backtestService.tradingSymbolReader.
-		FindBySymbol(executionContext, symbol)
+		FindBySymbol(replayContext, backtestDomain.Symbol())
 	if findSymbolError != nil {
-		return market.MarketDomain{}, findSymbolError
+		return SpotReplayCandlesVo{}, findSymbolError
+	}
+	market := backtestService.marketCatalogDomain.MarketOf(registeredSymbol.Market)
+
+	kCandles, findError := backtestService.kCandleRepository.FindInRange(
+		replayContext, backtestDomain.KCandleQuery(), backtestDomain.SourceCandleLimit())
+	if findError != nil {
+		return SpotReplayCandlesVo{}, findError
 	}
 
-	return backtestService.marketCatalogDomain.MarketOf(registeredSymbol.Market), nil
+	// Adjusted once, before anything reads them, so signals, fills and the benchmark all see one series.
+	kCandles = kcandle.NewPriceAdjustmentDomain(market).Adjusted(backtestDomain.ReplayedCandles(kCandles))
+
+	inputKCandles, selectionError := backtestDomain.SelectInputCandles(kCandles)
+	if selectionError != nil {
+		return SpotReplayCandlesVo{}, selectionError
+	}
+
+	return SpotReplayCandlesVo{Market: market, KCandles: kCandles, InputKCandles: inputKCandles}, nil
+}
+
+// signalsOver runs one script over the candles it reads, once per candle.
+func (backtestService *BacktestService) signalsOver(
+	replayContext context.Context,
+	backtestDomain BacktestDomain,
+	signalScript SignalScriptVo,
+	kCandles []kcandle.KCandleVo,
+	progress indicator.IReplayProgressSink,
+) ([]position.SignalDomain, error) {
+	perCandleIndicatorValues, executionError := backtestService.indicatorScriptProxy.ExecuteForEachCandle(
+		replayContext, signalScript.Script, backtestDomain.ResultType(), kCandles, signalScript.Parameters, progress)
+	if executionError != nil {
+		return nil, executionError
+	}
+
+	return signalsOf(perCandleIndicatorValues), nil
 }
 
 func signalsOf(perCandleIndicatorValues []map[string]indicator.IndicatorValueVo) []position.SignalDomain {

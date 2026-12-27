@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -59,46 +58,31 @@ func NewTradingStrategyBacktestDomain(
 	return TradingStrategyBacktestDomain{backtest: backtestDomain, sources: sources}, nil
 }
 
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) Symbol() string {
-	return tradingStrategyBacktestDomain.backtest.Symbol()
+// Backtest is the replay's own rules, which the sources do not change.
+func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) Backtest() BacktestDomain {
+	return tradingStrategyBacktestDomain.backtest
 }
 
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) KCandleQuery() kcandle.KCandleQueryDomain {
-	return tradingStrategyBacktestDomain.backtest.KCandleQuery()
-}
-
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceCandleLimit() int {
-	return tradingStrategyBacktestDomain.backtest.SourceCandleLimit()
-}
-
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ReplayedCandles(
-	kCandles []kcandle.KCandle,
-) []kcandle.KCandle {
-	return tradingStrategyBacktestDomain.backtest.ReplayedCandles(kCandles)
-}
-
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SelectInputCandles(
-	kCandles []kcandle.KCandle,
-) ([]kcandle.KCandleVo, error) {
-	return tradingStrategyBacktestDomain.backtest.SelectInputCandles(kCandles)
-}
-
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceIsAtPace(index int) bool {
-	return tradingStrategyBacktestDomain.sources.SourceIsAtPace(index)
-}
-
-// SourceInputCandles is what a source coarser than the pace reads: its own finished bars from the same candles.
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceInputCandles(
-	index int, kCandles []kcandle.KCandle,
+// SourceCandles is what a source reads: the pace's bars, or for a coarser source its own finished bars from the same candles, empty when none has finished.
+func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceCandles(
+	index int, candles SpotReplayCandlesVo,
 ) []kcandle.KCandleVo {
+	if tradingStrategyBacktestDomain.sources.SourceIsAtPace(index) {
+		return candles.InputKCandles
+	}
+
 	return tradingStrategyBacktestDomain.backtest.FinishedCandlesAt(
-		tradingStrategyBacktestDomain.sources.SourceInterval(index), kCandles)
+		tradingStrategyBacktestDomain.sources.SourceInterval(index), candles.KCandles)
 }
 
-// SignalsAtPace lets a coarser source speak on each pace candle with its last finished bar only.
+// SignalsAtPace lets a coarser source speak on each pace candle with its last finished bar only; a source at the pace already does.
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SignalsAtPace(
 	index int, sourceKCandles []kcandle.KCandleVo, sourceSignals []position.SignalDomain, paceKCandles []kcandle.KCandleVo,
 ) []position.SignalDomain {
+	if tradingStrategyBacktestDomain.sources.SourceIsAtPace(index) {
+		return sourceSignals
+	}
+
 	return tradingStrategyBacktestDomain.sources.Pace().SignalsAtPace(
 		tradingStrategyBacktestDomain.sources.SourceInterval(index),
 		tradingStrategyBacktestDomain.backtest.openTimesOf(sourceKCandles),
@@ -106,22 +90,12 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SignalsAtPace
 		tradingStrategyBacktestDomain.backtest.openTimesOf(paceKCandles))
 }
 
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ResultType() strategyscript.IndicatorResultTypeDomain {
-	return tradingStrategyBacktestDomain.backtest.ResultType()
-}
-
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceCount() int {
 	return tradingStrategyBacktestDomain.sources.SourceCount()
 }
 
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceScript(index int) string {
-	return tradingStrategyBacktestDomain.sources.SourceScript(index)
-}
-
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceParameters(
-	index int,
-) strategyscript.StrategyScriptParametersDomain {
-	return tradingStrategyBacktestDomain.sources.SourceParameters(index)
+func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceSignalScript(index int) SignalScriptVo {
+	return tradingStrategyBacktestDomain.sources.SourceSignalScript(index)
 }
 
 // ReadyToReplay combines each candle's source signals into one opinion, noting the candles where both conditions held.
@@ -193,36 +167,40 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceCount(
 	return strategyBacktestDomain.sources.SourceCount()
 }
 
-func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceScript(index int) string {
-	return strategyBacktestDomain.sources.SourceScript(index)
+func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceSignalScript(index int) SignalScriptVo {
+	return strategyBacktestDomain.sources.SourceSignalScript(index)
 }
 
-func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceParameters(
-	index int,
-) strategyscript.StrategyScriptParametersDomain {
-	return strategyBacktestDomain.sources.SourceParameters(index)
-}
-
-func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceIsAtPace(index int) bool {
-	return strategyBacktestDomain.sources.SourceIsAtPace(index)
-}
-
-// SourceAlignment is what a source coarser than the pace reads: its own finished bars from the same
+// SourceBars is what a source reads: the pace's bars, or for a coarser source its own finished bars from the same
 // contract K candles; false when not one of its bars has finished within what was read.
-func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceAlignment(
-	index int, kCandleContracts []contractkcandle.KCandleContract,
-) (indicator.ContractKCandleAlignmentDomain, bool) {
-	return strategyBacktestDomain.contractBacktest.FinishedAlignmentAt(
-		strategyBacktestDomain.sources.SourceInterval(index), kCandleContracts)
+func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceBars(
+	index int, bars ContractReplayBarsVo,
+) (ContractReplayBarsVo, bool) {
+	if strategyBacktestDomain.sources.SourceIsAtPace(index) {
+		return bars, true
+	}
+
+	sourceAlignment, hasFinishedBar := strategyBacktestDomain.contractBacktest.FinishedAlignmentAt(
+		strategyBacktestDomain.sources.SourceInterval(index), bars.KCandleContracts)
+	bars.Alignment = sourceAlignment
+	if hasFinishedBar {
+		bars.ScriptBars = sourceAlignment.Aligning(bars.Settlements, bars.Statistics)
+	}
+
+	return bars, hasFinishedBar
 }
 
-// SignalsAtPace lets a coarser source speak on each pace bar with its last finished bar only.
+// SignalsAtPace lets a coarser source speak on each pace bar with its last finished bar only; a source at the pace already does.
 func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SignalsAtPace(
 	index int,
 	sourceAlignment indicator.ContractKCandleAlignmentDomain,
 	sourceSignals []position.SignalDomain,
 	paceAlignment indicator.ContractKCandleAlignmentDomain,
 ) []position.SignalDomain {
+	if strategyBacktestDomain.sources.SourceIsAtPace(index) {
+		return sourceSignals
+	}
+
 	return strategyBacktestDomain.sources.Pace().SignalsAtPace(
 		strategyBacktestDomain.sources.SourceInterval(index),
 		sourceAlignment.OpenTimes(),
@@ -441,8 +419,11 @@ func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceCount() int 
 	return len(replaySourcesDomain.sources)
 }
 
-func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceScript(index int) string {
-	return replaySourcesDomain.sources[index].script
+func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceSignalScript(index int) SignalScriptVo {
+	return SignalScriptVo{
+		Script:     replaySourcesDomain.sources[index].script,
+		Parameters: replaySourcesDomain.SourceParameters(index),
+	}
 }
 
 func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceParameters(

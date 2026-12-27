@@ -57,7 +57,7 @@ func TestTradingStrategyBacktestReadsEnoughForTheCoarsestSourceOnItsFirstPaceBar
 	), 50000, replayStart.Add(48*time.Hour))
 
 	require.NoError(t, buildError)
-	assert.Equal(t, replayStart.Add(-80*24*time.Hour), backtestDomain.KCandleQuery().StartTime())
+	assert.Equal(t, replayStart.Add(-80*24*time.Hour), backtestDomain.Backtest().KCandleQuery().StartTime())
 }
 
 func TestTradingStrategyBacktestStartsTheReadOnAWholeCoarsestBar(t *testing.T) {
@@ -69,7 +69,7 @@ func TestTradingStrategyBacktestStartsTheReadOnAWholeCoarsestBar(t *testing.T) {
 	), 50000, replayStart.Add(48*time.Hour))
 
 	require.NoError(t, buildError)
-	assert.Equal(t, time.Date(2026, 3, 31, 0, 0, 0, 0, time.UTC), backtestDomain.KCandleQuery().StartTime())
+	assert.Equal(t, time.Date(2026, 3, 31, 0, 0, 0, 0, time.UTC), backtestDomain.Backtest().KCandleQuery().StartTime())
 }
 
 func TestTradingStrategyBacktestOnOneIntervalReadsAsBefore(t *testing.T) {
@@ -81,7 +81,7 @@ func TestTradingStrategyBacktestOnOneIntervalReadsAsBefore(t *testing.T) {
 	), 50000, replayStart.Add(48*time.Hour))
 
 	require.NoError(t, buildError)
-	assert.Equal(t, replayStart.Add(-100*15*time.Minute), backtestDomain.KCandleQuery().StartTime())
+	assert.Equal(t, replayStart.Add(-100*15*time.Minute), backtestDomain.Backtest().KCandleQuery().StartTime())
 }
 
 func TestTradingStrategyBacktestRefusesACoarseLookbackBeyondOneReplay(t *testing.T) {
@@ -118,7 +118,7 @@ func TestTradingStrategyBacktestHandsACoarserSourceOnlyItsFinishedBars(t *testin
 		})
 	}
 
-	fourHourCandles := backtestDomain.SourceInputCandles(1, kCandles)
+	fourHourCandles := backtestDomain.SourceCandles(1, SpotReplayCandlesVo{KCandles: kCandles})
 
 	require.Len(t, fourHourCandles, 1)
 	assert.Equal(t, replayStart.Unix(), fourHourCandles[0].OpenTimeUnixSeconds)

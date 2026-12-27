@@ -933,7 +933,7 @@ func TestTradingStrategyWarmsUpByItsSourcesDeclaredLookBackAsASingleScriptDoes(t
 				requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 			require.NoError(t, err)
-			assert.Equal(t, testCase.expectedReadStart, tradingStrategyBacktestDomain.KCandleQuery().StartTime())
+			assert.Equal(t, testCase.expectedReadStart, tradingStrategyBacktestDomain.Backtest().KCandleQuery().StartTime())
 		})
 	}
 }
