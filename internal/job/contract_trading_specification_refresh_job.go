@@ -17,12 +17,8 @@ func NewContractTradingSpecificationRefreshJob(
 	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *ContractTradingSpecificationRefreshJob {
-	return &ContractTradingSpecificationRefreshJob{repeatingRound: newRepeatingRound(interval,
+	return &ContractTradingSpecificationRefreshJob{repeatingRound: newRepeatingRoundOnDuty(jobLeadershipUseCase, interval,
 		func(executionContext context.Context) {
-			if !jobLeadershipUseCase.IsLeader() {
-				return
-			}
-
 			refreshedCount, refreshError := contractTradingSymbolUseCase.
 				RefreshTradingSpecifications(executionContext)
 			if refreshError != nil {

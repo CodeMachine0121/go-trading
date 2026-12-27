@@ -53,6 +53,19 @@ func newRepeatingRoundFromStart(
 	return round
 }
 
+// newRepeatingRoundOnDuty runs a round only while this replica is on duty; the interval goes on either way.
+func newRepeatingRoundOnDuty(
+	jobLeadershipUseCase IJobLeadershipReader, interval time.Duration, runRound func(executionContext context.Context),
+) *repeatingRound {
+	return newRepeatingRound(interval, func(executionContext context.Context) {
+		if !jobLeadershipUseCase.IsLeader() {
+			return
+		}
+
+		runRound(executionContext)
+	})
+}
+
 func (repeatingRound *repeatingRound) Start(executionContext context.Context) {
 	go func() {
 		defer close(repeatingRound.finished)

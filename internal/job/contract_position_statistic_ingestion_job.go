@@ -18,12 +18,8 @@ func NewContractPositionStatisticIngestionJob(
 ) *ContractPositionStatisticIngestionJob {
 	roundReporter := contractSeriesRoundReporter{seriesName: "position statistic"}
 
-	return &ContractPositionStatisticIngestionJob{repeatingRound: newRepeatingRound(interval,
+	return &ContractPositionStatisticIngestionJob{repeatingRound: newRepeatingRoundOnDuty(jobLeadershipUseCase, interval,
 		func(executionContext context.Context) {
-			if !jobLeadershipUseCase.IsLeader() {
-				return
-			}
-
 			roundReporter.report(positionStatisticApplication.RunRound(executionContext))
 		})}
 }

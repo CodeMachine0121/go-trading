@@ -18,12 +18,8 @@ func NewContractFundingRateIngestionJob(
 ) *ContractFundingRateIngestionJob {
 	roundReporter := contractSeriesRoundReporter{seriesName: "funding rate"}
 
-	return &ContractFundingRateIngestionJob{repeatingRound: newRepeatingRound(interval,
+	return &ContractFundingRateIngestionJob{repeatingRound: newRepeatingRoundOnDuty(jobLeadershipUseCase, interval,
 		func(executionContext context.Context) {
-			if !jobLeadershipUseCase.IsLeader() {
-				return
-			}
-
 			roundReporter.report(contractFundingRateUseCase.RunRound(executionContext))
 		})}
 }

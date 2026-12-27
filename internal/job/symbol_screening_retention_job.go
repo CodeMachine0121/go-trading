@@ -19,11 +19,8 @@ func NewSymbolScreeningRetentionJob(
 	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *SymbolScreeningRetentionJob {
-	return &SymbolScreeningRetentionJob{repeatingRound: newRepeatingRound(interval,
+	return &SymbolScreeningRetentionJob{repeatingRound: newRepeatingRoundOnDuty(jobLeadershipUseCase, interval,
 		func(executionContext context.Context) {
-			if !jobLeadershipUseCase.IsLeader() {
-				return
-			}
 			deletedRuns, deletedMarketData, deleteError := screeningRuns.DeleteExpired(executionContext)
 			if deleteError != nil {
 				log.Printf("expired symbol screening data could not be cleared: %v", deleteError)
