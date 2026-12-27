@@ -48,7 +48,7 @@ func NewKCandleIngestionService(
 		marketCatalogDomain: marketCatalogDomain,
 		roundCandleCount:    roundCandleCount,
 		backfillLookback:    backfillLookback,
-		marketClosureLedger: newKCandleIngestionMarketClosureLedger(),
+		marketClosureLedger: newKCandleIngestionMarketClosureLedger(marketCatalogDomain),
 		replicaName:         replicaName,
 	}
 }
@@ -66,8 +66,7 @@ func (kCandleIngestionService *KCandleIngestionService) RunScheduledRound(
 		func(target KCandleIngestionTargetVo) (market.KCandleFetchWindowVo, error) {
 			return ingestionDomain.ScheduledWindow(target.Symbol, target.Market.Value()), nil
 		})
-	kCandleIngestionService.presumeClosedMarkets(
-		report.SymbolReports, ingestionDomain.CurrentTime(), ingestionDomain.RoundCoverage())
+	kCandleIngestionService.marketClosureLedger.judge(report, ingestionDomain)
 
 	return report, nil
 }
@@ -83,8 +82,7 @@ func (kCandleIngestionService *KCandleIngestionService) RunBackfill(
 
 	report := kCandleIngestionService.ingestSymbols(executionContext, watchedSymbols, ingestionDomain,
 		kCandleIngestionService.backfillWindowOf(executionContext, ingestionDomain))
-	kCandleIngestionService.presumeClosedMarkets(
-		report.SymbolReports, ingestionDomain.CurrentTime(), ingestionDomain.RoundCoverage())
+	kCandleIngestionService.marketClosureLedger.judge(report, ingestionDomain)
 
 	return report, nil
 }
@@ -262,7 +260,7 @@ func (kCandleIngestionService *KCandleIngestionService) ingestSymbols(
 				Symbol: symbol.Symbol, Market: kCandleIngestionService.marketCatalogDomain.MarketOf(symbol.Market),
 			}
 			if kCandleIngestionService.marketClosureLedger.isPresumedClosed(
-				target.Market.Value(), target.Market.TradingDateOf(ingestionDomain.CurrentTime())) {
+				target.Market, ingestionDomain.CurrentTime()) {
 				symbolReports[index] = NewKCandleSymbolIngestionReportDomain(
 					target.Symbol, target.Market.Value()).ToDto()
 
@@ -276,48 +274,6 @@ func (kCandleIngestionService *KCandleIngestionService) ingestSymbols(
 	waitGroup.Wait()
 
 	return KCandleIngestionReportDto{SymbolReports: symbolReports}
-}
-
-// presumeClosedMarkets latches a market shut for the day when every asked symbol answered with no candles, so holidays need no maintained calendar; unreachable sources never count.
-// Only overwriting runs may feed it, which is why the history sync bypasses ingestSymbols.
-func (kCandleIngestionService *KCandleIngestionService) presumeClosedMarkets(
-	symbolReports []KCandleSymbolIngestionReportDto,
-	currentTime time.Time,
-	roundCoverage time.Duration,
-) {
-	askedMarkets := make(map[market.MarketVo]bool)
-	marketsThatProduced := make(map[market.MarketVo]bool)
-	for _, symbolReport := range symbolReports {
-		if !symbolReport.WasAsked {
-			continue
-		}
-
-		market := market.MarketVo(symbolReport.Market)
-		askedMarkets[market] = true
-		if symbolReport.StoredCount > 0 || len(symbolReport.SkippedKCandles) > 0 {
-			marketsThatProduced[market] = true
-		}
-	}
-
-	for market := range askedMarkets {
-		if marketsThatProduced[market] {
-			continue
-		}
-
-		marketDomain := kCandleIngestionService.marketCatalogDomain.MarketOf(string(market))
-		// Round-the-clock markets have no holidays.
-		if marketDomain.NeverCloses() {
-			continue
-		}
-
-		// Silence counts only after the session has run at least as long as the round covers, otherwise one late candle after the open looks like a holiday.
-		if marketDomain.SessionElapsedAt(currentTime) < roundCoverage {
-			continue
-		}
-
-		kCandleIngestionService.marketClosureLedger.presumeClosed(
-			market, marketDomain.TradingDateOf(currentTime))
-	}
 }
 
 type KCandleIngestionApplication struct {
