@@ -1005,9 +1005,9 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 	mockController := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 	summaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(mockController)
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).Maybe()
 	scriptProxy := NewMockIndicatorScriptProxy(t)
 	// Fixed at 2026-10-12T00:00:00Z so both a 1d series and a 1-bar 1d indicator calculation target octoberDay(11).
 	now := func() time.Time { return octoberDay(12) }

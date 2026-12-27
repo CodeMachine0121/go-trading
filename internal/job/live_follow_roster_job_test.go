@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -54,15 +55,15 @@ func newRosterJobUnderTestEvery(
 
 			return make(chan livefollow.LiveKCandleVo), nil
 		}).AnyTimes()
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
-	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).DoAndReturn(
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).RunAndReturn(
 		func(context.Context) ([]tradingsymbol.TradingSymbol, error) {
 			rosterReads <- "roster"
 
 			return []tradingsymbol.TradingSymbol{
 				{Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true},
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 	now := func() time.Time { return taiwanSessionMoment }
 	followService := livefollow.NewKCandleFollowUseCase(
 		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController), tradingSymbolRepository, now,

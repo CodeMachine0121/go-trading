@@ -215,9 +215,9 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 			return nil
 		}).Maybe()
 
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
 
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	publishedStrategyScriptIDs := map[uint]bool{}
@@ -257,7 +257,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 		Return(nil, nil).AnyTimes()
 	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(t)
 	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(controller)
-	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	queuedAutoOrders := []autoorder.ContractAutoOrder{}
@@ -1630,13 +1630,13 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 				position.SignalIndicatorKey: {Signal: signalsByClosePrice[closePrice]},
 			}, nil
 		}).Maybe()
-	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
+	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			specification := aContractSpecification()
 			specification.Symbol = symbol
 
 			return specification, true, nil
-		}).AnyTimes()
+		}).Maybe()
 	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
 	underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any()).

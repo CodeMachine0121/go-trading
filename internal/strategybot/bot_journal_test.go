@@ -603,9 +603,9 @@ func (journal *botJournal) spotMarket(controller *gomock.Controller, deps *strat
 
 			return []kcandle.KCandle{newest}, nil
 		}).AnyTimes()
-	tradingSymbols := tradingsymbol.NewMockTradingSymbolRepository(controller)
-	tradingSymbols.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+	tradingSymbols := tradingsymbol.NewMockTradingSymbolRepository(journal.t)
+	tradingSymbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
 	scripts := indicator.NewMockIndicatorScriptProxy(journal.t)
 	scripts.EXPECT().Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
@@ -672,14 +672,14 @@ func (journal *botJournal) contractMarket(
 // opensTheFeature builds the feature around what the journal holds by now, and registers its routes.
 func (journal *botJournal) opensTheFeature() {
 	controller := gomock.NewController(journal.t)
-	contractSymbols := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
-	contractSymbols.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
+	contractSymbols := tradingsymbol.NewMockContractTradingSymbolRepository(journal.t)
+	contractSymbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			journal.writeAside(symbol, "read contract")
 			contract, isRegistered := journal.contracts[symbol]
 
 			return contract, isRegistered, journal.failures["read contract of "+symbol]
-		}).AnyTimes()
+		}).Maybe()
 	marginTiers := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
 	marginTiers.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, symbol string) ([]contractmarketdata.ContractMaintenanceMarginTier, error) {

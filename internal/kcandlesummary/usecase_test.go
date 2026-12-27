@@ -7,6 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -30,10 +31,10 @@ func newSummaryServiceUnderTest(
 	t.Helper()
 
 	mockController := gomock.NewController(t)
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
-	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watchedSymbols, nil)
-	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	contractTradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watchedContracts, nil)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(watchedSymbols, nil).Once()
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	contractTradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(watchedContracts, nil).Once()
 	now := func() time.Time { return summarizedSeriesNow }
 	underTest := summaryServiceUnderTest{
 		kCandleRepository:            kcandle.NewMockKCandleRepository(mockController),
@@ -137,11 +138,13 @@ func TestBackgroundRoundReportsAnUnreadableWatchlist(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			mockController := gomock.NewController(t)
-			tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
-			tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(nil, testCase.symbolsError)
-			contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-			contractTradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).
-				Return(nil, testCase.contractsError).MaxTimes(1)
+			tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+			tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(nil, testCase.symbolsError).Once()
+			contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+			if testCase.symbolsError == nil {
+				contractTradingSymbolRepository.EXPECT().FindWatched(mock.Anything).
+					Return(nil, testCase.contractsError).Once()
+			}
 			now := func() time.Time { return summarizedSeriesNow }
 			summaryUseCase := NewKCandleSummaryUseCase(
 				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController),

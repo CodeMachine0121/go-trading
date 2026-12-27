@@ -79,7 +79,7 @@ packages:
       all: true
   github.com/CodeMachine0121/go-trading/internal/tradingsymbol:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/user:
     config:
       all: true

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -22,8 +23,8 @@ func newSpotHistorySyncUnderTest(t *testing.T) ingestionUnderTest {
 	t.Helper()
 
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
-	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil)
+	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).Once()
 	underTest.historySyncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(0, nil)
 
 	return underTest
@@ -163,8 +164,8 @@ func captureLog(t *testing.T) *bytes.Buffer {
 
 func TestSpotHistorySyncReportsASymbolItCannotLookUp(t *testing.T) {
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
-	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.TradingSymbol{}, false, errSourceUnreachable)
+	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.TradingSymbol{}, false, errSourceUnreachable).Once()
 
 	assert.ErrorIs(t, startSpotHistorySync(t, underTest), errSourceUnreachable)
 }

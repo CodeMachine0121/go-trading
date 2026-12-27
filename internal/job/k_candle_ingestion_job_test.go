@@ -7,6 +7,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -78,9 +79,9 @@ func newJobUnderTestWith(
 			Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 		})
 	}
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().
-		FindWatched(gomock.Any()).Return(watchedSymbols, nil).AnyTimes()
+		FindWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
 
 	ingestionJob := NewKCandleIngestionJob(
 		kcandle.NewKCandleIngestionUseCase(
@@ -220,10 +221,10 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 			return []kcandle.MarketKCandleVo{}, nil
 		}).AnyTimes()
 
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
-	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]tradingsymbol.TradingSymbol{
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return([]tradingsymbol.TradingSymbol{
 		{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
-	}, nil).AnyTimes()
+	}, nil).Maybe()
 
 	ingestionJob := NewKCandleIngestionJob(
 		kcandle.NewKCandleIngestionUseCase(

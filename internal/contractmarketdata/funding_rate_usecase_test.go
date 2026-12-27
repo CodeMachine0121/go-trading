@@ -7,6 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -41,7 +42,7 @@ func newFundingRateUseCaseUnderTest(t *testing.T) fundingRateUseCaseUnderTest {
 
 	mockController := gomock.NewController(t)
 	settlementRepository := NewMockContractFundingRateSettlementRepository(mockController)
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	fundingRateProxy := NewMockContractFundingRateProxy(mockController)
 	now := func() time.Time { return fundingRoundTime }
 
@@ -59,7 +60,7 @@ func (underTest fundingRateUseCaseUnderTest) watching(symbols ...string) {
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
 	}
-	underTest.symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watchedSymbols, nil)
+	underTest.symbolRepository.EXPECT().FindWatched(mock.Anything).Return(watchedSymbols, nil).Once()
 }
 
 func (underTest fundingRateUseCaseUnderTest) latestHeld(symbol string, settlementTime time.Time) {
@@ -200,7 +201,7 @@ func TestFundingRateRoundAsksNothingOfAnEmptyWatchlist(t *testing.T) {
 
 func TestFundingRateRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(nil, errors.New("storage unreachable"))
+	underTest.symbolRepository.EXPECT().FindWatched(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
 
 	_, roundError := underTest.useCase.RunRound(t.Context())
 
@@ -209,8 +210,8 @@ func TestFundingRateRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing.T) {
 
 func TestFundingRateRoundForOneContractCatchesUpARegisteredOne(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
+	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
 	underTest.nothingHeld("BTCUSDT")
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), "BTCUSDT", time.Time{}).
 		Return([]ContractFundingRateSettlementVo{venueSettlement("BTCUSDT", settledAt(8), "1")}, nil)
@@ -233,8 +234,8 @@ func TestFundingRateRoundForOneContractRefusesWhatItCannotReach(t *testing.T) {
 		{name: "沒有代號", symbol: "  ", arrange: func(fundingRateUseCaseUnderTest) {},
 			expectedError: tradingsymbol.ErrTradingSymbolNamed},
 		{name: "沒有登錄", symbol: "BTCUSDT", arrange: func(underTest fundingRateUseCaseUnderTest) {
-			underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-				Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
+			underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+				Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Once()
 		}, expectedError: tradingsymbol.ErrTradingSymbolNotRegistered},
 	}
 
@@ -252,8 +253,8 @@ func TestFundingRateRoundForOneContractRefusesWhatItCannotReach(t *testing.T) {
 
 func TestFundingRateRoundForOneContractPassesAStorageFailureOn(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("storage unreachable"))
+	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("storage unreachable")).Once()
 
 	_, catchUpError := underTest.useCase.RunRoundFor(t.Context(), "BTCUSDT")
 
@@ -347,12 +348,12 @@ func TestContractFundingRateUseCaseCatchesContractsUpThroughToStorage(t *testing
 		t.Run(testCase.name, func(t *testing.T) {
 			mockController := gomock.NewController(t)
 			settlementRepository := NewMockContractFundingRateSettlementRepository(mockController)
-			symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+			symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 			fundingRateProxy := NewMockContractFundingRateProxy(mockController)
 			now := func() time.Time { return roundTime }
 			watched := tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}
-			symbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]tradingsymbol.ContractTradingSymbol{watched}, nil).AnyTimes()
-			symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(watched, true, nil).AnyTimes()
+			symbolRepository.EXPECT().FindWatched(mock.Anything).Return([]tradingsymbol.ContractTradingSymbol{watched}, nil).Maybe()
+			symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(watched, true, nil).Maybe()
 			settlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
 				Return(ContractFundingRateSettlement{}, false, nil)
 			fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), "BTCUSDT", time.Time{}).

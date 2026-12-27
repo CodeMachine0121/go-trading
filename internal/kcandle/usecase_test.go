@@ -8,6 +8,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -65,10 +66,10 @@ func newUseCaseUnderTest(t *testing.T) useCaseUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := NewMockKCandleRepository(controller)
 	now := func() time.Time { return currentTime }
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
 
 	return useCaseUnderTest{
 		kCandleUseCase: NewKCandleUseCase(
@@ -348,8 +349,8 @@ func TestSaveKCandle(t *testing.T) {
 			Save(gomock.Any(), gomock.Any()).
 			Return(kCandleAt(at(9, 0), "120"), nil)
 		fixture.tradingSymbolRepository.EXPECT().
-			RegisterAll(gomock.Any(), []tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}}).
-			Return(nil)
+			RegisterAll(mock.Anything, []tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}}).
+			Return(nil).Once()
 
 		kCandleDto, err := fixture.kCandleUseCase.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
 
@@ -366,8 +367,8 @@ func TestSaveKCandle(t *testing.T) {
 			Save(gomock.Any(), gomock.Any()).
 			Return(kCandleAt(at(9, 0), "120"), nil)
 		fixture.tradingSymbolRepository.EXPECT().
-			RegisterAll(gomock.Any(), []tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}}).
-			Return(storageFailure)
+			RegisterAll(mock.Anything, []tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}}).
+			Return(storageFailure).Once()
 
 		_, err := fixture.kCandleUseCase.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
 
@@ -491,9 +492,9 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 
 		controller := gomock.NewController(t)
 		kCandleRepository := NewMockKCandleRepository(controller)
-		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
-		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market)}, true, nil)
+		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+		tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").
+			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market)}, true, nil).Once()
 		now := func() time.Time { return currentTime }
 
 		return NewKCandleUseCase(
@@ -533,9 +534,9 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 
 	t.Run("讀不到交易標的就不往下走", func(t *testing.T) {
 		controller := gomock.NewController(t)
-		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
-		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(tradingsymbol.TradingSymbol{}, false, errors.New("資料庫讀不到"))
+		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+		tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").
+			Return(tradingsymbol.TradingSymbol{}, false, errors.New("資料庫讀不到")).Once()
 		now := func() time.Time { return currentTime }
 
 		kCandleUseCase := NewKCandleUseCase(
@@ -562,12 +563,12 @@ func newRoundTheClockUseCaseUnderTest(t *testing.T) roundTheClockUseCaseUnderTes
 	controller := gomock.NewController(t)
 	kCandleRepository := NewMockKCandleRepository(controller)
 	now := func() time.Time { return at(12, 0) }
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
-	tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).
-		Return(nil).AnyTimes()
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
+	tradingSymbolRepository.EXPECT().RegisterAll(mock.Anything, mock.Anything).
+		Return(nil).Maybe()
 
 	kCandleUseCase := NewKCandleUseCase(
 		kCandleRepository, NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, nil)

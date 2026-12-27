@@ -26,14 +26,13 @@ type tradingSymbolListAssistantQueryUnderTest struct {
 
 // newTradingSymbolListAssistantQueryUnderTest mocks only storage, so the assistant gets what a person's own request would.
 func newTradingSymbolListAssistantQueryUnderTest(t *testing.T) tradingSymbolListAssistantQueryUnderTest {
-	controller := gomock.NewController(t)
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 
 	return tradingSymbolListAssistantQueryUnderTest{
 		assistantQuery: NewTradingSymbolListAssistantQuery(
 			tradingsymbol.NewTradingSymbolUseCase(
-				tradingSymbolRepository, tradingsymbol.NewMockKCandleSymbolLister(controller),
-				tradingsymbol.NewMockSymbolLookupProxy(controller), tradingSymbolNow,
+				tradingSymbolRepository, tradingsymbol.NewMockKCandleSymbolLister(t),
+				tradingsymbol.NewMockSymbolLookupProxy(t), tradingSymbolNow,
 				tradingSymbolMarketCatalog())),
 		tradingSymbolRepository: tradingSymbolRepository,
 	}
@@ -41,8 +40,8 @@ func newTradingSymbolListAssistantQueryUnderTest(t *testing.T) tradingSymbolList
 
 func TestTradingSymbolListAssistantQueryHandsOverEveryMarketTheSystemKnows(t *testing.T) {
 	fixture := newTradingSymbolListAssistantQueryUnderTest(t)
-	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).
-		Return([]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil)
+	fixture.tradingSymbolRepository.EXPECT().FindAll(mock.Anything).
+		Return([]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil).Once()
 
 	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
@@ -53,8 +52,8 @@ func TestTradingSymbolListAssistantQueryHandsOverEveryMarketTheSystemKnows(t *te
 func TestTradingSymbolListAssistantQueryAnswersKnowingNoneAsAnEmptyList(t *testing.T) {
 	// An empty system is an answer to relay, not a refusal.
 	fixture := newTradingSymbolListAssistantQueryUnderTest(t)
-	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).
-		Return([]tradingsymbol.TradingSymbol{}, nil)
+	fixture.tradingSymbolRepository.EXPECT().FindAll(mock.Anything).
+		Return([]tradingsymbol.TradingSymbol{}, nil).Once()
 
 	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
@@ -64,8 +63,8 @@ func TestTradingSymbolListAssistantQueryAnswersKnowingNoneAsAnEmptyList(t *testi
 
 func TestTradingSymbolListAssistantQueryReportsAFailureToRead(t *testing.T) {
 	fixture := newTradingSymbolListAssistantQueryUnderTest(t)
-	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).
-		Return(nil, errors.New("storage unavailable"))
+	fixture.tradingSymbolRepository.EXPECT().FindAll(mock.Anything).
+		Return(nil, errors.New("storage unavailable")).Once()
 
 	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
@@ -97,10 +96,10 @@ func newKCandleAssistantQueriesUnderTest(t *testing.T) kCandleAssistantQueriesUn
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	now := func() time.Time { return at(23, 55) }
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
 
 	kCandleUseCase := kcandle.NewKCandleUseCase(
 		kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, cryptoOnlyCatalog(), queryMaxResults, nil)
@@ -378,9 +377,9 @@ type indicatorCalculationAssistantQueryUnderTest struct {
 func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalculationAssistantQueryUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)

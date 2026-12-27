@@ -479,14 +479,14 @@ func (book *tradeBook) strategyBook() *tradingstrategy.MockTradingStrategyReposi
 }
 
 func (book *tradeBook) spotMarket(controller *gomock.Controller, deps *tradejournal.Deps) {
-	tradingSymbols := tradingsymbol.NewMockTradingSymbolRepository(controller)
-	tradingSymbols.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
+	tradingSymbols := tradingsymbol.NewMockTradingSymbolRepository(book.t)
+	tradingSymbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
 			failure := book.step("read spot symbol", "%s", symbol)
 			storedMarket, isRegistered := book.spotSymbols[symbol]
 
 			return tradingsymbol.TradingSymbol{Symbol: symbol, Market: storedMarket}, isRegistered, failure
-		}).AnyTimes()
+		}).Maybe()
 	kCandles := kcandle.NewMockKCandleRepository(controller)
 	kCandles.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, symbols []string) ([]kcandle.KCandle, error) {
@@ -535,15 +535,15 @@ func (book *tradeBook) signalsSaid() []map[string]indicator.IndicatorValueVo {
 }
 
 func (book *tradeBook) contractMarket(controller *gomock.Controller, deps *tradejournal.Deps) {
-	contractSymbols := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
-	contractSymbols.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
+	contractSymbols := tradingsymbol.NewMockContractTradingSymbolRepository(book.t)
+	contractSymbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			failure := book.step("read contract", "%s", symbol)
 			contract, isRegistered := book.contracts[symbol]
 
 			return contract, isRegistered, failure
-		}).AnyTimes()
-	contractSymbols.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	contractSymbols.EXPECT().FindBySymbols(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error) {
 			failure := book.step("read contracts", "%v", symbols)
 			found := []tradingsymbol.ContractTradingSymbol{}
@@ -554,7 +554,7 @@ func (book *tradeBook) contractMarket(controller *gomock.Controller, deps *trade
 			}
 
 			return found, failure
-		}).AnyTimes()
+		}).Maybe()
 	kCandles := contractkcandle.NewMockKCandleContractRepository(controller)
 	kCandles.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, symbols []string) ([]contractkcandle.KCandleContract, error) {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -36,7 +37,7 @@ func newMarginTierUseCaseUnderTest(t *testing.T) marginTierUseCaseUnderTest {
 
 	mockController := gomock.NewController(t)
 	tierRepository := NewMockContractMaintenanceMarginTierRepository(mockController)
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	tierProxy := NewMockContractMaintenanceMarginTierProxy(mockController)
 	now := func() time.Time { return ladderConfirmedAt }
 
@@ -53,7 +54,7 @@ func (underTest marginTierUseCaseUnderTest) registered(symbols ...string) {
 	for _, symbol := range symbols {
 		registeredSymbols = append(registeredSymbols, tradingsymbol.ContractTradingSymbol{Symbol: symbol})
 	}
-	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(registeredSymbols, nil)
+	underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return(registeredSymbols, nil).Once()
 }
 
 func TestMaintenanceMarginRefreshReplacesTheLadderOfEveryRegisteredContractReported(t *testing.T) {
@@ -146,7 +147,7 @@ func TestMaintenanceMarginRefreshChangesNothingWhenItCannotFinish(t *testing.T) 
 		}, expectedError: tradingsymbol.ErrMarketDataSourceUnavailable},
 		{name: "讀不到認得哪些合約", arrange: func(underTest marginTierUseCaseUnderTest) {
 			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(nil, nil)
-			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errStorageUnreachable)
+			underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return(nil, errStorageUnreachable).Once()
 		}, expectedError: errStorageUnreachable},
 		{name: "存不進去", arrange: func(underTest marginTierUseCaseUnderTest) {
 			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(

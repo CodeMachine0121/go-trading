@@ -23,7 +23,7 @@ func fundingRateRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractFunding
 	settlementHandler := NewContractFundingRateSettlementHandler(
 		NewContractFundingRateUseCase(
 			settlementRepository,
-			tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
+			tradingsymbol.NewMockContractTradingSymbolRepository(t),
 			NewMockContractFundingRateProxy(mockController),
 			now, queryMaxResults))
 

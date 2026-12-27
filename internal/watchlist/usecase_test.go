@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -26,10 +27,10 @@ type watchlistApplicationUnderTest struct {
 // newWatchlistUseCaseUnderTest wires the real use cases, mocking only storage.
 func newWatchlistUseCaseUnderTest(t *testing.T) watchlistApplicationUnderTest {
 	controller := gomock.NewController(t)
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 
-	symbolLookupProxy := tradingsymbol.NewMockSymbolLookupProxy(controller)
+	symbolLookupProxy := tradingsymbol.NewMockSymbolLookupProxy(t)
 	marketDataProxy := kcandle.NewMockMarketDataProxy(controller)
 
 	return watchlistApplicationUnderTest{
@@ -80,14 +81,14 @@ func TestWatchlistUseCaseAddToWatchlist(t *testing.T) {
 		// start-up after the close).
 		fixture := newWatchlistUseCaseUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
-			LookUpSymbol(gomock.Any(), market.MarketCrypto, "BTCUSDT").Return(tradingsymbol.SymbolListingVo{IsListed: true}, nil)
-		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(tradingsymbol.TradingSymbol{}, false, nil)
-		fixture.tradingSymbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
-		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
+			LookUpSymbol(mock.Anything, market.MarketCrypto, "BTCUSDT").Return(tradingsymbol.SymbolListingVo{IsListed: true}, nil).Once()
+		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+			Return(tradingsymbol.TradingSymbol{}, false, nil).Once()
+		fixture.tradingSymbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
+		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 			tradingsymbol.TradingSymbol{
 				Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
-			}, true, nil)
+			}, true, nil).Once()
 		fixture.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
 			Return([]kcandle.KCandle{}, nil)
 		caughtUp := make(chan struct{}, 1)
@@ -110,12 +111,12 @@ func TestWatchlistUseCaseAddToWatchlist(t *testing.T) {
 		// not reported as a failure.
 		fixture := newWatchlistUseCaseUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
-			LookUpSymbol(gomock.Any(), market.MarketCrypto, "BTCUSDT").Return(tradingsymbol.SymbolListingVo{IsListed: true}, nil)
-		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(tradingsymbol.TradingSymbol{}, false, nil)
-		fixture.tradingSymbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
-		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(tradingsymbol.TradingSymbol{}, false, errors.New("storage unreachable"))
+			LookUpSymbol(mock.Anything, market.MarketCrypto, "BTCUSDT").Return(tradingsymbol.SymbolListingVo{IsListed: true}, nil).Once()
+		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+			Return(tradingsymbol.TradingSymbol{}, false, nil).Once()
+		fixture.tradingSymbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
+		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+			Return(tradingsymbol.TradingSymbol{}, false, errors.New("storage unreachable")).Once()
 
 		addError := fixture.watchlistUseCase.AddToWatchlist(
 			t.Context(), tradingsymbol.WatchlistEntryDto{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)})
@@ -126,7 +127,7 @@ func TestWatchlistUseCaseAddToWatchlist(t *testing.T) {
 	t.Run("nothing is caught up when the add itself was refused", func(t *testing.T) {
 		fixture := newWatchlistUseCaseUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
-			LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "9999").Return(tradingsymbol.SymbolListingVo{}, nil)
+			LookUpSymbol(mock.Anything, market.MarketTaiwanStock, "9999").Return(tradingsymbol.SymbolListingVo{}, nil).Once()
 
 		addError := fixture.watchlistUseCase.AddToWatchlist(
 			t.Context(), tradingsymbol.WatchlistEntryDto{Symbol: "9999", Market: string(market.MarketTaiwanStock)})

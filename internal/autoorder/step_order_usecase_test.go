@@ -16,7 +16,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
@@ -149,8 +148,6 @@ func journalState(progress ContractOrderProgressVo, executed string, averagePric
 }
 
 func (journal *journalledExecution) useCase() *ContractAutoOrderUseCase {
-	controller := gomock.NewController(journal.t)
-
 	orders := NewMockContractAutoOrderRepository(journal.t)
 	orders.EXPECT().FindDispatchCandidates(mock.Anything, 200).Return([]ContractAutoOrder{journal.order}, nil).Maybe()
 	orders.EXPECT().Claim(mock.Anything, journalOrderID, journalReplica, mock.Anything, mock.Anything).
@@ -186,14 +183,14 @@ func (journal *journalledExecution) useCase() *ContractAutoOrderUseCase {
 
 			return journal.bot, journal.failures["read bot"]
 		}).Maybe()
-	symbols := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
-	symbols.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		DoAndReturn(func(context.Context, string) (tradingsymbol.ContractTradingSymbol, bool, error) {
+	symbols := tradingsymbol.NewMockContractTradingSymbolRepository(journal.t)
+	symbols.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		RunAndReturn(func(context.Context, string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			journal.write("read tick size")
 
 			return tradingsymbol.ContractTradingSymbol{TickSize: decimal.NewNullDecimal(decimal.RequireFromString("0.1"))},
 				true, journal.failures["read tick size"]
-		}).AnyTimes()
+		}).Maybe()
 	keys := binancetradingkey.NewMockBinanceTradingKeyRepository(journal.t)
 	keys.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
 		RunAndReturn(func(context.Context, uint) (binancetradingkey.BinanceTradingKey, error) {
@@ -777,7 +774,6 @@ func TestWhatTheVenueDidIsWrittenDownAfterTheCallerHasGone(t *testing.T) {
 // As many orders as allowed are carried out at once, the next one starts when a place is free, and one that fails takes nothing from the others.
 func TestAutoOrdersAreCarriedOutSideBySideUpToTheLimit(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		controller := gomock.NewController(t)
 		orders := NewMockContractAutoOrderRepository(t)
 		candidates := []ContractAutoOrder{}
 		for id := range uint(5) {
@@ -802,8 +798,8 @@ func TestAutoOrdersAreCarriedOutSideBySideUpToTheLimit(t *testing.T) {
 		orders.EXPECT().SaveProgress(mock.Anything, mock.Anything, mock.Anything).Return(true, nil).Times(3)
 		bots := NewMockAutoOrderBotReader(t)
 		bots.EXPECT().ReadAutoOrderBot(mock.Anything, mock.Anything, mock.Anything).Return(AutoOrderBotVo{}, nil).Times(3)
-		symbols := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
-		symbols.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Times(3)
+		symbols := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+		symbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Times(3)
 		keys := binancetradingkey.NewMockBinanceTradingKeyRepository(t)
 		keys.EXPECT().FindOneByUser(mock.Anything, mock.Anything).
 			Return(binancetradingkey.BinanceTradingKey{}, binancetradingkey.ErrBinanceTradingKeyNotConfigured).Times(3)

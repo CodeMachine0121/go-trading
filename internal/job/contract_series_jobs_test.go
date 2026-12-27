@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -29,11 +30,13 @@ type seriesJobUnderTest struct {
 }
 
 func watchlistSignalling(
-	mockController *gomock.Controller, rounds chan string, watchlistError error,
+	t *testing.T, rounds chan string, watchlistError error,
 ) *tradingsymbol.MockContractTradingSymbolRepository {
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+	t.Helper()
+
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	watched := []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}
-	symbolRepository.EXPECT().FindWatched(gomock.Any()).DoAndReturn(
+	symbolRepository.EXPECT().FindWatched(mock.Anything).RunAndReturn(
 		func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			rounds <- "round"
 			if watchlistError != nil {
@@ -41,8 +44,8 @@ func watchlistSignalling(
 			}
 
 			return watched, nil
-		}).AnyTimes()
-	symbolRepository.EXPECT().FindAll(gomock.Any()).DoAndReturn(
+		}).Maybe()
+	symbolRepository.EXPECT().FindAll(mock.Anything).RunAndReturn(
 		func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			rounds <- "round"
 			if watchlistError != nil {
@@ -50,7 +53,7 @@ func watchlistSignalling(
 			}
 
 			return watched, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return symbolRepository
 }
@@ -77,7 +80,7 @@ func newFundingRateJobUnderTest(
 
 	fundingRateJob := NewContractFundingRateIngestionJob(
 		contractmarketdata.NewContractFundingRateUseCase(
-			settlementRepository, watchlistSignalling(mockController, rounds, watchlistError),
+			settlementRepository, watchlistSignalling(t, rounds, watchlistError),
 			fundingRateProxy, now, 1000),
 		jobLeadershipUseCase, testInterval)
 	t.Cleanup(fundingRateJob.Stop)
@@ -102,7 +105,7 @@ func newPositionStatisticJobUnderTest(
 
 	positionStatisticJob := NewContractPositionStatisticIngestionJob(
 		contractmarketdata.NewContractPositionStatisticUseCase(
-			statisticRepository, watchlistSignalling(mockController, rounds, nil),
+			statisticRepository, watchlistSignalling(t, rounds, nil),
 			statisticProxy, contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000),
 		jobLeadershipUseCase, testInterval)
 	t.Cleanup(positionStatisticJob.Stop)
@@ -114,16 +117,15 @@ func newSpecificationRefreshJobUnderTest(
 	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, catalogueError error) seriesJobUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
 	rounds := make(chan string, 256)
-	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(mockController)
-	lookupProxy.EXPECT().FetchTradingSpecifications(gomock.Any()).
-		Return([]tradingsymbol.ContractTradingSpecificationVo{}, catalogueError).AnyTimes()
+	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(t)
+	lookupProxy.EXPECT().FetchTradingSpecifications(mock.Anything).
+		Return([]tradingsymbol.ContractTradingSpecificationVo{}, catalogueError).Maybe()
 
 	refreshJob := NewContractTradingSpecificationRefreshJob(
 		tradingsymbol.NewContractTradingSymbolUseCase(
-			watchlistSignalling(mockController, rounds, nil),
-			tradingsymbol.NewMockContractKCandleSymbolLister(mockController), lookupProxy,
+			watchlistSignalling(t, rounds, nil),
+			tradingsymbol.NewMockContractKCandleSymbolLister(t), lookupProxy,
 			func() time.Time { return currentTime }),
 		jobLeadershipUseCase, testInterval)
 	t.Cleanup(refreshJob.Stop)
@@ -249,14 +251,14 @@ func fundingRateJobWithASlowRound(t *testing.T) (startableJob, chan string, chan
 	mockController := gomock.NewController(t)
 	rounds := make(chan string, 256)
 	release := make(chan struct{})
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	symbolRepository.EXPECT().FindWatched(gomock.Any()).DoAndReturn(
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	symbolRepository.EXPECT().FindWatched(mock.Anything).RunAndReturn(
 		func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			rounds <- "round"
 			<-release
 
 			return []tradingsymbol.ContractTradingSymbol{}, nil
-		}).AnyTimes()
+		}).Maybe()
 	now := func() time.Time { return currentTime }
 
 	fundingRateJob := NewContractFundingRateIngestionJob(
@@ -318,9 +320,9 @@ func newMarginTierRefreshJobUnderTest(
 
 			return ladders, fetchError
 		}).AnyTimes()
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	symbolRepository.EXPECT().FindAll(gomock.Any()).
-		Return([]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil).AnyTimes()
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	symbolRepository.EXPECT().FindAll(mock.Anything).
+		Return([]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil).Maybe()
 	tierRepository.EXPECT().ReplaceLadders(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
 	refreshJob := NewContractMaintenanceMarginTierRefreshJob(

@@ -6,8 +6,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=tradingsymbol -self_package=github.com/CodeMachine0121/go-trading/internal/tradingsymbol -mock_names=ITradingSymbolRepository=MockTradingSymbolRepository,IContractTradingSymbolRepository=MockContractTradingSymbolRepository,ISymbolLookupProxy=MockSymbolLookupProxy,IContractSymbolLookupProxy=MockContractSymbolLookupProxy,IKCandleSymbolLister=MockKCandleSymbolLister,IContractKCandleSymbolLister=MockContractKCandleSymbolLister
-
 // ITradingSymbolRepository stores and retrieves the markets the system knows about.
 type ITradingSymbolRepository interface {
 	// FindAll is ordered by name.

@@ -1,14 +1,15 @@
 package tradingsymbol
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 type contractSymbolUnderTest struct {
@@ -21,10 +22,9 @@ type contractSymbolUnderTest struct {
 func newContractSymbolUnderTest(t *testing.T) contractSymbolUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
-	symbolRepository := NewMockContractTradingSymbolRepository(mockController)
-	candleSymbolLister := NewMockContractKCandleSymbolLister(mockController)
-	lookupProxy := NewMockContractSymbolLookupProxy(mockController)
+	symbolRepository := NewMockContractTradingSymbolRepository(t)
+	candleSymbolLister := NewMockContractKCandleSymbolLister(t)
+	lookupProxy := NewMockContractSymbolLookupProxy(t)
 	now := func() time.Time { return specificationConfirmedAt }
 
 	return contractSymbolUnderTest{
@@ -38,12 +38,12 @@ func newContractSymbolUnderTest(t *testing.T) contractSymbolUnderTest {
 
 func TestContractTradingSymbolUseCaseListsRegisteredSymbolsSortedByName(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
+	underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return(
 		[]ContractTradingSymbol{
 			{Symbol: "ETHUSDT", IsWatched: false},
 			{Symbol: "BTCUSDT", IsWatched: true},
 			{Symbol: "1000PEPEUSDT", IsWatched: false},
-		}, nil)
+		}, nil).Once()
 
 	contractSymbols, listError := underTest.useCase.ListContractTradingSymbols(t.Context())
 
@@ -60,11 +60,11 @@ func TestContractTradingSymbolUseCaseListsRegisteredSymbolsSortedByName(t *testi
 
 func TestContractTradingSymbolUseCaseAddsAListedContract(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
-	underTest.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "1000PEPEUSDT").
-		Return(ContractSymbolListingVo{IsListed: true}, nil)
-	underTest.symbolRepository.EXPECT().Save(gomock.Any(), ContractTradingSymbol{
+	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "1000PEPEUSDT").
+		Return(ContractSymbolListingVo{IsListed: true}, nil).Once()
+	underTest.symbolRepository.EXPECT().Save(mock.Anything, ContractTradingSymbol{
 		Symbol: "1000PEPEUSDT", IsWatched: true,
-	}).Return(nil)
+	}).Return(nil).Once()
 
 	addError := underTest.useCase.AddToWatchlist(t.Context(), "1000PEPEUSDT")
 
@@ -73,9 +73,8 @@ func TestContractTradingSymbolUseCaseAddsAListedContract(t *testing.T) {
 
 func TestContractTradingSymbolUseCaseRefusesAContractTheVenueDoesNotList(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
-	underTest.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "NOSUCHPAIR").
-		Return(ContractSymbolListingVo{}, nil)
-	underTest.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
+	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "NOSUCHPAIR").
+		Return(ContractSymbolListingVo{}, nil).Once()
 
 	addError := underTest.useCase.AddToWatchlist(t.Context(), "NOSUCHPAIR")
 
@@ -84,9 +83,8 @@ func TestContractTradingSymbolUseCaseRefusesAContractTheVenueDoesNotList(t *test
 
 func TestContractTradingSymbolUseCaseAddsNothingWhenTheVenueCannotBeReached(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
-	underTest.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
-		Return(ContractSymbolListingVo{}, errContractVenueUnreachable)
-	underTest.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
+	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "BTCUSDT").
+		Return(ContractSymbolListingVo{}, errContractVenueUnreachable).Once()
 
 	addError := underTest.useCase.AddToWatchlist(t.Context(), "BTCUSDT")
 
@@ -105,11 +103,11 @@ func TestContractTradingSymbolUseCaseRefusesANameItCannotRead(t *testing.T) {
 
 func TestContractTradingSymbolUseCaseStopsFollowingWithoutForgettingTheContract(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
-	underTest.symbolRepository.EXPECT().Save(gomock.Any(), ContractTradingSymbol{
+	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+		ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
+	underTest.symbolRepository.EXPECT().Save(mock.Anything, ContractTradingSymbol{
 		Symbol: "BTCUSDT", IsWatched: false,
-	}).Return(nil)
+	}).Return(nil).Once()
 
 	removeError := underTest.useCase.RemoveFromWatchlist(t.Context(), "BTCUSDT")
 
@@ -118,11 +116,10 @@ func TestContractTradingSymbolUseCaseStopsFollowingWithoutForgettingTheContract(
 
 func TestContractTradingSymbolUseCaseTreatsRemovingWhatIsNotFollowedAsDone(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		ContractTradingSymbol{}, false, nil)
-	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").Return(
-		ContractTradingSymbol{Symbol: "ETHUSDT", IsWatched: false}, true, nil)
-	underTest.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
+	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+		ContractTradingSymbol{}, false, nil).Once()
+	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").Return(
+		ContractTradingSymbol{Symbol: "ETHUSDT", IsWatched: false}, true, nil).Once()
 
 	unregisteredError := underTest.useCase.RemoveFromWatchlist(t.Context(), "BTCUSDT")
 	alreadyStoppedError := underTest.useCase.RemoveFromWatchlist(t.Context(), "ETHUSDT")
@@ -133,9 +130,9 @@ func TestContractTradingSymbolUseCaseTreatsRemovingWhatIsNotFollowedAsDone(t *te
 
 func TestContractTradingSymbolUseCasePassesStorageFailuresOn(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errContractVenueUnreachable)
-	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(ContractTradingSymbol{}, false, errContractVenueUnreachable)
+	underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return(nil, errContractVenueUnreachable).Once()
+	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(ContractTradingSymbol{}, false, errContractVenueUnreachable).Once()
 
 	_, listError := underTest.useCase.ListContractTradingSymbols(t.Context())
 	removeError := underTest.useCase.RemoveFromWatchlist(t.Context(), "BTCUSDT")
@@ -147,14 +144,14 @@ func TestContractTradingSymbolUseCasePassesStorageFailuresOn(t *testing.T) {
 func TestContractTradingSymbolUseCaseBackfillsHeldSymbolsIdempotently(t *testing.T) {
 	t.Run("registers unregistered contracts holding candles as unwatched", func(t *testing.T) {
 		underTest := newContractSymbolUnderTest(t)
-		underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
-			[]ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
-		underTest.candleSymbolLister.EXPECT().FindDistinctSymbols(gomock.Any()).Return(
-			[]string{"BTCUSDT", "ETHUSDT", "1000PEPEUSDT"}, nil)
-		underTest.symbolRepository.EXPECT().RegisterAll(gomock.Any(), []ContractTradingSymbol{
+		underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return(
+			[]ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Once()
+		underTest.candleSymbolLister.EXPECT().FindDistinctSymbols(mock.Anything).Return(
+			[]string{"BTCUSDT", "ETHUSDT", "1000PEPEUSDT"}, nil).Once()
+		underTest.symbolRepository.EXPECT().RegisterAll(mock.Anything, []ContractTradingSymbol{
 			{Symbol: "ETHUSDT", IsWatched: false},
 			{Symbol: "1000PEPEUSDT", IsWatched: false},
-		}).Return(nil)
+		}).Return(nil).Once()
 
 		registered, err := underTest.useCase.RegisterHeldContractTradingSymbols(t.Context())
 
@@ -164,11 +161,10 @@ func TestContractTradingSymbolUseCaseBackfillsHeldSymbolsIdempotently(t *testing
 
 	t.Run("does nothing when every held contract is already registered", func(t *testing.T) {
 		underTest := newContractSymbolUnderTest(t)
-		underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
-			[]ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
-		underTest.candleSymbolLister.EXPECT().FindDistinctSymbols(gomock.Any()).Return(
-			[]string{"BTCUSDT"}, nil)
-		underTest.symbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).Times(0)
+		underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return(
+			[]ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Once()
+		underTest.candleSymbolLister.EXPECT().FindDistinctSymbols(mock.Anything).Return(
+			[]string{"BTCUSDT"}, nil).Once()
 
 		registered, err := underTest.useCase.RegisterHeldContractTradingSymbols(t.Context())
 
@@ -178,8 +174,8 @@ func TestContractTradingSymbolUseCaseBackfillsHeldSymbolsIdempotently(t *testing
 
 	t.Run("propagates storage failures", func(t *testing.T) {
 		underTest := newContractSymbolUnderTest(t)
-		underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return([]ContractTradingSymbol{}, nil)
-		underTest.candleSymbolLister.EXPECT().FindDistinctSymbols(gomock.Any()).Return(nil, errContractVenueUnreachable)
+		underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return([]ContractTradingSymbol{}, nil).Once()
+		underTest.candleSymbolLister.EXPECT().FindDistinctSymbols(mock.Anything).Return(nil, errContractVenueUnreachable).Once()
 
 		_, err := underTest.useCase.RegisterHeldContractTradingSymbols(t.Context())
 
@@ -213,11 +209,11 @@ func reportedSpecificationOf(symbol string, tickSize string, fundingIntervalHour
 
 func TestContractTradingSymbolUseCaseRecordsTheSpecificationWhenAddingAContract(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
-	underTest.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").Return(ContractSymbolListingVo{
+	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "BTCUSDT").Return(ContractSymbolListingVo{
 		IsListed: true, Specification: reportedSpecificationOf("BTCUSDT", "0.1", nil),
-	}, nil)
-	underTest.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ any, saved ContractTradingSymbol) error {
+	}, nil).Once()
+	underTest.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
+		func(_ context.Context, saved ContractTradingSymbol) error {
 			assert.Equal(t, "BTCUSDT", saved.Symbol)
 			assert.True(t, saved.IsWatched)
 			assert.True(t, decimal.RequireFromString("0.1").Equal(saved.TickSize.Decimal))
@@ -229,7 +225,7 @@ func TestContractTradingSymbolUseCaseRecordsTheSpecificationWhenAddingAContract(
 			assert.Equal(t, specificationConfirmedAt, *saved.SpecificationUpdatedAt)
 
 			return nil
-		})
+		}).Once()
 
 	addError := underTest.useCase.AddToWatchlist(t.Context(), "BTCUSDT")
 
@@ -238,19 +234,19 @@ func TestContractTradingSymbolUseCaseRecordsTheSpecificationWhenAddingAContract(
 
 func TestContractTradingSymbolUseCaseRefreshesEveryKnownContractTheVenueStillLists(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return([]ContractTradingSymbol{
+	underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return([]ContractTradingSymbol{
 		{Symbol: "BTCUSDT", IsWatched: true, TickSize: decimal.NewNullDecimal(decimal.RequireFromString("0.1"))},
 		{Symbol: "ETHUSDT", IsWatched: false},
 		{Symbol: "OMGUSDT", IsWatched: false},
-	}, nil)
-	underTest.lookupProxy.EXPECT().FetchTradingSpecifications(gomock.Any()).Return(
+	}, nil).Once()
+	underTest.lookupProxy.EXPECT().FetchTradingSpecifications(mock.Anything).Return(
 		[]ContractTradingSpecificationVo{
 			reportedSpecificationOf("BTCUSDT", "0.01", nil),
 			reportedSpecificationOf("ETHUSDT", "0.01", intervalOf(4)),
 			reportedSpecificationOf("NOTREGISTEREDUSDT", "0.01", nil),
-		}, nil)
-	underTest.symbolRepository.EXPECT().SaveTradingSpecifications(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ any, refreshed []ContractTradingSymbol) error {
+		}, nil).Once()
+	underTest.symbolRepository.EXPECT().SaveTradingSpecifications(mock.Anything, mock.Anything).RunAndReturn(
+		func(_ context.Context, refreshed []ContractTradingSymbol) error {
 			require.Len(t, refreshed, 2)
 			assert.Equal(t, "BTCUSDT", refreshed[0].Symbol)
 			assert.True(t, refreshed[0].IsWatched)
@@ -262,7 +258,7 @@ func TestContractTradingSymbolUseCaseRefreshesEveryKnownContractTheVenueStillLis
 			assert.Equal(t, 4, *refreshed[1].FundingIntervalHours)
 
 			return nil
-		})
+		}).Once()
 
 	refreshedCount, refreshError := underTest.useCase.RefreshTradingSpecifications(t.Context())
 
@@ -272,14 +268,16 @@ func TestContractTradingSymbolUseCaseRefreshesEveryKnownContractTheVenueStillLis
 
 func TestContractTradingSymbolUseCaseRefreshLeavesOutASpecificationThatCannotBeOne(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
-		[]ContractTradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil)
-	underTest.lookupProxy.EXPECT().FetchTradingSpecifications(gomock.Any()).Return(
+	underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return(
+		[]ContractTradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil).Once()
+	underTest.lookupProxy.EXPECT().FetchTradingSpecifications(mock.Anything).Return(
 		[]ContractTradingSpecificationVo{
 			reportedSpecificationOf("BTCUSDT", "0", nil),
 			reportedSpecificationOf("ETHUSDT", "0.01", nil),
-		}, nil)
-	underTest.symbolRepository.EXPECT().SaveTradingSpecifications(gomock.Any(), gomock.Len(1)).Return(nil)
+		}, nil).Once()
+	underTest.symbolRepository.EXPECT().SaveTradingSpecifications(mock.Anything, mock.MatchedBy(func(contractTradingSymbols []ContractTradingSymbol) bool {
+		return len(contractTradingSymbols) == 1
+	})).Return(nil).Once()
 
 	refreshedCount, refreshError := underTest.useCase.RefreshTradingSpecifications(t.Context())
 
@@ -289,10 +287,10 @@ func TestContractTradingSymbolUseCaseRefreshLeavesOutASpecificationThatCannotBeO
 
 func TestContractTradingSymbolUseCaseRefreshWritesNothingWhenNothingIsListed(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
-		[]ContractTradingSymbol{{Symbol: "OMGUSDT"}}, nil)
-	underTest.lookupProxy.EXPECT().FetchTradingSpecifications(gomock.Any()).Return(
-		[]ContractTradingSpecificationVo{reportedSpecificationOf("BTCUSDT", "0.1", nil)}, nil)
+	underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return(
+		[]ContractTradingSymbol{{Symbol: "OMGUSDT"}}, nil).Once()
+	underTest.lookupProxy.EXPECT().FetchTradingSpecifications(mock.Anything).Return(
+		[]ContractTradingSpecificationVo{reportedSpecificationOf("BTCUSDT", "0.1", nil)}, nil).Once()
 
 	refreshedCount, refreshError := underTest.useCase.RefreshTradingSpecifications(t.Context())
 
@@ -307,21 +305,21 @@ func TestContractTradingSymbolUseCaseRefreshChangesNothingWhenItCannotFinish(t *
 		expectedError error
 	}{
 		{name: "來源不答話", arrange: func(underTest contractSymbolUnderTest) {
-			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).
-				Return([]ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil)
-			underTest.lookupProxy.EXPECT().FetchTradingSpecifications(gomock.Any()).
-				Return(nil, errors.New("venue unreachable"))
+			underTest.symbolRepository.EXPECT().FindAll(mock.Anything).
+				Return([]ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil).Once()
+			underTest.lookupProxy.EXPECT().FetchTradingSpecifications(mock.Anything).
+				Return(nil, errors.New("venue unreachable")).Once()
 		}, expectedError: ErrMarketDataSourceUnavailable},
 		{name: "讀不到認得哪些合約", arrange: func(underTest contractSymbolUnderTest) {
-			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errContractSymbolStorageUnreachable)
+			underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return(nil, errContractSymbolStorageUnreachable).Once()
 		}, expectedError: errContractSymbolStorageUnreachable},
 		{name: "存不進去", arrange: func(underTest contractSymbolUnderTest) {
-			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).
-				Return([]ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil)
-			underTest.lookupProxy.EXPECT().FetchTradingSpecifications(gomock.Any()).
-				Return([]ContractTradingSpecificationVo{reportedSpecificationOf("BTCUSDT", "0.1", nil)}, nil)
-			underTest.symbolRepository.EXPECT().SaveTradingSpecifications(gomock.Any(), gomock.Any()).
-				Return(errContractSymbolStorageUnreachable)
+			underTest.symbolRepository.EXPECT().FindAll(mock.Anything).
+				Return([]ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil).Once()
+			underTest.lookupProxy.EXPECT().FetchTradingSpecifications(mock.Anything).
+				Return([]ContractTradingSpecificationVo{reportedSpecificationOf("BTCUSDT", "0.1", nil)}, nil).Once()
+			underTest.symbolRepository.EXPECT().SaveTradingSpecifications(mock.Anything, mock.Anything).
+				Return(errContractSymbolStorageUnreachable).Once()
 		}, expectedError: errContractSymbolStorageUnreachable},
 	}
 
@@ -341,7 +339,7 @@ func TestContractTradingSymbolUseCaseRefreshChangesNothingWhenItCannotFinish(t *
 func TestContractTradingSymbolUseCaseListsEachContractWithItsSpecification(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	fourHours := 4
-	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return([]ContractTradingSymbol{
+	underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return([]ContractTradingSymbol{
 		{Symbol: "BTCUSDT", IsWatched: true,
 			TickSize:               decimal.NewNullDecimal(decimal.RequireFromString("0.1")),
 			QuantityStep:           decimal.NewNullDecimal(decimal.RequireFromString("0.001")),
@@ -352,7 +350,7 @@ func TestContractTradingSymbolUseCaseListsEachContractWithItsSpecification(t *te
 			FundingIntervalHours:   &fourHours,
 			SpecificationUpdatedAt: &specificationConfirmedAt},
 		{Symbol: "ETHUSDT", IsWatched: true},
-	}, nil)
+	}, nil).Once()
 
 	listed, listError := underTest.useCase.ListContractTradingSymbols(t.Context())
 
@@ -371,20 +369,21 @@ func TestContractTradingSymbolUseCaseListsEachContractWithItsSpecification(t *te
 }
 
 func TestContractTradingSymbolUseCaseRefreshesSpecificationsThroughToStorage(t *testing.T) {
-	mockController := gomock.NewController(t)
-	symbolRepository := NewMockContractTradingSymbolRepository(mockController)
-	lookupProxy := NewMockContractSymbolLookupProxy(mockController)
+	symbolRepository := NewMockContractTradingSymbolRepository(t)
+	lookupProxy := NewMockContractSymbolLookupProxy(t)
 	now := func() time.Time { return time.Date(2026, 9, 23, 0, 0, 0, 0, time.UTC) }
-	symbolRepository.EXPECT().FindAll(gomock.Any()).
-		Return([]ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
-	lookupProxy.EXPECT().FetchTradingSpecifications(gomock.Any()).Return([]ContractTradingSpecificationVo{{
+	symbolRepository.EXPECT().FindAll(mock.Anything).
+		Return([]ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Once()
+	lookupProxy.EXPECT().FetchTradingSpecifications(mock.Anything).Return([]ContractTradingSpecificationVo{{
 		Symbol: "BTCUSDT", TickSize: decimal.RequireFromString("0.1"), QuantityStep: decimal.RequireFromString("0.001"),
 		MinimumQuantity: decimal.RequireFromString("0.001"), MinimumNotional: decimal.RequireFromString("50"),
 		MaintenanceMarginRate: decimal.RequireFromString("0.025"), LiquidationFeeRate: decimal.RequireFromString("0.0125"),
-	}}, nil)
-	symbolRepository.EXPECT().SaveTradingSpecifications(gomock.Any(), gomock.Len(1)).Return(nil)
+	}}, nil).Once()
+	symbolRepository.EXPECT().SaveTradingSpecifications(mock.Anything, mock.MatchedBy(func(contractTradingSymbols []ContractTradingSymbol) bool {
+		return len(contractTradingSymbols) == 1
+	})).Return(nil).Once()
 	symbolUseCase := NewContractTradingSymbolUseCase(
-		symbolRepository, NewMockContractKCandleSymbolLister(mockController), lookupProxy, now)
+		symbolRepository, NewMockContractKCandleSymbolLister(t), lookupProxy, now)
 
 	refreshedCount, refreshError := symbolUseCase.RefreshTradingSpecifications(t.Context())
 

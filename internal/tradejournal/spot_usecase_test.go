@@ -48,7 +48,7 @@ func newSpotTradeJournalUseCaseUnderTest(t *testing.T) spotTradeJournalUseCaseUn
 		spotTradeRecordRepository:      NewMockSpotTradeRecordRepository(t),
 		tradeTagRepository:             NewMockTradeTagRepository(t),
 		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(t),
-		tradingSymbolRepository:        tradingsymbol.NewMockTradingSymbolRepository(mockController),
+		tradingSymbolRepository:        tradingsymbol.NewMockTradingSymbolRepository(t),
 		kCandleRepository:              kcandle.NewMockKCandleRepository(mockController),
 		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(t),
 		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(t),
@@ -78,8 +78,8 @@ func (fixture spotTradeJournalUseCaseUnderTest) quietMarket() {
 }
 
 func (fixture spotTradeJournalUseCaseUnderTest) knowsSymbol(symbol string, market string) {
-	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), symbol).
-		Return(tradingsymbol.TradingSymbol{Symbol: symbol, Market: market}, true, nil).AnyTimes()
+	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, symbol).
+		Return(tradingsymbol.TradingSymbol{Symbol: symbol, Market: market}, true, nil).Maybe()
 }
 
 // createsWhatItIsGiven hands back the trade as stored, with identifiers filled in.
@@ -181,8 +181,8 @@ func TestSpotTradeJournalUseCaseRecordTrade(t *testing.T) {
 	t.Run("an unknown symbol, a leverage and part of a share are refused", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
-		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ABCXYZ").
-			Return(tradingsymbol.TradingSymbol{}, false, nil)
+		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "ABCXYZ").
+			Return(tradingsymbol.TradingSymbol{}, false, nil).Once()
 
 		_, unknownError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "ABCXYZ", FirstBuyFill: aTaiwanBuy("1", "1")})
@@ -258,7 +258,7 @@ func TestSpotTradeJournalUseCaseRecordTrade(t *testing.T) {
 
 	t.Run("storage failures come back as they are", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
-		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "0050").Return(tradingsymbol.TradingSymbol{}, false, errStorageDown)
+		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "0050").Return(tradingsymbol.TradingSymbol{}, false, errStorageDown).Once()
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(mock.Anything, journalOwnerID, "2330").
@@ -645,8 +645,8 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
 			Return(aSpotRound("buy"), true, nil).Times(2)
 		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(aSpotBot(), nil).Times(2)
-		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(tradingsymbol.TradingSymbol{}, false, errStorageDown)
-		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(tradingsymbol.TradingSymbol{Market: "taiwanStock"}, true, nil)
+		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").Return(tradingsymbol.TradingSymbol{}, false, errStorageDown).Once()
+		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").Return(tradingsymbol.TradingSymbol{Market: "taiwanStock"}, true, nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(mock.Anything, journalOwnerID, "2330").
 			Return(SpotTradeRecord{}, false, errStorageDown).Once()
 
@@ -747,7 +747,7 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 				SpotTradeRecords:  spotTradeRecordRepository,
 				TradeTags:         NewMockTradeTagRepository(t),
 				TradingStrategies: tradingStrategyRepository,
-				TradingSymbols:    tradingsymbol.NewMockTradingSymbolRepository(controller),
+				TradingSymbols:    tradingsymbol.NewMockTradingSymbolRepository(t),
 				KCandles:          kCandleRepository,
 				Now:               now,
 			}),

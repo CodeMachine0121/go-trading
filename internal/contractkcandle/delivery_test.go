@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -56,7 +57,7 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 	candleRepository := NewMockKCandleContractRepository(mockController)
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	syncRunRepository := NewMockKCandleContractHistorySyncRunRepository(mockController)
 	marketDataProxy := NewMockContractMarketDataProxy(mockController)
 	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
@@ -122,8 +123,8 @@ func TestContractCandleWriteResponses(t *testing.T) {
 		fixture.candleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 			Return(contractCandleAt(at(9, 0), "120"), nil)
 		fixture.symbolRepository.EXPECT().
-			RegisterAll(gomock.Any(), []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
-			Return(nil)
+			RegisterAll(mock.Anything, []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
+			Return(nil).Once()
 
 		recorder := fixture.call(http.MethodPost, "/contract-k-candles", validContractBody)
 
@@ -334,8 +335,8 @@ func TestContractCandleUpdateAndDeleteResponses(t *testing.T) {
 func TestContractBackfillResponses(t *testing.T) {
 	t.Run("catches one contract up", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
 		fixture.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
 			Return([]KCandleContract{}, nil)
 		fixture.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
@@ -348,10 +349,10 @@ func TestContractBackfillResponses(t *testing.T) {
 
 	t.Run("tells an unregistered contract apart from a source that would not answer", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{}, false, nil)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{}, false, errStorageUnreachable)
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{}, false, nil).Once()
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{}, false, errStorageUnreachable).Once()
 
 		unregisteredRecorder := fixture.call(http.MethodPost,
 			"/contract-k-candles/backfill", `{"symbol":"BTCUSDT"}`)
@@ -371,8 +372,8 @@ func TestContractBackfillResponses(t *testing.T) {
 func TestContractHistorySyncResponses(t *testing.T) {
 	t.Run("accepts the request and answers with the run", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
 		fixture.syncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(0, nil).AnyTimes()
 		fixture.syncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(
@@ -395,12 +396,12 @@ func TestContractHistorySyncResponses(t *testing.T) {
 
 	t.Run("tells every way it can be refused apart", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{}, false, nil)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "SOLUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{Symbol: "SOLUSDT", IsWatched: true}, true, nil)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "XRPUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{Symbol: "XRPUSDT", IsWatched: true}, true, nil)
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{}, false, nil).Once()
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "SOLUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{Symbol: "SOLUSDT", IsWatched: true}, true, nil).Once()
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "XRPUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{Symbol: "XRPUSDT", IsWatched: true}, true, nil).Once()
 		fixture.syncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(1, nil).Times(1)
 		fixture.syncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(2, nil).Times(1)
 		fixture.syncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(
@@ -430,8 +431,8 @@ func TestContractHistorySyncResponses(t *testing.T) {
 
 	t.Run("reports storage failing while recording the run as a bad gateway", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
 		fixture.syncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(0, nil)
 		fixture.syncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(
 			KCandleContractHistorySyncRun{}, errStorageUnreachable)

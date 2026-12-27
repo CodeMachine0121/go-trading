@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -37,8 +38,8 @@ func newContractFollowTestBed(
 		return followStartedAt.Add(time.Duration(readings.Add(1)) * time.Second)
 	}
 
-	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			switch symbol {
 			case "BTCUSDT", "ETHUSDT":
@@ -48,7 +49,7 @@ func newContractFollowTestBed(
 			}
 
 			return tradingsymbol.ContractTradingSymbol{}, false, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	testBed := &contractFollowTestBed{feedsRequested: make(chan tradingsymbol.LiveFollowChannelVo, 16)}
 
@@ -215,9 +216,9 @@ func TestOnlyAContractOnTheContractWatchlistIsFollowed(t *testing.T) {
 
 func TestWatchingAContractFailsWhenItsEntryCannotBeRead(t *testing.T) {
 	mockController := gomock.NewController(t)
-	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("the database went away"))
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("the database went away")).Once()
 	followUseCase := NewKCandleContractFollowUseCase(
 		NewMockLiveMarketDataProxy(mockController), contractTradingSymbolRepository,
 		testsupport.NeverReadsTime(t), time.Nanosecond, time.Hour, time.Millisecond)
@@ -382,11 +383,11 @@ func TestAContractTakenOffTheWatchlistMidWatchKeepsItsViewer(t *testing.T) {
 
 	var isWatched atomic.Bool
 	isWatched.Store(true)
-	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").DoAndReturn(
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").RunAndReturn(
 		func(context.Context, string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			return tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: isWatched.Load()}, true, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	followUseCase := NewKCandleContractFollowUseCase(
 		liveMarketDataProxy, contractTradingSymbolRepository, now,
@@ -438,9 +439,9 @@ func TestStoppingTheContractLiveFollowEndsEveryViewer(t *testing.T) {
 	liveMarketDataProxy := NewMockLiveMarketDataProxy(mockController)
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).
 		Return(make(chan LiveKCandleVo), nil).AnyTimes()
-	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).AnyTimes()
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Maybe()
 
 	followUseCase := NewKCandleContractFollowUseCase(
 		liveMarketDataProxy, contractTradingSymbolRepository, now,

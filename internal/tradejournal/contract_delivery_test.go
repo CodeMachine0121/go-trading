@@ -54,11 +54,11 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 		tradeJournalSettingRepository:  NewMockTradeJournalSettingRepository(t),
 		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(t),
 	}
-	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.ContractTradingSymbol{}, true, nil).AnyTimes()
-	contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
-		Return([]tradingsymbol.ContractTradingSymbol{}, nil).AnyTimes()
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.ContractTradingSymbol{}, true, nil).Maybe()
+	contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).
+		Return([]tradingsymbol.ContractTradingSymbol{}, nil).Maybe()
 	maintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController)
 	maintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)

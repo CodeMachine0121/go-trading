@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
@@ -34,9 +35,9 @@ func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUn
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 	candleRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(mockController)
-	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(mockController)
+	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(t)
 	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
 	fundingRateProxy := contractmarketdata.NewMockContractFundingRateProxy(mockController)
 	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
@@ -108,8 +109,8 @@ func (fixture contractWatchlistRouterUnderTest) call(
 func TestContractWatchlistResponses(t *testing.T) {
 	t.Run("lists what the system knows about", func(t *testing.T) {
 		fixture := newContractWatchlistRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
-			[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
+		fixture.symbolRepository.EXPECT().FindAll(mock.Anything).Return(
+			[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet, "/contract-trading-symbols", "")
 
@@ -120,7 +121,7 @@ func TestContractWatchlistResponses(t *testing.T) {
 
 	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
 		fixture := newContractWatchlistRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errWatchlistStorageUnreachable)
+		fixture.symbolRepository.EXPECT().FindAll(mock.Anything).Return(nil, errWatchlistStorageUnreachable).Once()
 
 		recorder := fixture.call(http.MethodGet, "/contract-trading-symbols", "")
 
@@ -129,10 +130,10 @@ func TestContractWatchlistResponses(t *testing.T) {
 
 	t.Run("adds a listed contract and catches it up", func(t *testing.T) {
 		fixture := newContractWatchlistRouterUnderTest(t)
-		fixture.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
-			Return(tradingsymbol.ContractSymbolListingVo{IsListed: true}, nil)
-		fixture.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
+		fixture.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "BTCUSDT").
+			Return(tradingsymbol.ContractSymbolListingVo{IsListed: true}, nil).Once()
+		fixture.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
 		fixture.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
 			Return([]contractkcandle.KCandleContract{}, nil)
@@ -146,10 +147,10 @@ func TestContractWatchlistResponses(t *testing.T) {
 
 	t.Run("tells the three ways adding can fail apart", func(t *testing.T) {
 		fixture := newContractWatchlistRouterUnderTest(t)
-		fixture.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "NOSUCHPAIR").
-			Return(tradingsymbol.ContractSymbolListingVo{}, nil)
-		fixture.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "ETHUSDT").
-			Return(tradingsymbol.ContractSymbolListingVo{}, errWatchlistStorageUnreachable)
+		fixture.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "NOSUCHPAIR").
+			Return(tradingsymbol.ContractSymbolListingVo{}, nil).Once()
+		fixture.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "ETHUSDT").
+			Return(tradingsymbol.ContractSymbolListingVo{}, errWatchlistStorageUnreachable).Once()
 
 		unlistedRecorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"NOSUCHPAIR"}`)
 		unreachableRecorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"ETHUSDT"}`)
@@ -164,11 +165,11 @@ func TestContractWatchlistResponses(t *testing.T) {
 
 	t.Run("stops following and answers the same when it already had", func(t *testing.T) {
 		fixture := newContractWatchlistRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
-		fixture.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{}, false, nil)
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
+		fixture.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{}, false, nil).Once()
 
 		watchedRecorder := fixture.call(http.MethodDelete, "/contract-watchlist/BTCUSDT", "")
 		unwatchedRecorder := fixture.call(http.MethodDelete, "/contract-watchlist/ETHUSDT", "")
@@ -179,8 +180,8 @@ func TestContractWatchlistResponses(t *testing.T) {
 
 	t.Run("reports removal failing as a bad gateway", func(t *testing.T) {
 		fixture := newContractWatchlistRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{}, false, errWatchlistStorageUnreachable)
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{}, false, errWatchlistStorageUnreachable).Once()
 
 		recorder := fixture.call(http.MethodDelete, "/contract-watchlist/BTCUSDT", "")
 

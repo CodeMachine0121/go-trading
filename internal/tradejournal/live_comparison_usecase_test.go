@@ -47,7 +47,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 		contractTradeRecordRepository:   NewMockContractTradeRecordRepository(t),
 		tradingStrategyRepository:       tradingstrategy.NewMockTradingStrategyRepository(t),
 		strategyScriptRepository:        strategyscript.NewMockStrategyScriptRepository(t),
-		contractTradingSymbolRepository: tradingsymbol.NewMockContractTradingSymbolRepository(controller),
+		contractTradingSymbolRepository: tradingsymbol.NewMockContractTradingSymbolRepository(t),
 		kCandleContractRepository:       contractkcandle.NewMockKCandleContractRepository(controller),
 		contractIndicatorScriptProxy:    indicator.NewMockContractIndicatorScriptProxy(t),
 	}
@@ -57,8 +57,8 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 	fundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
 	// The journal's live figures read every traded contract at once; only the replay reads one by name.
-	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
-		DoAndReturn(registeredContracts).AnyTimes()
+	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).
+		RunAndReturn(registeredContracts).Maybe()
 	fundingRateSettlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
 	positionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
@@ -140,11 +140,11 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, comparedContractTradingStrategyID).
 			Return(aComparedContractTradingStrategy(), nil).Once()
 		specifiedAt := comparisonStart
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(tradingsymbol.ContractTradingSymbol{
+		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(tradingsymbol.ContractTradingSymbol{
 			Symbol: "BTCUSDT", TickSize: percentage("0.01"), QuantityStep: percentage("0.001"),
 			MinimumQuantity: percentage("0.001"), MinimumNotional: percentage("5"),
 			MaintenanceMarginRate: percentage("0.005"), SpecificationUpdatedAt: &specifiedAt,
-		}, true, nil).AnyTimes()
+		}, true, nil).Maybe()
 		fixture.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.KCandleContract, error) {
 				<-executionContext.Done()
@@ -173,13 +173,13 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, comparedContractTradingStrategyID).
 			Return(aComparedContractTradingStrategy(), nil).Once()
 		specifiedAt := comparisonStart
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(tradingsymbol.ContractTradingSymbol{
+		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(tradingsymbol.ContractTradingSymbol{
 			Symbol: "BTCUSDT", TickSize: percentage("0.01"), QuantityStep: percentage("0.001"),
 			MinimumQuantity: percentage("0.001"), MinimumNotional: percentage("5"),
 			MaintenanceMarginRate: percentage("0.005"), SpecificationUpdatedAt: &specifiedAt,
-		}, true, nil).AnyTimes()
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").
-			Return(tradingsymbol.ContractTradingSymbol{}, false, nil).AnyTimes()
+		}, true, nil).Maybe()
+		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").
+			Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Maybe()
 		fixture.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(
 			[]contractkcandle.KCandleContract{
 				{Symbol: "BTCUSDT", OpenTime: comparisonStart.AddDate(0, 0, 1), Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
@@ -227,8 +227,8 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 
 	t.Run("a deleted strategy still shows its live figures, without replaying", func(t *testing.T) {
 		fixture := newLiveComparisonUnderTest(t)
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-			Return(tradingsymbol.ContractTradingSymbol{}, true, nil).AnyTimes()
+		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+			Return(tradingsymbol.ContractTradingSymbol{}, true, nil).Maybe()
 		fixture.contractTradeRecordRepository.EXPECT().
 			FindClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, comparedContractTradingStrategyID).
 			Return([]ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "long", "100", "110", 5, 2)}, nil).Once()
@@ -277,8 +277,8 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 
 	t.Run("sources that cannot be resolved leave every row without a replay", func(t *testing.T) {
 		fixture := newLiveComparisonUnderTest(t)
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-			Return(tradingsymbol.ContractTradingSymbol{}, true, nil).AnyTimes()
+		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+			Return(tradingsymbol.ContractTradingSymbol{}, true, nil).Maybe()
 		fixture.contractTradeRecordRepository.EXPECT().
 			FindClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).
 			Return([]ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "long", "100", "110", 5, 2)}, nil).Once()
@@ -307,7 +307,7 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 			TradeTags:                      NewMockTradeTagRepository(t),
 			Settings:                       settingRepository,
 			TradingStrategies:              tradingstrategy.NewMockTradingStrategyRepository(t),
-			ContractTradingSymbols:         tradingsymbol.NewMockContractTradingSymbolRepository(controller),
+			ContractTradingSymbols:         tradingsymbol.NewMockContractTradingSymbolRepository(t),
 			ContractMaintenanceMarginTiers: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 			ContractFundingRateSettlements: contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
 			ContractKCandles:               contractkcandle.NewMockKCandleContractRepository(controller),

@@ -8,6 +8,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -34,9 +35,9 @@ type chartDrawingUseCaseUnderTest struct {
 func newChartDrawingUseCaseUnderTest(t *testing.T) chartDrawingUseCaseUnderTest {
 	mockController := gomock.NewController(t)
 	now := func() time.Time { return time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC) }
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).Maybe()
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	fixture := chartDrawingUseCaseUnderTest{
 		chartDrawingBoardRepository: NewMockChartDrawingBoardRepository(mockController),
@@ -49,7 +50,7 @@ func newChartDrawingUseCaseUnderTest(t *testing.T) chartDrawingUseCaseUnderTest 
 			tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
 		contractkcandle.NewKCandleContractUseCase(fixture.kCandleContractRepository,
 			contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
-			tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now, marketCatalog, 1000, nil),
+			tradingsymbol.NewMockContractTradingSymbolRepository(t), now, marketCatalog, 1000, nil),
 		ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20},
 	)
 
@@ -416,9 +417,9 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 	t.Run("a closed day of a market that closes has no candle to pin to", func(t *testing.T) {
 		mockController := gomock.NewController(t)
 		now := func() time.Time { return time.Date(2026, 10, 20, 12, 0, 0, 0, time.UTC) }
-		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
-		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
+		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+		tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").
+			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil).Once()
 		kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return([]kcandle.KCandle{}, nil).AnyTimes()
 		summaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(mockController)
@@ -430,7 +431,7 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 			kcandle.NewKCandleUseCase(kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
 			contractkcandle.NewKCandleContractUseCase(contractkcandle.NewMockKCandleContractRepository(mockController),
 				contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
-				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now, marketCatalog, 1000, nil),
+				tradingsymbol.NewMockContractTradingSymbolRepository(t), now, marketCatalog, 1000, nil),
 			ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20})
 		saturday := time.Date(2026, 10, 17, 0, 0, 0, 0, time.UTC)
 

@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -120,15 +121,15 @@ func newRelayTestBedWith(
 		}).AnyTimes()
 	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(kcandle.KCandle{}, nil).AnyTimes()
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	watched := make([]tradingsymbol.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watched = append(watched, tradingsymbol.TradingSymbol{Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true})
 	}
-	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watched, nil).AnyTimes()
+	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(watched, nil).Maybe()
 	for _, watchedSymbol := range watched {
-		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), watchedSymbol.Symbol).
-			Return(watchedSymbol, true, nil).AnyTimes()
+		tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, watchedSymbol.Symbol).
+			Return(watchedSymbol, true, nil).Maybe()
 	}
 	// Moves a millisecond each read, so the viewer throttle sees time pass between updates.
 	clockMutex := sync.Mutex{}

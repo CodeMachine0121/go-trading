@@ -34,7 +34,7 @@ func newSummarizedContractSeriesUnderTest(t *testing.T) summarizedContractSeries
 
 	return summarizedContractSeriesUnderTest{
 		useCase: NewKCandleContractUseCase(kCandleRepository, summaryDayRepository,
-			tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now,
+			tradingsymbol.NewMockContractTradingSymbolRepository(t), now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, nil),
 		kCandleRepository:    kCandleRepository,
 		summaryDayRepository: summaryDayRepository,
@@ -453,7 +453,7 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 
 	contractFlight := kcandle.NewKCandleSummaryFlight[KCandleContractSummaryDay]()
 	contractUseCase := NewKCandleContractUseCase(
-		kCandleRepository, summaryDayRepository, tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
+		kCandleRepository, summaryDayRepository, tradingsymbol.NewMockContractTradingSymbolRepository(t),
 		now, market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, contractFlight)
 
 	dayMinutes := []KCandleContract{

@@ -75,10 +75,10 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 			assistant.NewAssistantConversationUseCase(conversationRepository, assistant.NewMockAssistantProxy(t),
 				[]assistant.IAssistantQuery{}, now, 20, 8, 300000, 2000, "replica-a"),
 			kcandle.NewKCandleIngestionUseCase(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
-				tradingsymbol.NewMockTradingSymbolRepository(controller), kcandle.NewMockMarketDataProxy(controller), now, testsupport.NeverSleeps(t),
+				tradingsymbol.NewMockTradingSymbolRepository(t), kcandle.NewMockMarketDataProxy(controller), now, testsupport.NeverSleeps(t),
 				catalog, 5, 24*time.Hour, 2, "replica-a"),
 			contractkcandle.NewContractKCandleIngestionUseCase(contractkcandle.NewMockKCandleContractRepository(controller),
-				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(controller),
+				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(t),
 				contractkcandle.NewMockContractMarketDataProxy(controller), now, testsupport.NeverSleeps(t), catalog, 5, 24*time.Hour, nil, 2, "replica-a"),
 			backtest.NewBacktestRunUseCase(
 				backtestRunRepository, backtest.NewMockBacktestRunResultRepository(t), backtest.NewMockTransactionRepository(t), now, testsupport.NeverSleeps(t),

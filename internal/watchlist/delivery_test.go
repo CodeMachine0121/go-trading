@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -30,9 +31,9 @@ type watchlistRouterUnderTest struct {
 func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
-	symbolLookupProxy := tradingsymbol.NewMockSymbolLookupProxy(mockController)
+	symbolLookupProxy := tradingsymbol.NewMockSymbolLookupProxy(t)
 	marketDataProxy := kcandle.NewMockMarketDataProxy(mockController)
 
 	watchlistHandler := NewWatchlistHandler(
@@ -95,11 +96,11 @@ func TestChangingTheWatchlistRefusesAVisitor(t *testing.T) {
 
 func TestAnActivatedUserRemovesASymbolFromTheWatchlist(t *testing.T) {
 	fixture := newWatchlistRouterUnderTest(t)
-	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").
-		Return(tradingsymbol.TradingSymbol{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: true}, true, nil)
+	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").
+		Return(tradingsymbol.TradingSymbol{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: true}, true, nil).Once()
 	fixture.tradingSymbolRepository.EXPECT().
-		Save(gomock.Any(), tradingsymbol.TradingSymbol{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: false}).
-		Return(nil)
+		Save(mock.Anything, tradingsymbol.TradingSymbol{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: false}).
+		Return(nil).Once()
 	request := httptest.NewRequest(http.MethodDelete, "/watchlist/ETHUSDT", nil)
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
@@ -111,16 +112,16 @@ func TestAnActivatedUserRemovesASymbolFromTheWatchlist(t *testing.T) {
 
 func TestAnActivatedUserAddsASymbolToTheWatchlist(t *testing.T) {
 	fixture := newWatchlistRouterUnderTest(t)
-	fixture.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), market.MarketCrypto, "ETHUSDT").
-		Return(tradingsymbol.SymbolListingVo{IsListed: true}, nil)
-	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").
+	fixture.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, market.MarketCrypto, "ETHUSDT").
+		Return(tradingsymbol.SymbolListingVo{IsListed: true}, nil).Once()
+	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").
 		Return(tradingsymbol.TradingSymbol{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: true}, true, nil).
-		AnyTimes()
-	fixture.tradingSymbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, savedSymbol tradingsymbol.TradingSymbol) error {
+		Maybe()
+	fixture.tradingSymbolRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, savedSymbol tradingsymbol.TradingSymbol) error {
 			assert.True(t, savedSymbol.IsWatched)
 			return nil
-		})
+		}).Once()
 	// Joining the watchlist catches the symbol up; the source has nothing new.
 	fixture.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "ETHUSDT", 1).Return([]kcandle.KCandle{}, nil)
 	fixture.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Return([]kcandle.MarketKCandleVo{}, nil)
@@ -157,8 +158,8 @@ func TestAWatchlistChangeThatFailsSaysWhoseFaultItIs(t *testing.T) {
 			name: "a code the market does not list", method: http.MethodPost, target: "/watchlist",
 			body: `{"symbol":"NOSUCH","market":"crypto"}`,
 			expect: func(fixture watchlistRouterUnderTest) {
-				fixture.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), market.MarketCrypto, "NOSUCH").
-					Return(tradingsymbol.SymbolListingVo{}, nil)
+				fixture.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, market.MarketCrypto, "NOSUCH").
+					Return(tradingsymbol.SymbolListingVo{}, nil).Once()
 			},
 			expectedStatus:  http.StatusBadRequest,
 			expectedMessage: "trading symbol not found in market: NOSUCH 在 crypto 找不到這個代號",
@@ -167,8 +168,8 @@ func TestAWatchlistChangeThatFailsSaysWhoseFaultItIs(t *testing.T) {
 			name: "a market that cannot be reached", method: http.MethodPost, target: "/watchlist",
 			body: `{"symbol":"ETHUSDT","market":"crypto"}`,
 			expect: func(fixture watchlistRouterUnderTest) {
-				fixture.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), market.MarketCrypto, "ETHUSDT").
-					Return(tradingsymbol.SymbolListingVo{}, errors.New("market unreachable"))
+				fixture.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, market.MarketCrypto, "ETHUSDT").
+					Return(tradingsymbol.SymbolListingVo{}, errors.New("market unreachable")).Once()
 			},
 			expectedStatus:  http.StatusBadGateway,
 			expectedMessage: "market data source unavailable: market unreachable",
@@ -176,8 +177,8 @@ func TestAWatchlistChangeThatFailsSaysWhoseFaultItIs(t *testing.T) {
 		{
 			name: "removing while the watchlist cannot be read", method: http.MethodDelete, target: "/watchlist/ETHUSDT",
 			expect: func(fixture watchlistRouterUnderTest) {
-				fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").
-					Return(tradingsymbol.TradingSymbol{}, false, errors.New("database unreachable"))
+				fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").
+					Return(tradingsymbol.TradingSymbol{}, false, errors.New("database unreachable")).Once()
 			},
 			expectedStatus: http.StatusBadGateway, expectedMessage: "database unreachable",
 		},

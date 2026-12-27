@@ -16,6 +16,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 )
 
@@ -33,12 +34,12 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 	mockController := gomock.NewController(t)
 	kCandleRepository := NewMockKCandleRepository(mockController)
 	now := func() time.Time { return at(12, 0) }
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	// 這份測試的每一檔都全天候交易，所以每一分鐘都算數。
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
-	tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).
-		Return(nil).AnyTimes()
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
+	tradingSymbolRepository.EXPECT().RegisterAll(mock.Anything, mock.Anything).
+		Return(nil).Maybe()
 
 	kCandleHandler := NewKCandleHandler(NewKCandleUseCase(
 		kCandleRepository, NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, now, testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, nil))

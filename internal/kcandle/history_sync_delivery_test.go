@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -33,7 +34,7 @@ type historySyncRouterUnderTest struct {
 func newHistorySyncRouterUnderTest(t *testing.T) historySyncRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	kCandleRepository := NewMockKCandleRepository(mockController)
 	marketDataProxy := NewMockMarketDataProxy(mockController)
 	now := func() time.Time { return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC) }
@@ -118,10 +119,10 @@ func awaitRunEnding(t *testing.T, ended chan struct{}) {
 
 // registersCrypto makes a market available for the symbol with nothing stored, so every chunk must be fetched.
 func (underTest historySyncRouterUnderTest) registersCrypto(symbol string) {
-	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), symbol).
+	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, symbol).
 		Return(tradingsymbol.TradingSymbol{
 			Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
-		}, true, nil).AnyTimes()
+		}, true, nil).Maybe()
 	underTest.kCandleRepository.EXPECT().
 		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(0, nil).AnyTimes()
@@ -285,8 +286,8 @@ func TestSyncingHistoryMapsEachRefusalOntoWhatTheCallerMustDoAboutIt(t *testing.
 			expectedMessage:    "FOOBAR",
 			arrange: func(underTest historySyncRouterUnderTest) {
 				underTest.tradingSymbolRepository.EXPECT().
-					FindBySymbol(gomock.Any(), "FOOBAR").
-					Return(tradingsymbol.TradingSymbol{}, false, nil)
+					FindBySymbol(mock.Anything, "FOOBAR").
+					Return(tradingsymbol.TradingSymbol{}, false, nil).Once()
 			},
 		},
 		{
@@ -297,8 +298,8 @@ func TestSyncingHistoryMapsEachRefusalOntoWhatTheCallerMustDoAboutIt(t *testing.
 			expectedMessage:    "storage unavailable",
 			arrange: func(underTest historySyncRouterUnderTest) {
 				underTest.tradingSymbolRepository.EXPECT().
-					FindBySymbol(gomock.Any(), "BTCUSDT").
-					Return(tradingsymbol.TradingSymbol{}, false, errors.New("storage unavailable"))
+					FindBySymbol(mock.Anything, "BTCUSDT").
+					Return(tradingsymbol.TradingSymbol{}, false, errors.New("storage unavailable")).Once()
 			},
 		},
 		{
@@ -323,10 +324,10 @@ func TestSyncingHistoryMapsEachRefusalOntoWhatTheCallerMustDoAboutIt(t *testing.
 			expectedMessage:    "BTCUSDT",
 			arrange: func(underTest historySyncRouterUnderTest) {
 				underTest.tradingSymbolRepository.EXPECT().
-					FindBySymbol(gomock.Any(), "BTCUSDT").
+					FindBySymbol(mock.Anything, "BTCUSDT").
 					Return(tradingsymbol.TradingSymbol{
 						Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
-					}, true, nil)
+					}, true, nil).Once()
 				underTest.historySyncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(1, nil)
 				underTest.historySyncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 					Return(KCandleHistorySyncRun{},
@@ -343,10 +344,10 @@ func TestSyncingHistoryMapsEachRefusalOntoWhatTheCallerMustDoAboutIt(t *testing.
 			expectedMessage:    "同時最多 2 趟",
 			arrange: func(underTest historySyncRouterUnderTest) {
 				underTest.tradingSymbolRepository.EXPECT().
-					FindBySymbol(gomock.Any(), "SOLUSDT").
+					FindBySymbol(mock.Anything, "SOLUSDT").
 					Return(tradingsymbol.TradingSymbol{
 						Symbol: "SOLUSDT", Market: string(market.MarketCrypto), IsWatched: true,
-					}, true, nil)
+					}, true, nil).Once()
 				underTest.historySyncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(2, nil)
 				underTest.historySyncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 				underTest.marketDataProxy.EXPECT().

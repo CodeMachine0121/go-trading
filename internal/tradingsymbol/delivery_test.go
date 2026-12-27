@@ -10,7 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -22,13 +22,12 @@ type tradingSymbolRouterUnderTest struct {
 
 func newTradingSymbolRouterUnderTest(t *testing.T) tradingSymbolRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
-	tradingSymbolRepository := NewMockTradingSymbolRepository(mockController)
+	tradingSymbolRepository := NewMockTradingSymbolRepository(t)
 
 	tradingSymbolHandler := NewTradingSymbolHandler(
 		NewTradingSymbolUseCase(
-			tradingSymbolRepository, NewMockKCandleSymbolLister(mockController),
-			NewMockSymbolLookupProxy(mockController), listingNow,
+			tradingSymbolRepository, NewMockKCandleSymbolLister(t),
+			NewMockSymbolLookupProxy(t), listingNow,
 			cryptoOnlyMarketCatalog()))
 
 	engine := gin.New()
@@ -49,7 +48,7 @@ func TestListTradingSymbolsResponses(t *testing.T) {
 	t.Run("returns the registered markets sorted by name", func(t *testing.T) {
 		fixture := newTradingSymbolRouterUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
-			FindAll(gomock.Any()).Return([]TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}, {Symbol: "XRPUSDT"}}, nil)
+			FindAll(mock.Anything).Return([]TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}, {Symbol: "XRPUSDT"}}, nil).Once()
 
 		recorder := fixture.get()
 
@@ -61,7 +60,7 @@ func TestListTradingSymbolsResponses(t *testing.T) {
 
 	t.Run("returns an empty list when the system knows of no market at all", func(t *testing.T) {
 		fixture := newTradingSymbolRouterUnderTest(t)
-		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]TradingSymbol{}, nil)
+		fixture.tradingSymbolRepository.EXPECT().FindAll(mock.Anything).Return([]TradingSymbol{}, nil).Once()
 
 		recorder := fixture.get()
 
@@ -71,7 +70,7 @@ func TestListTradingSymbolsResponses(t *testing.T) {
 
 	t.Run("reports a storage failure as a bad gateway", func(t *testing.T) {
 		fixture := newTradingSymbolRouterUnderTest(t)
-		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errors.New("storage unreachable"))
+		fixture.tradingSymbolRepository.EXPECT().FindAll(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
 
 		recorder := fixture.get()
 
@@ -82,11 +81,11 @@ func TestListTradingSymbolsResponses(t *testing.T) {
 // Only a context cancelled at the request can prove the handler passes the request's own context through.
 func TestTheRequestsOwnContextReachesStorage(t *testing.T) {
 	fixture := newTradingSymbolRouterUnderTest(t)
-	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).
-		DoAndReturn(func(executionContext context.Context) ([]TradingSymbol, error) {
+	fixture.tradingSymbolRepository.EXPECT().FindAll(mock.Anything).
+		RunAndReturn(func(executionContext context.Context) ([]TradingSymbol, error) {
 			assert.ErrorIs(t, executionContext.Err(), context.Canceled)
 			return []TradingSymbol{}, nil
-		})
+		}).Once()
 
 	callerWentAway, abandonTheRequest := context.WithCancel(t.Context())
 	abandonTheRequest()

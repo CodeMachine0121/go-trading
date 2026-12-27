@@ -81,7 +81,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		settlementRepository: NewMockSymbolScreeningFundingRateSettlementRepository(t),
 		strategyScriptRepo:   strategyscript.NewMockStrategyScriptRepository(t),
 		marketDataProxy:      contractkcandle.NewMockContractMarketDataProxy(controller),
-		symbolLookupProxy:    tradingsymbol.NewMockContractSymbolLookupProxy(controller),
+		symbolLookupProxy:    tradingsymbol.NewMockContractSymbolLookupProxy(t),
 		fundingRateProxy:     contractmarketdata.NewMockContractFundingRateProxy(controller),
 		marginTierProxy:      contractmarketdata.NewMockContractMaintenanceMarginTierProxy(controller),
 		contractScriptProxy:  indicator.NewMockContractIndicatorScriptProxy(t),
@@ -95,7 +95,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 
 	contractBacktestUseCase := backtest.NewContractBacktestUseCase(
 		contractkcandle.NewMockKCandleContractRepository(controller), contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
-		contractmarketdata.NewMockContractPositionStatisticRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
+		contractmarketdata.NewMockContractPositionStatisticRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(t),
 		contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller), underTest.contractScriptProxy,
 		contractorderflowtest.NoOrderFlow(t), now, 50000, 0)
 	marketDataUseCase := NewSymbolScreeningMarketDataUseCase(
@@ -229,8 +229,8 @@ var screeningSpecification = tradingsymbol.ContractTradingSpecificationVo{
 func (underTest symbolScreeningUnderTest) isTrading(symbol string, dailyChange float64) {
 	specification := screeningSpecification
 	specification.Symbol = symbol
-	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), symbol).
-		Return(tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}, nil).AnyTimes()
+	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).
+		Return(tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}, nil).Maybe()
 	underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, symbol, "1d", mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
 	underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
@@ -625,7 +625,7 @@ func (underTest symbolScreeningUnderTest) prepares(
 	symbol string, listing tradingsymbol.ContractSymbolListingVo, stored []SymbolScreeningKCandle,
 	fetched []contractkcandle.ContractMarketKCandleVo, fetchError error, settlementError error,
 ) {
-	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), symbol).Return(listing, nil)
+	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).Return(listing, nil).Once()
 	underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, symbol, "1d", mock.Anything, mock.Anything).
 		Return(stored, nil).Maybe()
 	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Any()).
@@ -716,8 +716,8 @@ func TestSymbolScreeningBaselineThatNoLongerTrades(t *testing.T) {
 	underTest.runWritesSucceed()
 	underTest.isTrading("LINKUSDT", 0.01)
 	underTest.scriptTradesEveryTenBars()
-	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "OMGUSDT").
-		Return(tradingsymbol.ContractSymbolListingVo{IsKnownToVenue: true}, nil)
+	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "OMGUSDT").
+		Return(tradingsymbol.ContractSymbolListingVo{IsKnownToVenue: true}, nil).Once()
 
 	underTest.startsScreening(t)
 	ending := underTest.endingOf(t)
@@ -819,11 +819,11 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 			underTest.runWritesSucceed()
 			underTest.isTrading("LINKUSDT", 0.01)
 			underTest.scriptTradesEveryTenBars()
-			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
-				DoAndReturn(func(executionContext context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
+			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "BTCUSDT").
+				RunAndReturn(func(executionContext context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
 					<-executionContext.Done()
 					return tradingsymbol.ContractSymbolListingVo{}, executionContext.Err()
-				})
+				}).Once()
 
 			underTest.startsScreening(t)
 
@@ -934,7 +934,7 @@ func TestSymbolScreeningMarketDataStorageFailures(t *testing.T) {
 			run.CandidateCount = 1
 			underTest.claimsTheRun(run, "LINKUSDT")
 			underTest.runWritesSucceed()
-			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "LINKUSDT").Return(screeningListing("LINKUSDT"), nil)
+			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "LINKUSDT").Return(screeningListing("LINKUSDT"), nil).Once()
 			testCase.arrange(underTest)
 
 			underTest.startsScreening(t)

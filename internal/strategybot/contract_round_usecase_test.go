@@ -250,8 +250,8 @@ func (underTest strategyBotRunUnderTest) expectTheVenue(
 	tiers []contractmarketdata.ContractMaintenanceMarginTier,
 	latestFundingRate string,
 ) {
-	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(specification, specification.Symbol != "", nil)
+	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(specification, specification.Symbol != "", nil).Once()
 	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tiers, nil)
 
@@ -596,8 +596,8 @@ func TestStrategyBotRoundUseCaseStillSuggestsWhenTheVenueCannotBeRead(t *testing
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
 	underTest.expectTheContractsLatestCandle("100")
 	storageFailure := errors.New("the database went away")
-	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.ContractTradingSymbol{}, false, storageFailure)
+	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{}, false, storageFailure).Once()
 	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(nil, storageFailure)
 	underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").

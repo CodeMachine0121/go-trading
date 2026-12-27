@@ -7,6 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -51,7 +52,7 @@ func newPositionStatisticUseCaseUnderTest(t *testing.T) positionStatisticUseCase
 
 	mockController := gomock.NewController(t)
 	statisticRepository := NewMockContractPositionStatisticRepository(mockController)
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	statisticProxy := NewMockContractPositionStatisticProxy(mockController)
 	now := func() time.Time { return statisticRoundTime }
 
@@ -70,7 +71,7 @@ func (underTest positionStatisticUseCaseUnderTest) watching(symbols ...string) {
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
 	}
-	underTest.symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watchedSymbols, nil)
+	underTest.symbolRepository.EXPECT().FindWatched(mock.Anything).Return(watchedSymbols, nil).Once()
 }
 
 func (underTest positionStatisticUseCaseUnderTest) latestHeld(symbol string, statisticTime time.Time) {
@@ -209,7 +210,7 @@ func TestPositionStatisticRoundAsksNothingOfAnEmptyWatchlist(t *testing.T) {
 
 func TestPositionStatisticRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing.T) {
 	underTest := newPositionStatisticUseCaseUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(nil, errors.New("storage unreachable"))
+	underTest.symbolRepository.EXPECT().FindWatched(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
 
 	_, roundError := underTest.useCase.RunRound(t.Context())
 
@@ -225,8 +226,8 @@ func TestPositionStatisticRoundForOneContract(t *testing.T) {
 		expectedStored int
 	}{
 		{name: "登錄過的那一檔", symbol: " btcusdt ", arrange: func(underTest positionStatisticUseCaseUnderTest) {
-			underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-				Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT"}, true, nil)
+			underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+				Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT"}, true, nil).Once()
 			underTest.latestHeld("BTCUSDT", statisticMoment(9, 55))
 			underTest.statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
 				Return([]ContractPositionStatisticVo{venueStatistic("BTCUSDT", statisticMoment(10, 0))}, nil)
@@ -235,8 +236,8 @@ func TestPositionStatisticRoundForOneContract(t *testing.T) {
 		{name: "沒有代號", symbol: "", arrange: func(positionStatisticUseCaseUnderTest) {},
 			expectedError: tradingsymbol.ErrTradingSymbolNamed},
 		{name: "沒有登錄", symbol: "BTCUSDT", arrange: func(underTest positionStatisticUseCaseUnderTest) {
-			underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-				Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
+			underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+				Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Once()
 		}, expectedError: tradingsymbol.ErrTradingSymbolNotRegistered},
 	}
 
@@ -260,8 +261,8 @@ func TestPositionStatisticRoundForOneContract(t *testing.T) {
 
 func TestPositionStatisticRoundForOneContractPassesAStorageFailureOn(t *testing.T) {
 	underTest := newPositionStatisticUseCaseUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("storage unreachable"))
+	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("storage unreachable")).Once()
 
 	_, catchUpError := underTest.useCase.RunRoundFor(t.Context(), "BTCUSDT")
 
@@ -372,12 +373,12 @@ func TestContractPositionStatisticUseCaseRecordsContractsThroughToStorage(t *tes
 		t.Run(testCase.name, func(t *testing.T) {
 			mockController := gomock.NewController(t)
 			statisticRepository := NewMockContractPositionStatisticRepository(mockController)
-			symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+			symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 			statisticProxy := NewMockContractPositionStatisticProxy(mockController)
 			now := func() time.Time { return roundTime }
 			watched := tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}
-			symbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]tradingsymbol.ContractTradingSymbol{watched}, nil).AnyTimes()
-			symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(watched, true, nil).AnyTimes()
+			symbolRepository.EXPECT().FindWatched(mock.Anything).Return([]tradingsymbol.ContractTradingSymbol{watched}, nil).Maybe()
+			symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(watched, true, nil).Maybe()
 			statisticRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
 				Return(ContractPositionStatistic{}, false, nil)
 			statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
@@ -473,7 +474,7 @@ func TestAStatisticHistorySyncWalksTheArchiveDayByDay(t *testing.T) {
 			}
 			gomock.InOrder(expectedCalls...)
 			useCase := NewContractPositionStatisticUseCase(statistics,
-				tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
+				tradingsymbol.NewMockContractTradingSymbolRepository(t),
 				NewMockContractPositionStatisticProxy(mockController), archive,
 				func() time.Time { return statisticRoundTime }, 3)
 			recorded := []ContractPositionStatisticSyncProgressDto{}

@@ -22,7 +22,7 @@ func positionStatisticRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractP
 	statisticHandler := NewContractPositionStatisticHandler(
 		NewContractPositionStatisticUseCase(
 			statisticRepository,
-			tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
+			tradingsymbol.NewMockContractTradingSymbolRepository(t),
 			NewMockContractPositionStatisticProxy(mockController),
 			NewMockContractPositionStatisticArchiveProxy(mockController),
 			now, queryMaxResults))

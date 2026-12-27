@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -141,7 +142,7 @@ func newContractHistorySyncUnderTestCounting(
 	kCandleContractRepository := NewMockKCandleContractRepository(mockController)
 	syncRunRepository := NewMockKCandleContractHistorySyncRunRepository(mockController)
 	syncRunRepository.EXPECT().CountRunning(gomock.Any()).DoAndReturn(countRunning).AnyTimes()
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	marketDataProxy := NewMockContractMarketDataProxy(mockController)
 	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
 	archiveProxy := contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController)
@@ -177,12 +178,12 @@ func (underTest contractIngestionUnderTest) watching(symbols ...string) {
 	}
 
 	underTest.symbolRepository.EXPECT().
-		FindWatched(gomock.Any()).Return(watchedSymbols, nil).AnyTimes()
+		FindWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
 }
 
 func (underTest contractIngestionUnderTest) registered(symbol string) {
-	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), symbol).Return(
-		tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true}, true, nil).AnyTimes()
+	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, symbol).Return(
+		tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true}, true, nil).Maybe()
 }
 
 func (underTest contractIngestionUnderTest) storingEveryCandle() {
@@ -368,8 +369,8 @@ func TestContractBackfillResumesAfterTheNewestStoredCandle(t *testing.T) {
 
 func TestContractBackfillForOneContractRefusesAnUnregisteredName(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
-	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		tradingsymbol.ContractTradingSymbol{}, false, nil)
+	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+		tradingsymbol.ContractTradingSymbol{}, false, nil).Once()
 
 	_, catchUpError := underTest.useCase.CatchUpSymbol(t.Context(), "BTCUSDT")
 
@@ -637,8 +638,7 @@ func TestContractRoundRefusesRulesItCannotSettle(t *testing.T) {
 	// Unworkable rules are refused before any watchlist read or source call.
 	mockController := gomock.NewController(t)
 	now := func() time.Time { return ingestionAt(9, 7, 30) }
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	symbolRepository.EXPECT().FindWatched(gomock.Any()).Times(0)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	brokenUseCase := NewContractKCandleIngestionUseCase(
 		NewMockKCandleContractRepository(mockController),
 		NewMockKCandleContractHistorySyncRunRepository(mockController),
@@ -659,7 +659,7 @@ func TestContractRoundRefusesRulesItCannotSettle(t *testing.T) {
 
 func TestContractRoundReportsAWatchlistItCannotRead(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
-	underTest.symbolRepository.EXPECT().FindWatched(gomock.Any()).
+	underTest.symbolRepository.EXPECT().FindWatched(mock.Anything).
 		Return(nil, errSourceUnreachable).Times(2)
 
 	_, roundError := underTest.useCase.RunScheduledRound(t.Context())
@@ -755,8 +755,8 @@ func TestContractHistorySyncFailsTheRunWhenStoringABatchBreaks(t *testing.T) {
 
 func TestContractHistorySyncReportsAContractItCannotLookUp(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
-	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		tradingsymbol.ContractTradingSymbol{}, false, errSourceUnreachable)
+	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+		tradingsymbol.ContractTradingSymbol{}, false, errSourceUnreachable).Once()
 
 	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
@@ -1001,9 +1001,9 @@ func TestContractHistorySyncStartsNothingWhenTheRunningSyncsCannotBeCounted(t *t
 	syncRunRepository := NewMockKCandleContractHistorySyncRunRepository(mockController)
 	syncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(0, errors.New("storage unavailable"))
 	syncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").Return(
-		tradingsymbol.ContractTradingSymbol{Symbol: "ETHUSDT", IsWatched: true}, true, nil)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	symbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").Return(
+		tradingsymbol.ContractTradingSymbol{Symbol: "ETHUSDT", IsWatched: true}, true, nil).Once()
 	now := func() time.Time { return ingestionAt(9, 7, 30) }
 	ingestionUseCase := NewContractKCandleIngestionUseCase(
 		NewMockKCandleContractRepository(mockController), syncRunRepository, symbolRepository,

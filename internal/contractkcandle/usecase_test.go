@@ -7,6 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -72,7 +73,7 @@ func newContractServiceUnderTest(t *testing.T) contractServiceUnderTest {
 
 	mockController := gomock.NewController(t)
 	repository := NewMockKCandleContractRepository(mockController)
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	now := func() time.Time { return ingestionAt(9, 7, 30) }
 
 	return contractServiceUnderTest{
@@ -100,8 +101,8 @@ func TestKCandleContractUseCaseStoresACandleAndAutoRegistersTheSymbol(t *testing
 	underTest.repository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(storedContractCandle(ingestionAt(9, 0, 0), "110"), nil)
 	underTest.symbolRepository.EXPECT().
-		RegisterAll(gomock.Any(), []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
-		Return(nil)
+		RegisterAll(mock.Anything, []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
+		Return(nil).Once()
 
 	savedCandle, saveError := underTest.useCase.SaveKCandleContract(t.Context(), contractWriteDto())
 
@@ -118,8 +119,8 @@ func TestKCandleContractUseCaseReportsAutoRegistrationFailureOnSave(t *testing.T
 	underTest.repository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(storedContractCandle(ingestionAt(9, 0, 0), "110"), nil)
 	underTest.symbolRepository.EXPECT().
-		RegisterAll(gomock.Any(), []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
-		Return(registrationFailure)
+		RegisterAll(mock.Anything, []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
+		Return(registrationFailure).Once()
 
 	_, saveError := underTest.useCase.SaveKCandleContract(t.Context(), contractWriteDto())
 
@@ -445,7 +446,7 @@ func newContractApplicationsUnderTest(t *testing.T) contractApplicationsUnderTes
 
 	mockController := gomock.NewController(t)
 	candleRepository := NewMockKCandleContractRepository(mockController)
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	syncRunRepository := NewMockKCandleContractHistorySyncRunRepository(mockController)
 	marketDataProxy := NewMockContractMarketDataProxy(mockController)
 	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
@@ -484,8 +485,8 @@ func TestContractApplicationCarriesACandleThroughToStorage(t *testing.T) {
 			return storedCandle, nil
 		})
 	underTest.symbolRepository.EXPECT().
-		RegisterAll(gomock.Any(), []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
-		Return(nil)
+		RegisterAll(mock.Anything, []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
+		Return(nil).Once()
 
 	savedCandle, saveError := underTest.candleUseCase.SaveKCandleContract(
 		t.Context(), contractCandleWriteDto())
@@ -526,10 +527,10 @@ func TestContractApplicationReadsUpdatesAndDeletesOneCandle(t *testing.T) {
 
 func TestContractIngestionApplicationDrivesEveryWayOfFetching(t *testing.T) {
 	underTest := newContractApplicationsUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
-		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).AnyTimes()
-	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).AnyTimes()
+	underTest.symbolRepository.EXPECT().FindWatched(mock.Anything).Return(
+		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Maybe()
+	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Maybe()
 	underTest.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
 		Return([]KCandleContract{}, nil).AnyTimes()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
@@ -549,8 +550,8 @@ func TestContractIngestionApplicationDrivesEveryWayOfFetching(t *testing.T) {
 
 func TestContractIngestionApplicationStartsAndReadsAHistorySync(t *testing.T) {
 	underTest := newContractApplicationsUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
+	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
 	underTest.syncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(0, nil)
 	underTest.syncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(

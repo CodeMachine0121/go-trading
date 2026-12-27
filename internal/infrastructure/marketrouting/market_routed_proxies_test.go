@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -79,11 +80,10 @@ func TestFollowingAMarketWithNoSourceIsAFailure(t *testing.T) {
 }
 
 func TestALookupIsSentToTheSourceThatServesThatMarket(t *testing.T) {
-	mockController := gomock.NewController(t)
-	taiwanSource := tradingsymbol.NewMockSymbolLookupProxy(mockController)
-	cryptoSource := tradingsymbol.NewMockSymbolLookupProxy(mockController)
-	taiwanSource.EXPECT().LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "2330").
-		Return(tradingsymbol.SymbolListingVo{IsListed: true, DisplayName: "台積電"}, nil)
+	taiwanSource := tradingsymbol.NewMockSymbolLookupProxy(t)
+	cryptoSource := tradingsymbol.NewMockSymbolLookupProxy(t)
+	taiwanSource.EXPECT().LookUpSymbol(mock.Anything, market.MarketTaiwanStock, "2330").
+		Return(tradingsymbol.SymbolListingVo{IsListed: true, DisplayName: "台積電"}, nil).Once()
 
 	listing, lookupError := NewMarketRoutedSymbolLookupProxy(
 		map[market.MarketVo]tradingsymbol.ISymbolLookupProxy{

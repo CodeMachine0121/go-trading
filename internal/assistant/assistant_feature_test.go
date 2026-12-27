@@ -101,13 +101,13 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 	candleDays.EXPECT().FindDaysInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
 
-	symbols := tradingsymbol.NewMockTradingSymbolRepository(controller)
-	symbols.EXPECT().FindAll(gomock.Any()).
-		Return([]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil).AnyTimes()
-	symbols.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
+	symbols := tradingsymbol.NewMockTradingSymbolRepository(t)
+	symbols.EXPECT().FindAll(mock.Anything).
+		Return([]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil).Maybe()
+	symbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
 			return tradingsymbol.TradingSymbol{Symbol: symbol, Market: string(market.MarketCrypto)}, symbol == "BTCUSDT", nil
-		}).AnyTimes()
+		}).Maybe()
 
 	scripts := strategyscript.NewMockStrategyScriptRepository(t)
 	scripts.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
@@ -226,8 +226,8 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 		PendingRevisions: desk.pendingRevisions(t),
 		CreatedSubjects:  desk.createdSubjects(t),
 		Assistant:        desk.assistant(t),
-		TradingSymbols: tradingsymbol.NewTradingSymbolUseCase(symbols, tradingsymbol.NewMockKCandleSymbolLister(controller),
-			tradingsymbol.NewMockSymbolLookupProxy(controller), now, markets),
+		TradingSymbols: tradingsymbol.NewTradingSymbolUseCase(symbols, tradingsymbol.NewMockKCandleSymbolLister(t),
+			tradingsymbol.NewMockSymbolLookupProxy(t), now, markets),
 		KCandles: candleUseCase,
 		Indicators: indicator.NewIndicatorCalculationUseCase(scriptAccess,
 			indicator.NewSpotIndicatorCalculationUseCase(candles, candleDays, symbols, scriptRuns, now, markets, queryMaxResults, nil), nil),
@@ -242,7 +242,7 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 		ChartDrawings: chartdrawing.NewChartDrawingUseCase(boards, candleUseCase,
 			contractkcandle.NewKCandleContractUseCase(contractkcandle.NewMockKCandleContractRepository(controller),
 				contractkcandle.NewMockKCandleContractSummaryDayRepository(controller),
-				tradingsymbol.NewMockContractTradingSymbolRepository(controller), now, markets, queryMaxResults, nil),
+				tradingsymbol.NewMockContractTradingSymbolRepository(t), now, markets, queryMaxResults, nil),
 			drawingLimits),
 		Now:                 now,
 		CandleLimit:         3,

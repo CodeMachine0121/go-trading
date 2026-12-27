@@ -51,8 +51,8 @@ func TestStrategyBotRouterCreatesAContractBotAndAnswersWithItsKind(t *testing.T)
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "合約黃金交叉",
 			MarketDataKind: string(market.MarketDataKindContractKCandle),
 		}, nil).Once()
-	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
+	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
 	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(nil, nil)
 	fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
@@ -85,8 +85,8 @@ func TestStrategyBotRouterRefusesAContractBotWatchingAnUnfollowedContract(t *tes
 		Return(tradingstrategy.TradingStrategy{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, MarketDataKind: string(market.MarketDataKindContractKCandle),
 		}, nil).Once()
-	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
+	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Once()
 	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(nil, nil)
 
@@ -160,8 +160,8 @@ func (fixture strategyBotRouterUnderTest) expectTheContractBotCanBeSaved() {
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "合約黃金交叉",
 			MarketDataKind: string(market.MarketDataKindContractKCandle),
 		}, nil).Maybe()
-	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).AnyTimes()
+	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Maybe()
 	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(nil, nil).AnyTimes()
 }

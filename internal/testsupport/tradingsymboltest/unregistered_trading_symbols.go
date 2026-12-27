@@ -5,7 +5,7 @@ package tradingsymboltest
 import (
 	"testing"
 
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -14,9 +14,9 @@ import (
 func Unregistered(t *testing.T) tradingsymbol.ITradingSymbolRepository {
 	t.Helper()
 
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(gomock.NewController(t))
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{}, false, nil).AnyTimes()
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{}, false, nil).Maybe()
 
 	return tradingSymbolRepository
 }

@@ -17,7 +17,7 @@ import (
 )
 
 func (underTest symbolScreeningUnderTest) isNotOnTheVenue(symbol string) {
-	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), symbol).Return(tradingsymbol.ContractSymbolListingVo{}, nil)
+	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).Return(tradingsymbol.ContractSymbolListingVo{}, nil).Once()
 }
 
 func (underTest symbolScreeningUnderTest) startsScreening(t *testing.T) {
@@ -77,8 +77,8 @@ func TestSymbolScreeningRunJudgesEachCandidate(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.claimsTheRun(aQueuedRun(), "XRPUSDT", "LINKUSDT")
 		underTest.runWritesSucceed()
-		underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "XRPUSDT").
-			Return(tradingsymbol.ContractSymbolListingVo{}, errors.New("venue did not answer"))
+		underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "XRPUSDT").
+			Return(tradingsymbol.ContractSymbolListingVo{}, errors.New("venue did not answer")).Once()
 		underTest.isTrading("LINKUSDT", 0.01)
 		underTest.scriptTradesEveryTenBars()
 
@@ -142,8 +142,8 @@ func TestSymbolScreeningRunComparesWithTheBaseline(t *testing.T) {
 		underTest.claimsTheRun(run, "LINKUSDT")
 		underTest.runWritesSucceed()
 		underTest.isTrading("LINKUSDT", 0.01)
-		underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
-			Return(tradingsymbol.ContractSymbolListingVo{}, errors.New("venue did not answer"))
+		underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "BTCUSDT").
+			Return(tradingsymbol.ContractSymbolListingVo{}, errors.New("venue did not answer")).Once()
 		underTest.scriptTradesEveryTenBars()
 
 		underTest.startsScreening(t)
@@ -160,12 +160,12 @@ func TestSymbolScreeningRunComparesWithTheBaseline(t *testing.T) {
 // blocksUntilStopped makes the venue hang on the symbol until the run is stopped, telling the test once it is waiting.
 func (underTest symbolScreeningUnderTest) blocksUntilStopped(symbol string) chan struct{} {
 	waiting := make(chan struct{})
-	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), symbol).
-		DoAndReturn(func(executionContext context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
+	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).
+		RunAndReturn(func(executionContext context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
 			close(waiting)
 			<-executionContext.Done()
 			return tradingsymbol.ContractSymbolListingVo{}, executionContext.Err()
-		})
+		}).Once()
 
 	return waiting
 }
@@ -344,8 +344,8 @@ func TestSymbolScreeningReusesMarketDataStillKept(t *testing.T) {
 			underTest.runWritesSucceed()
 			underTest.scriptTradesEveryTenBars()
 			specification := screeningSpecification
-			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "LINKUSDT").
-				Return(tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}, nil)
+			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "LINKUSDT").
+				Return(tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}, nil).Once()
 			kept := []SymbolScreeningKCandle{}
 			for _, bar := range dailyBars("LINKUSDT", fetchStart.Add(400*screeningDay), 0.01) {
 				kept = append(kept, SymbolScreeningKCandle{

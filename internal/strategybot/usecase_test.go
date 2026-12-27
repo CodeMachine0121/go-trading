@@ -88,7 +88,7 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 		}).Maybe()
 	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(t)
 
-	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
 	// The rounds' auto orders, read back beside the history; none unless a test stores some.
 	storedAutoOrders := []autoorder.ContractAutoOrder{}
@@ -892,8 +892,8 @@ func TestStrategyBotUseCaseRefusesAContractBotWhenAnyOfItsSymbolsCannotBeTraded(
 			underTest := newStrategyBotUseCaseUnderTest(t)
 			underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 			underTest.expectTheContract(true, aLadderAllowing(125))
-			underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "DOGEUSDT").
-				Return(tradingsymbol.ContractTradingSymbol{Symbol: "DOGEUSDT", IsWatched: testCase.dogeWatched}, true, nil)
+			underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "DOGEUSDT").
+				Return(tradingsymbol.ContractTradingSymbol{Symbol: "DOGEUSDT", IsWatched: testCase.dogeWatched}, true, nil).Once()
 			underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "DOGEUSDT").
 				Return(testCase.dogeLadder, nil)
 			writeDto := aContractBotWrite()

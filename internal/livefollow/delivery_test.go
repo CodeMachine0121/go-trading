@@ -17,6 +17,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -106,13 +107,13 @@ func newFollowRouterUnderTest(
 			return liveKCandles, nil
 		}).AnyTimes()
 
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
 			return tradingsymbol.TradingSymbol{
 				Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 			}, true, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	kCandleFollowUseCase := NewKCandleFollowUseCase(
 		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, now,
@@ -368,9 +369,9 @@ func TestWatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 	// An unknown symbol is the caller's to fix, so it must not be answered like a system shutting down.
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2454").
-		Return(tradingsymbol.TradingSymbol{}, false, nil)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2454").
+		Return(tradingsymbol.TradingSymbol{}, false, nil).Once()
 	now := func() time.Time { return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC) }
 
 	kCandleFollowUseCase := NewKCandleFollowUseCase(

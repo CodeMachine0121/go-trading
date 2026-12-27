@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
@@ -84,8 +83,6 @@ type autoOrderStorageFailures struct {
 }
 
 func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
-	controller := gomock.NewController(t)
-
 	now := autoOrderRoundRanAt.Add(10 * time.Second)
 
 	queue := []autoorder.ContractAutoOrder{}
@@ -178,11 +175,11 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	secretSealProxy.EXPECT().Unseal("sealed-secret").Return("the-secret-key", nil).Maybe()
 
 	tickSize := decimal.NewNullDecimal(decimal.RequireFromString("0.1"))
-	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
-	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		DoAndReturn(func(context.Context, string) (tradingsymbol.ContractTradingSymbol, bool, error) {
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		RunAndReturn(func(context.Context, string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			return tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", TickSize: tickSize}, true, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	messages := []pendingmessage.PendingMessage{}
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)

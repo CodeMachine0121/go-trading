@@ -8,6 +8,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -34,9 +35,9 @@ type chartDrawingAssistantQueriesUnderTest struct {
 func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistantQueriesUnderTest {
 	controller := gomock.NewController(t)
 	now := func() time.Time { return time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC) }
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).Maybe()
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	chartDrawingBoardRepository := chartdrawing.NewMockChartDrawingBoardRepository(controller)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
@@ -46,7 +47,7 @@ func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistan
 			tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, queryMaxResults, nil),
 		contractkcandle.NewKCandleContractUseCase(contractkcandle.NewMockKCandleContractRepository(controller),
 			contractkcandle.NewMockKCandleContractSummaryDayRepository(controller),
-			tradingsymbol.NewMockContractTradingSymbolRepository(controller), now, marketCatalog, queryMaxResults, nil),
+			tradingsymbol.NewMockContractTradingSymbolRepository(t), now, marketCatalog, queryMaxResults, nil),
 		assistantDrawingLimits)
 
 	return chartDrawingAssistantQueriesUnderTest{

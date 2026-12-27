@@ -13,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -43,8 +44,8 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 	contractLiveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).
 		Return(liveKCandles, nil).AnyTimes()
 
-	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			if repositoryError != nil {
 				return tradingsymbol.ContractTradingSymbol{}, false, repositoryError
@@ -58,7 +59,7 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 			}
 
 			return tradingsymbol.ContractTradingSymbol{}, false, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	contractFollowUseCase := NewKCandleContractFollowUseCase(
 		contractLiveMarketDataProxy, contractTradingSymbolRepository, now,
@@ -68,7 +69,7 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 	// The spot follow's mocks have no expectations, so reaching them fails the test.
 	spotFollowUseCase := NewKCandleFollowUseCase(
 		NewMockLiveMarketDataProxy(mockController), kcandle.NewMockKCandleRepository(mockController),
-		tradingsymbol.NewMockTradingSymbolRepository(mockController), now,
+		tradingsymbol.NewMockTradingSymbolRepository(t), now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second)
 	t.Cleanup(spotFollowUseCase.Stop)
 

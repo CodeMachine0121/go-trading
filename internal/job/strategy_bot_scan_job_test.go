@@ -70,9 +70,9 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 
@@ -102,10 +102,10 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 				1000, nil),
 			contractkcandle.NewKCandleContractUseCase(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
-				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now,
+				tradingsymbol.NewMockContractTradingSymbolRepository(t), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
-			tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
+			tradingsymbol.NewMockContractTradingSymbolRepository(t),
 			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
 			contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 			tradejournal.NewTradeJournalLinkUseCase(

@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -72,8 +73,8 @@ func newContractJobUnderTestWith(
 		watchedSymbols = append(watchedSymbols,
 			tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
 	}
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watchedSymbols, nil).AnyTimes()
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	symbolRepository.EXPECT().FindWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
 
 	ingestionJob := NewContractKCandleIngestionJob(
 		contractkcandle.NewContractKCandleIngestionUseCase(
@@ -161,9 +162,9 @@ func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 	sleep := func(time.Duration) {}
 	candleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).
 		Return([]contractkcandle.KCandleContract{}, nil).AnyTimes()
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
-		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).AnyTimes()
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	symbolRepository.EXPECT().FindWatched(mock.Anything).Return(
+		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Maybe()
 
 	rounds := make(chan struct{}, 64)
 	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
@@ -213,11 +214,11 @@ func contractJobReaching(
 		Return([]contractkcandle.KCandleContract{}, nil).AnyTimes()
 	candleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(contractkcandle.KCandleContract{}, nil).AnyTimes()
-	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	symbolRepository.EXPECT().FindWatched(gomock.Any()).
-		DoAndReturn(func(_ context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	symbolRepository.EXPECT().FindWatched(mock.Anything).
+		RunAndReturn(func(_ context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			return watchedSymbols()
-		}).AnyTimes()
+		}).Maybe()
 	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, _ market.KCandleFetchWindowVo,

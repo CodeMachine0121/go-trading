@@ -44,7 +44,7 @@ func newContractTradeJournalUseCaseUnderTest(t *testing.T) contractTradeJournalU
 		tradeTagRepository:                      NewMockTradeTagRepository(t),
 		tradeJournalSettingRepository:           NewMockTradeJournalSettingRepository(t),
 		tradingStrategyRepository:               tradingstrategy.NewMockTradingStrategyRepository(t),
-		contractTradingSymbolRepository:         tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
+		contractTradingSymbolRepository:         tradingsymbol.NewMockContractTradingSymbolRepository(t),
 		contractMaintenanceMarginTierRepository: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
 		contractFundingRateSettlementRepository: contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 		kCandleContractRepository:               contractkcandle.NewMockKCandleContractRepository(mockController),
@@ -72,10 +72,10 @@ func newContractTradeJournalUseCaseUnderTest(t *testing.T) contractTradeJournalU
 
 // quietMarket answers every market read with nothing, so a test only arranges the reads it is about.
 func (fixture contractTradeJournalUseCaseUnderTest) quietMarket() {
-	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(tradingsymbol.ContractTradingSymbol{}, true, nil).AnyTimes()
-	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
-		DoAndReturn(registeredContracts).AnyTimes()
+	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.ContractTradingSymbol{}, true, nil).Maybe()
+	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).
+		RunAndReturn(registeredContracts).Maybe()
 	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
 	fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).
@@ -171,8 +171,8 @@ func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 
 	t.Run("an unknown contract is refused", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ABCUSDT").
-			Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
+		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "ABCUSDT").
+			Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Once()
 		write := aLongWrite()
 		write.Symbol = "ABCUSDT"
 
@@ -269,8 +269,8 @@ func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 	t.Run("rule breaks and storage failures stop the recording", func(t *testing.T) {
 		for name, arrange := range map[string]func(fixture contractTradeJournalUseCaseUnderTest) (ContractTradeRecordWriteDto, error){
 			"reading the contract": func(fixture contractTradeJournalUseCaseUnderTest) (ContractTradeRecordWriteDto, error) {
-				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-					Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageDown)
+				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+					Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageDown).Once()
 				return aLongWrite(), errStorageDown
 			},
 			"reading tags": func(fixture contractTradeJournalUseCaseUnderTest) (ContractTradeRecordWriteDto, error) {
@@ -558,10 +558,10 @@ func TestContractTradeJournalUseCaseGetTrade(t *testing.T) {
 		stored.TradingStrategyID = new(uint(12))
 		specifiedAt := journalMoment
 		// The contract read for the market facts also sets the trading rules, so it is read once.
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), []string{"BTCUSDT"}).Return(
+		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, []string{"BTCUSDT"}).Return(
 			[]tradingsymbol.ContractTradingSymbol{{
 				Symbol: "BTCUSDT", TickSize: percentage("0.1"), MaintenanceMarginRate: percentage("0.005"), SpecificationUpdatedAt: &specifiedAt,
-			}}, nil).Times(1)
+			}}, nil).Once()
 		fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(nil, nil)
 		fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []kcandle.SymbolTimeWindowVo{
 			{Symbol: "BTCUSDT", StartTime: journalEntryAt, EndTime: journalMoment},
@@ -591,7 +591,7 @@ func TestContractTradeJournalUseCaseGetTrade(t *testing.T) {
 
 	t.Run("failed market reads only leave their own figures unavailable", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
+		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
 		fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 		fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
 		fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
@@ -969,8 +969,8 @@ func TestContractTradeJournalUseCaseReadsMarketFactsOncePerPage(t *testing.T) {
 				aClosedTradeOn(25, "ETHUSDT", journalEntryAt, closedAt),
 			},
 			arrange: func(fixture contractTradeJournalUseCaseUnderTest) {
-				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), []string{"BTCUSDT", "ETHUSDT"}).
-					DoAndReturn(registeredContracts).Times(1)
+				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, []string{"BTCUSDT", "ETHUSDT"}).
+					RunAndReturn(registeredContracts).Once()
 				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []kcandle.SymbolTimeWindowVo{
 					{Symbol: "BTCUSDT", StartTime: journalEntryAt.Add(-10 * time.Hour), EndTime: journalMoment},
 					{Symbol: "ETHUSDT", StartTime: journalEntryAt, EndTime: closedAt},
@@ -987,8 +987,8 @@ func TestContractTradeJournalUseCaseReadsMarketFactsOncePerPage(t *testing.T) {
 			name:    "a page with nothing open and no strategy reads no latest price and no names",
 			records: []ContractTradeRecord{aClosedTradeOn(25, "ETHUSDT", journalEntryAt, closedAt)},
 			arrange: func(fixture contractTradeJournalUseCaseUnderTest) {
-				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
-					DoAndReturn(registeredContracts).Times(1)
+				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).
+					RunAndReturn(registeredContracts).Once()
 				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
 					Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Times(1)
 				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Times(0)
@@ -1005,7 +1005,7 @@ func TestContractTradeJournalUseCaseReadsMarketFactsOncePerPage(t *testing.T) {
 				aClosedTradeOn(25, "ETHUSDT", journalEntryAt, closedAt),
 			},
 			arrange: func(fixture contractTradeJournalUseCaseUnderTest) {
-				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
+				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
 				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
 					Return(nil, errStorageDown)
 				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
@@ -1041,7 +1041,7 @@ func TestContractTradeJournalUseCaseStatisticsReadFundingOverTheWholeHolding(t *
 	closedSince := journalMoment.AddDate(0, 0, -30)
 	fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwner(mock.Anything, journalOwnerID, &closedSince).
 		Return([]ContractTradeRecord{longHeld}, nil).Once()
-	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).DoAndReturn(registeredContracts)
+	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).RunAndReturn(registeredContracts).Once()
 	// The window starts at the opening, not at the start of the period, so funding paid before the period still counts.
 	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []kcandle.SymbolTimeWindowVo{
 		{Symbol: "BTCUSDT", StartTime: openedAt, EndTime: closedAt},

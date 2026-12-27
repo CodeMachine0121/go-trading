@@ -167,7 +167,7 @@ func TestSymbolScreeningFetchesOnlyTheCandlesItIsMissing(t *testing.T) {
 			underTest.claimsTheRun(run, "LINKUSDT")
 			underTest.runWritesSucceed()
 			underTest.scriptTradesEveryTenBars()
-			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "LINKUSDT").Return(screeningListing("LINKUSDT"), nil)
+			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "LINKUSDT").Return(screeningListing("LINKUSDT"), nil).Once()
 			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", fetchStart, screeningPeriodEnd).
 				Return(testCase.kept, nil).Once()
 			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), kcandle.AggregatedKCandleFetchWindowVo{
@@ -202,8 +202,8 @@ func TestSymbolScreeningKeepsWhatItFetchedWithTheMomentItWasFetched(t *testing.T
 	underTest.claimsTheRun(run, "LINKUSDT")
 	underTest.runWritesSucceed()
 	underTest.scriptTradesEveryTenBars()
-	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "LINKUSDT").Return(tradingsymbol.ContractSymbolListingVo{
-		IsListed: true, IsKnownToVenue: true, Specification: screeningSpecification}, nil)
+	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "LINKUSDT").Return(tradingsymbol.ContractSymbolListingVo{
+		IsListed: true, IsKnownToVenue: true, Specification: screeningSpecification}, nil).Once()
 	underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).Return(nil, nil).Once()
 	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Any()).Return(bars, nil)
 	keptKCandles := []SymbolScreeningKCandle{}
@@ -280,7 +280,7 @@ func TestSymbolScreeningFetchesOnlyTheSettlementsItIsMissing(t *testing.T) {
 			underTest.claimsTheRun(run, "LINKUSDT")
 			underTest.runWritesSucceed()
 			underTest.scriptTradesEveryTenBars()
-			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "LINKUSDT").Return(screeningListing("LINKUSDT"), nil)
+			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "LINKUSDT").Return(screeningListing("LINKUSDT"), nil).Once()
 			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).Return(nil, nil).Once()
 			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Any()).
 				Return(dailyBars("LINKUSDT", fetchStart.Add(400*screeningDay), 0.01), nil)

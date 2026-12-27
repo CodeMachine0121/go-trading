@@ -48,8 +48,8 @@ func (underTest strategyBotUseCaseUnderTest) expectTheNamedTradingStrategyIsOfKi
 func (underTest strategyBotUseCaseUnderTest) expectTheContract(
 	isWatched bool, tiers []contractmarketdata.ContractMaintenanceMarginTier,
 ) {
-	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: isWatched}, true, nil)
+	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: isWatched}, true, nil).Once()
 	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tiers, nil)
 }
@@ -328,15 +328,15 @@ func TestStrategyBotUseCaseReportsAContractSideItCouldNotRead(t *testing.T) {
 		{
 			name: "the contract's entry",
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
-				underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-					Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("the database went away"))
+				underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+					Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("the database went away")).Once()
 			},
 		},
 		{
 			name: "the contract's ladder",
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
-				underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-					Return(tradingsymbol.ContractTradingSymbol{IsWatched: true}, true, nil)
+				underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+					Return(tradingsymbol.ContractTradingSymbol{IsWatched: true}, true, nil).Once()
 				underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 					Return(nil, errors.New("the database went away"))
 			},
