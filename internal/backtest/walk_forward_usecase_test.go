@@ -149,7 +149,6 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 	for _, refusal := range refusals {
 		t.Run("refused and nothing queued: "+refusal.name, func(t *testing.T) {
 			fixture := newContractBacktestUnderTest(t)
-			fixture.runQueue.queuesNothing()
 
 			_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
 				RunSubject: carryingALookback(), Request: refusal.requestDto,
@@ -205,7 +204,6 @@ func TestSubmitContractBacktestWithAWalkForwardValidation(t *testing.T) {
 		for range 2 {
 			fixture.expectTheSymbolIsSpecified()
 		}
-		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayScriptID), Request: dailyContractRequestDto(200),
@@ -255,7 +253,6 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 		for range 2 {
 			fixture.expectTheSymbolIsSpecified()
 		}
-		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractRequest,
@@ -289,7 +286,6 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
 			Return(spotTradingStrategy, nil).Once()
-		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: spotRequest,
@@ -744,11 +740,11 @@ func TestBacktestRunnerStoresAWalkForwardValidationsWindowsInPlaceOfAReport(t *t
 	fixture := newBacktestRunUseCaseReading(t, time.Minute, time.Minute, time.Minute, 100, buyingThenSelling, everyHourOfTheRead)
 	fixture.queueHolds(BacktestRunSpotScript, walkForwardRun(3))
 	stored := BacktestRunResult{}
-	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, result BacktestRunResult) error {
+	fixture.resultRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, result BacktestRunResult) error {
 			stored = result
 			return nil
-		})
+		}).Once()
 
 	ending := fixture.claimAndWaitForTheEnding(t)
 
@@ -780,11 +776,11 @@ func TestBacktestRunnerCompletesAWalkForwardValidationWithNothingToChoose(t *tes
 	fixture := newBacktestRunUseCaseReading(t, time.Minute, time.Minute, time.Minute, 100, holdingThroughout, everyHourOfTheRead)
 	fixture.queueHolds(BacktestRunSpotScript, walkForwardRun(4))
 	stored := BacktestRunResult{}
-	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, result BacktestRunResult) error {
+	fixture.resultRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, result BacktestRunResult) error {
 			stored = result
 			return nil
-		})
+		}).Once()
 
 	ending := fixture.claimAndWaitForTheEnding(t)
 
@@ -812,7 +808,7 @@ func TestBacktestRunnerWritesProgressByFinishedWindows(t *testing.T) {
 		return buyingThenSelling(executionContext, kCandles, progress)
 	}, everyHourOfTheRead)
 	fixture.queueHolds(BacktestRunSpotScript, walkForwardRun(7))
-	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
+	fixture.resultRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
 
 	fixture.claim(t)
 
@@ -839,7 +835,6 @@ func TestBacktestRunnerFailsAWalkForwardValidationPastTheSweepAllowance(t *testi
 	fixture := newBacktestRunUseCaseReading(t, time.Minute, time.Hour, 30*time.Millisecond, 100,
 		waitingOutTheWindow, everyHourOfTheRead)
 	fixture.queueHolds(BacktestRunSpotScript, walkForwardRun(3))
-	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 	ending := fixture.claimAndWaitForTheEnding(t)
 
@@ -852,7 +847,6 @@ func TestBacktestRunnerStoresNothingForACancelledWalkForwardValidation(t *testin
 	// The first window's progress write finds the run cancelled, so the second window never finishes.
 	fixture.stillRunning = func(BacktestRun) bool { return false }
 	fixture.queueHolds(BacktestRunSpotScript, walkForwardRun(3))
-	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 	fixture.claim(t)
 

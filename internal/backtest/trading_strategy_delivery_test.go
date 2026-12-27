@@ -56,7 +56,7 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 	backtestUseCase := NewBacktestUseCase(
 		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(t),
 		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
-	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestUseCase, nil)
+	runs := newRouterBacktestRuns(t, now, testsupport.NeverSleeps(t), backtestUseCase, nil)
 	tradingStrategyBacktestHandler := NewTradingStrategyBacktestHandler(
 		NewTradingStrategyBacktestUseCase(
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),

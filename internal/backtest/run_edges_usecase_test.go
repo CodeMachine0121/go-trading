@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -32,7 +31,7 @@ func TestBacktestRunUseCaseHandsOnEveryFailedReadAndWrite(t *testing.T) {
 
 	t.Run("a run that cannot be read is neither shown nor cancelled", func(t *testing.T) {
 		fixture := newFixture(t)
-		fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
+		fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
 			Return(BacktestRun{}, false, errStorageUnavailable).Times(2)
 
 		_, getError := fixture.backtestRunUseCase.Get(t.Context(), 1, claimedBacktestRunID, 0)
@@ -44,9 +43,9 @@ func TestBacktestRunUseCaseHandsOnEveryFailedReadAndWrite(t *testing.T) {
 
 	t.Run("a report that cannot be read is an error, not a run without one", func(t *testing.T) {
 		fixture := newFixture(t)
-		fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).Return(succeeded, true, nil)
-		fixture.resultRepository.EXPECT().FindOne(gomock.Any(), claimedBacktestRunID).
-			Return(BacktestRunResult{}, false, errStorageUnavailable)
+		fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).Return(succeeded, true, nil).Once()
+		fixture.resultRepository.EXPECT().FindOne(mock.Anything, claimedBacktestRunID).
+			Return(BacktestRunResult{}, false, errStorageUnavailable).Once()
 
 		_, err := fixture.backtestRunUseCase.Get(t.Context(), 1, claimedBacktestRunID, 0)
 
@@ -55,8 +54,8 @@ func TestBacktestRunUseCaseHandsOnEveryFailedReadAndWrite(t *testing.T) {
 
 	t.Run("a succeeded run whose report is gone is shown without it", func(t *testing.T) {
 		fixture := newFixture(t)
-		fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).Return(succeeded, true, nil)
-		fixture.resultRepository.EXPECT().FindOne(gomock.Any(), claimedBacktestRunID).Return(BacktestRunResult{}, false, nil)
+		fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).Return(succeeded, true, nil).Once()
+		fixture.resultRepository.EXPECT().FindOne(mock.Anything, claimedBacktestRunID).Return(BacktestRunResult{}, false, nil).Once()
 
 		detail, err := fixture.backtestRunUseCase.Get(t.Context(), 1, claimedBacktestRunID, 0)
 
@@ -67,8 +66,8 @@ func TestBacktestRunUseCaseHandsOnEveryFailedReadAndWrite(t *testing.T) {
 
 	t.Run("a cancel that cannot be written is an error", func(t *testing.T) {
 		fixture := newFixture(t)
-		fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).Return(running, true, nil)
-		fixture.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).Return(false, errStorageUnavailable)
+		fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).Return(running, true, nil).Once()
+		fixture.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(false, errStorageUnavailable).Once()
 
 		_, err := fixture.backtestRunUseCase.Cancel(t.Context(), 1, claimedBacktestRunID)
 
@@ -116,17 +115,16 @@ func (locked *lockedBuffer) String() string {
 func TestBacktestRunnerOutlivesWritesThatFail(t *testing.T) {
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 1, buyingThenSelling)
 	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
-	controller := gomock.NewController(t)
-	failing := NewMockBacktestRunRepository(controller)
-	failing.EXPECT().LockOldestQueued(gomock.Any()).DoAndReturn(fixture.runRepository.LockOldestQueued)
-	failing.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).DoAndReturn(fixture.runRepository.SaveClaim)
+	failing := NewMockBacktestRunRepository(t)
+	failing.EXPECT().LockOldestQueued(mock.Anything).RunAndReturn(fixture.runRepository.LockOldestQueued).Once()
+	failing.EXPECT().SaveClaim(mock.Anything, mock.Anything).RunAndReturn(fixture.runRepository.SaveClaim).Once()
 	attempts := []string{}
-	failing.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).DoAndReturn(
+	failing.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, write BacktestRun) (bool, error) {
 			attempts = append(attempts, write.Status)
 
 			return false, errStorageUnavailable
-		}).AnyTimes()
+		}).Maybe()
 	fixture.backtestRunUseCase.backtestRunRepository = failing
 
 	logged := loggedWhile(func() {
@@ -144,10 +142,10 @@ func TestBacktestRunnerChecksAgainAfterAStatusItCouldNotRead(t *testing.T) {
 	fixture := newBacktestRunUseCaseCheckingStatusEvery(t, 5*time.Millisecond, time.Minute, 1, blockedBeforeAnyProgress)
 	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 	cancelled := claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunCancelled)
-	gomock.InOrder(
-		fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
-			Return(BacktestRun{}, false, errStorageUnavailable),
-		fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).Return(cancelled, true, nil),
+	mock.InOrder(
+		fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
+			Return(BacktestRun{}, false, errStorageUnavailable).Once(),
+		fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).Return(cancelled, true, nil).Once(),
 	)
 
 	logged := loggedWhile(func() {
@@ -263,8 +261,8 @@ func TestReplaysThatRunOutOfTimeSaySoWhateverStoppedThem(t *testing.T) {
 		requestDto := contractBacktestUseCaseRequest()
 		requestDto.TimeAllowance = allowance
 		contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-				Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("context deadline exceeded"))
+			boundaries.tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+				Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("context deadline exceeded")).Once()
 		})
 
 		_, err := contractBacktestUseCase.RunContractBacktest(t.Context(), requestDto, nil)

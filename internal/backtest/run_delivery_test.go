@@ -13,8 +13,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -31,9 +31,8 @@ type backtestRunRouterUnderTest struct {
 
 func newBacktestRunRouterUnderTest(t *testing.T) *backtestRunRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 	fixture := &backtestRunRouterUnderTest{now: testsupport.NeverReadsTime(t), sleep: testsupport.NeverSleeps(t)}
-	runs := newRouterBacktestRuns(t, mockController,
+	runs := newRouterBacktestRuns(t,
 		func() time.Time { return fixture.now() }, func(pause time.Duration) { fixture.sleep(pause) }, nil, nil)
 	backtestRunHandler := NewBacktestRunHandler(
 		runs.backtestRunUseCase)
@@ -126,9 +125,9 @@ func TestGetBacktestRunEndpointAnswersTheReportExactlyAsTheReplayWrites(t *testi
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newBacktestRunRouterUnderTest(t)
 			fixture.now = func() time.Time { return backtestRouterNow }
-			fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(12)).
-				Return(testCase.backtestRun, true, nil)
-			fixture.runs.resultRepository.EXPECT().FindOne(gomock.Any(), uint(12)).Return(testCase.result, true, nil)
+			fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(12)).
+				Return(testCase.backtestRun, true, nil).Once()
+			fixture.runs.resultRepository.EXPECT().FindOne(mock.Anything, uint(12)).Return(testCase.result, true, nil).Once()
 
 			response := fixture.send(http.MethodGet, "/backtest-runs/12")
 
@@ -199,8 +198,8 @@ func TestGetBacktestRunEndpointForARunNotYetDone(t *testing.T) {
 			fixture := newBacktestRunRouterUnderTest(t)
 			fixture.now = func() time.Time { return backtestRouterNow }
 			backtestRun := testCase.backtestRun()
-			fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, backtestRun.ID).
-				Return(backtestRun, true, nil)
+			fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, backtestRun.ID).
+				Return(backtestRun, true, nil).Once()
 
 			response := fixture.send(http.MethodGet, "/backtest-runs/"+jsonNumber(backtestRun.ID))
 
@@ -229,9 +228,9 @@ func TestGetBacktestRunEndpointWaitsUntilTheRunEnds(t *testing.T) {
 	}
 	running := aStoredBacktestRun(12, BacktestRunRunning)
 	failed := aStoredBacktestRun(12, BacktestRunFailed)
-	gomock.InOrder(
-		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(running, true, nil).Times(2),
-		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(failed, true, nil),
+	mock.InOrder(
+		fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(12)).Return(running, true, nil).Times(2),
+		fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(12)).Return(failed, true, nil).Once(),
 	)
 
 	response := fixture.send(http.MethodGet, "/backtest-runs/12?waitSeconds=30")
@@ -251,8 +250,8 @@ func TestGetBacktestRunEndpointGivesUpWaitingAfterAMinuteAtMost(t *testing.T) {
 		sleeps++
 		clock = clock.Add(pause)
 	}
-	fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(12)).
-		Return(aStoredBacktestRun(12, BacktestRunRunning), true, nil).AnyTimes()
+	fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(12)).
+		Return(aStoredBacktestRun(12, BacktestRunRunning), true, nil).Maybe()
 
 	response := fixture.send(http.MethodGet, "/backtest-runs/12?waitSeconds=600")
 
@@ -264,8 +263,8 @@ func TestGetBacktestRunEndpointGivesUpWaitingAfterAMinuteAtMost(t *testing.T) {
 func TestGetBacktestRunEndpointForARunThatIsNotTheViewers(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
 	fixture.now = func() time.Time { return backtestRouterNow }
-	fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(16)).
-		Return(BacktestRun{}, false, nil)
+	fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(16)).
+		Return(BacktestRun{}, false, nil).Once()
 
 	response := fixture.send(http.MethodGet, "/backtest-runs/16")
 
@@ -294,8 +293,8 @@ func TestListBacktestRunsEndpoint(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newBacktestRunRouterUnderTest(t)
 			fixture.runs.runRepository.EXPECT().
-				FindPageByOwner(gomock.Any(), testsupport.SignedInViewerID, testCase.expectedFilter).
-				Return([]BacktestRun{aSucceededBacktestRun(12, BacktestRunSpotScript)}, int64(25), nil)
+				FindPageByOwner(mock.Anything, testsupport.SignedInViewerID, testCase.expectedFilter).
+				Return([]BacktestRun{aSucceededBacktestRun(12, BacktestRunSpotScript)}, int64(25), nil).Once()
 
 			response := fixture.send(http.MethodGet, testCase.target)
 
@@ -364,8 +363,8 @@ func TestListBacktestRunsEndpointRowsKeepTheirJson(t *testing.T) {
 			fixture := newBacktestRunRouterUnderTest(t)
 			backtestRun := aSucceededBacktestRun(12, testCase.kind)
 			backtestRun.Symbol, backtestRun.Request = testCase.symbol, testCase.request
-			fixture.runs.runRepository.EXPECT().FindPageByOwner(gomock.Any(), testsupport.SignedInViewerID, gomock.Any()).
-				Return([]BacktestRun{backtestRun}, int64(1), nil)
+			fixture.runs.runRepository.EXPECT().FindPageByOwner(mock.Anything, testsupport.SignedInViewerID, mock.Anything).
+				Return([]BacktestRun{backtestRun}, int64(1), nil).Once()
 
 			response := fixture.send(http.MethodGet, "/backtest-runs")
 
@@ -377,8 +376,8 @@ func TestListBacktestRunsEndpointRowsKeepTheirJson(t *testing.T) {
 
 func TestListBacktestRunsEndpointWithNoRunsAnswersAnEmptyList(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
-	fixture.runs.runRepository.EXPECT().FindPageByOwner(gomock.Any(), testsupport.SignedInViewerID, gomock.Any()).
-		Return(nil, int64(0), nil)
+	fixture.runs.runRepository.EXPECT().FindPageByOwner(mock.Anything, testsupport.SignedInViewerID, mock.Anything).
+		Return(nil, int64(0), nil).Once()
 
 	response := fixture.send(http.MethodGet, "/backtest-runs")
 
@@ -390,14 +389,14 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 	t.Run("a queued run of the viewer becomes cancelled", func(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
 		fixture.now = func() time.Time { return backtestRouterNow }
-		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(20)).
-			Return(aStoredBacktestRun(20, BacktestRunQueued), true, nil)
-		fixture.runs.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ any, backtestRun BacktestRun) (bool, error) {
+		fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(20)).
+			Return(aStoredBacktestRun(20, BacktestRunQueued), true, nil).Once()
+		fixture.runs.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, backtestRun BacktestRun) (bool, error) {
 				assert.Equal(t, "cancelled", backtestRun.Status)
 				assert.Equal(t, testsupport.SignedInViewerID, backtestRun.OwnerID)
 				return true, nil
-			})
+			}).Once()
 
 		response := fixture.send(http.MethodPost, "/backtest-runs/20/cancel")
 
@@ -411,8 +410,8 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 	t.Run("a run already ended is refused as such", func(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
 		fixture.now = func() time.Time { return backtestRouterNow }
-		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(22)).
-			Return(aSucceededBacktestRun(22, BacktestRunSpotScript), true, nil)
+		fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(22)).
+			Return(aSucceededBacktestRun(22, BacktestRunSpotScript), true, nil).Once()
 
 		response := fixture.send(http.MethodPost, "/backtest-runs/22/cancel")
 
@@ -423,9 +422,9 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 	t.Run("a run that ends between the read and the cancel is refused the same way", func(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
 		fixture.now = func() time.Time { return backtestRouterNow }
-		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(21)).
-			Return(aStoredBacktestRun(21, BacktestRunRunning), true, nil)
-		fixture.runs.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).Return(false, nil)
+		fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(21)).
+			Return(aStoredBacktestRun(21, BacktestRunRunning), true, nil).Once()
+		fixture.runs.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(false, nil).Once()
 
 		response := fixture.send(http.MethodPost, "/backtest-runs/21/cancel")
 
@@ -435,8 +434,8 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 	t.Run("somebody else's run is not found and left alone", func(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
 		fixture.now = func() time.Time { return backtestRouterNow }
-		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(25)).
-			Return(BacktestRun{}, false, nil)
+		fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(25)).
+			Return(BacktestRun{}, false, nil).Once()
 
 		response := fixture.send(http.MethodPost, "/backtest-runs/25/cancel")
 
@@ -462,8 +461,8 @@ func TestBacktestRunEndpointsRefuseAnUnreadableIdentifier(t *testing.T) {
 
 func TestBacktestRunEndpointsWhenStorageFails(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
-	fixture.runs.runRepository.EXPECT().FindPageByOwner(gomock.Any(), testsupport.SignedInViewerID, gomock.Any()).
-		Return(nil, int64(0), assert.AnError)
+	fixture.runs.runRepository.EXPECT().FindPageByOwner(mock.Anything, testsupport.SignedInViewerID, mock.Anything).
+		Return(nil, int64(0), assert.AnError).Once()
 
 	response := fixture.send(http.MethodGet, "/backtest-runs")
 
@@ -501,20 +500,19 @@ type routerBacktestRuns struct {
 
 func newRouterBacktestRuns(
 	t *testing.T,
-	mockController *gomock.Controller,
 	now func() time.Time,
 	sleep func(time.Duration),
 	backtestUseCase *BacktestUseCase,
 	contractBacktestUseCase *ContractBacktestUseCase,
 ) routerBacktestRuns {
 	t.Helper()
-	runRepository := NewMockBacktestRunRepository(mockController)
-	resultRepository := NewMockBacktestRunResultRepository(mockController)
-	transactionRepository := NewMockTransactionRepository(mockController)
-	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
+	runRepository := NewMockBacktestRunRepository(t)
+	resultRepository := NewMockBacktestRunResultRepository(t)
+	transactionRepository := NewMockTransactionRepository(t)
+	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
-		}).AnyTimes()
+		}).Maybe()
 	parameterSweepUseCase := NewBacktestParameterSweepUseCase(backtestUseCase, contractBacktestUseCase, 100)
 
 	return routerBacktestRuns{
@@ -532,21 +530,21 @@ func newRouterBacktestRuns(
 
 // ownerHasActive answers the per-owner count the submit checks against the limit.
 func (runs routerBacktestRuns) ownerHasActive(activeCount int) {
-	runs.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), testsupport.SignedInViewerID).
-		Return(activeCount, nil).AnyTimes()
+	runs.runRepository.EXPECT().CountActiveByOwner(mock.Anything, testsupport.SignedInViewerID).
+		Return(activeCount, nil).Maybe()
 }
 
 // expectQueued accepts exactly one save and hands back what was saved.
 func (runs routerBacktestRuns) expectQueued() *BacktestRun {
 	runs.ownerHasActive(0)
 	saved := &BacktestRun{}
-	runs.runRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, backtestRun BacktestRun) (BacktestRun, error) {
+	runs.runRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, backtestRun BacktestRun) (BacktestRun, error) {
 			backtestRun.ID = queuedBacktestRunID
 			*saved = backtestRun
 
 			return backtestRun, nil
-		})
+		}).Once()
 
 	return saved
 }

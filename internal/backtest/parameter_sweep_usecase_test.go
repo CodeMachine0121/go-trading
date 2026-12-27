@@ -149,7 +149,6 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 	for _, refusal := range refusals {
 		t.Run("refused and nothing queued: "+refusal.name, func(t *testing.T) {
 			fixture := newContractBacktestUnderTest(t)
-			fixture.runQueue.queuesNothing()
 
 			_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
 				RunSubject: carryingALookback(), Request: refusal.requestDto(),
@@ -165,7 +164,6 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 
 	t.Run("a broken base request is refused as it is today, before the sweep is judged", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
 		requestDto := backtestRequestDto()
 		requestDto.EndTime = requestDto.StartTime.Add(-4 * time.Hour)
 
@@ -203,7 +201,6 @@ func TestSubmitContractBacktestWithAParameterSweep(t *testing.T) {
 
 	t.Run("a refused sweep queues nothing", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
 		fixture.expectTheSymbolIsSpecified()
 
 		_, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
@@ -229,7 +226,6 @@ func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testin
 
 	t.Run("a combination that never opens anything is refused and nothing is queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
 		fixture.expectTheSymbolIsSpecified()
 		fixture.expectTheSymbolIsSpecified()
 
@@ -244,10 +240,9 @@ func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testin
 
 	t.Run("venue rules that cannot be read are not called a refused sweep", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
 		fixture.expectTheSymbolIsSpecified()
-		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(tradingsymbol.ContractTradingSymbol{}, false, errSymbolsUnreadable)
+		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+			Return(tradingsymbol.ContractTradingSymbol{}, false, errSymbolsUnreadable).Once()
 
 		_, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayScriptID), Request: stakingNinetyPercent(),
@@ -271,7 +266,6 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 		fixture := newContractBacktestUnderTest(t)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
-		fixture.runQueue.queuesNothing()
 		fixture.expectTheSymbolIsSpecified()
 		fixture.expectTheSymbolIsSpecified()
 
@@ -288,10 +282,9 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 		fixture := newContractBacktestUnderTest(t)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
-		fixture.runQueue.queuesNothing()
 		fixture.expectTheSymbolIsSpecified()
-		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(tradingsymbol.ContractTradingSymbol{}, false, errSymbolsUnreadable)
+		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+			Return(tradingsymbol.ContractTradingSymbol{}, false, errSymbolsUnreadable).Once()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: stakingNinetyPercent,
@@ -327,7 +320,6 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 		fixture.expectTheSymbolIsSpecified()
-		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
@@ -342,7 +334,6 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNotFound).Once()
-		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
@@ -374,7 +365,6 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
 			Return(spotTradingStrategy, nil).Once()
-		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: tradingStrategyBacktestRequestDto(),
@@ -874,11 +864,11 @@ func TestBacktestRunnerStoresASweepsMatrixInPlaceOfAReport(t *testing.T) {
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 1, buyingThenSelling)
 	fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
 	stored := BacktestRunResult{}
-	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, result BacktestRunResult) error {
+	fixture.resultRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, result BacktestRunResult) error {
 			stored = result
 			return nil
-		})
+		}).Once()
 
 	ending := fixture.claimAndWaitForTheEnding(t)
 
@@ -902,7 +892,6 @@ func TestBacktestRunnerFailsASweepPastItsAllowanceWithNoMatrix(t *testing.T) {
 	// The single-run allowance is long, so only the sweep's own allowance can end it.
 	fixture := newBacktestRunUseCaseAllowing(t, time.Minute, time.Hour, 30*time.Millisecond, 1, waitingForTheEnd(started))
 	fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
-	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 	ending := fixture.claimAndWaitForTheEnding(t)
 
@@ -915,7 +904,6 @@ func TestBacktestRunnerStoresNoMatrixForACancelledSweep(t *testing.T) {
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 1, waitingForTheEnd(started))
 	fixture.stillRunning = func(BacktestRun) bool { return false }
 	fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
-	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 	fixture.claim(t)
 
@@ -934,7 +922,7 @@ func TestBacktestRunnerGivesASweepItsOwnAllowanceRatherThanASingleRuns(t *testin
 			return buyingThenSelling(executionContext, kCandles, progress)
 		})
 	fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
-	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
+	fixture.resultRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
 
 	ending := fixture.claimAndWaitForTheEnding(t)
 
@@ -964,11 +952,11 @@ func TestBacktestRunnerCompletesASweepWhoseCellsFail(t *testing.T) {
 			})
 			fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
 			stored := BacktestRunResult{}
-			fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, result BacktestRunResult) error {
+			fixture.resultRepository.EXPECT().Save(mock.Anything, mock.Anything).
+				RunAndReturn(func(_ context.Context, result BacktestRunResult) error {
 					stored = result
 					return nil
-				})
+				}).Once()
 
 			ending := fixture.claimAndWaitForTheEnding(t)
 

@@ -61,23 +61,23 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 		}).Maybe()
 	endingsMutex := &sync.Mutex{}
 	endings := &[]backtest.BacktestRun{}
-	runRepository := backtest.NewMockBacktestRunRepository(controller)
-	runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, write backtest.BacktestRun) (bool, error) {
+	runRepository := backtest.NewMockBacktestRunRepository(t)
+	runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, write backtest.BacktestRun) (bool, error) {
 			endingsMutex.Lock()
 			defer endingsMutex.Unlock()
 			*endings = append(*endings, write)
 			return true, nil
-		}).AnyTimes()
-	transactionRepository := backtest.NewMockTransactionRepository(controller)
-	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
+		}).Maybe()
+	transactionRepository := backtest.NewMockTransactionRepository(t)
+	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
-		}).AnyTimes()
+		}).Maybe()
 
 	return backtestRunJobsUnderTest{
 		backtestRunUseCase: backtest.NewBacktestRunUseCase(
-			runRepository, backtest.NewMockBacktestRunResultRepository(controller), transactionRepository, now, testsupport.NeverSleeps(t),
+			runRepository, backtest.NewMockBacktestRunResultRepository(t), transactionRepository, now, testsupport.NeverSleeps(t),
 			backtest.NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), nil, nil, nil, nil,
 			backtest.NewBacktestRunAdmissionDomain(3), backtest.BacktestRunSettingsDto{
 				ReplicaName: "replica-a", TimeAllowance: time.Minute, ProgressWriteEveryBars: 100,
@@ -96,14 +96,14 @@ func (underTest backtestRunJobsUnderTest) queueHoldsOneRun() {
 		StartTime: currentTime.Add(-5 * time.Hour), EndTime: currentTime.Add(-2 * time.Hour),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
 	}
-	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
+	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).
 		Return(backtest.BacktestRun{
 			ID: 27, Kind: string(backtest.BacktestRunSpotScript), Status: string(backtest.BacktestRunQueued),
 			Request: backtest.BacktestRunRequestDto{SpotScript: &requestDto},
-		}, true, nil)
-	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-		Return(backtest.BacktestRun{}, false, nil).AnyTimes()
-	underTest.runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
+		}, true, nil).Once()
+	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).
+		Return(backtest.BacktestRun{}, false, nil).Maybe()
+	underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
 }
 
 func (underTest backtestRunJobsUnderTest) lastEnding(t *testing.T) backtest.BacktestRun {
@@ -166,11 +166,11 @@ func TestBacktestRunRetentionJobClearsOutOnlyOnDuty(t *testing.T) {
 	t.Run("on duty", func(t *testing.T) {
 		underTest := newBacktestRunJobsUnderTest(t)
 		deleted := make(chan string, 4)
-		underTest.runRepository.EXPECT().DeleteFinishedBefore(gomock.Any(), currentTime.Add(-30*24*time.Hour)).
-			DoAndReturn(func(context.Context, time.Time) (int, error) {
+		underTest.runRepository.EXPECT().DeleteFinishedBefore(mock.Anything, currentTime.Add(-30*24*time.Hour)).
+			RunAndReturn(func(context.Context, time.Time) (int, error) {
 				deleted <- "deleted"
 				return 2, nil
-			})
+			}).Once()
 		retentionJob := NewBacktestRunRetentionJob(underTest.backtestRunUseCase, onDuty(t), time.Hour)
 		t.Cleanup(retentionJob.Stop)
 

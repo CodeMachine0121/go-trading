@@ -110,25 +110,25 @@ func newBacktestRunUseCaseReading(
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			return replay(executionContext, kCandles, progress)
 		}).Maybe()
-	transactionRepository := NewMockTransactionRepository(controller)
-	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
+	transactionRepository := NewMockTransactionRepository(t)
+	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
-		}).AnyTimes()
+		}).Maybe()
 
 	fixture := &backtestRunUseCaseUnderTest{
 		sleep:            testsupport.NeverSleeps(t),
-		runRepository:    NewMockBacktestRunRepository(controller),
-		resultRepository: NewMockBacktestRunResultRepository(controller),
+		runRepository:    NewMockBacktestRunRepository(t),
+		resultRepository: NewMockBacktestRunResultRepository(t),
 		stillRunning:     func(BacktestRun) bool { return true },
 	}
-	fixture.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, write BacktestRun) (bool, error) {
+	fixture.runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, write BacktestRun) (bool, error) {
 			fixture.writesMutex.Lock()
 			defer fixture.writesMutex.Unlock()
 			fixture.writes = append(fixture.writes, write)
 			return fixture.stillRunning(write), nil
-		}).AnyTimes()
+		}).Maybe()
 	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(contractBacktestUseCaseMocks) {})
 	parameterSweepUseCase := NewBacktestParameterSweepUseCase(backtestUseCase, contractBacktestUseCase, 100)
@@ -147,9 +147,9 @@ func newBacktestRunUseCaseReading(
 func (fixture *backtestRunUseCaseUnderTest) queueHolds(kind BacktestRunKindVo, request BacktestRunRequestDto) {
 	queued := claimedBacktestRun(kind, request, BacktestRunQueued)
 	queued.ReplicaName, queued.StartedAt = "", nil
-	fixture.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(queued, true, nil)
-	fixture.runRepository.EXPECT().SaveClaim(gomock.Any(), claimedBacktestRun(kind, request, BacktestRunRunning)).
-		Return(nil)
+	fixture.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(queued, true, nil).Once()
+	fixture.runRepository.EXPECT().SaveClaim(mock.Anything, claimedBacktestRun(kind, request, BacktestRunRunning)).
+		Return(nil).Once()
 }
 
 func claimedBacktestRun(
@@ -247,11 +247,11 @@ func TestBacktestRunnerStoresTheReportAndTheHeadlineFiguresOfASuccess(t *testing
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 100, buyingThenSelling)
 	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 	stored := BacktestRunResult{}
-	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, result BacktestRunResult) error {
+	fixture.resultRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, result BacktestRunResult) error {
 			stored = result
 			return nil
-		})
+		}).Once()
 
 	ending := fixture.claimAndWaitForTheEnding(t)
 
@@ -297,11 +297,11 @@ func TestBacktestRunnerReplaysEveryKindItCanBeGiven(t *testing.T) {
 			fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 100, buyingThenSelling)
 			fixture.queueHolds(testCase.kind, testCase.request)
 			stored := BacktestRunResult{}
-			fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, result BacktestRunResult) error {
+			fixture.resultRepository.EXPECT().Save(mock.Anything, mock.Anything).
+				RunAndReturn(func(_ context.Context, result BacktestRunResult) error {
 					stored = result
 					return nil
-				})
+				}).Once()
 
 			ending := fixture.claimAndWaitForTheEnding(t)
 
@@ -437,22 +437,22 @@ func TestBacktestRunUseCaseClaimsNothingFromAnEmptyQueue(t *testing.T) {
 		{
 			name: "nothing queued",
 			expectations: func(runRepository *MockBacktestRunRepository) {
-				runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(BacktestRun{}, false, nil)
+				runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(BacktestRun{}, false, nil).Once()
 			},
 		},
 		{
 			name: "the queue unreadable",
 			expectations: func(runRepository *MockBacktestRunRepository) {
-				runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(BacktestRun{}, false, errStorageUnavailable)
+				runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(BacktestRun{}, false, errStorageUnavailable).Once()
 			},
 			expectedError: errStorageUnavailable,
 		},
 		{
 			name: "the claim not saved",
 			expectations: func(runRepository *MockBacktestRunRepository) {
-				runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-					Return(BacktestRun{ID: claimedBacktestRunID, Status: string(BacktestRunQueued)}, true, nil)
-				runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(errStorageUnavailable)
+				runRepository.EXPECT().LockOldestQueued(mock.Anything).
+					Return(BacktestRun{ID: claimedBacktestRunID, Status: string(BacktestRunQueued)}, true, nil).Once()
+				runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(errStorageUnavailable).Once()
 			},
 			expectedError: errStorageUnavailable,
 		},
@@ -476,7 +476,7 @@ func TestBacktestRunUseCaseSweepsAndClearsOut(t *testing.T) {
 	t.Run("running runs of vanished replicas fail as interrupted", func(t *testing.T) {
 		fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 100, buyingThenSelling)
 		fixture.runRepository.EXPECT().
-			FailRunningOutside(gomock.Any(), []string{"replica-b"}, "被重新啟動打斷", backtestRunUseCaseNow).Return(2, nil)
+			FailRunningOutside(mock.Anything, []string{"replica-b"}, "被重新啟動打斷", backtestRunUseCaseNow).Return(2, nil).Once()
 
 		sweptCount, err := fixture.backtestRunUseCase.FailInterruptedWork(t.Context(), []string{"replica-b"})
 
@@ -487,7 +487,7 @@ func TestBacktestRunUseCaseSweepsAndClearsOut(t *testing.T) {
 	t.Run("runs ended longer ago than the retention are deleted", func(t *testing.T) {
 		fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 100, buyingThenSelling)
 		fixture.runRepository.EXPECT().
-			DeleteFinishedBefore(gomock.Any(), backtestRunUseCaseNow.Add(-30*24*time.Hour)).Return(1, nil)
+			DeleteFinishedBefore(mock.Anything, backtestRunUseCaseNow.Add(-30*24*time.Hour)).Return(1, nil).Once()
 
 		deletedCount, err := fixture.backtestRunUseCase.DeleteExpiredRuns(t.Context())
 
@@ -552,9 +552,9 @@ func TestBacktestRunnerEndsConsistentlyWhileProgressIsStillArriving(t *testing.T
 		{
 			name: "the owner cancelling", timeAllowance: time.Minute,
 			stop: func(t *testing.T, fixture *backtestRunUseCaseUnderTest) {
-				fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
-					Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning), true, nil)
-				fixture.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).Return(true, nil)
+				fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
+					Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning), true, nil).Once()
+				fixture.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(true, nil).Once()
 				require.Eventually(t, func() bool { return len(fixture.writtenSoFar()) > 0 },
 					5*time.Second, time.Millisecond)
 
@@ -611,17 +611,16 @@ func TestBacktestRunnerStopsPromptlyOnceItsRunIsCancelled(t *testing.T) {
 		{
 			name: "cancelled on another replica, seen at the next status check", statusCheckInterval: 20 * time.Millisecond,
 			cancel: func(_ *testing.T, fixture *backtestRunUseCaseUnderTest) {
-				fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
-					Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunCancelled), true, nil).
-					MinTimes(1)
+				fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
+					Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunCancelled), true, nil).Once()
 			},
 		},
 		{
 			name: "cancelled on this replica, stopped at once", statusCheckInterval: time.Minute,
 			cancel: func(t *testing.T, fixture *backtestRunUseCaseUnderTest) {
-				fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
-					Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning), true, nil)
-				fixture.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).Return(true, nil)
+				fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
+					Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning), true, nil).Once()
+				fixture.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(true, nil).Once()
 
 				_, err := fixture.backtestRunUseCase.Cancel(t.Context(), 1, claimedBacktestRunID)
 				require.NoError(t, err)
@@ -651,10 +650,9 @@ func TestBacktestRunnerKeepsReplayingWhileItsRunIsStillRunningHere(t *testing.T)
 			time.Sleep(50 * time.Millisecond)
 			return buyingThenSelling(executionContext, kCandles, progress)
 		})
-	fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
-		Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning), true, nil).
-		AnyTimes()
-	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
+	fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
+		Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning), true, nil).Maybe()
+	fixture.resultRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
 	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 
 	ending := fixture.claimAndWaitForTheEnding(t)
@@ -665,7 +663,7 @@ func TestBacktestRunnerKeepsReplayingWhileItsRunIsStillRunningHere(t *testing.T)
 func TestBacktestRunUseCaseAnswersAWaitingReadOnceWaitingIsStopped(t *testing.T) {
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 100, buyingThenSelling)
 	running := claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning)
-	fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
+	fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
 		Return(running, true, nil).Times(3)
 	pauses := []time.Duration{}
 	fixture.sleep = func(pause time.Duration) {
@@ -712,18 +710,18 @@ func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWo
 				return nil, executionContext.Err()
 			}
 		}).Maybe()
-	runRepository := NewMockBacktestRunRepository(controller)
-	runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).Return(true, nil).AnyTimes()
-	transactionRepository := NewMockTransactionRepository(controller)
-	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
+	runRepository := NewMockBacktestRunRepository(t)
+	runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).Return(true, nil).Maybe()
+	transactionRepository := NewMockTransactionRepository(t)
+	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
-		}).AnyTimes()
+		}).Maybe()
 	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
 
 	return backtestRunWorkersUnderTest{
 		backtestRunUseCase: NewBacktestRunUseCase(
-			runRepository, NewMockBacktestRunResultRepository(controller), transactionRepository, now, testsupport.NeverSleeps(t),
+			runRepository, NewMockBacktestRunResultRepository(t), transactionRepository, now, testsupport.NeverSleeps(t),
 			backtestUseCase, nil, nil, nil, nil,
 			NewBacktestRunAdmissionDomain(3), BacktestRunSettingsDto{
 				ReplicaName: "replica-a", TimeAllowance: time.Minute, ProgressWriteEveryBars: 100,
@@ -737,8 +735,8 @@ func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWo
 // queueHoldsRuns hands out this many queued runs, oldest first, then reports the queue empty.
 func (underTest backtestRunWorkersUnderTest) queueHoldsRuns(runCount int) {
 	nextID := uint(0)
-	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-		DoAndReturn(func(context.Context) (BacktestRun, bool, error) {
+	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).
+		RunAndReturn(func(context.Context) (BacktestRun, bool, error) {
 			if int(nextID) == runCount {
 				return BacktestRun{}, false, nil
 			}
@@ -748,8 +746,8 @@ func (underTest backtestRunWorkersUnderTest) queueHoldsRuns(runCount int) {
 				ID: nextID, Kind: string(BacktestRunSpotScript), Status: string(BacktestRunQueued),
 				Request: BacktestRunRequestDto{SpotScript: &requestDto},
 			}, true, nil
-		}).AnyTimes()
-	underTest.runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+		}).Maybe()
+	underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Maybe()
 }
 
 func TestRunClaimedBacktestsFillsOnlyTheFreeWorkerPlaces(t *testing.T) {
@@ -774,8 +772,8 @@ func TestRunClaimedBacktestsFillsOnlyTheFreeWorkerPlaces(t *testing.T) {
 
 func TestRunClaimedBacktestsPassesOnAQueueThatCannotBeRead(t *testing.T) {
 	underTest := newBacktestRunWorkersUnderTest(t, 2)
-	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-		Return(BacktestRun{}, false, errors.New("storage unavailable"))
+	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).
+		Return(BacktestRun{}, false, errors.New("storage unavailable")).Once()
 
 	started, err := underTest.backtestRunUseCase.RunClaimedBacktests(t.Context())
 
@@ -785,7 +783,7 @@ func TestRunClaimedBacktestsPassesOnAQueueThatCannotBeRead(t *testing.T) {
 
 func TestDeleteExpiredRunsUsesTheRetention(t *testing.T) {
 	underTest := newBacktestRunWorkersUnderTest(t, 2)
-	underTest.runRepository.EXPECT().DeleteFinishedBefore(gomock.Any(), backtestNow.Add(-30*24*time.Hour)).Return(3, nil)
+	underTest.runRepository.EXPECT().DeleteFinishedBefore(mock.Anything, backtestNow.Add(-30*24*time.Hour)).Return(3, nil).Once()
 
 	deleted, err := underTest.backtestRunUseCase.DeleteExpiredRuns(t.Context())
 
@@ -795,57 +793,51 @@ func TestDeleteExpiredRunsUsesTheRetention(t *testing.T) {
 
 const backtestRunOwnerActiveLimit = 3
 
-// backtestRunQueue lets each case state what it expects of the queue: one run saved, a refusal at the limit, or nothing at all.
+// backtestRunQueue lets each case state what it expects of the queue: one run saved or a refusal at the limit. A case that
+// states neither expects that nothing is counted or queued; a call nobody expects fails the test.
 type backtestRunQueue struct {
 	runRepository    *MockBacktestRunRepository
 	resultRepository *MockBacktestRunResultRepository
 }
 
-func newBacktestRunQueue(controller *gomock.Controller) backtestRunQueue {
+func newBacktestRunQueue(t *testing.T) backtestRunQueue {
 	return backtestRunQueue{
-		runRepository:    NewMockBacktestRunRepository(controller),
-		resultRepository: NewMockBacktestRunResultRepository(controller),
+		runRepository:    NewMockBacktestRunRepository(t),
+		resultRepository: NewMockBacktestRunResultRepository(t),
 	}
 }
 
 // acceptsOneRun expects the owner, holding activeCount runs, to have exactly one run saved, and hands back the run as saved.
 func (queue backtestRunQueue) acceptsOneRun(activeCount int) *BacktestRun {
 	saved := &BacktestRun{}
-	queue.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), gomock.Any()).Return(activeCount, nil)
-	queue.runRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, backtestRun BacktestRun) (BacktestRun, error) {
+	queue.runRepository.EXPECT().CountActiveByOwner(mock.Anything, mock.Anything).Return(activeCount, nil).Once()
+	queue.runRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, backtestRun BacktestRun) (BacktestRun, error) {
 			backtestRun.ID = 1
 			*saved = backtestRun
 			return backtestRun, nil
-		})
+		}).Once()
 
 	return saved
 }
 
 func (queue backtestRunQueue) refusesAtTheLimit() {
-	queue.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), gomock.Any()).Return(backtestRunOwnerActiveLimit, nil)
-	queue.runRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
-}
-
-func (queue backtestRunQueue) queuesNothing() {
-	queue.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), gomock.Any()).Times(0)
-	queue.runRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
+	queue.runRepository.EXPECT().CountActiveByOwner(mock.Anything, mock.Anything).Return(backtestRunOwnerActiveLimit, nil).Once()
 }
 
 // newQueueingBacktestRunUseCase builds the queue over the mocks with a transaction that simply runs its work.
 func newQueueingBacktestRunUseCase(
 	t *testing.T,
-	controller *gomock.Controller,
 	queue backtestRunQueue,
 	backtestUseCase *BacktestUseCase,
 	contractBacktestUseCase *ContractBacktestUseCase,
 ) *BacktestRunUseCase {
 	t.Helper()
-	transactionRepository := NewMockTransactionRepository(controller)
-	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
+	transactionRepository := NewMockTransactionRepository(t)
+	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
-		}).AnyTimes()
+		}).Maybe()
 	now := func() time.Time { return backtestNow }
 	parameterSweepUseCase := NewBacktestParameterSweepUseCase(
 		backtestUseCase, contractBacktestUseCase, parameterSweepMaximumCellCount)

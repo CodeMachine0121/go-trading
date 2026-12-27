@@ -71,7 +71,7 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 	backtestUseCase := NewBacktestUseCase(
 		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(t),
 		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestRouterQueryMaxResults, 0)
-	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestUseCase, nil)
+	runs := newRouterBacktestRuns(t, now, testsupport.NeverSleeps(t), backtestUseCase, nil)
 	backtestHandler := NewBacktestHandler(NewBacktestSubmissionUseCase(
 		strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 		runs.backtestRunUseCase))
@@ -242,8 +242,8 @@ func TestSubmitBacktestEndpointAtTheOwnerLimit(t *testing.T) {
 
 func TestSubmitBacktestEndpointWhenTheQueueCannotBeRead(t *testing.T) {
 	fixture := newBacktestRouterUnderTest(t)
-	fixture.runs.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), testsupport.SignedInViewerID).
-		Return(0, assert.AnError)
+	fixture.runs.runRepository.EXPECT().CountActiveByOwner(mock.Anything, testsupport.SignedInViewerID).
+		Return(0, assert.AnError).Once()
 
 	response := fixture.post(backtestBody)
 
@@ -261,8 +261,8 @@ func TestSubmitBacktestEndpointNeedsASignedInCaller(t *testing.T) {
 func TestSubmitBacktestEndpointWhenTheRunCannotBeRecorded(t *testing.T) {
 	fixture := newBacktestRouterUnderTest(t)
 	fixture.runs.ownerHasActive(0)
-	fixture.runs.runRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(BacktestRun{}, assert.AnError)
+	fixture.runs.runRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(BacktestRun{}, assert.AnError).Once()
 
 	response := fixture.post(backtestBody)
 

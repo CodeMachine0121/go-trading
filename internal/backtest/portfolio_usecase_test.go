@@ -31,12 +31,12 @@ type portfolioMarkets map[string]market.MarketVo
 
 func portfolioSymbolReader(t *testing.T, markets portfolioMarkets, findError error) ITradingSymbolReader {
 	t.Helper()
-	repository := NewMockTradingSymbolReader(gomock.NewController(t))
-	repository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
+	repository := NewMockTradingSymbolReader(t)
+	repository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
 			market, isRegistered := markets[symbol]
 			return tradingsymbol.TradingSymbol{Symbol: symbol, Market: string(market)}, isRegistered, findError
-		}).AnyTimes()
+		}).Maybe()
 
 	return repository
 }
@@ -275,32 +275,31 @@ func portfolioRunWrites(
 	t *testing.T, request BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
 ) ([]BacktestRun, *BacktestRunResult) {
 	t.Helper()
-	controller := gomock.NewController(t)
 	now := func() time.Time { return backtestRunUseCaseNow }
-	transactionRepository := NewMockTransactionRepository(controller)
-	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
+	transactionRepository := NewMockTransactionRepository(t)
+	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
-		}).AnyTimes()
+		}).Maybe()
 	queued := claimedBacktestRun(BacktestRunSpotScript, request, BacktestRunQueued)
-	runRepository := NewMockBacktestRunRepository(controller)
-	runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(queued, true, nil)
-	runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
+	runRepository := NewMockBacktestRunRepository(t)
+	runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(queued, true, nil).Once()
+	runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
 	writesMutex, writes := sync.Mutex{}, make([]BacktestRun, 0)
-	runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, write BacktestRun) (bool, error) {
+	runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, write BacktestRun) (bool, error) {
 			writesMutex.Lock()
 			defer writesMutex.Unlock()
 			writes = append(writes, write)
 			return true, nil
-		}).AnyTimes()
+		}).Maybe()
 	var stored *BacktestRunResult
-	resultRepository := NewMockBacktestRunResultRepository(controller)
-	resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, result BacktestRunResult) error {
+	resultRepository := NewMockBacktestRunResultRepository(t)
+	resultRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, result BacktestRunResult) error {
 			stored = &result
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 	portfolioUseCase := newPortfolioUseCase(t, closes, portfolioSymbolReader(t, nil, nil), replay)
 	backtestRunUseCase := NewBacktestRunUseCase(
 		runRepository, resultRepository, transactionRepository, now, testsupport.NeverSleeps(t),

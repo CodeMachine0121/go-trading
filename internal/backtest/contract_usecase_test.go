@@ -62,7 +62,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
 	contractPositionStatisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractPositionStatistic{}, nil).AnyTimes()
-	contractTradingSymbolReader := NewMockContractTradingSymbolReader(controller)
+	contractTradingSymbolReader := NewMockContractTradingSymbolReader(t)
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
 	contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
@@ -102,8 +102,8 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 		backtestQueryMaxResults,
 		0,
 	)
-	runQueue := newBacktestRunQueue(controller)
-	backtestRunUseCase := newQueueingBacktestRunUseCase(t, controller, runQueue, backtestUseCase, contractBacktestUseCase)
+	runQueue := newBacktestRunQueue(t)
+	backtestRunUseCase := newQueueingBacktestRunUseCase(t, runQueue, backtestUseCase, contractBacktestUseCase)
 
 	return contractBacktestUnderTest{
 		backtestSubmissionUseCase: NewBacktestSubmissionUseCase(strategyScriptAccessUseCase, backtestRunUseCase),
@@ -122,7 +122,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 func (fixture contractBacktestUnderTest) expectTheSymbolIsSpecified() {
 	confirmedAt := backtestStart
 	fundingIntervalHours := 8
-	fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+	fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{
 			Symbol:                 "BTCUSDT",
 			TickSize:               decimal.NewNullDecimal(decimal.RequireFromString("0.01")),
@@ -133,7 +133,7 @@ func (fixture contractBacktestUnderTest) expectTheSymbolIsSpecified() {
 			LiquidationFeeRate:     decimal.NewNullDecimal(decimal.RequireFromString("0.005")),
 			FundingIntervalHours:   &fundingIntervalHours,
 			SpecificationUpdatedAt: &confirmedAt,
-		}, true, nil)
+		}, true, nil).Once()
 }
 
 // expectHourlyContractBars stores one contract K candle per hour at these closes.
@@ -250,7 +250,6 @@ func TestRunContractBacktest(t *testing.T) {
 
 	t.Run("a K candle strategy script is refused for what it is and nothing is queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(context.Background(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayKCandleScriptID), Request: contractBacktestRequestDto(),
@@ -262,9 +261,8 @@ func TestRunContractBacktest(t *testing.T) {
 
 	t.Run("a symbol without a trading specification is refused and nothing is queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
-		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
+		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+			Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Once()
 
 		_, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(context.Background(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayScriptID), Request: contractBacktestRequestDto(),
@@ -276,7 +274,6 @@ func TestRunContractBacktest(t *testing.T) {
 
 	t.Run("a spot replay of a contract strategy script is refused for what it is", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(context.Background(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayScriptID), Request: backtestRequestDto(),
@@ -361,7 +358,6 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 
 	t.Run("a trading strategy whose source was switched to the chart is not replayed", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
 		switchedRules := aContractTradingStrategy("contractKCandle")
 		switchedRules.SignalSources[0].StrategyScriptID = contractReplayChartScriptID
 		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
@@ -377,7 +373,6 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 
 	t.Run("a K candle trading strategy cannot be replayed on a contract account", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
 		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy(""), nil).Once()
 		fixture.expectTheSymbolIsSpecified()
@@ -392,7 +387,6 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 
 	t.Run("a contract trading strategy cannot be replayed on spot", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
 		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 
@@ -437,7 +431,6 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 
 	t.Run("a contract trading strategy that is not this person's is not found", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
 		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNotFound).Once()
 
@@ -504,7 +497,7 @@ func newContractBacktestUseCaseWarmingUp(
 		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(controller),
 		settlementRepository:         contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
 		statisticRepository:          contractmarketdata.NewMockContractPositionStatisticRepository(controller),
-		tradingSymbolReader:          NewMockContractTradingSymbolReader(controller),
+		tradingSymbolReader:          NewMockContractTradingSymbolReader(t),
 		tierRepository:               contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 		contractIndicatorScriptProxy: indicator.NewMockContractIndicatorScriptProxy(t),
 		tradeHistoryProxy:            contractorderflow.NewMockContractTradeHistoryProxy(controller),
@@ -513,13 +506,13 @@ func newContractBacktestUseCaseWarmingUp(
 
 	confirmedAt := contractBacktestUseCaseStart
 	fundingIntervalHours := 8
-	boundaries.tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+	boundaries.tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{
 			Symbol:                 "BTCUSDT",
 			MaintenanceMarginRate:  decimal.NewNullDecimal(decimal.RequireFromString("0.005")),
 			FundingIntervalHours:   &fundingIntervalHours,
 			SpecificationUpdatedAt: &confirmedAt,
-		}, true, nil).AnyTimes()
+		}, true, nil).Maybe()
 	boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
 
@@ -593,8 +586,8 @@ func contractTradingStrategyBacktestUseCaseRequest() ContractTradingStrategyBack
 func contractBacktestUseCaseFailures() []contractBacktestUseCaseFailure {
 	return []contractBacktestUseCaseFailure{
 		{name: "the symbol cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-				Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageUnavailable)
+			boundaries.tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+				Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageUnavailable).Once()
 		}},
 		{name: "the ladder cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
@@ -659,8 +652,8 @@ func TestContractBacktestUseCaseRefusals(t *testing.T) {
 
 	t.Run("a trading strategy on a symbol without a specification is refused", func(t *testing.T) {
 		contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-				Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
+			boundaries.tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+				Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Once()
 		})
 
 		_, err := contractBacktestUseCase.RunContractTradingStrategyBacktest(

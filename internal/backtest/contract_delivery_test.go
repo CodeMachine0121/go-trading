@@ -67,7 +67,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
 	statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractPositionStatistic{}, nil).AnyTimes()
-	contractTradingSymbolReader := NewMockContractTradingSymbolReader(mockController)
+	contractTradingSymbolReader := NewMockContractTradingSymbolReader(t)
 	tierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController)
 	tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
@@ -97,7 +97,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 		kCandleContractRepository, settlementRepository, statisticRepository,
 		contractTradingSymbolReader, tierRepository, contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, backtestRouterQueryMaxResults, 0)
 
-	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestUseCase, contractBacktestUseCase)
+	runs := newRouterBacktestRuns(t, now, testsupport.NeverSleeps(t), backtestUseCase, contractBacktestUseCase)
 
 	backtestHandler := NewBacktestHandler(NewBacktestSubmissionUseCase(strategyScriptAccessUseCase, runs.backtestRunUseCase))
 	tradingStrategyBacktestHandler := NewTradingStrategyBacktestHandler(
@@ -131,14 +131,14 @@ func (fixture contractBacktestRouterUnderTest) post(path string, body string) *h
 func (fixture contractBacktestRouterUnderTest) expectASpecifiedSymbol() {
 	confirmedAt := backtestRouterStart
 	fundingIntervalHours := 8
-	fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+	fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{
 			Symbol:                 "BTCUSDT",
 			QuantityStep:           decimal.NewNullDecimal(decimal.RequireFromString("0.001")),
 			MaintenanceMarginRate:  decimal.NewNullDecimal(decimal.RequireFromString("0.005")),
 			FundingIntervalHours:   &fundingIntervalHours,
 			SpecificationUpdatedAt: &confirmedAt,
-		}, true, nil).AnyTimes()
+		}, true, nil).Maybe()
 }
 
 // aContractRouterStrategy is the signed-in viewer's one-source contract strategy.
@@ -342,8 +342,8 @@ func TestContractBacktestEndpointsNeedASignedInCaller(t *testing.T) {
 
 func TestReplayingAContractWithoutATradingSpecificationIsRefusedInWords(t *testing.T) {
 	fixture := newContractBacktestRouterUnderTest(t)
-	fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tradingsymbol.ContractTradingSymbol{}, false, nil).AnyTimes()
+	fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Maybe()
 
 	response := fixture.post("/contract-backtests", fmt.Sprintf(contractBacktestBody, contractRouterScriptID, ""))
 

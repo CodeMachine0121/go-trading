@@ -242,8 +242,8 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 			return tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNotFound
 		}).Maybe()
 
-	tradingSymbols := NewMockTradingSymbolReader(controller)
-	tradingSymbols.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
+	tradingSymbols := NewMockTradingSymbolReader(t)
+	tradingSymbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
 			fixture.hear("read symbol %s", symbol)
 			if symbol == "2330" {
@@ -251,7 +251,7 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 			}
 
 			return tradingsymbol.TradingSymbol{}, false, storageOf(symbol)
-		}).AnyTimes()
+		}).Maybe()
 	kCandles := kcandle.NewMockKCandleRepository(controller)
 	kCandles.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
@@ -271,8 +271,8 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 			return found, nil
 		}).AnyTimes()
 
-	contractSymbols := NewMockContractTradingSymbolReader(controller)
-	contractSymbols.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
+	contractSymbols := NewMockContractTradingSymbolReader(t)
+	contractSymbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			fixture.hear("read contract %s", symbol)
 			if symbol == "UNKNOWNUSDT" {
@@ -288,7 +288,7 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 				MaintenanceMarginRate: decimal.NewNullDecimal(decimal.RequireFromString("0.005")),
 				LiquidationFeeRate:    decimal.NewNullDecimal(decimal.RequireFromString("0.005")),
 				FundingIntervalHours:  &fundingIntervalHours, SpecificationUpdatedAt: &confirmedAt}, true, storageOf(symbol)
-		}).AnyTimes()
+		}).Maybe()
 	tiers := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
 	tiers.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, symbol string) ([]contractmarketdata.ContractMaintenanceMarginTier, error) {
@@ -389,8 +389,8 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 		ContractTradingSymbols: contractSymbols, ContractMaintenanceMarginTiers: tiers,
 		ContractOrderFlow: contractorderflowtest.NoOrderFlow(t),
 		SpotScripts:       spotScripts, ContractScripts: contractScripts,
-		Runs: fixture.runRepository(controller), RunResults: fixture.resultRepository(controller),
-		Transactions: fixture.transactionRepository(controller),
+		Runs: fixture.runRepository(t), RunResults: fixture.resultRepository(t),
+		Transactions: fixture.transactionRepository(t),
 		Now:          func() time.Time { return wholeFeatureNow }, Sleep: testsupport.NeverSleeps(t),
 		Markets: testsupport.MarketCatalog(), ReplicaName: "replica-a",
 		MaxCandleCount: 1000, DefaultWarmupBarCount: 5,
@@ -403,23 +403,23 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 	return fixture
 }
 
-func (fixture *wholeFeatureUnderTest) runRepository(controller *gomock.Controller) *MockBacktestRunRepository {
-	runRepository := NewMockBacktestRunRepository(controller)
-	runRepository.EXPECT().CountActiveByOwner(gomock.Any(), gomock.Any()).DoAndReturn(
+func (fixture *wholeFeatureUnderTest) runRepository(t *testing.T) *MockBacktestRunRepository {
+	runRepository := NewMockBacktestRunRepository(t)
+	runRepository.EXPECT().CountActiveByOwner(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint) (int, error) {
 			fixture.hear("count runs of %d", ownerID)
 
 			return fixture.activeCount, nil
-		}).AnyTimes()
-	runRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	runRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, run BacktestRun) (BacktestRun, error) {
 			fixture.hear("save run %s", wholeFeatureJSON(run))
 			run.ID = 31
 			fixture.queued = &run
 
 			return run, nil
-		}).AnyTimes()
-	runRepository.EXPECT().LockOldestQueued(gomock.Any()).DoAndReturn(
+		}).Maybe()
+	runRepository.EXPECT().LockOldestQueued(mock.Anything).RunAndReturn(
 		func(context.Context) (BacktestRun, bool, error) {
 			if fixture.queued == nil {
 				return BacktestRun{}, false, nil
@@ -428,40 +428,40 @@ func (fixture *wholeFeatureUnderTest) runRepository(controller *gomock.Controlle
 			fixture.queued = nil
 
 			return queued, true, nil
-		}).AnyTimes()
-	runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, run BacktestRun) error {
+		}).Maybe()
+	runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, run BacktestRun) error {
 		fixture.hear("claim run %d for %s", run.ID, run.ReplicaName)
 
 		return nil
-	}).AnyTimes()
-	runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).DoAndReturn(
+	}).Maybe()
+	runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, run BacktestRun) (bool, error) {
 			run.Request = BacktestRunRequestDto{}
 			fixture.hear("write run %s", wholeFeatureJSON(run))
 
 			return true, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return runRepository
 }
 
-func (fixture *wholeFeatureUnderTest) resultRepository(controller *gomock.Controller) *MockBacktestRunResultRepository {
-	resultRepository := NewMockBacktestRunResultRepository(controller)
-	resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
+func (fixture *wholeFeatureUnderTest) resultRepository(t *testing.T) *MockBacktestRunResultRepository {
+	resultRepository := NewMockBacktestRunResultRepository(t)
+	resultRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, result BacktestRunResult) error {
 			fixture.hear("save result")
 			fixture.savedResult = &result
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return resultRepository
 }
 
 // transactionRepository also tells when the run has ended: only its ending is written in a transaction after the claim.
-func (fixture *wholeFeatureUnderTest) transactionRepository(controller *gomock.Controller) *MockTransactionRepository {
-	transactionRepository := NewMockTransactionRepository(controller)
-	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).DoAndReturn(
+func (fixture *wholeFeatureUnderTest) transactionRepository(t *testing.T) *MockTransactionRepository {
+	transactionRepository := NewMockTransactionRepository(t)
+	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, work func(context.Context) error) error {
 			wasClaimed := strings.Contains(strings.Join(fixture.heardSoFar(), "\n"), "claim run")
 			workError := work(executionContext)
@@ -470,7 +470,7 @@ func (fixture *wholeFeatureUnderTest) transactionRepository(controller *gomock.C
 			}
 
 			return workError
-		}).AnyTimes()
+		}).Maybe()
 
 	return transactionRepository
 }

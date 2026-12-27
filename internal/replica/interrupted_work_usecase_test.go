@@ -43,7 +43,7 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 	conversationRepository := assistant.NewMockConversationRepository(controller)
 	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(controller)
 	contractHistorySyncRepository := contractkcandle.NewMockKCandleContractHistorySyncRunRepository(controller)
-	backtestRunRepository := backtest.NewMockBacktestRunRepository(controller)
+	backtestRunRepository := backtest.NewMockBacktestRunRepository(t)
 	screeningRunRepository := symbolscreening.NewMockSymbolScreeningRunRepository(t)
 	screeningCandidateRepository := symbolscreening.NewMockSymbolScreeningCandidateRepository(t)
 	screeningTransactionRepository := symbolscreening.NewMockTransactionRepository(t)
@@ -67,7 +67,7 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 				contractkcandle.NewMockContractMarketDataProxy(controller), now, testsupport.NeverSleeps(t), catalog, 5, 24*time.Hour, nil, 2,
 				thisSweepingReplica),
 			backtest.NewBacktestRunUseCase(
-				backtestRunRepository, backtest.NewMockBacktestRunResultRepository(controller), backtest.NewMockTransactionRepository(controller), now, testsupport.NeverSleeps(t),
+				backtestRunRepository, backtest.NewMockBacktestRunResultRepository(t), backtest.NewMockTransactionRepository(t), now, testsupport.NeverSleeps(t),
 				nil, nil, nil, nil, nil,
 				backtest.NewBacktestRunAdmissionDomain(3), backtest.BacktestRunSettingsDto{
 					ReplicaName: thisSweepingReplica, TimeAllowance: 30 * time.Minute, ProgressWriteEveryBars: 100,
@@ -98,7 +98,7 @@ func (underTest interruptedWorkUnderTest) expectSweptOutside(liveReplicaNames []
 	underTest.contractHistorySyncRepository.EXPECT().
 		FailRunningOutside(gomock.Any(), liveReplicaNames, gomock.Any(), sweptAt).Return(3, nil)
 	underTest.backtestRunRepository.EXPECT().
-		FailRunningOutside(gomock.Any(), liveReplicaNames, "被重新啟動打斷", sweptAt).Return(4, nil)
+		FailRunningOutside(mock.Anything, liveReplicaNames, "被重新啟動打斷", sweptAt).Return(4, nil).Once()
 	underTest.screeningRunRepository.EXPECT().
 		FailRunningOutside(mock.Anything, liveReplicaNames, "被重新啟動打斷", sweptAt).Return([]uint{11, 12, 13, 14, 15}, nil).Once()
 	underTest.screeningCandidateRepository.EXPECT().
@@ -191,8 +191,8 @@ func TestInterruptedWorkUseCaseStopsAtTheFirstSweepThatFails(t *testing.T) {
 					Return(2, nil)
 				underTest.contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(3, nil)
-				underTest.backtestRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(0, errors.New("storage unavailable"))
+				underTest.backtestRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(0, errors.New("storage unavailable")).Once()
 			},
 			expected: replica.InterruptedWorkDto{Answers: 1, HistorySyncs: 2, ContractHistorySyncs: 3},
 		},
@@ -205,8 +205,8 @@ func TestInterruptedWorkUseCaseStopsAtTheFirstSweepThatFails(t *testing.T) {
 					Return(2, nil)
 				underTest.contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(3, nil)
-				underTest.backtestRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(4, nil)
+				underTest.backtestRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(4, nil).Once()
 				underTest.screeningRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 					Return(nil, errors.New("storage unavailable")).Once()
 			},
@@ -221,8 +221,8 @@ func TestInterruptedWorkUseCaseStopsAtTheFirstSweepThatFails(t *testing.T) {
 					Return(2, nil)
 				underTest.contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(3, nil)
-				underTest.backtestRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(4, nil)
+				underTest.backtestRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(4, nil).Once()
 				underTest.screeningRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 					Return([]uint{11}, nil).Once()
 				underTest.screeningCandidateRepository.EXPECT().CancelUnfinishedOfRuns(mock.Anything, []uint{11}).

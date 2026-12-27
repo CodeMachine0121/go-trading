@@ -53,9 +53,9 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 	contractHistorySyncRepository := contractkcandle.NewMockKCandleContractHistorySyncRunRepository(controller)
 	contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(3, nil).AnyTimes()
-	backtestRunRepository := backtest.NewMockBacktestRunRepository(controller)
-	backtestRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(4, nil).AnyTimes()
+	backtestRunRepository := backtest.NewMockBacktestRunRepository(t)
+	backtestRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(4, nil).Maybe()
 	screeningRunRepository := symbolscreening.NewMockSymbolScreeningRunRepository(t)
 	screeningRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return([]uint{1, 2, 3, 4, 5}, nil).Maybe()
@@ -81,7 +81,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 				contractkcandle.NewMockContractMarketDataProxy(controller), now, testsupport.NeverSleeps(t), catalog, 5, 24*time.Hour, nil, 2, "replica-a"),
 			backtest.NewBacktestRunUseCase(
-				backtestRunRepository, backtest.NewMockBacktestRunResultRepository(controller), backtest.NewMockTransactionRepository(controller), now, testsupport.NeverSleeps(t),
+				backtestRunRepository, backtest.NewMockBacktestRunResultRepository(t), backtest.NewMockTransactionRepository(t), now, testsupport.NeverSleeps(t),
 				nil, nil, nil, nil, nil,
 				backtest.NewBacktestRunAdmissionDomain(3), backtest.BacktestRunSettingsDto{
 					ReplicaName: "replica-a", TimeAllowance: 30 * time.Minute, ProgressWriteEveryBars: 100,

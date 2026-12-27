@@ -7,8 +7,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=backtest -self_package=github.com/CodeMachine0121/go-trading/internal/backtest -mock_names=IBacktestRunRepository=MockBacktestRunRepository,IBacktestRunResultRepository=MockBacktestRunResultRepository,ITradingSymbolReader=MockTradingSymbolReader,IContractTradingSymbolReader=MockContractTradingSymbolReader,ITransactionRepository=MockTransactionRepository
-
 // IBacktestRunRepository keeps the runs replicas claim and callers poll; the conditional writes guard against a run cancelled or swept while its replica still writes to it.
 type IBacktestRunRepository interface {
 	Save(executionContext context.Context, backtestRun BacktestRun) (BacktestRun, error)

@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
@@ -118,13 +117,13 @@ func TestGetBacktestRunEndpointAnswersAWalkForwardValidationsWindows(t *testing.
 		WalkForwardValidation: &WalkForwardValidationDto{TuningStretchDays: 1, ValidationStretchDays: 1},
 	}
 	walkingRun.CombinedValidationReturnRate, walkingRun.WalkForwardEfficiency = &combined, &efficiency
-	fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(walkingRun, true, nil)
-	fixture.runs.resultRepository.EXPECT().FindOne(gomock.Any(), uint(12)).Return(BacktestRunResult{
+	fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(12)).Return(walkingRun, true, nil).Once()
+	fixture.runs.resultRepository.EXPECT().FindOne(mock.Anything, uint(12)).Return(BacktestRunResult{
 		BacktestRunID: 12, WalkForwardValidationResult: &WalkForwardValidationResultDto{
 			SelectionMetric:              "totalReturnRate",
 			Windows:                      []WalkForwardWindowDto{{NoSelectableValues: true}, {NoSelectableValues: true}},
 			CombinedValidationReturnRate: &combined, WalkForwardEfficiency: &efficiency,
-		}}, true, nil)
+		}}, true, nil).Once()
 
 	response := fixture.send(http.MethodGet, "/backtest-runs/12")
 

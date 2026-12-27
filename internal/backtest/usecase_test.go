@@ -73,12 +73,12 @@ func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 
 	backtestUseCase := NewBacktestUseCase(
 		kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
-	runQueue := newBacktestRunQueue(controller)
+	runQueue := newBacktestRunQueue(t)
 
 	return backtestUnderTest{
 		backtestSubmissionUseCase: NewBacktestSubmissionUseCase(
 			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
-			newQueueingBacktestRunUseCase(t, controller, runQueue, backtestUseCase, nil)),
+			newQueueingBacktestRunUseCase(t, runQueue, backtestUseCase, nil)),
 		backtestUseCase:      backtestUseCase,
 		runQueue:             runQueue,
 		kCandleRepository:    kCandleRepository,
@@ -171,7 +171,6 @@ func TestSubmitBacktest(t *testing.T) {
 
 	t.Run("a stretch that ends before it starts is refused and nothing is queued", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
 		requestDto := backtestRequestDto()
 		requestDto.StartTime = backtestStart.Add(10 * time.Hour)
 		requestDto.EndTime = backtestStart
@@ -185,7 +184,6 @@ func TestSubmitBacktest(t *testing.T) {
 
 	t.Run("starting capital of zero is refused and nothing is queued", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
 		requestDto := backtestRequestDto()
 		requestDto.InitialCapital = decimal.Zero
 
@@ -198,7 +196,6 @@ func TestSubmitBacktest(t *testing.T) {
 
 	t.Run("a knob nobody declared is refused by name and nothing is queued", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
-		fixture.runQueue.queuesNothing()
 		requestDto := backtestRequestDto()
 		requestDto.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "不存在的旋鈕", Value: 3}}
 
@@ -437,7 +434,6 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 
 	t.Run("somebody else's unpublished strategy script is not there", func(t *testing.T) {
 		fixture := newBacktestGateUnderTest(t, false, "calculation")
-		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestStrangerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: backtestRequestDto(),
@@ -448,7 +444,6 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 
 	t.Run("a chart strategy script is not replayed", func(t *testing.T) {
 		fixture := newBacktestGateUnderTest(t, true, "chart")
-		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestStrangerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: backtestRequestDto(),
@@ -460,7 +455,6 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 
 	t.Run("a strategy script whose usage cannot be read is not replayed", func(t *testing.T) {
 		fixture := newBacktestGateUnderTest(t, true, "sideways")
-		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestStrangerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: backtestRequestDto(),
@@ -498,12 +492,12 @@ func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) back
 
 	backtestUseCase := NewBacktestUseCase(
 		kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
-	runQueue := newBacktestRunQueue(controller)
+	runQueue := newBacktestRunQueue(t)
 
 	return backtestUnderTest{
 		backtestSubmissionUseCase: NewBacktestSubmissionUseCase(
 			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
-			newQueueingBacktestRunUseCase(t, controller, runQueue, backtestUseCase, nil)),
+			newQueueingBacktestRunUseCase(t, runQueue, backtestUseCase, nil)),
 		backtestUseCase:      backtestUseCase,
 		runQueue:             runQueue,
 		kCandleRepository:    kCandleRepository,
@@ -876,9 +870,9 @@ func splitBacktestUseCase(t *testing.T, registeredMarket market.MarketVo, seenCl
 			return buyingFirstThenHolding(executionContext, script, resultType, replayedKCandles, parameters, progress)
 		}).Maybe()
 	now := func() time.Time { return splitStart.AddDate(0, 1, 0) }
-	tradingSymbolReader := NewMockTradingSymbolReader(controller)
-	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "0050").
-		Return(tradingsymbol.TradingSymbol{Symbol: "0050", Market: string(registeredMarket)}, true, nil)
+	tradingSymbolReader := NewMockTradingSymbolReader(t)
+	tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "0050").
+		Return(tradingsymbol.TradingSymbol{Symbol: "0050", Market: string(registeredMarket)}, true, nil).Once()
 
 	return NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingSymbolReader,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
@@ -1089,7 +1083,7 @@ func riskAdjustedBacktestUseCase(
 			RunAndReturn(buyingFirstThenHolding).Once()
 	}
 	now := func() time.Time { return contractBacktestUseCaseStart.Add(30 * 24 * time.Hour) }
-	tradingSymbolReader := NewMockTradingSymbolReader(controller)
+	tradingSymbolReader := NewMockTradingSymbolReader(t)
 	lookUpSymbol(tradingSymbolReader)
 
 	return NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now,
@@ -1129,13 +1123,13 @@ func roundedToTwoPlaces(t *testing.T, ratio *float64) float64 {
 func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 	registeredAs := func(market string) func(*MockTradingSymbolReader) {
 		return func(tradingSymbolReader *MockTradingSymbolReader) {
-			tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
-				Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: market}, true, nil)
+			tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "2330").
+				Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: market}, true, nil).Once()
 		}
 	}
 	unregistered := func(tradingSymbolReader *MockTradingSymbolReader) {
-		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(tradingsymbol.TradingSymbol{}, false, nil)
+		tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "2330").
+			Return(tradingsymbol.TradingSymbol{}, false, nil).Once()
 	}
 
 	replays := []struct {
@@ -1175,8 +1169,8 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 		t.Run(replay.name+": a failed market lookup ends the replay before any candle is read", func(t *testing.T) {
 			_, err := replay.replay(riskAdjustedBacktestUseCase(t,
 				func(tradingSymbolReader *MockTradingSymbolReader) {
-					tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
-						Return(tradingsymbol.TradingSymbol{}, false, errSymbolLookupFailed)
+					tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "2330").
+						Return(tradingsymbol.TradingSymbol{}, false, errSymbolLookupFailed).Once()
 				}, false))
 
 			require.ErrorIs(t, err, errSymbolLookupFailed)
@@ -1186,8 +1180,8 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 
 func TestSpotReplaysFindALowercaseSymbolsMarket(t *testing.T) {
 	registeredAsTaiwanStock := func(tradingSymbolReader *MockTradingSymbolReader) {
-		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "00631L").
-			Return(tradingsymbol.TradingSymbol{Symbol: "00631L", Market: string(market.MarketTaiwanStock)}, true, nil)
+		tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "00631L").
+			Return(tradingsymbol.TradingSymbol{Symbol: "00631L", Market: string(market.MarketTaiwanStock)}, true, nil).Once()
 	}
 
 	testCases := []struct {
@@ -1221,8 +1215,8 @@ func TestSpotReplaysFindALowercaseSymbolsMarket(t *testing.T) {
 
 func TestEveryReplayCarriesTheBuyAndHoldBenchmark(t *testing.T) {
 	registeredAsTaiwanStock := func(tradingSymbolReader *MockTradingSymbolReader) {
-		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
+		tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "2330").
+			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil).Once()
 	}
 
 	testCases := []struct {
