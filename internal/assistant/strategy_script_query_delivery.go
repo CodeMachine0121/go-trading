@@ -13,11 +13,11 @@ import (
 // StrategyScriptListAssistantQuery lists saved strategy scripts without their algorithms, since
 // sending every script on each listing would be the assistant's most expensive habit.
 type StrategyScriptListAssistantQuery struct {
-	strategyScriptApplication *strategyscript.StrategyScriptApplication
+	strategyScriptUseCase *strategyscript.StrategyScriptUseCase
 }
 
-func NewStrategyScriptListAssistantQuery(strategyScriptApplication *strategyscript.StrategyScriptApplication) *StrategyScriptListAssistantQuery {
-	return &StrategyScriptListAssistantQuery{strategyScriptApplication: strategyScriptApplication}
+func NewStrategyScriptListAssistantQuery(strategyScriptUseCase *strategyscript.StrategyScriptUseCase) *StrategyScriptListAssistantQuery {
+	return &StrategyScriptListAssistantQuery{strategyScriptUseCase: strategyScriptUseCase}
 }
 
 func (strategyScriptListAssistantQuery *StrategyScriptListAssistantQuery) Name() string {
@@ -49,7 +49,7 @@ type strategyScriptDigest struct {
 func (strategyScriptListAssistantQuery *StrategyScriptListAssistantQuery) Run(
 	executionContext context.Context, origin AssistantQueryOriginVo, _ string,
 ) (string, error) {
-	availableStrategyScriptsDto, listError := strategyScriptListAssistantQuery.strategyScriptApplication.ListAvailableStrategyScripts(
+	availableStrategyScriptsDto, listError := strategyScriptListAssistantQuery.strategyScriptUseCase.ListAvailableStrategyScripts(
 		executionContext, origin.ViewerID)
 	if listError != nil {
 		return "", listError
@@ -161,16 +161,16 @@ func renderedStrategyScript(strategyScriptDto strategyscript.StrategyScriptDto) 
 // StrategyScriptCreateAssistantQuery lets the assistant save a new algorithm; deleting is
 // deliberately not offered, since a mistaken delete loses work that cannot be recovered.
 type StrategyScriptCreateAssistantQuery struct {
-	strategyScriptApplication    *strategyscript.StrategyScriptApplication
+	strategyScriptUseCase        *strategyscript.StrategyScriptUseCase
 	assistantRevisionApplication *AssistantRevisionApplication
 }
 
 func NewStrategyScriptCreateAssistantQuery(
-	strategyScriptApplication *strategyscript.StrategyScriptApplication,
+	strategyScriptUseCase *strategyscript.StrategyScriptUseCase,
 	assistantRevisionApplication *AssistantRevisionApplication,
 ) *StrategyScriptCreateAssistantQuery {
 	return &StrategyScriptCreateAssistantQuery{
-		strategyScriptApplication:    strategyScriptApplication,
+		strategyScriptUseCase:        strategyScriptUseCase,
 		assistantRevisionApplication: assistantRevisionApplication,
 	}
 }
@@ -198,7 +198,7 @@ func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Ru
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
-	strategyScriptDto, createError := strategyScriptCreateAssistantQuery.strategyScriptApplication.CreateStrategyScript(
+	strategyScriptDto, createError := strategyScriptCreateAssistantQuery.strategyScriptUseCase.CreateStrategyScript(
 		executionContext, writeArguments.ToWriteDto(0, origin.ViewerID))
 	if createError != nil {
 		return "", createError
@@ -253,13 +253,13 @@ func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) Ru
 // StrategyScriptRevisionApplier reads a rewrite in the shape update_strategy_script takes and carries it out
 // through the same rewrite a person makes.
 type StrategyScriptRevisionApplier struct {
-	strategyScriptApplication *strategyscript.StrategyScriptApplication
+	strategyScriptUseCase *strategyscript.StrategyScriptUseCase
 }
 
 func NewStrategyScriptRevisionApplier(
-	strategyScriptApplication *strategyscript.StrategyScriptApplication,
+	strategyScriptUseCase *strategyscript.StrategyScriptUseCase,
 ) *StrategyScriptRevisionApplier {
-	return &StrategyScriptRevisionApplier{strategyScriptApplication: strategyScriptApplication}
+	return &StrategyScriptRevisionApplier{strategyScriptUseCase: strategyScriptUseCase}
 }
 
 func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) SubjectKind() AssistantRevisionSubjectKindVo {
@@ -274,7 +274,7 @@ func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) Inspect(
 		return strategyscript.RewriteTargetDto{}, readError
 	}
 
-	return strategyScriptRevisionApplier.strategyScriptApplication.InspectStrategyScriptRewrite(
+	return strategyScriptRevisionApplier.strategyScriptUseCase.InspectStrategyScriptRewrite(
 		executionContext, writeDto)
 }
 
@@ -286,7 +286,7 @@ func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) Apply(
 		return "", readError
 	}
 
-	strategyScriptDto, updateError := strategyScriptRevisionApplier.strategyScriptApplication.UpdateStrategyScript(
+	strategyScriptDto, updateError := strategyScriptRevisionApplier.strategyScriptUseCase.UpdateStrategyScript(
 		executionContext, writeDto)
 	if updateError != nil {
 		return "", updateError

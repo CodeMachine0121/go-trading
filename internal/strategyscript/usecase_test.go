@@ -27,8 +27,8 @@ const strategyScriptOwnerID = uint(1)
 
 var errBotLookupUnreachable = errors.New("bot storage unreachable")
 
-type strategyScriptApplicationUnderTest struct {
-	strategyScriptApplication *strategyscript.StrategyScriptApplication
+type strategyScriptUseCaseUnderTest struct {
+	strategyScriptUseCase *strategyscript.StrategyScriptUseCase
 	// strategyScriptAccessUseCase is what every other feature resolves a script through.
 	strategyScriptAccessUseCase       *strategyscript.StrategyScriptAccessUseCase
 	strategyScriptRepository          *strategyscript.MockStrategyScriptRepository
@@ -41,9 +41,9 @@ type strategyScriptApplicationUnderTest struct {
 	botLookupError *error
 }
 
-// newStrategyScriptApplicationUnderTest wires the real domain service and model, mocking only
+// newStrategyScriptUseCaseUnderTest wires the real domain service and model, mocking only
 // storage.
-func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicationUnderTest {
+func newStrategyScriptUseCaseUnderTest(t *testing.T) strategyScriptUseCaseUnderTest {
 	controller := gomock.NewController(t)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
@@ -58,9 +58,9 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 			return *botsUsingScript, *botLookupError
 		}).AnyTimes()
 
-	return strategyScriptApplicationUnderTest{
-		strategyScriptApplication: strategyscript.NewStrategyScriptApplication(
-			strategyscript.NewStrategyScriptService(strategyScriptRepository),
+	return strategyScriptUseCaseUnderTest{
+		strategyScriptUseCase: strategyscript.NewStrategyScriptUseCase(
+			strategyScriptRepository,
 			strategybot.NewStrategyBotService(
 				strategyBotRepository,
 				strategybot.NewMockStrategyBotRunRecordRepository(controller),
@@ -83,7 +83,7 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 
 // expectStoredForRewrite stubs the two reads a rewrite makes of the script (the ownership check and
 // the rewrite itself) and the bots using it.
-func (fixture strategyScriptApplicationUnderTest) expectStoredForRewrite(
+func (fixture strategyScriptUseCaseUnderTest) expectStoredForRewrite(
 	strategyScript strategyscript.StrategyScript, botsUsingIt []strategybot.StrategyBot,
 ) {
 	fixture.strategyScriptRepository.EXPECT().
@@ -133,9 +133,9 @@ func aPublication(id uint, name string, ownerID uint) strategyscript.PublishedSt
 	}
 }
 
-func TestStrategyScriptApplicationCreateStrategyScript(t *testing.T) {
+func TestStrategyScriptUseCaseCreateStrategyScript(t *testing.T) {
 	t.Run("saves the strategy script and hands back what was stored", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			Save(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
@@ -147,7 +147,7 @@ func TestStrategyScriptApplicationCreateStrategyScript(t *testing.T) {
 				return aStoredStrategyScript(7, strategyScript.Name), nil
 			})
 
-		strategyScriptDto, err := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), aStrategyScriptWrite())
+		strategyScriptDto, err := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), aStrategyScriptWrite())
 
 		require.NoError(t, err)
 		assert.Equal(t, uint(7), strategyScriptDto.ID)
@@ -155,7 +155,7 @@ func TestStrategyScriptApplicationCreateStrategyScript(t *testing.T) {
 	})
 
 	t.Run("saves a name without the blanks around it", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			Save(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
@@ -167,7 +167,7 @@ func TestStrategyScriptApplicationCreateStrategyScript(t *testing.T) {
 		writeDto := aStrategyScriptWrite()
 		writeDto.Name = "　二十根均線　"
 
-		_, err := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), writeDto)
 
 		require.NoError(t, err)
 	})
@@ -175,7 +175,7 @@ func TestStrategyScriptApplicationCreateStrategyScript(t *testing.T) {
 	t.Run("a name differing only by its blanks reaches storage as the same name", func(t *testing.T) {
 		// Names differing only by surrounding whitespace are stored as one name; the duplicate
 		// conflict itself is asserted in the repository tests.
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		storedNames := make([]string, 0, 2)
 		fixture.strategyScriptRepository.EXPECT().
 			Save(gomock.Any(), gomock.Any()).
@@ -190,8 +190,8 @@ func TestStrategyScriptApplicationCreateStrategyScript(t *testing.T) {
 		padded := aStrategyScriptWrite()
 		padded.Name = "　二十根均線　"
 
-		_, plainError := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), plainly)
-		_, paddedError := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), padded)
+		_, plainError := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), plainly)
+		_, paddedError := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), padded)
 
 		require.NoError(t, plainError)
 		require.NoError(t, paddedError)
@@ -199,7 +199,7 @@ func TestStrategyScriptApplicationCreateStrategyScript(t *testing.T) {
 	})
 
 	t.Run("falls back on the same default the rest of the system uses", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			Save(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
@@ -211,47 +211,47 @@ func TestStrategyScriptApplicationCreateStrategyScript(t *testing.T) {
 		writeDto := aStrategyScriptWrite()
 		writeDto.ResultType = ""
 
-		_, err := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), writeDto)
 
 		require.NoError(t, err)
 	})
 
 	t.Run("saves a script it cannot vouch for", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			Save(gomock.Any(), gomock.Any()).Return(aStoredStrategyScript(7, "二十根均線"), nil)
 
 		writeDto := aStrategyScriptWrite()
 		writeDto.Script = "這根本不是一段程式碼"
 
-		_, err := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), writeDto)
 
 		require.NoError(t, err)
 	})
 
 	t.Run("reports a name another strategy script already holds", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			Save(gomock.Any(), gomock.Any()).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNameConflict)
 
-		_, err := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), aStrategyScriptWrite())
+		_, err := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), aStrategyScriptWrite())
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNameConflict)
 	})
 
 	t.Run("reports a storage failure as it is", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		storageFailure := errors.New("connection refused")
 		fixture.strategyScriptRepository.EXPECT().
 			Save(gomock.Any(), gomock.Any()).Return(strategyscript.StrategyScript{}, storageFailure)
 
-		_, err := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), aStrategyScriptWrite())
+		_, err := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), aStrategyScriptWrite())
 
 		require.ErrorIs(t, err, storageFailure)
 	})
 }
 
-func TestStrategyScriptApplicationRefusesContentBeforeAnythingIsWritten(t *testing.T) {
+func TestStrategyScriptUseCaseRefusesContentBeforeAnythingIsWritten(t *testing.T) {
 	// The repository has no expectations, so any call to it fails the test.
 	testCases := []struct {
 		name            string
@@ -277,11 +277,11 @@ func TestStrategyScriptApplicationRefusesContentBeforeAnythingIsWritten(t *testi
 
 	for _, testCase := range testCases {
 		t.Run("creating with "+testCase.name, func(t *testing.T) {
-			fixture := newStrategyScriptApplicationUnderTest(t)
+			fixture := newStrategyScriptUseCaseUnderTest(t)
 			writeDto := aStrategyScriptWrite()
 			testCase.breakIt(&writeDto)
 
-			_, err := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), writeDto)
+			_, err := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), writeDto)
 
 			require.ErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
 			assert.Contains(t, err.Error(), testCase.expectedMessage)
@@ -290,13 +290,13 @@ func TestStrategyScriptApplicationRefusesContentBeforeAnythingIsWritten(t *testi
 		t.Run("rewriting with "+testCase.name, func(t *testing.T) {
 			// The script exists but its new content is invalid; Update is unstubbed, so any write
 			// fails the test.
-			fixture := newStrategyScriptApplicationUnderTest(t)
+			fixture := newStrategyScriptUseCaseUnderTest(t)
 			fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), nil)
 			writeDto := aStrategyScriptWrite()
 			writeDto.ID = 7
 			testCase.breakIt(&writeDto)
 
-			_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+			_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 			require.ErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
 			assert.Contains(t, err.Error(), testCase.expectedMessage)
@@ -304,9 +304,9 @@ func TestStrategyScriptApplicationRefusesContentBeforeAnythingIsWritten(t *testi
 	}
 }
 
-func TestStrategyScriptApplicationGetStrategyScript(t *testing.T) {
+func TestStrategyScriptUseCaseGetStrategyScript(t *testing.T) {
 	t.Run("hands back the strategy script carrying that identifier", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil)
 
@@ -322,7 +322,7 @@ func TestStrategyScriptApplicationGetStrategyScript(t *testing.T) {
 	})
 
 	t.Run("reports a strategy script that is not there", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			FindOne(gomock.Any(), uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound)
 
@@ -332,16 +332,16 @@ func TestStrategyScriptApplicationGetStrategyScript(t *testing.T) {
 	})
 }
 
-func TestStrategyScriptApplicationListAvailableStrategyScripts(t *testing.T) {
+func TestStrategyScriptUseCaseListAvailableStrategyScripts(t *testing.T) {
 	t.Run("hands back the caller's own strategy scripts in the order it was given them", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			FindAllOwnedBy(gomock.Any(), strategyScriptOwnerID).Return([]strategyscript.StrategyScript{
 			aStoredStrategyScript(1, "二十根均線"),
 			aStoredStrategyScript(2, "六十根均線"),
 		}, nil)
 
-		availableStrategyScriptsDto, err := fixture.strategyScriptApplication.ListAvailableStrategyScripts(
+		availableStrategyScriptsDto, err := fixture.strategyScriptUseCase.ListAvailableStrategyScripts(
 			t.Context(), strategyScriptOwnerID)
 
 		require.NoError(t, err)
@@ -362,14 +362,14 @@ func TestStrategyScriptApplicationListAvailableStrategyScripts(t *testing.T) {
 	})
 
 	t.Run("hands back marketplace copies apart from the caller's own work, and without their scripts", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		copied := aStoredStrategyScript(2, "別人的")
 		copied.IsAdoptedFromMarketplace = true
 		fixture.strategyScriptRepository.EXPECT().
 			FindAllOwnedBy(gomock.Any(), strategyScriptOwnerID).
 			Return([]strategyscript.StrategyScript{aStoredStrategyScript(1, "我的"), copied}, nil)
 
-		availableStrategyScriptsDto, err := fixture.strategyScriptApplication.ListAvailableStrategyScripts(
+		availableStrategyScriptsDto, err := fixture.strategyScriptUseCase.ListAvailableStrategyScripts(
 			t.Context(), strategyScriptOwnerID)
 
 		require.NoError(t, err)
@@ -384,11 +384,11 @@ func TestStrategyScriptApplicationListAvailableStrategyScripts(t *testing.T) {
 	})
 
 	t.Run("holding none is an answer, not a failure", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			FindAllOwnedBy(gomock.Any(), strategyScriptOwnerID).Return([]strategyscript.StrategyScript{}, nil)
 
-		availableStrategyScriptsDto, err := fixture.strategyScriptApplication.ListAvailableStrategyScripts(
+		availableStrategyScriptsDto, err := fixture.strategyScriptUseCase.ListAvailableStrategyScripts(
 			t.Context(), strategyScriptOwnerID)
 
 		require.NoError(t, err)
@@ -399,20 +399,20 @@ func TestStrategyScriptApplicationListAvailableStrategyScripts(t *testing.T) {
 	})
 
 	t.Run("reports a storage failure", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		storageFailure := errors.New("connection refused")
 		fixture.strategyScriptRepository.EXPECT().
 			FindAllOwnedBy(gomock.Any(), strategyScriptOwnerID).Return(nil, storageFailure)
 
-		_, err := fixture.strategyScriptApplication.ListAvailableStrategyScripts(t.Context(), strategyScriptOwnerID)
+		_, err := fixture.strategyScriptUseCase.ListAvailableStrategyScripts(t.Context(), strategyScriptOwnerID)
 
 		require.ErrorIs(t, err, storageFailure)
 	})
 }
 
-func TestStrategyScriptApplicationUpdateStrategyScript(t *testing.T) {
+func TestStrategyScriptUseCaseUpdateStrategyScript(t *testing.T) {
 	t.Run("rewrites the strategy script the write names", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), nil)
 		fixture.strategyScriptRepository.EXPECT().
 			Update(gomock.Any(), gomock.Any()).
@@ -429,7 +429,7 @@ func TestStrategyScriptApplicationUpdateStrategyScript(t *testing.T) {
 		writeDto.Name = "六十根均線"
 		writeDto.ResultType = "boolList"
 
-		strategyScriptDto, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		strategyScriptDto, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		require.NoError(t, err)
 		assert.Equal(t, uint(7), strategyScriptDto.ID)
@@ -437,14 +437,14 @@ func TestStrategyScriptApplicationUpdateStrategyScript(t *testing.T) {
 	})
 
 	t.Run("reports a strategy script that is not there", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			FindOne(gomock.Any(), uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound)
 
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 7
 
-		_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 	})
@@ -452,7 +452,7 @@ func TestStrategyScriptApplicationUpdateStrategyScript(t *testing.T) {
 	t.Run("a strategy script that is not there is reported as such, not as bad content", func(t *testing.T) {
 		// Both are wrong; the missing identifier is reported, since fixing the name would still
 		// leave nothing to rewrite.
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			FindOne(gomock.Any(), uint(999999)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound)
 
@@ -460,14 +460,14 @@ func TestStrategyScriptApplicationUpdateStrategyScript(t *testing.T) {
 		writeDto.ID = 999999
 		writeDto.Name = ""
 
-		_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 		assert.NotErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
 	})
 
 	t.Run("reports a name another strategy script already holds", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), nil)
 		fixture.strategyScriptRepository.EXPECT().
 			Update(gomock.Any(), gomock.Any()).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNameConflict)
@@ -475,7 +475,7 @@ func TestStrategyScriptApplicationUpdateStrategyScript(t *testing.T) {
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 7
 
-		_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNameConflict)
 	})
@@ -483,45 +483,45 @@ func TestStrategyScriptApplicationUpdateStrategyScript(t *testing.T) {
 	t.Run("refuses a rewrite that names no strategy script without writing anything", func(t *testing.T) {
 		// A missing identifier is refused; the repository is unstubbed, so any write fails the
 		// test.
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 0
 
-		_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 	})
 }
 
-func TestStrategyScriptApplicationDeleteStrategyScript(t *testing.T) {
+func TestStrategyScriptUseCaseDeleteStrategyScript(t *testing.T) {
 	t.Run("removes the strategy script", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil)
 		fixture.strategyScriptRepository.EXPECT().Delete(gomock.Any(), uint(7)).Return(nil)
 
-		require.NoError(t, fixture.strategyScriptApplication.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 7))
+		require.NoError(t, fixture.strategyScriptUseCase.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 7))
 	})
 
 	t.Run("reports a strategy script that is not there", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			FindOne(gomock.Any(), uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound)
 
-		err := fixture.strategyScriptApplication.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 7)
+		err := fixture.strategyScriptUseCase.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 	})
 }
 
 // A rewrite naming no strategy script is refused with the same sentence the store gives.
-func TestStrategyScriptApplicationUpdateWithNoIdentifierSpeaksTheLanguageEveryOtherRefusalSpeaks(t *testing.T) {
+func TestStrategyScriptUseCaseUpdateWithNoIdentifierSpeaksTheLanguageEveryOtherRefusalSpeaks(t *testing.T) {
 	// Nothing is stubbed on the repository: nothing may reach storage.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 0
 
-	_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+	_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 	assert.Equal(t, "strategy script not found: 找不到識別碼為 0 的策略腳本", err.Error())
@@ -532,7 +532,7 @@ func aBotUsingTheScript(ownerID uint, name string, runState strategybot.Strategy
 	return strategybot.StrategyBot{OwnerID: ownerID, Name: name, RunState: string(runState)}
 }
 
-func TestStrategyScriptApplicationUpdateStrategyScriptWhileBotsUseIt(t *testing.T) {
+func TestStrategyScriptUseCaseUpdateStrategyScriptWhileBotsUseIt(t *testing.T) {
 	testCases := []struct {
 		name               string
 		botsUsingIt        []strategybot.StrategyBot
@@ -565,7 +565,7 @@ func TestStrategyScriptApplicationUpdateStrategyScriptWhileBotsUseIt(t *testing.
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			fixture := newStrategyScriptApplicationUnderTest(t)
+			fixture := newStrategyScriptUseCaseUnderTest(t)
 			fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), testCase.botsUsingIt)
 			if testCase.expectedRefusal == "" {
 				fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
@@ -576,7 +576,7 @@ func TestStrategyScriptApplicationUpdateStrategyScriptWhileBotsUseIt(t *testing.
 			writeDto.ID = 7
 			writeDto.Name = "六十根均線"
 
-			strategyScriptDto, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+			strategyScriptDto, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 			if testCase.expectedRefusal == "" {
 				require.NoError(t, err)
@@ -593,9 +593,9 @@ func TestStrategyScriptApplicationUpdateStrategyScriptWhileBotsUseIt(t *testing.
 	}
 }
 
-func TestStrategyScriptApplicationUpdateChecksOwnershipThenRunningBotsThenContent(t *testing.T) {
+func TestStrategyScriptUseCaseUpdateChecksOwnershipThenRunningBotsThenContent(t *testing.T) {
 	t.Run("a running bot is reported before bad content", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), []strategybot.StrategyBot{
 			aBotUsingTheScript(strategyScriptOwnerID, "早盤突破", strategybot.StrategyBotRunning),
 		})
@@ -603,14 +603,14 @@ func TestStrategyScriptApplicationUpdateChecksOwnershipThenRunningBotsThenConten
 		writeDto.ID = 7
 		writeDto.Name = ""
 
-		_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptBotRunning)
 		assert.NotErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
 	})
 
 	t.Run("someone else's script reads as missing even while the caller's bot runs on it", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		someoneElses := aStoredStrategyScript(7, "二十根均線")
 		someoneElses.OwnerID = strategyScriptOwnerID + 1
 		fixture.expectStoredForRewrite(someoneElses, []strategybot.StrategyBot{
@@ -619,16 +619,16 @@ func TestStrategyScriptApplicationUpdateChecksOwnershipThenRunningBotsThenConten
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 7
 
-		_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 		assert.Contains(t, err.Error(), "找不到識別碼為 7 的策略腳本")
 	})
 }
 
-func TestStrategyScriptApplicationKeepsAMarketplaceCopyAsItWasAdopted(t *testing.T) {
+func TestStrategyScriptUseCaseKeepsAMarketplaceCopyAsItWasAdopted(t *testing.T) {
 	t.Run("reading it shows no algorithm and says it was adopted", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(8)).Return(aMarketplaceCopy(8, "動能"), nil)
 
 		strategyScriptDto, err := fixture.strategyScriptAccessUseCase.GetStrategyScript(t.Context(), strategyScriptOwnerID, 8)
@@ -641,47 +641,47 @@ func TestStrategyScriptApplicationKeepsAMarketplaceCopyAsItWasAdopted(t *testing
 
 	t.Run("rewriting it is refused and nothing is written", func(t *testing.T) {
 		// Update is unstubbed.
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.expectStoredForRewrite(aMarketplaceCopy(8, "動能"), nil)
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 8
 
-		_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptFromMarketplace)
 		assert.Contains(t, err.Error(), "從市集加入的策略腳本不能改寫")
 	})
 
 	t.Run("deleting it works like deleting any of one's scripts", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(8)).Return(aMarketplaceCopy(8, "動能"), nil)
 		fixture.strategyScriptRepository.EXPECT().Delete(gomock.Any(), uint(8)).Return(nil)
 
-		require.NoError(t, fixture.strategyScriptApplication.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 8))
+		require.NoError(t, fixture.strategyScriptUseCase.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 8))
 	})
 }
 
-func TestStrategyScriptApplicationReportsBotsThatCannotBeRead(t *testing.T) {
+func TestStrategyScriptUseCaseReportsBotsThatCannotBeRead(t *testing.T) {
 	testCases := []struct {
 		name string
-		act  func(fixture strategyScriptApplicationUnderTest) error
+		act  func(fixture strategyScriptUseCaseUnderTest) error
 	}{
 		{
 			name: "while rewriting",
-			act: func(fixture strategyScriptApplicationUnderTest) error {
+			act: func(fixture strategyScriptUseCaseUnderTest) error {
 				writeDto := aStrategyScriptWrite()
 				writeDto.ID = 7
-				_, updateError := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+				_, updateError := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 				return updateError
 			},
 		},
 		{
 			name: "while inspecting a rewrite",
-			act: func(fixture strategyScriptApplicationUnderTest) error {
+			act: func(fixture strategyScriptUseCaseUnderTest) error {
 				writeDto := aStrategyScriptWrite()
 				writeDto.ID = 7
-				_, inspectError := fixture.strategyScriptApplication.InspectStrategyScriptRewrite(t.Context(), writeDto)
+				_, inspectError := fixture.strategyScriptUseCase.InspectStrategyScriptRewrite(t.Context(), writeDto)
 
 				return inspectError
 			},
@@ -690,7 +690,7 @@ func TestStrategyScriptApplicationReportsBotsThatCannotBeRead(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			fixture := newStrategyScriptApplicationUnderTest(t)
+			fixture := newStrategyScriptUseCaseUnderTest(t)
 			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
 				Return(aStoredStrategyScript(7, "二十根均線"), nil).AnyTimes()
 			*fixture.botLookupError = errBotLookupUnreachable
@@ -700,9 +700,9 @@ func TestStrategyScriptApplicationReportsBotsThatCannotBeRead(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptApplicationInspectRewriteCountsEveryBotUsingTheScript(t *testing.T) {
+func TestStrategyScriptUseCaseInspectRewriteCountsEveryBotUsingTheScript(t *testing.T) {
 	// Update is unstubbed: an inspection never writes, and a running bot is counted rather than refused.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), []strategybot.StrategyBot{
 		aBotUsingTheScript(strategyScriptOwnerID, "早盤突破", strategybot.StrategyBotRunning),
 		aBotUsingTheScript(strategyScriptOwnerID+1, "別人的機器人", strategybot.StrategyBotStopped),
@@ -710,7 +710,7 @@ func TestStrategyScriptApplicationInspectRewriteCountsEveryBotUsingTheScript(t *
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 7
 
-	target, inspectError := fixture.strategyScriptApplication.InspectStrategyScriptRewrite(t.Context(), writeDto)
+	target, inspectError := fixture.strategyScriptUseCase.InspectStrategyScriptRewrite(t.Context(), writeDto)
 
 	require.NoError(t, inspectError)
 	assert.Equal(t, uint(7), target.ID)
@@ -729,9 +729,9 @@ func aStrangersStrategyScript(id uint) strategyscript.StrategyScript {
 	return strategyScript
 }
 
-func TestStrategyScriptApplicationRefusesEverySortOfSomebodyElsesStrategyScriptTheSameWay(t *testing.T) {
+func TestStrategyScriptUseCaseRefusesEverySortOfSomebodyElsesStrategyScriptTheSameWay(t *testing.T) {
 	// All five refusals must read the same, or comparing them would reveal which identifiers exist.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(aStrangersStrategyScript(7), nil).Times(3)
 	fixture.strategyScriptRepository.EXPECT().
@@ -740,7 +740,7 @@ func TestStrategyScriptApplicationRefusesEverySortOfSomebodyElsesStrategyScriptT
 		FindOne(gomock.Any(), uint(7)).Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished)
 
 	_, readError := fixture.strategyScriptAccessUseCase.GetStrategyScript(t.Context(), strategyScriptOwnerID, 7)
-	deleteError := fixture.strategyScriptApplication.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 7)
+	deleteError := fixture.strategyScriptUseCase.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 	_, resolveError := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 	_, missingError := fixture.strategyScriptAccessUseCase.GetStrategyScript(t.Context(), strategyScriptOwnerID, 8)
 
@@ -752,27 +752,27 @@ func TestStrategyScriptApplicationRefusesEverySortOfSomebodyElsesStrategyScriptT
 	assert.Equal(t, readError.Error(), resolveError.Error())
 }
 
-func TestStrategyScriptApplicationLeavesSomebodyElsesStrategyScriptExactlyAsItWas(t *testing.T) {
+func TestStrategyScriptUseCaseLeavesSomebodyElsesStrategyScriptExactlyAsItWas(t *testing.T) {
 	// Nothing is stubbed on the writing side: the refusal must come before storage and before the
 	// content is judged, or it reveals the target exists.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStrangersStrategyScript(7), nil)
 
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 7
 	writeDto.Name = ""
 
-	_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+	_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 	assert.NotContains(t, err.Error(), "必須給策略腳本取一個名稱",
 		"telling them what is wrong with what they sent tells them the strategy script is there")
 }
 
-func TestStrategyScriptApplicationResolvesAPublishedStrategyScriptForAnybody(t *testing.T) {
+func TestStrategyScriptUseCaseResolvesAPublishedStrategyScriptForAnybody(t *testing.T) {
 	// Not having adopted it makes no difference: a marketplace script can be tried before it is
 	// taken.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStrangersStrategyScript(7), nil)
 	fixture.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(strategyscript.PublishedStrategyScript{StrategyScriptID: 7}, nil)
@@ -785,8 +785,8 @@ func TestStrategyScriptApplicationResolvesAPublishedStrategyScriptForAnybody(t *
 	assert.Equal(t, "floatList", runnableStrategyScriptDto.ResultType)
 }
 
-func TestStrategyScriptApplicationWillNotResolveAnUnpublishedStrangersStrategyScript(t *testing.T) {
-	fixture := newStrategyScriptApplicationUnderTest(t)
+func TestStrategyScriptUseCaseWillNotResolveAnUnpublishedStrangersStrategyScript(t *testing.T) {
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStrangersStrategyScript(7), nil)
 	fixture.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished)
@@ -796,21 +796,21 @@ func TestStrategyScriptApplicationWillNotResolveAnUnpublishedStrangersStrategySc
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
 
-func TestStrategyScriptApplicationNeverSavesAStrategyScriptBelongingToNobody(t *testing.T) {
+func TestStrategyScriptUseCaseNeverSavesAStrategyScriptBelongingToNobody(t *testing.T) {
 	// Nothing is stubbed on the repository: nothing may reach storage.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	writeDto := aStrategyScriptWrite()
 	writeDto.OwnerID = 0
 
-	_, err := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), writeDto)
+	_, err := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), writeDto)
 
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
 	assert.Contains(t, err.Error(), "必須屬於一位使用者")
 }
 
-func TestStrategyScriptApplicationDescription(t *testing.T) {
+func TestStrategyScriptUseCaseDescription(t *testing.T) {
 	t.Run("keeps what the owner wrote, without the blanks around it", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		writeDto := aStrategyScriptWrite()
 		writeDto.Description = "　抓短線轉折　"
 
@@ -818,7 +818,7 @@ func TestStrategyScriptApplicationDescription(t *testing.T) {
 	})
 
 	t.Run("a description of only blanks is no description at all", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		writeDto := aStrategyScriptWrite()
 		writeDto.Description = "   "
 
@@ -826,13 +826,13 @@ func TestStrategyScriptApplicationDescription(t *testing.T) {
 	})
 
 	t.Run("no description at all is not a failure", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 
 		assertStoredDescription(t, fixture, aStrategyScriptWrite(), "")
 	})
 
 	t.Run("a description at the limit is kept", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		writeDto := aStrategyScriptWrite()
 		writeDto.Description = descriptionOfLength(512)
 
@@ -841,18 +841,18 @@ func TestStrategyScriptApplicationDescription(t *testing.T) {
 
 	t.Run("a description past the limit is refused", func(t *testing.T) {
 		// Nothing is stubbed on the repository: nothing may reach storage.
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		writeDto := aStrategyScriptWrite()
 		writeDto.Description = descriptionOfLength(513)
 
-		_, err := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), writeDto)
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
 		assert.Contains(t, err.Error(), "512")
 	})
 
 	t.Run("a rewrite past the limit leaves the strategy script alone", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).AnyTimes()
 
@@ -860,7 +860,7 @@ func TestStrategyScriptApplicationDescription(t *testing.T) {
 		writeDto.ID = 7
 		writeDto.Description = descriptionOfLength(513)
 
-		_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
 	})
@@ -878,7 +878,7 @@ func descriptionOfLength(characterCount int) string {
 // assertStoredDescription checks the stored description rather than the returned one, because
 // trimming happens on the way in.
 func assertStoredDescription(
-	t *testing.T, fixture strategyScriptApplicationUnderTest, writeDto strategyscript.StrategyScriptWriteDto, expected string,
+	t *testing.T, fixture strategyScriptUseCaseUnderTest, writeDto strategyscript.StrategyScriptWriteDto, expected string,
 ) {
 	t.Helper()
 
@@ -890,15 +890,15 @@ func assertStoredDescription(
 			return strategyScript, nil
 		})
 
-	_, err := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), writeDto)
+	_, err := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), writeDto)
 
 	require.NoError(t, err)
 	assert.Equal(t, expected, storedDescription)
 }
 
-func TestStrategyScriptApplicationReportsAFailureToAskWhetherSomethingIsPublished(t *testing.T) {
+func TestStrategyScriptUseCaseReportsAFailureToAskWhetherSomethingIsPublished(t *testing.T) {
 	// A store outage must not be read as "not published", or it would look like a genuine refusal.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	storageFailure := errors.New("connection refused")
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStrangersStrategyScript(7), nil)
 	fixture.publishedStrategyScriptRepository.EXPECT().
@@ -913,7 +913,7 @@ func TestStrategyScriptApplicationReportsAFailureToAskWhetherSomethingIsPublishe
 func TestResolvingAStrategyScriptToRunItWritesNothingBack(t *testing.T) {
 	// Running somebody else's script with your own numbers must not write to either store; nothing
 	// is stubbed on the writing side.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	strangersStrategyScript := aStrangersStrategyScript(7)
 	strangersStrategyScript.Parameters = []strategyscript.StrategyScriptParameter{
 		{Name: "期數", Kind: "lookbackCount", DefaultValue: 20},
@@ -931,9 +931,9 @@ func TestResolvingAStrategyScriptToRunItWritesNothingBack(t *testing.T) {
 		"解析交出來的是策略腳本記著的預設值，這一次帶什麼是執行那一端的事")
 }
 
-func TestStrategyScriptApplicationDoesNotAskTheMarketplaceAboutTheCallersOwnStrategyScript(t *testing.T) {
+func TestStrategyScriptUseCaseDoesNotAskTheMarketplaceAboutTheCallersOwnStrategyScript(t *testing.T) {
 	// 自己的策略腳本先短路、不問市集；常駐機器人每輪都解析每個來源，白問會一直累積。
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "我的"), nil)
 	fixture.publishedStrategyScriptRepository.EXPECT().
@@ -945,9 +945,9 @@ func TestStrategyScriptApplicationDoesNotAskTheMarketplaceAboutTheCallersOwnStra
 	require.NoError(t, runError)
 }
 
-func TestStrategyScriptApplicationStillAsksTheMarketplaceAboutSomebodyElsesStrategyScript(t *testing.T) {
+func TestStrategyScriptUseCaseStillAsksTheMarketplaceAboutSomebodyElsesStrategyScript(t *testing.T) {
 	// 別人的那一支就非問不可：第二道關卡沒開，第三道才是答案。
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(aStrangersStrategyScript(7), nil)
 	fixture.publishedStrategyScriptRepository.EXPECT().
@@ -968,7 +968,7 @@ func aStoredContractStrategyScript(id uint, name string) strategyscript.Strategy
 	return strategyScript
 }
 
-func TestStrategyScriptApplicationCreateSettlesTheKindOfMarketTheScriptEats(t *testing.T) {
+func TestStrategyScriptUseCaseCreateSettlesTheKindOfMarketTheScriptEats(t *testing.T) {
 	testCases := []struct {
 		name         string
 		declared     string
@@ -981,7 +981,7 @@ func TestStrategyScriptApplicationCreateSettlesTheKindOfMarketTheScriptEats(t *t
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			fixture := newStrategyScriptApplicationUnderTest(t)
+			fixture := newStrategyScriptUseCaseUnderTest(t)
 			fixture.strategyScriptRepository.EXPECT().
 				Save(gomock.Any(), gomock.Any()).
 				DoAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
@@ -995,7 +995,7 @@ func TestStrategyScriptApplicationCreateSettlesTheKindOfMarketTheScriptEats(t *t
 			writeDto := aStrategyScriptWrite()
 			writeDto.MarketDataKind = testCase.declared
 
-			strategyScriptDto, err := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), writeDto)
+			strategyScriptDto, err := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), writeDto)
 
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedKind, strategyScriptDto.MarketDataKind)
@@ -1003,36 +1003,36 @@ func TestStrategyScriptApplicationCreateSettlesTheKindOfMarketTheScriptEats(t *t
 	}
 }
 
-func TestStrategyScriptApplicationCreateRefusesAKindOfMarketItDoesNotKnow(t *testing.T) {
+func TestStrategyScriptUseCaseCreateRefusesAKindOfMarketItDoesNotKnow(t *testing.T) {
 	// Nothing is stubbed on the repository: a refusal that still wrote would fail here.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	writeDto := aStrategyScriptWrite()
 	writeDto.MarketDataKind = "選擇權"
 
-	_, err := fixture.strategyScriptApplication.CreateStrategyScript(t.Context(), writeDto)
+	_, err := fixture.strategyScriptUseCase.CreateStrategyScript(t.Context(), writeDto)
 
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
 	assert.Contains(t, err.Error(), "kCandle")
 	assert.Contains(t, err.Error(), "contractKCandle")
 }
 
-func TestStrategyScriptApplicationUpdateKeepsTheKindOfMarketTheScriptWasCreatedWith(t *testing.T) {
+func TestStrategyScriptUseCaseUpdateKeepsTheKindOfMarketTheScriptWasCreatedWith(t *testing.T) {
 	t.Run("switching a spot script to contract bars is refused and nothing is written", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).AnyTimes()
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 7
 		writeDto.MarketDataKind = "contractKCandle"
 
-		_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
 		assert.Contains(t, err.Error(), "行情種類建立後不得更換")
 	})
 
 	t.Run("a rewrite that says nothing about the kind keeps contract bars", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			FindOne(gomock.Any(), uint(7)).Return(aStoredContractStrategyScript(7, "費率反轉"), nil).AnyTimes()
 		fixture.strategyScriptRepository.EXPECT().
@@ -1047,14 +1047,14 @@ func TestStrategyScriptApplicationUpdateKeepsTheKindOfMarketTheScriptWasCreatedW
 		writeDto.ID = 7
 		writeDto.Name = "費率反轉二號"
 
-		strategyScriptDto, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		strategyScriptDto, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		require.NoError(t, err)
 		assert.Equal(t, "contractKCandle", strategyScriptDto.MarketDataKind)
 	})
 
 	t.Run("a rewrite that restates the same kind is not a change", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			FindOne(gomock.Any(), uint(7)).Return(aStoredContractStrategyScript(7, "費率反轉"), nil).AnyTimes()
 		fixture.strategyScriptRepository.EXPECT().
@@ -1064,49 +1064,49 @@ func TestStrategyScriptApplicationUpdateKeepsTheKindOfMarketTheScriptWasCreatedW
 		writeDto.Name = "費率反轉二號"
 		writeDto.MarketDataKind = "contractKCandle"
 
-		_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		require.NoError(t, err)
 	})
 
 	t.Run("a rewrite naming a kind nobody knows is refused as bad content", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
 			FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).AnyTimes()
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 7
 		writeDto.MarketDataKind = "選擇權"
 
-		_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
 	})
 }
 
-func TestStrategyScriptApplicationUpdateRefusesToGuessAStoredKindOfMarketItDoesNotKnow(t *testing.T) {
+func TestStrategyScriptUseCaseUpdateRefusesToGuessAStoredKindOfMarketItDoesNotKnow(t *testing.T) {
 	// A stored kind nobody recognises is not read as the spot K candle: guessing
 	// would let the rewrite quietly turn the script into something else.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	stored := aStoredStrategyScript(7, "二十根均線")
 	stored.MarketDataKind = "選擇權"
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(stored, nil).AnyTimes()
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 7
 
-	_, err := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+	_, err := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 	require.Error(t, err)
 }
 
-func TestStrategyScriptApplicationAvailableScriptsEachCarryTheirOwnKindOfMarket(t *testing.T) {
-	fixture := newStrategyScriptApplicationUnderTest(t)
+func TestStrategyScriptUseCaseAvailableScriptsEachCarryTheirOwnKindOfMarket(t *testing.T) {
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	adopted := aMarketplaceCopy(2, "別人的均線")
 	adopted.MarketDataKind = "kCandle"
 	fixture.strategyScriptRepository.EXPECT().
 		FindAllOwnedBy(gomock.Any(), strategyScriptOwnerID).
 		Return([]strategyscript.StrategyScript{aStoredContractStrategyScript(1, "費率反轉"), adopted}, nil)
 
-	availableStrategyScriptsDto, err := fixture.strategyScriptApplication.ListAvailableStrategyScripts(
+	availableStrategyScriptsDto, err := fixture.strategyScriptUseCase.ListAvailableStrategyScripts(
 		t.Context(), strategyScriptOwnerID)
 
 	require.NoError(t, err)
@@ -1123,7 +1123,7 @@ func TestStrategyScriptMarketplaceShowsWhichKindOfMarketAPublishedScriptEats(t *
 	fixture.strategyScriptRepository.EXPECT().FindAllPublished(gomock.Any()).
 		Return([]strategyscript.PublishedStrategyScript{publication}, nil)
 
-	publishedStrategyScriptDtos, err := fixture.marketplaceApplication.BrowseMarketplace(t.Context())
+	publishedStrategyScriptDtos, err := fixture.marketplaceUseCase.BrowseMarketplace(t.Context())
 
 	require.NoError(t, err)
 	require.Len(t, publishedStrategyScriptDtos, 1)
@@ -1139,7 +1139,7 @@ func aStoredScriptUsedAs(id uint, usage string) strategyscript.StrategyScript {
 }
 
 // expectComputingWith answers what computes with the script.
-func (fixture strategyScriptApplicationUnderTest) expectComputingWith(
+func (fixture strategyScriptUseCaseUnderTest) expectComputingWith(
 	strategyScriptID uint, tradingStrategyNames []string, screeningProfileNames []string,
 ) {
 	fixture.tradingStrategyRepository.EXPECT().
@@ -1148,7 +1148,7 @@ func (fixture strategyScriptApplicationUnderTest) expectComputingWith(
 		FindNamesByStrategyScript(gomock.Any(), strategyScriptID).Return(screeningProfileNames, nil).AnyTimes()
 }
 
-func TestStrategyScriptApplicationSwitchesUsage(t *testing.T) {
+func TestStrategyScriptUseCaseSwitchesUsage(t *testing.T) {
 	testCases := []struct {
 		name          string
 		stored        strategyscript.StrategyScript
@@ -1169,7 +1169,7 @@ func TestStrategyScriptApplicationSwitchesUsage(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			fixture := newStrategyScriptApplicationUnderTest(t)
+			fixture := newStrategyScriptUseCaseUnderTest(t)
 			fixture.expectComputingWith(4, []string{}, []string{})
 			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(4)).Return(testCase.stored, nil)
 			switched := testCase.stored
@@ -1177,7 +1177,7 @@ func TestStrategyScriptApplicationSwitchesUsage(t *testing.T) {
 			fixture.strategyScriptRepository.EXPECT().
 				UpdateUsage(gomock.Any(), uint(4), testCase.expectedUsage).Return(switched, nil)
 
-			strategyScriptDto, switchError := fixture.strategyScriptApplication.SwitchStrategyScriptUsage(
+			strategyScriptDto, switchError := fixture.strategyScriptUseCase.SwitchStrategyScriptUsage(
 				t.Context(), strategyScriptOwnerID, 4, testCase.requested)
 
 			require.NoError(t, switchError)
@@ -1189,35 +1189,35 @@ func TestStrategyScriptApplicationSwitchesUsage(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptApplicationKeepsASwitchedCopyUnrewritable(t *testing.T) {
+func TestStrategyScriptUseCaseKeepsASwitchedCopyUnrewritable(t *testing.T) {
 	// No Update is stubbed: the copy's algorithm stays locked whatever its usage.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	copied := aMarketplaceCopy(4, "均線")
 	copied.Usage = "chart"
 	fixture.expectStoredForRewrite(copied, nil)
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 4
 
-	_, rewriteError := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+	_, rewriteError := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 	require.ErrorIs(t, rewriteError, strategyscript.ErrStrategyScriptFromMarketplace)
 }
 
-func TestStrategyScriptApplicationKeepsAUsageSwitchedToItself(t *testing.T) {
+func TestStrategyScriptUseCaseKeepsAUsageSwitchedToItself(t *testing.T) {
 	// No UpdateUsage is stubbed: switching to the usage it has writes nothing.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.expectComputingWith(4, []string{"4H 趨勢"}, []string{})
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(4)).
 		Return(aStoredScriptUsedAs(4, "calculation"), nil)
 
-	strategyScriptDto, switchError := fixture.strategyScriptApplication.SwitchStrategyScriptUsage(
+	strategyScriptDto, switchError := fixture.strategyScriptUseCase.SwitchStrategyScriptUsage(
 		t.Context(), strategyScriptOwnerID, 4, "calculation")
 
 	require.NoError(t, switchError)
 	assert.Equal(t, "calculation", strategyScriptDto.Usage)
 }
 
-func TestStrategyScriptApplicationRefusesAUsageSwitch(t *testing.T) {
+func TestStrategyScriptUseCaseRefusesAUsageSwitch(t *testing.T) {
 	testCases := []struct {
 		name                  string
 		stored                strategyscript.StrategyScript
@@ -1252,11 +1252,11 @@ func TestStrategyScriptApplicationRefusesAUsageSwitch(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			// No UpdateUsage is stubbed: every refusal lands before anything is written.
-			fixture := newStrategyScriptApplicationUnderTest(t)
+			fixture := newStrategyScriptUseCaseUnderTest(t)
 			fixture.expectComputingWith(4, testCase.tradingStrategyNames, testCase.screeningProfileNames)
 			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(4)).Return(testCase.stored, nil)
 
-			_, switchError := fixture.strategyScriptApplication.SwitchStrategyScriptUsage(
+			_, switchError := fixture.strategyScriptUseCase.SwitchStrategyScriptUsage(
 				t.Context(), strategyScriptOwnerID, 4, testCase.requested)
 
 			require.ErrorIs(t, switchError, testCase.expectedError)
@@ -1265,22 +1265,22 @@ func TestStrategyScriptApplicationRefusesAUsageSwitch(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptApplicationRefusesAUsageCarriedByARewrite(t *testing.T) {
+func TestStrategyScriptUseCaseRefusesAUsageCarriedByARewrite(t *testing.T) {
 	// No Update is stubbed: the refusal lands before anything is written.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.expectStoredForRewrite(aStoredScriptUsedAs(4, "calculation"), nil)
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 4
 	writeDto.Usage = "chart"
 
-	_, rewriteError := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+	_, rewriteError := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 	require.ErrorIs(t, rewriteError, strategyscript.ErrStrategyScriptUsageNotRewritable)
 	assert.Contains(t, rewriteError.Error(), "請改用切換用途")
 }
 
-func TestStrategyScriptApplicationRewriteKeepsTheStoredUsage(t *testing.T) {
-	fixture := newStrategyScriptApplicationUnderTest(t)
+func TestStrategyScriptUseCaseRewriteKeepsTheStoredUsage(t *testing.T) {
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.expectStoredForRewrite(aStoredScriptUsedAs(4, "chart"), nil)
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 4
@@ -1289,26 +1289,26 @@ func TestStrategyScriptApplicationRewriteKeepsTheStoredUsage(t *testing.T) {
 			return rewritten, nil
 		})
 
-	strategyScriptDto, rewriteError := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+	strategyScriptDto, rewriteError := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 	require.NoError(t, rewriteError)
 	assert.Equal(t, "chart", strategyScriptDto.Usage)
 }
 
-func TestStrategyScriptApplicationReportsAUsageSwitchItCouldNotCarryOut(t *testing.T) {
+func TestStrategyScriptUseCaseReportsAUsageSwitchItCouldNotCarryOut(t *testing.T) {
 	storageFailure := errors.New("storage unreachable")
 	testCases := []struct {
 		name  string
-		setUp func(fixture strategyScriptApplicationUnderTest)
+		setUp func(fixture strategyScriptUseCaseUnderTest)
 	}{
-		{name: "the trading strategies could not be read", setUp: func(fixture strategyScriptApplicationUnderTest) {
+		{name: "the trading strategies could not be read", setUp: func(fixture strategyScriptUseCaseUnderTest) {
 			fixture.tradingStrategyRepository.EXPECT().FindNamesByStrategyScript(gomock.Any(), uint(4)).Return(nil, storageFailure)
 		}},
-		{name: "the screening profiles could not be read", setUp: func(fixture strategyScriptApplicationUnderTest) {
+		{name: "the screening profiles could not be read", setUp: func(fixture strategyScriptUseCaseUnderTest) {
 			fixture.tradingStrategyRepository.EXPECT().FindNamesByStrategyScript(gomock.Any(), uint(4)).Return([]string{}, nil)
 			fixture.screeningProfileRepository.EXPECT().FindNamesByStrategyScript(gomock.Any(), uint(4)).Return(nil, storageFailure)
 		}},
-		{name: "the usage could not be written", setUp: func(fixture strategyScriptApplicationUnderTest) {
+		{name: "the usage could not be written", setUp: func(fixture strategyScriptUseCaseUnderTest) {
 			fixture.expectComputingWith(4, []string{}, []string{})
 			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(4)).Return(aStoredScriptUsedAs(4, "calculation"), nil)
 			fixture.strategyScriptRepository.EXPECT().UpdateUsage(gomock.Any(), uint(4), "chart").
@@ -1318,10 +1318,10 @@ func TestStrategyScriptApplicationReportsAUsageSwitchItCouldNotCarryOut(t *testi
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			fixture := newStrategyScriptApplicationUnderTest(t)
+			fixture := newStrategyScriptUseCaseUnderTest(t)
 			testCase.setUp(fixture)
 
-			_, switchError := fixture.strategyScriptApplication.SwitchStrategyScriptUsage(
+			_, switchError := fixture.strategyScriptUseCase.SwitchStrategyScriptUsage(
 				t.Context(), strategyScriptOwnerID, 4, "chart")
 
 			require.ErrorIs(t, switchError, storageFailure)
@@ -1329,13 +1329,13 @@ func TestStrategyScriptApplicationReportsAUsageSwitchItCouldNotCarryOut(t *testi
 	}
 }
 
-func TestStrategyScriptApplicationRefusesASwitchThatSaysNoUsage(t *testing.T) {
+func TestStrategyScriptUseCaseRefusesASwitchThatSaysNoUsage(t *testing.T) {
 	// No UpdateUsage is stubbed: a blank switch never reaches storage.
-	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.expectComputingWith(4, []string{}, []string{})
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(4)).Return(aStoredScriptUsedAs(4, "chart"), nil)
 
-	_, switchError := fixture.strategyScriptApplication.SwitchStrategyScriptUsage(
+	_, switchError := fixture.strategyScriptUseCase.SwitchStrategyScriptUsage(
 		t.Context(), strategyScriptOwnerID, 4, "  ")
 
 	require.ErrorIs(t, switchError, strategyscript.ErrStrategyScriptValidation)
@@ -1370,7 +1370,7 @@ func TestResolvingAScriptABotDependsOn(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			fixture := newStrategyScriptApplicationUnderTest(t)
+			fixture := newStrategyScriptUseCaseUnderTest(t)
 			// Once for each question: neither reads the marketplace, which would fail the test.
 			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
 				Return(testCase.stored, testCase.findError).Times(2)
@@ -1389,41 +1389,41 @@ func TestResolvingAScriptABotDependsOn(t *testing.T) {
 	}
 }
 
-func TestStrategyScriptApplicationReportsAScriptThatCannotBeReadOrRewritten(t *testing.T) {
+func TestStrategyScriptUseCaseReportsAScriptThatCannotBeReadOrRewritten(t *testing.T) {
 	storageFailure := errors.New("storage unreachable")
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 7
 
 	t.Run("the script goes missing between the ownership check and the rewrite", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		gomock.InOrder(
 			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "均線"), nil),
 			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(strategyscript.StrategyScript{}, storageFailure),
 		)
 
-		_, updateError := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		_, updateError := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		assert.ErrorIs(t, updateError, storageFailure)
 	})
 
 	t.Run("the rewrite cannot be stored", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.expectStoredForRewrite(aStoredStrategyScript(7, "均線"), nil)
 		fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).Return(strategyscript.StrategyScript{}, storageFailure)
 
-		_, updateError := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+		_, updateError := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
 
 		assert.ErrorIs(t, updateError, storageFailure)
 	})
 
 	t.Run("an inspected rewrite that breaks a rule asks nothing of the bots", func(t *testing.T) {
-		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "均線"), nil)
 		*fixture.botLookupError = errBotLookupUnreachable
 		nameless := writeDto
 		nameless.Name = " "
 
-		_, inspectError := fixture.strategyScriptApplication.InspectStrategyScriptRewrite(t.Context(), nameless)
+		_, inspectError := fixture.strategyScriptUseCase.InspectStrategyScriptRewrite(t.Context(), nameless)
 
 		assert.ErrorIs(t, inspectError, strategyscript.ErrStrategyScriptValidation)
 	})

@@ -34,9 +34,8 @@ func newMarketplaceRouterUnderTest(t *testing.T) marketplaceRouterUnderTest {
 	now := func() time.Time { return marketplaceRouterNow }
 
 	marketplaceHandler := strategyscript.NewStrategyScriptMarketplaceHandler(
-		strategyscript.NewStrategyScriptMarketplaceApplication(
-			strategyscript.NewStrategyScriptMarketplaceService(
-				strategyScriptRepository, publishedStrategyScriptRepository, now)))
+		strategyscript.NewStrategyScriptMarketplaceUseCase(
+			strategyScriptRepository, publishedStrategyScriptRepository, now))
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)

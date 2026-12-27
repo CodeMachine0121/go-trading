@@ -12,18 +12,18 @@ import (
 )
 
 type StrategyScriptMarketplaceHandler struct {
-	strategyScriptMarketplaceApplication *StrategyScriptMarketplaceApplication
+	strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase
 }
 
 func NewStrategyScriptMarketplaceHandler(
-	strategyScriptMarketplaceApplication *StrategyScriptMarketplaceApplication,
+	strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase,
 ) *StrategyScriptMarketplaceHandler {
-	return &StrategyScriptMarketplaceHandler{strategyScriptMarketplaceApplication: strategyScriptMarketplaceApplication}
+	return &StrategyScriptMarketplaceHandler{strategyScriptMarketplaceUseCase: strategyScriptMarketplaceUseCase}
 }
 
 // BrowseMarketplace handles GET /marketplace/strategy-scripts.
 func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) BrowseMarketplace(ginContext *gin.Context) {
-	publishedStrategyScriptDtos, err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceApplication.BrowseMarketplace(
+	publishedStrategyScriptDtos, err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceUseCase.BrowseMarketplace(
 		ginContext.Request.Context())
 	if err != nil {
 		strategyScriptMarketplaceHandler.respondWithError(ginContext, err)
@@ -41,7 +41,7 @@ func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) Publis
 		return
 	}
 
-	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceApplication.PublishStrategyScript(
+	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceUseCase.PublishStrategyScript(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyScriptMarketplaceHandler.respondWithError(ginContext, err)
 		return
@@ -57,7 +57,7 @@ func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) Withdr
 		return
 	}
 
-	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceApplication.WithdrawStrategyScript(
+	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceUseCase.WithdrawStrategyScript(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyScriptMarketplaceHandler.respondWithError(ginContext, err)
 		return
@@ -73,7 +73,7 @@ func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) AdoptS
 		return
 	}
 
-	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceApplication.AdoptStrategyScript(
+	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceUseCase.AdoptStrategyScript(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyScriptMarketplaceHandler.respondWithError(ginContext, err)
 		return

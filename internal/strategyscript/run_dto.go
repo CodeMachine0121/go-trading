@@ -1,7 +1,7 @@
 package strategyscript
 
 // RunnableStrategyScriptDto lets runs name a script instead of carrying it, and never leaves
-// the application layer so it cannot be used to read a script.
+// the use cases so it cannot be used to read a script.
 type RunnableStrategyScriptDto struct {
 	Script         string
 	ResultType     string

@@ -5,18 +5,18 @@ import (
 	"time"
 )
 
-type StrategyScriptMarketplaceService struct {
+type StrategyScriptMarketplaceUseCase struct {
 	strategyScriptRepository          IStrategyScriptRepository
 	publishedStrategyScriptRepository IPublishedStrategyScriptRepository
 	now                               func() time.Time
 }
 
-func NewStrategyScriptMarketplaceService(
+func NewStrategyScriptMarketplaceUseCase(
 	strategyScriptRepository IStrategyScriptRepository,
 	publishedStrategyScriptRepository IPublishedStrategyScriptRepository,
 	now func() time.Time,
-) *StrategyScriptMarketplaceService {
-	return &StrategyScriptMarketplaceService{
+) *StrategyScriptMarketplaceUseCase {
+	return &StrategyScriptMarketplaceUseCase{
 		strategyScriptRepository:          strategyScriptRepository,
 		publishedStrategyScriptRepository: publishedStrategyScriptRepository,
 		now:                               now,
@@ -24,10 +24,10 @@ func NewStrategyScriptMarketplaceService(
 }
 
 // PublishStrategyScript puts the owner's script on the marketplace; republishing keeps its original publish time, and non-owners are told it does not exist.
-func (strategyScriptMarketplaceService *StrategyScriptMarketplaceService) PublishStrategyScript(
+func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) PublishStrategyScript(
 	executionContext context.Context, ownerID uint, strategyScriptID uint,
 ) error {
-	strategyScript, findError := strategyScriptMarketplaceService.strategyScriptRepository.FindOne(
+	strategyScript, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindOne(
 		executionContext, strategyScriptID)
 	if findError != nil {
 		return findError
@@ -38,27 +38,31 @@ func (strategyScriptMarketplaceService *StrategyScriptMarketplaceService) Publis
 		return rewritableError
 	}
 
-	return strategyScriptMarketplaceService.publishedStrategyScriptRepository.Publish(
-		executionContext, strategyScriptID, strategyScriptMarketplaceService.now())
+	return strategyScriptMarketplaceUseCase.publishedStrategyScriptRepository.Publish(
+		executionContext, strategyScriptID, strategyScriptMarketplaceUseCase.now())
 }
 
 // WithdrawStrategyScript takes the owner's script off the marketplace; copies already adopted are untouched.
-func (strategyScriptMarketplaceService *StrategyScriptMarketplaceService) WithdrawStrategyScript(
+func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) WithdrawStrategyScript(
 	executionContext context.Context, ownerID uint, strategyScriptID uint,
 ) error {
-	if ownershipError := strategyScriptMarketplaceService.requireOwnership(
-		executionContext, ownerID, strategyScriptID); ownershipError != nil {
+	strategyScript, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindOne(
+		executionContext, strategyScriptID)
+	if findError != nil {
+		return findError
+	}
+	if ownershipError := NewStrategyScriptAccessDomain(strategyScript, ownerID, false).RequireOwnership(); ownershipError != nil {
 		return ownershipError
 	}
 
-	return strategyScriptMarketplaceService.publishedStrategyScriptRepository.Withdraw(executionContext, strategyScriptID)
+	return strategyScriptMarketplaceUseCase.publishedStrategyScriptRepository.Withdraw(executionContext, strategyScriptID)
 }
 
 // BrowseMarketplace returns every published script without its source, newest first, including the viewer's own.
-func (strategyScriptMarketplaceService *StrategyScriptMarketplaceService) BrowseMarketplace(
+func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) BrowseMarketplace(
 	executionContext context.Context,
 ) ([]PublishedStrategyScriptDto, error) {
-	publications, findError := strategyScriptMarketplaceService.strategyScriptRepository.FindAllPublished(executionContext)
+	publications, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindAllPublished(executionContext)
 	if findError != nil {
 		return nil, findError
 	}
@@ -73,10 +77,10 @@ func (strategyScriptMarketplaceService *StrategyScriptMarketplaceService) Browse
 
 // AdoptStrategyScript gives the adopter a snapshot copy of their own, so the author can no longer change what the
 // adopter's bots run; adopting one's own script does nothing, and a name the adopter already holds is refused.
-func (strategyScriptMarketplaceService *StrategyScriptMarketplaceService) AdoptStrategyScript(
+func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) AdoptStrategyScript(
 	executionContext context.Context, userID uint, strategyScriptID uint,
 ) error {
-	original, findError := strategyScriptMarketplaceService.strategyScriptRepository.FindOne(
+	original, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindOne(
 		executionContext, strategyScriptID)
 	if findError != nil {
 		return findError
@@ -90,59 +94,10 @@ func (strategyScriptMarketplaceService *StrategyScriptMarketplaceService) AdoptS
 		return StrategyScriptNotFound(strategyScriptID)
 	}
 
-	_, saveError := strategyScriptMarketplaceService.strategyScriptRepository.Save(
+	_, saveError := strategyScriptMarketplaceUseCase.strategyScriptRepository.Save(
 		executionContext,
 		NewStrategyScriptMarketplaceCopyDomain(
-			original, userID, strategyScriptMarketplaceService.now()).ToEntity())
+			original, userID, strategyScriptMarketplaceUseCase.now()).ToEntity())
 
 	return saveError
-}
-
-// requireOwnership answers a stranger exactly as for a missing script.
-func (strategyScriptMarketplaceService *StrategyScriptMarketplaceService) requireOwnership(
-	executionContext context.Context, ownerID uint, strategyScriptID uint,
-) error {
-	strategyScript, findError := strategyScriptMarketplaceService.strategyScriptRepository.FindOne(executionContext, strategyScriptID)
-	if findError != nil {
-		return findError
-	}
-
-	return NewStrategyScriptAccessDomain(strategyScript, ownerID, false).RequireOwnership()
-}
-
-type StrategyScriptMarketplaceApplication struct {
-	strategyScriptMarketplaceService *StrategyScriptMarketplaceService
-}
-
-func NewStrategyScriptMarketplaceApplication(
-	strategyScriptMarketplaceService *StrategyScriptMarketplaceService,
-) *StrategyScriptMarketplaceApplication {
-	return &StrategyScriptMarketplaceApplication{strategyScriptMarketplaceService: strategyScriptMarketplaceService}
-}
-
-func (strategyScriptMarketplaceApplication *StrategyScriptMarketplaceApplication) PublishStrategyScript(
-	executionContext context.Context, ownerID uint, strategyScriptID uint,
-) error {
-	return strategyScriptMarketplaceApplication.strategyScriptMarketplaceService.PublishStrategyScript(
-		executionContext, ownerID, strategyScriptID)
-}
-
-func (strategyScriptMarketplaceApplication *StrategyScriptMarketplaceApplication) WithdrawStrategyScript(
-	executionContext context.Context, ownerID uint, strategyScriptID uint,
-) error {
-	return strategyScriptMarketplaceApplication.strategyScriptMarketplaceService.WithdrawStrategyScript(
-		executionContext, ownerID, strategyScriptID)
-}
-
-func (strategyScriptMarketplaceApplication *StrategyScriptMarketplaceApplication) BrowseMarketplace(
-	executionContext context.Context,
-) ([]PublishedStrategyScriptDto, error) {
-	return strategyScriptMarketplaceApplication.strategyScriptMarketplaceService.BrowseMarketplace(executionContext)
-}
-
-func (strategyScriptMarketplaceApplication *StrategyScriptMarketplaceApplication) AdoptStrategyScript(
-	executionContext context.Context, userID uint, strategyScriptID uint,
-) error {
-	return strategyScriptMarketplaceApplication.strategyScriptMarketplaceService.AdoptStrategyScript(
-		executionContext, userID, strategyScriptID)
 }

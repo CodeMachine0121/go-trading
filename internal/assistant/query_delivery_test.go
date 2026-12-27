@@ -93,7 +93,7 @@ type assistantRevisionUnderTest struct {
 
 func newAssistantRevisionUnderTest(
 	controller *gomock.Controller,
-	strategyScriptApplication *strategyscript.StrategyScriptApplication,
+	strategyScriptUseCase *strategyscript.StrategyScriptUseCase,
 	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication,
 ) assistantRevisionUnderTest {
 	pendingRevisionRepository := NewMockAssistantPendingRevisionRepository(controller)
@@ -121,7 +121,7 @@ func newAssistantRevisionUnderTest(
 			NewAssistantRevisionService(
 				pendingRevisionRepository, createdSubjectRepository,
 				[]IAssistantRevisionApplier{
-					NewStrategyScriptRevisionApplier(strategyScriptApplication),
+					NewStrategyScriptRevisionApplier(strategyScriptUseCase),
 					NewTradingStrategyRevisionApplier(tradingStrategyApplication),
 				},
 				now)),

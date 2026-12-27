@@ -113,6 +113,5 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/strategybot.StrategyBotRunApplication.readSignals", reason: baseline},
 	{function: "internal/strategybot.skippedRound", reason: baseline},
 	{function: "internal/strategybot.suggestingRound", reason: baseline},
-	{function: "internal/strategyscript.StrategyScriptMarketplaceService.requireOwnership", reason: baseline},
 	{function: "internal/tradejournal.SpotTradeJournalService.holdingEndOf", reason: baseline},
 }

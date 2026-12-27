@@ -44,8 +44,8 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 		DoAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
 			return *botsUsingScript, nil
 		}).AnyTimes()
-	strategyScriptApplication := strategyscript.NewStrategyScriptApplication(
-		strategyscript.NewStrategyScriptService(strategyScriptRepository),
+	strategyScriptUseCase := strategyscript.NewStrategyScriptUseCase(
+		strategyScriptRepository,
 		strategybot.NewStrategyBotService(
 			strategyBotRepository,
 			strategybot.NewMockStrategyBotRunRecordRepository(controller),
@@ -56,14 +56,14 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 		tradingstrategy.NewTradingStrategyService(tradingstrategy.NewMockTradingStrategyRepository(controller)),
 		strategyscript.NewMockSymbolScreeningProfileNameReader(controller))
 
-	revision := newAssistantRevisionUnderTest(controller, strategyScriptApplication, nil)
+	revision := newAssistantRevisionUnderTest(controller, strategyScriptUseCase, nil)
 
 	return strategyScriptAssistantQueriesUnderTest{
-		listAssistantQuery: NewStrategyScriptListAssistantQuery(strategyScriptApplication),
+		listAssistantQuery: NewStrategyScriptListAssistantQuery(strategyScriptUseCase),
 		getAssistantQuery: NewStrategyScriptGetAssistantQuery(
 			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
 		createAssistantQuery: NewStrategyScriptCreateAssistantQuery(
-			strategyScriptApplication, revision.application),
+			strategyScriptUseCase, revision.application),
 		updateAssistantQuery:     NewStrategyScriptUpdateAssistantQuery(revision.application),
 		strategyScriptRepository: strategyScriptRepository,
 		botsUsingScript:          botsUsingScript,

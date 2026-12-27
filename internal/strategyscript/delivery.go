@@ -31,19 +31,19 @@ type Deps struct {
 
 // Feature is what the strategy script feature offers to the others.
 type Feature struct {
-	Application *StrategyScriptApplication
-	Access      *StrategyScriptAccessUseCase
+	UseCase *StrategyScriptUseCase
+	Access  *StrategyScriptAccessUseCase
 }
 
 // Register builds the feature once and registers its routes.
 func Register(router gin.IRouter, deps Deps) Feature {
 	feature := Feature{
-		Application: NewStrategyScriptApplication(
-			NewStrategyScriptService(deps.StoredScripts), deps.StrategyBots, deps.TradingStrategies, deps.ScreeningProfiles),
+		UseCase: NewStrategyScriptUseCase(
+			deps.StoredScripts, deps.StrategyBots, deps.TradingStrategies, deps.ScreeningProfiles),
 		Access: deps.Access,
 	}
 
-	strategyScriptHandler := NewStrategyScriptHandler(feature.Application, feature.Access)
+	strategyScriptHandler := NewStrategyScriptHandler(feature.UseCase, feature.Access)
 	router.POST("/strategy-scripts", deps.RequiresSignIn, strategyScriptHandler.CreateStrategyScript)
 	router.GET("/strategy-scripts", deps.RequiresSignIn, strategyScriptHandler.ListAvailableStrategyScripts)
 	router.GET("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.GetStrategyScript)
@@ -51,8 +51,8 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	router.PUT("/strategy-scripts/:id/usage", deps.RequiresSignIn, strategyScriptHandler.SwitchStrategyScriptUsage)
 	router.DELETE("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.DeleteStrategyScript)
 
-	strategyScriptMarketplaceHandler := NewStrategyScriptMarketplaceHandler(NewStrategyScriptMarketplaceApplication(
-		NewStrategyScriptMarketplaceService(deps.StoredScripts, deps.PublishedScripts, deps.Now)))
+	strategyScriptMarketplaceHandler := NewStrategyScriptMarketplaceHandler(
+		NewStrategyScriptMarketplaceUseCase(deps.StoredScripts, deps.PublishedScripts, deps.Now))
 	router.POST("/strategy-scripts/:id/publication", deps.RequiresSignIn,
 		strategyScriptMarketplaceHandler.PublishStrategyScript)
 	router.DELETE("/strategy-scripts/:id/publication", deps.RequiresSignIn,
@@ -104,15 +104,15 @@ type StrategyScriptUsageRequest struct {
 }
 
 type StrategyScriptHandler struct {
-	strategyScriptApplication   *StrategyScriptApplication
+	strategyScriptUseCase       *StrategyScriptUseCase
 	strategyScriptAccessUseCase *StrategyScriptAccessUseCase
 }
 
 func NewStrategyScriptHandler(
-	strategyScriptApplication *StrategyScriptApplication, strategyScriptAccessUseCase *StrategyScriptAccessUseCase,
+	strategyScriptUseCase *StrategyScriptUseCase, strategyScriptAccessUseCase *StrategyScriptAccessUseCase,
 ) *StrategyScriptHandler {
 	return &StrategyScriptHandler{
-		strategyScriptApplication:   strategyScriptApplication,
+		strategyScriptUseCase:       strategyScriptUseCase,
 		strategyScriptAccessUseCase: strategyScriptAccessUseCase,
 	}
 }
@@ -126,7 +126,7 @@ func (strategyScriptHandler *StrategyScriptHandler) CreateStrategyScript(ginCont
 		return
 	}
 
-	strategyScriptDto, err := strategyScriptHandler.strategyScriptApplication.CreateStrategyScript(ginContext.Request.Context(),
+	strategyScriptDto, err := strategyScriptHandler.strategyScriptUseCase.CreateStrategyScript(ginContext.Request.Context(),
 		strategyScriptRequest.ToWriteDto(0, user.CurrentUserID(ginContext)))
 	if err != nil {
 		strategyScriptHandler.respondWithError(ginContext, err)
@@ -138,7 +138,7 @@ func (strategyScriptHandler *StrategyScriptHandler) CreateStrategyScript(ginCont
 
 // ListAvailableStrategyScripts handles GET /strategy-scripts, returning owned and adopted scripts as two lists since adopted ones carry no script.
 func (strategyScriptHandler *StrategyScriptHandler) ListAvailableStrategyScripts(ginContext *gin.Context) {
-	availableStrategyScriptsDto, err := strategyScriptHandler.strategyScriptApplication.ListAvailableStrategyScripts(
+	availableStrategyScriptsDto, err := strategyScriptHandler.strategyScriptUseCase.ListAvailableStrategyScripts(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		strategyScriptHandler.respondWithError(ginContext, err)
@@ -179,7 +179,7 @@ func (strategyScriptHandler *StrategyScriptHandler) UpdateStrategyScript(ginCont
 		return
 	}
 
-	strategyScriptDto, err := strategyScriptHandler.strategyScriptApplication.UpdateStrategyScript(ginContext.Request.Context(),
+	strategyScriptDto, err := strategyScriptHandler.strategyScriptUseCase.UpdateStrategyScript(ginContext.Request.Context(),
 		strategyScriptRequest.ToWriteDto(id, user.CurrentUserID(ginContext)))
 	if err != nil {
 		strategyScriptHandler.respondWithError(ginContext, err)
@@ -203,7 +203,7 @@ func (strategyScriptHandler *StrategyScriptHandler) SwitchStrategyScriptUsage(gi
 		return
 	}
 
-	strategyScriptDto, err := strategyScriptHandler.strategyScriptApplication.SwitchStrategyScriptUsage(
+	strategyScriptDto, err := strategyScriptHandler.strategyScriptUseCase.SwitchStrategyScriptUsage(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, usageRequest.Usage)
 	if err != nil {
 		strategyScriptHandler.respondWithError(ginContext, err)
@@ -220,7 +220,7 @@ func (strategyScriptHandler *StrategyScriptHandler) DeleteStrategyScript(ginCont
 		return
 	}
 
-	if err := strategyScriptHandler.strategyScriptApplication.DeleteStrategyScript(
+	if err := strategyScriptHandler.strategyScriptUseCase.DeleteStrategyScript(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyScriptHandler.respondWithError(ginContext, err)
 		return

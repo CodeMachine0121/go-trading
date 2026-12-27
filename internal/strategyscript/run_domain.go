@@ -3,6 +3,9 @@ package strategyscript
 import (
 	"errors"
 	"fmt"
+	"strings"
+
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // RunSubjectDomain is exactly one of a saved strategy script the caller named or an algorithm they supplied, never both and never neither.
@@ -96,6 +99,38 @@ func (strategyScriptAccessDomain StrategyScriptAccessDomain) RequireRewritable(r
 	return nil
 }
 
+// RewrittenAs settles what a rewrite makes of the script, refusing in the order that reveals nothing to a stranger:
+// ownership, then content.
+func (strategyScriptAccessDomain StrategyScriptAccessDomain) RewrittenAs(
+	writeDto StrategyScriptWriteDto,
+) (StrategyScriptDomain, error) {
+	if rewritableError := strategyScriptAccessDomain.RequireRewritable(
+		StrategyScriptFromMarketplaceNotRewritable()); rewritableError != nil {
+		return StrategyScriptDomain{}, rewritableError
+	}
+
+	// Usage is switched on its own; a rewrite keeps the stored one.
+	if strings.TrimSpace(writeDto.Usage) != "" {
+		return StrategyScriptDomain{}, StrategyScriptUsageNotRewritable()
+	}
+	writeDto.Usage = strategyScriptAccessDomain.strategyScript.Usage
+
+	// The market data kind is judged against the stored one: omitting it keeps it, changing it is refused.
+	existingMarketDataKind, existingKindError := market.NewMarketDataKindDomain(
+		strategyScriptAccessDomain.strategyScript.MarketDataKind)
+	if existingKindError != nil {
+		return StrategyScriptDomain{}, existingKindError
+	}
+	marketDataKind, retainingError := NewStrategyScriptMarketDataKindDomain(existingMarketDataKind).
+		Retaining(writeDto.MarketDataKind)
+	if retainingError != nil {
+		return StrategyScriptDomain{}, retainingError
+	}
+	writeDto.MarketDataKind = string(marketDataKind.Value())
+
+	return NewStrategyScriptDomain(writeDto)
+}
+
 // ToOwnedRunnableDto is the gate for anything a bot can depend on: only the viewer's own scripts, copies included;
 // someone else's published script is refused with a way forward, anything else reads as missing.
 func (strategyScriptAccessDomain StrategyScriptAccessDomain) ToOwnedRunnableDto() (RunnableStrategyScriptDto, error) {
@@ -132,7 +167,7 @@ func (strategyScriptAccessDomain StrategyScriptAccessDomain) RequireOwnership() 
 	return nil
 }
 
-// ToRunnableDto is the only way script source leaves storage for a run, and it goes to the application layer, never a response.
+// ToRunnableDto is the only way script source leaves storage for a run, and it goes to a use case, never a response.
 func (strategyScriptAccessDomain StrategyScriptAccessDomain) ToRunnableDto() (RunnableStrategyScriptDto, error) {
 	if !strategyScriptAccessDomain.IsRunnable() {
 		return RunnableStrategyScriptDto{}, StrategyScriptNotFound(strategyScriptAccessDomain.strategyScript.ID)

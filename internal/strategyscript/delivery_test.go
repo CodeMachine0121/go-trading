@@ -47,8 +47,8 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 	screeningProfileRepository := symbolscreening.NewMockSymbolScreeningProfileRepository(mockController)
 	strategyScriptHandler := strategyscript.NewStrategyScriptHandler(
-		strategyscript.NewStrategyScriptApplication(
-			strategyscript.NewStrategyScriptService(strategyScriptRepository),
+		strategyscript.NewStrategyScriptUseCase(
+			strategyScriptRepository,
 			strategybot.NewStrategyBotService(
 				botsAnswering(mockController, botsUsingScript),
 				strategybot.NewMockStrategyBotRunRecordRepository(mockController),

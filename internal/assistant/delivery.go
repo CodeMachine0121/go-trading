@@ -25,7 +25,7 @@ type Deps struct {
 	TradingSymbols           *tradingsymbol.TradingSymbolUseCase
 	KCandles                 *kcandle.KCandleUseCase
 	Indicators               *indicator.IndicatorCalculationApplication
-	StrategyScripts          *strategyscript.StrategyScriptApplication
+	StrategyScripts          *strategyscript.StrategyScriptUseCase
 	StrategyScriptAccess     *strategyscript.StrategyScriptAccessUseCase
 	TradingStrategies        *tradingstrategy.TradingStrategyApplication
 	TradingStrategyBacktests *backtest.TradingStrategyBacktestApplication
