@@ -3,8 +3,9 @@ package strategyscripttest
 
 import (
 	"context"
+	"testing"
 
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -18,11 +19,11 @@ const ViewersMarketplaceCopyID = uint(101)
 // OwnedByViewerExceptSomeoneElses resolves every identifier to the viewer's own script except the
 // published one that belongs to someone else.
 func OwnedByViewerExceptSomeoneElses(
-	controller *gomock.Controller, viewerID uint,
+	t *testing.T, viewerID uint,
 ) (*strategyscript.MockStrategyScriptRepository, *strategyscript.MockPublishedStrategyScriptRepository) {
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			ownerID := viewerID
 			if id == SomeoneElsesID {
 				ownerID = viewerID + 1
@@ -32,17 +33,17 @@ func OwnedByViewerExceptSomeoneElses(
 				ID: id, OwnerID: ownerID, Script: "the script",
 				IsAdoptedFromMarketplace: id == ViewersMarketplaceCopyID,
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.PublishedStrategyScript, error) {
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.PublishedStrategyScript, error) {
 			if id == SomeoneElsesID {
 				return strategyscript.PublishedStrategyScript{StrategyScriptID: id}, nil
 			}
 
 			return strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished
-		}).AnyTimes()
+		}).Maybe()
 
 	return strategyScriptRepository, publishedStrategyScriptRepository
 }

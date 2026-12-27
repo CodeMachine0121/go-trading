@@ -11,8 +11,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -28,9 +28,8 @@ type marketplaceRouterUnderTest struct {
 
 func newMarketplaceRouterUnderTest(t *testing.T) marketplaceRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	now := func() time.Time { return marketplaceRouterNow }
 
 	marketplaceHandler := strategyscript.NewStrategyScriptMarketplaceHandler(
@@ -72,9 +71,9 @@ func TestMarketplaceRouterPublishStrategyScript(t *testing.T) {
 	t.Run("answers no content and says nothing more", func(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil)
+			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Once()
 		fixture.publishedStrategyScriptRepository.EXPECT().
-			Publish(gomock.Any(), uint(7), marketplaceRouterNow).Return(nil)
+			Publish(mock.Anything, uint(7), marketplaceRouterNow).Return(nil).Once()
 
 		response := fixture.send(http.MethodPost, "/strategy-scripts/7/publication")
 
@@ -86,7 +85,7 @@ func TestMarketplaceRouterPublishStrategyScript(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
 		strangersStrategyScript := aStoredStrategyScriptRow(7, "別人的")
 		strangersStrategyScript.OwnerID = testsupport.SignedInViewerID + 1
-		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(strangersStrategyScript, nil)
+		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(strangersStrategyScript, nil).Once()
 
 		response := fixture.send(http.MethodPost, "/strategy-scripts/7/publication")
 
@@ -114,8 +113,8 @@ func TestMarketplaceRouterWithdrawStrategyScript(t *testing.T) {
 	t.Run("answers no content", func(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil)
-		fixture.publishedStrategyScriptRepository.EXPECT().Withdraw(gomock.Any(), uint(7)).Return(nil)
+			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Once()
+		fixture.publishedStrategyScriptRepository.EXPECT().Withdraw(mock.Anything, uint(7)).Return(nil).Once()
 
 		response := fixture.send(http.MethodDelete, "/strategy-scripts/7/publication")
 
@@ -126,7 +125,7 @@ func TestMarketplaceRouterWithdrawStrategyScript(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
 		strangersStrategyScript := aStoredStrategyScriptRow(7, "別人的")
 		strangersStrategyScript.OwnerID = testsupport.SignedInViewerID + 1
-		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(strangersStrategyScript, nil)
+		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(strangersStrategyScript, nil).Once()
 
 		response := fixture.send(http.MethodDelete, "/strategy-scripts/7/publication")
 
@@ -137,8 +136,8 @@ func TestMarketplaceRouterWithdrawStrategyScript(t *testing.T) {
 func TestMarketplaceRouterBrowseMarketplace(t *testing.T) {
 	t.Run("answers with what is out there and never an algorithm", func(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindAllPublished(gomock.Any()).
-			Return([]strategyscript.PublishedStrategyScript{aPublishedStrategyScriptRow(3, "別人的")}, nil)
+		fixture.strategyScriptRepository.EXPECT().FindAllPublished(mock.Anything).
+			Return([]strategyscript.PublishedStrategyScript{aPublishedStrategyScriptRow(3, "別人的")}, nil).Once()
 
 		response := fixture.send(http.MethodGet, "/marketplace/strategy-scripts")
 
@@ -154,8 +153,8 @@ func TestMarketplaceRouterBrowseMarketplace(t *testing.T) {
 
 	t.Run("answers with an empty collection rather than nothing at all", func(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindAllPublished(gomock.Any()).
-			Return([]strategyscript.PublishedStrategyScript{}, nil)
+		fixture.strategyScriptRepository.EXPECT().FindAllPublished(mock.Anything).
+			Return([]strategyscript.PublishedStrategyScript{}, nil).Once()
 
 		response := fixture.send(http.MethodGet, "/marketplace/strategy-scripts")
 
@@ -165,8 +164,8 @@ func TestMarketplaceRouterBrowseMarketplace(t *testing.T) {
 
 	t.Run("reports a storage failure as this system's own", func(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindAllPublished(gomock.Any()).
-			Return(nil, errors.New("connection refused"))
+		fixture.strategyScriptRepository.EXPECT().FindAllPublished(mock.Anything).
+			Return(nil, errors.New("connection refused")).Once()
 
 		response := fixture.send(http.MethodGet, "/marketplace/strategy-scripts")
 
@@ -186,15 +185,15 @@ func aStrangersPublishedStrategyScriptRow() strategyscript.StrategyScript {
 func TestMarketplaceRouterAdoption(t *testing.T) {
 	t.Run("adopting copies it and answers no content", func(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-			Return(aStrangersPublishedStrategyScriptRow(), nil)
-		fixture.strategyScriptRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, copied strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
+		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+			Return(aStrangersPublishedStrategyScriptRow(), nil).Once()
+		fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, copied strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 				assert.Equal(t, testsupport.SignedInViewerID, copied.OwnerID)
 				assert.True(t, copied.IsAdoptedFromMarketplace)
 
 				return copied, nil
-			})
+			}).Once()
 
 		response := fixture.send(http.MethodPost, "/marketplace/strategy-scripts/7/adoption")
 
@@ -205,7 +204,7 @@ func TestMarketplaceRouterAdoption(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
 		unpublished := aStrangersPublishedStrategyScriptRow()
 		unpublished.Publication = nil
-		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(unpublished, nil)
+		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(unpublished, nil).Once()
 
 		response := fixture.send(http.MethodPost, "/marketplace/strategy-scripts/7/adoption")
 
@@ -214,10 +213,10 @@ func TestMarketplaceRouterAdoption(t *testing.T) {
 
 	t.Run("adopting under a name already held answers conflict", func(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-			Return(aStrangersPublishedStrategyScriptRow(), nil)
-		fixture.strategyScriptRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNameConflict)
+		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+			Return(aStrangersPublishedStrategyScriptRow(), nil).Once()
+		fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).
+			Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNameConflict).Once()
 
 		response := fixture.send(http.MethodPost, "/marketplace/strategy-scripts/7/adoption")
 

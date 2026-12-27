@@ -549,8 +549,8 @@ func (journal *botJournal) answerFor(
 }
 
 func (journal *botJournal) scriptStorage(controller *gomock.Controller) *strategyscript.StrategyScriptAccessUseCase {
-	scripts := strategyscript.NewMockStrategyScriptRepository(controller)
-	scripts.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
+	scripts := strategyscript.NewMockStrategyScriptRepository(journal.t)
+	scripts.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) (strategyscript.StrategyScript, error) {
 			if failure := journal.step(executionContext, "read script", fmt.Sprintf("%d, %s", id, timeLeft(executionContext))); failure != nil {
 				return strategyscript.StrategyScript{}, failure
@@ -561,9 +561,9 @@ func (journal *botJournal) scriptStorage(controller *gomock.Controller) *strateg
 			}
 
 			return script, nil
-		}).AnyTimes()
+		}).Maybe()
 
-	return strategyscript.NewStrategyScriptAccessUseCase(scripts, strategyscript.NewMockPublishedStrategyScriptRepository(controller))
+	return strategyscript.NewStrategyScriptAccessUseCase(scripts, strategyscript.NewMockPublishedStrategyScriptRepository(journal.t))
 }
 
 func (journal *botJournal) strategies(controller *gomock.Controller) *tradingstrategy.TradingStrategyUseCase {

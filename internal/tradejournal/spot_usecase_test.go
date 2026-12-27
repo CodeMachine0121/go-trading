@@ -8,6 +8,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -734,12 +735,12 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 		now := func() time.Time { return comparisonStart.Add(30 * 24 * time.Hour) }
 		spotTradeRecordRepository := NewMockSpotTradeRecordRepository(controller)
 		tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
-		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
+		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 		indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
-		publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
-		publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-			Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+		publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+		publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+			Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 		comparisonUseCase := NewSpotTradeLiveComparisonUseCase(
 			spotTradeJournalOver(Deps{
@@ -768,8 +769,8 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 				aLinkedClosedSpotTrade(2, "2330", "100", "95", 3),
 			}, nil)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).Return(spotTradingStrategy, nil)
-		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(strategyscript.StrategyScript{
-			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
+		strategyScriptRepository.EXPECT().FindOne(mock.Anything, spotScriptID).Return(strategyscript.StrategyScript{
+			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).Maybe()
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return([]kcandle.KCandle{
 			{Symbol: "2330", OpenTime: comparisonStart.AddDate(0, 0, 1), Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
 				Low: decimal.NewFromInt(100), Close: decimal.NewFromInt(100), Volume: decimal.NewFromInt(1)},
@@ -800,8 +801,8 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, spotTradingStrategyID).
 			Return([]SpotTradeRecord{aLinkedClosedSpotTrade(1, "2330", "100", "110", 2)}, nil)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).Return(spotTradingStrategy, nil)
-		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(strategyscript.StrategyScript{
-			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
+		strategyScriptRepository.EXPECT().FindOne(mock.Anything, spotScriptID).Return(strategyscript.StrategyScript{
+			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).Maybe()
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 				<-executionContext.Done()
@@ -835,8 +836,8 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, spotTradingStrategyID).
 			Return([]SpotTradeRecord{aLinkedClosedSpotTrade(1, "2330", "100", "110", 2)}, nil)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).Return(spotTradingStrategy, nil)
-		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).
-			Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(spotScriptID))
+		strategyScriptRepository.EXPECT().FindOne(mock.Anything, spotScriptID).
+			Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(spotScriptID)).Once()
 
 		comparison, err := comparisonUseCase.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
 
@@ -853,8 +854,8 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, uint(99)).
 			Return(nil, errStorageDown)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).Return(spotTradingStrategy, nil)
-		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(strategyscript.StrategyScript{
-			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
+		strategyScriptRepository.EXPECT().FindOne(mock.Anything, spotScriptID).Return(strategyscript.StrategyScript{
+			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).Maybe()
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errStorageDown).AnyTimes()
 
 		comparison, err := comparisonUseCase.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)

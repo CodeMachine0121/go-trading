@@ -11,6 +11,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -978,7 +979,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 	now := func() time.Time { return indicatorNow }
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	for _, strategyScript := range []strategyscript.StrategyScript{
 		{ID: ownSpotStrategyScriptID, OwnerID: indicatorViewerID, Script: "the spot script", MarketDataKind: "kCandle"},
 		{ID: ownContractStrategyScriptID, OwnerID: indicatorViewerID, Script: "the contract script",
@@ -988,11 +989,11 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 		{ID: unrecognisedKindStrategyScriptID, OwnerID: indicatorViewerID, Script: "a stored oddity",
 			MarketDataKind: "選擇權"},
 	} {
-		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), strategyScript.ID).Return(strategyScript, nil).AnyTimes()
+		strategyScriptRepository.EXPECT().FindOne(mock.Anything, strategyScript.ID).Return(strategyScript, nil).Maybe()
 	}
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	tradingSymbolReader := NewMockTradingSymbolReader(controller)
@@ -1187,8 +1188,8 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	fixture.indicatorCalculationUseCase = NewIndicatorCalculationUseCase(
-		strategyscript.NewStrategyScriptAccessUseCase(strategyscript.NewMockStrategyScriptRepository(controller),
-			strategyscript.NewMockPublishedStrategyScriptRepository(controller)),
+		strategyscript.NewStrategyScriptAccessUseCase(strategyscript.NewMockStrategyScriptRepository(t),
+			strategyscript.NewMockPublishedStrategyScriptRepository(t)),
 		nil,
 		NewContractIndicatorCalculationUseCase(
 			fixture.kCandleContractRepository, fixture.summaryDayRepository, settlementRepository, statisticRepository,

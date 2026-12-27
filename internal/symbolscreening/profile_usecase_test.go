@@ -6,6 +6,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -47,7 +48,7 @@ func TestCreateSymbolScreeningProfile(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		foreignScript := anOwnedContractSignalScript()
 		foreignScript.ID, foreignScript.OwnerID = 40, 99
-		underTest.strategyScriptRepo.EXPECT().FindOne(gomock.Any(), uint(40)).Return(foreignScript, nil)
+		underTest.strategyScriptRepo.EXPECT().FindOne(mock.Anything, uint(40)).Return(foreignScript, nil).Once()
 
 		_, createError := underTest.profiles.Create(t.Context(), screeningAdministratorID, aProfileWriteNaming(40))
 

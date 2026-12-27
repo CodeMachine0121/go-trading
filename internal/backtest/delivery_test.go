@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -54,18 +55,18 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 	mockController := gomock.NewController(t)
 	now := func() time.Time { return backtestRouterNow }
 
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), backtestRouterStrategyScriptID).
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, backtestRouterStrategyScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: backtestRouterStrategyScriptID, OwnerID: testsupport.SignedInViewerID, Name: "均線", Script: "the script",
-		}, nil).AnyTimes()
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), backtestRouterForeignStrategyScriptID).
+		}, nil).Maybe()
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, backtestRouterForeignStrategyScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: backtestRouterForeignStrategyScriptID, OwnerID: testsupport.SignedInViewerID + 1, Script: "theirs",
-		}, nil).AnyTimes()
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+		}, nil).Maybe()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	backtestUseCase := NewBacktestUseCase(
 		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(mockController),

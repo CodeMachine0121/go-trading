@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -28,9 +28,8 @@ type marketplaceUnderTest struct {
 // newMarketplaceUnderTest wires the real domain service and access model, mocking only storage and
 // the clock.
 func newMarketplaceUnderTest(t *testing.T) marketplaceUnderTest {
-	controller := gomock.NewController(t)
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	now := func() time.Time { return marketplaceNow }
 
 	return marketplaceUnderTest{
@@ -45,9 +44,9 @@ func TestStrategyScriptMarketplacePublishStrategyScript(t *testing.T) {
 	t.Run("puts the owner's strategy script on the marketplace as of now", func(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil)
+			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Once()
 		fixture.publishedStrategyScriptRepository.EXPECT().
-			Publish(gomock.Any(), uint(7), marketplaceNow).Return(nil)
+			Publish(mock.Anything, uint(7), marketplaceNow).Return(nil).Once()
 
 		require.NoError(t, fixture.marketplaceUseCase.PublishStrategyScript(
 			t.Context(), strategyScriptOwnerID, 7))
@@ -57,7 +56,7 @@ func TestStrategyScriptMarketplacePublishStrategyScript(t *testing.T) {
 		// Nothing is stubbed on the publication store: nothing may be written.
 		fixture := newMarketplaceUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil)
+			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Once()
 
 		err := fixture.marketplaceUseCase.PublishStrategyScript(t.Context(), marketplaceGuestID, 7)
 
@@ -67,7 +66,7 @@ func TestStrategyScriptMarketplacePublishStrategyScript(t *testing.T) {
 	t.Run("refuses a strategy script that does not exist", func(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound)
+			FindOne(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
 
 		err := fixture.marketplaceUseCase.PublishStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 
@@ -79,8 +78,8 @@ func TestStrategyScriptMarketplaceWithdrawStrategyScript(t *testing.T) {
 	t.Run("takes the owner's strategy script off the marketplace", func(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil)
-		fixture.publishedStrategyScriptRepository.EXPECT().Withdraw(gomock.Any(), uint(7)).Return(nil)
+			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Once()
+		fixture.publishedStrategyScriptRepository.EXPECT().Withdraw(mock.Anything, uint(7)).Return(nil).Once()
 
 		require.NoError(t, fixture.marketplaceUseCase.WithdrawStrategyScript(
 			t.Context(), strategyScriptOwnerID, 7))
@@ -89,7 +88,7 @@ func TestStrategyScriptMarketplaceWithdrawStrategyScript(t *testing.T) {
 	t.Run("refuses somebody else's strategy script as one that is not there", func(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil)
+			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Once()
 
 		err := fixture.marketplaceUseCase.WithdrawStrategyScript(t.Context(), marketplaceGuestID, 7)
 
@@ -100,8 +99,8 @@ func TestStrategyScriptMarketplaceWithdrawStrategyScript(t *testing.T) {
 func TestStrategyScriptMarketplaceBrowseMarketplace(t *testing.T) {
 	t.Run("hands back what is out there, without any algorithm", func(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindAllPublished(gomock.Any()).
-			Return([]strategyscript.PublishedStrategyScript{aPublication(2, "別人的", 8)}, nil)
+		fixture.strategyScriptRepository.EXPECT().FindAllPublished(mock.Anything).
+			Return([]strategyscript.PublishedStrategyScript{aPublication(2, "別人的", 8)}, nil).Once()
 
 		publishedStrategyScriptDtos, err := fixture.marketplaceUseCase.BrowseMarketplace(t.Context())
 
@@ -114,8 +113,8 @@ func TestStrategyScriptMarketplaceBrowseMarketplace(t *testing.T) {
 
 	t.Run("an empty shelf is an answer, not a failure", func(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindAllPublished(gomock.Any()).
-			Return([]strategyscript.PublishedStrategyScript{}, nil)
+		fixture.strategyScriptRepository.EXPECT().FindAllPublished(mock.Anything).
+			Return([]strategyscript.PublishedStrategyScript{}, nil).Once()
 
 		publishedStrategyScriptDtos, err := fixture.marketplaceUseCase.BrowseMarketplace(t.Context())
 
@@ -127,7 +126,7 @@ func TestStrategyScriptMarketplaceBrowseMarketplace(t *testing.T) {
 	t.Run("reports a storage failure", func(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
 		storageFailure := errors.New("connection refused")
-		fixture.strategyScriptRepository.EXPECT().FindAllPublished(gomock.Any()).Return(nil, storageFailure)
+		fixture.strategyScriptRepository.EXPECT().FindAllPublished(mock.Anything).Return(nil, storageFailure).Once()
 
 		_, err := fixture.marketplaceUseCase.BrowseMarketplace(t.Context())
 
@@ -151,9 +150,9 @@ func aPublishedOriginal() strategyscript.StrategyScript {
 func TestStrategyScriptMarketplaceAdoptStrategyScript(t *testing.T) {
 	t.Run("gives the adopter a copy of their own, marked as adopted", func(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aPublishedOriginal(), nil)
-		fixture.strategyScriptRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, copied strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
+		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(aPublishedOriginal(), nil).Once()
+		fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, copied strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 				original := aPublishedOriginal()
 				assert.Zero(t, copied.ID)
 				assert.Equal(t, marketplaceGuestID, copied.OwnerID)
@@ -170,7 +169,7 @@ func TestStrategyScriptMarketplaceAdoptStrategyScript(t *testing.T) {
 				assert.Equal(t, marketplaceNow, copied.CreatedAt)
 
 				return copied, nil
-			})
+			}).Once()
 
 		require.NoError(t, fixture.marketplaceUseCase.AdoptStrategyScript(t.Context(), marketplaceGuestID, 7))
 	})
@@ -178,11 +177,11 @@ func TestStrategyScriptMarketplaceAdoptStrategyScript(t *testing.T) {
 	t.Run("a name the adopter already holds is refused", func(t *testing.T) {
 		// Adopting the same script twice lands here too.
 		fixture := newMarketplaceUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aPublishedOriginal(), nil)
+		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(aPublishedOriginal(), nil).Once()
 		// The store answers a held name in its own words; adopting relays them untouched.
-		fixture.strategyScriptRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
+		fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).
 			Return(strategyscript.StrategyScript{}, fmt.Errorf(
-				"%w: 策略腳本名稱「二十根均線」已被使用", strategyscript.ErrStrategyScriptNameConflict))
+				"%w: 策略腳本名稱「二十根均線」已被使用", strategyscript.ErrStrategyScriptNameConflict)).Once()
 
 		err := fixture.marketplaceUseCase.AdoptStrategyScript(t.Context(), marketplaceGuestID, 7)
 
@@ -193,7 +192,7 @@ func TestStrategyScriptMarketplaceAdoptStrategyScript(t *testing.T) {
 	t.Run("adopting one's own does nothing and is not a failure", func(t *testing.T) {
 		// Save is unstubbed: nothing may be copied.
 		fixture := newMarketplaceUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aPublishedOriginal(), nil)
+		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(aPublishedOriginal(), nil).Once()
 
 		require.NoError(t, fixture.marketplaceUseCase.AdoptStrategyScript(t.Context(), strategyScriptOwnerID, 7))
 	})
@@ -201,7 +200,7 @@ func TestStrategyScriptMarketplaceAdoptStrategyScript(t *testing.T) {
 	t.Run("refuses a strategy script that does not exist", func(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound)
+			FindOne(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
 
 		err := fixture.marketplaceUseCase.AdoptStrategyScript(t.Context(), marketplaceGuestID, 7)
 
@@ -213,7 +212,7 @@ func TestStrategyScriptMarketplaceAdoptStrategyScript(t *testing.T) {
 		fixture := newMarketplaceUnderTest(t)
 		unpublished := aPublishedOriginal()
 		unpublished.Publication = nil
-		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(unpublished, nil)
+		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(unpublished, nil).Once()
 
 		err := fixture.marketplaceUseCase.AdoptStrategyScript(t.Context(), marketplaceGuestID, 7)
 
@@ -226,7 +225,7 @@ func TestStrategyScriptMarketplacePublishRefusesAMarketplaceCopy(t *testing.T) {
 	fixture := newMarketplaceUnderTest(t)
 	copied := aStoredStrategyScript(8, "二十根均線")
 	copied.IsAdoptedFromMarketplace = true
-	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(8)).Return(copied, nil)
+	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(8)).Return(copied, nil).Once()
 
 	err := fixture.marketplaceUseCase.PublishStrategyScript(t.Context(), strategyScriptOwnerID, 8)
 

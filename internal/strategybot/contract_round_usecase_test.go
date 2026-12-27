@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -51,13 +52,13 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 		scriptOfStrategyScript(10): secondSourceSignal,
 	}
 
-	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
 				ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	contractkcandletest.HoldingCandles(underTest.kCandleContractRepository, underTest.kCandleContractSummaryDayRepository, "BTCUSDT",
 		contractkcandletest.StoredAt(at(8, 10), at(9, 10)))
@@ -76,13 +77,13 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 
 // expectContractScriptsResolvable makes both scripts resolvable as the owner's contract scripts, for rounds that never get as far as running them.
 func (underTest strategyBotRunUnderTest) expectContractScriptsResolvable() {
-	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
 				ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 }
 
 // expectTheContractsLatestCandle is the newest one-minute contract candle, closing at
@@ -153,8 +154,8 @@ func TestStrategyBotRoundUseCaseHaltsAContractBotWhoseScriptIsGone(t *testing.T)
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	// The rules are read before any market is, so a script gone halts the bot without asking for a candle.
-	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(9)).AnyTimes()
+	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(9)).Maybe()
 
 	dueBot := aDueContractBot("")
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
@@ -379,8 +380,8 @@ func TestStrategyBotRoundUseCaseSkipsAContractRoundWhoseCandlesStoppedArriving(t
 func TestStrategyBotRoundUseCaseReadsTheContractMarketOncePerSource(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
-	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id), ResultType: "signal",
 				MarketDataKind: string(market.MarketDataKindContractKCandle),
@@ -413,8 +414,8 @@ func (underTest strategyBotRunUnderTest) expectOrderFlowSources(
 	for index := range underTest.tradingStrategy.SignalSources {
 		underTest.tradingStrategy.SignalSources[index].AggregationInterval = interval
 	}
-	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
 				ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
@@ -422,7 +423,7 @@ func (underTest strategyBotRunUnderTest) expectOrderFlowSources(
 					{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: 10},
 				}, extraParameters...),
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 	newestFirst := []contractkcandle.KCandleContract{}
 	for index := len(storedOpenTimes) - 1; index >= 0; index-- {
 		newestFirst = append(newestFirst, contractkcandletest.StoredAt(storedOpenTimes[index])...)

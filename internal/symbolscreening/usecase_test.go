@@ -10,6 +10,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -78,7 +79,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		candidateRepository:  NewMockSymbolScreeningCandidateRepository(controller),
 		kCandleRepository:    NewMockSymbolScreeningKCandleRepository(controller),
 		settlementRepository: NewMockSymbolScreeningFundingRateSettlementRepository(controller),
-		strategyScriptRepo:   strategyscript.NewMockStrategyScriptRepository(controller),
+		strategyScriptRepo:   strategyscript.NewMockStrategyScriptRepository(t),
 		marketDataProxy:      contractkcandle.NewMockContractMarketDataProxy(controller),
 		symbolLookupProxy:    tradingsymbol.NewMockContractSymbolLookupProxy(controller),
 		fundingRateProxy:     contractmarketdata.NewMockContractFundingRateProxy(controller),
@@ -102,7 +103,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		underTest.symbolLookupProxy, underTest.fundingRateProxy, underTest.marginTierProxy, now)
 	underTest.profiles = NewSymbolScreeningProfileUseCase(underTest.profileRepository, underTest.runRepository,
 		strategyscript.NewStrategyScriptAccessUseCase(underTest.strategyScriptRepo,
-			strategyscript.NewMockPublishedStrategyScriptRepository(controller)))
+			strategyscript.NewMockPublishedStrategyScriptRepository(t)))
 	underTest.runs = NewSymbolScreeningRunUseCase(
 		underTest.runRepository, underTest.candidateRepository, transactionRepository, now, sleep,
 		underTest.profiles, marketDataUseCase, contractBacktestUseCase, SymbolScreeningRunSettingsDto{
@@ -131,8 +132,8 @@ func aStoredScreeningProfile() SymbolScreeningProfile {
 }
 
 func (underTest symbolScreeningUnderTest) theScriptIsOwned() {
-	underTest.strategyScriptRepo.EXPECT().FindOne(gomock.Any(), screeningScriptID).
-		Return(anOwnedContractSignalScript(), nil).AnyTimes()
+	underTest.strategyScriptRepo.EXPECT().FindOne(mock.Anything, screeningScriptID).
+		Return(anOwnedContractSignalScript(), nil).Maybe()
 }
 
 // aQueuedRun screens daily bars over 180 days in three segments, so each segment replays 60 bars.
@@ -506,7 +507,7 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		spotScript := anOwnedContractSignalScript()
 		spotScript.MarketDataKind = "kCandle"
-		underTest.strategyScriptRepo.EXPECT().FindOne(gomock.Any(), screeningScriptID).Return(spotScript, nil)
+		underTest.strategyScriptRepo.EXPECT().FindOne(mock.Anything, screeningScriptID).Return(spotScript, nil).Once()
 		underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(aStoredScreeningProfile(), true, nil)
 

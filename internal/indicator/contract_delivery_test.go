@@ -13,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -40,15 +41,15 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 	mockController := gomock.NewController(t)
 	now := func() time.Time { return indicatorRouterNow }
 
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractRouterSpotStrategyScriptID).
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, contractRouterSpotStrategyScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: contractRouterSpotStrategyScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the spot script",
 			MarketDataKind: "kCandle",
-		}, nil).AnyTimes()
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).AnyTimes()
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
+		}, nil).Maybe()
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Maybe()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 
 	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
 	kCandleContractSummaryDayRepository := contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController)

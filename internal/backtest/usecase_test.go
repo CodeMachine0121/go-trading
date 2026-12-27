@@ -17,6 +17,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -61,14 +62,14 @@ func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	now := func() time.Time { return backtestNow }
 
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), backtestStrategyScriptID).
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, backtestStrategyScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: backtestStrategyScriptID, OwnerID: backtestViewerID, Name: "均線", Script: "the script",
-		}, nil).AnyTimes()
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+		}, nil).Maybe()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	backtestUseCase := NewBacktestUseCase(
 		kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
@@ -480,19 +481,19 @@ func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) back
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	now := func() time.Time { return backtestNow }
 
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), backtestStrategyScriptID).
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, backtestStrategyScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: backtestStrategyScriptID, OwnerID: backtestViewerID, Script: "the script", Usage: usage,
-		}, nil).AnyTimes()
+		}, nil).Maybe()
 
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	if isPublished {
-		publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), backtestStrategyScriptID).
-			Return(strategyscript.PublishedStrategyScript{StrategyScriptID: backtestStrategyScriptID}, nil).AnyTimes()
+		publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, backtestStrategyScriptID).
+			Return(strategyscript.PublishedStrategyScript{StrategyScriptID: backtestStrategyScriptID}, nil).Maybe()
 	} else {
-		publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), backtestStrategyScriptID).
-			Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+		publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, backtestStrategyScriptID).
+			Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 	}
 
 	backtestUseCase := NewBacktestUseCase(

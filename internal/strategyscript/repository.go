@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=strategyscript -self_package=github.com/CodeMachine0121/go-trading/internal/strategyscript -mock_names=IPublishedStrategyScriptRepository=MockPublishedStrategyScriptRepository,IStrategyScriptRepository=MockStrategyScriptRepository,IStrategyBotReferenceReader=MockStrategyBotReferenceReader,ITradingStrategyNameReader=MockTradingStrategyNameReader,ISymbolScreeningProfileNameReader=MockSymbolScreeningProfileNameReader
-
 // IPublishedStrategyScriptRepository records marketplace publications; publish and withdraw are idempotent end states.
 type IPublishedStrategyScriptRepository interface {
 	// Publish keeps the original publication moment when the script is already published.

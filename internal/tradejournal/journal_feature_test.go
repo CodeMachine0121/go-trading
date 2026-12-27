@@ -15,6 +15,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
@@ -642,16 +643,16 @@ func (book *tradeBook) journalLinks(controller *gomock.Controller) *tradejournal
 // opens builds the feature around what the book holds and registers its routes.
 func (book *tradeBook) opens() {
 	controller := gomock.NewController(book.t)
-	scripts := strategyscript.NewMockStrategyScriptRepository(controller)
-	scripts.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	scripts := strategyscript.NewMockStrategyScriptRepository(book.t)
+	scripts.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 		return strategyscript.StrategyScript{
 			ID: id, OwnerID: bookOwnerID, Script: "the script", ResultType: "signal",
 			MarketDataKind: book.strategies[id-bookScriptsBefore].MarketDataKind,
 		}, book.step("read script", "%d", id)
-	}).AnyTimes()
-	published := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
-	published.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+	}).Maybe()
+	published := strategyscript.NewMockPublishedStrategyScriptRepository(book.t)
+	published.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 	strategies := book.strategyBook(controller)
 
 	deps := tradejournal.Deps{

@@ -88,8 +88,8 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 		NewContractTradeLiveComparisonUseCase(
 			journalUseCase, tradingstrategy.NewTradingStrategyUseCase(fixture.tradingStrategyRepository, nil, nil),
 			backtest.NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(
-				strategyscript.NewMockStrategyScriptRepository(mockController),
-				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
+				strategyscript.NewMockStrategyScriptRepository(t),
+				strategyscript.NewMockPublishedStrategyScriptRepository(t))),
 			backtest.NewContractBacktestUseCase(
 				kCandleContractRepository, fundingRateSettlementRepository,
 				contractmarketdata.NewMockContractPositionStatisticRepository(mockController), contractTradingSymbolRepository,

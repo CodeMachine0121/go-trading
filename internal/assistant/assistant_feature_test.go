@@ -19,6 +19,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -108,32 +109,32 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 			return tradingsymbol.TradingSymbol{Symbol: symbol, Market: string(market.MarketCrypto)}, symbol == "BTCUSDT", nil
 		}).AnyTimes()
 
-	scripts := strategyscript.NewMockStrategyScriptRepository(controller)
-	scripts.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, id uint) (strategyscript.StrategyScript, error) { return deskScript(id) }).AnyTimes()
-	scripts.EXPECT().FindAllOwnedBy(gomock.Any(), gomock.Any()).DoAndReturn(
+	scripts := strategyscript.NewMockStrategyScriptRepository(t)
+	scripts.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
+		func(_ context.Context, id uint) (strategyscript.StrategyScript, error) { return deskScript(id) }).Maybe()
+	scripts.EXPECT().FindAllOwnedBy(mock.Anything, mock.Anything).RunAndReturn(
 		func(context.Context, uint) ([]strategyscript.StrategyScript, error) {
 			script, _ := deskScript(deskViewersID)
 
 			return []strategyscript.StrategyScript{script}, nil
-		}).AnyTimes()
-	scripts.EXPECT().FindAllPublished(gomock.Any()).Return(nil, nil).AnyTimes()
-	scripts.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	scripts.EXPECT().FindAllPublished(mock.Anything).Return(nil, nil).Maybe()
+	scripts.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, script strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 			desk.keep("saves script", script)
 			script.ID = 90
 
 			return script, nil
-		}).AnyTimes()
-	scripts.EXPECT().Update(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	scripts.EXPECT().Update(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, script strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 			desk.keep("updates script", script)
 
 			return script, nil
-		}).AnyTimes()
-	publishedScripts := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
-	publishedScripts.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+		}).Maybe()
+	publishedScripts := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedScripts.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 	scriptAccess := strategyscript.NewStrategyScriptAccessUseCase(scripts, publishedScripts)
 
 	bots := strategybot.NewMockStrategyBotRepository(controller)
@@ -232,7 +233,7 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 			indicator.NewSpotIndicatorCalculationUseCase(candles, candleDays, symbols, scriptRuns, now, markets, queryMaxResults, nil), nil),
 		StrategyScripts: strategyscript.NewStrategyScriptUseCase(scripts, botAccess,
 			tradingstrategy.NewTradingStrategyUseCase(strategies, nil, nil),
-			strategyscript.NewMockSymbolScreeningProfileNameReader(controller)),
+			strategyscript.NewMockSymbolScreeningProfileNameReader(t)),
 		StrategyScriptAccess: scriptAccess,
 		TradingStrategies:    strategyUseCase,
 		TradingStrategyBacktests: backtest.NewTradingStrategyBacktestUseCase(strategyUseCase,

@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -33,11 +34,11 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(mockController)
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	tradingStrategyHandler := tradingstrategy.NewTradingStrategyHandler(
 		tradingstrategy.NewTradingStrategyUseCase(
@@ -105,13 +106,13 @@ const aTradingStrategyBody = `{
 }`
 
 func (fixture tradingStrategyRouterUnderTest) expectResolvableStrategyScript() {
-	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
+	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
 		Return(strategyscript.StrategyScript{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "均線", Script: "//", ResultType: "signal",
 			Parameters: []strategyscript.StrategyScriptParameter{
 				{StrategyScriptID: 9, Name: "回看根數", Kind: "lookbackCount", DefaultValue: 20},
 			},
-		}, nil).AnyTimes()
+		}, nil).Maybe()
 }
 
 func aStoredTradingStrategyRow() tradingstrategy.TradingStrategy {
@@ -281,8 +282,8 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 					ID: 9, OwnerID: 4242, Name: "別人的", Script: "//", ResultType: "signal",
 					Publication: &strategyscript.PublishedStrategyScript{StrategyScriptID: 9},
 				}
-				fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
-					Return(strangersPublishedScript, nil)
+				fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
+					Return(strangersPublishedScript, nil).Once()
 			},
 			method:         http.MethodPost,
 			target:         "/trading-strategies",
@@ -295,8 +296,8 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 				strangersScript := strategyscript.StrategyScript{
 					ID: 9, OwnerID: 4242, Name: "別人的", Script: "//", ResultType: "signal",
 				}
-				fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
-					Return(strangersScript, nil)
+				fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
+					Return(strangersScript, nil).Once()
 			},
 			method:         http.MethodPost,
 			target:         "/trading-strategies",

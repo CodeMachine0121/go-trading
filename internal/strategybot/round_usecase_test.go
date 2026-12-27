@@ -11,6 +11,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -158,7 +159,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(controller)
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	queue := newRoundMessageQueue(t)
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
 	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).
@@ -218,16 +219,16 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	publishedStrategyScriptIDs := map[uint]bool{}
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.PublishedStrategyScript, error) {
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.PublishedStrategyScript, error) {
 			if publishedStrategyScriptIDs[id] {
 				return strategyscript.PublishedStrategyScript{StrategyScriptID: id}, nil
 			}
 
 			return strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished
-		}).AnyTimes()
+		}).Maybe()
 
 	tradingStrategy := aDueTradingStrategy()
 	tradingStrategyFailure := error(nil)
@@ -405,13 +406,13 @@ func (underTest strategyBotRunUnderTest) expectSources(
 		scriptOfStrategyScript(10): secondSourceSignal,
 	}
 
-	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID,
 				Script: scriptOfStrategyScript(id), ResultType: "signal",
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	kcandletest.HoldingCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, "BTCUSDT",
 		[]kcandle.KCandle{kCandleAt(at(8, 10), "100"), kCandleAt(at(9, 10), "100")})
@@ -558,8 +559,8 @@ func TestStrategyBotRoundUseCaseHaltsForFailuresThatWillNeverFixThemselves(t *te
 				underTest.publishedStrategyScriptIDs[testCase.strategyScriptFound.ID] = true
 			}
 
-			underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-				Return(testCase.strategyScriptFound, testCase.strategyScriptFindError).AnyTimes()
+			underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+				Return(testCase.strategyScriptFound, testCase.strategyScriptFindError).Maybe()
 			underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 				Return([]strategybot.StrategyBot{aDueBot("")}, nil)
 			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
@@ -585,13 +586,13 @@ func TestStrategyBotRoundUseCaseHaltsForFailuresThatWillNeverFixThemselves(t *te
 func TestStrategyBotRoundUseCaseHaltsWhenAScriptWillNotRun(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
-	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID,
 				Script: scriptOfStrategyScript(id), ResultType: "signal",
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 	kcandletest.HoldingCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, "BTCUSDT",
 		[]kcandle.KCandle{kCandleAt(at(8, 10), "100"), kCandleAt(at(9, 10), "100")})
 	underTest.indicatorScriptProxy.EXPECT().
@@ -620,13 +621,13 @@ func TestStrategyBotRoundUseCaseHaltsWhenAScriptWillNotRun(t *testing.T) {
 func TestStrategyBotRoundUseCaseKeepsRunningWhenTheCandlesAreNotThereYet(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
-	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID,
 				Script: scriptOfStrategyScript(id), ResultType: "signal",
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 	// No candles yet is a failure that fixes itself, so the bot waits.
 	kcandletest.HoldingCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, "BTCUSDT", nil)
 
@@ -756,8 +757,8 @@ func TestStrategyBotRoundUseCaseCarriesOnWhenARoundCannotBeBookedIn(t *testing.T
 		{
 			name: "a halt cannot be written back",
 			arrange: func(underTest strategyBotRunUnderTest) {
-				underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-					Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(9)).AnyTimes()
+				underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+					Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(9)).Maybe()
 				underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 					Return(aDueBot(""), nil).AnyTimes()
 				underTest.strategyBotRepository.EXPECT().
@@ -833,13 +834,13 @@ func TestStrategyBotRoundUseCaseStillSendsWhenNoCandleIsStoredAtAll(t *testing.T
 func TestStrategyBotRoundUseCaseReadsEachSourceAtItsOwnCoarseness(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
-	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID,
 				Script: scriptOfStrategyScript(id), ResultType: "signal",
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 	underTest.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(map[string]indicator.IndicatorValueVo{
@@ -1345,13 +1346,13 @@ type sourcesBySymbol map[string][2]position.SignalVo
 
 // expectSourcesOn answers each symbol's candles with that symbol's own bars, so each symbol's sources speak for it alone.
 func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol, failingSymbols ...string) {
-	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID,
 				Script: scriptOfStrategyScript(id), ResultType: "signal",
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	for symbol := range signals {
 		candle := kCandleAt(at(9, 10), "100")
@@ -1590,13 +1591,13 @@ func TestAMultiSymbolBotHaltsWholeWhenItsTradingStrategyIsGone(t *testing.T) {
 func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 	closePrices map[string]string, signalsByClosePrice map[string]position.SignalVo, staleSymbols ...string,
 ) {
-	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
 				ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	for symbol, closePrice := range closePrices {
 		bars := contractkcandletest.StoredAt(at(8, 10), at(9, 10))
@@ -1772,8 +1773,8 @@ func TestAMultiSymbolBotReadsEachScriptOnceARound(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	scriptReads := 0
 	scriptReadsMutex := sync.Mutex{}
-	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			scriptReadsMutex.Lock()
 			defer scriptReadsMutex.Unlock()
 			scriptReads++
@@ -1781,7 +1782,7 @@ func TestAMultiSymbolBotReadsEachScriptOnceARound(t *testing.T) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id), ResultType: "signal",
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 	underTest.expectSourcesOn(sourcesBySymbol{
 		"BTCUSDT": {position.SignalHold, position.SignalHold},
 		"ETHUSDT": {position.SignalHold, position.SignalHold},

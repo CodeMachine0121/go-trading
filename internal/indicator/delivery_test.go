@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -33,17 +34,17 @@ const indicatorRouterStrategyScriptID = uint(9)
 
 // indicatorRouterStrategyScriptStore always resolves that one script; its access gates are tested elsewhere.
 func indicatorRouterStrategyScriptStore(
-	mockController *gomock.Controller, declaredResultType string,
+	t *testing.T, declaredResultType string,
 ) *strategyscript.StrategyScriptAccessUseCase {
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), indicatorRouterStrategyScriptID).
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, indicatorRouterStrategyScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: indicatorRouterStrategyScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 			ResultType: declaredResultType,
-		}, nil).AnyTimes()
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+		}, nil).Maybe()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	return strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 }
@@ -75,7 +76,7 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 
 	indicatorCalculationHandler := NewIndicatorCalculationHandler(
 		NewIndicatorCalculationUseCase(
-			indicatorRouterStrategyScriptStore(mockController, declaredResultType),
+			indicatorRouterStrategyScriptStore(t, declaredResultType),
 			NewSpotIndicatorCalculationUseCase(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolReader, indicatorScriptProxy, now,
 				market.NewMarketCatalogDomain(
@@ -418,7 +419,7 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 
 	indicatorCalculationHandler := NewIndicatorCalculationHandler(
 		NewIndicatorCalculationUseCase(
-			indicatorRouterStrategyScriptStore(mockController, ""),
+			indicatorRouterStrategyScriptStore(t, ""),
 			NewSpotIndicatorCalculationUseCase(
 				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolReader,
 				NewMockIndicatorScriptProxy(mockController), now,

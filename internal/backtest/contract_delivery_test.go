@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -72,20 +73,20 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
 	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(mockController)
 
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractRouterScriptID).
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, contractRouterScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: contractRouterScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 			MarketDataKind: string(market.MarketDataKindContractKCandle),
-		}, nil).AnyTimes()
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractRouterKCandleScriptID).
+		}, nil).Maybe()
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, contractRouterKCandleScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: contractRouterKCandleScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 			MarketDataKind: string(market.MarketDataKindKCandle),
-		}, nil).AnyTimes()
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+		}, nil).Maybe()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)

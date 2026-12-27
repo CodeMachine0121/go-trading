@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -42,16 +43,16 @@ func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUn
 	now := func() time.Time { return backtestNow }
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: backtestViewerID, Script: "the script",
 			}, nil
-		}).AnyTimes()
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+		}).Maybe()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	return tradingStrategyBacktestUnderTest{
 		application: NewTradingStrategyBacktestUseCase(
@@ -340,12 +341,12 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 	tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), replayedTradingStrategyID).
 		Return(aReplayedTradingStrategy("1h"), nil)
 
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(9))
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(9)).Once()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	backtestSubmissionUseCase := NewTradingStrategyBacktestUseCase(
 		tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
@@ -513,7 +514,7 @@ func TestTradingStrategyBacktestUseCaseMarksAReplayWithAnyForeignSourceAsForeign
 			}
 			tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), replayedTradingStrategyID).Return(tradingStrategy, nil)
 			strategyScriptRepository, publishedStrategyScriptRepository :=
-				strategyscripttest.OwnedByViewerExceptSomeoneElses(controller, backtestViewerID)
+				strategyscripttest.OwnedByViewerExceptSomeoneElses(t, backtestViewerID)
 
 			tradingStrategyBacktestUseCase := NewTradingStrategyBacktestUseCase(
 				tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
@@ -539,17 +540,17 @@ func TestTradingStrategyBacktestUseCaseRefusesToReplaySomeoneElsesScript(t *test
 	tradingStrategy.SignalSources[0].StrategyScriptID = strategyscripttest.SomeoneElsesID
 	tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), replayedTradingStrategyID).Return(tradingStrategy, nil)
 	strategyScriptRepository, publishedStrategyScriptRepository :=
-		strategyscripttest.OwnedByViewerExceptSomeoneElses(controller, backtestViewerID)
-	withPublication := strategyscript.NewMockStrategyScriptRepository(controller)
-	withPublication.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, id uint) (strategyscript.StrategyScript, error) {
+		strategyscripttest.OwnedByViewerExceptSomeoneElses(t, backtestViewerID)
+	withPublication := strategyscript.NewMockStrategyScriptRepository(t)
+	withPublication.EXPECT().FindOne(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, id uint) (strategyscript.StrategyScript, error) {
 			found, findError := strategyScriptRepository.FindOne(executionContext, id)
 			if id == strategyscripttest.SomeoneElsesID {
 				found.Publication = &strategyscript.PublishedStrategyScript{StrategyScriptID: id}
 			}
 
 			return found, findError
-		}).AnyTimes()
+		}).Maybe()
 
 	tradingStrategyBacktestUseCase := NewTradingStrategyBacktestUseCase(
 		tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),

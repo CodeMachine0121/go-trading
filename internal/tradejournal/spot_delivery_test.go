@@ -71,8 +71,8 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 		NewSpotTradeLiveComparisonUseCase(
 			journalUseCase, tradingstrategy.NewTradingStrategyUseCase(fixture.tradingStrategyRepository, nil, nil),
 			backtest.NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(
-				strategyscript.NewMockStrategyScriptRepository(mockController),
-				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
+				strategyscript.NewMockStrategyScriptRepository(t),
+				strategyscript.NewMockPublishedStrategyScriptRepository(t))),
 			backtest.NewBacktestUseCase(kCandleRepository, indicator.NewMockIndicatorScriptProxy(mockController),
 				now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), time.Minute),
 	)

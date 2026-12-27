@@ -12,6 +12,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -1124,18 +1125,18 @@ func newIndicatorUnderTest(t *testing.T) indicatorUnderTest {
 
 	// The identifier resolves to the caller's own script; resolution rules are covered in their own
 	// tests.
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), indicatorStrategyScriptID).
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, indicatorStrategyScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: indicatorStrategyScriptID, OwnerID: indicatorViewerID, Script: "the script",
-		}, nil).AnyTimes()
-	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), indicatorChartScriptID).
+		}, nil).Maybe()
+	strategyScriptRepository.EXPECT().FindOne(mock.Anything, indicatorChartScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: indicatorChartScriptID, OwnerID: indicatorViewerID, Script: "the script", Usage: "chart",
-		}, nil).AnyTimes()
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+		}, nil).Maybe()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	return indicatorUnderTest{
 		indicatorCalculationUseCase: NewIndicatorCalculationUseCase(
@@ -1364,7 +1365,7 @@ func TestIndicatorCalculationUseCaseMarksOnlySomeoneElsesScriptFailures(t *testi
 				Return(nil, testCase.scriptFailure)
 			now := func() time.Time { return indicatorNow }
 			strategyScriptRepository, publishedStrategyScriptRepository :=
-				strategyscripttest.OwnedByViewerExceptSomeoneElses(controller, indicatorViewerID)
+				strategyscripttest.OwnedByViewerExceptSomeoneElses(t, indicatorViewerID)
 
 			indicatorCalculationUseCase := NewIndicatorCalculationUseCase(
 				strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),

@@ -7,6 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -45,7 +46,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 	fixture := liveComparisonUnderTest{
 		contractTradeRecordRepository:   NewMockContractTradeRecordRepository(controller),
 		tradingStrategyRepository:       tradingstrategy.NewMockTradingStrategyRepository(controller),
-		strategyScriptRepository:        strategyscript.NewMockStrategyScriptRepository(controller),
+		strategyScriptRepository:        strategyscript.NewMockStrategyScriptRepository(t),
 		contractTradingSymbolRepository: tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		kCandleContractRepository:       contractkcandle.NewMockKCandleContractRepository(controller),
 		contractIndicatorScriptProxy:    indicator.NewMockContractIndicatorScriptProxy(controller),
@@ -69,9 +70,9 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 	tradeJournalSettingRepository := NewMockTradeJournalSettingRepository(controller)
 	tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), comparisonViewerID).
 		Return(TradeJournalSetting{TakerFeeRate: percentage("0.05")}, true, nil).AnyTimes()
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	fixture.useCase = NewContractTradeLiveComparisonUseCase(
 		contractTradeJournalOver(Deps{
@@ -97,10 +98,10 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 }
 
 func (fixture liveComparisonUnderTest) theScriptIsOwned() {
-	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), comparedContractScriptID).Return(strategyscript.StrategyScript{
+	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, comparedContractScriptID).Return(strategyscript.StrategyScript{
 		ID: comparedContractScriptID, OwnerID: comparisonViewerID, Script: "the script",
 		MarketDataKind: string(market.MarketDataKindContractKCandle),
-	}, nil).AnyTimes()
+	}, nil).Maybe()
 }
 
 func aLinkedClosedTrade(id uint, symbol string, direction string, entry string, exit string, leverage int64, closedDay int) ContractTradeRecord {
@@ -283,8 +284,8 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 			Return([]ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "long", "100", "110", 5, 2)}, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
 			Return(aComparedContractTradingStrategy(), nil)
-		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), comparedContractScriptID).
-			Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(comparedContractScriptID))
+		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, comparedContractScriptID).
+			Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(comparedContractScriptID)).Once()
 
 		comparison, err := fixture.useCase.CompareWithBacktest(
 			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)

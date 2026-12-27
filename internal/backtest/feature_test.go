@@ -21,6 +21,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -210,8 +211,8 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 	}
 
 	scripts, strategies := wholeFeatureScripts(), wholeFeatureStrategies()
-	scriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
-	scriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
+	scriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	scriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			fixture.hear("read script %d", id)
 			if script, isStored := scripts[id]; isStored {
@@ -219,9 +220,9 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 			}
 
 			return strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound
-		}).AnyTimes()
-	publishedRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
-	publishedRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	publishedRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedRepository.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (strategyscript.PublishedStrategyScript, error) {
 			fixture.hear("read publication %d", id)
 			if id == 91 {
@@ -229,7 +230,7 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 			}
 
 			return strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished
-		}).AnyTimes()
+		}).Maybe()
 	strategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	strategyRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, id uint) (tradingstrategy.TradingStrategy, error) {

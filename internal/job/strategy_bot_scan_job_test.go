@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -65,9 +66,9 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 			return []strategybot.StrategyBot{}, scan()
 		}).AnyTimes()
 
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
@@ -82,7 +83,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 				strategyBotRepository, strategyBotRunRecordRepository, nil, autoordertest.NotInvolved(t), nil, now),
 			tradingstrategy.NewTradingStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(mockController), nil, nil),
 			strategyscript.NewStrategyScriptAccessUseCase(
-				strategyscript.NewMockStrategyScriptRepository(mockController), publishedStrategyScriptRepository),
+				strategyscript.NewMockStrategyScriptRepository(t), publishedStrategyScriptRepository),
 			indicator.NewSpotIndicatorCalculationUseCase(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
 				indicator.NewMockIndicatorScriptProxy(mockController), now,

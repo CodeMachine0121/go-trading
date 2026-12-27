@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -381,10 +382,10 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
-	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
-	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
-	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 	now := func() time.Time { return indicatorNow }
 
 	return indicatorCalculationAssistantQueryUnderTest{
@@ -435,8 +436,8 @@ func TestIndicatorCalculationAssistantQueryRunsAnAlgorithmTheAssistantBrought(t 
 func TestIndicatorCalculationAssistantQueryRunsTheStrategyScriptItNames(t *testing.T) {
 	// Naming a script spares the assistant reading it and sending the algorithm back through the conversation.
 	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
-	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(1)).
-		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil)
+	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(1)).
+		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Once()
 	fixture.expectMarketRead(40)
 	fixture.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), aStoredStrategyScriptWithKnobs(1, "二十根均線").Script, gomock.Any(), gomock.Any(), gomock.Any()).
@@ -491,8 +492,8 @@ func TestIndicatorCalculationAssistantQueryReadsUpToTheMomentItWasGiven(t *testi
 
 func TestIndicatorCalculationAssistantQueryReportsAStrategyScriptThatIsNotThere(t *testing.T) {
 	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
-	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(99)).
-		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99))
+	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(99)).
+		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99)).Once()
 
 	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","strategyScriptId":99}`)

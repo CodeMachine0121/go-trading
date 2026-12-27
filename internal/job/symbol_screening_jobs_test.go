@@ -72,8 +72,8 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 	underTest.runs = symbolscreening.NewSymbolScreeningRunUseCase(
 		underTest.runRepository, candidateRepository, transactionRepository, now, testsupport.NeverSleeps(t),
 		symbolscreening.NewSymbolScreeningProfileUseCase(symbolscreening.NewMockSymbolScreeningProfileRepository(controller),
-			underTest.runRepository, strategyscript.NewStrategyScriptAccessUseCase(strategyscript.NewMockStrategyScriptRepository(controller),
-				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
+			underTest.runRepository, strategyscript.NewStrategyScriptAccessUseCase(strategyscript.NewMockStrategyScriptRepository(t),
+				strategyscript.NewMockPublishedStrategyScriptRepository(t))),
 		marketDataService, nil, symbolscreening.SymbolScreeningRunSettingsDto{
 			ReplicaName: "replica-under-test", MaximumCandidateCount: 20,
 			RunRetention: 90 * 24 * time.Hour, MarketDataRetention: 30 * 24 * time.Hour,

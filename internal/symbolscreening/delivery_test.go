@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -42,7 +43,7 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 	underTest := screeningRouterUnderTest{
 		profileRepository:  NewMockSymbolScreeningProfileRepository(mockController),
 		runRepository:      NewMockSymbolScreeningRunRepository(mockController),
-		strategyScriptRepo: strategyscript.NewMockStrategyScriptRepository(mockController),
+		strategyScriptRepo: strategyscript.NewMockStrategyScriptRepository(t),
 	}
 	candidateRepository := NewMockSymbolScreeningCandidateRepository(mockController)
 	candidateRepository.EXPECT().FindByRun(gomock.Any(), gomock.Any()).Return([]SymbolScreeningCandidate{
@@ -57,7 +58,7 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 		now)
 	profileUseCase := NewSymbolScreeningProfileUseCase(underTest.profileRepository, underTest.runRepository,
 		strategyscript.NewStrategyScriptAccessUseCase(underTest.strategyScriptRepo,
-			strategyscript.NewMockPublishedStrategyScriptRepository(mockController)))
+			strategyscript.NewMockPublishedStrategyScriptRepository(t)))
 	screeningHandler := NewSymbolScreeningHandler(profileUseCase,
 		NewSymbolScreeningRunUseCase(underTest.runRepository, candidateRepository, transactionRepository,
 			now, testsupport.NeverSleeps(t), profileUseCase, marketDataUseCase, nil, SymbolScreeningRunSettingsDto{
@@ -92,10 +93,10 @@ func (underTest screeningRouterUnderTest) send(method string, target string, bod
 }
 
 func (underTest screeningRouterUnderTest) theProfileAndScriptAreMine() {
-	underTest.strategyScriptRepo.EXPECT().FindOne(gomock.Any(), uint(108)).Return(strategyscript.StrategyScript{
+	underTest.strategyScriptRepo.EXPECT().FindOne(mock.Anything, uint(108)).Return(strategyscript.StrategyScript{
 		ID: 108, OwnerID: testsupport.SignedInViewerID, Script: "the script", ResultType: "signal",
 		MarketDataKind: string(market.MarketDataKindContractKCandle),
-	}, nil).AnyTimes()
+	}, nil).Maybe()
 	underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(4)).
 		Return(SymbolScreeningProfile{
 			ID: 4, OwnerID: testsupport.SignedInViewerID, Name: "趨勢 V3", StrategyScriptID: 108, AggregationInterval: "4h",
@@ -288,8 +289,8 @@ func TestSymbolScreeningEndpointsAnswerWhatTheyRead(t *testing.T) {
 		{name: "a profile naming a script I cannot use", method: http.MethodPost, target: "/symbol-screening-profiles",
 			body: `{"name":"別人的","strategyScriptId":40,"aggregationInterval":"4h"}`,
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.strategyScriptRepo.EXPECT().FindOne(gomock.Any(), uint(40)).
-					Return(strategyscript.StrategyScript{ID: 40, OwnerID: 99}, nil)
+				underTest.strategyScriptRepo.EXPECT().FindOne(mock.Anything, uint(40)).
+					Return(strategyscript.StrategyScript{ID: 40, OwnerID: 99}, nil).Once()
 			}, expectedCode: http.StatusNotFound, expectedInBody: "找不到這支策略腳本"},
 		{name: "a broken store answers 502", method: http.MethodGet, target: "/symbol-screening-profiles",
 			arrange: func(underTest screeningRouterUnderTest) {

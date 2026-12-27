@@ -64,7 +64,7 @@ packages:
       all: false
   github.com/CodeMachine0121/go-trading/internal/strategyscript:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/symbolscreening:
     config:
       all: false

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -200,8 +201,8 @@ func aProposedStrategyScriptRewrite(status AssistantPendingRevisionStatusVo) Ass
 }
 
 func (fixture strategyScriptAssistantQueriesUnderTest) expectTheStoredScript() {
-	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(1)).
-		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).AnyTimes()
+	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(1)).
+		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Maybe()
 }
 
 func (fixture strategyScriptAssistantQueriesUnderTest) expectTheProposal(
@@ -273,8 +274,8 @@ func TestStrategyScriptUpdateAssistantQueryProposesARewriteOfItsOwnScriptOnceABo
 
 func TestStrategyScriptCreateAssistantQueryRemembersWhatItCreatedInThisConversation(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
-	fixture.strategyScriptRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(aStoredStrategyScriptWithKnobs(8, "二十根均線"), nil)
+	fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(aStoredStrategyScriptWithKnobs(8, "二十根均線"), nil).Once()
 
 	_, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"name":"二十根均線","script":"func Calculate() {}","resultType":"floatList"}`)
@@ -292,13 +293,13 @@ func TestAssistantRevisionUseCaseConfirmWritesTheProposedRewrite(t *testing.T) {
 	fixture.expectTheStoredScript()
 	fixture.expectTheProposal(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending))
 	fixture.expectStatusMove("pending", "confirmed", true)
-	fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
+	fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 			assert.Equal(t, uint(1), strategyScript.ID)
 			assert.Equal(t, "六十根均線", strategyScript.Name)
 
 			return strategyScript, nil
-		})
+		}).Once()
 
 	confirmed, confirmError := fixture.revision.application.ConfirmPendingRevision(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
@@ -398,8 +399,8 @@ func TestAssistantRevisionUseCaseConfirmLeavesTheProposalPendingWhenTheRewriteIs
 					TransitionStatus(gomock.Any(), proposedPendingRevisionID, "confirmed", "pending").Return(true, nil),
 			)
 			if testCase.storageAnswer != nil {
-				fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
-					Return(strategyscript.StrategyScript{}, testCase.storageAnswer)
+				fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).
+					Return(strategyscript.StrategyScript{}, testCase.storageAnswer).Once()
 			}
 
 			_, confirmError := fixture.revision.application.ConfirmPendingRevision(
@@ -531,8 +532,8 @@ func TestStrategyScriptCreateAssistantQueryStillReportsTheCreationWhenItCannotBe
 	// Reporting a failure would make the assistant create the same script again.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	*fixture.revision.createdSubjectFailure = errors.New("storage unreachable")
-	fixture.strategyScriptRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(aStoredStrategyScriptWithKnobs(8, "二十根均線"), nil)
+	fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(aStoredStrategyScriptWithKnobs(8, "二十根均線"), nil).Once()
 
 	outcome, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"name":"二十根均線","script":"func Calculate() {}","resultType":"floatList"}`)
@@ -557,8 +558,8 @@ func TestAssistantRevisionUseCaseConfirmReportsASubjectThatIsGoneAndLeavesItPend
 	// No status move is stubbed: the proposal must stay pending so the owner can reject it.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheProposal(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending))
-	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(1)).
-		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(1))
+	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(1)).
+		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(1)).Once()
 
 	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
@@ -675,17 +676,17 @@ func TestAssistantRevisionAppliersRefuseToWriteContentTheyCannotRead(t *testing.
 func TestAssistantRevisionUseCaseConfirmOfOneProposalVoidsTheOtherOnTheSameScript(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	storedScript := aStoredStrategyScriptWithKnobs(1, "二十根均線")
-	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(1)).
-		DoAndReturn(func(context.Context, uint) (strategyscript.StrategyScript, error) {
+	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(1)).
+		RunAndReturn(func(context.Context, uint) (strategyscript.StrategyScript, error) {
 			return storedScript, nil
-		}).AnyTimes()
-	fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, rewritten strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
+		}).Maybe()
+	fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, rewritten strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 			rewritten.UpdatedAt = scriptLastChangedAt.Add(time.Minute)
 			storedScript = rewritten
 
 			return rewritten, nil
-		})
+		}).Once()
 	firstProposal := aProposedStrategyScriptRewrite(AssistantPendingRevisionPending)
 	secondProposal := aProposedStrategyScriptRewrite(AssistantPendingRevisionPending)
 	secondProposal.ID = proposedPendingRevisionID + 1
@@ -708,12 +709,12 @@ func TestAssistantRevisionUseCaseConfirmHandsTheProposalBackEvenWhenThePressIsAb
 	fixture.expectTheProposal(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending))
 	pressContext, abandonPress := context.WithCancel(t.Context())
 	fixture.expectStatusMove("pending", "confirmed", true)
-	fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
+	fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 			abandonPress()
 
 			return strategyscript.StrategyScript{}, context.Canceled
-		})
+		}).Once()
 	handedBack := false
 	fixture.revision.pendingRevisionRepository.EXPECT().
 		TransitionStatus(gomock.Any(), proposedPendingRevisionID, "confirmed", "pending").
@@ -776,7 +777,7 @@ func TestStrategyScriptUpdateAssistantQueryCannotProposeRewritingAMarketplaceCop
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	copied := aStoredStrategyScriptWithKnobs(1, "二十根均線")
 	copied.IsAdoptedFromMarketplace = true
-	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(1)).Return(copied, nil).AnyTimes()
+	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(1)).Return(copied, nil).Maybe()
 
 	_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
 
@@ -831,12 +832,12 @@ func TestAStoredStrategyScriptRevisionIsWrittenAsItWasProposed(t *testing.T) {
 	fixture.expectTheProposal(proposal)
 	fixture.expectStatusMove("pending", "confirmed", true)
 	written := strategyscript.StrategyScript{}
-	fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
+	fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 			written = strategyScript
 
 			return strategyScript, nil
-		})
+		}).Once()
 
 	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
