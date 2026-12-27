@@ -4112,3 +4112,104 @@ On `81a4dcc1`, on top of `312a14fc`:
 
 - Each of the five commits builds and vets after the rebase. The `-race` tests of the touched packages ran on each commit before it.
 - Before the rebase `backtest` and `symbolscreening` each ran 12 times with `-race`: green.
+
+## Wave 27 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `e466e772..78ff029a`, the first included: 12 commits, then this document.
+- **What changed shape:** `internal/infrastructure`: `binance`, `fugle`, `telegram`, `claude`, `security`, `yaegi`, `postgres`. Outside it only `tools/singleuse/exceptions.go`,
+  the sensitive paths in `.sdd/REVIEW.md` and one row of 「遷移狀態」.
+- **No behaviour change was needed**, so nothing was asked of the lead.
+
+### Commits
+
+| Commit | What was reshaped | Why behaviour is the same |
+|---|---|---|
+| `e466e772` | Tests only: what every outside source is sent and how its answers are read | No production line |
+| `e84e70e0` | `binanceSignedRequest` builds, signs and sends; used by orders, key verification and margin tiers. A refusal sorts itself (`toContractOrderCallVo`) | See "Signed requests" |
+| `24ff4790` | `binancePublicSource` asks; `binanceCoalescedSnapshot` replaces the two equal caches of the contract lookup | Same address, query, wait, status check and error texts, held by the golden |
+| `b0b27c83` | `binanceLiveStreamPool` holds the shared connections; three one-use functions went inline | Same locks around the same steps; held by the live stream tests with `-race` |
+| `476dc899` | `fugleCandleSource` asks; `fugleIntradayFeed`, `fugleLatestMinutes` and `fuglePollPace` run a live follow | Same requests and texts, held by the golden and the live follow tests |
+| `ed604316` | The Telegram answer names the reason itself | The same conditions in the same order. The address still never reaches an error |
+| `da89b695` | `claudeTurnRequest` and `claudeAnswer` convert themselves | The recorded body is the same; the system prompt was not touched |
+| `155c6276` | `accessTokenClaimsMemory` | The two methods moved with the lock and the map |
+| `1ecc2e0e` | `newPreparedScript`; one run and one run per candle share the preparation | Same allowance, same capped slices, same texts. Limits of the compartment were not touched |
+| `aacf9ee9` | `violatesUniqueIndex` replaces the hand-written checks of twelve repositories | Same code and same index name in each place |
+| `dabd059b` | `SchemaMigrator` (1,074 lines in its file, now 194) hands each data move and each list of retirements to an object of its own | See "Schema" |
+| `78ff029a` | Test only: another broken index is not taken for the rule | No production line |
+
+### Signed requests
+
+| Step | Before, three copies | Now, one |
+|---|---|---|
+| The clock | read by the caller when it sends | The same: the caller reads it and hands it in |
+| Parameters | `timestamp` and `recvWindow` set, then encoded | The same, in a copy, so the caller's values are not written to |
+| Signature | hex HMAC-SHA256 of the encoded query, added last as `&signature=` | The same |
+| Request | `X-MBX-APIKEY`, no body, sent once, no retry | The same |
+| An order that cannot be built | refused; it never left | The same, told apart by `binanceUnbuildableRequestError` |
+| An order that got no answer | outcome uncertain | The same |
+
+### Schema
+
+No statement, tag, transaction or lock changed, and no data move was removed.
+
+- The storage tests that migrate ran on the old and the new code against a PostgreSQL that logs every statement: 132,371 lines each. Once running numbers and times are taken
+  out, the only differences are the random name of a savepoint and four `CREATE TABLE` lines, of `ConnectorAuthorizationCodes` and `TradingStrategyConditionNodes`. This wave touches
+  neither entity; GORM keeps the constraints of a table in a map, so their order in the statement varies.
+- **What that does not cover:** the lines were compared as a set, not one by one in order, because GORM also asks after its constraints in a varying order.
+
+### Characterization tests added
+
+Recorded on the old code and green there with `-race`. No golden was written again since.
+
+| Test | Holds |
+|---|---|
+| `TestEverySignedRequestReachesTheVenueAsItAlwaysHas` | 15 signed calls, each against some 89 answers: the request as sent, and what the answer is taken for (2,846 lines) |
+| `TestASignedRequestIsStampedOnceAndOnlyWhenItIsSent` | When the clock is read |
+| `TestEveryPublicRequestReachesTheVenueAsItAlwaysHas` | 8 calls without an account against 31 answers (850 lines) |
+| `TestFugleIsAskedAndReadAsItAlwaysHas` | What Fugle is asked and how its answers are read (94 lines) |
+| `TestADeliveryIsSentAndReadAsItAlwaysHas`, `TestADeliveryThatCannotBeBuiltNeverSaysTheToken` | What Telegram is sent and which reason an answer gives (188 lines); the one error that could carry the token |
+| `TestTheAssistantIsAskedAndReadAsItAlwaysHas` | What Claude is asked and how its answer is read (574 lines) |
+
+**That tests can fail:** 21 faults were put in one at a time, and 19 were found. One of the other two is not a fault: claims remembered past their expiry are still refused when they are
+read. The other showed a real gap, any broken unique index taken for the rule; `78ff029a` closes it and finds that fault.
+
+### `singleuse`
+
+Baseline 50 → **0**; the target was 0. The `baseline` marker had no user left, so it is gone too; CI still counts the name. **No lock-framing exception was used.** The one agreed
+exception is still `cmd/server.registerFeatures`. Gone, by name:
+
+- `claude`: `ClaudeAssistantProxy.messagesFor`, `.replyOf`, `.toolsFor`
+- `binance`: `BinanceContractOrderProxy.failureOf`; `fetchPage` of `BinanceContractFundingRateProxy`, `BinanceContractMarketDataProxy` and `BinanceMarketDataProxy`;
+  `BinanceContractSymbolLookupProxy.storeCatalogue`, `.storeFundingIntervals`; `BinanceLiveMarketDataProxy.connectionWithRoom`; `binanceKLine.tradeCount`; `binanceLiveKLine.figures`;
+  `binanceLiveStreamConnection.unsubscribe`
+- `fugle`: `FugleIntradayLiveMarketDataProxy.ask`, `.effectiveInterval`, `.poll`, `.publish`; `FugleMarketDataProxy.ask`, `.fetchDay`, `.isSameLocalDay`
+- `telegram`: `TelegramMessageDeliveryProxy.reasonFrom`, `.sendMessageAddress`
+- `security`: `CachingAccessTokenProxy.recall`, `.remember`
+- `yaegi`: `indicatorScriptRunner.execute`, `.executeForEachElement`; `indicatorScriptShape.readSignal`, `.valueOf`
+- `postgres`: `ConversationRepository.appendFailureOf`; `writeFailureOf` of `KCandleContractHistorySyncRunRepository`, `KCandleHistorySyncRunRepository`, `StrategyBotRepository` and
+  `TradingStrategyRepository`; `StrategyScriptRepository.isNameAlreadyHeld`, `.replaceParameters`; `UserRepository.isEmailAlreadyHeld`; `orderedQueryRecords`; `readConversation`
+- `SchemaMigrator`: `allocateWatchedSymbolCapital`, `clearOwnerlessRows`, `copyMarketplaceDependencies`, `createPartialIndexes`, `dropRetiredColumns`, `dropRetiredIndexes`,
+  `moveBotSymbolsOntoWatchedSymbols`, `moveRulesOntoTradingStrategies`, `moveTradingModesOntoBots`, `prepareForTheMove`, `pushIdentifiersPastEveryBot`, `renameMovedRuleTables`
+
+### Checks
+
+- On `78ff029a`, after the rebase onto the first testify mocks: build, vet (also with both tags), lint, `singleuse`, all mocks generated again without a difference, all tests with `-race`,
+  storage with `-race` (496 passed, 0 skipped) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- Every commit alone: build, vet of `internal/infrastructure` and `tools`, `singleuse`.
+- The memory cap of the compartment is proved only on Linux, so by CI.
+- Test functions: 8 new, none dropped. No older test file or golden was edited.
+
+### Left as they are
+
+| What | Why |
+|---|---|
+| `Migrate` | One sequence whose order is the point |
+| `FugleSymbolLookupProxy` | It looks like the shared source, but is not one of the listed entries and words its errors in its own way |
+| `SymbolScreeningProfileRepository` | It takes any broken unique index for a taken name. Asking for the one index would change behaviour |
+| The hand-written `CREATE UNIQUE INDEX … WHERE` | Known debt in the architecture file, to be done as work of its own. The statements are the same |
+
+### For the reviewer
+
+1. **Please read `e84e70e0` first**, it signs real orders, then `dabd059b`, then `24ff4790`.
+2. The types that hold only a database (`tradingStrategyRuleMove`, `watchedSymbolMove`, `tradingModeMove`) are one data move each. Please judge whether that is a duty of its own.
