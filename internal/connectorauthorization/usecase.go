@@ -13,8 +13,7 @@ import (
 type ConnectorAuthorizationService struct {
 	connectorClientRepository               IConnectorClientRepository
 	connectorAuthorizationRequestRepository IConnectorAuthorizationRequestRepository
-	connectorAuthorizationCodeRepository    IConnectorAuthorizationCodeRepository
-	sessionChainRevoker                     ISessionChainRevoker
+	singleUseCodes                          singleUseCodes
 	userReader                              IUserReader
 	accessTokenProxy                        IAccessTokenProxy
 	refreshTokenProxy                       IRefreshTokenProxy
@@ -44,17 +43,19 @@ func NewConnectorAuthorizationService(
 	return &ConnectorAuthorizationService{
 		connectorClientRepository:               connectorClientRepository,
 		connectorAuthorizationRequestRepository: connectorAuthorizationRequestRepository,
-		connectorAuthorizationCodeRepository:    connectorAuthorizationCodeRepository,
-		sessionChainRevoker:                     sessionChainRevoker,
-		userReader:                              userReader,
-		accessTokenProxy:                        accessTokenProxy,
-		refreshTokenProxy:                       refreshTokenProxy,
-		opaqueIdentifierProxy:                   opaqueIdentifierProxy,
-		now:                                     now,
-		sessionLifetimes:                        sessionLifetimes,
-		authorizationPolicy:                     authorizationPolicy,
-		userIdentityRecaller:                    userIdentityRecaller,
-		sessionRotator:                          sessionRotator,
+		singleUseCodes: singleUseCodes{
+			connectorAuthorizationCodeRepository: connectorAuthorizationCodeRepository,
+			sessionChainRevoker:                  sessionChainRevoker,
+		},
+		userReader:            userReader,
+		accessTokenProxy:      accessTokenProxy,
+		refreshTokenProxy:     refreshTokenProxy,
+		opaqueIdentifierProxy: opaqueIdentifierProxy,
+		now:                   now,
+		sessionLifetimes:      sessionLifetimes,
+		authorizationPolicy:   authorizationPolicy,
+		userIdentityRecaller:  userIdentityRecaller,
+		sessionRotator:        sessionRotator,
 	}
 }
 
@@ -236,19 +237,9 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 	}
 
 	codeDigest := connectorAuthorizationService.opaqueIdentifierProxy.DigestOf(exchange.Code())
-	storedCode, findError := connectorAuthorizationService.connectorAuthorizationCodeRepository.FindOneByDigest(
-		executionContext, codeDigest)
-	if errors.Is(findError, ErrConnectorAuthorizationCodeNotFound) {
-		return ConnectorTokensDto{}, ErrConnectorGrantInvalid
-	}
+	authorizationCode, findError := connectorAuthorizationService.singleUseCodes.unredeemed(executionContext, codeDigest)
 	if findError != nil {
 		return ConnectorTokensDto{}, findError
-	}
-
-	authorizationCode := storedCode.ToDomain()
-	if authorizationCode.Redeemed() {
-		return ConnectorTokensDto{}, connectorAuthorizationService.revokedReplay(
-			executionContext, authorizationCode.SessionChainID())
 	}
 
 	now := connectorAuthorizationService.now()
@@ -276,23 +267,11 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 		return ConnectorTokensDto{}, issueError
 	}
 
-	savedSession, redeemError := connectorAuthorizationService.connectorAuthorizationCodeRepository.Redeem(
-		executionContext,
-		authorizationCode.ID(),
+	savedSession, redeemError := connectorAuthorizationService.singleUseCodes.redeem(
+		executionContext, codeDigest, authorizationCode.ID(),
 		authorizationCode.ToSession(refreshToken.Digest, now,
 			connectorAuthorizationService.sessionLifetimes.RefreshToken),
 	)
-	if errors.Is(redeemError, ErrConnectorAuthorizationCodeAlreadyRedeemed) {
-		// Lost a race with a concurrent exchange; the winner's chain is only known after it committed.
-		redeemedCode, rereadError := connectorAuthorizationService.connectorAuthorizationCodeRepository.
-			FindOneByDigest(executionContext, codeDigest)
-		if rereadError != nil {
-			return ConnectorTokensDto{}, rereadError
-		}
-
-		return ConnectorTokensDto{}, connectorAuthorizationService.revokedReplay(
-			executionContext, redeemedCode.ToDomain().SessionChainID())
-	}
 	if redeemError != nil {
 		return ConnectorTokensDto{}, redeemError
 	}
@@ -318,20 +297,6 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) RenewConnect
 	}
 
 	return NewConnectorTokensDomain(sessionTokens, now).ToDto(), nil
-}
-
-// revokedReplay tears down the chain a replayed code produced; failing to revoke fails the request.
-func (connectorAuthorizationService *ConnectorAuthorizationService) revokedReplay(
-	executionContext context.Context, sessionChainID string,
-) error {
-	if sessionChainID != "" {
-		if revokeError := connectorAuthorizationService.sessionChainRevoker.RevokeChain(
-			executionContext, sessionChainID); revokeError != nil {
-			return revokeError
-		}
-	}
-
-	return ErrConnectorGrantInvalid
 }
 
 // IntrospectAccessToken says nothing about why a token is inactive.
