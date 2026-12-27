@@ -3973,3 +3973,74 @@ Baseline 75 → 50; the target was 50. Gone, by name:
 - Imports: `tradejournal` also imports `maps`, `assistant` also `slices`. No package of ours was added anywhere.
 - `go-trading-mcp` (`c45ff0f`): `backendanswers -check` on `49636d0a`: all 23 answers equal the recorded ones.
 - `singleuse` baseline: 76 → 75 → 50. The one agreed exception is still `cmd/server.registerFeatures`.
+
+## Wave 30 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `79a7e9d8..fd309522`, the first included: 7 commits, then this document.
+- **What changed:** mocks are written by mockery (testify) for `user`, `requestadmission`, `connectorauthorization`, `telegramdelivery`, `binancetradingkey` and `replica`.
+  The other features keep mockgen until their wave.
+- **No production line changed** apart from the `go:generate` line of six `repository.go`. No assertion, expected value or test name changed.
+
+### Tooling (`79a7e9d8`)
+
+| Part | Now |
+|---|---|
+| `.mockery.yml` | mockery v3.9.2, `template: testify`, `repository_mock.go`, `MockXxx`. All 25 packages are listed with `all: false`; converting one turns it to `true`, so agents do not edit the same lines, and mockery does not refuse an empty list |
+| `make mock` | Deletes the generated mocks of **both** kinds, runs `go generate`, then mockery |
+| CI | Runs `make mock` and compares the whole tree, so there is one recipe |
+| `go.mod` | `objx` (indirect), which `testify/mock` needs. mockery runs by `go run` and is not in `go.mod` |
+| Documents | The testing rule, `README.md` and `.sdd/REVIEW.md` name both kinds. The full text and the sample in the testing rule stay for wave 35 |
+
+`repository_mock.go` is not a test file, so the server links testify now, as it linked gomock before: 52.65 MB → 52.92 MB.
+
+### Features
+
+| Commit | Feature | `EXPECT()` before | after |
+|---|---|---:|---:|
+| `e37fdc89` | `requestadmission` | 7 | 7 |
+| `1a868411` | `user` | 293 | 293 |
+| `8422d064` | `connectorauthorization` | 127 | 127 |
+| `85669528` | `telegramdelivery` | 44 | 44 |
+| `c4e440e5` | `binancetradingkey` | 26 | 26 |
+| `fd309522` | `replica` | 46 | 46 |
+
+- In the first five, `Once`, `Times(n)` and `Maybe` together are exactly as many as `EXPECT()`: no expectation is left without a count.
+- `replica`: 18 of the 46 are its own mocks and are converted. The other 28 are mocks of `assistant`, `kcandle`, `contractkcandle`, `backtest` and `symbolscreening`
+  in `interrupted_work_usecase_test.go`; they change with those features, so gomock is still imported there.
+- **Lines in other packages:** a test that builds a mock of these features stops compiling when the mock changes kind. As agreed with the lead, the same commit changes only
+  those lines: `testsupport/signed_in.go`, `infrastructure/security`, `tradejournal`, `job`, `strategybot`, `pendingmessage`, `autoorder` and `cmd/server`.
+- The conversion was done by a type-aware script (not committed) that stops at what it does not know. Two places were done by hand: a controller handed on as a parameter in
+  `tradejournal/journal_feature_test.go`, and `.After(firstRenewal)`, now `.NotBefore(firstRenewal)`, in `job/job_leadership_lease_job_test.go`.
+
+### Proof that a wrong call still fails
+
+Faults were put in one at a time with `go test -overlay`; nothing was committed.
+
+| Feature | One call dropped | One call added | Two calls swapped |
+|---|---|---|---|
+| `requestadmission` | the token is never read: 4 tests fail | a second token is read: 3 | no order is expected, before or now |
+| `user` | a renewal does not look the user up: 3 | sign-in reads the user twice: 5 | each of the three `InOrder`: 1 each |
+| `connectorauthorization` | a denial is not stored: 2 | a client is saved twice: 2 | no order is expected, before or now |
+| `telegramdelivery` | a removal is not stored: 2 | a message is sent twice: 2 | no order is expected, before or now |
+| `binancetradingkey` | a removal is not stored: 2 | a key is verified twice: 2 | no order is expected, before or now |
+| `replica` | the duty is not given back: 1 | the duty is taken twice: 6 | losing the duty before gaining it: 1 (in `job`) |
+
+- The swaps were made in the expectations of the tests; the drops and additions in production code.
+- **A first try at the `replica` swap was not caught**, because the call that had to come first was `Maybe()`. An optional call holds nothing back in testify, nor did `AnyTimes()` in
+  gomock. With a required call it fails. The converted test has the required call first.
+- All expectations of `requestadmission` were `AnyTimes()`, so its dropped call is caught by the assertions, not by the mock.
+
+### Checks
+
+Run on `fd309522`, rebased onto `21c40670`:
+
+| Check | Result |
+|---|---|
+| `go build`, `go vet` (also with the tags `acceptance` and `livecheck`), `golangci-lint`, `singleuse` | clean |
+| `make mock` | no difference |
+| `go test -race ./...` | 44 packages pass, no race |
+| Storage, on its own PostgreSQL | 495 pass, 0 skipped |
+| Acceptance | 20 pass; `TestAServiceThatCannotFindItsOwnBinaryRefusesToStart` skips on macOS and runs in CI |
+| Tests listed by `go test -list` | 3,295 before and after |
+| `govulncheck` | nothing found (before the rebase, which changed only this document) |
