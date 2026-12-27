@@ -31,7 +31,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/autoorder.ContractAutoOrderService.execute", reason: baseline},
 	{function: "internal/autoorder.ContractAutoOrderService.followEntry", reason: baseline},
 	{function: "internal/autoorder.ContractAutoOrderService.open", reason: baseline},
-	{function: "internal/autoorder.ContractAutoOrderService.prepare", reason: baseline},
 	{function: "internal/autoorder.ContractAutoOrderService.protect", reason: baseline},
 	{function: "internal/backtest.BacktestRequest.parameterValueDtos", reason: baseline},
 	{function: "internal/backtest.ContractTradingStrategyBacktestRequestDto.tradingMode", reason: baseline},

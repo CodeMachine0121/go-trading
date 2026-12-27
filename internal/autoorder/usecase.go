@@ -2,12 +2,9 @@ package autoorder
 
 import (
 	"context"
-	"errors"
 	"log"
 	"sync"
 	"time"
-
-	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
@@ -19,18 +16,15 @@ const contractAutoOrderReadLimit = 200
 
 // ContractAutoOrderService carries out queued auto orders, from any replica, each step at most once at the venue.
 type ContractAutoOrderService struct {
-	contractAutoOrderRepository     IContractAutoOrderRepository
-	autoOrderBotReader              IAutoOrderBotReader
-	binanceTradingKeyRepository     binancetradingkey.IBinanceTradingKeyRepository
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
-	secretSealProxy                 binancetradingkey.ISecretSealProxy
-	contractOrderProxy              IContractOrderProxy
-	tradingKeyVerificationProxy     binancetradingkey.ITradingKeyVerificationProxy
-	now                             func() time.Time
-	replicaName                     string
+	contractAutoOrderRepository IContractAutoOrderRepository
+	contractOrderProxy          IContractOrderProxy
+	tradingKeyVerificationProxy binancetradingkey.ITradingKeyVerificationProxy
+	now                         func() time.Time
+	replicaName                 string
 	// executionTimeout is how long a replica holds an order it is carrying out; past it, another replica resumes it.
 	executionTimeout        time.Duration
 	maxConcurrentExecutions int
+	runPreparer             orderRunPreparer
 	progressWriter          contractAutoOrderProgressWriter
 }
 
@@ -52,17 +46,19 @@ func NewContractAutoOrderService(
 	maxConcurrentExecutions int,
 ) *ContractAutoOrderService {
 	return &ContractAutoOrderService{
-		contractAutoOrderRepository:     contractAutoOrderRepository,
-		autoOrderBotReader:              autoOrderBotReader,
-		binanceTradingKeyRepository:     binanceTradingKeyRepository,
-		contractTradingSymbolRepository: contractTradingSymbolRepository,
-		secretSealProxy:                 secretSealProxy,
-		contractOrderProxy:              contractOrderProxy,
-		tradingKeyVerificationProxy:     tradingKeyVerificationProxy,
-		now:                             now,
-		replicaName:                     replicaName,
-		executionTimeout:                executionTimeout,
-		maxConcurrentExecutions:         max(maxConcurrentExecutions, 1),
+		contractAutoOrderRepository: contractAutoOrderRepository,
+		contractOrderProxy:          contractOrderProxy,
+		tradingKeyVerificationProxy: tradingKeyVerificationProxy,
+		now:                         now,
+		replicaName:                 replicaName,
+		executionTimeout:            executionTimeout,
+		maxConcurrentExecutions:     max(maxConcurrentExecutions, 1),
+		runPreparer: orderRunPreparer{
+			autoOrderBotReader:              autoOrderBotReader,
+			contractTradingSymbolRepository: contractTradingSymbolRepository,
+			binanceTradingKeyRepository:     binanceTradingKeyRepository,
+			secretSealProxy:                 secretSealProxy,
+		},
 		progressWriter: contractAutoOrderProgressWriter{
 			contractAutoOrderRepository:  contractAutoOrderRepository,
 			strategyBotPositionRecorder:  strategyBotPositionRecorder,
@@ -144,7 +140,7 @@ func (contractAutoOrderService *ContractAutoOrderService) execute(
 	callContext, endCalls := context.WithDeadline(executionContext, claimedUntil.Add(-time.Second))
 	defer endCalls()
 
-	run, prepareError := contractAutoOrderService.prepare(executionContext,
+	run, prepareError := contractAutoOrderService.runPreparer.prepare(executionContext,
 		order.ClaimedBy(contractAutoOrderService.replicaName, claimedUntil))
 	if prepareError != nil {
 		return false, prepareError
@@ -172,57 +168,6 @@ func (contractAutoOrderService *ContractAutoOrderService) execute(
 			return outcome == stepSettled && stepError == nil, stepError
 		}
 	}
-}
-
-// prepare reads everything the steps decide on; a missing bot means it was deleted and its orders with it, so there is nothing left to do.
-// The position is the order's own symbol's, so one symbol's orders never touch another's; a symbol no longer watched holds nothing, since one with an unsettled order cannot be removed.
-func (contractAutoOrderService *ContractAutoOrderService) prepare(
-	executionContext context.Context, order ContractAutoOrderDomain,
-) (orderRun, error) {
-	bot, findBotError := contractAutoOrderService.autoOrderBotReader.ReadAutoOrderBot(
-		executionContext, order.StrategyBotID(), order.Symbol())
-	if findBotError != nil {
-		return orderRun{}, findBotError
-	}
-
-	run := orderRun{
-		order:    order,
-		position: bot.Position,
-		bot:      bot,
-		tickSize: decimal.Zero,
-	}
-
-	contractTradingSymbol, isRegistered, findSymbolError := contractAutoOrderService.contractTradingSymbolRepository.
-		FindBySymbol(executionContext, order.Symbol())
-	if findSymbolError == nil && isRegistered && contractTradingSymbol.TickSize.Valid {
-		run.tickSize = contractTradingSymbol.TickSize.Decimal
-	}
-
-	binanceTradingKey, findKeyError := contractAutoOrderService.binanceTradingKeyRepository.FindOneByUser(
-		executionContext, order.OwnerUserID())
-	if errors.Is(findKeyError, binancetradingkey.ErrBinanceTradingKeyNotConfigured) {
-		return run, nil
-	}
-	if findKeyError != nil {
-		return orderRun{}, findKeyError
-	}
-	if !binanceTradingKey.ContractTradingEnabled {
-		return run, nil
-	}
-
-	apiKey, unsealApiKeyError := contractAutoOrderService.secretSealProxy.Unseal(binanceTradingKey.SealedApiKey)
-	secretKey, unsealSecretKeyError := contractAutoOrderService.secretSealProxy.Unseal(binanceTradingKey.SealedSecretKey)
-	if unsealError := errors.Join(unsealApiKeyError, unsealSecretKeyError); unsealError != nil {
-		log.Printf("contract auto order %d: the trading key could not be opened: %v", order.ID(), unsealError)
-		run.unsealable = true
-
-		return run, nil
-	}
-
-	run.credential = binancetradingkey.TradingKeyCredentialVo{ApiKey: apiKey, SecretKey: secretKey}
-	run.hasCredential = true
-
-	return run, nil
 }
 
 // close closes what the bot opened, unless the venue already has it closed under this order's id, and only then takes down the orders that guarded it.
