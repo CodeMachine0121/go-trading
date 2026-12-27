@@ -22,7 +22,7 @@ packages:
       all: true
   github.com/CodeMachine0121/go-trading/internal/chartdrawing:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/connectorauthorization:
     config:
       all: true

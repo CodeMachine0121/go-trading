@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -32,14 +31,13 @@ type chartDrawingRouterUnderTest struct {
 
 func newChartDrawingRouterUnderTest(t *testing.T) chartDrawingRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 	now := func() time.Time { return time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC) }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).Maybe()
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	fixture := chartDrawingRouterUnderTest{
-		chartDrawingBoardRepository: NewMockChartDrawingBoardRepository(mockController),
+		chartDrawingBoardRepository: NewMockChartDrawingBoardRepository(t),
 		kCandleRepository:           kcandle.NewMockKCandleRepository(t),
 	}
 	chartDrawingHandler := NewChartDrawingHandler(NewChartDrawingUseCase(
@@ -75,15 +73,15 @@ func (fixture chartDrawingRouterUnderTest) send(method string, path string, body
 }
 
 func (fixture chartDrawingRouterUnderTest) boardIs(board ChartDrawingBoard) {
-	fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), testsupport.SignedInViewerID, gomock.Any(), "BTCUSDT").
-		Return(board, board.ID != 0, nil).AnyTimes()
+	fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, testsupport.SignedInViewerID, mock.Anything, "BTCUSDT").
+		Return(board, board.ID != 0, nil).Maybe()
 }
 
 func (fixture chartDrawingRouterUnderTest) savesEcho() {
-	fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, board ChartDrawingBoard, _ int64) (ChartDrawingBoard, error) {
+	fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, board ChartDrawingBoard, _ int64) (ChartDrawingBoard, error) {
 			return board, nil
-		}).AnyTimes()
+		}).Maybe()
 }
 
 func routedDrawing(id uint, source string) ChartDrawingDto {
@@ -144,8 +142,8 @@ func TestChartDrawingRouterReadsABoard(t *testing.T) {
 
 	t.Run("a failed read is a bad gateway", func(t *testing.T) {
 		fixture := newChartDrawingRouterUnderTest(t)
-		fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(ChartDrawingBoard{}, false, context.DeadlineExceeded)
+		fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(ChartDrawingBoard{}, false, context.DeadlineExceeded).Once()
 
 		assert.Equal(t, http.StatusBadGateway, fixture.send(http.MethodGet, "/users/me/chart-drawings/spot/BTCUSDT", "").Code)
 	})

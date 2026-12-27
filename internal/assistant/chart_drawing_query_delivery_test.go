@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
@@ -33,13 +32,12 @@ type chartDrawingAssistantQueriesUnderTest struct {
 
 // newChartDrawingAssistantQueriesUnderTest mocks only storage, so the assistant meets the rules a connector does.
 func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistantQueriesUnderTest {
-	controller := gomock.NewController(t)
 	now := func() time.Time { return time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC) }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).Maybe()
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
-	chartDrawingBoardRepository := chartdrawing.NewMockChartDrawingBoardRepository(controller)
+	chartDrawingBoardRepository := chartdrawing.NewMockChartDrawingBoardRepository(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	chartDrawingUseCase := chartdrawing.NewChartDrawingUseCase(
 		chartDrawingBoardRepository,
@@ -68,21 +66,21 @@ func assistantBoardDrawing(id uint, source string) chartdrawing.ChartDrawingDto 
 }
 
 func (fixture chartDrawingAssistantQueriesUnderTest) boardOfTheViewerIs(revision int64, drawings ...chartdrawing.ChartDrawingDto) {
-	fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), assistantViewerID, "spot", "BTCUSDT").
+	fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, assistantViewerID, "spot", "BTCUSDT").
 		Return(chartdrawing.ChartDrawingBoard{
 			ID: 3, OwnerID: assistantViewerID, Market: "spot", Symbol: "BTCUSDT",
 			Revision: revision, LastDrawingID: uint(len(drawings)), Drawings: drawings,
-		}, revision > 0, nil)
+		}, revision > 0, nil).Once()
 }
 
 func (fixture chartDrawingAssistantQueriesUnderTest) savedBoard() *chartdrawing.ChartDrawingBoard {
 	saved := &chartdrawing.ChartDrawingBoard{}
-	fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, board chartdrawing.ChartDrawingBoard, _ int64) (chartdrawing.ChartDrawingBoard, error) {
+	fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, board chartdrawing.ChartDrawingBoard, _ int64) (chartdrawing.ChartDrawingBoard, error) {
 			*saved = board
 
 			return board, nil
-		})
+		}).Once()
 
 	return saved
 }

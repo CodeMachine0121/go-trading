@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -33,14 +32,13 @@ type chartDrawingUseCaseUnderTest struct {
 }
 
 func newChartDrawingUseCaseUnderTest(t *testing.T) chartDrawingUseCaseUnderTest {
-	mockController := gomock.NewController(t)
 	now := func() time.Time { return time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC) }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).Maybe()
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	fixture := chartDrawingUseCaseUnderTest{
-		chartDrawingBoardRepository: NewMockChartDrawingBoardRepository(mockController),
+		chartDrawingBoardRepository: NewMockChartDrawingBoardRepository(t),
 		kCandleRepository:           kcandle.NewMockKCandleRepository(t),
 		kCandleContractRepository:   contractkcandle.NewMockKCandleContractRepository(t),
 	}
@@ -82,19 +80,19 @@ func aStoredBoard(revision int64, drawings ...ChartDrawingDto) ChartDrawingBoard
 }
 
 func (fixture chartDrawingUseCaseUnderTest) boardIs(board ChartDrawingBoard, found bool) {
-	fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), chartDrawingOwnerID, board.Market, "BTCUSDT").
-		Return(board, found, nil)
+	fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, chartDrawingOwnerID, board.Market, "BTCUSDT").
+		Return(board, found, nil).Once()
 }
 
 // savesEcho accepts every write and records it.
 func (fixture chartDrawingUseCaseUnderTest) savesEcho(expectedRevision int64) *ChartDrawingBoard {
 	saved := &ChartDrawingBoard{}
-	fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), expectedRevision).
-		DoAndReturn(func(_ context.Context, board ChartDrawingBoard, _ int64) (ChartDrawingBoard, error) {
+	fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, expectedRevision).
+		RunAndReturn(func(_ context.Context, board ChartDrawingBoard, _ int64) (ChartDrawingBoard, error) {
 			*saved = board
 
 			return board, nil
-		})
+		}).Once()
 
 	return saved
 }
@@ -136,8 +134,8 @@ func snapLowBatch(market string) AssistantChartDrawingBatchDto {
 func TestChartDrawingUseCaseGetBoard(t *testing.T) {
 	t.Run("a board never drawn on is empty at revision zero", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), chartDrawingOwnerID, "contract", "BTCUSDT").
-			Return(ChartDrawingBoard{}, false, nil)
+		fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, chartDrawingOwnerID, "contract", "BTCUSDT").
+			Return(ChartDrawingBoard{}, false, nil).Once()
 
 		boardDto, getError := fixture.useCase.GetBoard(context.Background(),
 			ChartDrawingBoardPlaceDto{OwnerID: chartDrawingOwnerID, Market: "contract", Symbol: "BTCUSDT"})
@@ -170,8 +168,8 @@ func TestChartDrawingUseCaseGetBoard(t *testing.T) {
 
 	t.Run("a failed read passes through", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown)
+		fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown).Once()
 
 		_, getError := fixture.useCase.GetBoard(context.Background(), spotPlace())
 
@@ -295,13 +293,13 @@ func TestChartDrawingUseCaseReplaceBoard(t *testing.T) {
 
 	t.Run("a write that loses the race is refused with the board the other write left", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		gomock.InOrder(
-			fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(aStoredBoard(3), true, nil),
-			fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(3)).
-				Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict),
-			fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(aStoredBoard(4, aBoardDrawing(1, ChartDrawingSourceAssistant)), true, nil),
+		mock.InOrder(
+			fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(aStoredBoard(3), true, nil).Once(),
+			fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, int64(3)).
+				Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict).Once(),
+			fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(aStoredBoard(4, aBoardDrawing(1, ChartDrawingSourceAssistant)), true, nil).Once(),
 		)
 
 		_, replaceError := fixture.useCase.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{
@@ -316,8 +314,8 @@ func TestChartDrawingUseCaseReplaceBoard(t *testing.T) {
 	t.Run("a failed write passes through", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
 		fixture.boardIs(aStoredBoard(1), true)
-		fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(1)).
-			Return(ChartDrawingBoard{}, errChartDrawingStorageDown)
+		fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, int64(1)).
+			Return(ChartDrawingBoard{}, errChartDrawingStorageDown).Once()
 
 		_, replaceError := fixture.useCase.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{
 			Place: spotPlace(), Revision: 1,
@@ -338,8 +336,8 @@ func TestChartDrawingUseCaseReplaceBoard(t *testing.T) {
 
 	t.Run("a failed read passes through", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown)
+		fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown).Once()
 
 		_, replaceError := fixture.useCase.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{Place: spotPlace()})
 
@@ -348,13 +346,13 @@ func TestChartDrawingUseCaseReplaceBoard(t *testing.T) {
 
 	t.Run("a conflict whose reread fails reports the failed read", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		gomock.InOrder(
-			fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(aStoredBoard(3), true, nil),
-			fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(3)).
-				Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict),
-			fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown),
+		mock.InOrder(
+			fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(aStoredBoard(3), true, nil).Once(),
+			fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, int64(3)).
+				Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict).Once(),
+			fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown).Once(),
 		)
 
 		_, replaceError := fixture.useCase.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{
@@ -415,7 +413,6 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 	})
 
 	t.Run("a closed day of a market that closes has no candle to pin to", func(t *testing.T) {
-		mockController := gomock.NewController(t)
 		now := func() time.Time { return time.Date(2026, 10, 20, 12, 0, 0, 0, time.UTC) }
 		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 		tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").
@@ -427,7 +424,7 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 			Return(nil, nil).Maybe()
 		marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}, market.MarketTaiwanStock: {}})
 		taiwanUseCase := NewChartDrawingUseCase(
-			NewMockChartDrawingBoardRepository(mockController),
+			NewMockChartDrawingBoardRepository(t),
 			kcandle.NewKCandleUseCase(kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
 			contractkcandle.NewKCandleContractUseCase(contractkcandle.NewMockKCandleContractRepository(t),
 				contractkcandle.NewMockKCandleContractSummaryDayRepository(t),
@@ -507,15 +504,15 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 	t.Run("a board written in between is reread and the batch appended to it", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
 		fixture.minutesOfTheHour()
-		gomock.InOrder(
-			fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(aStoredBoard(2), true, nil),
-			fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(2)).
-				Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict),
-			fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(aStoredBoard(3, aBoardDrawing(1, ChartDrawingSourceManual)), true, nil),
-			fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(3)).
-				Return(ChartDrawingBoard{}, nil),
+		mock.InOrder(
+			fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(aStoredBoard(2), true, nil).Once(),
+			fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, int64(2)).
+				Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict).Once(),
+			fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(aStoredBoard(3, aBoardDrawing(1, ChartDrawingSourceManual)), true, nil).Once(),
+			fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, int64(3)).
+				Return(ChartDrawingBoard{}, nil).Once(),
 		)
 
 		additionDto, addError := fixture.useCase.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
@@ -528,9 +525,9 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 	t.Run("losing the race three times reports a revision conflict", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
 		fixture.minutesOfTheHour()
-		fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(aStoredBoard(2), true, nil).Times(4)
-		fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(2)).
+		fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, int64(2)).
 			Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict).Times(3)
 
 		_, addError := fixture.useCase.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
@@ -542,8 +539,8 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 	t.Run("a failed board read passes through", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
 		fixture.minutesOfTheHour()
-		fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown)
+		fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown).Once()
 
 		_, addError := fixture.useCase.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
 
@@ -554,8 +551,8 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
 		fixture.minutesOfTheHour()
 		fixture.boardIs(aStoredBoard(2), true)
-		fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(2)).
-			Return(ChartDrawingBoard{}, errChartDrawingStorageDown)
+		fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, int64(2)).
+			Return(ChartDrawingBoard{}, errChartDrawingStorageDown).Once()
 
 		_, addError := fixture.useCase.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
 

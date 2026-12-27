@@ -21,7 +21,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
@@ -77,7 +76,6 @@ func (desk *assistantDesk) keep(what string, kept any) {
 
 func newAssistantDesk(t *testing.T) *assistantDesk {
 	t.Helper()
-	controller := gomock.NewController(t)
 	desk := &assistantDesk{revisions: map[uint]AssistantPendingRevision{}, completed: make(chan struct{}, 1)}
 	now := func() time.Time { return deskNow }
 	markets := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
@@ -194,8 +192,8 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 			return values, nil
 		}).Maybe()
 
-	boards := chartdrawing.NewMockChartDrawingBoardRepository(controller)
-	boards.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	boards := chartdrawing.NewMockChartDrawingBoardRepository(t)
+	boards.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, boardMarket string, symbol string) (chartdrawing.ChartDrawingBoard, bool, error) {
 			conversationID, turnID := uint(4), uint(40)
 
@@ -207,14 +205,14 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 						Source: "assistant", AssistantConversationID: &conversationID, AssistantTurnID: &turnID},
 				},
 			}, true, nil
-		}).AnyTimes()
-	boards.EXPECT().Save(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	boards.EXPECT().Save(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, board chartdrawing.ChartDrawingBoard, _ int64) (chartdrawing.ChartDrawingBoard, error) {
 			board.UpdatedAt = time.Time{}
 			desk.keep("saves board", board)
 
 			return board, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	candleUseCase := kcandle.NewKCandleUseCase(candles, candleDays, symbols, symbols, now, markets, queryMaxResults, nil)
 	drawingLimits := chartdrawing.ChartDrawingLimitsVo{BoardCapacity: 5, BoardAnchorCapacity: 20, AssistantBatchCapacity: 3}
