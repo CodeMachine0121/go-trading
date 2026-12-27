@@ -78,11 +78,19 @@ type binanceLiveKLine struct {
 	LastTradeNumber       int64 `json:"L"`
 }
 
-// toLiveKCandleVo converts without validation; K candle rules are applied later to closed candles only.
+// toLiveKCandleVo converts without validation, since K candle rules are applied later to closed candles only; one figure that is not a number fails the whole message rather than leaving a hole.
 func (kLine binanceLiveKLine) toLiveKCandleVo() (livefollow.LiveKCandleVo, error) {
-	figures, figureError := kLine.figures()
-	if figureError != nil {
-		return livefollow.LiveKCandleVo{}, figureError
+	quoted := [8]string{
+		kLine.Open, kLine.High, kLine.Low, kLine.Close,
+		kLine.Volume, kLine.QuoteVolume, kLine.TakerBuyBaseVolume, kLine.TakerBuyQuoteVolume,
+	}
+	figures := [8]decimal.Decimal{}
+	for index, text := range quoted {
+		figure, parseError := decimal.NewFromString(text)
+		if parseError != nil {
+			return livefollow.LiveKCandleVo{}, fmt.Errorf("k candle figure from market source is not a number: %q", text)
+		}
+		figures[index] = figure
 	}
 
 	return livefollow.LiveKCandleVo{
@@ -98,24 +106,4 @@ func (kLine binanceLiveKLine) toLiveKCandleVo() (livefollow.LiveKCandleVo, error
 		TakerBuyQuoteVolume: decimal.NewNullDecimal(figures[7]),
 		Closed:              kLine.Closed,
 	}, nil
-}
-
-// figures parses every decimal in one pass so bad input fails the whole message rather than leaving a hole.
-func (kLine binanceLiveKLine) figures() ([8]decimal.Decimal, error) {
-	quoted := [8]string{
-		kLine.Open, kLine.High, kLine.Low, kLine.Close,
-		kLine.Volume, kLine.QuoteVolume, kLine.TakerBuyBaseVolume, kLine.TakerBuyQuoteVolume,
-	}
-
-	figures := [8]decimal.Decimal{}
-	for index, text := range quoted {
-		figure, parseError := decimal.NewFromString(text)
-		if parseError != nil {
-			return [8]decimal.Decimal{}, fmt.Errorf(
-				"k candle figure from market source is not a number: %q", text)
-		}
-		figures[index] = figure
-	}
-
-	return figures, nil
 }

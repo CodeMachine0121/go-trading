@@ -34,9 +34,10 @@ func (kLine binanceKLine) toContractMarketKCandleVo(symbol string) (contractkcan
 		return contractkcandle.ContractMarketKCandleVo{}, convertError
 	}
 
-	tradeCount, tradeCountError := kLine.tradeCount()
-	if tradeCountError != nil {
-		return contractkcandle.ContractMarketKCandleVo{}, tradeCountError
+	// The trade count is a bare JSON number; its index needs no bounds check because the shared conversion already validated the row length.
+	var tradeCount int64
+	if decodeError := json.Unmarshal(kLine[tradeCountIndex], &tradeCount); decodeError != nil {
+		return contractkcandle.ContractMarketKCandleVo{}, fmt.Errorf("read trade count from market source: %w", decodeError)
 	}
 
 	return contractkcandle.ContractMarketKCandleVo{
@@ -72,14 +73,4 @@ func (kLine binanceKLine) toPriceLineFigures() (priceLineFigures, error) {
 		low:   figures[lowIndex],
 		close: figures[closeIndex],
 	}, nil
-}
-
-// tradeCount reads a bare JSON number; the index needs no bounds check because the shared conversion already validated the row length.
-func (kLine binanceKLine) tradeCount() (int64, error) {
-	var tradeCount int64
-	if decodeError := json.Unmarshal(kLine[tradeCountIndex], &tradeCount); decodeError != nil {
-		return 0, fmt.Errorf("read trade count from market source: %w", decodeError)
-	}
-
-	return tradeCount, nil
 }

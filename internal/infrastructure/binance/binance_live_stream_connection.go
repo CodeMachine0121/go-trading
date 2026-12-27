@@ -221,24 +221,19 @@ func (connection *binanceLiveStreamConnection) subscribe(
 		case <-followContext.Done():
 		case <-connection.ended:
 		}
-		connection.unsubscribe(subscription, subscriber)
+
+		// The venue is told only when nobody else follows or waits for that stream.
+		connection.mutex.Lock()
+		delete(subscription.subscribers, subscriber)
+		if subscription.isUnused() {
+			connection.remove(subscription)
+		}
+		connection.mutex.Unlock()
+
+		subscriber.end()
 	}()
 
 	return subscriber, nil
-}
-
-// unsubscribe drops one follow; the venue is told only when nobody else follows or waits for that stream.
-func (connection *binanceLiveStreamConnection) unsubscribe(
-	subscription *binanceLiveStreamSubscription, subscriber *binanceLiveStreamSubscriber,
-) {
-	connection.mutex.Lock()
-	delete(subscription.subscribers, subscriber)
-	if subscription.isUnused() {
-		connection.remove(subscription)
-	}
-	connection.mutex.Unlock()
-
-	subscriber.end()
 }
 
 // remove forgets a stream, unsubscribing it unless the venue refused it — also after a timeout, so a late yes cannot leave an orphan stream — and starts the idle grace once nothing is left. Callers hold the mutex.
