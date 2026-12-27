@@ -380,3 +380,94 @@ func TestSummaryFlightCancelingAllWaitersAbortsUnderlyingWorkAndEvictsKey(t *tes
 	require.NoError(t, recoveredErr)
 	require.Len(t, recoveredSeries.KCandles, 1)
 }
+
+// latestBuckets reaches for the last two finished buckets before the running one, 2026-10-18.
+func latestBuckets(t *testing.T, interval string) IndicatorSourceReachDomain {
+	t.Helper()
+
+	intervalDomain, intervalError := market.NewAggregationIntervalDomain(interval)
+	require.NoError(t, intervalError)
+
+	return NewIndicatorSourceReachDomain("BTCUSDT", intervalDomain, 2, octoberDay(18))
+}
+
+func bucketOpenTimes(candles []KCandle) []time.Time {
+	openTimes := make([]time.Time, 0, len(candles))
+	for _, candle := range candles {
+		openTimes = append(openTimes, candle.OpenTime)
+	}
+
+	return openTimes
+}
+
+func TestSpotLatestBucketsAreReadStretchByStretch(t *testing.T) {
+	failure := errors.New("storage unreachable")
+	dailySummaryOf := func(day int) KCandleSummaryDay {
+		return KCandleSummaryDay{Symbol: "BTCUSDT", Day: octoberDay(day), Revision: 1, Summarized: true,
+			Summaries: []KCandleSummary{{Symbol: "BTCUSDT", Interval: "1d", OpenTime: octoberDay(day)}}}
+	}
+	emptyDay := func(day int) KCandleSummaryDay {
+		return KCandleSummaryDay{Symbol: "BTCUSDT", Day: octoberDay(day), Revision: 1, Summarized: true}
+	}
+	daysBetween := func(days *MockKCandleSummaryDayRepository, firstDay int, endDay int) *gomock.Call {
+		return days.EXPECT().FindDaysInRange(
+			gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(firstDay), octoberDay(endDay))
+	}
+	testCases := []struct {
+		name     string
+		interval string
+		arrange  func(candles *MockKCandleRepository, days *MockKCandleSummaryDayRepository)
+		expected []time.Time
+		failure  error
+	}{
+		{"an interval without summaries counts back over the stored minutes", "15m",
+			func(candles *MockKCandleRepository, _ *MockKCandleSummaryDayRepository) {
+				candles.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", octoberDay(18), 45).
+					Return([]KCandle{{OpenTime: octoberDay(17)}}, nil)
+			}, []time.Time{octoberDay(17)}, nil},
+		{"one stretch is enough when every bucket holds candles", "1d",
+			func(_ *MockKCandleRepository, days *MockKCandleSummaryDayRepository) {
+				daysBetween(days, 16, 18).Return([]KCandleSummaryDay{dailySummaryOf(16), dailySummaryOf(17)}, nil)
+			}, []time.Time{octoberDay(16), octoberDay(17)}, nil},
+		{"an empty stretch is jumped over to the candle before it", "1d",
+			func(candles *MockKCandleRepository, days *MockKCandleSummaryDayRepository) {
+				gomock.InOrder(
+					daysBetween(days, 16, 18).Return([]KCandleSummaryDay{emptyDay(16), dailySummaryOf(17)}, nil),
+					candles.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", octoberDay(16), 1).
+						Return([]KCandle{{OpenTime: octoberDay(12).Add(5 * time.Hour)}}, nil),
+					daysBetween(days, 11, 13).Return([]KCandleSummaryDay{emptyDay(11), dailySummaryOf(12)}, nil),
+				)
+			}, []time.Time{octoberDay(17), octoberDay(12)}, nil},
+		{"history running out ends it with what was found", "1d",
+			func(candles *MockKCandleRepository, days *MockKCandleSummaryDayRepository) {
+				gomock.InOrder(
+					daysBetween(days, 16, 18).Return([]KCandleSummaryDay{emptyDay(16), dailySummaryOf(17)}, nil),
+					candles.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", octoberDay(16), 1).Return(nil, nil),
+				)
+			}, []time.Time{octoberDay(17)}, nil},
+		{"a stretch that cannot be read is reported", "1d",
+			func(_ *MockKCandleRepository, days *MockKCandleSummaryDayRepository) {
+				daysBetween(days, 16, 18).Return(nil, failure)
+			}, []time.Time{}, failure},
+		{"an earlier candle that cannot be looked for is reported", "1d",
+			func(candles *MockKCandleRepository, days *MockKCandleSummaryDayRepository) {
+				daysBetween(days, 16, 18).Return([]KCandleSummaryDay{emptyDay(16), dailySummaryOf(17)}, nil)
+				candles.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", octoberDay(16), 1).Return(nil, failure)
+			}, []time.Time{}, failure},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			mockController := gomock.NewController(t)
+			candles := NewMockKCandleRepository(mockController)
+			days := NewMockKCandleSummaryDayRepository(mockController)
+			testCase.arrange(candles, days)
+
+			found, readError := NewKCandleSummarizedSeriesReader(candles, days, nil).
+				ReadLatestBuckets(t.Context(), latestBuckets(t, testCase.interval), summarizedSeriesNow)
+
+			assert.ErrorIs(t, readError, testCase.failure)
+			assert.Equal(t, testCase.expected, bucketOpenTimes(found))
+		})
+	}
+}

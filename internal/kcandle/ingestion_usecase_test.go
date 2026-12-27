@@ -52,6 +52,8 @@ type ingestionUnderTest struct {
 	historySyncRunRepository *MockKCandleHistorySyncRunRepository
 	tradingSymbolRepository  *tradingsymbol.MockTradingSymbolRepository
 	marketDataProxy          *MockMarketDataProxy
+	// waits are the back-offs asked for, which nothing sits out.
+	waits *[]time.Duration
 }
 
 func newIngestionUnderTest(t *testing.T, currentTime time.Time) ingestionUnderTest {
@@ -64,7 +66,8 @@ func newIngestionUnderTest(t *testing.T, currentTime time.Time) ingestionUnderTe
 	marketDataProxy := NewMockMarketDataProxy(mockController)
 	movingClock := testsupport.NewMovingClock(currentTime)
 	// Waiting is stubbed so back-off never slows the tests.
-	sleep := func(time.Duration) {}
+	waits := &[]time.Duration{}
+	sleep := func(wait time.Duration) { *waits = append(*waits, wait) }
 
 	return ingestionUnderTest{
 		clock: movingClock, service: NewKCandleIngestionService(
@@ -74,6 +77,7 @@ func newIngestionUnderTest(t *testing.T, currentTime time.Time) ingestionUnderTe
 		historySyncRunRepository: historySyncRunRepository,
 		tradingSymbolRepository:  tradingSymbolRepository,
 		marketDataProxy:          marketDataProxy,
+		waits:                    waits,
 	}
 }
 

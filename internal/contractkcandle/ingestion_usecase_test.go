@@ -80,6 +80,8 @@ type contractIngestionUnderTest struct {
 	marketDataProxy           *MockContractMarketDataProxy
 	statisticRepository       *contractmarketdata.MockContractPositionStatisticRepository
 	archiveProxy              *contractmarketdata.MockContractPositionStatisticArchiveProxy
+	// waits are the back-offs asked for, which nothing sits out.
+	waits *[]time.Duration
 }
 
 // newContractIngestionUnderTest is for candle cases: the archive and statistics store hold nothing, so the statistics half stores nothing.
@@ -144,7 +146,8 @@ func newContractHistorySyncUnderTestCounting(
 	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
 	archiveProxy := contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController)
 	now := func() time.Time { return currentTime }
-	sleep := func(time.Duration) {}
+	waits := &[]time.Duration{}
+	sleep := func(wait time.Duration) { *waits = append(*waits, wait) }
 
 	return contractIngestionUnderTest{
 		service: NewContractKCandleIngestionService(
@@ -162,6 +165,7 @@ func newContractHistorySyncUnderTestCounting(
 		marketDataProxy:           marketDataProxy,
 		statisticRepository:       statisticRepository,
 		archiveProxy:              archiveProxy,
+		waits:                     waits,
 	}
 }
 

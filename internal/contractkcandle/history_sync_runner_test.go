@@ -1,8 +1,11 @@
 package contractkcandle
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -545,4 +548,154 @@ func TestContractHistorySyncStoresEachDayOnItsOwnBeforeReadingTheNext(t *testing
 	// Yesterday whole and today up to the sync's 10:00; the rest of today is in the future and refused.
 	assert.Equal(t, 288+121, endedRun.PositionStatisticStoredCount)
 	assert.Equal(t, 288-121, endedRun.PositionStatisticSkippedCount)
+}
+
+// newRegisteredContractSyncUnderTest knows BTCUSDT and holds no statistics of it.
+func newRegisteredContractSyncUnderTest(t *testing.T) contractIngestionUnderTest {
+	t.Helper()
+
+	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
+	underTest.registered("BTCUSDT")
+
+	return underTest
+}
+
+func startContractHistorySync(t *testing.T, underTest contractIngestionUnderTest) error {
+	t.Helper()
+	_, startError := underTest.service.StartHistorySyncFor(t.Context(),
+		kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2}, contractHistoryCeilingDays)
+
+	return startError
+}
+
+// writtenDuring is every version of the run a sync writes until it is closed, after the first one that starts it.
+func writtenDuring(t *testing.T, underTest contractIngestionUnderTest, start func() error) []KCandleContractHistorySyncRun {
+	t.Helper()
+
+	written := make([]KCandleContractHistorySyncRun, 0)
+	closed := make(chan struct{})
+	underTest.syncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, syncRun KCandleContractHistorySyncRun) (KCandleContractHistorySyncRun, error) {
+			if syncRun.ID == 0 {
+				syncRun.ID = 41
+
+				return syncRun, nil
+			}
+			written = append(written, syncRun)
+			if syncRun.FinishedAt != nil {
+				close(closed)
+			}
+
+			return syncRun, nil
+		}).AnyTimes()
+
+	require.NoError(t, start())
+	select {
+	case <-closed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the history sync was never closed")
+	}
+
+	return written
+}
+
+func TestContractHistorySyncWritesEveryStepOfARefusedWalk(t *testing.T) {
+	underTest := newRegisteredContractSyncUnderTest(t)
+	underTest.kCandleContractRepository.EXPECT().CountInRange(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
+		Return(0, nil).Times(2)
+	stillRunning := ingestionAt(9, 7, 0)
+	gomock.InOrder(
+		underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
+			Return([]ContractMarketKCandleVo{reportedContractCandle(ingestionAt(0, 1, 0).AddDate(0, 0, -2)), reportedContractCandle(stillRunning)}, nil),
+		underTest.kCandleContractRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil),
+		underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Return(nil, errSourceUnreachable),
+	)
+
+	written := writtenDuring(t, underTest, func() error { return startContractHistorySync(t, underTest) })
+
+	finishedAt := ingestionAt(9, 7, 30)
+	stepOf := func(completedChunks int, storedCount int, fetchFailureReason string) KCandleContractHistorySyncRun {
+		return KCandleContractHistorySyncRun{ID: 41, Symbol: "BTCUSDT", LookbackDays: 2, Status: "running",
+			ReplicaName: "replica-under-test", TotalChunks: 3, CompletedChunks: completedChunks, StoredCount: storedCount,
+			FetchFailureReason: fetchFailureReason, StartedAt: finishedAt, PositionStatisticTotalDays: 3}
+	}
+	daysOfStatistics := func(completedDays int) KCandleContractHistorySyncRun {
+		step := stepOf(1, 1, "market source unreachable")
+		step.PositionStatisticCompletedDays = completedDays
+
+		return step
+	}
+	closed := daysOfStatistics(3)
+	closed.Status = "succeeded"
+	closed.FinishedAt = &finishedAt
+	assert.Equal(t, []KCandleContractHistorySyncRun{
+		stepOf(0, 0, ""), stepOf(1, 1, ""), stepOf(1, 1, "market source unreachable"),
+		daysOfStatistics(0), daysOfStatistics(1), daysOfStatistics(2), daysOfStatistics(3), closed,
+	}, written)
+}
+
+func TestContractHistorySyncThatPanicsIsLoggedAndClosedAsFailed(t *testing.T) {
+	logged := captureLog(t)
+	underTest := newRegisteredContractSyncUnderTest(t)
+	underTest.kCandleContractRepository.EXPECT().CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		DoAndReturn(func(context.Context, string, time.Time, time.Time) (int, error) {
+			panic("storage went away mid-walk")
+		})
+
+	written := writtenDuring(t, underTest, func() error { return startContractHistorySync(t, underTest) })
+
+	closed := written[len(written)-1]
+	assert.Equal(t, "failed", closed.Status)
+	assert.Equal(t, "contract k candle history sync broke down", closed.FailureReason)
+	assert.Contains(t, logged.String(), " contract k candle history sync 41 panicked: storage went away mid-walk\ngoroutine ")
+}
+
+func TestContractHistorySyncWritesProgressOnceAndTheEndingUpToThreeTimes(t *testing.T) {
+	logged := captureLog(t)
+	underTest := newRegisteredContractSyncUnderTest(t)
+	underTest.kCandleContractRepository.EXPECT().CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		Return(0, errSourceUnreachable)
+	closingAttempts, closed := 0, make(chan struct{})
+	underTest.syncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, syncRun KCandleContractHistorySyncRun) (KCandleContractHistorySyncRun, error) {
+			switch {
+			case syncRun.ID == 0:
+				syncRun.ID = 41
+
+				return syncRun, nil
+			case syncRun.FinishedAt == nil:
+				return KCandleContractHistorySyncRun{}, errors.New("progress not written")
+			}
+			closingAttempts++
+			if closingAttempts == 3 {
+				close(closed)
+
+				return syncRun, nil
+			}
+
+			return KCandleContractHistorySyncRun{}, errors.New("ending not written")
+		}).AnyTimes()
+
+	require.NoError(t, startContractHistorySync(t, underTest))
+	select {
+	case <-closed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the history sync was never closed")
+	}
+
+	assert.Equal(t, []time.Duration{2 * time.Second, 2 * time.Second}, *underTest.waits)
+	line := " contract k candle history sync 41 could not be brought up to date: "
+	assert.Equal(t, 2, strings.Count(logged.String(), line+"progress not written\n"))
+	assert.Equal(t, 2, strings.Count(logged.String(), line+"ending not written\n"))
+}
+
+// captureLog collects what is logged until the test ends.
+func captureLog(t *testing.T) *bytes.Buffer {
+	t.Helper()
+
+	logged, previousOutput := &bytes.Buffer{}, log.Writer()
+	log.SetOutput(logged)
+	t.Cleanup(func() { log.SetOutput(previousOutput) })
+
+	return logged
 }
