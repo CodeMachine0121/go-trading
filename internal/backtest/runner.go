@@ -14,7 +14,6 @@ const backtestRunWriteTimeout = 10 * time.Second
 type backtestRunner struct {
 	backtestRunService *BacktestRunService
 	backtestRunID      uint
-	ownerID            uint
 	// claimedRun is the run as it was claimed, which nothing changes while it is replayed.
 	claimedRun BacktestRunDomain
 	// replayContext is not derived from any request, so the replay outlives the submit.
@@ -31,12 +30,10 @@ type backtestRunner struct {
 
 func newBacktestRunner(backtestRunService *BacktestRunService, run BacktestRunDomain) *backtestRunner {
 	replayContext, stopReplaying := context.WithCancel(context.Background())
-	claimed := run.ToEntity()
 
 	return &backtestRunner{
 		backtestRunService: backtestRunService,
-		backtestRunID:      claimed.ID,
-		ownerID:            claimed.OwnerID,
+		backtestRunID:      run.ToEntity().ID,
 		claimedRun:         run,
 		replayContext:      replayContext,
 		stopReplaying:      stopReplaying,
@@ -46,7 +43,7 @@ func newBacktestRunner(backtestRunService *BacktestRunService, run BacktestRunDo
 
 func (backtestRunner *backtestRunner) run() {
 	service := backtestRunner.backtestRunService
-	defer service.runnerEnded(backtestRunner.backtestRunID)
+	defer service.runners.End(backtestRunner.backtestRunID)
 	defer backtestRunner.stopReplaying()
 	defer func() {
 		if panicValue := recover(); panicValue != nil {
@@ -54,40 +51,11 @@ func (backtestRunner *backtestRunner) run() {
 			backtestRunner.end(ErrBacktestRunBrokeDown, BacktestRunResultDto{})
 		}
 	}()
-	go backtestRunner.watchForCancellation()
+	go newCancellationWatch(service.backtestRunRepository, backtestRunner.claimedRun.ToEntity(),
+		service.statusCheckInterval, backtestRunner.cancel).Follow(backtestRunner.replayContext)
 
 	resultDto, replayError := service.replayClaimed(backtestRunner.replayContext, backtestRunner.claimedRun, backtestRunner)
 	backtestRunner.end(replayError, resultDto)
-}
-
-// watchForCancellation re-reads the run now and then, so a cancel from any replica stops a replay that is waiting for a compartment or reading candles, not only one that is writing progress.
-func (backtestRunner *backtestRunner) watchForCancellation() {
-	service := backtestRunner.backtestRunService
-	statusCheck := time.NewTicker(service.statusCheckInterval)
-	defer statusCheck.Stop()
-
-	for {
-		select {
-		case <-backtestRunner.replayContext.Done():
-			return
-		case <-statusCheck.C:
-		}
-
-		readContext, endRead := context.WithTimeout(backtestRunner.replayContext, backtestRunWriteTimeout)
-		stored, found, readError := service.backtestRunRepository.FindOneOwned(
-			readContext, backtestRunner.ownerID, backtestRunner.backtestRunID)
-		endRead()
-		if readError != nil {
-			if backtestRunner.replayContext.Err() == nil {
-				log.Printf("backtest run %d could not be checked for a cancel: %v", backtestRunner.backtestRunID, readError)
-			}
-			continue
-		}
-		if !found || stored.Status != string(BacktestRunRunning) || stored.ReplicaName != service.replicaName {
-			backtestRunner.cancel()
-			return
-		}
-	}
 }
 
 // ReplayAdvanced lands progress every so many bars; a refused write means the run is no longer running (cancelled or swept), so the replay is stopped.
@@ -125,17 +93,17 @@ func (backtestRunner *backtestRunner) ReplayAdvanced(completedBarCount int, tota
 // cancel stops a run that has already been ended elsewhere, so nothing more is written for it.
 func (backtestRunner *backtestRunner) cancel() {
 	backtestRunner.progressMutex.Lock()
-	backtestRunner.cancelled = true
-	backtestRunner.progressMutex.Unlock()
+	defer backtestRunner.progressMutex.Unlock()
 
+	backtestRunner.cancelled = true
 	backtestRunner.stopReplaying()
 }
 
 func (backtestRunner *backtestRunner) interrupt() {
 	backtestRunner.progressMutex.Lock()
-	backtestRunner.interrupted = true
-	backtestRunner.progressMutex.Unlock()
+	defer backtestRunner.progressMutex.Unlock()
 
+	backtestRunner.interrupted = true
 	backtestRunner.stopReplaying()
 }
 

@@ -2,8 +2,6 @@ package backtest
 
 import (
 	"context"
-	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -94,9 +92,7 @@ type BacktestRunService struct {
 	parameterSweepTimeAllowance  time.Duration
 	progressWriteEveryBars       int
 	statusCheckInterval          time.Duration
-	runningCount                 atomic.Int32
-	runners                      sync.Map
-	runnersEnded                 sync.WaitGroup
+	runners                      *activeRunners
 	// waitingEnded releases reads hanging on for a run to end, so a server shutdown does not wait out their waits.
 	waitingEnded context.Context
 	endWaiting   context.CancelFunc
@@ -138,6 +134,7 @@ func NewBacktestRunService(
 		parameterSweepTimeAllowance:  parameterSweepTimeAllowance,
 		progressWriteEveryBars:       max(progressWriteEveryBars, 1),
 		statusCheckInterval:          max(statusCheckInterval, time.Millisecond),
+		runners:                      newActiveRunners(),
 		waitingEnded:                 waitingEnded,
 		endWaiting:                   endWaiting,
 	}
@@ -299,8 +296,8 @@ func (backtestRunService *BacktestRunService) Cancel(
 	if !wasActive {
 		return BacktestRunDto{}, ErrBacktestRunAlreadyEnded
 	}
-	if runner, isRunningHere := backtestRunService.runners.Load(id); isRunningHere {
-		runner.(*backtestRunner).cancel()
+	if runner, isRunningHere := backtestRunService.runners.ByRunID(id); isRunningHere {
+		runner.cancel()
 	}
 
 	return cancelled.ToDto(), nil
@@ -327,9 +324,7 @@ func (backtestRunService *BacktestRunService) ClaimAndRun(executionContext conte
 	}
 
 	runner := newBacktestRunner(backtestRunService, claimed)
-	backtestRunService.runningCount.Add(1)
-	backtestRunService.runnersEnded.Add(1)
-	backtestRunService.runners.Store(claimed.ToEntity().ID, runner)
+	backtestRunService.runners.Add(claimed.ToEntity().ID, runner)
 	go runner.run()
 
 	return true, nil
@@ -340,17 +335,15 @@ func (backtestRunService *BacktestRunService) StopWaiting() {
 }
 
 func (backtestRunService *BacktestRunService) RunningCount() int {
-	return int(backtestRunService.runningCount.Load())
+	return backtestRunService.runners.Count()
 }
 
 // StopRunners cuts off every run this replica is replaying and returns once each is marked interrupted, so a graceful stop leaves nothing looking in flight; it must not race a claim.
 func (backtestRunService *BacktestRunService) StopRunners() {
-	backtestRunService.runners.Range(func(_ any, value any) bool {
-		value.(*backtestRunner).interrupt()
-
-		return true
-	})
-	backtestRunService.runnersEnded.Wait()
+	for _, runner := range backtestRunService.runners.List() {
+		runner.interrupt()
+	}
+	backtestRunService.runners.WaitUntilEnded()
 }
 
 // FailInterruptedWork fails runs left running by replicas no longer alive; queued runs are untouched, since any replica can still take them.
@@ -406,10 +399,4 @@ func (backtestRunService *BacktestRunService) replayClaimed(
 		return backtestRunService.anyKindReplay.Replay(
 			replayContext, kind, request, backtestRunService.timeAllowance, progress)
 	}
-}
-
-func (backtestRunService *BacktestRunService) runnerEnded(id uint) {
-	backtestRunService.runners.Delete(id)
-	backtestRunService.runningCount.Add(-1)
-	backtestRunService.runnersEnded.Done()
 }

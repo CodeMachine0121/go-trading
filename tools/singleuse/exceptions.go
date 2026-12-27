@@ -27,7 +27,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/assistant.AssistantPendingRevisionHandler.respondWithError", reason: baseline},
 	{function: "internal/assistant.IndicatorCalculationAssistantQuery.requestFor", reason: baseline},
 	{function: "internal/assistant.mostRecentClosedTrades", reason: baseline},
-	{function: "internal/backtest.backtestRunner.watchForCancellation", reason: baseline},
 	{function: "internal/config.boolWithDefault", reason: baseline},
 	{function: "internal/config.hostnameOrRandomName", reason: baseline},
 	{function: "internal/config.loadAsWritten", reason: baseline},

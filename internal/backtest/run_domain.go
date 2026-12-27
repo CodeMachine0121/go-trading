@@ -137,6 +137,11 @@ func (backtestRunDomain BacktestRunDomain) IsActive() bool {
 	return backtestRunDomain.status == BacktestRunQueued || backtestRunDomain.status == BacktestRunRunning
 }
 
+// IsRunningOn is false once the run was ended or handed to another replica.
+func (backtestRunDomain BacktestRunDomain) IsRunningOn(replicaName string) bool {
+	return backtestRunDomain.status == BacktestRunRunning && backtestRunDomain.backtestRun.ReplicaName == replicaName
+}
+
 // ProgressPercent is whole bars done out of the total, floored so 100 is only reported when every bar is done.
 func (backtestRunDomain BacktestRunDomain) ProgressPercent() int {
 	if backtestRunDomain.status == BacktestRunSucceeded {
