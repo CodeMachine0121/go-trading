@@ -39,12 +39,25 @@ func (indicatorScriptShape indicatorScriptShape) entryPointType() reflect.Type {
 		false)
 }
 
-// readValues relies on the signature check for shape; an empty result is valid.
+// readValues relies on the signature check for shape; an empty result is valid, and a single value is stored like a series.
 func (indicatorScriptShape indicatorScriptShape) readValues(
 	calculated reflect.Value,
 ) (map[string]indicator.IndicatorValueVo, error) {
 	if indicatorScriptShape.resultType.IsSignal() {
-		return indicatorScriptShape.readSignal(calculated)
+		signal := position.SignalVo(reflect.ValueOf(calculated.Interface()).String())
+		switch signal {
+		case position.SignalBuy, position.SignalSell, position.SignalHold:
+			return map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}}, nil
+		case "":
+			// An unset signal is the script's mistake.
+			return nil, fmt.Errorf(
+				"%w: 算式產出了信號，但沒有設定方向——必須是 indicator.Buy、indicator.Sell 或 indicator.Hold 其中一個",
+				strategyscript.ErrIndicatorScriptFailed)
+		default:
+			return nil, fmt.Errorf(
+				"%w: 認不得的信號 %q——必須是 indicator.Buy、indicator.Sell 或 indicator.Hold 其中一個",
+				strategyscript.ErrIndicatorScriptFailed, string(signal))
+		}
 	}
 
 	indicatorValues := map[string]indicator.IndicatorValueVo{}
@@ -54,60 +67,32 @@ func (indicatorScriptShape indicatorScriptShape) readValues(
 		return indicatorValues, nil
 	}
 
+	isList := indicatorScriptShape.resultType.IsList()
 	valueIterator := calculatedValues.MapRange()
 	for valueIterator.Next() {
-		indicatorValues[valueIterator.Key().String()] =
-			indicatorScriptShape.valueOf(valueIterator.Value())
+		elements := []reflect.Value{valueIterator.Value()}
+		if isList {
+			series := valueIterator.Value()
+			elements = make([]reflect.Value, 0, series.Len())
+			for elementIndex := range series.Len() {
+				elements = append(elements, series.Index(elementIndex))
+			}
+		}
+
+		indicatorValue := indicator.IndicatorValueVo{IsList: isList}
+		if indicatorScriptShape.resultType.HoldsNumbers() {
+			indicatorValue.Numbers = make([]float64, 0, len(elements))
+			for _, element := range elements {
+				indicatorValue.Numbers = append(indicatorValue.Numbers, element.Float())
+			}
+		} else {
+			indicatorValue.Booleans = make([]bool, 0, len(elements))
+			for _, element := range elements {
+				indicatorValue.Booleans = append(indicatorValue.Booleans, element.Bool())
+			}
+		}
+		indicatorValues[valueIterator.Key().String()] = indicatorValue
 	}
 
 	return indicatorValues, nil
-}
-
-// readSignal rejects an unset (zero) signal as the script's mistake.
-func (indicatorScriptShape indicatorScriptShape) readSignal(
-	calculated reflect.Value,
-) (map[string]indicator.IndicatorValueVo, error) {
-	signal := position.SignalVo(reflect.ValueOf(calculated.Interface()).String())
-
-	switch signal {
-	case position.SignalBuy, position.SignalSell, position.SignalHold:
-		return map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}}, nil
-	case "":
-		return nil, fmt.Errorf(
-			"%w: 算式產出了信號，但沒有設定方向——必須是 indicator.Buy、indicator.Sell 或 indicator.Hold 其中一個",
-			strategyscript.ErrIndicatorScriptFailed)
-	default:
-		return nil, fmt.Errorf(
-			"%w: 認不得的信號 %q——必須是 indicator.Buy、indicator.Sell 或 indicator.Hold 其中一個",
-			strategyscript.ErrIndicatorScriptFailed, string(signal))
-	}
-}
-
-// valueOf stores a single value and a series alike.
-func (indicatorScriptShape indicatorScriptShape) valueOf(
-	calculatedValue reflect.Value,
-) indicator.IndicatorValueVo {
-	elements := []reflect.Value{calculatedValue}
-	if indicatorScriptShape.resultType.IsList() {
-		elements = make([]reflect.Value, 0, calculatedValue.Len())
-		for elementIndex := range calculatedValue.Len() {
-			elements = append(elements, calculatedValue.Index(elementIndex))
-		}
-	}
-
-	if !indicatorScriptShape.resultType.HoldsNumbers() {
-		booleans := make([]bool, 0, len(elements))
-		for _, element := range elements {
-			booleans = append(booleans, element.Bool())
-		}
-
-		return indicator.IndicatorValueVo{IsList: indicatorScriptShape.resultType.IsList(), Booleans: booleans}
-	}
-
-	numbers := make([]float64, 0, len(elements))
-	for _, element := range elements {
-		numbers = append(numbers, element.Float())
-	}
-
-	return indicator.IndicatorValueVo{IsList: indicatorScriptShape.resultType.IsList(), Numbers: numbers}
 }

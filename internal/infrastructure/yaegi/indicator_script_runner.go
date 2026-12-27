@@ -42,62 +42,10 @@ type indicatorScriptRunner[Input any] struct {
 	input            indicatorScriptInput
 }
 
-// execute runs the script once; any failure is reported as a script failure with no partial result.
-func (runner indicatorScriptRunner[Input]) execute(
-	executionContext context.Context,
-	script string,
-	resultType strategyscript.IndicatorResultTypeDomain,
-	input []Input,
-	parameters strategyscript.StrategyScriptParametersDomain,
-) (map[string]indicator.IndicatorValueVo, error) {
-	preparedScript, prepareError := runner.prepare(script, resultType, parameters)
-	if prepareError != nil {
-		return nil, prepareError
-	}
-
-	// A copy of exact length, so the script can neither mutate the caller's input nor read past it.
-	isolatedInput := make([]Input, len(input))
-	copy(isolatedInput, input)
-
-	return preparedScript.runOver(executionContext, isolatedInput)
-}
-
-// executeForEachElement reads the script once and runs it per element over the elements up to it, no more than the declared look-back, each with its own allowance, handing each bar's values on as it goes; the first failure aborts the rest.
-func (runner indicatorScriptRunner[Input]) executeForEachElement(
-	executionContext context.Context,
-	script string,
-	resultType strategyscript.IndicatorResultTypeDomain,
-	input []Input,
-	parameters strategyscript.StrategyScriptParametersDomain,
-	onElement func(map[string]indicator.IndicatorValueVo) error,
-) error {
-	preparedScript, prepareError := runner.prepare(script, resultType, parameters)
-	if prepareError != nil {
-		return prepareError
-	}
-
-	// Each run sees a copy capped to its length, so the script cannot re-slice to read or rewrite future candles.
-	isolatedInput := make([]Input, len(input))
-	copy(isolatedInput, input)
-
-	for elementCount := 1; elementCount <= len(input); elementCount++ {
-		indicatorValues, executionError := preparedScript.runOver(
-			executionContext,
-			isolatedInput[parameters.ReplayWindowStart(elementCount):elementCount:elementCount])
-		if executionError != nil {
-			return executionError
-		}
-
-		if emitError := onElement(indicatorValues); emitError != nil {
-			return emitError
-		}
-	}
-
-	return nil
-}
-
-// prepare builds the interpreter, evaluates the source and checks the entry-point signature, so broken scripts fail before any data is read.
-func (runner indicatorScriptRunner[Input]) prepare(
+// newPreparedScript builds the interpreter, evaluates the source and checks the entry-point signature, so broken scripts fail before any data is read.
+func newPreparedScript[Input any](
+	input indicatorScriptInput,
+	executionTimeout time.Duration,
 	script string,
 	resultType strategyscript.IndicatorResultTypeDomain,
 	parameters strategyscript.StrategyScriptParametersDomain,
@@ -111,7 +59,7 @@ func (runner indicatorScriptRunner[Input]) prepare(
 			inputSliceType: reflect.TypeOf([]Input(nil)),
 		},
 		parameterReader:  &strategyScriptParameterReader{parameters: parameters},
-		executionTimeout: runner.executionTimeout,
+		executionTimeout: executionTimeout,
 	}
 
 	dataSymbols := map[string]reflect.Value{
@@ -126,7 +74,7 @@ func (runner indicatorScriptRunner[Input]) prepare(
 		"Sell":   reflect.ValueOf(position.SignalSell),
 		"Hold":   reflect.ValueOf(position.SignalHold),
 	}
-	for typeName, typeSymbol := range runner.input.types {
+	for typeName, typeSymbol := range input.types {
 		dataSymbols[typeName] = typeSymbol
 	}
 
@@ -177,7 +125,7 @@ func (runner indicatorScriptRunner[Input]) prepare(
 	if entryPoint.Type() != preparedScript.shape.entryPointType() {
 		return nil, fmt.Errorf(
 			"%w: 宣告的指標值種類是 %s，Calculate 的形式必須是 func Calculate(data []indicator.%s) %s",
-			strategyscript.ErrIndicatorScriptFailed, resultType.Value(), runner.input.typeName,
+			strategyscript.ErrIndicatorScriptFailed, resultType.Value(), input.typeName,
 			resultType.ScriptResultShape())
 	}
 
@@ -261,22 +209,36 @@ func (runner indicatorScriptRunner[Input]) answer(
 		return newFailedIndicatorScriptResponse(parametersError)
 	}
 
+	preparedScript, prepareError := newPreparedScript[Input](
+		runner.input, runner.executionTimeout, request.Script, resultType, parameters)
+	if prepareError != nil {
+		return newFailedIndicatorScriptResponse(prepareError)
+	}
+
+	// A copy of exact length, so the script can neither mutate the request's input nor read past it.
+	isolatedInput := make([]Input, len(request.Input))
+	copy(isolatedInput, request.Input)
+
 	// The caller cannot cancel from inside the compartment; the service kills the whole process instead.
+	executionContext := context.Background()
 	if request.ForEachElement {
-		replayError := runner.executeForEachElement(
-			context.Background(), request.Script, resultType, request.Input, parameters,
-			func(indicatorValues map[string]indicator.IndicatorValueVo) error {
-				return emitElement(newElementIndicatorScriptResponse(indicatorValues))
-			})
-		if replayError != nil {
-			return newFailedIndicatorScriptResponse(replayError)
+		// The script runs once per element over the elements up to it, no more than the declared look-back, each run with its own allowance; the first failure aborts the rest.
+		for elementCount := 1; elementCount <= len(isolatedInput); elementCount++ {
+			// Capped to its length, so the script cannot re-slice to read or rewrite future candles.
+			indicatorValues, executionError := preparedScript.runOver(executionContext,
+				isolatedInput[parameters.ReplayWindowStart(elementCount):elementCount:elementCount])
+			if executionError != nil {
+				return newFailedIndicatorScriptResponse(executionError)
+			}
+			if emitError := emitElement(newElementIndicatorScriptResponse(indicatorValues)); emitError != nil {
+				return newFailedIndicatorScriptResponse(emitError)
+			}
 		}
 
 		return indicatorScriptResponse{}
 	}
 
-	indicatorValues, executionError := runner.execute(
-		context.Background(), request.Script, resultType, request.Input, parameters)
+	indicatorValues, executionError := preparedScript.runOver(executionContext, isolatedInput)
 	if executionError != nil {
 		return newFailedIndicatorScriptResponse(executionError)
 	}

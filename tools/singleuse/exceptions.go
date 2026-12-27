@@ -37,8 +37,4 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/infrastructure/postgres.UserRepository.isEmailAlreadyHeld", reason: baseline},
 	{function: "internal/infrastructure/postgres.orderedQueryRecords", reason: baseline},
 	{function: "internal/infrastructure/postgres.readConversation", reason: baseline},
-	{function: "internal/infrastructure/yaegi.indicatorScriptRunner.execute", reason: baseline},
-	{function: "internal/infrastructure/yaegi.indicatorScriptRunner.executeForEachElement", reason: baseline},
-	{function: "internal/infrastructure/yaegi.indicatorScriptShape.readSignal", reason: baseline},
-	{function: "internal/infrastructure/yaegi.indicatorScriptShape.valueOf", reason: baseline},
 }
