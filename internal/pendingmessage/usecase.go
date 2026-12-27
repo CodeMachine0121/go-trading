@@ -2,8 +2,8 @@ package pendingmessage
 
 import (
 	"context"
-	"log"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
@@ -80,14 +80,11 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 		return 0, findError
 	}
 
-	dueMessages := NewPendingMessageQueueDomain(candidates).DueAt(lookedAt)
-
-	deliveredCount := 0
-	deliveredMutex := sync.Mutex{}
+	deliveredCount := atomic.Int64{}
 	waitGroup := sync.WaitGroup{}
 	deliverySlots := make(chan struct{}, pendingMessageService.maxConcurrentDeliveries)
 
-	for _, dueMessage := range dueMessages {
+	for _, dueMessage := range NewPendingMessageQueueDomain(candidates).DueAt(lookedAt) {
 		waitGroup.Add(1)
 		deliverySlots <- struct{}{}
 
@@ -95,99 +92,25 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 			defer waitGroup.Done()
 			defer func() { <-deliverySlots }()
 
-			claimedAt := pendingMessageService.now()
-			replicaName := pendingMessageService.replicaName
-
-			claimed, claimError := pendingMessageService.pendingMessageRepository.Claim(
-				executionContext, dueMessage.ID(), replicaName, claimedAt,
-				claimedAt.Add(pendingMessageService.sendTimeout))
-			if claimError != nil {
-				log.Printf("pending message %d could not be taken: %v", dueMessage.ID(), claimError)
-
-				return
-			}
+			dispatch := pendingMessageDispatch{service: pendingMessageService, message: dueMessage}
+			claimedAt, claimed := dispatch.claim(executionContext)
 			if !claimed {
 				return
 			}
-			if dueMessage.IsBeingSentAgain() {
-				log.Printf("pending message %d is being sent again: the replica sending it never said how it went",
-					dueMessage.ID())
-			}
-
-			// The signal is forgotten before giving up, so a crash between the two can only cause a resend, never a lost signal.
 			if dueMessage.IsExpiredAt(claimedAt) {
-				if roundDueAt, speaksForARound := dueMessage.RoundDueAt(); speaksForARound &&
-					dueMessage.ForgetsSignalWhenAbandoned() {
-					if forgetError := pendingMessageService.sentSignalForgetter.ForgetSentSignal(
-						executionContext, dueMessage.StrategyBotID(), dueMessage.Symbol(), roundDueAt); forgetError != nil {
-						log.Printf("pending message %d expired but its bot could not forget the signal: %v",
-							dueMessage.ID(), forgetError)
-
-						return
-					}
-				}
-
-				if abandonError := pendingMessageService.pendingMessageRepository.Abandon(
-					executionContext, dueMessage.ID(), replicaName, PendingMessageAbandonedExpired,
-					claimedAt); abandonError != nil {
-					log.Printf("pending message %d could not be given up: %v", dueMessage.ID(), abandonError)
-
-					return
-				}
-
-				log.Printf("pending message %d given up: not sent before it stopped mattering", dueMessage.ID())
+				dispatch.giveUpExpired(executionContext, claimedAt)
 
 				return
 			}
-
-			deliveryResult, deliverError := pendingMessageService.telegramDeliveryUseCase.DeliverPendingMessage(
-				executionContext, dueMessage.RecipientUserID(), dueMessage.Text())
-			settledAt := pendingMessageService.now()
-			outcome := dueMessage.AfterAttempt(deliveryResult, deliverError, settledAt)
-
-			switch outcome.Kind {
-			case PendingMessageAttemptSent:
-				if markError := pendingMessageService.pendingMessageRepository.MarkSent(
-					executionContext, dueMessage.ID(), replicaName, settledAt); markError != nil {
-					// Left sending, so it is sent again once the claim runs out: a repeat beats a silent loss.
-					log.Printf("pending message %d was sent but could not be marked so: %v", dueMessage.ID(), markError)
-				}
-
-				deliveredMutex.Lock()
-				defer deliveredMutex.Unlock()
-				deliveredCount++
-			case PendingMessageAttemptRefused:
-				haltError := pendingMessageService.strategyBotHalter.HaltForRefusedMessage(
-					executionContext, dueMessage.StrategyBotID(), outcome.AbandonReason, settledAt)
-				if haltError != nil {
-					log.Printf("pending message %d was refused but its bot could not be halted: %v",
-						dueMessage.ID(), haltError)
-
-					return
-				}
-
-				if abandonError := pendingMessageService.pendingMessageRepository.Abandon(
-					executionContext, dueMessage.ID(), replicaName, outcome.AbandonReason,
-					settledAt); abandonError != nil {
-					log.Printf("pending message %d could not be given up: %v", dueMessage.ID(), abandonError)
-
-					return
-				}
-
-				log.Printf("pending message %d given up and its bot halted: %s", dueMessage.ID(), outcome.AbandonReason)
-			default:
-				if rescheduleError := pendingMessageService.pendingMessageRepository.Reschedule(
-					executionContext, dueMessage.ID(), replicaName, outcome.AttemptCount,
-					outcome.NextAttemptAt); rescheduleError != nil {
-					log.Printf("pending message %d could not be put back to wait: %v", dueMessage.ID(), rescheduleError)
-				}
+			if dispatch.send(executionContext) {
+				deliveredCount.Add(1)
 			}
 		}()
 	}
 
 	waitGroup.Wait()
 
-	return deliveredCount, nil
+	return int(deliveredCount.Load()), nil
 }
 
 // PendingMessageDispatchApplication sends what bots have queued; every replica runs it, and the queue makes sure each message is taken by one at a time.
