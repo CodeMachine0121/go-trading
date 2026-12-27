@@ -6,9 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
-	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
-	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -119,14 +117,11 @@ func (strategyBot StrategyBot) TableName() string {
 
 // ToDto reads the trading strategy name through the association so a rename is always reflected.
 func (strategyBot StrategyBot) ToDto() StrategyBotDto {
-	marketDataKind := strategyBot.MarketDataKind
-	if marketDataKind == "" {
-		marketDataKind = string(market.MarketDataKindKCandle)
-	}
+	storedMarket := NewStrategyBotStoredMarketDomain(strategyBot.MarketDataKind, strategyBot.ContractTradingMode)
 
 	watchedSymbolDtos := make([]StrategyBotWatchedSymbolDto, 0, len(strategyBot.WatchedSymbols))
 	for _, watchedSymbol := range strategyBot.WatchedSymbols {
-		watchedSymbolDtos = append(watchedSymbolDtos, watchedSymbol.ToDto(marketDataKind))
+		watchedSymbolDtos = append(watchedSymbolDtos, storedMarket.ToWatchedSymbolDto(watchedSymbol))
 	}
 
 	return StrategyBotDto{
@@ -134,7 +129,7 @@ func (strategyBot StrategyBot) ToDto() StrategyBotDto {
 		OwnerID:                strategyBot.OwnerID,
 		Name:                   strategyBot.Name,
 		WatchedSymbols:         watchedSymbolDtos,
-		MarketDataKind:         marketDataKind,
+		MarketDataKind:         storedMarket.MarketDataKind(),
 		TriggerIntervalMinutes: strategyBot.TriggerIntervalMinutes,
 		PositionPlan:           strategyBot.PositionPlanSettingsDto(),
 		NextRunAt:              strategyBot.NextRunAt.UTC(),
@@ -144,8 +139,8 @@ func (strategyBot StrategyBot) ToDto() StrategyBotDto {
 		HaltReason:             strategyBot.HaltReason,
 		AutoOrderEnabled:       strategyBot.AutoOrderEnabled,
 		AutoOrderEntrySlippageTolerancePercentage: strategyBot.AutoOrderEntrySlippageTolerancePercentage,
-		TradingDirections:                         strategyBot.tradingDirections(marketDataKind),
-		ContractTradingMode:                       strategyBot.contractTradingMode(marketDataKind),
+		TradingDirections:                         storedMarket.TradingDirections(),
+		ContractTradingMode:                       storedMarket.ContractTradingMode(),
 		Notifications:                             strategyBot.NotificationsDto(),
 		CreatedAt:                                 strategyBot.CreatedAt.UTC(),
 		UpdatedAt:                                 strategyBot.UpdatedAt.UTC(),
@@ -161,32 +156,6 @@ func (strategyBot StrategyBot) NotificationsDto() StrategyBotNotificationsDto {
 	}
 }
 
-// contractTradingMode reads a contract bot not yet upgraded as long-short, the mode nothing said means; spot bots have none.
-func (strategyBot StrategyBot) contractTradingMode(marketDataKind string) string {
-	if marketDataKind != string(market.MarketDataKindContractKCandle) {
-		return ""
-	}
-	if strategyBot.ContractTradingMode == "" {
-		return string(position.ContractTradingModeLongShort)
-	}
-
-	return strategyBot.ContractTradingMode
-}
-
-// tradingDirections are shown only for contract bots.
-func (strategyBot StrategyBot) tradingDirections(marketDataKind string) []string {
-	if marketDataKind != string(market.MarketDataKindContractKCandle) {
-		return nil
-	}
-
-	tradingDirections := []string{}
-	for _, tradingDirection := range position.ContractTradingModeVo(strategyBot.contractTradingMode(marketDataKind)).TradingDirections() {
-		tradingDirections = append(tradingDirections, string(tradingDirection))
-	}
-
-	return tradingDirections
-}
-
 // ToAutoOrderBotVo is the bot as its auto orders on one symbol see it.
 func (strategyBot StrategyBot) ToAutoOrderBotVo(symbol string) autoorder.AutoOrderBotVo {
 	watchedSymbol, _ := strategyBot.WatchedSymbol(symbol)
@@ -195,7 +164,7 @@ func (strategyBot StrategyBot) ToAutoOrderBotVo(symbol string) autoorder.AutoOrd
 		ID:                               strategyBot.ID,
 		OwnerID:                          strategyBot.OwnerID,
 		Name:                             strategyBot.Name,
-		IsRunning:                        strategyBot.RunState == string(StrategyBotRunning),
+		IsRunning:                        NewStrategyBotRunStateDomain(strategyBot).IsRunning(),
 		AutoOrderEnabled:                 strategyBot.AutoOrderEnabled,
 		TriggerIntervalMinutes:           strategyBot.TriggerIntervalMinutes,
 		EntrySlippageTolerancePercentage: strategyBot.AutoOrderEntrySlippageTolerancePercentage,

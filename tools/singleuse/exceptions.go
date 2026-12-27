@@ -91,7 +91,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/job.StrategyBotScanJob.run", reason: baseline},
 	{function: "internal/job.repeatingRound.run", reason: baseline},
 	{function: "internal/strategybot.ContractAutoOrderIntentDomain.openQuantity", reason: baseline},
-	{function: "internal/strategybot.StrategyBot.tradingDirections", reason: baseline},
 	{function: "internal/strategybot.StrategyBotMessageDomain.positionPlanLines", reason: baseline},
 	{function: "internal/strategybot.StrategyBotMessageDomain.returnToHoldText", reason: baseline},
 	{function: "internal/tradejournal.SpotTradeJournalService.holdingEndOf", reason: baseline},

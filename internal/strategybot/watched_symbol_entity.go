@@ -6,7 +6,6 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
-	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
@@ -48,9 +47,15 @@ func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) ToAutoOrderPositionVo()
 	}
 }
 
-// ToDto shows the auto-order position only on contract bots, the only ones that open positions.
-func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) ToDto(marketDataKind string) StrategyBotWatchedSymbolDto {
-	watchedSymbolDto := StrategyBotWatchedSymbolDto{
+func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) ToAutoOrderPositionDto() autoorder.AutoOrderPositionDto {
+	return autoorder.AutoOrderPositionDto{
+		Direction: strategyBotWatchedSymbol.AutoOrderPositionDirection,
+		Quantity:  strategyBotWatchedSymbol.AutoOrderPositionQuantity,
+	}
+}
+
+func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) ToDto() StrategyBotWatchedSymbolDto {
+	return StrategyBotWatchedSymbolDto{
 		Symbol:               strategyBotWatchedSymbol.Symbol,
 		AllocationPercentage: strategyBotWatchedSymbol.AllocationPercentage,
 		LastSentSignal:       strategyBotWatchedSymbol.LastSentSignal,
@@ -58,12 +63,4 @@ func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) ToDto(marketDataKind st
 		Conflicting:          strategyBotWatchedSymbol.Conflicting,
 		HaltReason:           strategyBotWatchedSymbol.HaltReason,
 	}
-	if marketDataKind == string(market.MarketDataKindContractKCandle) {
-		watchedSymbolDto.AutoOrderPosition = &autoorder.AutoOrderPositionDto{
-			Direction: strategyBotWatchedSymbol.AutoOrderPositionDirection,
-			Quantity:  strategyBotWatchedSymbol.AutoOrderPositionQuantity,
-		}
-	}
-
-	return watchedSymbolDto
 }
