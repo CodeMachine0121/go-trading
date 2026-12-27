@@ -19,8 +19,6 @@ const (
 	symbolScreeningMaximumBaselineSymbols   = 10
 )
 
-var symbolScreeningPercentageCeiling = decimal.NewFromInt(100)
-
 var symbolScreeningIntervalSteps = map[string]time.Duration{
 	string(market.AggregationIntervalFourHours): 4 * time.Hour,
 	string(market.AggregationIntervalOneDay):    24 * time.Hour,
@@ -56,53 +54,9 @@ func NewSymbolScreeningProfileDomain(
 		return SymbolScreeningProfileDomain{}, fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, tradingModeError)
 	}
 
-	figures := []struct {
-		supplied *int
-		fallback int
-		minimum  int
-		maximum  int
-		name     string
-	}{
-		{writeDto.HistoryDays, 730, 180, 1825, "歷史天數"},
-		{writeDto.SegmentCount, 3, 2, 6, "區段數"},
-		{writeDto.MinimumTradeCount, 6, 1, 200, "最少交易筆數"},
-	}
-	settledFigures := make([]int, 0, len(figures))
-	for _, figure := range figures {
-		value := figure.fallback
-		if figure.supplied != nil {
-			value = *figure.supplied
-		}
-		if value < figure.minimum || value > figure.maximum {
-			return SymbolScreeningProfileDomain{}, fmt.Errorf(
-				"%w: %s要介於 %d 到 %d", ErrSymbolScreeningValidation, figure.name, figure.minimum, figure.maximum)
-		}
-		settledFigures = append(settledFigures, value)
-	}
-
-	amounts := []struct {
-		supplied *decimal.Decimal
-		fallback decimal.Decimal
-		minimum  decimal.Decimal
-		maximum  *decimal.Decimal
-		name     string
-	}{
-		{writeDto.Leverage, decimal.NewFromInt(1), decimal.NewFromInt(1), nil, "槓桿倍數"},
-		{writeDto.EntryCostPercentage, decimal.RequireFromString("0.05"), decimal.Zero, &symbolScreeningPercentageCeiling, "手續費百分比"},
-		{writeDto.SlippagePercentage, decimal.RequireFromString("0.05"), decimal.Zero, &symbolScreeningPercentageCeiling, "滑價百分比"},
-		{writeDto.MinimumAverageDailyQuoteVolume, decimal.NewFromInt(20_000_000), decimal.Zero, nil, "最低日均成交額"},
-	}
-	settledAmounts := make([]decimal.Decimal, 0, len(amounts))
-	for _, amount := range amounts {
-		value := amount.fallback
-		if amount.supplied != nil {
-			value = *amount.supplied
-		}
-		if value.LessThan(amount.minimum) || (amount.maximum != nil && value.GreaterThan(*amount.maximum)) {
-			return SymbolScreeningProfileDomain{}, fmt.Errorf(
-				"%w: %s超出可接受的範圍", ErrSymbolScreeningValidation, amount.name)
-		}
-		settledAmounts = append(settledAmounts, value)
+	figures, figuresError := NewSymbolScreeningFiguresDomain(writeDto)
+	if figuresError != nil {
+		return SymbolScreeningProfileDomain{}, figuresError
 	}
 
 	baselineSymbols, baselineError := NewSymbolScreeningSymbolListDomain(
@@ -123,13 +77,13 @@ func NewSymbolScreeningProfileDomain(
 		ParameterValues:                parameterValues,
 		AggregationInterval:            writeDto.AggregationInterval,
 		TradingMode:                    string(tradingMode.Value()),
-		Leverage:                       settledAmounts[0],
-		EntryCostPercentage:            settledAmounts[1],
-		SlippagePercentage:             settledAmounts[2],
-		HistoryDays:                    settledFigures[0],
-		SegmentCount:                   settledFigures[1],
-		MinimumTradeCount:              settledFigures[2],
-		MinimumAverageDailyQuoteVolume: settledAmounts[3],
+		Leverage:                       figures.leverage,
+		EntryCostPercentage:            figures.entryCostPercentage,
+		SlippagePercentage:             figures.slippagePercentage,
+		HistoryDays:                    figures.historyDays,
+		SegmentCount:                   figures.segmentCount,
+		MinimumTradeCount:              figures.minimumTradeCount,
+		MinimumAverageDailyQuoteVolume: figures.minimumAverageDailyQuoteVolume,
 		BaselineSymbols:                baselineSymbols.Symbols(),
 	}}, nil
 }

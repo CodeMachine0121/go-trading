@@ -43,12 +43,9 @@ func (profileService *SymbolScreeningProfileService) List(
 func (profileService *SymbolScreeningProfileService) Get(
 	executionContext context.Context, ownerID uint, id uint,
 ) (SymbolScreeningProfileDto, error) {
-	profile, found, findError := profileService.profileRepository.FindOneOwned(executionContext, ownerID, id)
+	profile, findError := profileService.findOwned(executionContext, ownerID, id)
 	if findError != nil {
 		return SymbolScreeningProfileDto{}, findError
-	}
-	if !found {
-		return SymbolScreeningProfileDto{}, ErrSymbolScreeningProfileNotFound
 	}
 
 	return profile.ToDto(), nil
@@ -73,12 +70,9 @@ func (profileService *SymbolScreeningProfileService) Create(
 func (profileService *SymbolScreeningProfileService) Update(
 	executionContext context.Context, ownerID uint, id uint, writeDto SymbolScreeningProfileWriteDto,
 ) (SymbolScreeningProfileDto, error) {
-	stored, found, findError := profileService.profileRepository.FindOneOwned(executionContext, ownerID, id)
+	stored, findError := profileService.findOwned(executionContext, ownerID, id)
 	if findError != nil {
 		return SymbolScreeningProfileDto{}, findError
-	}
-	if !found {
-		return SymbolScreeningProfileDto{}, ErrSymbolScreeningProfileNotFound
 	}
 
 	profileDomain, _, prepareError := profileService.acceptedProfile(executionContext, ownerID, writeDto, id)
@@ -97,12 +91,8 @@ func (profileService *SymbolScreeningProfileService) Update(
 func (profileService *SymbolScreeningProfileService) Delete(
 	executionContext context.Context, ownerID uint, id uint,
 ) error {
-	_, found, findError := profileService.profileRepository.FindOneOwned(executionContext, ownerID, id)
-	if findError != nil {
+	if _, findError := profileService.findOwned(executionContext, ownerID, id); findError != nil {
 		return findError
-	}
-	if !found {
-		return ErrSymbolScreeningProfileNotFound
 	}
 
 	activeCount, countError := profileService.runRepository.CountActiveByProfile(executionContext, id)
@@ -120,12 +110,9 @@ func (profileService *SymbolScreeningProfileService) Delete(
 func (profileService *SymbolScreeningProfileService) SnapshotFor(
 	executionContext context.Context, ownerID uint, id uint,
 ) (SymbolScreeningSnapshotDto, error) {
-	stored, found, findError := profileService.profileRepository.FindOneOwned(executionContext, ownerID, id)
+	stored, findError := profileService.findOwned(executionContext, ownerID, id)
 	if findError != nil {
 		return SymbolScreeningSnapshotDto{}, findError
-	}
-	if !found {
-		return SymbolScreeningSnapshotDto{}, ErrSymbolScreeningProfileNotFound
 	}
 
 	profileDomain, runnableScript, prepareError := profileService.acceptedProfile(
@@ -135,6 +122,21 @@ func (profileService *SymbolScreeningProfileService) SnapshotFor(
 	}
 
 	return profileDomain.ToSnapshot(runnableScript), nil
+}
+
+// findOwned answers someone else's profile as missing, like one that never existed.
+func (profileService *SymbolScreeningProfileService) findOwned(
+	executionContext context.Context, ownerID uint, id uint,
+) (SymbolScreeningProfile, error) {
+	profile, found, findError := profileService.profileRepository.FindOneOwned(executionContext, ownerID, id)
+	if findError != nil {
+		return SymbolScreeningProfile{}, findError
+	}
+	if !found {
+		return SymbolScreeningProfile{}, ErrSymbolScreeningProfileNotFound
+	}
+
+	return profile, nil
 }
 
 // acceptedProfile validates the figures, the script and the name together, since saving and snapshotting must refuse the same things.

@@ -132,12 +132,9 @@ func (runService *SymbolScreeningRunService) Get(
 	deadline := runService.now().Add(min(max(wait, 0), symbolScreeningRunWaitMaximum))
 
 	for {
-		run, found, findError := runService.runRepository.FindOneOwned(executionContext, ownerID, id)
+		run, findError := runService.findOwned(executionContext, ownerID, id)
 		if findError != nil {
 			return SymbolScreeningRunDetailDto{}, findError
-		}
-		if !found {
-			return SymbolScreeningRunDetailDto{}, ErrSymbolScreeningRunNotFound
 		}
 
 		runDomain := NewSymbolScreeningRunDomain(run)
@@ -160,12 +157,9 @@ func (runService *SymbolScreeningRunService) Get(
 func (runService *SymbolScreeningRunService) Cancel(
 	executionContext context.Context, ownerID uint, id uint,
 ) (SymbolScreeningRunDto, error) {
-	run, found, findError := runService.runRepository.FindOneOwned(executionContext, ownerID, id)
+	run, findError := runService.findOwned(executionContext, ownerID, id)
 	if findError != nil {
 		return SymbolScreeningRunDto{}, findError
-	}
-	if !found {
-		return SymbolScreeningRunDto{}, ErrSymbolScreeningRunNotFound
 	}
 
 	cancelled, cancelError := NewSymbolScreeningRunDomain(run).Cancelled(runService.now())
@@ -267,6 +261,21 @@ func (runService *SymbolScreeningRunService) DeleteExpiredRuns(
 	executionContext context.Context, retention time.Duration,
 ) (int, error) {
 	return runService.runRepository.DeleteFinishedBefore(executionContext, runService.now().Add(-retention))
+}
+
+// findOwned answers someone else's run as missing, like one that never existed.
+func (runService *SymbolScreeningRunService) findOwned(
+	executionContext context.Context, ownerID uint, id uint,
+) (SymbolScreeningRun, error) {
+	run, found, findError := runService.runRepository.FindOneOwned(executionContext, ownerID, id)
+	if findError != nil {
+		return SymbolScreeningRun{}, findError
+	}
+	if !found {
+		return SymbolScreeningRun{}, ErrSymbolScreeningRunNotFound
+	}
+
+	return run, nil
 }
 
 func (runService *SymbolScreeningRunService) runnerFinished() {

@@ -58,6 +58,35 @@ func (candidateDomain SymbolScreeningCandidateDomain) endedAs(
 	return candidateDomain
 }
 
+// CompareRecommendation is negative when this candidate is recommended ahead of the other.
+func (candidateDomain SymbolScreeningCandidateDomain) CompareRecommendation(other SymbolScreeningCandidateDomain) int {
+	own, others := candidateDomain.candidate, other.candidate
+	hasPassed := own.Status == string(SymbolScreeningCandidatePassed)
+	hasOtherPassed := others.Status == string(SymbolScreeningCandidatePassed)
+	switch {
+	case hasPassed && !hasOtherPassed:
+		return -1
+	case !hasPassed && hasOtherPassed:
+		return 1
+	case !hasPassed:
+		return cmp.Compare(own.Position, others.Position)
+	}
+
+	byGapReduction := 0
+	if own.Findings.Contribution != nil && others.Findings.Contribution != nil {
+		byGapReduction = cmp.Compare(others.Findings.Contribution.GapReductionDays, own.Findings.Contribution.GapReductionDays)
+	}
+	ownReturn, othersReturn := 0.0, 0.0
+	if own.Findings.ReturnWithoutBestSegment != nil {
+		ownReturn = *own.Findings.ReturnWithoutBestSegment
+	}
+	if others.Findings.ReturnWithoutBestSegment != nil {
+		othersReturn = *others.Findings.ReturnWithoutBestSegment
+	}
+
+	return cmp.Or(byGapReduction, cmp.Compare(othersReturn, ownReturn), cmp.Compare(own.Position, others.Position))
+}
+
 func (candidateDomain SymbolScreeningCandidateDomain) ToEntity() SymbolScreeningCandidate {
 	return candidateDomain.candidate
 }
@@ -140,6 +169,14 @@ func NewSymbolScreeningHoldingTimelineDomain(
 			holdings = append(holdings, SymbolScreeningHoldingVo{StartTime: holdingStart, EndTime: holdingEnd})
 		}
 	}
+
+	return newSymbolScreeningHoldingTimelineDomain(holdings, startTime, endTime)
+}
+
+// newSymbolScreeningHoldingTimelineDomain takes holdings already inside the period, in any order and overlapping or not.
+func newSymbolScreeningHoldingTimelineDomain(
+	holdings []SymbolScreeningHoldingVo, startTime time.Time, endTime time.Time,
+) SymbolScreeningHoldingTimelineDomain {
 	slices.SortFunc(holdings, func(earlier, later SymbolScreeningHoldingVo) int {
 		return earlier.StartTime.Compare(later.StartTime)
 	})
@@ -162,42 +199,12 @@ func NewSymbolScreeningHoldingTimelineDomain(
 func (timelineDomain SymbolScreeningHoldingTimelineDomain) ContributionAgainst(
 	baseline SymbolScreeningHoldingTimelineDomain,
 ) SymbolScreeningContributionDto {
-	combinedTrades := []position.ContractClosedTradeDto{}
-	overlap := time.Duration(0)
-	for _, holding := range slices.Concat(timelineDomain.holdings, baseline.holdings) {
-		combinedTrades = append(combinedTrades, position.ContractClosedTradeDto{EntryTime: holding.StartTime, ExitTime: holding.EndTime})
-	}
-	for _, own := range timelineDomain.holdings {
-		for _, other := range baseline.holdings {
-			overlapStart := own.StartTime
-			if other.StartTime.After(overlapStart) {
-				overlapStart = other.StartTime
-			}
-			overlapEnd := own.EndTime
-			if other.EndTime.Before(overlapEnd) {
-				overlapEnd = other.EndTime
-			}
-			if overlapEnd.After(overlapStart) {
-				overlap += overlapEnd.Sub(overlapStart)
-			}
-		}
-	}
-	combined := NewSymbolScreeningHoldingTimelineDomain(combinedTrades, timelineDomain.startTime, timelineDomain.endTime)
-	longestGapDaysOf := func(timeline SymbolScreeningHoldingTimelineDomain) int {
-		longestGap := time.Duration(0)
-		cursor := timeline.startTime
-		for _, holding := range timeline.holdings {
-			longestGap = max(longestGap, holding.StartTime.Sub(cursor))
-			cursor = holding.EndTime
-		}
+	combined := newSymbolScreeningHoldingTimelineDomain(
+		slices.Concat(timelineDomain.holdings, baseline.holdings), timelineDomain.startTime, timelineDomain.endTime)
+	held := timelineDomain.heldTime()
+	// Time both held is counted once in the combined timeline, so it is what the two hold beyond that.
+	overlap := held + baseline.heldTime() - combined.heldTime()
 
-		return int(max(longestGap, timeline.endTime.Sub(cursor)) / symbolScreeningDay)
-	}
-
-	held := time.Duration(0)
-	for _, holding := range timelineDomain.holdings {
-		held += holding.EndTime.Sub(holding.StartTime)
-	}
 	overlapShare := 0.0
 	if held > 0 {
 		overlapShare = float64(overlap) / float64(held)
@@ -206,8 +213,8 @@ func (timelineDomain SymbolScreeningHoldingTimelineDomain) ContributionAgainst(
 	if total := timelineDomain.endTime.Sub(timelineDomain.startTime); total > 0 {
 		inMarketShare = float64(held) / float64(total)
 	}
-	baselineLongestGapDays := longestGapDaysOf(baseline)
-	combinedLongestGapDays := longestGapDaysOf(combined)
+	baselineLongestGapDays := baseline.longestGapDays()
+	combinedLongestGapDays := combined.longestGapDays()
 
 	return SymbolScreeningContributionDto{
 		InMarketShare:          inMarketShare,
@@ -216,6 +223,27 @@ func (timelineDomain SymbolScreeningHoldingTimelineDomain) ContributionAgainst(
 		CombinedLongestGapDays: combinedLongestGapDays,
 		GapReductionDays:       baselineLongestGapDays - combinedLongestGapDays,
 	}
+}
+
+func (timelineDomain SymbolScreeningHoldingTimelineDomain) heldTime() time.Duration {
+	held := time.Duration(0)
+	for _, holding := range timelineDomain.holdings {
+		held += holding.EndTime.Sub(holding.StartTime)
+	}
+
+	return held
+}
+
+// longestGapDays counts whole days out of the market, the period's beginning and end included.
+func (timelineDomain SymbolScreeningHoldingTimelineDomain) longestGapDays() int {
+	longestGap := time.Duration(0)
+	cursor := timelineDomain.startTime
+	for _, holding := range timelineDomain.holdings {
+		longestGap = max(longestGap, holding.StartTime.Sub(cursor))
+		cursor = holding.EndTime
+	}
+
+	return int(max(longestGap, timelineDomain.endTime.Sub(cursor)) / symbolScreeningDay)
 }
 
 // SymbolScreeningRecommendationDomain puts passed candidates first, those that shorten the baseline's longest gap most ahead, then by return without the best segment; the rest keep the pasted order.
@@ -238,34 +266,7 @@ func (recommendationDomain SymbolScreeningRecommendationDomain) HasPassed() bool
 func (recommendationDomain SymbolScreeningRecommendationDomain) Ranked() []SymbolScreeningCandidate {
 	ranked := slices.Clone(recommendationDomain.candidates)
 	slices.SortStableFunc(ranked, func(earlier, later SymbolScreeningCandidate) int {
-		earlierPassed := earlier.Status == string(SymbolScreeningCandidatePassed)
-		laterPassed := later.Status == string(SymbolScreeningCandidatePassed)
-		if earlierPassed != laterPassed {
-			if earlierPassed {
-				return -1
-			}
-			return 1
-		}
-		if earlierPassed {
-			if earlier.Findings.Contribution != nil && later.Findings.Contribution != nil {
-				if byGap := cmp.Compare(later.Findings.Contribution.GapReductionDays,
-					earlier.Findings.Contribution.GapReductionDays); byGap != 0 {
-					return byGap
-				}
-			}
-			earlierReturn, laterReturn := 0.0, 0.0
-			if earlier.Findings.ReturnWithoutBestSegment != nil {
-				earlierReturn = *earlier.Findings.ReturnWithoutBestSegment
-			}
-			if later.Findings.ReturnWithoutBestSegment != nil {
-				laterReturn = *later.Findings.ReturnWithoutBestSegment
-			}
-			if byReturn := cmp.Compare(laterReturn, earlierReturn); byReturn != 0 {
-				return byReturn
-			}
-		}
-
-		return cmp.Compare(earlier.Position, later.Position)
+		return NewSymbolScreeningCandidateDomain(earlier).CompareRecommendation(NewSymbolScreeningCandidateDomain(later))
 	})
 	for index := range ranked {
 		rank := index + 1
