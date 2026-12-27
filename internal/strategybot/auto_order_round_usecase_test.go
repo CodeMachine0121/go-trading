@@ -51,7 +51,7 @@ func (underTest strategyBotRunUnderTest) runsAContractRound(
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.expectQueuedMessage(func(string) {})
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
@@ -98,7 +98,7 @@ func TestARoundThatRepeatsItsConclusionQueuesNoAutoOrder(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.expectNoRoundMessage()
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 	assert.Empty(t, *underTest.queuedAutoOrders)
@@ -129,7 +129,7 @@ func TestAStoppedBotRunByHandNeverOrders(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.expectQueuedMessage(func(string) {})
 
-	_, runError := underTest.strategyBotRunApplication.RunRoundNow(
+	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, runError)
@@ -148,7 +148,7 @@ func TestARunningBotRunByHandOrdersLikeAScheduledRound(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.expectQueuedMessage(func(string) {})
 
-	_, runError := underTest.strategyBotRunApplication.RunRoundNow(
+	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, runError)

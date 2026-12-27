@@ -95,7 +95,7 @@ func (underTest strategyBotRunUnderTest) expectTheContractsLatestCandle(closePri
 		Return([]contractkcandle.KCandleContract{latestCandle}, nil)
 }
 
-func TestStrategyBotRunApplicationRunsAContractBotOverContractBars(t *testing.T) {
+func TestStrategyBotRoundUseCaseRunsAContractBotOverContractBars(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
@@ -123,13 +123,13 @@ func TestStrategyBotRunApplicationRunsAContractBotOverContractBars(t *testing.T)
 			return nil
 		})
 
-	roundsRun, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	roundsRun, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 	assert.Equal(t, 1, roundsRun)
 }
 
-func TestStrategyBotRunApplicationDoesNotRepeatAContractConclusion(t *testing.T) {
+func TestStrategyBotRoundUseCaseDoesNotRepeatAContractConclusion(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectTheContractsLatestCandle("100")
@@ -143,13 +143,13 @@ func TestStrategyBotRunApplicationDoesNotRepeatAContractConclusion(t *testing.T)
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.expectNoRoundMessage()
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
 
 // A contract bot halts for the same reasons a spot bot does, in the same words.
-func TestStrategyBotRunApplicationHaltsAContractBotWhoseScriptIsGone(t *testing.T) {
+func TestStrategyBotRoundUseCaseHaltsAContractBotWhoseScriptIsGone(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	// The rules are read before any market is, so a script gone halts the bot without asking for a candle.
@@ -173,14 +173,14 @@ func TestStrategyBotRunApplicationHaltsAContractBotWhoseScriptIsGone(t *testing.
 			return nil
 		})
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
 
 // The figures a contract round suggests reach the message and the history alike: a
 // thousand staked whole at five times, a two percent stop, from a price of a hundred.
-func TestStrategyBotRunApplicationSuggestsAContractPositionAndRemembersIt(t *testing.T) {
+func TestStrategyBotRoundUseCaseSuggestsAContractPositionAndRemembersIt(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
@@ -206,7 +206,7 @@ func TestStrategyBotRunApplicationSuggestsAContractPositionAndRemembersIt(t *tes
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(t.Context())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
 	require.NoError(t, runError)
 	require.Len(t, *underTest.appendedRunRecords, 1)
@@ -269,7 +269,7 @@ func (underTest strategyBotRunUnderTest) expectTheVenue(
 
 // A contract whose newest candle cannot be read gives no proof its market is still
 // arriving, so the round is skipped and the bot keeps running — the next round asks again.
-func TestStrategyBotRunApplicationSkipsAContractRoundWithNoCandleToGoBy(t *testing.T) {
+func TestStrategyBotRoundUseCaseSkipsAContractRoundWithNoCandleToGoBy(t *testing.T) {
 	testCases := []struct {
 		name          string
 		storedCandles []contractkcandle.KCandleContract
@@ -302,7 +302,7 @@ func TestStrategyBotRunApplicationSkipsAContractRoundWithNoCandleToGoBy(t *testi
 					return nil
 				})
 
-			_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+			_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 			require.NoError(t, runError)
 		})
@@ -311,7 +311,7 @@ func TestStrategyBotRunApplicationSkipsAContractRoundWithNoCandleToGoBy(t *testi
 
 // What a sell means is read from the bot's own trading direction: facing long only, it
 // closes the long, and there is nothing to suggest opening.
-func TestStrategyBotRunApplicationReadsAContractConclusionByTheBotsTradingDirection(t *testing.T) {
+func TestStrategyBotRoundUseCaseReadsAContractConclusionByTheBotsTradingDirection(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalSell, position.SignalHold)
@@ -332,7 +332,7 @@ func TestStrategyBotRunApplicationReadsAContractConclusionByTheBotsTradingDirect
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 	require.Len(t, *underTest.appendedRunRecords, 1)
@@ -343,7 +343,7 @@ func TestStrategyBotRunApplicationReadsAContractConclusionByTheBotsTradingDirect
 
 // A round finding the newest candle hours old (e.g. after leaving the watchlist) is skipped: it
 // sends nothing, asks no source, and the bot keeps running.
-func TestStrategyBotRunApplicationSkipsAContractRoundWhoseCandlesStoppedArriving(t *testing.T) {
+func TestStrategyBotRoundUseCaseSkipsAContractRoundWhoseCandlesStoppedArriving(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractScriptsResolvable()
@@ -367,7 +367,7 @@ func TestStrategyBotRunApplicationSkipsAContractRoundWhoseCandlesStoppedArriving
 			return nil
 		})
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 	require.Len(t, *underTest.appendedRunRecords, 1)
@@ -376,7 +376,7 @@ func TestStrategyBotRunApplicationSkipsAContractRoundWhoseCandlesStoppedArriving
 
 // A contract round reads no more than a contract calculation does: the bars once per
 // source, and the newest candle once for the reference price.
-func TestStrategyBotRunApplicationReadsTheContractMarketOncePerSource(t *testing.T) {
+func TestStrategyBotRoundUseCaseReadsTheContractMarketOncePerSource(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -401,7 +401,7 @@ func TestStrategyBotRunApplicationReadsTheContractMarketOncePerSource(t *testing
 		Return(dueBot, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
@@ -463,7 +463,7 @@ func TestAContractBotWhoseOrderFlowIsNotGatheredInTimeSkipsTheRound(t *testing.T
 	})
 
 	startedAt := time.Now()
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 	assert.Less(t, time.Since(startedAt), 10*time.Second, "這一輪在備齊時間到時就放棄，不等到整輪逾時")
@@ -485,7 +485,7 @@ func TestAContractBotAskingForOrderFlowPastThirtyOneDaysIsHalted(t *testing.T) {
 		assert.Equal(t, string(strategybot.StrategyBotHaltOrderFlowRefused), bot.HaltReason)
 	})
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
@@ -523,7 +523,7 @@ func TestAContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
 		assert.Equal(t, string(position.SignalSell), bot.WatchedSymbols[0].LastSentSignal)
 	})
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 	require.Len(t, footprintsSeen, 2)
@@ -533,7 +533,7 @@ func TestAContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
 }
 
 // The history records the stop as sent: rounded to the venue's tick, not the raw distance.
-func TestStrategyBotRunApplicationRemembersTheRoundedContractStop(t *testing.T) {
+func TestStrategyBotRoundUseCaseRemembersTheRoundedContractStop(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
@@ -553,7 +553,7 @@ func TestStrategyBotRunApplicationRemembersTheRoundedContractStop(t *testing.T) 
 	underTest.expectQueuedMessage(func(string) {})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 	require.Len(t, *underTest.appendedRunRecords, 1)
@@ -563,7 +563,7 @@ func TestStrategyBotRunApplicationRemembersTheRoundedContractStop(t *testing.T) 
 
 // A stake the capital cannot cover places nothing, so the venue readers carry no expectations and
 // reaching any fails this.
-func TestStrategyBotRunApplicationReadsNoVenueForAStakeItCannotPutDown(t *testing.T) {
+func TestStrategyBotRoundUseCaseReadsNoVenueForAStakeItCannotPutDown(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
@@ -582,14 +582,14 @@ func TestStrategyBotRunApplicationReadsNoVenueForAStakeItCannotPutDown(t *testin
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
 
 // When the venue cannot be read, the round still suggests — as a contract with no
 // specification and no funding record — rather than going without a suggestion.
-func TestStrategyBotRunApplicationStillSuggestsWhenTheVenueCannotBeRead(t *testing.T) {
+func TestStrategyBotRoundUseCaseStillSuggestsWhenTheVenueCannotBeRead(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
@@ -616,7 +616,7 @@ func TestStrategyBotRunApplicationStillSuggestsWhenTheVenueCannotBeRead(t *testi
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }

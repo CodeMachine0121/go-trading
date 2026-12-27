@@ -76,7 +76,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 
 	return NewStrategyBotScanJob(
-		strategybot.NewStrategyBotRunApplication(
+		strategybot.NewStrategyBotRoundUseCase(
 			strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, nil),
 			strategybot.NewStrategyBotRoundBookingUseCase(
 				strategyBotRepository, strategyBotRunRecordRepository, nil, autoordertest.NotInvolved(t), nil, now),

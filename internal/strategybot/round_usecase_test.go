@@ -96,7 +96,7 @@ func (queue *roundMessageQueue) add(pendingMessage pendingmessage.PendingMessage
 }
 
 type strategyBotRunUnderTest struct {
-	strategyBotRunApplication               *strategybot.StrategyBotRunApplication
+	strategyBotRoundUseCase                 *strategybot.StrategyBotRoundUseCase
 	strategyBotRepository                   *strategybot.MockStrategyBotRepository
 	kCandleRepository                       *kcandle.MockKCandleRepository
 	kCandleSummaryDayRepository             *kcandle.MockKCandleSummaryDayRepository
@@ -276,7 +276,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "round-link-1"}, nil).AnyTimes()
 
 	return strategyBotRunUnderTest{
-		strategyBotRunApplication: strategybot.NewStrategyBotRunApplication(
+		strategyBotRoundUseCase: strategybot.NewStrategyBotRoundUseCase(
 			strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository),
 			strategybot.NewStrategyBotRoundBookingUseCase(
 				strategyBotRepository, strategyBotRunRecordRepository, pendingMessageRepository, contractAutoOrderRepository, transactionRepository, now),
@@ -432,7 +432,7 @@ func scriptOfStrategyScript(id uint) string {
 	return fmt.Sprintf("the script of %d", id)
 }
 
-func TestStrategyBotRunApplicationSendsAConclusionThatChanged(t *testing.T) {
+func TestStrategyBotRoundUseCaseSendsAConclusionThatChanged(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -458,13 +458,13 @@ func TestStrategyBotRunApplicationSendsAConclusionThatChanged(t *testing.T) {
 			return nil
 		})
 
-	roundsRun, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	roundsRun, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 	assert.Equal(t, 1, roundsRun)
 }
 
-func TestStrategyBotRunApplicationSaysNothingWhenTheConclusionHasNotChanged(t *testing.T) {
+func TestStrategyBotRoundUseCaseSaysNothingWhenTheConclusionHasNotChanged(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -477,14 +477,14 @@ func TestStrategyBotRunApplicationSaysNothingWhenTheConclusionHasNotChanged(t *t
 	// A repeated conclusion is not resent, or a long-held condition would spam the owner.
 	underTest.expectNoRoundMessage()
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 	// The round is still booked in; only the message is left out.
 	assert.Len(t, *underTest.appendedRunRecords, 1)
 }
 
-func TestStrategyBotRunApplicationMarksAConflictAndSaysNothing(t *testing.T) {
+func TestStrategyBotRoundUseCaseMarksAConflictAndSaysNothing(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	// Conditions overlap on purpose so buy (B) and sell (A) both hold at once.
@@ -515,12 +515,12 @@ func TestStrategyBotRunApplicationMarksAConflictAndSaysNothing(t *testing.T) {
 			return nil
 		})
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
 
-func TestStrategyBotRunApplicationHaltsForFailuresThatWillNeverFixThemselves(t *testing.T) {
+func TestStrategyBotRoundUseCaseHaltsForFailuresThatWillNeverFixThemselves(t *testing.T) {
 	testCases := []struct {
 		name                    string
 		strategyScriptFound     strategyscript.StrategyScript
@@ -575,14 +575,14 @@ func TestStrategyBotRunApplicationHaltsForFailuresThatWillNeverFixThemselves(t *
 					return nil
 				})
 
-			_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+			_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 			require.NoError(t, runError)
 		})
 	}
 }
 
-func TestStrategyBotRunApplicationHaltsWhenAScriptWillNotRun(t *testing.T) {
+func TestStrategyBotRoundUseCaseHaltsWhenAScriptWillNotRun(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -612,12 +612,12 @@ func TestStrategyBotRunApplicationHaltsWhenAScriptWillNotRun(t *testing.T) {
 			return nil
 		})
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
 
-func TestStrategyBotRunApplicationKeepsRunningWhenTheCandlesAreNotThereYet(t *testing.T) {
+func TestStrategyBotRoundUseCaseKeepsRunningWhenTheCandlesAreNotThereYet(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -647,12 +647,12 @@ func TestStrategyBotRunApplicationKeepsRunningWhenTheCandlesAreNotThereYet(t *te
 			return nil
 		})
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
 
-func TestStrategyBotRunApplicationStillSendsWhenThereIsNoPriceToQuote(t *testing.T) {
+func TestStrategyBotRoundUseCaseStillSendsWhenThereIsNoPriceToQuote(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -669,35 +669,35 @@ func TestStrategyBotRunApplicationStillSendsWhenThereIsNoPriceToQuote(t *testing
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
 
-func TestStrategyBotRunApplicationRunsNothingWhenNothingIsDue(t *testing.T) {
+func TestStrategyBotRoundUseCaseRunsNothingWhenNothingIsDue(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]strategybot.StrategyBot{}, nil)
 
-	roundsRun, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	roundsRun, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 	assert.Equal(t, 0, roundsRun)
 }
 
-func TestStrategyBotRunApplicationReportsAFailedScan(t *testing.T) {
+func TestStrategyBotRoundUseCaseReportsAFailedScan(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return(nil, errors.New("the database went away"))
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	assert.Error(t, runError)
 }
 
-func TestStrategyBotRunApplicationSkipsARoundWhoseStoredConditionNoLongerReads(t *testing.T) {
+func TestStrategyBotRoundUseCaseSkipsARoundWhoseStoredConditionNoLongerReads(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -724,12 +724,12 @@ func TestStrategyBotRunApplicationSkipsARoundWhoseStoredConditionNoLongerReads(t
 			return nil
 		})
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
 
-func TestStrategyBotRunApplicationCarriesOnWhenARoundCannotBeBookedIn(t *testing.T) {
+func TestStrategyBotRoundUseCaseCarriesOnWhenARoundCannotBeBookedIn(t *testing.T) {
 	testCases := []struct {
 		name    string
 		arrange func(underTest strategyBotRunUnderTest)
@@ -775,7 +775,7 @@ func TestStrategyBotRunApplicationCarriesOnWhenARoundCannotBeBookedIn(t *testing
 			testCase.arrange(underTest)
 
 			// A failed record is that bot's problem; the scan must not give up on the others.
-			roundsRun, runError := underTest.strategyBotRunApplication.RunDueRounds(
+			roundsRun, runError := underTest.strategyBotRoundUseCase.RunDueRounds(
 				context.Background())
 
 			require.NoError(t, runError)
@@ -784,7 +784,7 @@ func TestStrategyBotRunApplicationCarriesOnWhenARoundCannotBeBookedIn(t *testing
 	}
 }
 
-func TestStrategyBotRunApplicationSkipsARoundWhoseStoredSellConditionNoLongerReads(t *testing.T) {
+func TestStrategyBotRoundUseCaseSkipsARoundWhoseStoredSellConditionNoLongerReads(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -803,12 +803,12 @@ func TestStrategyBotRunApplicationSkipsARoundWhoseStoredSellConditionNoLongerRea
 	underTest.expectNoRoundMessage()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
 
-func TestStrategyBotRunApplicationStillSendsWhenNoCandleIsStoredAtAll(t *testing.T) {
+func TestStrategyBotRoundUseCaseStillSendsWhenNoCandleIsStoredAtAll(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -825,12 +825,12 @@ func TestStrategyBotRunApplicationStillSendsWhenNoCandleIsStoredAtAll(t *testing
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
 
-func TestStrategyBotRunApplicationReadsEachSourceAtItsOwnCoarseness(t *testing.T) {
+func TestStrategyBotRoundUseCaseReadsEachSourceAtItsOwnCoarseness(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -871,7 +871,7 @@ func TestStrategyBotRunApplicationReadsEachSourceAtItsOwnCoarseness(t *testing.T
 		Return(aDueBot(""), nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 	require.NoError(t, runError)
 
 	close(cutoffs)
@@ -884,7 +884,7 @@ func TestStrategyBotRunApplicationReadsEachSourceAtItsOwnCoarseness(t *testing.T
 	assert.True(t, readCutoffs[at(9, 15)], "the five-minute source should stop at 09:15")
 }
 
-func TestStrategyBotRunApplicationSaysNothingForABotDeletedMidRound(t *testing.T) {
+func TestStrategyBotRoundUseCaseSaysNothingForABotDeletedMidRound(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -899,12 +899,12 @@ func TestStrategyBotRunApplicationSaysNothingForABotDeletedMidRound(t *testing.T
 
 	underTest.expectNoRoundMessage()
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
 
-func TestStrategyBotRunApplicationDoesNotUndoARestartThatHappenedMidRound(t *testing.T) {
+func TestStrategyBotRoundUseCaseDoesNotUndoARestartThatHappenedMidRound(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -925,12 +925,12 @@ func TestStrategyBotRunApplicationDoesNotUndoARestartThatHappenedMidRound(t *tes
 		UpdateRunState(gomock.Any(), gomock.Any()).Times(0)
 	underTest.expectNoRoundMessage()
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
 
-func TestStrategyBotRunApplicationRunsARoundByHandDownTheSamePath(t *testing.T) {
+func TestStrategyBotRoundUseCaseRunsARoundByHandDownTheSamePath(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -945,13 +945,13 @@ func TestStrategyBotRunApplicationRunsARoundByHandDownTheSamePath(t *testing.T) 
 	underTest.strategyBotRepository.EXPECT().
 		UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunRoundNow(
+	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, runError)
 }
 
-func TestStrategyBotRunApplicationRunsAStoppedBotByHand(t *testing.T) {
+func TestStrategyBotRoundUseCaseRunsAStoppedBotByHand(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -973,39 +973,39 @@ func TestStrategyBotRunApplicationRunsAStoppedBotByHand(t *testing.T) {
 			return nil
 		})
 
-	_, runError := underTest.strategyBotRunApplication.RunRoundNow(
+	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, runError)
 }
 
-func TestStrategyBotRunApplicationRefusesAHandPressedRoundWhileOneIsInFlight(t *testing.T) {
+func TestStrategyBotRoundUseCaseRefusesAHandPressedRoundWhileOneIsInFlight(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(aDueBot(""), nil).AnyTimes()
 	*underTest.claimHeldElsewhere = true
 
-	_, runError := underTest.strategyBotRunApplication.RunRoundNow(
+	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.ErrorIs(t, runError, strategybot.ErrStrategyBotAlreadyRunningARound)
 }
 
-func TestStrategyBotRunApplicationRefusesToRunSomebodyElsesBotByHand(t *testing.T) {
+func TestStrategyBotRoundUseCaseRefusesToRunSomebodyElsesBotByHand(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(aDueBot(""), nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunRoundNow(
+	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(
 		context.Background(), strategyBotOwnerID+99, strategyBotID)
 
 	require.ErrorIs(t, runError, strategybot.ErrStrategyBotNotFound)
 }
 
 // A bot whose rules are gone halts rather than skips, since waiting fixes nothing.
-func TestStrategyBotRunApplicationHaltsABotWhoseRulesAreGone(t *testing.T) {
+func TestStrategyBotRoundUseCaseHaltsABotWhoseRulesAreGone(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
@@ -1026,7 +1026,7 @@ func TestStrategyBotRunApplicationHaltsABotWhoseRulesAreGone(t *testing.T) {
 			return nil
 		})
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }
@@ -1044,7 +1044,7 @@ func aPositionPlannedDueBot() strategybot.StrategyBot {
 }
 
 // The planned figures reach both the message and the history, computed once so they cannot disagree.
-func TestStrategyBotRunApplicationSuggestsAPositionAndRemembersIt(t *testing.T) {
+func TestStrategyBotRoundUseCaseSuggestsAPositionAndRemembersIt(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
@@ -1067,7 +1067,7 @@ func TestStrategyBotRunApplicationSuggestsAPositionAndRemembersIt(t *testing.T) 
 	underTest.strategyBotRepository.EXPECT().
 		UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(t.Context())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
 	require.NoError(t, runError)
 	require.Len(t, *underTest.appendedRunRecords, 1)
@@ -1079,7 +1079,7 @@ func TestStrategyBotRunApplicationSuggestsAPositionAndRemembersIt(t *testing.T) 
 }
 
 // A spot bot's buy or exit carries a link to the spot journal, and the round remembers the price the link prefills.
-func TestStrategyBotRunApplicationLinksASpotRoundToTheSpotJournal(t *testing.T) {
+func TestStrategyBotRoundUseCaseLinksASpotRoundToTheSpotJournal(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
@@ -1096,7 +1096,7 @@ func TestStrategyBotRunApplicationLinksASpotRoundToTheSpotJournal(t *testing.T) 
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(t.Context())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
 	require.NoError(t, runError)
 	require.Len(t, *underTest.appendedRunRecords, 1)
@@ -1106,7 +1106,7 @@ func TestStrategyBotRunApplicationLinksASpotRoundToTheSpotJournal(t *testing.T) 
 }
 
 // A spot bot's auto-order switch has no effect yet: switched on, it still only speaks, exactly once, through Telegram.
-func TestStrategyBotRunApplicationSpotBotStillOnlySpeaksWithAutoOrderSwitchedOn(t *testing.T) {
+func TestStrategyBotRoundUseCaseSpotBotStillOnlySpeaksWithAutoOrderSwitchedOn(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 	switchedOnBot := aDueBot("")
@@ -1129,14 +1129,14 @@ func TestStrategyBotRunApplicationSpotBotStillOnlySpeaksWithAutoOrderSwitchedOn(
 			return nil
 		})
 
-	roundsRun, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	roundsRun, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 	assert.Equal(t, 1, roundsRun)
 	assert.Empty(t, *underTest.queuedAutoOrders)
 }
 
-func TestStrategyBotRunApplicationFreesTheClaimOfEveryRoundItBooks(t *testing.T) {
+func TestStrategyBotRoundUseCaseFreesTheClaimOfEveryRoundItBooks(t *testing.T) {
 	testCases := []struct {
 		name          string
 		storedNextRun time.Time
@@ -1157,7 +1157,7 @@ func TestStrategyBotRunApplicationFreesTheClaimOfEveryRoundItBooks(t *testing.T)
 				Return(storedBot, nil).AnyTimes()
 			underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
-			_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+			_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 			require.NoError(t, runError)
 			assert.Equal(t, []uint{strategyBotID}, *underTest.releasedClaims)
@@ -1165,7 +1165,7 @@ func TestStrategyBotRunApplicationFreesTheClaimOfEveryRoundItBooks(t *testing.T)
 	}
 }
 
-func TestStrategyBotRunApplicationQueuesAChangedConclusionWithTheRound(t *testing.T) {
+func TestStrategyBotRoundUseCaseQueuesAChangedConclusionWithTheRound(t *testing.T) {
 	testCases := []struct {
 		name              string
 		triggerInterval   int
@@ -1200,7 +1200,7 @@ func TestStrategyBotRunApplicationQueuesAChangedConclusionWithTheRound(t *testin
 					return nil
 				})
 
-			_, runError := underTest.strategyBotRunApplication.RunDueRounds(t.Context())
+			_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
 			require.NoError(t, runError)
 			queued := underTest.queuedMessages()
@@ -1217,7 +1217,7 @@ func TestStrategyBotRunApplicationQueuesAChangedConclusionWithTheRound(t *testin
 	}
 }
 
-func TestStrategyBotRunApplicationQueuesNothingWhenTheRoundCannotBeKept(t *testing.T) {
+func TestStrategyBotRoundUseCaseQueuesNothingWhenTheRoundCannotBeKept(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 	underTest.strategyBotRepository.EXPECT().
@@ -1230,13 +1230,13 @@ func TestStrategyBotRunApplicationQueuesNothingWhenTheRoundCannotBeKept(t *testi
 		Return(errors.New("the database went away"))
 	// No queued message is expected: the queue's check at the end of the test fails on any.
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(t.Context())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
 	require.NoError(t, runError)
 	assert.Empty(t, *underTest.appendedRunRecords)
 }
 
-func TestStrategyBotRunApplicationQueuesTheHaltNoticeWithTheRoundThatHaltedIt(t *testing.T) {
+func TestStrategyBotRoundUseCaseQueuesTheHaltNoticeWithTheRoundThatHaltedIt(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.strategyBotRepository.EXPECT().
 		ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
@@ -1248,7 +1248,7 @@ func TestStrategyBotRunApplicationQueuesTheHaltNoticeWithTheRoundThatHaltedIt(t 
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(t.Context())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
 	require.NoError(t, runError)
 	queued := underTest.queuedMessages()
@@ -1257,7 +1257,7 @@ func TestStrategyBotRunApplicationQueuesTheHaltNoticeWithTheRoundThatHaltedIt(t 
 	assert.Nil(t, queued[0].RoundDueAt)
 }
 
-func TestStrategyBotRunApplicationReportsARoundItCouldNotBookIn(t *testing.T) {
+func TestStrategyBotRoundUseCaseReportsARoundItCouldNotBookIn(t *testing.T) {
 	testCases := []struct {
 		name        string
 		haltRules   bool
@@ -1291,7 +1291,7 @@ func TestStrategyBotRunApplicationReportsARoundItCouldNotBookIn(t *testing.T) {
 				*underTest.enqueueFailure = errors.New("queue unavailable")
 			}
 
-			_, runError := underTest.strategyBotRunApplication.RunDueRounds(t.Context())
+			_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(t.Context())
 
 			// The round counts as not booked: nothing it wanted to say is left queued, and its claim is freed on its own.
 			require.NoError(t, runError)
@@ -1301,18 +1301,18 @@ func TestStrategyBotRunApplicationReportsARoundItCouldNotBookIn(t *testing.T) {
 	}
 }
 
-func TestStrategyBotRunApplicationReportsAHandPressedRoundItCouldNotClaim(t *testing.T) {
+func TestStrategyBotRoundUseCaseReportsAHandPressedRoundItCouldNotClaim(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(aDueBot(""), nil)
 	*underTest.claimFailure = errors.New("the database went away")
 
-	_, runError := underTest.strategyBotRunApplication.RunRoundNow(t.Context(), strategyBotOwnerID, strategyBotID)
+	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(t.Context(), strategyBotOwnerID, strategyBotID)
 
 	require.Error(t, runError)
 	assert.NotErrorIs(t, runError, strategybot.ErrStrategyBotAlreadyRunningARound)
 }
 
-func TestStrategyBotRunApplicationBooksAHandPressedRoundTheCallerGaveUpOn(t *testing.T) {
+func TestStrategyBotRoundUseCaseBooksAHandPressedRoundTheCallerGaveUpOn(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalHold, position.SignalHold)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(aDueBot(""), nil).AnyTimes()
@@ -1320,7 +1320,7 @@ func TestStrategyBotRunApplicationBooksAHandPressedRoundTheCallerGaveUpOn(t *tes
 	requestContext, giveUp := context.WithCancel(t.Context())
 	giveUp()
 
-	_, _ = underTest.strategyBotRunApplication.RunRoundNow(requestContext, strategyBotOwnerID, strategyBotID)
+	_, _ = underTest.strategyBotRoundUseCase.RunRoundNow(requestContext, strategyBotOwnerID, strategyBotID)
 
 	assert.False(t, *underTest.bookedOnACancelledContext,
 		"the round must be booked on its own deadline, or its claim would be kept from every replica")
@@ -1400,7 +1400,7 @@ func (underTest strategyBotRunUnderTest) runsTheBot(t *testing.T, bot strategybo
 			return nil
 		})
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 	require.NoError(t, runError)
 
 	return storedBot
@@ -1702,7 +1702,7 @@ func TestAMultiSymbolBotBooksOnlyTheSymbolsItStillWatches(t *testing.T) {
 		Return(aDueBotWatching([2]string{"BTCUSDT", ""}), nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 	require.Len(t, *underTest.appendedRunRecords, 1)
@@ -1723,7 +1723,7 @@ func TestAMultiSymbolBotKeepsNothingOfARoundWhoseHaltNoticeCannotBeQueued(t *tes
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(bot, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 	assert.Empty(t, underTest.queuedMessages())
@@ -1751,7 +1751,7 @@ func TestARoundByHandOnAStoppedBotTriesEverySymbolAndTellsOfNoSymbolHalt(t *test
 			return nil
 		})
 
-	_, runError := underTest.strategyBotRunApplication.RunRoundNow(t.Context(), strategyBotOwnerID, strategyBotID)
+	_, runError := underTest.strategyBotRoundUseCase.RunRoundNow(t.Context(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, runError)
 	require.Len(t, *underTest.appendedRunRecords, 2)
@@ -1810,7 +1810,7 @@ func (underTest strategyBotRunUnderTest) runsTheContractRoundOf(
 			return nil
 		})
 
-	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())
+	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 

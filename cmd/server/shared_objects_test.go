@@ -194,7 +194,7 @@ func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 		{name: "backtest run", object: reflect.TypeFor[*backtest.BacktestRunUseCase](), expectedCount: 1},
 		{name: "symbol screening profiles", object: reflect.TypeFor[*symbolscreening.SymbolScreeningProfileUseCase](), expectedCount: 1},
 		{name: "symbol screening runs", object: reflect.TypeFor[*symbolscreening.SymbolScreeningRunUseCase](), expectedCount: 1},
-		{name: "bot round", object: reflect.TypeFor[*strategybot.StrategyBotRunApplication](), expectedCount: 1},
+		{name: "bot round", object: reflect.TypeFor[*strategybot.StrategyBotRoundUseCase](), expectedCount: 1},
 		{name: "pending message", object: reflect.TypeFor[*pendingmessage.PendingMessageUseCase](), expectedCount: 1},
 		{name: "assistant answer", object: reflect.TypeFor[*assistant.AssistantConversationService](), expectedCount: 1},
 		{name: "user identity memory", object: reflect.TypeFor[*user.UserIdentityMemory](), expectedCount: 1, isOnlyForRoutes: true},

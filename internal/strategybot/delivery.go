@@ -83,12 +83,12 @@ type Deps struct {
 // Feature is what the strategy bot feature offers to the others.
 type Feature struct {
 	// Rounds is the one the run-now route uses: the scan plays its rounds through it too.
-	Rounds *StrategyBotRunApplication
+	Rounds *StrategyBotRoundUseCase
 }
 
 // Register builds the feature once and registers its routes.
 func Register(router gin.IRouter, deps Deps) Feature {
-	feature := Feature{Rounds: NewStrategyBotRunApplication(
+	feature := Feature{Rounds: NewStrategyBotRoundUseCase(
 		deps.Access,
 		NewStrategyBotRoundBookingUseCase(
 			deps.Bots, deps.RunRecords, deps.MessageQueue, deps.AutoOrders, deps.Transactions, deps.Now),
@@ -139,16 +139,16 @@ func Register(router gin.IRouter, deps Deps) Feature {
 type StrategyBotHandler struct {
 	strategyBotUseCase *StrategyBotUseCase
 	// Used only by the run-now route, which deliberately shares the scheduled scan's path so a manual round behaves exactly like an automatic one.
-	strategyBotRunApplication *StrategyBotRunApplication
+	strategyBotRoundUseCase *StrategyBotRoundUseCase
 }
 
 func NewStrategyBotHandler(
 	strategyBotUseCase *StrategyBotUseCase,
-	strategyBotRunApplication *StrategyBotRunApplication,
+	strategyBotRoundUseCase *StrategyBotRoundUseCase,
 ) *StrategyBotHandler {
 	return &StrategyBotHandler{
-		strategyBotUseCase:        strategyBotUseCase,
-		strategyBotRunApplication: strategyBotRunApplication,
+		strategyBotUseCase:      strategyBotUseCase,
+		strategyBotRoundUseCase: strategyBotRoundUseCase,
 	}
 }
 
@@ -375,7 +375,7 @@ func (strategyBotHandler *StrategyBotHandler) RunRoundNow(ginContext *gin.Contex
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotRunApplication.RunRoundNow(
+	strategyBotDto, err := strategyBotHandler.strategyBotRoundUseCase.RunRoundNow(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotHandler.respondWithError(ginContext, err)

@@ -24,7 +24,7 @@ type mountedProgram struct {
 	liveFollows     livefollow.Feature
 	backtestRuns    *backtest.BacktestRunUseCase
 	screenings      *symbolscreening.SymbolScreeningRunUseCase
-	botRounds       *strategybot.StrategyBotRunApplication
+	botRounds       *strategybot.StrategyBotRoundUseCase
 	pendingMessages *pendingmessage.PendingMessageUseCase
 	autoOrders      *autoorder.ContractAutoOrderUseCase
 	interrupted     *replica.InterruptedWorkUseCase

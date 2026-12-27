@@ -9,26 +9,26 @@ import (
 
 // StrategyBotScanJob periodically runs due bots, reading state from the store each scan so restarts cost at most one interval instead of stopping bots.
 type StrategyBotScanJob struct {
-	strategyBotRunApplication IStrategyBotRoundRunner
-	interval                  time.Duration
-	done                      chan struct{}
+	strategyBotRoundUseCase IStrategyBotRoundRunner
+	interval                time.Duration
+	done                    chan struct{}
 	// finished closes when the job's goroutine has returned, in-flight round included.
 	finished chan struct{}
 	stopOnce func()
 }
 
 func NewStrategyBotScanJob(
-	strategyBotRunApplication IStrategyBotRoundRunner,
+	strategyBotRoundUseCase IStrategyBotRoundRunner,
 	interval time.Duration,
 ) *StrategyBotScanJob {
 	done := make(chan struct{})
 
 	return &StrategyBotScanJob{
-		strategyBotRunApplication: strategyBotRunApplication,
-		interval:                  interval,
-		done:                      done,
-		finished:                  make(chan struct{}),
-		stopOnce:                  sync.OnceFunc(func() { close(done) }),
+		strategyBotRoundUseCase: strategyBotRoundUseCase,
+		interval:                interval,
+		done:                    done,
+		finished:                make(chan struct{}),
+		stopOnce:                sync.OnceFunc(func() { close(done) }),
 	}
 }
 
@@ -73,7 +73,7 @@ func (strategyBotScanJob *StrategyBotScanJob) run(executionContext context.Conte
 
 // scanOnce logs a failed scan and waits for the next one rather than killing the job.
 func (strategyBotScanJob *StrategyBotScanJob) scanOnce(executionContext context.Context) {
-	roundsRun, scanError := strategyBotScanJob.strategyBotRunApplication.RunDueRounds(executionContext)
+	roundsRun, scanError := strategyBotScanJob.strategyBotRoundUseCase.RunDueRounds(executionContext)
 	if scanError != nil {
 		log.Printf("strategy bot scan failed: %v", scanError)
 		return

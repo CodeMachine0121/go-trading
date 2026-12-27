@@ -142,7 +142,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 				"replica-under-test", 2*time.Minute, 8),
 			now),
 		// 「立即運算」那一條走時鐘那一側，而它走的必須是同一條路。
-		NewStrategyBotRunApplication(
+		NewStrategyBotRoundUseCase(
 			strategyBotAccessUseCase,
 			NewStrategyBotRoundBookingUseCase(
 				strategyBotRepository, strategyBotRunRecordRepository, nil, contractAutoOrderRepository, transactionRepository, now),
