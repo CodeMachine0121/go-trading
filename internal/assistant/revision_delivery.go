@@ -2,10 +2,7 @@ package assistant
 
 import (
 	"context"
-	"errors"
-	"math"
 	"net/http"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 
@@ -13,6 +10,31 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
+
+// pendingRevisionRefusals also name the rewrite's own refusals, since confirming carries the rewrite out.
+var pendingRevisionRefusals = refusalStatuses{
+	{http.StatusNotFound, []error{
+		ErrAssistantPendingRevisionNotFound,
+		strategyscript.ErrStrategyScriptNotFound,
+		tradingstrategy.ErrTradingStrategyNotFound,
+	}},
+	{http.StatusConflict, []error{
+		ErrAssistantPendingRevisionResolved,
+		ErrAssistantPendingRevisionStale,
+		strategyscript.ErrStrategyScriptNameConflict,
+		strategyscript.ErrStrategyScriptBotRunning,
+		strategyscript.ErrStrategyScriptFromMarketplace,
+		tradingstrategy.ErrTradingStrategyNameConflict,
+		tradingstrategy.ErrTradingStrategyBotRunning,
+	}},
+	{http.StatusBadRequest, []error{
+		strategyscript.ErrStrategyScriptValidation,
+		tradingstrategy.ErrTradingStrategyValidation,
+		ErrAssistantQueryArgument,
+		strategyscript.ErrStrategyScriptNotYours,
+		strategyscript.ErrStrategyScriptMarketDataKindMismatch,
+	}},
+}
 
 type AssistantPendingRevisionHandler struct {
 	assistantRevisionApplication *AssistantRevisionApplication
@@ -45,50 +67,18 @@ func (assistantPendingRevisionHandler *AssistantPendingRevisionHandler) resolve(
 	ginContext *gin.Context,
 	resolution func(executionContext context.Context, viewerID uint, id uint) (AssistantPendingRevisionDto, error),
 ) {
-	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
-	if parseError != nil || id == 0 || id > math.MaxInt64 {
+	id, idIsReadable := pathIDOf(ginContext)
+	if !idIsReadable {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "待確認修改識別碼必須是正整數"})
 		return
 	}
 
 	pendingRevisionDto, err := resolution(
-		ginContext.Request.Context(), user.CurrentUserID(ginContext), uint(id))
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		assistantPendingRevisionHandler.respondWithError(ginContext, err)
+		pendingRevisionRefusals.respond(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, pendingRevisionDto)
-}
-
-// respondWithError also maps the rewrite's own refusals, since confirming carries the rewrite out.
-func (assistantPendingRevisionHandler *AssistantPendingRevisionHandler) respondWithError(
-	ginContext *gin.Context, err error,
-) {
-	if errors.Is(err, ErrAssistantPendingRevisionNotFound) ||
-		errors.Is(err, strategyscript.ErrStrategyScriptNotFound) ||
-		errors.Is(err, tradingstrategy.ErrTradingStrategyNotFound) {
-		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
-		return
-	}
-	if errors.Is(err, ErrAssistantPendingRevisionResolved) ||
-		errors.Is(err, ErrAssistantPendingRevisionStale) ||
-		errors.Is(err, strategyscript.ErrStrategyScriptNameConflict) ||
-		errors.Is(err, strategyscript.ErrStrategyScriptBotRunning) ||
-		errors.Is(err, strategyscript.ErrStrategyScriptFromMarketplace) ||
-		errors.Is(err, tradingstrategy.ErrTradingStrategyNameConflict) ||
-		errors.Is(err, tradingstrategy.ErrTradingStrategyBotRunning) {
-		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
-		return
-	}
-	if errors.Is(err, strategyscript.ErrStrategyScriptValidation) ||
-		errors.Is(err, tradingstrategy.ErrTradingStrategyValidation) ||
-		errors.Is(err, ErrAssistantQueryArgument) ||
-		errors.Is(err, strategyscript.ErrStrategyScriptNotYours) ||
-		errors.Is(err, strategyscript.ErrStrategyScriptMarketDataKindMismatch) {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
-		return
-	}
-
-	ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 }

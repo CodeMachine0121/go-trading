@@ -19,8 +19,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "cmd/server.registerFeatures", reason: "the composition root: main calls it once, the tests call it to mount the whole program"},
 	{function: "cmd/server.releaseLeadership", reason: baseline},
 	{function: "cmd/server.serve", reason: baseline},
-	{function: "internal/assistant.AssistantConversationHandler.readID", reason: baseline},
-	{function: "internal/assistant.AssistantPendingRevisionHandler.respondWithError", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.messagesFor", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.replyOf", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.toolsFor", reason: baseline},
