@@ -38,32 +38,7 @@ func NewTradingStrategyConditionDomain(
 	operator := ConditionOperatorVo(strings.TrimSpace(conditionDto.Operator))
 
 	if operator == "" {
-		sourceLabel := strings.TrimSpace(conditionDto.SourceLabel)
-		if sourceLabel == "" {
-			return TradingStrategyConditionDomain{}, fmt.Errorf(
-				"%w: 條件必須指名一個信號來源，或是一個帶著運算子的條件群組",
-				ErrTradingStrategyValidation)
-		}
-
-		// An undeclared source label would silently never hold.
-		if !slices.Contains(declaredLabels, sourceLabel) {
-			return TradingStrategyConditionDomain{}, fmt.Errorf(
-				"%w: 條件指到了一個沒有宣告的信號來源 %q", ErrTradingStrategyValidation, sourceLabel)
-		}
-
-		expectedSignal := position.SignalVo(strings.TrimSpace(conditionDto.Signal))
-		if expectedSignal != position.SignalBuy &&
-			expectedSignal != position.SignalSell &&
-			expectedSignal != position.SignalHold {
-			return TradingStrategyConditionDomain{}, fmt.Errorf(
-				"%w: 條件比對的信號只能是買入、賣出或持有，收到的是 %q",
-				ErrTradingStrategyValidation, conditionDto.Signal)
-		}
-
-		return TradingStrategyConditionDomain{
-			sourceLabel:    sourceLabel,
-			expectedSignal: expectedSignal,
-		}, nil
+		return newTradingStrategyComparisonDomain(conditionDto, declaredLabels)
 	}
 
 	if operator != ConditionOperatorAnd && operator != ConditionOperatorOr {
@@ -102,6 +77,38 @@ func NewTradingStrategyConditionDomain(
 	}
 
 	return condition, nil
+}
+
+// newTradingStrategyComparisonDomain is a condition without an operator: one declared source saying one signal.
+func newTradingStrategyComparisonDomain(
+	conditionDto TradingStrategyConditionDto, declaredLabels []string,
+) (TradingStrategyConditionDomain, error) {
+	sourceLabel := strings.TrimSpace(conditionDto.SourceLabel)
+	if sourceLabel == "" {
+		return TradingStrategyConditionDomain{}, fmt.Errorf(
+			"%w: 條件必須指名一個信號來源，或是一個帶著運算子的條件群組",
+			ErrTradingStrategyValidation)
+	}
+
+	// An undeclared source label would silently never hold.
+	if !slices.Contains(declaredLabels, sourceLabel) {
+		return TradingStrategyConditionDomain{}, fmt.Errorf(
+			"%w: 條件指到了一個沒有宣告的信號來源 %q", ErrTradingStrategyValidation, sourceLabel)
+	}
+
+	expectedSignal := position.SignalVo(strings.TrimSpace(conditionDto.Signal))
+	if expectedSignal != position.SignalBuy &&
+		expectedSignal != position.SignalSell &&
+		expectedSignal != position.SignalHold {
+		return TradingStrategyConditionDomain{}, fmt.Errorf(
+			"%w: 條件比對的信號只能是買入、賣出或持有，收到的是 %q",
+			ErrTradingStrategyValidation, conditionDto.Signal)
+	}
+
+	return TradingStrategyConditionDomain{
+		sourceLabel:    sourceLabel,
+		expectedSignal: expectedSignal,
+	}, nil
 }
 
 // Holds treats a missing source signal as false, which is unreachable in practice because
