@@ -82,9 +82,11 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 			backtest.NewBacktestRunService(backtestRunRepository, backtest.NewMockBacktestRunResultRepository(controller),
 				backtest.NewMockTransactionRepository(controller), now, testsupport.NeverSleeps(t), nil, nil, nil,
 				nil, nil, backtest.NewBacktestRunAdmissionDomain(3), "replica-a", 30*time.Minute, 0, 100, time.Minute),
-			symbolscreening.NewSymbolScreeningRunService(screeningRunRepository,
+			symbolscreening.NewSymbolScreeningRunUseCase(screeningRunRepository,
 				screeningCandidateRepository, screeningTransactionRepository,
-				now, testsupport.NeverSleeps(t), nil, nil, "replica-a", 20, 2*time.Hour, 200)),
+				now, testsupport.NeverSleeps(t), nil, nil, nil, symbolscreening.SymbolScreeningRunSettingsDto{
+					ReplicaName: "replica-a", MaximumCandidateCount: 20, TimeAllowance: 2 * time.Hour, DefaultWarmupBarCount: 200,
+				})),
 		beats:  beats,
 		sweeps: sweeps,
 	}

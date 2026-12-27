@@ -16,18 +16,16 @@ const (
 	symbolScreeningRunWaitPoll         = time.Second
 )
 
-type SymbolScreeningRunService struct {
+type SymbolScreeningRunUseCase struct {
 	runRepository           ISymbolScreeningRunRepository
 	candidateRepository     ISymbolScreeningCandidateRepository
 	transactionRepository   ITransactionRepository
 	now                     func() time.Time
 	sleep                   func(time.Duration)
-	marketDataService       *SymbolScreeningMarketDataService
+	profileUseCase          *SymbolScreeningProfileUseCase
+	marketDataUseCase       *SymbolScreeningMarketDataUseCase
 	contractBacktestService *backtest.ContractBacktestService
-	replicaName             string
-	maximumCandidateCount   int
-	timeAllowance           time.Duration
-	defaultWarmupBarCount   int
+	settings                SymbolScreeningRunSettingsDto
 	running                 atomic.Pointer[symbolScreeningRunner]
 	runnerEnded             sync.WaitGroup
 	// waitingEnded releases reads hanging on for a run to end, so a server shutdown does not wait out their waits.
@@ -35,56 +33,54 @@ type SymbolScreeningRunService struct {
 	endWaiting   context.CancelFunc
 }
 
-func NewSymbolScreeningRunService(
+func NewSymbolScreeningRunUseCase(
 	runRepository ISymbolScreeningRunRepository,
 	candidateRepository ISymbolScreeningCandidateRepository,
 	transactionRepository ITransactionRepository,
 	now func() time.Time,
 	sleep func(time.Duration),
-	marketDataService *SymbolScreeningMarketDataService,
+	profileUseCase *SymbolScreeningProfileUseCase,
+	marketDataUseCase *SymbolScreeningMarketDataUseCase,
 	contractBacktestService *backtest.ContractBacktestService,
-	replicaName string,
-	maximumCandidateCount int,
-	timeAllowance time.Duration,
-	defaultWarmupBarCount int,
-) *SymbolScreeningRunService {
+	settings SymbolScreeningRunSettingsDto,
+) *SymbolScreeningRunUseCase {
 	waitingEnded, endWaiting := context.WithCancel(context.Background())
 
-	return &SymbolScreeningRunService{
+	return &SymbolScreeningRunUseCase{
 		runRepository:           runRepository,
 		candidateRepository:     candidateRepository,
 		transactionRepository:   transactionRepository,
 		now:                     now,
 		sleep:                   sleep,
-		marketDataService:       marketDataService,
+		profileUseCase:          profileUseCase,
+		marketDataUseCase:       marketDataUseCase,
 		contractBacktestService: contractBacktestService,
-		replicaName:             replicaName,
-		maximumCandidateCount:   max(maximumCandidateCount, 1),
-		timeAllowance:           timeAllowance,
-		defaultWarmupBarCount:   defaultWarmupBarCount,
+		settings:                settings,
 		waitingEnded:            waitingEnded,
 		endWaiting:              endWaiting,
 	}
 }
 
-func (runService *SymbolScreeningRunService) Submit(
-	executionContext context.Context,
-	ownerID uint,
-	profileID uint,
-	snapshot SymbolScreeningSnapshotDto,
-	symbolList string,
+// Submit freezes the profile and its script first, so the queued run never depends on later edits.
+func (runUseCase *SymbolScreeningRunUseCase) Submit(
+	executionContext context.Context, ownerID uint, submission SymbolScreeningRunSubmissionDto,
 ) (SymbolScreeningRunDto, error) {
-	symbols, listError := NewSymbolScreeningSymbolListDomain(symbolList, runService.maximumCandidateCount, false)
+	snapshot, snapshotError := runUseCase.profileUseCase.SnapshotFor(executionContext, ownerID, submission.ProfileID)
+	if snapshotError != nil {
+		return SymbolScreeningRunDto{}, snapshotError
+	}
+	symbols, listError := NewSymbolScreeningSymbolListDomain(
+		submission.SymbolList, max(runUseCase.settings.MaximumCandidateCount, 1), false)
 	if listError != nil {
 		return SymbolScreeningRunDto{}, listError
 	}
 	submitted := NewSubmittedSymbolScreeningRunDomain(
-		ownerID, profileID, snapshot, symbols.Symbols(), runService.now())
+		ownerID, submission.ProfileID, snapshot, symbols.Symbols(), runUseCase.now())
 
 	saved := SymbolScreeningRun{}
-	transactionError := runService.transactionRepository.Atomically(executionContext,
+	transactionError := runUseCase.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
-			activeCount, countError := runService.runRepository.CountActiveByOwner(transactionContext, ownerID)
+			activeCount, countError := runUseCase.runRepository.CountActiveByOwner(transactionContext, ownerID)
 			if countError != nil {
 				return countError
 			}
@@ -92,7 +88,7 @@ func (runService *SymbolScreeningRunService) Submit(
 				return admitError
 			}
 
-			savedRun, saveError := runService.runRepository.Save(transactionContext, submitted.ToEntity())
+			savedRun, saveError := runUseCase.runRepository.Save(transactionContext, submitted.ToEntity())
 			saved = savedRun
 
 			return saveError
@@ -104,7 +100,7 @@ func (runService *SymbolScreeningRunService) Submit(
 	return NewSymbolScreeningRunDomain(saved).ToDto(), nil
 }
 
-func (runService *SymbolScreeningRunService) List(
+func (runUseCase *SymbolScreeningRunUseCase) List(
 	executionContext context.Context, ownerID uint, query SymbolScreeningRunListQueryDto,
 ) (SymbolScreeningRunPageDto, error) {
 	if query.Limit <= 0 {
@@ -112,7 +108,7 @@ func (runService *SymbolScreeningRunService) List(
 	}
 	query.Limit = min(query.Limit, symbolScreeningRunListMaximumLimit)
 
-	runs, totalCount, findError := runService.runRepository.FindPageByOwner(executionContext, ownerID, query)
+	runs, totalCount, findError := runUseCase.runRepository.FindPageByOwner(executionContext, ownerID, query)
 	if findError != nil {
 		return SymbolScreeningRunPageDto{}, findError
 	}
@@ -126,25 +122,25 @@ func (runService *SymbolScreeningRunService) List(
 }
 
 // Get answers at once, or, given a wait, keeps looking once a second until the run ends or the wait is spent.
-func (runService *SymbolScreeningRunService) Get(
+func (runUseCase *SymbolScreeningRunUseCase) Get(
 	executionContext context.Context, ownerID uint, id uint, wait time.Duration,
 ) (SymbolScreeningRunDetailDto, error) {
-	deadline := runService.now().Add(min(max(wait, 0), symbolScreeningRunWaitMaximum))
+	deadline := runUseCase.now().Add(min(max(wait, 0), symbolScreeningRunWaitMaximum))
 
 	for {
-		run, findError := runService.findOwned(executionContext, ownerID, id)
+		run, findError := runUseCase.findOwned(executionContext, ownerID, id)
 		if findError != nil {
 			return SymbolScreeningRunDetailDto{}, findError
 		}
 
 		runDomain := NewSymbolScreeningRunDomain(run)
-		if runDomain.IsActive() && runService.now().Before(deadline) &&
-			executionContext.Err() == nil && runService.waitingEnded.Err() == nil {
-			runService.sleep(symbolScreeningRunWaitPoll)
+		if runDomain.IsActive() && runUseCase.now().Before(deadline) &&
+			executionContext.Err() == nil && runUseCase.waitingEnded.Err() == nil {
+			runUseCase.sleep(symbolScreeningRunWaitPoll)
 			continue
 		}
 
-		candidates, candidatesError := runService.candidateRepository.FindByRun(executionContext, run.ID)
+		candidates, candidatesError := runUseCase.candidateRepository.FindByRun(executionContext, run.ID)
 		if candidatesError != nil {
 			return SymbolScreeningRunDetailDto{}, candidatesError
 		}
@@ -154,22 +150,22 @@ func (runService *SymbolScreeningRunService) Get(
 }
 
 // Cancel ends a queued or running run; a runner on this replica stops at once, one elsewhere at its next candidate.
-func (runService *SymbolScreeningRunService) Cancel(
+func (runUseCase *SymbolScreeningRunUseCase) Cancel(
 	executionContext context.Context, ownerID uint, id uint,
 ) (SymbolScreeningRunDto, error) {
-	run, findError := runService.findOwned(executionContext, ownerID, id)
+	run, findError := runUseCase.findOwned(executionContext, ownerID, id)
 	if findError != nil {
 		return SymbolScreeningRunDto{}, findError
 	}
 
-	cancelled, cancelError := NewSymbolScreeningRunDomain(run).Cancelled(runService.now())
+	cancelled, cancelError := NewSymbolScreeningRunDomain(run).Cancelled(runUseCase.now())
 	if cancelError != nil {
 		return SymbolScreeningRunDto{}, cancelError
 	}
 
-	transactionError := runService.transactionRepository.Atomically(executionContext,
+	transactionError := runUseCase.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
-			wasActive, writeError := runService.runRepository.CancelIfActive(transactionContext, cancelled.ToEntity())
+			wasActive, writeError := runUseCase.runRepository.CancelIfActive(transactionContext, cancelled.ToEntity())
 			if writeError != nil {
 				return writeError
 			}
@@ -177,77 +173,77 @@ func (runService *SymbolScreeningRunService) Cancel(
 				return ErrSymbolScreeningRunAlreadyEnded
 			}
 
-			return runService.candidateRepository.CancelUnfinished(transactionContext, run.ID)
+			return runUseCase.candidateRepository.CancelUnfinished(transactionContext, run.ID)
 		})
 	if transactionError != nil {
 		return SymbolScreeningRunDto{}, transactionError
 	}
-	if runner := runService.running.Load(); runner != nil && runner.runID == id {
+	if runner := runUseCase.running.Load(); runner != nil && runner.runID == id {
 		runner.cancel()
 	}
 
 	return cancelled.ToDto(), nil
 }
 
-// ClaimAndRun takes the oldest queued run when this replica is screening nothing.
-func (runService *SymbolScreeningRunService) ClaimAndRun(executionContext context.Context) (bool, error) {
-	if runService.running.Load() != nil {
+// RunClaimedScreening takes the oldest queued run when this replica is screening nothing.
+func (runUseCase *SymbolScreeningRunUseCase) RunClaimedScreening(executionContext context.Context) (bool, error) {
+	if runUseCase.running.Load() != nil {
 		return false, nil
 	}
 
 	claimed := SymbolScreeningRunDomain{}
 	wasClaimed := false
-	claimError := runService.transactionRepository.Atomically(executionContext,
+	claimError := runUseCase.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
-			queued, found, lockError := runService.runRepository.LockOldestQueued(transactionContext)
+			queued, found, lockError := runUseCase.runRepository.LockOldestQueued(transactionContext)
 			if lockError != nil || !found {
 				return lockError
 			}
 
-			claimed = NewSymbolScreeningRunDomain(queued).Claimed(runService.replicaName, runService.now())
+			claimed = NewSymbolScreeningRunDomain(queued).Claimed(runUseCase.settings.ReplicaName, runUseCase.now())
 			wasClaimed = true
 
-			return runService.runRepository.SaveClaim(transactionContext, claimed.ToEntity())
+			return runUseCase.runRepository.SaveClaim(transactionContext, claimed.ToEntity())
 		})
 	if claimError != nil || !wasClaimed {
 		return false, claimError
 	}
 
-	runner := newSymbolScreeningRunner(runService, claimed)
-	runService.running.Store(runner)
-	runService.runnerEnded.Add(1)
+	runner := newSymbolScreeningRunner(runUseCase, claimed)
+	runUseCase.running.Store(runner)
+	runUseCase.runnerEnded.Add(1)
 	go runner.run()
 
 	return true, nil
 }
 
-func (runService *SymbolScreeningRunService) StopWaiting() {
-	runService.endWaiting()
+func (runUseCase *SymbolScreeningRunUseCase) StopWaiting() {
+	runUseCase.endWaiting()
 }
 
 // StopRunner cuts off the run this replica is screening and returns once it is marked interrupted.
-func (runService *SymbolScreeningRunService) StopRunner() {
-	if runner := runService.running.Load(); runner != nil {
+func (runUseCase *SymbolScreeningRunUseCase) StopRunner() {
+	if runner := runUseCase.running.Load(); runner != nil {
 		runner.interrupt()
 	}
-	runService.runnerEnded.Wait()
+	runUseCase.runnerEnded.Wait()
 }
 
 // FailInterruptedWork fails runs left by vanished replicas together with their unfinished candidates.
-func (runService *SymbolScreeningRunService) FailInterruptedWork(
+func (runUseCase *SymbolScreeningRunUseCase) FailInterruptedWork(
 	executionContext context.Context, liveReplicaNames []string,
 ) (int, error) {
 	failedIDs := []uint{}
-	transactionError := runService.transactionRepository.Atomically(executionContext,
+	transactionError := runUseCase.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
-			abandonedIDs, failError := runService.runRepository.FailRunningOutside(
-				transactionContext, liveReplicaNames, SymbolScreeningInterruptedReason, runService.now())
+			abandonedIDs, failError := runUseCase.runRepository.FailRunningOutside(
+				transactionContext, liveReplicaNames, SymbolScreeningInterruptedReason, runUseCase.now())
 			if failError != nil {
 				return failError
 			}
 			failedIDs = abandonedIDs
 
-			return runService.candidateRepository.CancelUnfinishedOfRuns(transactionContext, abandonedIDs)
+			return runUseCase.candidateRepository.CancelUnfinishedOfRuns(transactionContext, abandonedIDs)
 		})
 
 	if transactionError != nil {
@@ -257,17 +253,24 @@ func (runService *SymbolScreeningRunService) FailInterruptedWork(
 	return len(failedIDs), nil
 }
 
-func (runService *SymbolScreeningRunService) DeleteExpiredRuns(
-	executionContext context.Context, retention time.Duration,
-) (int, error) {
-	return runService.runRepository.DeleteFinishedBefore(executionContext, runService.now().Add(-retention))
+// DeleteExpired counts the ended runs and the market data rows it dropped. The market data waits when the runs cannot be deleted.
+func (runUseCase *SymbolScreeningRunUseCase) DeleteExpired(executionContext context.Context) (int, int, error) {
+	deletedRuns, deleteRunsError := runUseCase.runRepository.DeleteFinishedBefore(
+		executionContext, runUseCase.now().Add(-runUseCase.settings.RunRetention))
+	if deleteRunsError != nil {
+		return 0, 0, deleteRunsError
+	}
+	deletedMarketData, deleteMarketDataError := runUseCase.marketDataUseCase.DeleteExpired(
+		executionContext, runUseCase.settings.MarketDataRetention)
+
+	return deletedRuns, deletedMarketData, deleteMarketDataError
 }
 
 // findOwned answers someone else's run as missing, like one that never existed.
-func (runService *SymbolScreeningRunService) findOwned(
+func (runUseCase *SymbolScreeningRunUseCase) findOwned(
 	executionContext context.Context, ownerID uint, id uint,
 ) (SymbolScreeningRun, error) {
-	run, found, findError := runService.runRepository.FindOneOwned(executionContext, ownerID, id)
+	run, found, findError := runUseCase.runRepository.FindOneOwned(executionContext, ownerID, id)
 	if findError != nil {
 		return SymbolScreeningRun{}, findError
 	}
@@ -278,7 +281,7 @@ func (runService *SymbolScreeningRunService) findOwned(
 	return run, nil
 }
 
-func (runService *SymbolScreeningRunService) runnerFinished() {
-	runService.running.Store(nil)
-	runService.runnerEnded.Done()
+func (runUseCase *SymbolScreeningRunUseCase) runnerFinished() {
+	runUseCase.running.Store(nil)
+	runUseCase.runnerEnded.Done()
 }

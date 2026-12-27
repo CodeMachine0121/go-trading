@@ -69,7 +69,7 @@ func newStrategyScriptUseCaseUnderTest(t *testing.T) strategyScriptUseCaseUnderT
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, autoordertest.NotInvolved(t), nil,
 				testsupport.NeverReadsTime(t)),
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
-			symbolscreening.NewSymbolScreeningProfileService(
+			symbolscreening.NewSymbolScreeningProfileUseCase(
 				screeningProfileRepository, symbolscreening.NewMockSymbolScreeningRunRepository(controller), nil)),
 		strategyScriptAccessUseCase:       strategyScriptAccessUseCase,
 		strategyScriptRepository:          strategyScriptRepository,

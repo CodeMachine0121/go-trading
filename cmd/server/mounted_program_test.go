@@ -23,7 +23,7 @@ type mountedProgram struct {
 	backgroundJobs  []job.IBackgroundJob
 	liveFollows     livefollow.Feature
 	backtestRuns    *backtest.BacktestRunApplication
-	screenings      *symbolscreening.SymbolScreeningApplication
+	screenings      *symbolscreening.SymbolScreeningRunUseCase
 	botRounds       *strategybot.StrategyBotRunApplication
 	pendingMessages *pendingmessage.PendingMessageDispatchApplication
 	autoOrders      *autoorder.ContractAutoOrderExecutionApplication
@@ -42,7 +42,7 @@ func mountProgram(t *testing.T, engine *gin.Engine) mountedProgram {
 			applicationConfig, jobLeadershipUseCaseFor(nil, applicationConfig), features),
 		liveFollows:     features.follows,
 		backtestRuns:    features.backtests.Runs,
-		screenings:      features.screenings.Application,
+		screenings:      features.screenings.Runs,
 		botRounds:       features.bots.Rounds,
 		pendingMessages: features.pendingMessages,
 		autoOrders:      features.autoOrders,

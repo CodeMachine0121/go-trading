@@ -21,7 +21,7 @@ import (
 // Deps is what the symbol screening feature needs of the rest of the program.
 type Deps struct {
 	// Profiles is built before the features: a strategy script asks it which profiles still use it.
-	Profiles *SymbolScreeningProfileService
+	Profiles *SymbolScreeningProfileUseCase
 
 	Runs                   ISymbolScreeningRunRepository
 	Candidates             ISymbolScreeningCandidateRepository
@@ -35,30 +35,22 @@ type Deps struct {
 	ContractMaintenanceMarginTiers contractmarketdata.IContractMaintenanceMarginTierProxy
 	ContractBacktests              *backtest.ContractBacktestService
 
-	Now   func() time.Time
-	Sleep func(time.Duration)
-	// ReplicaName marks the runs this replica screens.
-	ReplicaName             string
-	MaximumCandidatesPerRun int
-	// TimeAllowance bounds one run.
-	TimeAllowance         time.Duration
-	DefaultWarmupBarCount int
-	RunRetention          time.Duration
-	MarketDataRetention   time.Duration
+	Now      func() time.Time
+	Sleep    func(time.Duration)
+	Settings SymbolScreeningRunSettingsDto
 
 	RequiresAdministrator gin.HandlerFunc
 }
 
 // Feature is what the symbol screening feature offers to the others.
 type Feature struct {
-	Application *SymbolScreeningApplication
-	// RunService is the one the application uses: what a vanished replica left running is failed through it.
-	RunService *SymbolScreeningRunService
+	// Runs is the one the routes use: jobs screen, clear out and sweep through it.
+	Runs *SymbolScreeningRunUseCase
 }
 
 // Register builds the feature once and registers its routes.
 func Register(router gin.IRouter, deps Deps) Feature {
-	marketDataService := NewSymbolScreeningMarketDataService(
+	marketDataUseCase := NewSymbolScreeningMarketDataUseCase(
 		deps.KCandles,
 		deps.FundingRateSettlements,
 		deps.ContractMarketData,
@@ -67,26 +59,19 @@ func Register(router gin.IRouter, deps Deps) Feature {
 		deps.ContractMaintenanceMarginTiers,
 		deps.Now,
 	)
-	runService := NewSymbolScreeningRunService(
+	runUseCase := NewSymbolScreeningRunUseCase(
 		deps.Runs,
 		deps.Candidates,
 		deps.Transactions,
 		deps.Now,
 		deps.Sleep,
-		marketDataService,
+		deps.Profiles,
+		marketDataUseCase,
 		deps.ContractBacktests,
-		deps.ReplicaName,
-		deps.MaximumCandidatesPerRun,
-		deps.TimeAllowance,
-		deps.DefaultWarmupBarCount,
+		deps.Settings,
 	)
-	feature := Feature{
-		Application: NewSymbolScreeningApplication(
-			deps.Profiles, runService, marketDataService, deps.RunRetention, deps.MarketDataRetention),
-		RunService: runService,
-	}
 
-	screeningHandler := NewSymbolScreeningHandler(feature.Application)
+	screeningHandler := NewSymbolScreeningHandler(deps.Profiles, runUseCase)
 	router.GET("/symbol-screening-profiles", deps.RequiresAdministrator, screeningHandler.ListProfiles)
 	router.POST("/symbol-screening-profiles", deps.RequiresAdministrator, screeningHandler.CreateProfile)
 	router.GET("/symbol-screening-profiles/:id", deps.RequiresAdministrator, screeningHandler.GetProfile)
@@ -97,20 +82,23 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	router.GET("/symbol-screening-runs/:id", deps.RequiresAdministrator, screeningHandler.GetRun)
 	router.POST("/symbol-screening-runs/:id/cancel", deps.RequiresAdministrator, screeningHandler.CancelRun)
 
-	return feature
+	return Feature{Runs: runUseCase}
 }
 
 // SymbolScreeningHandler serves the administrator-only screening area: profiles and runs.
 type SymbolScreeningHandler struct {
-	screeningApplication *SymbolScreeningApplication
+	profileUseCase *SymbolScreeningProfileUseCase
+	runUseCase     *SymbolScreeningRunUseCase
 }
 
-func NewSymbolScreeningHandler(screeningApplication *SymbolScreeningApplication) *SymbolScreeningHandler {
-	return &SymbolScreeningHandler{screeningApplication: screeningApplication}
+func NewSymbolScreeningHandler(
+	profileUseCase *SymbolScreeningProfileUseCase, runUseCase *SymbolScreeningRunUseCase,
+) *SymbolScreeningHandler {
+	return &SymbolScreeningHandler{profileUseCase: profileUseCase, runUseCase: runUseCase}
 }
 
 func (screeningHandler *SymbolScreeningHandler) ListProfiles(ginContext *gin.Context) {
-	profileDtos, err := screeningHandler.screeningApplication.ListProfiles(
+	profileDtos, err := screeningHandler.profileUseCase.List(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		screeningHandler.respondWithError(ginContext, err)
@@ -126,7 +114,7 @@ func (screeningHandler *SymbolScreeningHandler) GetProfile(ginContext *gin.Conte
 		return
 	}
 
-	profileDto, err := screeningHandler.screeningApplication.GetProfile(
+	profileDto, err := screeningHandler.profileUseCase.Get(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		screeningHandler.respondWithError(ginContext, err)
@@ -143,7 +131,7 @@ func (screeningHandler *SymbolScreeningHandler) CreateProfile(ginContext *gin.Co
 		return
 	}
 
-	profileDto, err := screeningHandler.screeningApplication.CreateProfile(
+	profileDto, err := screeningHandler.profileUseCase.Create(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), profileRequest.ToWriteDto())
 	if err != nil {
 		screeningHandler.respondWithError(ginContext, err)
@@ -164,7 +152,7 @@ func (screeningHandler *SymbolScreeningHandler) UpdateProfile(ginContext *gin.Co
 		return
 	}
 
-	profileDto, err := screeningHandler.screeningApplication.UpdateProfile(
+	profileDto, err := screeningHandler.profileUseCase.Update(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, profileRequest.ToWriteDto())
 	if err != nil {
 		screeningHandler.respondWithError(ginContext, err)
@@ -180,7 +168,7 @@ func (screeningHandler *SymbolScreeningHandler) DeleteProfile(ginContext *gin.Co
 		return
 	}
 
-	if err := screeningHandler.screeningApplication.DeleteProfile(
+	if err := screeningHandler.profileUseCase.Delete(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		screeningHandler.respondWithError(ginContext, err)
 		return
@@ -197,7 +185,7 @@ func (screeningHandler *SymbolScreeningHandler) SubmitRun(ginContext *gin.Contex
 		return
 	}
 
-	runDto, err := screeningHandler.screeningApplication.SubmitRun(
+	runDto, err := screeningHandler.runUseCase.Submit(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), runRequest.ToSubmissionDto())
 	if err != nil {
 		screeningHandler.respondWithError(ginContext, err)
@@ -210,7 +198,7 @@ func (screeningHandler *SymbolScreeningHandler) SubmitRun(ginContext *gin.Contex
 func (screeningHandler *SymbolScreeningHandler) ListRuns(ginContext *gin.Context) {
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 
-	pageDto, err := screeningHandler.screeningApplication.ListRuns(
+	pageDto, err := screeningHandler.runUseCase.List(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext),
 		SymbolScreeningRunListQueryDto{Status: ginContext.Query("status"), Limit: limit})
 	if err != nil {
@@ -228,7 +216,7 @@ func (screeningHandler *SymbolScreeningHandler) GetRun(ginContext *gin.Context) 
 	}
 	waitSeconds, _ := strconv.Atoi(ginContext.Query("waitSeconds"))
 
-	detailDto, err := screeningHandler.screeningApplication.GetRun(
+	detailDto, err := screeningHandler.runUseCase.Get(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, time.Duration(waitSeconds)*time.Second)
 	if err != nil {
 		screeningHandler.respondWithError(ginContext, err)
@@ -244,7 +232,7 @@ func (screeningHandler *SymbolScreeningHandler) CancelRun(ginContext *gin.Contex
 		return
 	}
 
-	runDto, err := screeningHandler.screeningApplication.CancelRun(
+	runDto, err := screeningHandler.runUseCase.Cancel(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		screeningHandler.respondWithError(ginContext, err)

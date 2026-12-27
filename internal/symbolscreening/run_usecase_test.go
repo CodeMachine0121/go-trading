@@ -20,7 +20,7 @@ func (underTest symbolScreeningUnderTest) isNotOnTheVenue(symbol string) {
 }
 
 func (underTest symbolScreeningUnderTest) startsScreening(t *testing.T) {
-	started, claimError := underTest.application.RunClaimedScreening(t.Context())
+	started, claimError := underTest.runs.RunClaimedScreening(t.Context())
 	require.NoError(t, claimError)
 	require.True(t, started)
 }
@@ -195,7 +195,7 @@ func TestSymbolScreeningRunStopsEarly(t *testing.T) {
 
 		underTest.startsScreening(t)
 		<-waiting
-		underTest.application.StopRunner()
+		underTest.runs.StopRunner()
 		ending := underTest.endingOf(t)
 
 		assert.Equal(t, "failed", ending.Status)
@@ -219,7 +219,7 @@ func TestSymbolScreeningRunStopsEarly(t *testing.T) {
 
 		underTest.startsScreening(t)
 		<-refused
-		underTest.application.StopRunner()
+		underTest.runs.StopRunner()
 
 		assert.Empty(t, underTest.candidateSaved("LINKUSDT").Status)
 		assert.Empty(t, underTest.unfinishedCancelled)
@@ -234,7 +234,7 @@ func TestCancelSymbolScreeningRun(t *testing.T) {
 		underTest.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).Return(true, nil)
 		underTest.candidateRepository.EXPECT().CancelUnfinished(gomock.Any(), screeningRunID).Return(nil)
 
-		cancelled, cancelError := underTest.application.CancelRun(t.Context(), screeningAdministratorID, screeningRunID)
+		cancelled, cancelError := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
 
 		require.NoError(t, cancelError)
 		assert.Equal(t, "cancelled", cancelled.Status)
@@ -247,7 +247,7 @@ func TestCancelSymbolScreeningRun(t *testing.T) {
 		underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, screeningRunID).
 			Return(ended, true, nil)
 
-		_, cancelError := underTest.application.CancelRun(t.Context(), screeningAdministratorID, screeningRunID)
+		_, cancelError := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
 
 		assert.ErrorIs(t, cancelError, ErrSymbolScreeningRunAlreadyEnded)
 	})
@@ -259,7 +259,7 @@ func TestGetSymbolScreeningRun(t *testing.T) {
 		underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, uint(70)).
 			Return(SymbolScreeningRun{}, false, nil)
 
-		_, getError := underTest.application.GetRun(t.Context(), screeningAdministratorID, 70, 0)
+		_, getError := underTest.runs.Get(t.Context(), screeningAdministratorID, 70, 0)
 
 		assert.ErrorIs(t, getError, ErrSymbolScreeningRunNotFound)
 	})
@@ -282,7 +282,7 @@ func TestGetSymbolScreeningRun(t *testing.T) {
 			{Position: 2, Symbol: "LINKUSDT", Status: "passed", RecommendationRank: &first},
 		}, nil)
 
-		detail, getError := underTest.application.GetRun(t.Context(), screeningAdministratorID, screeningRunID, time.Minute)
+		detail, getError := underTest.runs.Get(t.Context(), screeningAdministratorID, screeningRunID, time.Minute)
 
 		require.NoError(t, getError)
 		assert.Equal(t, "succeeded", detail.Status)
@@ -298,8 +298,8 @@ func TestGetSymbolScreeningRun(t *testing.T) {
 			Return(running, true, nil).Times(1)
 		underTest.candidateRepository.EXPECT().FindByRun(gomock.Any(), screeningRunID).Return(nil, nil)
 
-		underTest.application.StopWaiting()
-		detail, getError := underTest.application.GetRun(t.Context(), screeningAdministratorID, screeningRunID, time.Minute)
+		underTest.runs.StopWaiting()
+		detail, getError := underTest.runs.Get(t.Context(), screeningAdministratorID, screeningRunID, time.Minute)
 
 		require.NoError(t, getError)
 		assert.Equal(t, "running", detail.Status)
@@ -312,7 +312,7 @@ func TestSymbolScreeningClearsWhatOutlivedItsRetention(t *testing.T) {
 	underTest.kCandleRepository.EXPECT().DeleteFetchedBefore(gomock.Any(), screeningMoment.Add(-30*screeningDay)).Return(10, nil)
 	underTest.settlementRepository.EXPECT().DeleteFetchedBefore(gomock.Any(), screeningMoment.Add(-30*screeningDay)).Return(3, nil)
 
-	deletedRuns, deletedMarketData, deleteError := underTest.application.DeleteExpired(t.Context())
+	deletedRuns, deletedMarketData, deleteError := underTest.runs.DeleteExpired(t.Context())
 
 	require.NoError(t, deleteError)
 	assert.Equal(t, 2, deletedRuns)

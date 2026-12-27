@@ -18,7 +18,7 @@ const symbolScreeningWriteTimeout = 10 * time.Second
 var errSymbolScreeningRunEndedElsewhere = errors.New("symbol screening run ended elsewhere")
 
 type symbolScreeningRunner struct {
-	runService       *SymbolScreeningRunService
+	runUseCase       *SymbolScreeningRunUseCase
 	runID            uint
 	screeningRun     SymbolScreeningRunDomain
 	screeningContext context.Context
@@ -30,17 +30,17 @@ type symbolScreeningRunner struct {
 }
 
 func newSymbolScreeningRunner(
-	runService *SymbolScreeningRunService, run SymbolScreeningRunDomain,
+	runUseCase *SymbolScreeningRunUseCase, run SymbolScreeningRunDomain,
 ) *symbolScreeningRunner {
 	baseContext, cancelBase := context.WithCancel(context.Background())
 	screeningContext, cancelTimed := baseContext, context.CancelFunc(func() {})
-	if runService.timeAllowance > 0 {
+	if runUseCase.settings.TimeAllowance > 0 {
 		screeningContext, cancelTimed = context.WithTimeoutCause(
-			baseContext, runService.timeAllowance, backtest.ErrBacktestTimeAllowanceSpent)
+			baseContext, runUseCase.settings.TimeAllowance, backtest.ErrBacktestTimeAllowanceSpent)
 	}
 
 	return &symbolScreeningRunner{
-		runService:       runService,
+		runUseCase:       runUseCase,
 		runID:            run.ToEntity().ID,
 		screeningRun:     run,
 		screeningContext: screeningContext,
@@ -53,8 +53,8 @@ func newSymbolScreeningRunner(
 
 // run screens each candidate in the pasted order, then compares the passed ones with the baseline and ranks them all.
 func (runner *symbolScreeningRunner) run() {
-	service := runner.runService
-	defer service.runnerFinished()
+	useCase := runner.runUseCase
+	defer useCase.runnerFinished()
 	defer runner.stopScreening()
 	defer func() {
 		if panicValue := recover(); panicValue != nil {
@@ -64,20 +64,20 @@ func (runner *symbolScreeningRunner) run() {
 	}()
 
 	snapshot := runner.screeningRun.Snapshot()
-	period := NewSymbolScreeningPeriodDomain(snapshot, service.now(), service.defaultWarmupBarCount)
-	marginTiersBySymbol, tiersError := service.marketDataService.MarginTiersBySymbol(runner.screeningContext)
+	period := NewSymbolScreeningPeriodDomain(snapshot, useCase.now(), useCase.settings.DefaultWarmupBarCount)
+	marginTiersBySymbol, tiersError := useCase.marketDataUseCase.MarginTiersBySymbol(runner.screeningContext)
 	if tiersError != nil {
 		log.Printf("symbol screening run %d replays without margin ladders: %v", runner.runID, tiersError)
 	}
 	screening := symbolScreening{
-		marketDataService:       service.marketDataService,
-		contractBacktestService: service.contractBacktestService,
+		marketDataUseCase:       useCase.marketDataUseCase,
+		contractBacktestService: useCase.contractBacktestService,
 		snapshot:                snapshot,
 		period:                  period,
 		marginTiersBySymbol:     marginTiersBySymbol,
 	}
 
-	candidates, findError := service.candidateRepository.FindByRun(runner.screeningContext, runner.runID)
+	candidates, findError := useCase.candidateRepository.FindByRun(runner.screeningContext, runner.runID)
 	if findError != nil {
 		runner.end(findError, nil, "")
 		return
@@ -166,7 +166,7 @@ func (runner *symbolScreeningRunner) end(
 		return
 	}
 
-	now := runner.runService.now()
+	now := runner.runUseCase.now()
 	if screeningError == nil {
 		runner.screeningRun = runner.screeningRun.Succeeded(contributionFailureReason, now)
 	} else {
@@ -184,17 +184,17 @@ func (runner *symbolScreeningRunner) end(
 func (runner *symbolScreeningRunner) writeWhileRunning(
 	run SymbolScreeningRunDomain, candidates []SymbolScreeningCandidate,
 ) error {
-	service := runner.runService
+	useCase := runner.runUseCase
 	writeContext, endWrite := context.WithTimeout(context.Background(), symbolScreeningWriteTimeout)
 	defer endWrite()
 
-	return service.transactionRepository.Atomically(writeContext, func(transactionContext context.Context) error {
+	return useCase.transactionRepository.Atomically(writeContext, func(transactionContext context.Context) error {
 		for _, candidate := range candidates {
-			if saveError := service.candidateRepository.Save(transactionContext, candidate); saveError != nil {
+			if saveError := useCase.candidateRepository.Save(transactionContext, candidate); saveError != nil {
 				return saveError
 			}
 		}
-		stillRunning, updateError := service.runRepository.UpdateIfRunning(transactionContext, run.ToEntity())
+		stillRunning, updateError := useCase.runRepository.UpdateIfRunning(transactionContext, run.ToEntity())
 		if updateError != nil {
 			return updateError
 		}
@@ -202,7 +202,7 @@ func (runner *symbolScreeningRunner) writeWhileRunning(
 			return errSymbolScreeningRunEndedElsewhere
 		}
 		if run.HasFailed() {
-			return service.candidateRepository.CancelUnfinished(transactionContext, runner.runID)
+			return useCase.candidateRepository.CancelUnfinished(transactionContext, runner.runID)
 		}
 
 		return nil

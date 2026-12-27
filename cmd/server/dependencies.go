@@ -316,7 +316,7 @@ func registerFeatures(
 	)
 	tradingStrategyUseCase := tradingstrategy.NewTradingStrategyUseCase(
 		stored.tradingStrategy, strategyScriptAccessUseCase, strategyBotService)
-	symbolScreeningProfileService := symbolscreening.NewSymbolScreeningProfileService(
+	symbolScreeningProfileUseCase := symbolscreening.NewSymbolScreeningProfileUseCase(
 		stored.symbolScreeningProfile, stored.symbolScreeningRun, strategyScriptAccessUseCase)
 	tradeJournalLinkService := tradejournal.NewTradeJournalLinkService(
 		outside.opaqueIdentifier,
@@ -343,7 +343,7 @@ func registerFeatures(
 		PublishedScripts:  stored.publishedStrategyScript,
 		StrategyBots:      strategyBotService,
 		TradingStrategies: tradingStrategyUseCase,
-		ScreeningProfiles: symbolScreeningProfileService,
+		ScreeningProfiles: symbolScreeningProfileUseCase,
 		Now:               currentTime,
 		RequiresSignIn:    requiresSignIn,
 	})
@@ -457,7 +457,7 @@ func registerFeatures(
 	})
 
 	screenings := symbolscreening.Register(engine, symbolscreening.Deps{
-		Profiles:                       symbolScreeningProfileService,
+		Profiles:                       symbolScreeningProfileUseCase,
 		Runs:                           stored.symbolScreeningRun,
 		Candidates:                     stored.symbolScreeningCandidate,
 		KCandles:                       stored.symbolScreeningKCandle,
@@ -470,13 +470,15 @@ func registerFeatures(
 		ContractBacktests:              backtests.ContractService,
 		Now:                            currentTime,
 		Sleep:                          time.Sleep,
-		ReplicaName:                    settings.Replica.Name,
-		MaximumCandidatesPerRun:        settings.SymbolScreening.MaximumCandidatesPerRun,
-		TimeAllowance:                  settings.SymbolScreening.TimeAllowance,
-		DefaultWarmupBarCount:          settings.BacktestDefaultWarmupBarCount,
-		RunRetention:                   settings.SymbolScreening.RunRetention,
-		MarketDataRetention:            settings.SymbolScreening.MarketDataRetention,
-		RequiresAdministrator:          requiresAdministrator,
+		Settings: symbolscreening.SymbolScreeningRunSettingsDto{
+			ReplicaName:           settings.Replica.Name,
+			MaximumCandidateCount: settings.SymbolScreening.MaximumCandidatesPerRun,
+			TimeAllowance:         settings.SymbolScreening.TimeAllowance,
+			DefaultWarmupBarCount: settings.BacktestDefaultWarmupBarCount,
+			RunRetention:          settings.SymbolScreening.RunRetention,
+			MarketDataRetention:   settings.SymbolScreening.MarketDataRetention,
+		},
+		RequiresAdministrator: requiresAdministrator,
 	})
 	tradejournal.Register(engine, tradejournal.Deps{
 		ContractTradeRecords:           stored.contractTradeRecord,
@@ -528,7 +530,7 @@ func registerFeatures(
 			stored.replicaHeartbeat, currentTime,
 			settings.Replica.Name, settings.Replica.HeartbeatInterval),
 		assistants.ConversationService, candles.Ingestion, contractCandles.Ingestion,
-		backtests.RunService, screenings.RunService)
+		backtests.RunService, screenings.Runs)
 
 	return registeredFeatures{
 		symbols:            symbols,

@@ -49,19 +49,21 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 		{Position: 1, Symbol: "LINKUSDT", Status: "passed"},
 	}, nil).AnyTimes()
 	candidateRepository.EXPECT().CancelUnfinished(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	marketDataService := NewSymbolScreeningMarketDataService(
+	marketDataUseCase := NewSymbolScreeningMarketDataUseCase(
 		NewMockSymbolScreeningKCandleRepository(mockController),
 		NewMockSymbolScreeningFundingRateSettlementRepository(mockController),
 		contractkcandle.NewMockContractMarketDataProxy(mockController), tradingsymbol.NewMockContractSymbolLookupProxy(mockController),
 		contractmarketdata.NewMockContractFundingRateProxy(mockController), contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController),
 		now)
-	screeningHandler := NewSymbolScreeningHandler(NewSymbolScreeningApplication(
-		NewSymbolScreeningProfileService(underTest.profileRepository, underTest.runRepository,
-			strategyscript.NewStrategyScriptAccessUseCase(underTest.strategyScriptRepo,
-				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
-		NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
-			now, testsupport.NeverSleeps(t), marketDataService, nil, "replica-a", 20, 2*time.Hour, 0),
-		marketDataService, 90*24*time.Hour, 30*24*time.Hour))
+	profileUseCase := NewSymbolScreeningProfileUseCase(underTest.profileRepository, underTest.runRepository,
+		strategyscript.NewStrategyScriptAccessUseCase(underTest.strategyScriptRepo,
+			strategyscript.NewMockPublishedStrategyScriptRepository(mockController)))
+	screeningHandler := NewSymbolScreeningHandler(profileUseCase,
+		NewSymbolScreeningRunUseCase(underTest.runRepository, candidateRepository, transactionRepository,
+			now, testsupport.NeverSleeps(t), profileUseCase, marketDataUseCase, nil, SymbolScreeningRunSettingsDto{
+				ReplicaName: "replica-a", MaximumCandidateCount: 20, TimeAllowance: 2 * time.Hour,
+				RunRetention: 90 * 24 * time.Hour, MarketDataRetention: 30 * 24 * time.Hour,
+			}))
 
 	door := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()

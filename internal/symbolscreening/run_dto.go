@@ -48,3 +48,16 @@ type SymbolScreeningCandidateDto struct {
 	Findings           SymbolScreeningFindingsDto `json:"findings"`
 	RecommendationRank *int                       `json:"recommendationRank"`
 }
+
+// SymbolScreeningRunSettingsDto is how the operator has runs screened and how long what they leave is kept.
+type SymbolScreeningRunSettingsDto struct {
+	// ReplicaName marks the runs this replica screens.
+	ReplicaName string
+	// MaximumCandidateCount is at least one, whatever is set.
+	MaximumCandidateCount int
+	// TimeAllowance bounds one run; zero or less leaves it unbounded.
+	TimeAllowance         time.Duration
+	DefaultWarmupBarCount int
+	RunRetention          time.Duration
+	MarketDataRetention   time.Duration
+}

@@ -15,7 +15,7 @@ type SymbolScreeningRetentionJob struct {
 }
 
 func NewSymbolScreeningRetentionJob(
-	screeningApplication IExpiredSymbolScreeningDeleter,
+	screeningRuns IExpiredSymbolScreeningDeleter,
 	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *SymbolScreeningRetentionJob {
@@ -24,7 +24,7 @@ func NewSymbolScreeningRetentionJob(
 			if !jobLeadershipUseCase.IsLeader() {
 				return
 			}
-			deletedRuns, deletedMarketData, deleteError := screeningApplication.DeleteExpired(executionContext)
+			deletedRuns, deletedMarketData, deleteError := screeningRuns.DeleteExpired(executionContext)
 			if deleteError != nil {
 				log.Printf("expired symbol screening data could not be cleared: %v", deleteError)
 				return

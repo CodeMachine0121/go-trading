@@ -32,7 +32,7 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 	spotTradeHandler := tradejournal.NewSpotTradeRecordHandler(nil, nil)
 	contractTradeHandler := tradejournal.NewContractTradeRecordHandler(nil, nil)
 	journalSettingHandler := tradejournal.NewTradeJournalSettingHandler(nil)
-	screeningHandler := symbolscreening.NewSymbolScreeningHandler(nil)
+	screeningHandler := symbolscreening.NewSymbolScreeningHandler(nil, nil)
 	chartDrawingHandler := chartdrawing.NewChartDrawingHandler(nil)
 
 	kCandleBodies := []string{

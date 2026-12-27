@@ -57,7 +57,7 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), nil, autoordertest.NotInvolved(t), nil,
 				testsupport.NeverReadsTime(t)),
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
-			symbolscreening.NewSymbolScreeningProfileService(
+			symbolscreening.NewSymbolScreeningProfileUseCase(
 				screeningProfileRepository,
 				symbolscreening.NewMockSymbolScreeningRunRepository(mockController), nil)),
 		strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository))

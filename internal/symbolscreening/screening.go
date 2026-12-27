@@ -12,7 +12,7 @@ import (
 // symbolScreening replays one run's script over symbols, all over the same period and with the same margin ladders. Every
 // error it answers means the run itself stopped; what goes wrong with one symbol is told in that symbol's outcome.
 type symbolScreening struct {
-	marketDataService       *SymbolScreeningMarketDataService
+	marketDataUseCase       *SymbolScreeningMarketDataUseCase
 	contractBacktestService *backtest.ContractBacktestService
 	snapshot                SymbolScreeningSnapshotDto
 	period                  SymbolScreeningPeriodDomain
@@ -24,7 +24,7 @@ func (screening symbolScreening) judge(
 	screeningContext context.Context, candidate SymbolScreeningCandidateDomain,
 ) (SymbolScreeningCandidateDomain, []position.ContractClosedTradeDto, error) {
 	symbol := candidate.Symbol()
-	marketData, prepareError := screening.marketDataService.Prepare(
+	marketData, prepareError := screening.marketDataUseCase.Prepare(
 		screeningContext, symbol, screening.period, screening.marginTiersBySymbol[symbol])
 	if stopped := screening.stopCause(screeningContext); stopped != nil {
 		return candidate, nil, stopped
@@ -61,7 +61,7 @@ func (screening symbolScreening) judge(
 func (screening symbolScreening) baseline(screeningContext context.Context) (SymbolScreeningBaselineDomain, error) {
 	baseline := NewSymbolScreeningBaselineDomain(screening.period)
 	for _, symbol := range screening.snapshot.BaselineSymbols {
-		marketData, replayError := screening.marketDataService.Prepare(
+		marketData, replayError := screening.marketDataUseCase.Prepare(
 			screeningContext, symbol, screening.period, screening.marginTiersBySymbol[symbol])
 		results := []backtest.ContractBacktestResultDto{}
 		switch {

@@ -18,7 +18,7 @@ import (
 )
 
 type screeningJobsUnderTest struct {
-	application          *symbolscreening.SymbolScreeningApplication
+	runs                 *symbolscreening.SymbolScreeningRunUseCase
 	runRepository        *symbolscreening.MockSymbolScreeningRunRepository
 	kCandleRepository    *symbolscreening.MockSymbolScreeningKCandleRepository
 	settlementRepository *symbolscreening.MockSymbolScreeningFundingRateSettlementRepository
@@ -66,16 +66,18 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 			return true, nil
 		}).AnyTimes()
 
-	marketDataService := symbolscreening.NewSymbolScreeningMarketDataService(
+	marketDataService := symbolscreening.NewSymbolScreeningMarketDataUseCase(
 		underTest.kCandleRepository, underTest.settlementRepository, contractkcandle.NewMockContractMarketDataProxy(controller),
 		symbolLookupProxy, contractmarketdata.NewMockContractFundingRateProxy(controller), marginTierProxy, now)
-	underTest.application = symbolscreening.NewSymbolScreeningApplication(
-		symbolscreening.NewSymbolScreeningProfileService(symbolscreening.NewMockSymbolScreeningProfileRepository(controller),
+	underTest.runs = symbolscreening.NewSymbolScreeningRunUseCase(
+		underTest.runRepository, candidateRepository, transactionRepository, now, testsupport.NeverSleeps(t),
+		symbolscreening.NewSymbolScreeningProfileUseCase(symbolscreening.NewMockSymbolScreeningProfileRepository(controller),
 			underTest.runRepository, strategyscript.NewStrategyScriptAccessUseCase(strategyscript.NewMockStrategyScriptRepository(controller),
 				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
-		symbolscreening.NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
-			now, testsupport.NeverSleeps(t), marketDataService, nil, "replica-under-test", 20, 0, 0),
-		marketDataService, 90*24*time.Hour, 30*24*time.Hour)
+		marketDataService, nil, symbolscreening.SymbolScreeningRunSettingsDto{
+			ReplicaName: "replica-under-test", MaximumCandidateCount: 20,
+			RunRetention: 90 * 24 * time.Hour, MarketDataRetention: 30 * 24 * time.Hour,
+		})
 
 	return underTest
 }
@@ -103,7 +105,7 @@ func (underTest screeningJobsUnderTest) lastEnding(t *testing.T) symbolscreening
 func TestSymbolScreeningWorkerJobScreensOnDutyAndLetsGoWhenItStops(t *testing.T) {
 	underTest := newScreeningJobsUnderTest(t)
 	underTest.queueHoldsOneRun()
-	workerJob := NewSymbolScreeningRunWorkerJob(underTest.application, onDuty(t), time.Hour)
+	workerJob := NewSymbolScreeningRunWorkerJob(underTest.runs, onDuty(t), time.Hour)
 	workerJob.Start(t.Context())
 	nextFrom(t, underTest.looking)
 
@@ -119,7 +121,7 @@ func TestSymbolScreeningWorkerJobLetsGoWhenItLosesDuty(t *testing.T) {
 	underTest := newScreeningJobsUnderTest(t)
 	underTest.queueHoldsOneRun()
 	duty := newDuty(t, true)
-	workerJob := NewSymbolScreeningRunWorkerJob(underTest.application, duty.application, 10*time.Millisecond)
+	workerJob := NewSymbolScreeningRunWorkerJob(underTest.runs, duty.application, 10*time.Millisecond)
 	t.Cleanup(workerJob.Stop)
 	workerJob.Start(t.Context())
 	nextFrom(t, underTest.looking)
@@ -131,7 +133,7 @@ func TestSymbolScreeningWorkerJobLetsGoWhenItLosesDuty(t *testing.T) {
 
 func TestSymbolScreeningWorkerJobLeavesTheQueueAloneOffDuty(t *testing.T) {
 	underTest := newScreeningJobsUnderTest(t)
-	workerJob := NewSymbolScreeningRunWorkerJob(underTest.application, newDuty(t, false).application, time.Hour)
+	workerJob := NewSymbolScreeningRunWorkerJob(underTest.runs, newDuty(t, false).application, time.Hour)
 
 	workerJob.Start(t.Context())
 	workerJob.Stop()
@@ -147,7 +149,7 @@ func TestSymbolScreeningWorkerJobCarriesOnWhenTheQueueCannotBeRead(t *testing.T)
 			read <- "read"
 			return symbolscreening.SymbolScreeningRun{}, false, errors.New("storage unavailable")
 		}).AnyTimes()
-	workerJob := NewSymbolScreeningRunWorkerJob(underTest.application, onDuty(t), 10*time.Millisecond)
+	workerJob := NewSymbolScreeningRunWorkerJob(underTest.runs, onDuty(t), 10*time.Millisecond)
 	t.Cleanup(workerJob.Stop)
 
 	workerJob.Start(t.Context())
@@ -167,7 +169,7 @@ func TestSymbolScreeningRetentionJobClearsOutOnlyOnDuty(t *testing.T) {
 				deleted <- "deleted"
 				return 2, nil
 			})
-		retentionJob := NewSymbolScreeningRetentionJob(underTest.application, onDuty(t), time.Hour)
+		retentionJob := NewSymbolScreeningRetentionJob(underTest.runs, onDuty(t), time.Hour)
 		t.Cleanup(retentionJob.Stop)
 
 		retentionJob.Start(t.Context())
@@ -183,7 +185,7 @@ func TestSymbolScreeningRetentionJobClearsOutOnlyOnDuty(t *testing.T) {
 				tried <- "tried"
 				return 0, errors.New("storage unavailable")
 			})
-		retentionJob := NewSymbolScreeningRetentionJob(underTest.application, onDuty(t), time.Hour)
+		retentionJob := NewSymbolScreeningRetentionJob(underTest.runs, onDuty(t), time.Hour)
 		t.Cleanup(retentionJob.Stop)
 
 		retentionJob.Start(t.Context())
@@ -193,7 +195,7 @@ func TestSymbolScreeningRetentionJobClearsOutOnlyOnDuty(t *testing.T) {
 
 	t.Run("off duty", func(t *testing.T) {
 		underTest := newScreeningJobsUnderTest(t)
-		retentionJob := NewSymbolScreeningRetentionJob(underTest.application, newDuty(t, false).application, time.Hour)
+		retentionJob := NewSymbolScreeningRetentionJob(underTest.runs, newDuty(t, false).application, time.Hour)
 
 		retentionJob.Start(t.Context())
 		retentionJob.Stop()
