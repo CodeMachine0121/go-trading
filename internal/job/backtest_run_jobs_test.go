@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -32,11 +31,10 @@ type backtestRunJobsUnderTest struct {
 // newBacktestRunJobsUnderTest replays runs whose scripts run until their replay is cut off.
 func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 	t.Helper()
-	controller := gomock.NewController(t)
 	now := func() time.Time { return currentTime }
-	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, kcandle.KCandleQueryDomain, int) ([]kcandle.KCandle, error) {
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, kcandle.KCandleQueryDomain, int) ([]kcandle.KCandle, error) {
 			kCandles := []kcandle.KCandle{}
 			for hour := range 2 {
 				price := decimal.NewFromInt(100)
@@ -46,7 +44,7 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 				})
 			}
 			return kCandles, nil
-		}).AnyTimes()
+		}).Maybe()
 	replaying := make(chan struct{}, 8)
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().

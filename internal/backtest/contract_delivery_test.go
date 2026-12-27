@@ -91,7 +91,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 	backtestUseCase := NewBacktestUseCase(
-		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(t),
+		kcandle.NewMockKCandleRepository(t), indicator.NewMockIndicatorScriptProxy(t),
 		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestRouterQueryMaxResults, 0)
 	contractBacktestUseCase := NewContractBacktestUseCase(
 		kCandleContractRepository, settlementRepository, statisticRepository,

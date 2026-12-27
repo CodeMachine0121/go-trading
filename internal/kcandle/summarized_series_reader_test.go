@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -27,9 +26,8 @@ type summarizedSpotSeriesUnderTest struct {
 func newSummarizedSpotSeriesUnderTest(t *testing.T) summarizedSpotSeriesUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
-	kCandleRepository := NewMockKCandleRepository(mockController)
-	summaryDayRepository := NewMockKCandleSummaryDayRepository(mockController)
+	kCandleRepository := NewMockKCandleRepository(t)
+	summaryDayRepository := NewMockKCandleSummaryDayRepository(t)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).Maybe()
@@ -43,10 +41,10 @@ func newSummarizedSpotSeriesUnderTest(t *testing.T) summarizedSpotSeriesUnderTes
 	}
 }
 
-func (underTest summarizedSpotSeriesUnderTest) expectSpotProbe(firstMissingDay time.Time, summarizedEnd time.Time, probeError error) *gomock.Call {
+func (underTest summarizedSpotSeriesUnderTest) expectSpotProbe(firstMissingDay time.Time, summarizedEnd time.Time, probeError error) *mock.Call {
 	return underTest.kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(firstMissingDay, summarizedEnd.Add(-time.Microsecond)), 1).
-		Return([]KCandle{{Symbol: "BTCUSDT", OpenTime: firstMissingDay}}, probeError)
+		FindInRange(mock.Anything, stretchOf(firstMissingDay, summarizedEnd.Add(-time.Microsecond)), 1).
+		Return([]KCandle{{Symbol: "BTCUSDT", OpenTime: firstMissingDay}}, probeError).Once()
 }
 
 func TestSpotDailySeriesKeepsFiguresNoMinuteReportedUnreported(t *testing.T) {
@@ -58,15 +56,15 @@ func TestSpotDailySeriesKeepsFiguresNoMinuteReportedUnreported(t *testing.T) {
 		Volume: decimal.RequireFromString("1"),
 	}
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
-		Return(nil, nil)
+		FindDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
+		Return(nil, nil).Once()
 	underTest.expectSpotProbe(octoberDay(11), octoberDay(12), nil)
 	underTest.kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
-		Return([]KCandle{minuteWithoutQuoteVolume}, nil)
-	underTest.summaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil)
+		FindInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
+		Return([]KCandle{minuteWithoutQuoteVolume}, nil).Once()
+	underTest.summaryDayRepository.EXPECT().SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Once()
 	underTest.kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(12), octoberDay(12)), 1).Return(nil, nil)
+		FindInRange(mock.Anything, stretchOf(octoberDay(12), octoberDay(12)), 1).Return(nil, nil).Once()
 
 	series, seriesError := underTest.useCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
@@ -85,33 +83,33 @@ func TestSpotCoarseSeriesReportsWhicheverReadFails(t *testing.T) {
 		arrange func(underTest summarizedSpotSeriesUnderTest)
 	}{
 		{"reading the day states", func(underTest summarizedSpotSeriesUnderTest) {
-			underTest.summaryDayRepository.EXPECT().FindDaysInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(nil, failure)
+			underTest.summaryDayRepository.EXPECT().FindDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, failure).Once()
 		}},
 		{"probing for any stored minute", func(underTest summarizedSpotSeriesUnderTest) {
-			underTest.summaryDayRepository.EXPECT().FindDaysInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(nil, nil)
+			underTest.summaryDayRepository.EXPECT().FindDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, nil).Once()
 			underTest.expectSpotProbe(octoberDay(11), octoberDay(12), failure)
 		}},
 		{"reading a missing day", func(underTest summarizedSpotSeriesUnderTest) {
-			underTest.summaryDayRepository.EXPECT().FindDaysInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(nil, nil)
+			underTest.summaryDayRepository.EXPECT().FindDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, nil).Once()
 			underTest.expectSpotProbe(octoberDay(11), octoberDay(12), nil)
-			underTest.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), minutesInADay).Return(nil, failure)
+			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, minutesInADay).Return(nil, failure).Once()
 		}},
 		{"storing a merged day", func(underTest summarizedSpotSeriesUnderTest) {
-			underTest.summaryDayRepository.EXPECT().FindDaysInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(nil, nil)
+			underTest.summaryDayRepository.EXPECT().FindDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, nil).Once()
 			underTest.expectSpotProbe(octoberDay(11), octoberDay(12), nil)
-			underTest.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), minutesInADay).Return(nil, nil)
-			underTest.summaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), gomock.Any()).Return(false, failure)
+			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, minutesInADay).Return(nil, nil).Once()
+			underTest.summaryDayRepository.EXPECT().SaveSummarized(mock.Anything, mock.Anything).Return(false, failure).Once()
 		}},
 		{"reading the partial end", func(underTest summarizedSpotSeriesUnderTest) {
-			underTest.summaryDayRepository.EXPECT().FindDaysInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+			underTest.summaryDayRepository.EXPECT().FindDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Return([]KCandleSummaryDay{{Day: octoberDay(11), Revision: 2, Summarized: true,
-					Summaries: []KCandleSummary{{Symbol: "BTCUSDT", Interval: "1d", OpenTime: octoberDay(11)}}}}, nil)
-			underTest.kCandleRepository.EXPECT().FindInRange(gomock.Any(), stretchOf(octoberDay(12), octoberDay(12)), 1).
-				Return(nil, failure)
+					Summaries: []KCandleSummary{{Symbol: "BTCUSDT", Interval: "1d", OpenTime: octoberDay(11)}}}}, nil).Once()
+			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, stretchOf(octoberDay(12), octoberDay(12)), 1).
+				Return(nil, failure).Once()
 		}},
 	}
 
@@ -143,9 +141,8 @@ func spotMinuteAt(openTime time.Time, closePrice string) KCandle {
 }
 
 func TestSpotSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
-	mockController := gomock.NewController(t)
-	kCandleRepository := NewMockKCandleRepository(mockController)
-	summaryDayRepository := NewMockKCandleSummaryDayRepository(mockController)
+	kCandleRepository := NewMockKCandleRepository(t)
+	summaryDayRepository := NewMockKCandleSummaryDayRepository(t)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).Maybe()
@@ -162,14 +159,14 @@ func TestSpotSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
 	}
 
 	summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", gomock.Any(), octoberDay(11), octoberDay(12)).
+		FindDaysInRange(mock.Anything, "BTCUSDT", mock.Anything, octoberDay(11), octoberDay(12)).
 		Return(nil, nil).Times(2)
 
 	probeCount := atomic.Int32{}
 	secondProbed := make(chan struct{})
 	kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
-		DoAndReturn(func(_ context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
+		FindInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
+		RunAndReturn(func(_ context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
 			if probeCount.Add(1) == 2 {
 				close(secondProbed)
 			}
@@ -180,16 +177,16 @@ func TestSpotSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
 	releaseFlight := make(chan struct{})
 	// Both 1d and 4h readers must coalesce onto a single day-minute read and summary save.
 	kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
-		DoAndReturn(func(_ context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
+		FindInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
+		RunAndReturn(func(_ context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
 			close(inFlightEntered)
 			<-releaseFlight
 			return dayMinutes, nil
-		}).Times(1)
+		}).Once()
 	summaryDayRepository.EXPECT().
-		SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil).Times(1)
+		SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Once()
 	kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(12), octoberDay(12)), 1).
+		FindInRange(mock.Anything, stretchOf(octoberDay(12), octoberDay(12)), 1).
 		Return(nil, nil).Times(2)
 
 	var dailySeries, fourHourSeries KCandleSeriesDto
@@ -230,14 +227,14 @@ func TestSummaryFlightCancelingOneWaiterDoesNotCancelSibling(t *testing.T) {
 	dayMinutes := []KCandle{spotMinuteAt(octoberDay(11).Add(time.Hour), "100")}
 
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
+		FindDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
 		Return(nil, nil).Times(2)
 
 	probeCount := atomic.Int32{}
 	secondProbed := make(chan struct{})
 	underTest.kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
-		DoAndReturn(func(_ context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
+		FindInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
+		RunAndReturn(func(_ context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
 			if probeCount.Add(1) == 2 {
 				close(secondProbed)
 			}
@@ -247,20 +244,20 @@ func TestSummaryFlightCancelingOneWaiterDoesNotCancelSibling(t *testing.T) {
 	inFlightEntered := make(chan struct{})
 	releaseFlight := make(chan struct{})
 	underTest.kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
-		DoAndReturn(func(workContext context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
+		FindInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
+		RunAndReturn(func(workContext context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
 			close(inFlightEntered)
 			<-releaseFlight
 			if workContext.Err() != nil {
 				return nil, workContext.Err()
 			}
 			return dayMinutes, nil
-		}).Times(1)
+		}).Once()
 	underTest.summaryDayRepository.EXPECT().
-		SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil).Times(1)
+		SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Once()
 	underTest.kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(12), octoberDay(12)), 1).
-		Return(nil, nil).Times(1)
+		FindInRange(mock.Anything, stretchOf(octoberDay(12), octoberDay(12)), 1).
+		Return(nil, nil).Once()
 
 	leaderContext, cancelLeader := context.WithCancel(t.Context())
 	defer cancelLeader()
@@ -301,14 +298,14 @@ func TestSummaryFlightCancelingAllWaitersAbortsUnderlyingWorkAndEvictsKey(t *tes
 	dayMinutes := []KCandle{spotMinuteAt(octoberDay(11).Add(time.Hour), "100")}
 
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
+		FindDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
 		Return(nil, nil).Times(3)
 
 	probeCount := atomic.Int32{}
 	secondProbed := make(chan struct{})
 	underTest.kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
-		DoAndReturn(func(_ context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
+		FindInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
+		RunAndReturn(func(_ context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
 			if probeCount.Add(1) == 2 {
 				close(secondProbed)
 			}
@@ -318,24 +315,23 @@ func TestSummaryFlightCancelingAllWaitersAbortsUnderlyingWorkAndEvictsKey(t *tes
 	inFlightEntered := make(chan struct{})
 	workCanceled := make(chan struct{})
 	firstCall := underTest.kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
-		DoAndReturn(func(workContext context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
+		FindInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
+		RunAndReturn(func(workContext context.Context, _ KCandleQueryDomain, _ int) ([]KCandle, error) {
 			close(inFlightEntered)
 			<-workContext.Done()
 			close(workCanceled)
 			return nil, workContext.Err()
-		}).Times(1)
+		}).Once()
 
 	// A third caller arriving after all waiters canceled starts a fresh flight and succeeds.
 	underTest.kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
-		After(firstCall).
-		Return(dayMinutes, nil).Times(1)
+		FindInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
+		Return(dayMinutes, nil).Once().NotBefore(firstCall)
 	underTest.summaryDayRepository.EXPECT().
-		SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil).Times(1)
+		SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Once()
 	underTest.kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(12), octoberDay(12)), 1).
-		Return(nil, nil).Times(1)
+		FindInRange(mock.Anything, stretchOf(octoberDay(12), octoberDay(12)), 1).
+		Return(nil, nil).Once()
 
 	ctx1, cancel1 := context.WithCancel(t.Context())
 	ctx2, cancel2 := context.WithCancel(t.Context())
@@ -410,9 +406,12 @@ func TestSpotLatestBucketsAreReadStretchByStretch(t *testing.T) {
 	emptyDay := func(day int) KCandleSummaryDay {
 		return KCandleSummaryDay{Symbol: "BTCUSDT", Day: octoberDay(day), Revision: 1, Summarized: true}
 	}
-	daysBetween := func(days *MockKCandleSummaryDayRepository, firstDay int, endDay int) *gomock.Call {
+	daysBetween := func(
+		days *MockKCandleSummaryDayRepository, firstDay int, endDay int, summaryDays []KCandleSummaryDay, readError error,
+	) *mock.Call {
 		return days.EXPECT().FindDaysInRange(
-			gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(firstDay), octoberDay(endDay))
+			mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(firstDay), octoberDay(endDay)).
+			Return(summaryDays, readError).Once()
 	}
 	testCases := []struct {
 		name     string
@@ -423,45 +422,44 @@ func TestSpotLatestBucketsAreReadStretchByStretch(t *testing.T) {
 	}{
 		{"an interval without summaries counts back over the stored minutes", "15m",
 			func(candles *MockKCandleRepository, _ *MockKCandleSummaryDayRepository) {
-				candles.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", octoberDay(18), 45).
-					Return([]KCandle{{OpenTime: octoberDay(17)}}, nil)
+				candles.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", octoberDay(18), 45).
+					Return([]KCandle{{OpenTime: octoberDay(17)}}, nil).Once()
 			}, []time.Time{octoberDay(17)}, nil},
 		{"one stretch is enough when every bucket holds candles", "1d",
 			func(_ *MockKCandleRepository, days *MockKCandleSummaryDayRepository) {
-				daysBetween(days, 16, 18).Return([]KCandleSummaryDay{dailySummaryOf(16), dailySummaryOf(17)}, nil)
+				daysBetween(days, 16, 18, []KCandleSummaryDay{dailySummaryOf(16), dailySummaryOf(17)}, nil)
 			}, []time.Time{octoberDay(16), octoberDay(17)}, nil},
 		{"an empty stretch is jumped over to the candle before it", "1d",
 			func(candles *MockKCandleRepository, days *MockKCandleSummaryDayRepository) {
-				gomock.InOrder(
-					daysBetween(days, 16, 18).Return([]KCandleSummaryDay{emptyDay(16), dailySummaryOf(17)}, nil),
-					candles.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", octoberDay(16), 1).
-						Return([]KCandle{{OpenTime: octoberDay(12).Add(5 * time.Hour)}}, nil),
-					daysBetween(days, 11, 13).Return([]KCandleSummaryDay{emptyDay(11), dailySummaryOf(12)}, nil),
+				mock.InOrder(
+					daysBetween(days, 16, 18, []KCandleSummaryDay{emptyDay(16), dailySummaryOf(17)}, nil),
+					candles.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", octoberDay(16), 1).
+						Return([]KCandle{{OpenTime: octoberDay(12).Add(5 * time.Hour)}}, nil).Once(),
+					daysBetween(days, 11, 13, []KCandleSummaryDay{emptyDay(11), dailySummaryOf(12)}, nil),
 				)
 			}, []time.Time{octoberDay(17), octoberDay(12)}, nil},
 		{"history running out ends it with what was found", "1d",
 			func(candles *MockKCandleRepository, days *MockKCandleSummaryDayRepository) {
-				gomock.InOrder(
-					daysBetween(days, 16, 18).Return([]KCandleSummaryDay{emptyDay(16), dailySummaryOf(17)}, nil),
-					candles.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", octoberDay(16), 1).Return(nil, nil),
+				mock.InOrder(
+					daysBetween(days, 16, 18, []KCandleSummaryDay{emptyDay(16), dailySummaryOf(17)}, nil),
+					candles.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", octoberDay(16), 1).Return(nil, nil).Once(),
 				)
 			}, []time.Time{octoberDay(17)}, nil},
 		{"a stretch that cannot be read is reported", "1d",
 			func(_ *MockKCandleRepository, days *MockKCandleSummaryDayRepository) {
-				daysBetween(days, 16, 18).Return(nil, failure)
+				daysBetween(days, 16, 18, nil, failure)
 			}, []time.Time{}, failure},
 		{"an earlier candle that cannot be looked for is reported", "1d",
 			func(candles *MockKCandleRepository, days *MockKCandleSummaryDayRepository) {
-				daysBetween(days, 16, 18).Return([]KCandleSummaryDay{emptyDay(16), dailySummaryOf(17)}, nil)
-				candles.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", octoberDay(16), 1).Return(nil, failure)
+				daysBetween(days, 16, 18, []KCandleSummaryDay{emptyDay(16), dailySummaryOf(17)}, nil)
+				candles.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", octoberDay(16), 1).Return(nil, failure).Once()
 			}, []time.Time{}, failure},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			mockController := gomock.NewController(t)
-			candles := NewMockKCandleRepository(mockController)
-			days := NewMockKCandleSummaryDayRepository(mockController)
+			candles := NewMockKCandleRepository(t)
+			days := NewMockKCandleSummaryDayRepository(t)
 			testCase.arrange(candles, days)
 
 			found, readError := NewKCandleSummarizedSeriesReader(candles, days, nil).

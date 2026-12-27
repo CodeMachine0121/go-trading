@@ -87,7 +87,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
-	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	marketCatalog := market.NewMarketCatalogDomain(
 		map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
@@ -150,7 +150,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 			tradingStrategyUseCase,
 			strategyScriptAccessUseCase,
 			indicator.NewSpotIndicatorCalculationUseCase(
-				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolRepository,
 				indicator.NewMockIndicatorScriptProxy(t),
 				now, marketCatalog, 1000, nil),
 			indicator.NewContractIndicatorCalculationUseCase(
@@ -160,7 +160,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 				indicator.NewMockContractIndicatorScriptProxy(t), contractorderflowtest.NoOrderFlow(t),
 				now, marketCatalog, 1000, nil),
 			kcandle.NewKCandleUseCase(
-				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
 			contractkcandle.NewKCandleContractUseCase(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(t), now, marketCatalog, 1000, nil),

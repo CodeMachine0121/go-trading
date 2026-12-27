@@ -68,7 +68,7 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 
 	// The spot follow's mocks have no expectations, so reaching them fails the test.
 	spotFollowUseCase := NewKCandleFollowUseCase(
-		NewMockLiveMarketDataProxy(mockController), kcandle.NewMockKCandleRepository(mockController),
+		NewMockLiveMarketDataProxy(mockController), kcandle.NewMockKCandleRepository(t),
 		tradingsymbol.NewMockTradingSymbolRepository(t), now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second)
 	t.Cleanup(spotFollowUseCase.Stop)

@@ -87,9 +87,9 @@ func newFollowRouterUnderTest(
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 	liveMarketDataProxy := NewMockLiveMarketDataProxy(mockController)
-	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	// Storing closed candles is covered by the follow's own tests; here it is just allowed.
-	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).AnyTimes()
+	kCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(kcandle.KCandle{}, nil).Maybe()
 
 	// Atomic because concurrent viewers and the feed may read the clock at the same time.
 	var readings atomic.Int64
@@ -376,7 +376,7 @@ func TestWatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 
 	kCandleFollowUseCase := NewKCandleFollowUseCase(
 		NewMockLiveMarketDataProxy(mockController),
-		kcandle.NewMockKCandleRepository(mockController),
+		kcandle.NewMockKCandleRepository(t),
 		tradingSymbolRepository, now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second,

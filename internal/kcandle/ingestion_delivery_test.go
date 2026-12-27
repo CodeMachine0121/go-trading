@@ -11,7 +11,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -28,15 +27,14 @@ type backfillRouterUnderTest struct {
 // newBackfillRouterUnderTest wires the real use cases, mocking only storage and the market source.
 func newBackfillRouterUnderTest(t *testing.T) backfillRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	kCandleRepository := NewMockKCandleRepository(mockController)
-	marketDataProxy := NewMockMarketDataProxy(mockController)
+	kCandleRepository := NewMockKCandleRepository(t)
+	marketDataProxy := NewMockMarketDataProxy(t)
 	now := func() time.Time { return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC) }
 
 	backfillHandler := NewKCandleBackfillHandler(
 		NewKCandleIngestionUseCase(
-			kCandleRepository, NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
+			kCandleRepository, NewMockKCandleHistorySyncRunRepository(t), tradingSymbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 				market.MarketCrypto: {},
 			}), 5, time.Hour, 2, "replica-under-test"))
@@ -69,10 +67,10 @@ func TestCatchingUpASymbolReportsWhatItCollected(t *testing.T) {
 		tradingsymbol.TradingSymbol{
 			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).Once()
-	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]KCandle{}, nil)
-	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		Return([]MarketKCandleVo{}, nil)
+	underTest.kCandleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+		Return([]KCandle{}, nil).Once()
+	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+		Return([]MarketKCandleVo{}, nil).Once()
 
 	response := underTest.post(`{"symbol":"BTCUSDT"}`)
 
@@ -88,10 +86,10 @@ func TestCatchingUpAnswersWithASkippedListEvenWhenTheSourceWillNotAnswer(t *test
 		tradingsymbol.TradingSymbol{
 			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).Once()
-	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]KCandle{}, nil)
-	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		Return(nil, errors.New("source unavailable"))
+	underTest.kCandleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+		Return([]KCandle{}, nil).Once()
+	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+		Return(nil, errors.New("source unavailable")).Once()
 
 	response := underTest.post(`{"symbol":"BTCUSDT"}`)
 

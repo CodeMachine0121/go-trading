@@ -39,7 +39,7 @@ func newSummaryJobUnderTest(
 
 	summaryJob := NewKCandleSummaryJob(
 		kcandlesummary.NewKCandleSummaryUseCase(
-			kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController),
+			kcandle.NewMockKCandleRepository(t), kcandle.NewMockKCandleSummaryDayRepository(t),
 			contractkcandle.NewMockKCandleContractRepository(mockController),
 			contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 			tradingSymbolRepository, contractTradingSymbolRepository, now,

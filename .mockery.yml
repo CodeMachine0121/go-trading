@@ -43,7 +43,7 @@ packages:
       all: true
   github.com/CodeMachine0121/go-trading/internal/kcandle:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/kcandlesummary:
     config:
       all: false

@@ -66,7 +66,7 @@ func newRosterJobUnderTestEvery(
 		}).Maybe()
 	now := func() time.Time { return taiwanSessionMoment }
 	followService := livefollow.NewKCandleFollowUseCase(
-		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController), tradingSymbolRepository, now,
+		liveMarketDataProxy, kcandle.NewMockKCandleRepository(t), tradingSymbolRepository, now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 			market.MarketTaiwanStock: {
 				TradingSession: market.TradingSessionVo{

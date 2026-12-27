@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -50,28 +49,27 @@ func newJobUnderTestWith(
 ) jobUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
-	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
-	marketDataProxy := kcandle.NewMockMarketDataProxy(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	marketDataProxy := kcandle.NewMockMarketDataProxy(t)
 	now := func() time.Time { return currentTime }
 	sleep := func(time.Duration) { t.Error("a round waited, although no call failed") }
 
 	stages := make(chan string, 64)
 	backfillSymbols := make(chan string, 64)
 
-	kCandleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).
-		DoAndReturn(func(_ context.Context, symbol string, limit int) ([]kcandle.KCandle, error) {
+	kCandleRepository.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).
+		RunAndReturn(func(_ context.Context, symbol string, limit int) ([]kcandle.KCandle, error) {
 			stages <- "backfill"
 			backfillSymbols <- symbol
 			return []kcandle.KCandle{}, nil
-		}).AnyTimes()
-	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, window market.KCandleFetchWindowVo) ([]kcandle.MarketKCandleVo, error) {
+		}).Maybe()
+	marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, window market.KCandleFetchWindowVo) ([]kcandle.MarketKCandleVo, error) {
 			if window.StartTime.Equal(scheduledWindowStart) {
 				stages <- "scheduled round"
 			}
 			return []kcandle.MarketKCandleVo{}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	watchedSymbols := make([]tradingsymbol.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
@@ -85,7 +83,7 @@ func newJobUnderTestWith(
 
 	ingestionJob := NewKCandleIngestionJob(
 		kcandle.NewKCandleIngestionUseCase(
-			kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
+			kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(t), tradingSymbolRepository, marketDataProxy, now, sleep,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			roundCandleCount, lookback, 2, "replica-under-test"),
 		jobLeadershipUseCase, testInterval)
@@ -194,9 +192,8 @@ type slowJobUnderTest struct {
 func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
-	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
-	marketDataProxy := kcandle.NewMockMarketDataProxy(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	marketDataProxy := kcandle.NewMockMarketDataProxy(t)
 	now := func() time.Time { return currentTime }
 	sleep := func(time.Duration) { t.Error("a round waited, although no call failed") }
 
@@ -204,13 +201,13 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 	heldRound := make(chan struct{})
 	releaseTheRound := sync.OnceFunc(func() { close(heldRound) })
 
-	kCandleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).
-		DoAndReturn(func(_ context.Context, _ string, _ int) ([]kcandle.KCandle, error) {
+	kCandleRepository.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).
+		RunAndReturn(func(_ context.Context, _ string, _ int) ([]kcandle.KCandle, error) {
 			stages <- "backfill"
 			return []kcandle.KCandle{}, nil
-		}).AnyTimes()
-	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, window market.KCandleFetchWindowVo) ([]kcandle.MarketKCandleVo, error) {
+		}).Maybe()
+	marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, window market.KCandleFetchWindowVo) ([]kcandle.MarketKCandleVo, error) {
 			if !window.StartTime.Equal(scheduledWindowStart) {
 				return []kcandle.MarketKCandleVo{}, nil
 			}
@@ -219,7 +216,7 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 			<-heldRound
 
 			return []kcandle.MarketKCandleVo{}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return([]tradingsymbol.TradingSymbol{
@@ -228,7 +225,7 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 
 	ingestionJob := NewKCandleIngestionJob(
 		kcandle.NewKCandleIngestionUseCase(
-			kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
+			kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(t), tradingSymbolRepository, marketDataProxy, now, sleep,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			roundCandleCount, lookback, 2, "replica-under-test"),
 		onDuty(t), testInterval)

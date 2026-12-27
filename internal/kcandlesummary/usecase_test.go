@@ -37,8 +37,8 @@ func newSummaryServiceUnderTest(
 	contractTradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(watchedContracts, nil).Once()
 	now := func() time.Time { return summarizedSeriesNow }
 	underTest := summaryServiceUnderTest{
-		kCandleRepository:            kcandle.NewMockKCandleRepository(mockController),
-		summaryDayRepository:         kcandle.NewMockKCandleSummaryDayRepository(mockController),
+		kCandleRepository:            kcandle.NewMockKCandleRepository(t),
+		summaryDayRepository:         kcandle.NewMockKCandleSummaryDayRepository(t),
 		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(mockController),
 		contractSummaryDayRepository: contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 	}
@@ -51,8 +51,8 @@ func newSummaryServiceUnderTest(
 	return underTest
 }
 
-func summaryDayOn(day time.Time) gomock.Matcher {
-	return gomock.Cond(func(summaryDay kcandle.KCandleSummaryDay) bool {
+func summaryDayOn(day time.Time) any {
+	return mock.MatchedBy(func(summaryDay kcandle.KCandleSummaryDay) bool {
 		return summaryDay.Day.Equal(day) && summaryDay.Summarized
 	})
 }
@@ -61,20 +61,20 @@ func TestBackgroundRoundSummarizesTheLastTwoFinishedDaysOfAWatchedSymbol(t *test
 	underTest := newSummaryServiceUnderTest(t,
 		[]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}}, nil)
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(16), octoberDay(18)).
-		Return(nil, nil)
-	gomock.InOrder(
+		FindDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(16), octoberDay(18)).
+		Return(nil, nil).Once()
+	mock.InOrder(
 		underTest.kCandleRepository.EXPECT().
-			FindInRange(gomock.Any(), stretchOf(octoberDay(16), octoberDay(18).Add(-time.Microsecond)), 1).
-			Return([]kcandle.KCandle{{Symbol: "BTCUSDT", OpenTime: octoberDay(16)}}, nil),
+			FindInRange(mock.Anything, mock.MatchedBy(stretchOf(octoberDay(16), octoberDay(18).Add(-time.Microsecond)).Matches), 1).
+			Return([]kcandle.KCandle{{Symbol: "BTCUSDT", OpenTime: octoberDay(16)}}, nil).Once(),
 		underTest.kCandleRepository.EXPECT().
-			FindInRange(gomock.Any(), stretchOf(octoberDay(16), octoberDay(16).Add(lastMicrosecondOfADay)), minutesInADay).
-			Return(nil, nil),
-		underTest.summaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), summaryDayOn(octoberDay(16))).Return(true, nil),
+			FindInRange(mock.Anything, mock.MatchedBy(stretchOf(octoberDay(16), octoberDay(16).Add(lastMicrosecondOfADay)).Matches), minutesInADay).
+			Return(nil, nil).Once(),
+		underTest.summaryDayRepository.EXPECT().SaveSummarized(mock.Anything, summaryDayOn(octoberDay(16))).Return(true, nil).Once(),
 		underTest.kCandleRepository.EXPECT().
-			FindInRange(gomock.Any(), stretchOf(octoberDay(17), octoberDay(17).Add(lastMicrosecondOfADay)), minutesInADay).
-			Return(nil, nil),
-		underTest.summaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), summaryDayOn(octoberDay(17))).Return(true, nil),
+			FindInRange(mock.Anything, mock.MatchedBy(stretchOf(octoberDay(17), octoberDay(17).Add(lastMicrosecondOfADay)).Matches), minutesInADay).
+			Return(nil, nil).Once(),
+		underTest.summaryDayRepository.EXPECT().SaveSummarized(mock.Anything, summaryDayOn(octoberDay(17))).Return(true, nil).Once(),
 	)
 
 	require.NoError(t, underTest.useCase.RunRound(t.Context()))
@@ -107,8 +107,8 @@ func TestBackgroundRoundGoesOnPastASymbolThatFailsAndReportsIt(t *testing.T) {
 		[]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}},
 		[]tradingsymbol.ContractTradingSymbol{{Symbol: "ETHUSDT", IsWatched: true}})
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(16), octoberDay(18)).
-		Return(nil, readFailure)
+		FindDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(16), octoberDay(18)).
+		Return(nil, readFailure).Once()
 	underTest.contractSummaryDayRepository.EXPECT().
 		FindDaysInRange(gomock.Any(), "ETHUSDT", market.AggregationIntervalOneDay, octoberDay(16), octoberDay(18)).
 		Return([]contractkcandle.KCandleContractSummaryDay{
@@ -147,7 +147,7 @@ func TestBackgroundRoundReportsAnUnreadableWatchlist(t *testing.T) {
 			}
 			now := func() time.Time { return summarizedSeriesNow }
 			summaryUseCase := NewKCandleSummaryUseCase(
-				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController),
+				kcandle.NewMockKCandleRepository(t), kcandle.NewMockKCandleSummaryDayRepository(t),
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingSymbolRepository, contractTradingSymbolRepository, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), nil, nil)
@@ -177,19 +177,19 @@ func TestBackgroundRoundStoresTheFinishedDayWithEachOfItsHours(t *testing.T) {
 	underTest := newSummaryServiceUnderTest(t,
 		[]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}}, nil)
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(16), octoberDay(18)).
-		Return([]kcandle.KCandleSummaryDay{{Symbol: "BTCUSDT", Day: octoberDay(16), Summarized: true}}, nil)
+		FindDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(16), octoberDay(18)).
+		Return([]kcandle.KCandleSummaryDay{{Symbol: "BTCUSDT", Day: octoberDay(16), Summarized: true}}, nil).Once()
 	underTest.kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(17), octoberDay(18).Add(-time.Microsecond)), 1).
-		Return([]kcandle.KCandle{{Symbol: "BTCUSDT", OpenTime: octoberDay(17)}}, nil)
+		FindInRange(mock.Anything, mock.MatchedBy(stretchOf(octoberDay(17), octoberDay(18).Add(-time.Microsecond)).Matches), 1).
+		Return([]kcandle.KCandle{{Symbol: "BTCUSDT", OpenTime: octoberDay(17)}}, nil).Once()
 	underTest.kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), stretchOf(octoberDay(17), octoberDay(17).Add(lastMicrosecondOfADay)), minutesInADay).
+		FindInRange(mock.Anything, mock.MatchedBy(stretchOf(octoberDay(17), octoberDay(17).Add(lastMicrosecondOfADay)).Matches), minutesInADay).
 		Return([]kcandle.KCandle{
 			{Symbol: "BTCUSDT", OpenTime: octoberDay(17).Add(9 * time.Hour), Volume: decimal.RequireFromString("1")},
 			{Symbol: "BTCUSDT", OpenTime: octoberDay(17).Add(15 * time.Hour), Volume: decimal.RequireFromString("2")},
-		}, nil)
+		}, nil).Once()
 	underTest.summaryDayRepository.EXPECT().
-		SaveSummarized(gomock.Any(), gomock.Cond(func(summaryDay kcandle.KCandleSummaryDay) bool {
+		SaveSummarized(mock.Anything, mock.MatchedBy(func(summaryDay kcandle.KCandleSummaryDay) bool {
 			intervals := map[string]int{}
 			for _, summary := range summaryDay.Summaries {
 				intervals[summary.Interval]++
@@ -197,7 +197,7 @@ func TestBackgroundRoundStoresTheFinishedDayWithEachOfItsHours(t *testing.T) {
 
 			return summaryDay.Day.Equal(octoberDay(17)) && intervals["1h"] == 2 && intervals["1d"] == 1
 		})).
-		Return(true, nil)
+		Return(true, nil).Once()
 
 	require.NoError(t, underTest.useCase.RunRound(t.Context()))
 }
@@ -206,16 +206,13 @@ func TestBackgroundRoundNeverSummarizesASymbolOnNoList(t *testing.T) {
 	underTest := newSummaryServiceUnderTest(t,
 		[]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}}, nil)
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any(), gomock.Any()).
+		FindDaysInRange(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandleSummaryDay{
 			{Symbol: "BTCUSDT", Day: octoberDay(16), Summarized: true},
 			{Symbol: "BTCUSDT", Day: octoberDay(17), Summarized: true},
-		}, nil)
-	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "ETHUSDT", gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
+		}, nil).Once()
 	underTest.contractSummaryDayRepository.EXPECT().
 		FindDaysInRange(gomock.Any(), "ETHUSDT", gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
-	underTest.summaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), gomock.Any()).Times(0)
 
 	require.NoError(t, underTest.useCase.RunRound(t.Context()))
 }

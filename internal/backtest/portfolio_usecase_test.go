@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -50,11 +49,10 @@ func newPortfolioUseCase(
 	t *testing.T, closes map[string][]int64, symbolRepository ITradingSymbolReader, replay scriptReplay,
 ) *BacktestPortfolioUseCase {
 	t.Helper()
-	controller := gomock.NewController(t)
 	now := func() time.Time { return backtestRunUseCaseNow }
-	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			kCandles := make([]kcandle.KCandle, 0)
 			for hour, closePrice := range closes[query.Symbol()] {
 				price := decimal.NewFromInt(closePrice)
@@ -64,7 +62,7 @@ func newPortfolioUseCase(
 				})
 			}
 			return kCandles, nil
-		}).AnyTimes()
+		}).Maybe()
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).

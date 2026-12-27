@@ -40,10 +40,10 @@ func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistan
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).Maybe()
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	chartDrawingBoardRepository := chartdrawing.NewMockChartDrawingBoardRepository(controller)
-	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	chartDrawingUseCase := chartdrawing.NewChartDrawingUseCase(
 		chartDrawingBoardRepository,
-		kcandle.NewKCandleUseCase(kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller),
+		kcandle.NewKCandleUseCase(kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t),
 			tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, queryMaxResults, nil),
 		contractkcandle.NewKCandleContractUseCase(contractkcandle.NewMockKCandleContractRepository(controller),
 			contractkcandle.NewMockKCandleContractSummaryDayRepository(controller),
@@ -90,12 +90,12 @@ func (fixture chartDrawingAssistantQueriesUnderTest) savedBoard() *chartdrawing.
 func TestChartDrawingCreateAssistantQuery(t *testing.T) {
 	t.Run("drawings land on the asker's board tied to the answer they came from", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{{
 				Symbol: "BTCUSDT", OpenTime: assistantDrawingHour, Open: decimal.RequireFromString("61500"),
 				High: decimal.RequireFromString("62400"), Low: decimal.RequireFromString("61200"),
 				Close: decimal.RequireFromString("61800"), Volume: decimal.RequireFromString("1"),
-			}}, nil)
+			}}, nil).Once()
 		fixture.boardOfTheViewerIs(1, assistantBoardDrawing(1, "manual"))
 		saved := fixture.savedBoard()
 

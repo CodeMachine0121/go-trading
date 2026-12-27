@@ -8,8 +8,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=kcandle -self_package=github.com/CodeMachine0121/go-trading/internal/kcandle -mock_names=IKCandleRepository=MockKCandleRepository,IKCandleSummaryDayRepository=MockKCandleSummaryDayRepository,IKCandleHistorySyncRunRepository=MockKCandleHistorySyncRunRepository,IMarketDataProxy=MockMarketDataProxy,ITradingSymbolReader=MockTradingSymbolReader,ITradingSymbolRegistrar=MockTradingSymbolRegistrar -exclude_interfaces=IOpenedCandle,ISummaryDay,ISummarizedCandleRepository,ISummaryDayRepository,IReportedKCandle,IReportedKCandleSource,IIngestedCandleRepository,IHistorySyncRunDomain,IHistorySyncRunRepository
-
 // IKCandleRepository stores K candles; Save overwrites any candle with the same symbol and open time.
 type IKCandleRepository interface {
 	Save(executionContext context.Context, kCandle KCandle) (KCandle, error)

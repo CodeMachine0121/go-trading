@@ -8,7 +8,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -26,12 +25,11 @@ type watchlistApplicationUnderTest struct {
 
 // newWatchlistUseCaseUnderTest wires the real use cases, mocking only storage.
 func newWatchlistUseCaseUnderTest(t *testing.T) watchlistApplicationUnderTest {
-	controller := gomock.NewController(t)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 
 	symbolLookupProxy := tradingsymbol.NewMockSymbolLookupProxy(t)
-	marketDataProxy := kcandle.NewMockMarketDataProxy(controller)
+	marketDataProxy := kcandle.NewMockMarketDataProxy(t)
 
 	return watchlistApplicationUnderTest{
 		watchlistUseCase: NewWatchlistUseCase(
@@ -39,7 +37,7 @@ func newWatchlistUseCaseUnderTest(t *testing.T) watchlistApplicationUnderTest {
 				tradingSymbolRepository, kCandleRepository,
 				symbolLookupProxy, watchlistNow,
 				watchlistMarketCatalog()), kcandle.NewKCandleIngestionUseCase(
-				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(controller), tradingSymbolRepository,
+				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(t), tradingSymbolRepository,
 				marketDataProxy, watchlistNow, testsupport.NeverSleeps(t),
 				watchlistMarketCatalog(), 5, time.Hour, 2, "replica-under-test")),
 		tradingSymbolRepository: tradingSymbolRepository,
@@ -89,15 +87,15 @@ func TestWatchlistUseCaseAddToWatchlist(t *testing.T) {
 			tradingsymbol.TradingSymbol{
 				Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 			}, true, nil).Once()
-		fixture.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-			Return([]kcandle.KCandle{}, nil)
+		fixture.kCandleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+			Return([]kcandle.KCandle{}, nil).Once()
 		caughtUp := make(chan struct{}, 1)
-		fixture.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ market.KCandleFetchWindowVo) ([]kcandle.MarketKCandleVo, error) {
+		fixture.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, _ market.KCandleFetchWindowVo) ([]kcandle.MarketKCandleVo, error) {
 				caughtUp <- struct{}{}
 
 				return []kcandle.MarketKCandleVo{}, nil
-			})
+			}).Once()
 
 		addError := fixture.watchlistUseCase.AddToWatchlist(
 			t.Context(), tradingsymbol.WatchlistEntryDto{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)})

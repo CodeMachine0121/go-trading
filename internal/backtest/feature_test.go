@@ -252,8 +252,8 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 
 			return tradingsymbol.TradingSymbol{}, false, storageOf(symbol)
 		}).Maybe()
-	kCandles := kcandle.NewMockKCandleRepository(controller)
-	kCandles.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	kCandles := kcandle.NewMockKCandleRepository(t)
+	kCandles.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
 			fixture.hear("read candles %s", wholeFeatureStretch(query, limit))
 			found := []kcandle.KCandle{}
@@ -269,7 +269,7 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 			}
 
 			return found, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	contractSymbols := NewMockContractTradingSymbolReader(t)
 	contractSymbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(

@@ -12,7 +12,6 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/yaegi"
@@ -26,14 +25,13 @@ import (
 // The failure is the real one of a compartment whose program is missing, so what it carries inside is real too.
 func TestCalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testing.T) {
 	missingWorker := filepath.Join(t.TempDir(), "missing-worker")
-	mockController := gomock.NewController(t)
 	askedAt := time.Date(2026, 8, 29, 9, 15, 0, 0, time.UTC)
 	price := decimal.RequireFromString("100")
-	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
-	kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", askedAt, 3).Return([]kcandle.KCandle{
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", askedAt, 3).Return([]kcandle.KCandle{
 		{Symbol: "BTCUSDT", OpenTime: askedAt.Add(-5 * time.Minute), Open: price, High: price, Low: price, Close: price},
 		{Symbol: "BTCUSDT", OpenTime: askedAt.Add(-10 * time.Minute), Open: price, High: price, Low: price, Close: price},
-	}, nil)
+	}, nil).Once()
 	tradingSymbolReader := indicator.NewMockTradingSymbolReader(t)
 	tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Once()
@@ -42,7 +40,7 @@ func TestCalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testi
 			strategyscript.NewStrategyScriptAccessUseCase(strategyscript.NewMockStrategyScriptRepository(t),
 				strategyscript.NewMockPublishedStrategyScriptRepository(t)),
 			indicator.NewSpotIndicatorCalculationUseCase(
-				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolReader,
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolReader,
 				yaegi.NewYaegiIndicatorScriptProxy(yaegi.IndicatorScriptIsolation{
 					WorkerCommand:    []string{missingWorker},
 					ExecutionTimeout: time.Second,

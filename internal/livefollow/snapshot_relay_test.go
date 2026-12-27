@@ -119,8 +119,8 @@ func newRelayTestBedWith(
 
 			return nil
 		}).AnyTimes()
-	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
-	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(kcandle.KCandle{}, nil).AnyTimes()
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	kCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(kcandle.KCandle{}, nil).Maybe()
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	watched := make([]tradingsymbol.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {

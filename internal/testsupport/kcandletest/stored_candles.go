@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
@@ -18,8 +18,8 @@ func HoldingCandles(
 	symbol string,
 	kCandles []kcandle.KCandle,
 ) {
-	kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), symbol, gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]kcandle.KCandle, error) {
+	kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, symbol, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]kcandle.KCandle, error) {
 			newestFirst := []kcandle.KCandle{}
 			for _, kCandle := range kCandles {
 				if kCandle.OpenTime.Before(cutoffTime) {
@@ -30,11 +30,11 @@ func HoldingCandles(
 				return latter.OpenTime.Compare(former.OpenTime)
 			})
 			return newestFirst[:min(limit, len(newestFirst))], nil
-		}).AnyTimes()
+		}).Maybe()
 	// Only range reads of that symbol.
-	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Cond(func(query kcandle.KCandleQueryDomain) bool { return query.Symbol() == symbol }),
-		gomock.Any()).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
+	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.MatchedBy(func(query kcandle.KCandleQueryDomain) bool { return query.Symbol() == symbol }),
+		mock.Anything).
+		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
 			earliestFirst := []kcandle.KCandle{}
 			for _, kCandle := range kCandles {
 				if !kCandle.OpenTime.Before(query.StartTime()) && !kCandle.OpenTime.After(query.EndTime()) {
@@ -45,8 +45,8 @@ func HoldingCandles(
 				return former.OpenTime.Compare(latter.OpenTime)
 			})
 			return earliestFirst[:min(limit, len(earliestFirst))], nil
-		}).AnyTimes()
-	summaryDayRepository.EXPECT().FindDaysInRange(gomock.Any(), symbol, gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	summaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil).AnyTimes()
+		}).Maybe()
+	summaryDayRepository.EXPECT().FindDaysInRange(mock.Anything, symbol, mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
+	summaryDayRepository.EXPECT().SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Maybe()
 }

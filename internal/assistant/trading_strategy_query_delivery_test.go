@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -411,9 +410,7 @@ func newTradingStrategyBacktestAssistantQueryUnderTest(
 func newTradingStrategyBacktestAssistantQueryAllowing(
 	t *testing.T, onDemandAllowance time.Duration,
 ) tradingStrategyBacktestAssistantQueryUnderTest {
-	controller := gomock.NewController(t)
-
-	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	now := func() time.Time { return replayNow }
 
@@ -544,10 +541,10 @@ func TestTradingStrategyBacktestAssistantQueryHandsBackTheReportCard(t *testing.
 	fixture.tradingStrategyRepository.EXPECT().
 		FindOne(mock.Anything, assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil).Once()
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "110"), replayedCandle(2, "120"),
-		}, nil)
+		}, nil).Once()
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(replaySignals(position.SignalBuy, position.SignalHold, position.SignalSell), nil).Once()
@@ -569,10 +566,10 @@ func TestTradingStrategyBacktestAssistantQueryLeavesTheEquityCurveOut(t *testing
 	fixture.tradingStrategyRepository.EXPECT().
 		FindOne(mock.Anything, assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil).Once()
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "110"),
-		}, nil)
+		}, nil).Once()
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(replaySignals(position.SignalHold, position.SignalHold), nil).Once()
@@ -588,10 +585,10 @@ func TestTradingStrategyBacktestAssistantQueryAlwaysReportsTheConflictCount(t *t
 	fixture.tradingStrategyRepository.EXPECT().
 		FindOne(mock.Anything, assistantTradingStrategyID).
 		Return(aConflictingTradingStrategy(), nil).Once()
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "110"), replayedCandle(2, "120"),
-		}, nil)
+		}, nil).Once()
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(replaySignals(position.SignalBuy, position.SignalBuy, position.SignalBuy), nil).Once()
@@ -622,8 +619,8 @@ func TestTradingStrategyBacktestAssistantQueryIsCutOffByTheOnDemandAllowance(t *
 	fixture.tradingStrategyRepository.EXPECT().
 		FindOne(mock.Anything, assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil).Once()
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]kcandle.KCandle{replayedCandle(0, "100"), replayedCandle(1, "110")}, nil)
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]kcandle.KCandle{replayedCandle(0, "100"), replayedCandle(1, "110")}, nil).Once()
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
@@ -700,8 +697,8 @@ func TestTradingStrategyBacktestAssistantQueryCapsTheTradesItHandsOverAndSaysSo(
 		signals = append(signals, position.SignalSell)
 	}
 
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(candles, nil)
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(candles, nil).Once()
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(replaySignals(signals...), nil).Once()
@@ -726,10 +723,10 @@ func TestTradingStrategyBacktestAssistantQuerySaysNothingAboutTruncationWhenNoth
 	fixture.tradingStrategyRepository.EXPECT().
 		FindOne(mock.Anything, assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil).Once()
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "110"), replayedCandle(2, "120"),
-		}, nil)
+		}, nil).Once()
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(replaySignals(position.SignalBuy, position.SignalHold, position.SignalSell), nil).Once()
@@ -745,10 +742,10 @@ func TestTradingStrategyBacktestAssistantQueryReplaysSpot(t *testing.T) {
 	fixture.tradingStrategyRepository.EXPECT().
 		FindOne(mock.Anything, assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil).Once()
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
-		}, nil)
+		}, nil).Once()
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(replaySignals(position.SignalBuy, position.SignalSell, position.SignalHold), nil).Once()
@@ -771,10 +768,10 @@ func TestTradingStrategyBacktestAssistantQueryChargesWhatTheAssistantSaysItCosts
 		fixture.tradingStrategyRepository.EXPECT().
 			FindOne(mock.Anything, assistantTradingStrategyID).
 			Return(aReplayableTradingStrategy("1h"), nil).Once()
-		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{
 				replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
-			}, nil)
+			}, nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(replaySignals(position.SignalBuy, position.SignalSell, position.SignalHold), nil).Once()
@@ -845,10 +842,10 @@ func TestTradingStrategyBacktestAssistantQuerySlipsEveryFillItWasToldTo(t *testi
 		fixture.tradingStrategyRepository.EXPECT().
 			FindOne(mock.Anything, assistantTradingStrategyID).
 			Return(aReplayableTradingStrategy("1h"), nil).Once()
-		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{
 				replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
-			}, nil)
+			}, nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(replaySignals(position.SignalBuy, position.SignalSell, position.SignalHold), nil).Once()
@@ -895,10 +892,10 @@ func TestTradingStrategyBacktestAssistantQuerySimulatesTheExitDistancesItWasGive
 		fixture.tradingStrategyRepository.EXPECT().
 			FindOne(mock.Anything, assistantTradingStrategyID).
 			Return(aReplayableTradingStrategy("1h"), nil).Once()
-		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{
 				replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
-			}, nil)
+			}, nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(replaySignals(position.SignalBuy, position.SignalHold, position.SignalHold), nil).Once()

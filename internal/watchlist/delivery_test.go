@@ -12,7 +12,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -30,11 +29,10 @@ type watchlistRouterUnderTest struct {
 
 func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	symbolLookupProxy := tradingsymbol.NewMockSymbolLookupProxy(t)
-	marketDataProxy := kcandle.NewMockMarketDataProxy(mockController)
+	marketDataProxy := kcandle.NewMockMarketDataProxy(t)
 
 	watchlistHandler := NewWatchlistHandler(
 		NewWatchlistUseCase(
@@ -42,7 +40,7 @@ func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 				tradingSymbolRepository, kCandleRepository,
 				symbolLookupProxy, watchlistChangedAt,
 				roundTheClockMarketCatalog()), kcandle.NewKCandleIngestionUseCase(
-				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository,
+				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(t), tradingSymbolRepository,
 				marketDataProxy, watchlistChangedAt, testsupport.NeverSleeps(t),
 				roundTheClockMarketCatalog(), 5, time.Hour, 2, "replica-under-test")))
 
@@ -123,8 +121,8 @@ func TestAnActivatedUserAddsASymbolToTheWatchlist(t *testing.T) {
 			return nil
 		}).Once()
 	// Joining the watchlist catches the symbol up; the source has nothing new.
-	fixture.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "ETHUSDT", 1).Return([]kcandle.KCandle{}, nil)
-	fixture.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Return([]kcandle.MarketKCandleVo{}, nil)
+	fixture.kCandleRepository.EXPECT().FindLatest(mock.Anything, "ETHUSDT", 1).Return([]kcandle.KCandle{}, nil).Once()
+	fixture.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return([]kcandle.MarketKCandleVo{}, nil).Once()
 	request := httptest.NewRequest(http.MethodPost, "/watchlist", strings.NewReader(`{"symbol":"ETHUSDT","market":"crypto"}`))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)

@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -93,8 +92,7 @@ type kCandleAssistantQueriesUnderTest struct {
 
 // newKCandleAssistantQueriesUnderTest mocks only storage and the clock, so the assistant's requests go through every normal rule.
 func newKCandleAssistantQueriesUnderTest(t *testing.T) kCandleAssistantQueriesUnderTest {
-	controller := gomock.NewController(t)
-	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	now := func() time.Time { return at(23, 55) }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
@@ -102,7 +100,7 @@ func newKCandleAssistantQueriesUnderTest(t *testing.T) kCandleAssistantQueriesUn
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
 
 	kCandleUseCase := kcandle.NewKCandleUseCase(
-		kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, cryptoOnlyCatalog(), queryMaxResults, nil)
+		kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolRepository, tradingSymbolRepository, now, cryptoOnlyCatalog(), queryMaxResults, nil)
 
 	return kCandleAssistantQueriesUnderTest{
 		seriesAssistantQuery: NewKCandleSeriesAssistantQuery(
@@ -146,8 +144,8 @@ const seriesArguments = `{"symbol":"BTCUSDT","startTime":"2026-08-29T09:00:00Z",
 
 func TestKCandleSeriesAssistantQueryReadsTheStretchAtTheCoarsenessAsked(t *testing.T) {
 	fixture := newKCandleAssistantQueriesUnderTest(t)
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(storedCandles(2), nil)
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(storedCandles(2), nil).Once()
 
 	outcome, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, seriesArguments)
 
@@ -163,8 +161,8 @@ func TestKCandleSeriesAssistantQueryReadsTheStretchAtTheCoarsenessAsked(t *testi
 func TestKCandleSeriesAssistantQueryTellsTheAssistantWhenItIsSeeingLessThanTheStretchHolds(t *testing.T) {
 	// A truncated slice must be reported, or the assistant will describe a trend that isn't there.
 	fixture := newKCandleAssistantQueriesUnderTest(t)
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(storedCandles(5), nil)
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(storedCandles(5), nil).Once()
 
 	outcome, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:00:00Z","endTime":"2026-08-29T23:00:00Z"}`)
@@ -181,8 +179,8 @@ func TestKCandleSeriesAssistantQueryTellsTheAssistantWhenItIsSeeingLessThanTheSt
 func TestKCandleSeriesAssistantQueryTreatsNamingNoCountAsTheCeiling(t *testing.T) {
 	// Omitting the count is not asking for everything, so nothing is reported as withheld.
 	fixture := newKCandleAssistantQueriesUnderTest(t)
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(storedCandles(3), nil)
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(storedCandles(3), nil).Once()
 
 	outcome, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:00:00Z","endTime":"2026-08-29T23:00:00Z"}`)
@@ -196,8 +194,8 @@ func TestKCandleSeriesAssistantQueryTreatsNamingNoCountAsTheCeiling(t *testing.T
 func TestKCandleSeriesAssistantQuerySaysWhenTheStretchHeldNothing(t *testing.T) {
 	// An empty result is an answer, not a refusal.
 	fixture := newKCandleAssistantQueriesUnderTest(t)
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]kcandle.KCandle{}, nil)
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]kcandle.KCandle{}, nil).Once()
 
 	outcome, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, seriesArguments)
 
@@ -285,8 +283,8 @@ func TestKCandleSeriesAssistantQueryRefusesArgumentsItCannotRead(t *testing.T) {
 
 func TestKCandleRangeAssistantQueryObeysTheSameCeiling(t *testing.T) {
 	fixture := newKCandleAssistantQueriesUnderTest(t)
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(storedCandles(5), nil)
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(storedCandles(5), nil).Once()
 
 	outcome, runError := fixture.rangeAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:00:00Z","endTime":"2026-08-29T23:00:00Z",`+
@@ -301,8 +299,8 @@ func TestKCandleRangeAssistantQueryObeysTheSameCeiling(t *testing.T) {
 
 func TestKCandleRangeAssistantQueryHandsOverWhatFitsWithinTheCeiling(t *testing.T) {
 	fixture := newKCandleAssistantQueriesUnderTest(t)
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(storedCandles(2), nil)
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(storedCandles(2), nil).Once()
 
 	outcome, runError := fixture.rangeAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:00:00Z","endTime":"2026-08-29T23:00:00Z",`+
@@ -375,8 +373,7 @@ type indicatorCalculationAssistantQueryUnderTest struct {
 
 // newIndicatorCalculationAssistantQueryUnderTest mocks only storage, the clock and script execution.
 func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalculationAssistantQueryUnderTest {
-	controller := gomock.NewController(t)
-	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
@@ -392,7 +389,7 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 			indicator.NewIndicatorCalculationUseCase(
 				strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 				indicator.NewSpotIndicatorCalculationUseCase(
-					kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, now,
+					kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolRepository, indicatorScriptProxy, now,
 					market.NewMarketCatalogDomain(
 						map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 					queryMaxResults, nil),
@@ -413,8 +410,8 @@ func (fixture indicatorCalculationAssistantQueryUnderTest) expectMarketRead(cand
 	}
 
 	fixture.kCandleRepository.EXPECT().
-		FindLatestBefore(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
-		Return(kCandles, nil)
+		FindLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
+		Return(kCandles, nil).Once()
 }
 
 func TestIndicatorCalculationAssistantQueryRunsAnAlgorithmTheAssistantBrought(t *testing.T) {
@@ -474,10 +471,10 @@ func TestIndicatorCalculationAssistantQueryRefusesNeitherAStrategyScriptNorAnAlg
 func TestIndicatorCalculationAssistantQueryReadsUpToTheMomentItWasGiven(t *testing.T) {
 	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
 	fixture.kCandleRepository.EXPECT().
-		FindLatestBefore(gomock.Any(), "BTCUSDT", at(9, 0), gomock.Any()).
+		FindLatestBefore(mock.Anything, "BTCUSDT", at(9, 0), mock.Anything).
 		Return([]kcandle.KCandle{
 			kCandleAt(at(8, 55), "100"), kCandleAt(at(8, 50), "100"), kCandleAt(at(8, 45), "100"),
-		}, nil)
+		}, nil).Once()
 	fixture.indicatorScriptProxy.EXPECT().
 		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(map[string]indicator.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()

@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -43,13 +42,12 @@ type spotTradeJournalUseCaseUnderTest struct {
 }
 
 func newSpotTradeJournalUseCaseUnderTest(t *testing.T) spotTradeJournalUseCaseUnderTest {
-	mockController := gomock.NewController(t)
 	fixture := spotTradeJournalUseCaseUnderTest{
 		spotTradeRecordRepository:      NewMockSpotTradeRecordRepository(t),
 		tradeTagRepository:             NewMockTradeTagRepository(t),
 		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(t),
 		tradingSymbolRepository:        tradingsymbol.NewMockTradingSymbolRepository(t),
-		kCandleRepository:              kcandle.NewMockKCandleRepository(mockController),
+		kCandleRepository:              kcandle.NewMockKCandleRepository(t),
 		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(t),
 		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(t),
 	}
@@ -72,9 +70,9 @@ func newSpotTradeJournalUseCaseUnderTest(t *testing.T) spotTradeJournalUseCaseUn
 
 // quietMarket answers every spot market read with nothing, so a test only arranges the reads it is about.
 func (fixture spotTradeJournalUseCaseUnderTest) quietMarket() {
-	fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(kcandle.PriceExtremesVo{}, nil).AnyTimes()
+	fixture.kCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(kcandle.PriceExtremesVo{}, nil).Maybe()
 }
 
 func (fixture spotTradeJournalUseCaseUnderTest) knowsSymbol(symbol string, market string) {
@@ -453,11 +451,11 @@ func TestSpotTradeJournalUseCaseReadsTrades(t *testing.T) {
 		followed := uint(11)
 		held.TradingStrategyID = &followed
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(held, nil).Once()
-		fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"2330"}).
-			Return([]kcandle.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil)
-		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), "2330", journalBuyAt, journalMoment).
+		fixture.kCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, []string{"2330"}).
+			Return([]kcandle.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil).Once()
+		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, "2330", journalBuyAt, journalMoment).
 			Return(kcandle.PriceExtremesVo{Has: true, LowestPrice: decimal.RequireFromString("1020"),
-				HighestPrice: decimal.RequireFromString("1090")}, nil)
+				HighestPrice: decimal.RequireFromString("1090")}, nil).Once()
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{followed}).
 			Return([]tradingstrategy.TradingStrategy{}, nil).Once()
 
@@ -473,9 +471,9 @@ func TestSpotTradeJournalUseCaseReadsTrades(t *testing.T) {
 	t.Run("an unreadable market only leaves its own figures unavailable", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Once()
-		fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
-		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(kcandle.PriceExtremesVo{}, errStorageDown)
+		fixture.kCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
+		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(kcandle.PriceExtremesVo{}, errStorageDown).Once()
 
 		trade, err := fixture.useCase.GetTrade(context.Background(), journalOwnerID, 5)
 
@@ -731,12 +729,11 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 	newComparison := func(t *testing.T, onDemandAllowance time.Duration) (*SpotTradeLiveComparisonUseCase, *MockSpotTradeRecordRepository,
 		*tradingstrategy.MockTradingStrategyRepository, *strategyscript.MockStrategyScriptRepository, *kcandle.MockKCandleRepository,
 		*indicator.MockIndicatorScriptProxy) {
-		controller := gomock.NewController(t)
 		now := func() time.Time { return comparisonStart.Add(30 * 24 * time.Hour) }
 		spotTradeRecordRepository := NewMockSpotTradeRecordRepository(t)
 		tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
+		kCandleRepository := kcandle.NewMockKCandleRepository(t)
 		indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 		publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 		publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
@@ -771,12 +768,12 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 		tradingStrategyRepository.EXPECT().FindOne(mock.Anything, spotTradingStrategyID).Return(spotTradingStrategy, nil).Once()
 		strategyScriptRepository.EXPECT().FindOne(mock.Anything, spotScriptID).Return(strategyscript.StrategyScript{
 			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).Maybe()
-		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return([]kcandle.KCandle{
+		kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return([]kcandle.KCandle{
 			{Symbol: "2330", OpenTime: comparisonStart.AddDate(0, 0, 1), Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
 				Low: decimal.NewFromInt(100), Close: decimal.NewFromInt(100), Volume: decimal.NewFromInt(1)},
 			{Symbol: "2330", OpenTime: comparisonStart.AddDate(0, 0, 1).Add(time.Hour), Open: decimal.NewFromInt(110), High: decimal.NewFromInt(110),
 				Low: decimal.NewFromInt(110), Close: decimal.NewFromInt(110), Volume: decimal.NewFromInt(1)},
-		}, nil).AnyTimes()
+		}, nil).Maybe()
 		indicatorScriptProxy.EXPECT().ExecuteForEachCandle(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything, nil).
 			Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalSell), nil).Maybe()
 
@@ -803,11 +800,11 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 		tradingStrategyRepository.EXPECT().FindOne(mock.Anything, spotTradingStrategyID).Return(spotTradingStrategy, nil).Once()
 		strategyScriptRepository.EXPECT().FindOne(mock.Anything, spotScriptID).Return(strategyscript.StrategyScript{
 			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).Maybe()
-		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
+		kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 				<-executionContext.Done()
 				return nil, executionContext.Err()
-			})
+			}).Once()
 
 		comparison, err := comparisonUseCase.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
 
@@ -856,7 +853,7 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 		tradingStrategyRepository.EXPECT().FindOne(mock.Anything, spotTradingStrategyID).Return(spotTradingStrategy, nil).Once()
 		strategyScriptRepository.EXPECT().FindOne(mock.Anything, spotScriptID).Return(strategyscript.StrategyScript{
 			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).Maybe()
-		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errStorageDown).AnyTimes()
+		kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, errStorageDown).Maybe()
 
 		comparison, err := comparisonUseCase.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
 		_, readError := comparisonUseCase.CompareWithBacktest(context.Background(), comparisonViewerID, 99)
@@ -909,8 +906,8 @@ func TestSpotTradeJournalUseCaseReadsLatestPricesOncePerPage(t *testing.T) {
 			name:    "every held symbol is priced in one read",
 			records: []SpotTradeRecord{aHeldTradeOf(5, "2330"), aHeldTradeOf(6, "0050"), aSoldTrade(7, "2317")},
 			arrange: func(fixture spotTradeJournalUseCaseUnderTest) {
-				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"2330", "0050"}).
-					Return([]kcandle.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil).Times(1)
+				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, []string{"2330", "0050"}).
+					Return([]kcandle.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil).Once()
 			},
 			verify: func(t *testing.T, page SpotTradeRecordPageDto) {
 				require.Len(t, page.Trades, 3)
@@ -922,7 +919,6 @@ func TestSpotTradeJournalUseCaseReadsLatestPricesOncePerPage(t *testing.T) {
 			name:    "nothing held reads no price and no strategy names",
 			records: []SpotTradeRecord{aSoldTrade(7, "2317")},
 			arrange: func(fixture spotTradeJournalUseCaseUnderTest) {
-				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Times(0)
 			},
 			verify: func(t *testing.T, page SpotTradeRecordPageDto) {
 				require.Len(t, page.Trades, 1)
@@ -933,7 +929,7 @@ func TestSpotTradeJournalUseCaseReadsLatestPricesOncePerPage(t *testing.T) {
 			name:    "an unreadable price is reported missing, not zero",
 			records: []SpotTradeRecord{aHeldTradeOf(5, "2330")},
 			arrange: func(fixture spotTradeJournalUseCaseUnderTest) {
-				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
+				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
 			},
 			verify: func(t *testing.T, page SpotTradeRecordPageDto) {
 				require.Len(t, page.Trades, 1)
@@ -1048,8 +1044,10 @@ func TestSpotTradeJournalUseCaseRecordsAndAddsSeveralFillsAtOnce(t *testing.T) {
 						}).Times(testCase.expectedSaves)
 				}
 				// The swing is read only by the detail, so it counts how many times the detail was worked out.
-				fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(kcandle.PriceExtremesVo{}, nil).Times(testCase.expectedSaves)
+				if testCase.expectedSaves > 0 {
+					fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+						Return(kcandle.PriceExtremesVo{}, nil).Times(testCase.expectedSaves)
+				}
 				fixture.quietMarket()
 
 				trade, err := fixture.useCase.AddFills(context.Background(), journalOwnerID, 5, testCase.fills)

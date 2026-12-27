@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -25,7 +24,7 @@ func newSpotHistorySyncUnderTest(t *testing.T) ingestionUnderTest {
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).Once()
-	underTest.historySyncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(0, nil)
+	underTest.historySyncRunRepository.EXPECT().CountRunning(mock.Anything).Return(0, nil).Once()
 
 	return underTest
 }
@@ -43,8 +42,8 @@ func writtenDuring(t *testing.T, underTest ingestionUnderTest, start func() erro
 
 	written := make([]KCandleHistorySyncRun, 0)
 	closed := make(chan struct{})
-	underTest.historySyncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, syncRun KCandleHistorySyncRun) (KCandleHistorySyncRun, error) {
+	underTest.historySyncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, syncRun KCandleHistorySyncRun) (KCandleHistorySyncRun, error) {
 			if syncRun.ID == 0 {
 				syncRun.ID = 41
 
@@ -56,7 +55,7 @@ func writtenDuring(t *testing.T, underTest ingestionUnderTest, start func() erro
 			}
 
 			return syncRun, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	require.NoError(t, start())
 	select {
@@ -70,14 +69,16 @@ func writtenDuring(t *testing.T, underTest ingestionUnderTest, start func() erro
 
 func TestSpotHistorySyncWritesEveryStepOfARefusedWalk(t *testing.T) {
 	underTest := newSpotHistorySyncUnderTest(t)
-	underTest.kCandleRepository.EXPECT().CountInRange(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
+	underTest.kCandleRepository.EXPECT().CountInRange(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
 		Return(0, nil).Times(2)
 	stillRunning := ingestionAt(9, 7, 0)
-	gomock.InOrder(
-		underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-			Return([]MarketKCandleVo{validReportedKCandle(ingestionAt(0, 1, 0).AddDate(0, 0, -2)), validReportedKCandle(stillRunning)}, nil),
-		underTest.kCandleRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil),
-		underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Return(nil, errSourceUnreachable),
+	mock.InOrder(
+		underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+			Return([]MarketKCandleVo{validReportedKCandle(ingestionAt(0, 1, 0).AddDate(0, 0, -2)), validReportedKCandle(stillRunning)}, nil).Once(),
+		underTest.kCandleRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.MatchedBy(func(kCandles []KCandle) bool {
+			return len(kCandles) == 1
+		})).Return(1, nil).Once(),
+		underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return(nil, errSourceUnreachable).Once(),
 	)
 
 	written := writtenDuring(t, underTest, func() error { return startSpotHistorySync(t, underTest) })
@@ -99,10 +100,10 @@ func TestSpotHistorySyncWritesEveryStepOfARefusedWalk(t *testing.T) {
 func TestSpotHistorySyncThatPanicsIsLoggedAndClosedAsFailed(t *testing.T) {
 	logged := captureLog(t)
 	underTest := newSpotHistorySyncUnderTest(t)
-	underTest.kCandleRepository.EXPECT().CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, string, time.Time, time.Time) (int, error) {
+	underTest.kCandleRepository.EXPECT().CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, string, time.Time, time.Time) (int, error) {
 			panic("storage went away mid-walk")
-		})
+		}).Once()
 
 	written := writtenDuring(t, underTest, func() error { return startSpotHistorySync(t, underTest) })
 
@@ -115,11 +116,11 @@ func TestSpotHistorySyncThatPanicsIsLoggedAndClosedAsFailed(t *testing.T) {
 func TestSpotHistorySyncWritesProgressOnceAndTheEndingUpToThreeTimes(t *testing.T) {
 	logged := captureLog(t)
 	underTest := newSpotHistorySyncUnderTest(t)
-	underTest.kCandleRepository.EXPECT().CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(0, errSourceUnreachable)
+	underTest.kCandleRepository.EXPECT().CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(0, errSourceUnreachable).Once()
 	closingAttempts, closed := 0, make(chan struct{})
-	underTest.historySyncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, syncRun KCandleHistorySyncRun) (KCandleHistorySyncRun, error) {
+	underTest.historySyncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, syncRun KCandleHistorySyncRun) (KCandleHistorySyncRun, error) {
 			switch {
 			case syncRun.ID == 0:
 				syncRun.ID = 41
@@ -136,7 +137,7 @@ func TestSpotHistorySyncWritesProgressOnceAndTheEndingUpToThreeTimes(t *testing.
 			}
 
 			return KCandleHistorySyncRun{}, errors.New("ending not written")
-		}).AnyTimes()
+		}).Maybe()
 
 	require.NoError(t, startSpotHistorySync(t, underTest))
 	select {

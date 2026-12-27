@@ -51,7 +51,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	controller := gomock.NewController(t)
 	now := func() time.Time { return backtestNow }
 
-	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(controller)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)

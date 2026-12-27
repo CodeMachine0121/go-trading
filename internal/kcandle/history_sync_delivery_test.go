@@ -12,7 +12,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -33,12 +32,11 @@ type historySyncRouterUnderTest struct {
 // newHistorySyncRouterUnderTest wires the real use cases, mocking only storage and the market source.
 func newHistorySyncRouterUnderTest(t *testing.T) historySyncRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	kCandleRepository := NewMockKCandleRepository(mockController)
-	marketDataProxy := NewMockMarketDataProxy(mockController)
+	kCandleRepository := NewMockKCandleRepository(t)
+	marketDataProxy := NewMockMarketDataProxy(t)
 	now := func() time.Time { return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC) }
-	historySyncRunRepository := NewMockKCandleHistorySyncRunRepository(mockController)
+	historySyncRunRepository := NewMockKCandleHistorySyncRunRepository(t)
 
 	historySyncHandler := NewKCandleHistorySyncHandler(
 		NewKCandleIngestionUseCase(
@@ -85,9 +83,9 @@ func (underTest historySyncRouterUnderTest) post(body string) *httptest.Response
 // acceptsAndFinishesEveryRun lets a sync be recorded and watched to its end.
 func (underTest historySyncRouterUnderTest) acceptsAndFinishesEveryRun() chan struct{} {
 	ended := make(chan struct{}, 1)
-	underTest.historySyncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(0, nil).AnyTimes()
-	underTest.historySyncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+	underTest.historySyncRunRepository.EXPECT().CountRunning(mock.Anything).Return(0, nil).Maybe()
+	underTest.historySyncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, syncRun KCandleHistorySyncRun,
 		) (KCandleHistorySyncRun, error) {
 			if syncRun.ID == 0 {
@@ -101,7 +99,7 @@ func (underTest historySyncRouterUnderTest) acceptsAndFinishesEveryRun() chan st
 			}
 
 			return syncRun, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return ended
 }
@@ -124,25 +122,25 @@ func (underTest historySyncRouterUnderTest) registersCrypto(symbol string) {
 			Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).Maybe()
 	underTest.kCandleRepository.EXPECT().
-		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(0, nil).AnyTimes()
+		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(0, nil).Maybe()
 	underTest.kCandleRepository.EXPECT().
-		SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
+		SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Maybe()
 }
 
 // answersNothingForEveryChunk is a reachable source with no data, asked once per chunk.
 func (underTest historySyncRouterUnderTest) answersNothingForEveryChunk() *market.KCandleFetchWindowVo {
 	firstAskedWindow := &market.KCandleFetchWindowVo{}
 	asked := false
-	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ any, window market.KCandleFetchWindowVo) ([]MarketKCandleVo, error) {
+	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, window market.KCandleFetchWindowVo) ([]MarketKCandleVo, error) {
 			if !asked {
 				*firstAskedWindow = window
 				asked = true
 			}
 
 			return []MarketKCandleVo{}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return firstAskedWindow
 }
@@ -166,13 +164,13 @@ func TestLookingUpAHistorySyncAnswersWithWhereItGotTo(t *testing.T) {
 	// The returned identifier must lead to an observable run.
 	underTest := newHistorySyncRouterUnderTest(t)
 	finishedAt := time.Date(2026, 9, 7, 2, 0, 0, 0, time.UTC)
-	underTest.historySyncRunRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(
+	underTest.historySyncRunRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(
 		KCandleHistorySyncRun{
 			ID: 7, Symbol: "BTCUSDT", LookbackDays: 30,
 			Status:      string(KCandleHistorySyncSucceeded),
 			TotalChunks: 30, CompletedChunks: 30, StoredCount: 43200,
 			StartedAt: time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC), FinishedAt: &finishedAt,
-		}, true, nil)
+		}, true, nil).Once()
 
 	recorder := underTest.get("/k-candles/history/7")
 
@@ -193,8 +191,8 @@ func TestLookingUpAHistorySyncSaysWhenThereIsNoSuchRun(t *testing.T) {
 			path:               "/k-candles/history/7",
 			expectedStatusCode: http.StatusNotFound,
 			arrange: func(underTest historySyncRouterUnderTest) {
-				underTest.historySyncRunRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-					Return(KCandleHistorySyncRun{}, false, nil)
+				underTest.historySyncRunRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+					Return(KCandleHistorySyncRun{}, false, nil).Once()
 			},
 		},
 		{
@@ -209,8 +207,8 @@ func TestLookingUpAHistorySyncSaysWhenThereIsNoSuchRun(t *testing.T) {
 			path:               "/k-candles/history/7",
 			expectedStatusCode: http.StatusBadGateway,
 			arrange: func(underTest historySyncRouterUnderTest) {
-				underTest.historySyncRunRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-					Return(KCandleHistorySyncRun{}, false, errors.New("storage unavailable"))
+				underTest.historySyncRunRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+					Return(KCandleHistorySyncRun{}, false, errors.New("storage unavailable")).Once()
 			},
 		},
 	}
@@ -312,8 +310,8 @@ func TestSyncingHistoryMapsEachRefusalOntoWhatTheCallerMustDoAboutIt(t *testing.
 				underTest.registersCrypto("BTCUSDT")
 				underTest.acceptsAndFinishesEveryRun()
 				underTest.marketDataProxy.EXPECT().
-					FetchKCandles(gomock.Any(), gomock.Any()).
-					Return(nil, errors.New("market source unreachable")).AnyTimes()
+					FetchKCandles(mock.Anything, mock.Anything).
+					Return(nil, errors.New("market source unreachable")).Maybe()
 			},
 		},
 		{
@@ -328,12 +326,10 @@ func TestSyncingHistoryMapsEachRefusalOntoWhatTheCallerMustDoAboutIt(t *testing.
 					Return(tradingsymbol.TradingSymbol{
 						Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 					}, true, nil).Once()
-				underTest.historySyncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(1, nil)
-				underTest.historySyncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
+				underTest.historySyncRunRepository.EXPECT().CountRunning(mock.Anything).Return(1, nil).Once()
+				underTest.historySyncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
 					Return(KCandleHistorySyncRun{},
-						KCandleHistorySyncInProgress("BTCUSDT"))
-				underTest.marketDataProxy.EXPECT().
-					FetchKCandles(gomock.Any(), gomock.Any()).Times(0)
+						KCandleHistorySyncInProgress("BTCUSDT")).Once()
 			},
 		},
 		{
@@ -348,10 +344,7 @@ func TestSyncingHistoryMapsEachRefusalOntoWhatTheCallerMustDoAboutIt(t *testing.
 					Return(tradingsymbol.TradingSymbol{
 						Symbol: "SOLUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 					}, true, nil).Once()
-				underTest.historySyncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(2, nil)
-				underTest.historySyncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
-				underTest.marketDataProxy.EXPECT().
-					FetchKCandles(gomock.Any(), gomock.Any()).Times(0)
+				underTest.historySyncRunRepository.EXPECT().CountRunning(mock.Anything).Return(2, nil).Once()
 			},
 		},
 		{

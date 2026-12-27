@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -94,13 +93,12 @@ func newBacktestRunUseCaseReading(
 	progressWriteEveryBars int, replay scriptReplay, kCandlesFor func(kcandle.KCandleQueryDomain) []kcandle.KCandle,
 ) *backtestRunUseCaseUnderTest {
 	t.Helper()
-	controller := gomock.NewController(t)
 	now := func() time.Time { return backtestRunUseCaseNow }
-	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			return kCandlesFor(query), nil
-		}).AnyTimes()
+		}).Maybe()
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -690,11 +688,10 @@ type backtestRunWorkersUnderTest struct {
 
 // newBacktestRunWorkersUnderTest replays runs whose scripts each wait until told to finish.
 func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWorkersUnderTest {
-	controller := gomock.NewController(t)
 	now := func() time.Time { return backtestNow }
-	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil).AnyTimes()
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil).Maybe()
 	finishOne := make(chan struct{})
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().

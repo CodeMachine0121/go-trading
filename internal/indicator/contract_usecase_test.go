@@ -995,7 +995,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
-	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	tradingSymbolReader := NewMockTradingSymbolReader(t)
 	tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
@@ -1018,7 +1018,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 		indicatorCalculationUseCase: NewIndicatorCalculationUseCase(
 			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 			NewSpotIndicatorCalculationUseCase(
-				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolReader, indicatorScriptProxy, now, marketCatalog,
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolReader, indicatorScriptProxy, now, marketCatalog,
 				queryMaxResults, nil),
 			NewContractIndicatorCalculationUseCase(
 				kCandleContractRepository, contractkcandle.NewMockKCandleContractSummaryDayRepository(controller), contractFundingRateSettlementRepository, contractPositionStatisticRepository,
@@ -1091,8 +1091,8 @@ func TestIndicatorCalculationRefusesAScriptNamedForTheOtherKindOfMarket(t *testi
 func TestIndicatorCalculationStillRunsASpotScriptOverSpotCandles(t *testing.T) {
 	fixture := newContractIndicatorUnderTest(t)
 	fixture.kCandleRepository.EXPECT().
-		FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorCutoff, gomock.Any()).
-		Return([]kcandle.KCandle{kCandleAt(at(9, 14), "100")}, nil)
+		FindLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, mock.Anything).
+		Return([]kcandle.KCandle{kCandleAt(at(9, 14), "100")}, nil).Once()
 	fixture.indicatorScriptProxy.EXPECT().
 		Execute(mock.Anything, "the spot script", mock.Anything, mock.Anything, mock.Anything).
 		Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{100}}}, nil).Once()

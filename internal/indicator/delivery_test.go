@@ -13,7 +13,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -64,9 +63,8 @@ func newIndicatorRouterUnderTest(t *testing.T) indicatorRouterUnderTest {
 // newIndicatorRouterRunning runs a script declaring this result type, since the kind is declared on the script, not the request.
 func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicatorRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
-	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
-	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(t)
 	tradingSymbolReader := NewMockTradingSymbolReader(t)
 	// Every symbol here trades around the clock unless a case says otherwise.
 	tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
@@ -106,10 +104,10 @@ func (fixture indicatorRouterUnderTest) post(body string) *httptest.ResponseReco
 
 func (fixture indicatorRouterUnderTest) expectTwoUsableCandles() {
 	fixture.kCandleRepository.EXPECT().
-		FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorRouterNow, 3).
+		FindLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
 		Return([]kcandle.KCandle{
 			kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100"),
-		}, nil)
+		}, nil).Once()
 }
 
 func TestCalculateIndicatorResponses(t *testing.T) {
@@ -140,11 +138,11 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 			kCandleAt(time.Date(2025, 3, 1, 14, 0, 0, 0, time.UTC), "100"),
 		}
 		fixture.kCandleSummaryDayRepository.EXPECT().
-			FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneHour,
+			FindDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneHour,
 				time.Date(2025, 3, 1, 12, 0, 0, 0, time.UTC), time.Date(2025, 3, 1, 14, 0, 0, 0, time.UTC)).
-			Return(nil, nil)
-		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
+			Return(nil, nil).Once()
+		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
 				inRange := []kcandle.KCandle{}
 				for _, storedCandle := range storedCandles {
 					if !storedCandle.OpenTime.Before(query.StartTime()) && !storedCandle.OpenTime.After(query.EndTime()) {
@@ -152,8 +150,8 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 					}
 				}
 				return inRange[:min(limit, len(inRange))], nil
-			}).AnyTimes()
-		fixture.kCandleSummaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil)
+			}).Maybe()
+		fixture.kCandleSummaryDayRepository.EXPECT().SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
@@ -206,8 +204,8 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 		// Two buckets asked for, one stored: a success carrying the shortfall so the caller can explain the shorter line.
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorRouterNow, 3).
-			Return([]kcandle.KCandle{kCandleAt(at(9, 0), "100")}, nil)
+			FindLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
+			Return([]kcandle.KCandle{kCandleAt(at(9, 0), "100")}, nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{}, nil).Once()
@@ -223,8 +221,8 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 		// The two numbers are returned as fields so callers don't have to parse the message.
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorRouterNow, 3).
-			Return(nil, nil)
+			FindLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
+			Return(nil, nil).Once()
 
 		recorder := fixture.post(indicatorBody)
 
@@ -273,8 +271,8 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 	t.Run("reports a storage failure as a bad gateway", func(t *testing.T) {
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorRouterNow, 3).
-			Return(nil, errors.New("storage unreachable"))
+			FindLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
+			Return(nil, errors.New("storage unreachable")).Once()
 
 		recorder := fixture.post(indicatorBody)
 
@@ -411,7 +409,6 @@ func TestIndicatorCalculationRouterRefusesAnUnstorableSymbol(t *testing.T) {
 // 「沒有交易」與「要太多」「湊得太薄」的出路不同（換刻度不會讓週六有成交），呼叫端須能分辨。
 func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 	tradingSymbolReader := NewMockTradingSymbolReader(t)
 	tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "2330").
 		Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil).Once()
@@ -421,7 +418,7 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 		NewIndicatorCalculationUseCase(
 			indicatorRouterStrategyScriptStore(t, ""),
 			NewSpotIndicatorCalculationUseCase(
-				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolReader,
+				kcandle.NewMockKCandleRepository(t), kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolReader,
 				NewMockIndicatorScriptProxy(t), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 					market.MarketTaiwanStock: {

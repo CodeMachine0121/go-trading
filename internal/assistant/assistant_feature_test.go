@@ -82,8 +82,8 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 	now := func() time.Time { return deskNow }
 	markets := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
-	candles := kcandle.NewMockKCandleRepository(controller)
-	candles.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	candles := kcandle.NewMockKCandleRepository(t)
+	candles.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
 			desk.lines = append(desk.lines, fmt.Sprintf("  reads candles of %s from %s to %s at most %d",
 				query.Symbol(), query.StartTime().Format(time.RFC3339), query.EndTime().Format(time.RFC3339), limit))
@@ -95,11 +95,11 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 			}
 
 			return candles, nil
-		}).AnyTimes()
-	candles.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	candleDays := kcandle.NewMockKCandleSummaryDayRepository(controller)
-	candleDays.EXPECT().FindDaysInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
+		}).Maybe()
+	candles.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	candleDays := kcandle.NewMockKCandleSummaryDayRepository(t)
+	candleDays.EXPECT().FindDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
 
 	symbols := tradingsymbol.NewMockTradingSymbolRepository(t)
 	symbols.EXPECT().FindAll(mock.Anything).

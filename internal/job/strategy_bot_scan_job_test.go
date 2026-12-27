@@ -74,7 +74,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
 
-	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 
 	return NewStrategyBotScanJob(
 		strategybot.NewStrategyBotRoundUseCase(
@@ -85,7 +85,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 			strategyscript.NewStrategyScriptAccessUseCase(
 				strategyscript.NewMockStrategyScriptRepository(t), publishedStrategyScriptRepository),
 			indicator.NewSpotIndicatorCalculationUseCase(
-				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolRepository,
 				indicator.NewMockIndicatorScriptProxy(t), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
@@ -97,7 +97,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			kcandle.NewKCandleUseCase(
-				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, now,
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolRepository, tradingSymbolRepository, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			contractkcandle.NewKCandleContractUseCase(

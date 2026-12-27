@@ -47,9 +47,9 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 
 			return 1, nil
 		}).Maybe()
-	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(controller)
-	historySyncRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(2, nil).AnyTimes()
+	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(t)
+	historySyncRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(2, nil).Maybe()
 	contractHistorySyncRepository := contractkcandle.NewMockKCandleContractHistorySyncRunRepository(controller)
 	contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(3, nil).AnyTimes()
@@ -74,8 +74,8 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 			replica.NewReplicaPresenceUseCase(heartbeatRepository, now, "replica-a", 10*time.Second),
 			assistant.NewAssistantConversationUseCase(conversationRepository, assistant.NewMockAssistantProxy(t),
 				[]assistant.IAssistantQuery{}, now, 20, 8, 300000, 2000, "replica-a"),
-			kcandle.NewKCandleIngestionUseCase(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
-				tradingsymbol.NewMockTradingSymbolRepository(t), kcandle.NewMockMarketDataProxy(controller), now, testsupport.NeverSleeps(t),
+			kcandle.NewKCandleIngestionUseCase(kcandle.NewMockKCandleRepository(t), historySyncRunRepository,
+				tradingsymbol.NewMockTradingSymbolRepository(t), kcandle.NewMockMarketDataProxy(t), now, testsupport.NeverSleeps(t),
 				catalog, 5, 24*time.Hour, 2, "replica-a"),
 			contractkcandle.NewContractKCandleIngestionUseCase(contractkcandle.NewMockKCandleContractRepository(controller),
 				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(t),

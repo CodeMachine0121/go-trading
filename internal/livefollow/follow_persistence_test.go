@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -21,7 +22,7 @@ func TestClosedCandlesBeyondTheQueueAreDroppedAndNamed(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) { return feed.kCandles, nil })
 	writing, letWritesThrough := make(chan struct{}, 1), make(chan struct{})
-	testBed.kCandleReposit.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
+	testBed.kCandleReposit.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(context.Context, kcandle.KCandle) (kcandle.KCandle, error) {
 			select {
 			case writing <- struct{}{}:

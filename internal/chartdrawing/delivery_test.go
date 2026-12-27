@@ -40,11 +40,11 @@ func newChartDrawingRouterUnderTest(t *testing.T) chartDrawingRouterUnderTest {
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	fixture := chartDrawingRouterUnderTest{
 		chartDrawingBoardRepository: NewMockChartDrawingBoardRepository(mockController),
-		kCandleRepository:           kcandle.NewMockKCandleRepository(mockController),
+		kCandleRepository:           kcandle.NewMockKCandleRepository(t),
 	}
 	chartDrawingHandler := NewChartDrawingHandler(NewChartDrawingUseCase(
 		fixture.chartDrawingBoardRepository,
-		kcandle.NewKCandleUseCase(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController),
+		kcandle.NewKCandleUseCase(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t),
 			tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
 		contractkcandle.NewKCandleContractUseCase(contractkcandle.NewMockKCandleContractRepository(mockController),
 			contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
@@ -218,12 +218,12 @@ func TestChartDrawingRouterSavesABoardWhole(t *testing.T) {
 func TestChartDrawingRouterAssistantDrawings(t *testing.T) {
 	t.Run("a batch is drawn as the assistant's and answered as created", func(t *testing.T) {
 		fixture := newChartDrawingRouterUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{{
 				Symbol: "BTCUSDT", OpenTime: chartDrawingRouteHour, Open: decimal.RequireFromString("61500"),
 				High: decimal.RequireFromString("62400"), Low: decimal.RequireFromString("61200"),
 				Close: decimal.RequireFromString("61800"), Volume: decimal.RequireFromString("1"),
-			}}, nil)
+			}}, nil).Once()
 		fixture.boardIs(routedBoard(2, routedDrawing(1, "manual")))
 		fixture.savesEcho()
 

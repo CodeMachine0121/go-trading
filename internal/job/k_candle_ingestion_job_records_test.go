@@ -11,7 +11,6 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -90,15 +89,14 @@ func startJobEvery(
 ) {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
-	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
-	marketDataProxy := kcandle.NewMockMarketDataProxy(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	marketDataProxy := kcandle.NewMockMarketDataProxy(t)
 	now := func() time.Time { return currentTime }
 	sleep := func(time.Duration) { t.Error("a round waited, although no call failed") }
-	kCandleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).
-		Return([]kcandle.KCandle{}, nil).AnyTimes()
-	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(kcandle.KCandle{}, nil).AnyTimes()
-	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).DoAndReturn(fetch).AnyTimes()
+	kCandleRepository.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).
+		Return([]kcandle.KCandle{}, nil).Maybe()
+	kCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(kcandle.KCandle{}, nil).Maybe()
+	marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).RunAndReturn(fetch).Maybe()
 
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return([]tradingsymbol.TradingSymbol{
@@ -107,7 +105,7 @@ func startJobEvery(
 
 	ingestionJob := NewKCandleIngestionJob(
 		kcandle.NewKCandleIngestionUseCase(
-			kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
+			kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(t), tradingSymbolRepository, marketDataProxy, now, sleep,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			roundCandleCount, lookback, 2, "replica-under-test"),
 		onDuty(t), interval)

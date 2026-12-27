@@ -487,8 +487,8 @@ func (book *tradeBook) spotMarket(controller *gomock.Controller, deps *tradejour
 
 			return tradingsymbol.TradingSymbol{Symbol: symbol, Market: storedMarket}, isRegistered, failure
 		}).Maybe()
-	kCandles := kcandle.NewMockKCandleRepository(controller)
-	kCandles.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).DoAndReturn(
+	kCandles := kcandle.NewMockKCandleRepository(book.t)
+	kCandles.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbols []string) ([]kcandle.KCandle, error) {
 			failure := book.step("read latest spot prices", "of %v", symbols)
 			candles := []kcandle.KCandle{}
@@ -499,19 +499,19 @@ func (book *tradeBook) spotMarket(controller *gomock.Controller, deps *tradejour
 			}
 
 			return candles, failure
-		}).AnyTimes()
-	kCandles.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	kCandles.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string, startTime time.Time, endTime time.Time) (kcandle.PriceExtremesVo, error) {
 			return book.extremes, book.step("read spot extremes", "of %s from %s to %s", symbol, written(startTime), written(endTime))
-		}).AnyTimes()
-	kCandles.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	kCandles.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
 			failure := book.step("read spot candles", "of %s from %s to %s, at most %d",
 				query.Symbol(), written(query.StartTime()), written(query.EndTime()), limit)
 
 			return book.spotCandles, failure
-		}).AnyTimes()
-	kCandles.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+		}).Maybe()
+	kCandles.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	scripts := indicator.NewMockIndicatorScriptProxy(book.t)
 	scripts.EXPECT().ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain, candles []kcandle.KCandleVo,

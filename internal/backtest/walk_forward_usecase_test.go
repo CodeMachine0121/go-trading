@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -324,12 +323,11 @@ type walkForwardUseCaseUnderTest struct {
 
 func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *walkForwardUseCaseUnderTest {
 	t.Helper()
-	controller := gomock.NewController(t)
 	now := func() time.Time { return backtestRunUseCaseNow }
-	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	// Every hour from the read's start to its end, at a price one higher each hour, so holding longer earns more.
-	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
+	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			kCandles := []kcandle.KCandle{}
 			for openTime := query.StartTime().Truncate(time.Hour); !openTime.After(query.EndTime()); openTime = openTime.Add(time.Hour) {
 				price := decimal.NewFromInt(20000 + int64(openTime.Sub(walkForwardFirstDay)/time.Hour))
@@ -338,7 +336,7 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 				})
 			}
 			return kCandles, nil
-		}).AnyTimes()
+		}).Maybe()
 	fixture := &walkForwardUseCaseUnderTest{}
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().

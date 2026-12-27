@@ -7,8 +7,8 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -65,8 +65,7 @@ func TestSpotHistorySyncAgainstStorage(t *testing.T) {
 	symbols := NewTradingSymbolRepository(database)
 	require.NoError(t, symbols.RegisterAll(t.Context(), []tradingsymbol.TradingSymbol{
 		{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}}))
-	controller := gomock.NewController(t)
-	venue := kcandle.NewMockMarketDataProxy(controller)
+	venue := kcandle.NewMockMarketDataProxy(t)
 	reported := func(openTime time.Time, highPrice string) kcandle.MarketKCandleVo {
 		return kcandle.MarketKCandleVo{Symbol: "BTCUSDT", OpenTime: openTime,
 			Open: decimal.NewFromInt(100), High: decimal.RequireFromString(highPrice), Low: decimal.NewFromInt(90),
@@ -76,7 +75,7 @@ func TestSpotHistorySyncAgainstStorage(t *testing.T) {
 	_, saveError := candles.Save(t.Context(), held)
 	require.NoError(t, saveError)
 	asked := make([]time.Time, 0, 2)
-	venue.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Times(2).DoAndReturn(
+	venue.EXPECT().FetchKCandles(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, window market.KCandleFetchWindowVo) ([]kcandle.MarketKCandleVo, error) {
 			asked = append(asked, window.StartTime)
 			if len(asked) == 1 {
@@ -86,7 +85,7 @@ func TestSpotHistorySyncAgainstStorage(t *testing.T) {
 			// One minute already held, one new, one whose high is below its low, one still running.
 			return []kcandle.MarketKCandleVo{reported(at(9, 0), "120"), reported(at(9, 1), "120"),
 				reported(at(9, 2), "80"), reported(at(12, 0), "120")}, nil
-		})
+		}).Times(2)
 	ingestion := kcandle.NewKCandleIngestionUseCase(candles, runs, symbols, venue,
 		func() time.Time { return at(12, 0) }, func(time.Duration) {},
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),

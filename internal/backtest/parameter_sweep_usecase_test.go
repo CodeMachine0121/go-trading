@@ -390,11 +390,10 @@ func newParameterSweepUseCaseUnderTest(
 	t *testing.T, replay sweptScriptReplay, ladderFor func(contractBacktestUseCaseMocks),
 ) parameterSweepUseCaseUnderTest {
 	t.Helper()
-	controller := gomock.NewController(t)
 	now := func() time.Time { return backtestRunUseCaseNow }
-	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, kcandle.KCandleQueryDomain, int) ([]kcandle.KCandle, error) {
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, kcandle.KCandleQueryDomain, int) ([]kcandle.KCandle, error) {
 			kCandles := make([]kcandle.KCandle, 0, 3)
 			for hour, closePrice := range []int64{100, 110, 120} {
 				price := decimal.NewFromInt(closePrice)
@@ -404,7 +403,7 @@ func newParameterSweepUseCaseUnderTest(
 				})
 			}
 			return kCandles, nil
-		}).AnyTimes()
+		}).Maybe()
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).

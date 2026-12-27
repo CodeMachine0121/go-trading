@@ -41,12 +41,12 @@ func newChartDrawingUseCaseUnderTest(t *testing.T) chartDrawingUseCaseUnderTest 
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	fixture := chartDrawingUseCaseUnderTest{
 		chartDrawingBoardRepository: NewMockChartDrawingBoardRepository(mockController),
-		kCandleRepository:           kcandle.NewMockKCandleRepository(mockController),
+		kCandleRepository:           kcandle.NewMockKCandleRepository(t),
 		kCandleContractRepository:   contractkcandle.NewMockKCandleContractRepository(mockController),
 	}
 	fixture.useCase = NewChartDrawingUseCase(
 		fixture.chartDrawingBoardRepository,
-		kcandle.NewKCandleUseCase(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController),
+		kcandle.NewKCandleUseCase(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t),
 			tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
 		contractkcandle.NewKCandleContractUseCase(fixture.kCandleContractRepository,
 			contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
@@ -101,8 +101,8 @@ func (fixture chartDrawingUseCaseUnderTest) savesEcho(expectedRevision int64) *C
 
 // minutesOfTheHour answers the hourly bucket at 08:00 with three minutes whose lowest low is 61200.
 func (fixture chartDrawingUseCaseUnderTest) minutesOfTheHour() {
-	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
+	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			if !query.StartTime().Equal(chartDrawingAnchorHour) {
 				return []kcandle.KCandle{}, nil
 			}
@@ -119,7 +119,7 @@ func (fixture chartDrawingUseCaseUnderTest) minutesOfTheHour() {
 			return []kcandle.KCandle{
 				minute(0, "61400", "61450"), minute(time.Minute, "61200", "61300"), minute(59*time.Minute, "61350", "61800"),
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 }
 
 func snapLowBatch(market string) AssistantChartDrawingBatchDto {
@@ -405,8 +405,8 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 
 	t.Run("an anchor with no candle refuses the batch and writes nothing", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]kcandle.KCandle{}, nil)
+		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			Return([]kcandle.KCandle{}, nil).Once()
 
 		_, addError := fixture.useCase.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
 
@@ -420,11 +420,11 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 		tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").
 			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil).Once()
-		kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
-		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return([]kcandle.KCandle{}, nil).AnyTimes()
-		summaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(mockController)
-		summaryDayRepository.EXPECT().FindDaysInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, nil).AnyTimes()
+		kCandleRepository := kcandle.NewMockKCandleRepository(t)
+		kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return([]kcandle.KCandle{}, nil).Maybe()
+		summaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(t)
+		summaryDayRepository.EXPECT().FindDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(nil, nil).Maybe()
 		marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}, market.MarketTaiwanStock: {}})
 		taiwanUseCase := NewChartDrawingUseCase(
 			NewMockChartDrawingBoardRepository(mockController),
@@ -472,8 +472,8 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 
 	t.Run("a failed market read refuses the batch", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, errChartDrawingStorageDown)
+		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			Return(nil, errChartDrawingStorageDown).Once()
 
 		_, addError := fixture.useCase.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
 

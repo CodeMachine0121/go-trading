@@ -581,14 +581,14 @@ func (journal *botJournal) strategies() *tradingstrategy.TradingStrategyUseCase 
 }
 
 func (journal *botJournal) spotMarket(controller *gomock.Controller, deps *strategybot.Deps) {
-	kCandles := kcandle.NewMockKCandleRepository(controller)
-	summaryDays := kcandle.NewMockKCandleSummaryDayRepository(controller)
+	kCandles := kcandle.NewMockKCandleRepository(journal.t)
+	summaryDays := kcandle.NewMockKCandleSummaryDayRepository(journal.t)
 	for symbol, closePrice := range journalSymbols {
 		earlier, later := kCandleAt(at(8, 10), closePrice), kCandleAt(at(9, 10), closePrice)
 		earlier.Symbol, later.Symbol = symbol, symbol
 		kcandletest.HoldingCandles(kCandles, summaryDays, symbol, []kcandle.KCandle{earlier, later})
 	}
-	kCandles.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).DoAndReturn(
+	kCandles.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).RunAndReturn(
 		func(_ context.Context, symbol string, _ int) ([]kcandle.KCandle, error) {
 			journal.writeAside(symbol, "read newest candle")
 			if failure := journal.failures["read newest candle of "+symbol]; failure != nil {
@@ -602,7 +602,7 @@ func (journal *botJournal) spotMarket(controller *gomock.Controller, deps *strat
 			newest.Symbol = symbol
 
 			return []kcandle.KCandle{newest}, nil
-		}).AnyTimes()
+		}).Maybe()
 	tradingSymbols := tradingsymbol.NewMockTradingSymbolRepository(journal.t)
 	tradingSymbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
