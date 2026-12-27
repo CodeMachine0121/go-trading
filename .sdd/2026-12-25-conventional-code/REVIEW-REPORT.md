@@ -4300,3 +4300,90 @@ None noted in this diff.
 ### Next
 
 Wave 25 (`tradejournal`) **PASS** and Wave 26 (`assistant`, `job`, `config`, `cmd`, `replica`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `52127289999`; `backendanswers -check` 23/23 green on `49636d0a`). Ready to proceed to Wave 27 (infrastructure).
+
+## Wave 33 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `2e89d853..8e056d31`, the first included: 4 commits, then this document.
+- **What changed:** mocks are written by mockery (testify) for `pendingmessage`, `autoorder`, `strategybot` and `tradejournal`.
+- **No production line changed** apart from the `go:generate` line of four `repository.go`. No test was dropped or renamed and no expected value changed.
+
+### Features
+
+| Commit | Feature | `EXPECT()` before | after | `Times(0)` removed |
+|---|---|---:|---:|---:|
+| `2e89d853` | `pendingmessage` | 55 | 55 | 0 |
+| `48dfecaf` | `autoorder` | 86 | 86 | 0 |
+| `c1c39dfb` | `strategybot` | 477 | 466 | 11 |
+| `8e056d31` | `tradejournal` | 439 | 437 | 2, both by wave 32 |
+
+- Counted are all `EXPECT()` in the folder, also those of mocks of other features. Mocks of market-data features stay gomock until their wave, so gomock is still imported in
+  `autoorder`, `strategybot` and `tradejournal`.
+- **Lines in other packages** changed only where they use these mocks: `assistant`, `job`, `strategyscript`, `tradingstrategy`, `infrastructure/postgres` and
+  `testsupport/autoordertest`.
+- A type-aware script (not committed) did the conversion and stopped at what it did not know. Those places were done by hand.
+
+### Not a plain translation
+
+| Where | Before | Now |
+|---|---|---|
+| `strategybot/contract_usecase_test.go`, `expectsTheRewrite` | `MaxTimes(1)` | `Maybe()`, and the mock itself fails the test on a second save. testify cannot say "at most once" |
+| `tradejournal`, tests that add several fills at once | `Times(expected)` where the case may expect 0 | The expectation is made only when more than 0 is expected: testify reads `Times(0)` as any number |
+| `tradejournal/setting_usecase_test.go` | No `Return`; gomock answers zero values | `Return(nil)` |
+| `tradejournal`, statistics over all time | `nil` or `gomock.Nil()` | `(*time.Time)(nil)`; testify tells a bare `nil` from a nil pointer |
+| `pendingmessage/usecase_test.go`, two orders that span the bot's mocks | `After` | In the first commit a flag, since gomock and testify calls cannot be put in one order; `NotBefore` from the `strategybot` commit on |
+
+### Proof that a wrong call still fails
+
+Faults were put in one at a time with `go test -overlay`; nothing was committed. For `autoorder`, `strategybot` and `tradejournal` the same faults ran against the gomock tests too, and
+the names of the failing tests were compared. The tests that write down every step in a journal were left out there, so that the mocks had to find the fault.
+
+**`autoorder`, every call that sends, changes or cancels an order at the exchange.** Failing tests, subtests included, the same ones before and after:
+
+| Call | Dropped | Sent twice |
+|---|---:|---:|
+| `PlaceMarketOrder` | 13 | 13 |
+| `PlaceLimitOrder` | 29 | 29 |
+| `PlaceProtectiveOrder` | 16 | 16 |
+| `CancelOrder` | 11 | 11 |
+| `CancelProtectiveOrder` | 10 | 10 |
+| `PrepareIsolatedLeverage` | 30 | 30 |
+
+| Order | Failing tests |
+|---|---:|
+| The entry order before the leverage | 19 |
+| The guards taken down before the close | 8 |
+| The guards taken down in the other order | 6 |
+| The entry looked up again before its cancel | 11 |
+| The entry order before the close | 13 |
+| A cancel the venue does not expect | 13 |
+
+| Feature | Dropped and doubled | Swapped |
+|---|---|---|
+| `pendingmessage` | 7 faults, all found | giving up before the halt, giving up before forgetting, reading the queue before the trim: all found |
+| `strategybot` | each of 21 writes, 42 faults: 38 found in the package; the other 4 are `HaltForRefusedMessage` and `ForgetSentSignal`, found in `pendingmessage`. The same before and after | the claim released before the bot is written: found |
+| `tradejournal` | each of 31 calls, 62 faults, all found | the three `InOrder` the other way round: all found |
+
+- `tradejournal`: 60 of the 62 fail the same tests as before. For the other two (`FindClosedByOwner` asked twice) more tests fail now: gomock panicked while printing a nil `*time.Time`, which
+  ended the run early.
+- **A gap that was there before:** the three `InOrder` of `tradejournal` are pairs of equal calls with different answers. Swapping the two answers fails no test, with gomock or with testify,
+  because the assertions do not tell them apart. Left as it is.
+- After the rebase onto waves 27, 30 and 32 the faults ran again with the same result.
+
+### Tests that stay in an external package
+
+Files of `pendingmessage`, `autoorder`, `strategybot` and `tradejournal` that are in a `_test` package stay there; whether each still needs it was not checked.
+
+### Checks
+
+On `8e056d31`, on top of `77cbbb24` (the suites ran on `aad30de9`; the one commit between them changes only this document):
+
+| Check | Result |
+|---|---|
+| `go build`, `go vet` (also with the tags `acceptance` and `livecheck`), `golangci-lint`, `singleuse` | clean |
+| `make mock` | no difference |
+| `go test -race ./...` with storage, on a PostgreSQL of its own | 44 packages pass, no race. Skipped: three tests of the compartment limits (Linux, or no race detector), and `TestContractExecuteForEachCandleKeepsEachRunAsCheapOnALongReplay` |
+| Acceptance | 20 pass; `TestAServiceThatCannotFindItsOwnBinaryRefusesToStart` skips on macOS and runs in CI |
+| Tests listed by `go test -list` | 3,302 before and after |
+
+- Before the rebase the four packages ran 10 times with `-race`: green. Each commit builds, vets and passes the `-race` tests of the packages it touches, but the storage tests ran on the tip only.
