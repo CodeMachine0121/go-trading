@@ -1,4 +1,4 @@
-package config_test
+package config
 
 import (
 	"os"
@@ -7,29 +7,27 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 func TestLoadNamesTheReplica(t *testing.T) {
 	t.Setenv("REPLICA_NAME", "go-trading-0")
 
-	assert.Equal(t, "go-trading-0", config.Load().Replica.Name)
+	assert.Equal(t, "go-trading-0", Load().Replica.Name)
 }
 
 func TestLoadGivesEveryProcessOnAHostItsOwnName(t *testing.T) {
 	hostname, _ := os.Hostname()
 	t.Setenv("REPLICA_NAME", "")
 
-	firstName := config.Load().Replica.Name
-	secondName := config.Load().Replica.Name
+	firstName := Load().Replica.Name
+	secondName := Load().Replica.Name
 
 	assert.True(t, strings.HasPrefix(firstName, hostname+"-"), firstName)
 	assert.NotEqual(t, firstName, secondName, "two processes on one host must not share a name")
 }
 
 func TestLoadAppliesTheJobLeadershipDefaults(t *testing.T) {
-	jobLeadership := config.Load().JobLeadership
+	jobLeadership := Load().JobLeadership
 
 	assert.Equal(t, 30*time.Second, jobLeadership.LeaseDuration)
 	assert.Equal(t, 10*time.Second, jobLeadership.RenewInterval)
@@ -37,7 +35,7 @@ func TestLoadAppliesTheJobLeadershipDefaults(t *testing.T) {
 }
 
 func TestLoadAppliesThePendingMessageDefaults(t *testing.T) {
-	pendingMessage := config.Load().PendingMessage
+	pendingMessage := Load().PendingMessage
 
 	assert.Equal(t, 2*time.Second, pendingMessage.DispatchInterval)
 	assert.Equal(t, 2*time.Minute, pendingMessage.SendTimeout)
@@ -79,7 +77,7 @@ func TestLoadCorrectsTimingSettingsThatContradictEachOther(t *testing.T) {
 				t.Setenv(name, value)
 			}
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, testCase.expectedRenew, applicationConfig.JobLeadership.RenewInterval)
 			assert.Equal(t, testCase.expectedMargin, applicationConfig.JobLeadership.SafetyMargin)

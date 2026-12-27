@@ -1,4 +1,4 @@
-package config_test
+package config
 
 import (
 	"testing"
@@ -6,12 +6,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func TestLoadAppliesIngestionDefaultsWhenNothingIsSet(t *testing.T) {
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.True(t, applicationConfig.BackgroundJobsEnabled)
 	assert.Equal(t, 25, applicationConfig.Ingestion.RoundCandleCount)
@@ -35,7 +34,7 @@ func TestLoadReadsTheBackgroundJobSwitch(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("BACKGROUND_JOBS_ENABLED", testCase.switchValue)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, testCase.expectedEnabled, applicationConfig.BackgroundJobsEnabled)
 		})
@@ -87,7 +86,7 @@ func TestLoadReadsTheIngestionAmounts(t *testing.T) {
 			t.Setenv("KCANDLE_INGESTION_BACKFILL_LOOKBACK_HOURS", testCase.backfillLookbackValue)
 			t.Setenv("MARKET_DATA_REQUEST_TIMEOUT_SECONDS", testCase.requestTimeoutValue)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, testCase.expectedRoundCandleCount, applicationConfig.Ingestion.RoundCandleCount)
 			assert.Equal(t, testCase.expectedBackfillLookback, applicationConfig.Ingestion.BackfillLookback)
@@ -99,13 +98,13 @@ func TestLoadReadsTheIngestionAmounts(t *testing.T) {
 func TestLoadReadsTheMarketSourceAddress(t *testing.T) {
 	t.Setenv("MARKET_DATA_BASE_URL", "http://127.0.0.1:9999/klines")
 
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t, "http://127.0.0.1:9999/klines", applicationConfig.Ingestion.MarketDataBaseUrl)
 }
 
 func TestLoadAppliesTaiwanStockDefaultsWhenNothingIsSet(t *testing.T) {
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t, 9*time.Hour, applicationConfig.TaiwanStock.SessionStart)
 	assert.Equal(t, 13*time.Hour+30*time.Minute, applicationConfig.TaiwanStock.SessionEnd)
@@ -121,7 +120,7 @@ func TestLoadReadsTheTaiwanStockSessionAsATimeOfDay(t *testing.T) {
 	t.Setenv("TAIWAN_STOCK_SESSION_START", "08:45")
 	t.Setenv("TAIWAN_STOCK_SESSION_END", "14:30")
 
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t, 8*time.Hour+45*time.Minute, applicationConfig.TaiwanStock.SessionStart)
 	assert.Equal(t, 14*time.Hour+30*time.Minute, applicationConfig.TaiwanStock.SessionEnd)
@@ -130,7 +129,7 @@ func TestLoadReadsTheTaiwanStockSessionAsATimeOfDay(t *testing.T) {
 func TestLoadFallsBackWhenTheSessionIsNotATimeOfDay(t *testing.T) {
 	t.Setenv("TAIWAN_STOCK_SESSION_START", "quarter to nine")
 
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t, 9*time.Hour, applicationConfig.TaiwanStock.SessionStart)
 }
@@ -140,14 +139,14 @@ func TestLoadFallsBackWhenTheTimeZoneIsOneNobodyHasHeardOf(t *testing.T) {
 	// nil.
 	t.Setenv("TAIWAN_STOCK_TIME_ZONE", "Asia/Taipeh")
 
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t, "Asia/Taipei", applicationConfig.TaiwanStock.TimeZone.String())
 	assert.NotNil(t, applicationConfig.MarketRules[market.MarketTaiwanStock].TradingSession.Location)
 }
 
 func TestTheRecognisedMarketsCarryTheirOwnRules(t *testing.T) {
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	// The round-the-clock market is entirely the zero value: no zone, no ceiling, no roster.
 	assert.Nil(t, applicationConfig.MarketRules[market.MarketCrypto].TradingSession.Location)
@@ -200,7 +199,7 @@ func TestLoadBoundsHowFarBackOneHistorySyncMayReach(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("KCANDLE_HISTORY_SYNC_MAX_LOOKBACK_DAYS", testCase.lookbackDays)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, testCase.expectedDays,
 				applicationConfig.Ingestion.HistorySyncMaxLookbackDays)

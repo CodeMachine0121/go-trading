@@ -1,16 +1,14 @@
-package config_test
+package config
 
 import (
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 func TestLoadReadsTheRequestLimits(t *testing.T) {
-	defaults := config.RequestLimitConfig{
+	defaults := RequestLimitConfig{
 		TrustedProxyCidrs:              []string{},
 		ClientIpHeaders:                []string{"X-Forwarded-For", "X-Real-IP"},
 		BodyLimitBytes:                 1024 << 10,
@@ -31,7 +29,7 @@ func TestLoadReadsTheRequestLimits(t *testing.T) {
 	testCases := []struct {
 		name        string
 		environment map[string]string
-		expected    config.RequestLimitConfig
+		expected    RequestLimitConfig
 	}{
 		{name: "nothing set gives the defaults", expected: defaults},
 		{
@@ -53,7 +51,7 @@ func TestLoadReadsTheRequestLimits(t *testing.T) {
 				"LIVE_STREAM_CONNECTIONS_PER_CLIENT":           "8",
 				"LIVE_STREAM_CONNECTIONS_TOTAL":                "200",
 			},
-			expected: config.RequestLimitConfig{
+			expected: RequestLimitConfig{
 				TrustedProxyCidrs:              []string{"10.42.0.0/16", "10.43.0.0/16"},
 				ClientIpHeaders:                []string{"CF-Connecting-IP", "X-Forwarded-For"},
 				BodyLimitBytes:                 2048 << 10,
@@ -98,7 +96,7 @@ func TestLoadReadsTheRequestLimits(t *testing.T) {
 				t.Setenv(key, value)
 			}
 
-			assert.Equal(t, testCase.expected, config.Load().RequestLimit)
+			assert.Equal(t, testCase.expected, Load().RequestLimit)
 		})
 	}
 }

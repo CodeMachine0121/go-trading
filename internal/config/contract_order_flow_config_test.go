@@ -1,18 +1,16 @@
-package config_test
+package config
 
 import (
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 func TestLoadAppliesTheContractOrderFlowDefaultsWhenNothingIsSet(t *testing.T) {
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
-	assert.Equal(t, config.ContractOrderFlowConfig{
+	assert.Equal(t, ContractOrderFlowConfig{
 		ArchiveBaseUrl:             "https://data.binance.vision/data/futures/um/daily/aggTrades",
 		LiveTradesUrl:              "https://fapi.binance.com/fapi/v1/aggTrades",
 		ArchiveTimeout:             180 * time.Second,
@@ -32,9 +30,9 @@ func TestLoadReadsTheContractOrderFlowSettings(t *testing.T) {
 	t.Setenv("CONTRACT_ORDER_FLOW_CONCURRENT_ARCHIVE_DOWNLOADS", "1")
 	t.Setenv("CONTRACT_ORDER_FLOW_BOT_PREPARATION_SECONDS", "20")
 
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
-	assert.Equal(t, config.ContractOrderFlowConfig{
+	assert.Equal(t, ContractOrderFlowConfig{
 		ArchiveBaseUrl:             "https://archive.example.com",
 		LiveTradesUrl:              "https://trades.example.com",
 		ArchiveTimeout:             60 * time.Second,

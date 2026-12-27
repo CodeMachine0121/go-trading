@@ -1,4 +1,4 @@
-package config_test
+package config
 
 import (
 	"bytes"
@@ -11,8 +11,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 // everySetting is the name of every environment variable the program reads.
@@ -225,7 +223,7 @@ func TestEverySettingIsReadAsWrittenDown(t *testing.T) {
 	}
 	// Without a name of its own a replica gets a random one.
 	t.Setenv("REPLICA_NAME", "replica")
-	untouched := settingsRead("config", reflect.ValueOf(config.Load()))
+	untouched := settingsRead("config", reflect.ValueOf(Load()))
 
 	recorded := bytes.Buffer{}
 	fmt.Fprintln(&recorded, "nothing set")
@@ -233,7 +231,7 @@ func TestEverySettingIsReadAsWrittenDown(t *testing.T) {
 		fmt.Fprintln(&recorded, "  "+line)
 	}
 	recordChanges := func() {
-		for _, line := range settingsRead("config", reflect.ValueOf(config.Load())) {
+		for _, line := range settingsRead("config", reflect.ValueOf(Load())) {
 			if !slices.Contains(untouched, line) {
 				fmt.Fprintln(&recorded, "  "+line)
 			}

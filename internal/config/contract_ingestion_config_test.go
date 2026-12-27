@@ -1,16 +1,14 @@
-package config_test
+package config
 
 import (
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 func TestContractIngestionDefaultsPointAtTheContractVenue(t *testing.T) {
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	contractIngestion := applicationConfig.ContractIngestion
 	assert.Contains(t, contractIngestion.BaseUrl, "fapi")
@@ -24,7 +22,7 @@ func TestContractIngestionDefaultsPointAtTheContractVenue(t *testing.T) {
 
 func TestTheContractAllowanceDefaultsToHalfTheSpotOne(t *testing.T) {
 	// Half the spot default because each contract candle costs two requests.
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t, 600, applicationConfig.Ingestion.MarketDataRequestsPerMinute)
 	assert.Equal(t, 300, applicationConfig.ContractIngestion.RequestsPerMinute)
@@ -40,7 +38,7 @@ func TestTheTwoVenuesAreSettledApart(t *testing.T) {
 	t.Setenv("CONTRACT_KCANDLE_INGESTION_BACKFILL_LOOKBACK_HOURS", "5")
 	t.Setenv("CONTRACT_KCANDLE_HISTORY_SYNC_MAX_LOOKBACK_DAYS", "2000")
 
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	contractIngestion := applicationConfig.ContractIngestion
 	assert.Equal(t, "https://example.test/contract/klines", contractIngestion.BaseUrl)
@@ -61,7 +59,7 @@ func TestTheTwoVenuesAreSettledApart(t *testing.T) {
 }
 
 func TestTheContractSupplementsDefaultToTheVenueAndTheirOwnPace(t *testing.T) {
-	contractIngestion := config.Load().ContractIngestion
+	contractIngestion := Load().ContractIngestion
 
 	assert.Equal(t, "https://fapi.binance.com/fapi/v1/indexPriceKlines", contractIngestion.IndexPriceUrl)
 	assert.Equal(t, "https://fapi.binance.com/fapi/v1/premiumIndexKlines", contractIngestion.PremiumIndexUrl)
@@ -91,7 +89,7 @@ func TestTheContractSupplementsAreSettable(t *testing.T) {
 	t.Setenv("CONTRACT_POSITION_STATISTIC_INGESTION_INTERVAL_MINUTES", "10")
 	t.Setenv("CONTRACT_TRADING_SPECIFICATION_REFRESH_INTERVAL_HOURS", "6")
 
-	contractIngestion := config.Load().ContractIngestion
+	contractIngestion := Load().ContractIngestion
 
 	assert.Equal(t, "https://example.test/index", contractIngestion.IndexPriceUrl)
 	assert.Equal(t, "https://example.test/premium", contractIngestion.PremiumIndexUrl)
@@ -122,7 +120,7 @@ func TestContractSymbolCatalogueCacheTTLReadsEnvAndAllowsDisabling(t *testing.T)
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("CONTRACT_SYMBOL_CATALOGUE_CACHE_TTL_SECONDS", testCase.value)
 
-			assert.Equal(t, testCase.expected, config.Load().ContractIngestion.SymbolCatalogueCacheTTL)
+			assert.Equal(t, testCase.expected, Load().ContractIngestion.SymbolCatalogueCacheTTL)
 		})
 	}
 }
@@ -142,7 +140,7 @@ func TestAContractSupplementRoundIsSwitchedOffByZeroOrLess(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("CONTRACT_FUNDING_RATE_INGESTION_INTERVAL_MINUTES", testCase.value)
 
-			assert.Equal(t, testCase.expected, config.Load().ContractIngestion.FundingRateIngestionInterval)
+			assert.Equal(t, testCase.expected, Load().ContractIngestion.FundingRateIngestionInterval)
 		})
 	}
 }
@@ -151,7 +149,7 @@ func TestTheContractAccountHasNoKeyUnlessOneIsGiven(t *testing.T) {
 	t.Setenv("CONTRACT_ACCOUNT_API_KEY", "")
 	t.Setenv("CONTRACT_ACCOUNT_API_SECRET", "")
 
-	contractIngestion := config.Load().ContractIngestion
+	contractIngestion := Load().ContractIngestion
 
 	assert.Empty(t, contractIngestion.AccountApiKey)
 	assert.Empty(t, contractIngestion.AccountApiSecret)
@@ -179,7 +177,7 @@ func TestTheContractAccountNeedsBothHalvesOfItsKey(t *testing.T) {
 			t.Setenv("CONTRACT_MARKET_DATA_MAINTENANCE_MARGIN_TIER_URL", "https://example.test/brackets")
 			t.Setenv("CONTRACT_MAINTENANCE_MARGIN_TIER_REFRESH_INTERVAL_HOURS", "12")
 
-			contractIngestion := config.Load().ContractIngestion
+			contractIngestion := Load().ContractIngestion
 
 			assert.Equal(t, testCase.expected, contractIngestion.HasAccountCredentials())
 			assert.Equal(t, testCase.key, contractIngestion.AccountApiKey)
@@ -212,7 +210,7 @@ func TestTheHistorySyncConcurrencyLimitsAreSettledApart(t *testing.T) {
 			t.Setenv("KCANDLE_HISTORY_SYNC_MAX_CONCURRENT_SYNCS", testCase.spotValue)
 			t.Setenv("CONTRACT_KCANDLE_HISTORY_SYNC_MAX_CONCURRENT_SYNCS", testCase.contractValue)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, testCase.expectedSpotLimit,
 				applicationConfig.Ingestion.HistorySyncMaxConcurrentSyncs)

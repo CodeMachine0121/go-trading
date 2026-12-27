@@ -1,18 +1,16 @@
-package config_test
+package config
 
 import (
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 func TestLoadAppliesTheBacktestRunDefaultsWhenNothingIsSet(t *testing.T) {
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
-	assert.Equal(t, config.BacktestRunConfig{
+	assert.Equal(t, BacktestRunConfig{
 		WorkerCount:            2,
 		OwnerActiveLimit:       3,
 		TimeAllowance:          30 * time.Minute,
@@ -39,9 +37,9 @@ func TestLoadReadsTheBacktestRunSettings(t *testing.T) {
 	t.Setenv("BACKTEST_PARAMETER_SWEEP_MAXIMUM_CELL_COUNT", "40")
 	t.Setenv("BACKTEST_PARAMETER_SWEEP_TIME_ALLOWANCE_MINUTES", "30")
 
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
-	assert.Equal(t, config.BacktestRunConfig{
+	assert.Equal(t, BacktestRunConfig{
 		WorkerCount:                    1,
 		OwnerActiveLimit:               5,
 		TimeAllowance:                  45 * time.Minute,
@@ -61,7 +59,7 @@ func TestLoadFallsBackToTheDefaultForAnUnusableOwnerLimit(t *testing.T) {
 			t.Setenv("BACKTEST_RUN_OWNER_ACTIVE_LIMIT", unusable)
 			t.Setenv("BACKTEST_RUN_WORKER_COUNT", unusable)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, 3, applicationConfig.BacktestRun.OwnerActiveLimit)
 			assert.Equal(t, 2, applicationConfig.BacktestRun.WorkerCount)
@@ -75,7 +73,7 @@ func TestLoadFallsBackToTheDefaultForAnUnusableParameterSweepSetting(t *testing.
 			t.Setenv("BACKTEST_PARAMETER_SWEEP_MAXIMUM_CELL_COUNT", unusable)
 			t.Setenv("BACKTEST_PARAMETER_SWEEP_TIME_ALLOWANCE_MINUTES", unusable)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, 100, applicationConfig.BacktestRun.ParameterSweepMaximumCellCount)
 			assert.Equal(t, 2*time.Hour, applicationConfig.BacktestRun.ParameterSweepTimeAllowance)

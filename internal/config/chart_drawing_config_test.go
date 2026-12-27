@@ -1,4 +1,4 @@
-package config_test
+package config
 
 import (
 	"testing"
@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
-	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 func TestLoadReadsTheChartDrawingLimits(t *testing.T) {
@@ -31,7 +30,7 @@ func TestLoadReadsTheChartDrawingLimits(t *testing.T) {
 			t.Setenv("CHART_DRAWING_BOARD_ANCHOR_CAPACITY", testCase.boardAnchorCapacity)
 			t.Setenv("CHART_DRAWING_ASSISTANT_BATCH_CAPACITY", testCase.batchCapacity)
 
-			assert.Equal(t, testCase.expected, config.Load().ChartDrawingLimits)
+			assert.Equal(t, testCase.expected, Load().ChartDrawingLimits)
 		})
 	}
 }

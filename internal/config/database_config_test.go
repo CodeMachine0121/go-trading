@@ -1,16 +1,14 @@
-package config_test
+package config
 
 import (
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 func TestLoadReadsDatabasePoolSettings(t *testing.T) {
-	defaults := config.DatabaseConfig{
+	defaults := DatabaseConfig{
 		Host:            "localhost",
 		Port:            "5432",
 		User:            "postgres",
@@ -26,7 +24,7 @@ func TestLoadReadsDatabasePoolSettings(t *testing.T) {
 	testCases := []struct {
 		name        string
 		environment map[string]string
-		expected    config.DatabaseConfig
+		expected    DatabaseConfig
 	}{
 		{name: "nothing set gives defaults", expected: defaults},
 		{
@@ -37,7 +35,7 @@ func TestLoadReadsDatabasePoolSettings(t *testing.T) {
 				"POSTGRES_CONN_MAX_LIFETIME_MINUTES":  "60",
 				"POSTGRES_CONN_MAX_IDLE_TIME_MINUTES": "10",
 			},
-			expected: config.DatabaseConfig{
+			expected: DatabaseConfig{
 				Host:            "localhost",
 				Port:            "5432",
 				User:            "postgres",
@@ -66,7 +64,7 @@ func TestLoadReadsDatabasePoolSettings(t *testing.T) {
 				"POSTGRES_MAX_OPEN_CONNS": "8",
 				"POSTGRES_MAX_IDLE_CONNS": "20",
 			},
-			expected: config.DatabaseConfig{
+			expected: DatabaseConfig{
 				Host:            "localhost",
 				Port:            "5432",
 				User:            "postgres",
@@ -87,7 +85,7 @@ func TestLoadReadsDatabasePoolSettings(t *testing.T) {
 				t.Setenv(key, value)
 			}
 
-			assert.Equal(t, testCase.expected, config.Load().Database)
+			assert.Equal(t, testCase.expected, Load().Database)
 		})
 	}
 }
@@ -112,7 +110,7 @@ func TestLoadReadsAuthUserCacheTtl(t *testing.T) {
 				t.Setenv("AUTH_USER_CACHE_TTL_SECONDS", testCase.environment)
 			}
 
-			assert.Equal(t, testCase.expected, config.Load().Authentication.UserCacheTtl)
+			assert.Equal(t, testCase.expected, Load().Authentication.UserCacheTtl)
 		})
 	}
 }

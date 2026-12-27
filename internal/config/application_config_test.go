@@ -1,16 +1,14 @@
-package config_test
+package config
 
 import (
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 func TestLoadAppliesDefaultsWhenNothingIsSet(t *testing.T) {
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t, "8080", applicationConfig.ServerPort)
 	assert.Equal(t, 1000, applicationConfig.KCandleQueryMaxResults)
@@ -41,7 +39,7 @@ func TestLoadReadsTheEnvironment(t *testing.T) {
 			t.Setenv("POSTGRES_HOST", "db.internal")
 			t.Setenv("KCANDLE_QUERY_MAX_RESULTS", testCase.queryMaxResults)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, "9090", applicationConfig.ServerPort)
 			assert.Equal(t, "db.internal", applicationConfig.Database.Host)
@@ -66,7 +64,7 @@ func TestLoadReadsTheIndicatorScriptAllowance(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("INDICATOR_SCRIPT_TIMEOUT_SECONDS", testCase.allowanceValue)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, testCase.expectedTimeout, applicationConfig.IndicatorScriptTimeout)
 		})
@@ -89,7 +87,7 @@ func TestLoadReadsTheInteractiveReservedCompartments(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("INDICATOR_SCRIPT_INTERACTIVE_RESERVED_COMPARTMENTS", testCase.envValue)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, testCase.expectedReserved, applicationConfig.IndicatorScriptInteractiveReservedCompartments)
 		})
@@ -98,7 +96,7 @@ func TestLoadReadsTheInteractiveReservedCompartments(t *testing.T) {
 
 func TestLiveFollowRulesComeFromTheEnvironmentAndFallBackToTheStatedDefaults(t *testing.T) {
 	t.Run("未設定時採用規則所寫的值", func(t *testing.T) {
-		applicationConfig := config.Load()
+		applicationConfig := Load()
 
 		assert.Equal(t, 10*time.Second, applicationConfig.LiveFollow.UpdateIntervalCeiling)
 		assert.Equal(t, 30*time.Second, applicationConfig.LiveFollow.QuietTimeout)
@@ -116,7 +114,7 @@ func TestLiveFollowRulesComeFromTheEnvironmentAndFallBackToTheStatedDefaults(t *
 		t.Setenv("MARKET_DATA_STREAM_URL", "ws://localhost:9000/ws")
 		t.Setenv("CONTRACT_MARKET_DATA_STREAM_URL", "ws://localhost:9001/ws")
 
-		applicationConfig := config.Load()
+		applicationConfig := Load()
 
 		assert.Equal(t, 3*time.Second, applicationConfig.LiveFollow.UpdateIntervalCeiling)
 		assert.Equal(t, 45*time.Second, applicationConfig.LiveFollow.QuietTimeout)
@@ -129,7 +127,7 @@ func TestLiveFollowRulesComeFromTheEnvironmentAndFallBackToTheStatedDefaults(t *
 		t.Setenv("LIVE_UPDATE_INTERVAL_CEILING_SECONDS", "0")
 		t.Setenv("LIVE_FEED_QUIET_TIMEOUT_SECONDS", "不是數字")
 
-		applicationConfig := config.Load()
+		applicationConfig := Load()
 
 		assert.Equal(t, 10*time.Second, applicationConfig.LiveFollow.UpdateIntervalCeiling)
 		assert.Equal(t, 30*time.Second, applicationConfig.LiveFollow.QuietTimeout)
@@ -138,7 +136,7 @@ func TestLiveFollowRulesComeFromTheEnvironmentAndFallBackToTheStatedDefaults(t *
 
 // A default sealing key would be known to everyone running this code, so none must exist.
 func TestLoadLeavesTheSealingKeyEmptyWhenNothingIsSet(t *testing.T) {
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Empty(t, applicationConfig.Secrets.SealKey)
 }
@@ -146,13 +144,13 @@ func TestLoadLeavesTheSealingKeyEmptyWhenNothingIsSet(t *testing.T) {
 func TestLoadReadsTheSealingKey(t *testing.T) {
 	t.Setenv("SECRET_SEAL_KEY", "a-base64-key")
 
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t, "a-base64-key", applicationConfig.Secrets.SealKey)
 }
 
 func TestLoadAppliesTelegramDefaultsWhenNothingIsSet(t *testing.T) {
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t, "https://api.telegram.org", applicationConfig.Telegram.ApiBaseUrl)
 	assert.Equal(t, 10*time.Second, applicationConfig.Telegram.RequestTimeout)
@@ -176,7 +174,7 @@ func TestLoadReadsHowLongItWillWaitForTelegram(t *testing.T) {
 			t.Setenv("TELEGRAM_API_BASE_URL", "http://localhost:9999")
 			t.Setenv("TELEGRAM_REQUEST_TIMEOUT_SECONDS", testCase.waitSeconds)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, "http://localhost:9999", applicationConfig.Telegram.ApiBaseUrl)
 			assert.Equal(t, testCase.expectedTimeout, applicationConfig.Telegram.RequestTimeout)
@@ -185,7 +183,7 @@ func TestLoadReadsHowLongItWillWaitForTelegram(t *testing.T) {
 }
 
 func TestLoadAppliesBinanceTradingDefaultsWhenNothingIsSet(t *testing.T) {
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t, "https://api.binance.com", applicationConfig.BinanceTrading.ApiBaseUrl)
 	assert.Equal(t, 10*time.Second, applicationConfig.BinanceTrading.RequestTimeout)
@@ -207,7 +205,7 @@ func TestLoadReadsHowLongItWillWaitForBinance(t *testing.T) {
 			t.Setenv("BINANCE_TRADING_API_BASE_URL", "http://localhost:9998")
 			t.Setenv("BINANCE_TRADING_KEY_REQUEST_TIMEOUT_SECONDS", testCase.waitSeconds)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, "http://localhost:9998", applicationConfig.BinanceTrading.ApiBaseUrl)
 			assert.Equal(t, testCase.expectedTimeout, applicationConfig.BinanceTrading.RequestTimeout)
@@ -233,7 +231,7 @@ func TestLoadGivesTheAssistantEnoughQueriesToFinishWhatItStarted(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("ASSISTANT_QUERY_LIMIT", testCase.queryLimit)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, testCase.expectedLimit, applicationConfig.Assistant.QueryLimit)
 		})
@@ -241,7 +239,7 @@ func TestLoadGivesTheAssistantEnoughQueriesToFinishWhatItStarted(t *testing.T) {
 }
 
 func TestLoadAppliesAccountActivationDefaultsWhenNothingIsSet(t *testing.T) {
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	// Unlike the keys these have defaults, since neither value is a secret.
 	assert.Equal(t,
@@ -253,7 +251,7 @@ func TestLoadReadsWhereToAskToBeLetIn(t *testing.T) {
 	t.Setenv("ACCOUNT_ACTIVATION_REQUEST_MAILBOX", "gatekeeper@example.com")
 	t.Setenv("ACCOUNT_ACTIVATION_SUBJECT_PREFIX", "console access request")
 
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t,
 		"gatekeeper@example.com", applicationConfig.AccountActivation.RequestMailbox)
@@ -261,7 +259,7 @@ func TestLoadReadsWhereToAskToBeLetIn(t *testing.T) {
 }
 
 func TestLoadAppliesSignInLockoutDefaultsWhenNothingIsSet(t *testing.T) {
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t, 3, applicationConfig.SignInLockout.FailureThreshold)
 	assert.Equal(t, 7*24*time.Hour, applicationConfig.SignInLockout.LockoutDuration,
@@ -272,7 +270,7 @@ func TestLoadReadsHowTiredTheSignInDoorGets(t *testing.T) {
 	t.Setenv("AUTH_SIGN_IN_FAILURE_THRESHOLD", "5")
 	t.Setenv("AUTH_SIGN_IN_LOCKOUT_DAYS", "2")
 
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t, 5, applicationConfig.SignInLockout.FailureThreshold)
 	assert.Equal(t, 48*time.Hour, applicationConfig.SignInLockout.LockoutDuration)
@@ -296,7 +294,7 @@ func TestLoadRefusesToLetAnybodySwitchTheSignInLockOff(t *testing.T) {
 			t.Setenv("AUTH_SIGN_IN_FAILURE_THRESHOLD", testCase.threshold)
 			t.Setenv("AUTH_SIGN_IN_LOCKOUT_DAYS", testCase.days)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, 3, applicationConfig.SignInLockout.FailureThreshold)
 			assert.Equal(t, 7*24*time.Hour, applicationConfig.SignInLockout.LockoutDuration)
@@ -308,7 +306,7 @@ func TestLoadReadsTheReplaySettings(t *testing.T) {
 	t.Setenv("BACKTEST_MAX_CANDLE_COUNT", "100000")
 	t.Setenv("BACKTEST_TIME_ALLOWANCE_SECONDS", "45")
 
-	applicationConfig := config.Load()
+	applicationConfig := Load()
 
 	assert.Equal(t, 100000, applicationConfig.BacktestMaxCandleCount)
 	assert.Equal(t, 45*time.Second, applicationConfig.BacktestTimeAllowance)
@@ -330,7 +328,7 @@ func TestLoadReadsTheIndicatorScriptMemoryLimit(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("INDICATOR_SCRIPT_MEMORY_LIMIT_MEGABYTES", testCase.limitValue)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, testCase.expectedBytes, applicationConfig.IndicatorScriptMemoryLimitBytes)
 		})
@@ -353,7 +351,7 @@ func TestLoadReadsTheIndicatorScriptCompartmentCap(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("INDICATOR_SCRIPT_MAX_CONCURRENT_COMPARTMENTS", testCase.capValue)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, testCase.expectedCount, applicationConfig.IndicatorScriptMaxConcurrentCompartments)
 		})
@@ -381,7 +379,7 @@ func TestLoadReadsThePublicAddressesForConnectorAuthorization(t *testing.T) {
 			t.Setenv("PUBLIC_BASE_URL", testCase.publicBaseUrl)
 			t.Setenv("FRONTEND_BASE_URL", testCase.frontendBaseUrl)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, testCase.expectedPublicBaseUrl, applicationConfig.ConnectorAuthorization.PublicBaseUrl)
 			assert.Equal(t, testCase.expectedFrontendBaseUrl, applicationConfig.ConnectorAuthorization.FrontendBaseUrl)
@@ -420,7 +418,7 @@ func TestLoadReadsTheTrustedConnectorRedirectUris(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("CONNECTOR_TRUSTED_REDIRECT_URIS", testCase.value)
 
-			applicationConfig := config.Load()
+			applicationConfig := Load()
 
 			assert.Equal(t, testCase.expected, applicationConfig.ConnectorAuthorization.TrustedRedirectUris)
 		})
@@ -442,7 +440,7 @@ func TestKCandleSummaryRoundDefaultsToFiveMinutesAndCanBeSwitchedOff(t *testing.
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("KCANDLE_SUMMARY_INTERVAL_MINUTES", testCase.declared)
 
-			assert.Equal(t, testCase.expectedInterval, config.Load().KCandleSummaryInterval)
+			assert.Equal(t, testCase.expectedInterval, Load().KCandleSummaryInterval)
 		})
 	}
 }
