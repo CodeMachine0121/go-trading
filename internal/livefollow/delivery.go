@@ -1,7 +1,6 @@
 package livefollow
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"time"
@@ -71,13 +70,6 @@ func (feature Feature) Stop() {
 
 // defaultSseHeartbeatInterval keeps a quiet stream under Cloudflare's ~100 s idle cut-off with room for three misses.
 const defaultSseHeartbeatInterval = 25 * time.Second
-
-var (
-	sseDataPrefix = []byte("data: ")
-	sseEventEnd   = []byte("\n\n")
-	// ssePingFrame is an SSE comment, which EventSource and every data-line reader skip.
-	ssePingFrame = []byte(": ping\n\n")
-)
 
 // KCandleFollowHandler streams live spot and contract K candle updates as server-sent events, only translating what the application hands it.
 type KCandleFollowHandler struct {
@@ -165,13 +157,8 @@ func (kCandleFollowHandler *KCandleFollowHandler) stream(
 		return
 	}
 
-	ginContext.Header("Content-Type", "text/event-stream")
-	ginContext.Header("Cache-Control", "no-cache")
-	ginContext.Header("Connection", "keep-alive")
-	// Stops buffering proxies from holding updates until the connection ends.
-	ginContext.Header("X-Accel-Buffering", "no")
-
-	// Written by hand because gin's streaming helper relies on the deprecated CloseNotify; the request context covers every way a request ends.
+	eventStream := newKCandleFollowEventStream(ginContext.Writer)
+	// The request context covers every way a request ends.
 	requestEnded := ginContext.Request.Context().Done()
 	// Every write, event or ping, stays on this goroutine; a ping is sent only after a full interval of silence.
 	heartbeat := time.NewTicker(kCandleFollowHandler.heartbeatInterval)
@@ -182,36 +169,17 @@ func (kCandleFollowHandler *KCandleFollowHandler) stream(
 			return
 
 		case <-heartbeat.C:
-			if _, writeError := ginContext.Writer.Write(ssePingFrame); writeError != nil {
+			if pingError := eventStream.ping(); pingError != nil {
 				return
 			}
-			ginContext.Writer.Flush()
 
 		case update, isDelivering := <-updates:
 			if !isDelivering {
 				return
 			}
-
-			// The publisher encoded the update once for every viewer; only updates built elsewhere still need encoding here.
-			body := update.EncodedJson
-			if len(body) == 0 {
-				encoded, encodeError := json.Marshal(update)
-				if encodeError != nil {
-					return
-				}
-				body = encoded
-			}
-
-			if _, writeError := ginContext.Writer.Write(sseDataPrefix); writeError != nil {
+			if sendError := eventStream.send(update); sendError != nil {
 				return
 			}
-			if _, writeError := ginContext.Writer.Write(body); writeError != nil {
-				return
-			}
-			if _, writeError := ginContext.Writer.Write(sseEventEnd); writeError != nil {
-				return
-			}
-			ginContext.Writer.Flush()
 			heartbeat.Reset(kCandleFollowHandler.heartbeatInterval)
 		}
 	}
