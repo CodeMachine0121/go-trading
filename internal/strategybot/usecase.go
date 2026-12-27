@@ -14,7 +14,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
-	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -26,7 +25,6 @@ type StrategyBotService struct {
 	strategyBotRunRecordRepository          IStrategyBotRunRecordRepository
 	contractTradingSymbolReader             IContractTradingSymbolReader
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
-	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	pendingMessageRepository                pendingmessage.IPendingMessageRepository
 	// contractAutoOrderRepository queues a round's auto order in the round's own transaction and reads results back beside the round.
 	contractAutoOrderRepository autoorder.IContractAutoOrderRepository
@@ -40,7 +38,6 @@ func NewStrategyBotService(
 	strategyBotRunRecordRepository IStrategyBotRunRecordRepository,
 	contractTradingSymbolReader IContractTradingSymbolReader,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
-	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	pendingMessageRepository pendingmessage.IPendingMessageRepository,
 	contractAutoOrderRepository autoorder.IContractAutoOrderRepository,
 	transactionRepository ITransactionRepository,
@@ -52,7 +49,6 @@ func NewStrategyBotService(
 		strategyBotRunRecordRepository:          strategyBotRunRecordRepository,
 		contractTradingSymbolReader:             contractTradingSymbolReader,
 		contractMaintenanceMarginTierRepository: contractMaintenanceMarginTierRepository,
-		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
 		pendingMessageRepository:                pendingMessageRepository,
 		contractAutoOrderRepository:             contractAutoOrderRepository,
 		transactionRepository:                   transactionRepository,
@@ -385,124 +381,6 @@ func (strategyBotService *StrategyBotService) ClaimStrategyBot(
 	}
 
 	return nil
-}
-
-// WatchedSymbolsToPlay are the bot's watched symbols a round runs: while running, all but those halted on their own; a round pressed by hand on a stopped bot tries every symbol, so the owner can see whether a fix worked.
-func (strategyBotService *StrategyBotService) WatchedSymbolsToPlay(
-	botDto StrategyBotDto,
-) []StrategyBotWatchedSymbolDto {
-	isRunning := StrategyBotRunStateVo(botDto.RunState) == StrategyBotRunning
-	watchedSymbolsToPlay := make([]StrategyBotWatchedSymbolDto, 0, len(botDto.WatchedSymbols))
-	for _, watchedSymbolDto := range botDto.WatchedSymbols {
-		if !isRunning || StrategyBotHaltReasonVo(watchedSymbolDto.HaltReason) == StrategyBotHaltNone {
-			watchedSymbolsToPlay = append(watchedSymbolsToPlay, watchedSymbolDto)
-		}
-	}
-
-	return watchedSymbolsToPlay
-}
-
-// DecideRound evaluates the buy and sell conditions against one watched symbol's signals this round, with no I/O, so it can be replayed over history.
-func (strategyBotService *StrategyBotService) DecideRound(
-	watchedSymbolDto StrategyBotWatchedSymbolDto, tradingStrategyDto tradingstrategy.TradingStrategyDto,
-	signalsByLabel map[string]position.SignalVo, notifications StrategyBotNotificationsDto,
-) (StrategyBotRoundDecisionDto, error) {
-	declaredLabels := make([]string, 0, len(tradingStrategyDto.SignalSources))
-	for _, signalSource := range tradingStrategyDto.SignalSources {
-		declaredLabels = append(declaredLabels, signalSource.Label)
-	}
-
-	buyCondition, buyError := tradingstrategy.NewTradingStrategyConditionDomain(
-		tradingStrategyDto.BuyCondition, declaredLabels)
-	if buyError != nil {
-		return StrategyBotRoundDecisionDto{}, buyError
-	}
-
-	sellCondition, sellError := tradingstrategy.NewTradingStrategyConditionDomain(
-		tradingStrategyDto.SellCondition, declaredLabels)
-	if sellError != nil {
-		return StrategyBotRoundDecisionDto{}, sellError
-	}
-
-	verdictDomain := tradingstrategy.NewStrategyBotVerdictDomain(
-		buyCondition.Holds(signalsByLabel),
-		sellCondition.Holds(signalsByLabel),
-		watchedSymbolDto.LastSentSignal)
-	notificationDomain := NewStrategyBotNotificationDomain(notifications)
-	signal, hasSignal := verdictDomain.Signal()
-
-	return StrategyBotRoundDecisionDto{
-		Verdict:            string(verdictDomain.Verdict()),
-		ShouldSend:         verdictDomain.ShouldSend(),
-		Conflicting:        verdictDomain.IsConflicting(),
-		Opinion:            string(verdictDomain.Opinion()),
-		SpeaksSignal:       verdictDomain.ShouldSend() && hasSignal && notificationDomain.NotifiesSignal(signal),
-		SpeaksReturnToHold: verdictDomain.ReturnsToHoldFrom(watchedSymbolDto.LastOpinion) && notificationDomain.NotifiesHold(),
-	}, nil
-}
-
-// RequireCurrentMarket refuses a round whose market data has stopped arriving (checked only for contract bots); the failure model reads the refusal as a skipped round.
-func (strategyBotService *StrategyBotService) RequireCurrentMarket(
-	botDto StrategyBotDto, newestCandleOpenTime time.Time, hasNewestCandle bool,
-) error {
-	return NewStrategyBotMarketDomain(botDto.MarketDataKind, "").RequireCurrentMarket(
-		newestCandleOpenTime, hasNewestCandle, strategyBotService.now())
-}
-
-// ReadRoundFailure decides whether a round failure on a watched symbol halts the bot, halts that symbol or waits for the next round, kept in one place so there is one list of hopeless failures.
-func (strategyBotService *StrategyBotService) ReadRoundFailure(
-	symbol string, roundError error,
-) StrategyBotWatchedSymbolRoundOutcomeDto {
-	return NewStrategyBotRoundFailureDomain(roundError).ToOutcomeDto(symbol)
-}
-
-// PlanRoundPosition computes the suggested position once so the message and the history show the same figures.
-// Unreadable settings leave the round unchanged; contract venue reads happen only when there is something to suggest, and a failed read is treated as unknown.
-func (strategyBotService *StrategyBotService) PlanRoundPosition(
-	executionContext context.Context, round StrategyBotRoundDto,
-) StrategyBotRoundDto {
-	wholePositionPlan, positionPlanError := NewPositionPlanDomain(round.PositionPlanSettings)
-	if positionPlanError != nil {
-		return round
-	}
-	positionPlan := wholePositionPlan.AllocatedTo(round.AllocationPercentage)
-
-	// The target holding depends on the account and, for contracts, the trading mode.
-	market := NewStrategyBotMarketDomain(round.MarketDataKind, round.ContractTradingMode)
-	target := market.TargetFor(position.NewSignalDomain(position.SignalVo(round.Verdict)))
-
-	if !market.IsContract() || !positionPlan.NeedsVenue(target, round.HasReference) {
-		round.PositionPlan, round.HasPositionPlan = positionPlan.PlanFor(
-			target, round.ReferencePrice, round.HasReference)
-
-		return round
-	}
-
-	contractTradingSymbol, isRegistered, findSymbolError := strategyBotService.
-		contractTradingSymbolReader.FindBySymbol(executionContext, round.Symbol)
-	maintenanceMarginTiers, findTiersError := strategyBotService.
-		contractMaintenanceMarginTierRepository.FindBySymbol(executionContext, round.Symbol)
-	if findTiersError != nil {
-		maintenanceMarginTiers = nil
-	}
-	latestSettlement, hasSettlement, findSettlementError := strategyBotService.
-		contractFundingRateSettlementRepository.FindLatest(executionContext, round.Symbol)
-
-	round.PositionPlan, round.HasPositionPlan = positionPlan.PlanOnContractVenue(
-		target, round.ReferencePrice, round.ReferenceTime,
-		NewContractStrategyBotVenueDomain(
-			contractTradingSymbol, isRegistered && findSymbolError == nil,
-			maintenanceMarginTiers,
-			latestSettlement, hasSettlement && findSettlementError == nil))
-
-	return round
-}
-
-// PlanAutoOrderIntent works out what a contract round would do with real money from the round already planned, so the order matches the message; false for spot rounds.
-func (strategyBotService *StrategyBotService) PlanAutoOrderIntent(
-	round StrategyBotRoundDto,
-) (autoorder.ContractAutoOrderIntentDto, bool) {
-	return NewContractAutoOrderIntentDomain(round).ToDto()
 }
 
 // RecordRound applies a whole round's outcome through one method, so no exit can forget to reschedule the bot and leave it due forever.

@@ -83,7 +83,6 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 				strategyBotRunRecordRepository,
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
-				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 				nil,
 				autoordertest.NotInvolved(t),
 				nil,
@@ -112,14 +111,16 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
+			tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
+			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
+			contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 			tradejournal.NewTradeJournalLinkService(
 				user.NewMockOpaqueIdentifierProxy(mockController), nil, nil, "https://app.example.com"),
 			now,
 			"replica-under-test",
 			4,
 			time.Minute,
-			0,
-		),
+			0),
 		scanInterval)
 }
 

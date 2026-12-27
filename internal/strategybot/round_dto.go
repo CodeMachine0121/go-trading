@@ -6,6 +6,8 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // StrategyBotRoundDto carries each source's signal, not just the verdict, so the message
@@ -47,20 +49,6 @@ type StrategyBotSourceSignalDto struct {
 	Signal              string
 }
 
-// StrategyBotRoundDecisionDto decides whether to send here because that depends on the bot's
-// last sent signal.
-type StrategyBotRoundDecisionDto struct {
-	Verdict string
-	// ShouldSend means the round decided a new signal, whether or not its message is sent.
-	ShouldSend  bool
-	Conflicting bool
-	// Opinion is buy, sell or hold, blank for a conflict; the watched symbol keeps it to tell a return to holding.
-	Opinion string
-	// SpeaksSignal sends the decided signal's message; SpeaksReturnToHold sends the one-off return-to-hold message.
-	SpeaksSignal       bool
-	SpeaksReturnToHold bool
-}
-
 // StrategyBotRoundOutcomeDto is one round of a bot: what it came to on each watched symbol that took part, in the bot's order.
 type StrategyBotRoundOutcomeDto struct {
 	WatchedSymbolOutcomes []StrategyBotWatchedSymbolRoundOutcomeDto
@@ -99,4 +87,17 @@ type StrategyBotRunRecordWriteDto struct {
 	// ReferencePrice is set only for contract rounds that offered a journal link.
 	ReferencePrice        decimal.NullDecimal
 	JournalLinkIdentifier string
+}
+
+// StrategyBotReferencePriceDto is the newest finished one-minute close a round goes by; not Known means it could not be read.
+type StrategyBotReferencePriceDto struct {
+	Price decimal.Decimal
+	Time  time.Time
+	Known bool
+}
+
+// StrategyBotRulesDto is what a whole round goes by: the trading strategy, and the script each of its signal sources runs, in the sources' order.
+type StrategyBotRulesDto struct {
+	TradingStrategy tradingstrategy.TradingStrategyDto
+	Scripts         []strategyscript.RunnableStrategyScriptDto
 }

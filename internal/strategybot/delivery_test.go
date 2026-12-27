@@ -120,7 +120,6 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		strategyBotRunRecordRepository,
 		contractTradingSymbolRepository,
 		contractMaintenanceMarginTierRepository,
-		contractFundingRateSettlementRepository,
 		nil,
 		contractAutoOrderRepository,
 		transactionRepository,
@@ -163,13 +162,15 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 			contractkcandle.NewKCandleContractUseCase(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now, marketCatalog, 1000, nil),
+			contractTradingSymbolRepository,
+			contractMaintenanceMarginTierRepository,
+			contractFundingRateSettlementRepository,
 			NewMockJournalLinkOfferer(mockController),
 			now,
 			"replica-under-test",
 			4,
 			time.Minute,
-			0,
-		))
+			0))
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)

@@ -94,11 +94,5 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/strategybot.StrategyBot.tradingDirections", reason: baseline},
 	{function: "internal/strategybot.StrategyBotMessageDomain.positionPlanLines", reason: baseline},
 	{function: "internal/strategybot.StrategyBotMessageDomain.returnToHoldText", reason: baseline},
-	{function: "internal/strategybot.StrategyBotRunApplication.composeRoundMessage", reason: baseline},
-	{function: "internal/strategybot.StrategyBotRunApplication.playRound", reason: baseline},
-	{function: "internal/strategybot.StrategyBotRunApplication.playWatchedSymbolRound", reason: baseline},
-	{function: "internal/strategybot.StrategyBotRunApplication.readSignals", reason: baseline},
-	{function: "internal/strategybot.skippedRound", reason: baseline},
-	{function: "internal/strategybot.suggestingRound", reason: baseline},
 	{function: "internal/tradejournal.SpotTradeJournalService.holdingEndOf", reason: baseline},
 }

@@ -351,7 +351,6 @@ func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *tes
 		strategyBotRunRecordRepository,
 		nil,
 		nil,
-		nil,
 		pendingMessageRepository,
 		contractAutoOrderRepository,
 		transactionRepository,

@@ -310,12 +310,10 @@ func registerFeatures(
 		stored.strategyBotRunRecord,
 		stored.contractTradingSymbol,
 		stored.contractMaintenanceMarginTier,
-		stored.contractFundingRateSettlement,
 		stored.pendingMessage,
 		stored.contractAutoOrder,
 		stored.transaction,
-		currentTime,
-	)
+		currentTime)
 	tradingStrategyUseCase := tradingstrategy.NewTradingStrategyUseCase(
 		stored.tradingStrategy, strategyScriptAccessUseCase, strategyBotAccessUseCase)
 	symbolScreeningProfileUseCase := symbolscreening.NewSymbolScreeningProfileUseCase(
@@ -443,6 +441,8 @@ func registerFeatures(
 		ContractFundingRateSettlements: stored.contractFundingRateSettlement,
 		ContractPositionStatistics:     stored.contractPositionStatistic,
 		ContractOrderFlow:              contractOrderFlowUseCase,
+		ContractTradingSymbols:         stored.contractTradingSymbol,
+		ContractMaintenanceMarginTiers: stored.contractMaintenanceMarginTier,
 		SpotScripts:                    outside.strategyBotScripts.spot,
 		ContractScripts:                outside.strategyBotScripts.contract,
 		Now:                            currentTime,

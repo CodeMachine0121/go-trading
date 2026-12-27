@@ -47,6 +47,8 @@ type Deps struct {
 	ContractKCandles               contractkcandle.IKCandleContractRepository
 	ContractKCandleSummaryDays     contractkcandle.IKCandleContractSummaryDayRepository
 	ContractKCandleSummaryFlight   *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay]
+	ContractTradingSymbols         IContractTradingSymbolReader
+	ContractMaintenanceMarginTiers contractmarketdata.IContractMaintenanceMarginTierRepository
 	ContractFundingRateSettlements contractmarketdata.IContractFundingRateSettlementRepository
 	ContractPositionStatistics     contractmarketdata.IContractPositionStatisticRepository
 	ContractOrderFlow              *contractorderflow.ContractOrderFlowUseCase
@@ -89,6 +91,9 @@ func Register(router gin.IRouter, deps Deps) Feature {
 			deps.ContractOrderFlow, deps.Now, deps.Markets, deps.MaxCandleCount, deps.ContractKCandleSummaryFlight),
 		deps.KCandleUseCase,
 		deps.ContractKCandleUseCase,
+		deps.ContractTradingSymbols,
+		deps.ContractMaintenanceMarginTiers,
+		deps.ContractFundingRateSettlements,
 		deps.JournalLinks,
 		deps.Now,
 		deps.ReplicaName,

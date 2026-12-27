@@ -89,7 +89,6 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
-	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	// The rounds' auto orders, read back beside the history; none unless a test stores some.
 	storedAutoOrders := []autoorder.ContractAutoOrder{}
 	autoOrderReadFailure := error(nil)
@@ -132,7 +131,6 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 				strategyBotRunRecordRepository,
 				contractTradingSymbolRepository,
 				contractMaintenanceMarginTierRepository,
-				contractFundingRateSettlementRepository,
 				nil,
 				contractAutoOrderRepository,
 				transactionRepository,

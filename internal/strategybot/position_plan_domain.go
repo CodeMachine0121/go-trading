@@ -277,6 +277,56 @@ func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
 	return venue.WithFundingEstimate(positionPlanDomain.allocated(positionPlanDto)), true
 }
 
+// StrategyBotPositionSuggestionDomain is the position one round suggests, worked out once so the message, the history and the auto order show the same figures.
+type StrategyBotPositionSuggestionDomain struct {
+	round        StrategyBotRoundDto
+	positionPlan PositionPlanDomain
+	isOnContract bool
+	target       position.TargetPositionVo
+}
+
+// NewStrategyBotPositionSuggestionDomain fails on stored settings no one can read, for which a round suggests nothing.
+func NewStrategyBotPositionSuggestionDomain(round StrategyBotRoundDto) (StrategyBotPositionSuggestionDomain, error) {
+	wholePositionPlan, positionPlanError := NewPositionPlanDomain(round.PositionPlanSettings)
+	if positionPlanError != nil {
+		return StrategyBotPositionSuggestionDomain{}, positionPlanError
+	}
+
+	// The target holding depends on the account and, for contracts, the trading mode.
+	market := NewStrategyBotMarketDomain(round.MarketDataKind, round.ContractTradingMode)
+
+	return StrategyBotPositionSuggestionDomain{
+		round:        round,
+		positionPlan: wholePositionPlan.AllocatedTo(round.AllocationPercentage),
+		isOnContract: market.IsContract(),
+		target:       market.TargetFor(position.NewSignalDomain(position.SignalVo(round.Verdict))),
+	}, nil
+}
+
+// NeedsVenue is a contract round with a position to suggest, the only one worked out by the venue's rules.
+func (suggestionDomain StrategyBotPositionSuggestionDomain) NeedsVenue() bool {
+	return suggestionDomain.isOnContract &&
+		suggestionDomain.positionPlan.NeedsVenue(suggestionDomain.target, suggestionDomain.round.HasReference)
+}
+
+// ToRoundDto is the round with the position it suggests without asking the venue, if any.
+func (suggestionDomain StrategyBotPositionSuggestionDomain) ToRoundDto() StrategyBotRoundDto {
+	round := suggestionDomain.round
+	round.PositionPlan, round.HasPositionPlan = suggestionDomain.positionPlan.PlanFor(
+		suggestionDomain.target, round.ReferencePrice, round.HasReference)
+
+	return round
+}
+
+// ToRoundDtoOn is the round with the position it suggests by the venue's rules.
+func (suggestionDomain StrategyBotPositionSuggestionDomain) ToRoundDtoOn(venue ContractStrategyBotVenueDomain) StrategyBotRoundDto {
+	round := suggestionDomain.round
+	round.PositionPlan, round.HasPositionPlan = suggestionDomain.positionPlan.PlanOnContractVenue(
+		suggestionDomain.target, round.ReferencePrice, round.ReferenceTime, venue)
+
+	return round
+}
+
 // strategyBotAllocationDecimalPlaces keeps shares readable and makes the equal split's rounding predictable.
 const strategyBotAllocationDecimalPlaces = 2
 
