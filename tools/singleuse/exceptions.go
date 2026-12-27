@@ -125,8 +125,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/livefollow.kCandleFollowFeed.waitOrDone", reason: baseline},
 	{function: "internal/livefollow.kCandleSnapshotRelay.advance", reason: baseline},
 	{function: "internal/livefollow.kCandleSnapshotRelay.cursorOf", reason: baseline},
-	{function: "internal/market.MarketDomain.emptyWindow", reason: baseline},
-	{function: "internal/market.MarketDomain.overlappingCandleOpenTimes", reason: baseline},
 	{function: "internal/pendingmessage.PendingMessageService.isTrimDue", reason: baseline},
 	{function: "internal/position.positionSizingModeFailure", reason: baseline},
 	{function: "internal/replica.JobLeadershipService.forgetDuty", reason: baseline},

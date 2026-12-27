@@ -18,7 +18,7 @@ func (marketDomain MarketDomain) Value() MarketVo {
 
 // IsOpen reports whether the market is trading at this moment; whether a window still has candles to fetch after the close is ClampToTradingSession's question.
 func (marketDomain MarketDomain) IsOpen(moment time.Time) bool {
-	if marketDomain.neverCloses() {
+	if marketDomain.NeverCloses() {
 		return true
 	}
 
@@ -37,13 +37,35 @@ func (marketDomain MarketDomain) IsOpen(moment time.Time) bool {
 func (marketDomain MarketDomain) ClampToTradingSession(
 	window KCandleFetchWindowVo,
 ) KCandleFetchWindowVo {
-	if marketDomain.neverCloses() || window.IsEmpty() {
+	if marketDomain.NeverCloses() || window.IsEmpty() {
 		return window
 	}
 
-	earliestOpenTime, latestOpenTime, hasOverlap := marketDomain.overlappingCandleOpenTimes(window)
-	if !hasOverlap {
-		return marketDomain.emptyWindow(window)
+	earliestOpenTime := time.Time{}
+	latestOpenTime := time.Time{}
+	marketDomain.eachTradingDaySession(window.StartTime, window.EndTime,
+		func(sessionStart time.Time, sessionLastOpenTime time.Time) {
+			if sessionLastOpenTime.Before(window.StartTime) || sessionStart.After(window.EndTime) {
+				return
+			}
+
+			if earliestOpenTime.IsZero() {
+				earliestOpenTime = sessionStart
+				if window.StartTime.After(sessionStart) {
+					earliestOpenTime = window.StartTime
+				}
+			}
+
+			latestOpenTime = sessionLastOpenTime
+			if window.EndTime.Before(sessionLastOpenTime) {
+				latestOpenTime = window.EndTime
+			}
+		})
+
+	if earliestOpenTime.IsZero() {
+		// Ending before it starts is what the rest of the system reads as "nothing to do".
+		return NewKCandleFetchWindowVo(
+			window.Symbol, window.Market, window.EndTime.Add(KCandleInterval), window.EndTime)
 	}
 
 	return NewKCandleFetchWindowVo(
@@ -55,21 +77,20 @@ func (marketDomain MarketDomain) ClampToTradingSession(
 func (marketDomain MarketDomain) TradingBucketCountBetween(
 	startTime time.Time, endTime time.Time, bucketDuration time.Duration,
 ) int {
-	if marketDomain.neverCloses() {
+	if marketDomain.NeverCloses() {
 		return int(endTime.Sub(startTime) / bucketDuration)
 	}
 
 	tradingBucketCount := 0
 	marketDomain.eachTradingDaySession(startTime, endTime,
-		func(sessionStart time.Time, sessionEnd time.Time) {
+		func(sessionStart time.Time, sessionLastOpenTime time.Time) {
 			overlapStart := startTime
 			if sessionStart.After(overlapStart) {
 				overlapStart = sessionStart
 			}
 
-			// The last open time a session can hold, since a candle stamped at the closing bell covers closed time.
 			overlapEnd := endTime
-			if sessionLastOpenTime := sessionEnd.Add(-KCandleInterval); sessionLastOpenTime.Before(overlapEnd) {
+			if sessionLastOpenTime.Before(overlapEnd) {
 				overlapEnd = sessionLastOpenTime
 			}
 
@@ -89,7 +110,7 @@ func (marketDomain MarketDomain) TradingBucketCountBetween(
 func (marketDomain MarketDomain) TradingKCandleCountBetween(
 	startTime time.Time, endTime time.Time,
 ) int {
-	if !marketDomain.neverCloses() {
+	if !marketDomain.NeverCloses() {
 		return marketDomain.TradingBucketCountBetween(startTime, endTime, KCandleInterval)
 	}
 
@@ -100,31 +121,14 @@ func (marketDomain MarketDomain) TradingKCandleCountBetween(
 	return int(endTime.Sub(startTime)/KCandleInterval) + 1
 }
 
-// HoldsTrading is asked directly rather than read off a bucket count, which rounds and would call a sub-minute stretch of a 24/7 market closed.
+// HoldsTrading does not read a 24/7 market off a bucket count, which rounds and would call a sub-minute stretch closed.
+// A market with hours counts every bucket that is touched, so there any count above zero is trading.
 func (marketDomain MarketDomain) HoldsTrading(startTime time.Time, endTime time.Time) bool {
-	if marketDomain.neverCloses() {
+	if marketDomain.NeverCloses() {
 		return endTime.After(startTime)
 	}
 
-	holdsTrading := false
-	marketDomain.eachTradingDaySession(startTime, endTime,
-		func(sessionStart time.Time, sessionEnd time.Time) {
-			overlapStart := startTime
-			if sessionStart.After(overlapStart) {
-				overlapStart = sessionStart
-			}
-
-			overlapEnd := endTime
-			if sessionLastOpenTime := sessionEnd.Add(-KCandleInterval); sessionLastOpenTime.Before(overlapEnd) {
-				overlapEnd = sessionLastOpenTime
-			}
-
-			if !overlapEnd.Before(overlapStart) {
-				holdsTrading = true
-			}
-		})
-
-	return holdsTrading
+	return marketDomain.TradingBucketCountBetween(startTime, endTime, KCandleInterval) > 0
 }
 
 // SimultaneousFollowCeiling is channels times symbols per channel from the data plan, zero meaning no ceiling.
@@ -161,7 +165,7 @@ const oneCalendarDay = 24 * time.Hour
 // TradingDateOf is local midnight of the market's own day, expressed in UTC, so a "closed today" decision lasts until the market's own tomorrow.
 // It is not a daily bucket edge (those are UTC midnight); use NewCoarsestAggregationIntervalDomain for that.
 func (marketDomain MarketDomain) TradingDateOf(moment time.Time) time.Time {
-	if marketDomain.neverCloses() {
+	if marketDomain.NeverCloses() {
 		return moment.UTC().Truncate(oneCalendarDay)
 	}
 
@@ -176,7 +180,7 @@ func (marketDomain MarketDomain) TradingDateOf(moment time.Time) time.Time {
 // CalendarDateOf is the market's own date at this moment, written as UTC midnight of that date so dates can be compared and counted.
 func (marketDomain MarketDomain) CalendarDateOf(moment time.Time) time.Time {
 	localMoment := moment.UTC()
-	if !marketDomain.neverCloses() {
+	if !marketDomain.NeverCloses() {
 		localMoment = moment.In(marketDomain.rules.TradingSession.Location)
 	}
 
@@ -186,7 +190,7 @@ func (marketDomain MarketDomain) CalendarDateOf(moment time.Time) time.Time {
 // HoldsSessionBetween asks about calendar dates, the last one excluded; holidays are unknown, so every trading weekday counts.
 func (marketDomain MarketDomain) HoldsSessionBetween(firstDate time.Time, endDate time.Time) bool {
 	for date := firstDate; date.Before(endDate); date = date.AddDate(0, 0, 1) {
-		if marketDomain.neverCloses() || marketDomain.tradesOn(date.Weekday()) {
+		if marketDomain.NeverCloses() || marketDomain.tradesOn(date.Weekday()) {
 			return true
 		}
 	}
@@ -199,13 +203,8 @@ func (marketDomain MarketDomain) Zone() *time.Location {
 	return marketDomain.rules.TradingSession.Location
 }
 
-// NeverCloses matters because a 24/7 market must never be concluded "shut for the day" from a quiet stretch.
+// NeverCloses matters because a 24/7 market must never be concluded "shut for the day" from a quiet stretch; a session without a zone has no hours.
 func (marketDomain MarketDomain) NeverCloses() bool {
-	return marketDomain.neverCloses()
-}
-
-// neverCloses treats a session without a zone as having no hours.
-func (marketDomain MarketDomain) neverCloses() bool {
 	return marketDomain.rules.TradingSession.Location == nil
 }
 
@@ -221,7 +220,7 @@ func (marketDomain MarketDomain) tradesOn(weekday time.Weekday) bool {
 
 // SessionElapsedAt is how much of today's session has passed, clamped to [0, full session]; it reads clock fields because days are not always 24 hours.
 func (marketDomain MarketDomain) SessionElapsedAt(moment time.Time) time.Duration {
-	if marketDomain.neverCloses() {
+	if marketDomain.NeverCloses() {
 		return marketDomain.sinceLocalMidnight(moment.UTC())
 	}
 
@@ -261,43 +260,13 @@ func (marketDomain MarketDomain) sinceLocalMidnight(localMoment time.Time) time.
 		time.Duration(localMoment.Second())*time.Second
 }
 
-// overlappingCandleOpenTimes returns the first and last candle open times a session in the window could hold, walking days so holidays cost nothing extra.
-func (marketDomain MarketDomain) overlappingCandleOpenTimes(
-	window KCandleFetchWindowVo,
-) (time.Time, time.Time, bool) {
-	earliestOpenTime := time.Time{}
-	latestOpenTime := time.Time{}
-
-	marketDomain.eachTradingDaySession(window.StartTime, window.EndTime,
-		func(sessionStart time.Time, sessionEnd time.Time) {
-			// The last open time a session can hold, since a candle stamped at the closing bell covers closed time.
-			sessionLastOpenTime := sessionEnd.Add(-KCandleInterval)
-			if sessionLastOpenTime.Before(window.StartTime) || sessionStart.After(window.EndTime) {
-				return
-			}
-
-			if earliestOpenTime.IsZero() {
-				earliestOpenTime = sessionStart
-				if window.StartTime.After(sessionStart) {
-					earliestOpenTime = window.StartTime
-				}
-			}
-
-			latestOpenTime = sessionLastOpenTime
-			if window.EndTime.Before(sessionLastOpenTime) {
-				latestOpenTime = window.EndTime
-			}
-		})
-
-	return earliestOpenTime, latestOpenTime, !earliestOpenTime.IsZero()
-}
-
 // eachTradingDaySession is the single place that knows trading days and session hours.
+// It hands over when a session starts and the last open time it can hold, since a candle stamped at the closing bell covers closed time.
 // Adding a second daily session would break TradingBucketCountBetween, which assumes sessions never share a bucket.
 func (marketDomain MarketDomain) eachTradingDaySession(
 	startTime time.Time,
 	endTime time.Time,
-	visit func(sessionStart time.Time, sessionEnd time.Time),
+	visit func(sessionStart time.Time, sessionLastOpenTime time.Time),
 ) {
 	location := marketDomain.rules.TradingSession.Location
 	lastLocalDay := marketDomain.localMidnightOf(endTime.In(location))
@@ -309,7 +278,8 @@ func (marketDomain MarketDomain) eachTradingDaySession(
 
 		visit(
 			marketDomain.sessionMomentOn(localDay, marketDomain.rules.TradingSession.DailyStart),
-			marketDomain.sessionMomentOn(localDay, marketDomain.rules.TradingSession.DailyEnd),
+			marketDomain.sessionMomentOn(localDay, marketDomain.rules.TradingSession.DailyEnd).
+				Add(-KCandleInterval),
 		)
 	}
 }
@@ -320,12 +290,6 @@ func (marketDomain MarketDomain) localMidnightOf(localMoment time.Time) time.Tim
 		localMoment.Year(), localMoment.Month(), localMoment.Day(),
 		0, 0, 0, 0, marketDomain.rules.TradingSession.Location,
 	)
-}
-
-// emptyWindow is the window shape the rest of the system reads as "nothing to do".
-func (marketDomain MarketDomain) emptyWindow(window KCandleFetchWindowVo) KCandleFetchWindowVo {
-	return NewKCandleFetchWindowVo(
-		window.Symbol, window.Market, window.EndTime.Add(KCandleInterval), window.EndTime)
 }
 
 // DailyPriceLimitRate is zero for a market whose prices may move any distance in a day.
