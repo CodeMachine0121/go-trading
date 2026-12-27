@@ -24,7 +24,7 @@ var (
 // errTokenDoesNotHold is any refusal of the reader; admission only looks at whether there is one.
 var errTokenDoesNotHold = errors.New("the token does not hold")
 
-func newRequestAdmissionApplication(t *testing.T) *RequestAdmissionApplication {
+func newRequestAdmissionUseCase(t *testing.T) *RequestAdmissionUseCase {
 	mockController := gomock.NewController(t)
 	accessTokenReader := NewMockAccessTokenReader(mockController)
 	accessTokenReader.EXPECT().UserIdentifiedBy("xiaoming-token").Return(uint(1), nil).AnyTimes()
@@ -33,7 +33,7 @@ func newRequestAdmissionApplication(t *testing.T) *RequestAdmissionApplication {
 		Return(uint(0), errTokenDoesNotHold).AnyTimes()
 	now := func() time.Time { return admissionMoment }
 
-	return NewRequestAdmissionApplication(NewRequestAdmissionService(
+	return NewRequestAdmissionUseCase(
 		accessTokenReader,
 		now,
 		RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
@@ -41,7 +41,7 @@ func newRequestAdmissionApplication(t *testing.T) *RequestAdmissionApplication {
 		RequestBudgetVo{RequestsPerMinute: 60, Burst: 20},
 		RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
 		LiveStreamCapacityVo{PerRequester: 20, Total: 1000},
-	))
+	)
 }
 
 func TestRequestAdmissionCountsEachRequestAgainstTheRightRequester(t *testing.T) {
@@ -51,7 +51,7 @@ func TestRequestAdmissionCountsEachRequestAgainstTheRightRequester(t *testing.T)
 		spendCredential     []RequesterDto
 		spendConnectorToken []RequesterDto
 		spendIntrospection  []RequesterDto
-		admit               func(*RequestAdmissionApplication) error
+		admit               func(*RequestAdmissionUseCase) error
 		expectedRetryAfter  time.Duration
 	}{
 		{
@@ -112,21 +112,21 @@ func TestRequestAdmissionCountsEachRequestAgainstTheRightRequester(t *testing.T)
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			requestAdmissionApplication := newRequestAdmissionApplication(t)
+			requestAdmissionUseCase := newRequestAdmissionUseCase(t)
 			for _, requester := range testCase.spendGeneral {
-				require.NoError(t, requestAdmissionApplication.AdmitRequest(requester))
+				require.NoError(t, requestAdmissionUseCase.AdmitRequest(requester))
 			}
 			for _, requester := range testCase.spendCredential {
-				require.NoError(t, requestAdmissionApplication.AdmitCredentialRequest(requester))
+				require.NoError(t, requestAdmissionUseCase.AdmitCredentialRequest(requester))
 			}
 			for _, requester := range testCase.spendConnectorToken {
-				require.NoError(t, requestAdmissionApplication.AdmitConnectorTokenRequest(requester))
+				require.NoError(t, requestAdmissionUseCase.AdmitConnectorTokenRequest(requester))
 			}
 			for _, requester := range testCase.spendIntrospection {
-				require.NoError(t, requestAdmissionApplication.AdmitIntrospectionRequest(requester))
+				require.NoError(t, requestAdmissionUseCase.AdmitIntrospectionRequest(requester))
 			}
 
-			admissionError := testCase.admit(requestAdmissionApplication)
+			admissionError := testCase.admit(requestAdmissionUseCase)
 
 			if testCase.expectedRetryAfter == 0 {
 				assert.NoError(t, admissionError)
@@ -151,45 +151,45 @@ func TestRequestAdmissionHoldsALiveStreamPlaceUntilItCloses(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			requestAdmissionApplication := newRequestAdmissionApplication(t)
+			requestAdmissionUseCase := newRequestAdmissionUseCase(t)
 			openedSlots := make([]LiveStreamSlotDto, 0, 20)
 			for range 20 {
-				liveStreamSlot, openError := requestAdmissionApplication.OpenLiveStream(xiaomingRequester)
+				liveStreamSlot, openError := requestAdmissionUseCase.OpenLiveStream(xiaomingRequester)
 				require.NoError(t, openError)
 				openedSlots = append(openedSlots, liveStreamSlot)
 			}
 			if testCase.closeOne {
-				requestAdmissionApplication.CloseLiveStream(openedSlots[0])
+				requestAdmissionUseCase.CloseLiveStream(openedSlots[0])
 			}
 
-			_, openError := requestAdmissionApplication.OpenLiveStream(xiaomingAtA)
+			_, openError := requestAdmissionUseCase.OpenLiveStream(xiaomingAtA)
 
 			assert.Equal(t, testCase.expectedError, openError)
 		})
 	}
 }
 
-func admitRequest(requester RequesterDto) func(*RequestAdmissionApplication) error {
-	return func(requestAdmissionApplication *RequestAdmissionApplication) error {
-		return requestAdmissionApplication.AdmitRequest(requester)
+func admitRequest(requester RequesterDto) func(*RequestAdmissionUseCase) error {
+	return func(requestAdmissionUseCase *RequestAdmissionUseCase) error {
+		return requestAdmissionUseCase.AdmitRequest(requester)
 	}
 }
 
-func admitCredentialRequest(requester RequesterDto) func(*RequestAdmissionApplication) error {
-	return func(requestAdmissionApplication *RequestAdmissionApplication) error {
-		return requestAdmissionApplication.AdmitCredentialRequest(requester)
+func admitCredentialRequest(requester RequesterDto) func(*RequestAdmissionUseCase) error {
+	return func(requestAdmissionUseCase *RequestAdmissionUseCase) error {
+		return requestAdmissionUseCase.AdmitCredentialRequest(requester)
 	}
 }
 
-func admitConnectorTokenRequest(requester RequesterDto) func(*RequestAdmissionApplication) error {
-	return func(requestAdmissionApplication *RequestAdmissionApplication) error {
-		return requestAdmissionApplication.AdmitConnectorTokenRequest(requester)
+func admitConnectorTokenRequest(requester RequesterDto) func(*RequestAdmissionUseCase) error {
+	return func(requestAdmissionUseCase *RequestAdmissionUseCase) error {
+		return requestAdmissionUseCase.AdmitConnectorTokenRequest(requester)
 	}
 }
 
-func admitIntrospectionRequest(requester RequesterDto) func(*RequestAdmissionApplication) error {
-	return func(requestAdmissionApplication *RequestAdmissionApplication) error {
-		return requestAdmissionApplication.AdmitIntrospectionRequest(requester)
+func admitIntrospectionRequest(requester RequesterDto) func(*RequestAdmissionUseCase) error {
+	return func(requestAdmissionUseCase *RequestAdmissionUseCase) error {
+		return requestAdmissionUseCase.AdmitIntrospectionRequest(requester)
 	}
 }
 

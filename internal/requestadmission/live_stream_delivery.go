@@ -8,23 +8,23 @@ import (
 
 // LiveStreamLimitMiddleware holds a live stream place for as long as the stream's handler runs.
 type LiveStreamLimitMiddleware struct {
-	requestAdmissionApplication *RequestAdmissionApplication
+	requestAdmissionUseCase *RequestAdmissionUseCase
 }
 
 func NewLiveStreamLimitMiddleware(
-	requestAdmissionApplication *RequestAdmissionApplication,
+	requestAdmissionUseCase *RequestAdmissionUseCase,
 ) *LiveStreamLimitMiddleware {
-	return &LiveStreamLimitMiddleware{requestAdmissionApplication: requestAdmissionApplication}
+	return &LiveStreamLimitMiddleware{requestAdmissionUseCase: requestAdmissionUseCase}
 }
 
 func (liveStreamLimitMiddleware *LiveStreamLimitMiddleware) Handle(ginContext *gin.Context) {
-	liveStreamSlot, openError := liveStreamLimitMiddleware.requestAdmissionApplication.OpenLiveStream(
+	liveStreamSlot, openError := liveStreamLimitMiddleware.requestAdmissionUseCase.OpenLiveStream(
 		requesterOf(ginContext))
 	if openError != nil {
 		ginContext.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"message": openError.Error()})
 		return
 	}
-	defer liveStreamLimitMiddleware.requestAdmissionApplication.CloseLiveStream(liveStreamSlot)
+	defer liveStreamLimitMiddleware.requestAdmissionUseCase.CloseLiveStream(liveStreamSlot)
 
 	ginContext.Next()
 }

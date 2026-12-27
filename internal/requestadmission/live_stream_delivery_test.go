@@ -24,7 +24,7 @@ type streamRouteUnderTest struct {
 
 func newStreamRouteUnderTest(t *testing.T) streamRouteUnderTest {
 	gin.SetMode(gin.TestMode)
-	liveStreamLimit := NewLiveStreamLimitMiddleware(newShippedRequestAdmissionApplication(t)).Handle
+	liveStreamLimit := NewLiveStreamLimitMiddleware(newShippedRequestAdmissionUseCase(t)).Handle
 	streamsOpen := &sync.WaitGroup{}
 	releaseAll := make(chan struct{})
 	engine := gin.New()

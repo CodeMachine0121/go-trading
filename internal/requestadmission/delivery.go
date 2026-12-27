@@ -41,7 +41,7 @@ func Register(engine *gin.Engine, deps Deps) (*RequestRateLimitMiddleware, *Live
 	}
 	engine.RemoteIPHeaders = deps.ClientAddressHeaders
 
-	requestAdmissionApplication := NewRequestAdmissionApplication(NewRequestAdmissionService(
+	requestAdmissionUseCase := NewRequestAdmissionUseCase(
 		deps.AccessTokens,
 		deps.Now,
 		deps.RequestBudget,
@@ -49,30 +49,30 @@ func Register(engine *gin.Engine, deps Deps) (*RequestRateLimitMiddleware, *Live
 		deps.ConnectorTokenRequestBudget,
 		deps.IntrospectionRequestBudget,
 		deps.LiveStreamCapacity,
-	))
+	)
 
-	requestRateLimitMiddleware := NewRequestRateLimitMiddleware(requestAdmissionApplication, deps.IntrospectionPath)
+	requestRateLimitMiddleware := NewRequestRateLimitMiddleware(requestAdmissionUseCase, deps.IntrospectionPath)
 	engine.Use(
 		NewRequestBodyLimitMiddleware(deps.BodyLimitBytes).Handle,
 		requestRateLimitMiddleware.Handle,
 	)
 
-	return requestRateLimitMiddleware, NewLiveStreamLimitMiddleware(requestAdmissionApplication), nil
+	return requestRateLimitMiddleware, NewLiveStreamLimitMiddleware(requestAdmissionUseCase), nil
 }
 
 // RequestRateLimitMiddleware refuses a requester who has spent their allowance with 429 and Retry-After.
 type RequestRateLimitMiddleware struct {
-	requestAdmissionApplication *RequestAdmissionApplication
-	introspectionPath           string
+	requestAdmissionUseCase *RequestAdmissionUseCase
+	introspectionPath       string
 }
 
 func NewRequestRateLimitMiddleware(
-	requestAdmissionApplication *RequestAdmissionApplication,
+	requestAdmissionUseCase *RequestAdmissionUseCase,
 	introspectionPath string,
 ) *RequestRateLimitMiddleware {
 	return &RequestRateLimitMiddleware{
-		requestAdmissionApplication: requestAdmissionApplication,
-		introspectionPath:           introspectionPath,
+		requestAdmissionUseCase: requestAdmissionUseCase,
+		introspectionPath:       introspectionPath,
 	}
 }
 
@@ -86,19 +86,19 @@ func (requestRateLimitMiddleware *RequestRateLimitMiddleware) Handle(ginContext 
 	}
 
 	requestRateLimitMiddleware.admitOrRefuse(ginContext,
-		requestRateLimitMiddleware.requestAdmissionApplication.AdmitRequest(requesterOf(ginContext)))
+		requestRateLimitMiddleware.requestAdmissionUseCase.AdmitRequest(requesterOf(ginContext)))
 }
 
 // HandleCredentialRequest spends the stricter allowance and is mounted only on the routes that check a password or session.
 func (requestRateLimitMiddleware *RequestRateLimitMiddleware) HandleCredentialRequest(ginContext *gin.Context) {
 	requestRateLimitMiddleware.admitOrRefuse(ginContext,
-		requestRateLimitMiddleware.requestAdmissionApplication.AdmitCredentialRequest(requesterOf(ginContext)))
+		requestRateLimitMiddleware.requestAdmissionUseCase.AdmitCredentialRequest(requesterOf(ginContext)))
 }
 
 // HandleConnectorTokenRequest spends the dedicated OAuth token allowance, isolated from password brute-force limits.
 func (requestRateLimitMiddleware *RequestRateLimitMiddleware) HandleConnectorTokenRequest(ginContext *gin.Context) {
 	requestRateLimitMiddleware.admitOrRefuse(ginContext,
-		requestRateLimitMiddleware.requestAdmissionApplication.AdmitConnectorTokenRequest(requesterOf(ginContext)))
+		requestRateLimitMiddleware.requestAdmissionUseCase.AdmitConnectorTokenRequest(requesterOf(ginContext)))
 }
 
 // HandleIntrospectionRequest spends the isolated introspection allowance, reading the inspected token from Authorization Bearer or a form-encoded "token" field.
@@ -109,7 +109,7 @@ func (requestRateLimitMiddleware *RequestRateLimitMiddleware) HandleIntrospectio
 	}
 
 	requestRateLimitMiddleware.admitOrRefuse(ginContext,
-		requestRateLimitMiddleware.requestAdmissionApplication.AdmitIntrospectionRequest(requester))
+		requestRateLimitMiddleware.requestAdmissionUseCase.AdmitIntrospectionRequest(requester))
 }
 
 func (requestRateLimitMiddleware *RequestRateLimitMiddleware) admitOrRefuse(

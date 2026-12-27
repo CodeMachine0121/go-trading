@@ -17,8 +17,8 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
-// newShippedRequestAdmissionApplication uses the shipped defaults with a frozen clock, so nothing refills mid-test.
-func newShippedRequestAdmissionApplication(t *testing.T) *RequestAdmissionApplication {
+// newShippedRequestAdmissionUseCase uses the shipped defaults with a frozen clock, so nothing refills mid-test.
+func newShippedRequestAdmissionUseCase(t *testing.T) *RequestAdmissionUseCase {
 	mockController := gomock.NewController(t)
 	accessTokenReader := NewMockAccessTokenReader(mockController)
 	accessTokenReader.EXPECT().UserIdentifiedBy("user-1-token").Return(uint(1), nil).AnyTimes()
@@ -27,7 +27,7 @@ func newShippedRequestAdmissionApplication(t *testing.T) *RequestAdmissionApplic
 		Return(uint(0), errors.New("the token does not hold")).AnyTimes()
 	now := func() time.Time { return time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC) }
 
-	return NewRequestAdmissionApplication(NewRequestAdmissionService(
+	return NewRequestAdmissionUseCase(
 		accessTokenReader,
 		now,
 		RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
@@ -35,7 +35,7 @@ func newShippedRequestAdmissionApplication(t *testing.T) *RequestAdmissionApplic
 		RequestBudgetVo{RequestsPerMinute: 60, Burst: 20},
 		RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
 		LiveStreamCapacityVo{PerRequester: 20, Total: 1000},
-	))
+	)
 }
 
 type throttledRouteUnderTest struct {
@@ -47,7 +47,7 @@ type throttledRouteUnderTest struct {
 func newThrottledRouteUnderTest(t *testing.T) throttledRouteUnderTest {
 	gin.SetMode(gin.TestMode)
 	requestRateLimitMiddleware := NewRequestRateLimitMiddleware(
-		newShippedRequestAdmissionApplication(t), "/oauth/introspection")
+		newShippedRequestAdmissionUseCase(t), "/oauth/introspection")
 
 	handlerRunCount := 0
 	boundToken := ""
@@ -280,12 +280,12 @@ func TestTheLimitTakesTheTokenOutOfTheHeader(t *testing.T) {
 			}).AnyTimes()
 			budget := RequestBudgetVo{RequestsPerMinute: 60, Burst: 1}
 			engine := gin.New()
-			engine.GET("/k-candles", NewRequestRateLimitMiddleware(NewRequestAdmissionApplication(NewRequestAdmissionService(
+			engine.GET("/k-candles", NewRequestRateLimitMiddleware(NewRequestAdmissionUseCase(
 				accessTokenReader,
 				func() time.Time { return time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC) },
 				budget, budget, budget, budget,
 				LiveStreamCapacityVo{PerRequester: 1, Total: 1},
-			)), "/oauth/introspection").Handle)
+			), "/oauth/introspection").Handle)
 			request := httptest.NewRequest(http.MethodGet, "/k-candles", nil)
 			if tt.authorization != "" {
 				request.Header.Set("Authorization", tt.authorization)
