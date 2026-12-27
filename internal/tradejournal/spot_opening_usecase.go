@@ -14,7 +14,7 @@ type SpotTradeOpeningUseCase struct {
 	tradingSymbolReader     ITradingSymbolReader
 	followedStrategyUseCase *FollowedStrategyUseCase
 	ownedTradeTagUseCase    *OwnedTradeTagUseCase
-	tradeJournalLinkService *TradeJournalLinkService
+	tradeJournalLinkUseCase *TradeJournalLinkUseCase
 	now                     func() time.Time
 }
 
@@ -22,14 +22,14 @@ func NewSpotTradeOpeningUseCase(
 	tradingSymbolReader ITradingSymbolReader,
 	followedStrategyUseCase *FollowedStrategyUseCase,
 	ownedTradeTagUseCase *OwnedTradeTagUseCase,
-	tradeJournalLinkService *TradeJournalLinkService,
+	tradeJournalLinkUseCase *TradeJournalLinkUseCase,
 	now func() time.Time,
 ) *SpotTradeOpeningUseCase {
 	return &SpotTradeOpeningUseCase{
 		tradingSymbolReader:     tradingSymbolReader,
 		followedStrategyUseCase: followedStrategyUseCase,
 		ownedTradeTagUseCase:    ownedTradeTagUseCase,
-		tradeJournalLinkService: tradeJournalLinkService,
+		tradeJournalLinkUseCase: tradeJournalLinkUseCase,
 		now:                     now,
 	}
 }
@@ -39,7 +39,7 @@ func NewSpotTradeOpeningUseCase(
 func (openingUseCase *SpotTradeOpeningUseCase) Open(
 	executionContext context.Context, viewerID uint, writeDto SpotTradeRecordWriteDto,
 ) (SpotTradeRecordDomain, error) {
-	linkRound := openingUseCase.tradeJournalLinkService.FindOwnedRoundIfRemembered(
+	linkRound := openingUseCase.tradeJournalLinkUseCase.FindOwnedRoundIfRemembered(
 		executionContext, viewerID, writeDto.JournalLinkIdentifier)
 
 	spotSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))

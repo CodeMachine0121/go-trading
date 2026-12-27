@@ -23,7 +23,7 @@ import (
 var journalEntryAt = time.Date(2026, 9, 25, 14, 3, 0, 0, time.UTC)
 
 type contractTradeJournalUseCaseUnderTest struct {
-	useCase                                 *ContractTradeJournalService
+	useCase                                 *ContractTradeJournalUseCase
 	contractTradeRecordRepository           *MockContractTradeRecordRepository
 	tradeTagRepository                      *MockTradeTagRepository
 	tradeJournalSettingRepository           *MockTradeJournalSettingRepository
@@ -62,7 +62,7 @@ func newContractTradeJournalUseCaseUnderTest(t *testing.T) contractTradeJournalU
 		ContractFundingRateSettlements: fixture.contractFundingRateSettlementRepository,
 		ContractKCandles:               fixture.kCandleContractRepository,
 		Now:                            now,
-		JournalLinks: NewTradeJournalLinkService(user.NewMockOpaqueIdentifierProxy(mockController),
+		JournalLinks: NewTradeJournalLinkUseCase(user.NewMockOpaqueIdentifierProxy(mockController),
 			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"),
 	})
 

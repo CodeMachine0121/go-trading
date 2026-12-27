@@ -1,10 +1,10 @@
 package tradejournal
 
-func contractTradeJournalOver(deps Deps) *ContractTradeJournalService {
+func contractTradeJournalOver(deps Deps) *ContractTradeJournalUseCase {
 	followedStrategyUseCase := NewFollowedStrategyUseCase(deps.TradingStrategies)
 	ownedTradeTagUseCase := NewOwnedTradeTagUseCase(deps.TradeTags)
 
-	return NewContractTradeJournalService(
+	return NewContractTradeJournalUseCase(
 		deps.ContractTradeRecords,
 		NewContractTradeOpeningUseCase(
 			deps.ContractTradingSymbols, followedStrategyUseCase, ownedTradeTagUseCase, deps.Settings, deps.JournalLinks, deps.Now),
@@ -16,11 +16,11 @@ func contractTradeJournalOver(deps Deps) *ContractTradeJournalService {
 	)
 }
 
-func spotTradeJournalOver(deps Deps) *SpotTradeJournalService {
+func spotTradeJournalOver(deps Deps) *SpotTradeJournalUseCase {
 	followedStrategyUseCase := NewFollowedStrategyUseCase(deps.TradingStrategies)
 	ownedTradeTagUseCase := NewOwnedTradeTagUseCase(deps.TradeTags)
 
-	return NewSpotTradeJournalService(
+	return NewSpotTradeJournalUseCase(
 		deps.SpotTradeRecords,
 		NewSpotTradeOpeningUseCase(
 			deps.TradingSymbols, followedStrategyUseCase, ownedTradeTagUseCase, deps.JournalLinks, deps.Now),

@@ -308,7 +308,7 @@ func registerFeatures(
 		stored.tradingStrategy, strategyScriptAccessUseCase, strategyBotAccessUseCase)
 	symbolScreeningProfileUseCase := symbolscreening.NewSymbolScreeningProfileUseCase(
 		stored.symbolScreeningProfile, stored.symbolScreeningRun, strategyScriptAccessUseCase)
-	tradeJournalLinkService := tradejournal.NewTradeJournalLinkService(
+	tradeJournalLinkUseCase := tradejournal.NewTradeJournalLinkUseCase(
 		outside.opaqueIdentifier,
 		stored.strategyBotRunRecord,
 		stored.strategyBot,
@@ -420,7 +420,7 @@ func registerFeatures(
 		Transactions:                   stored.transaction,
 		Scripts:                        scripts.Access,
 		Strategies:                     tradingStrategyUseCase,
-		JournalLinks:                   tradeJournalLinkService,
+		JournalLinks:                   tradeJournalLinkUseCase,
 		TelegramDelivery:               telegramDeliveryUseCase,
 		TradingKeys:                    binanceTradingKeyUseCase,
 		PendingMessages:                pendingMessageUseCase,
@@ -480,7 +480,7 @@ func registerFeatures(
 		SpotTradeRecords:               stored.spotTradeRecord,
 		TradeTags:                      stored.tradeTag,
 		Settings:                       stored.tradeJournalSetting,
-		JournalLinks:                   tradeJournalLinkService,
+		JournalLinks:                   tradeJournalLinkUseCase,
 		TradingStrategies:              stored.tradingStrategy,
 		Strategies:                     tradingStrategyUseCase,
 		TradingSymbols:                 stored.tradingSymbol,

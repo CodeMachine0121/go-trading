@@ -14,17 +14,17 @@ import (
 )
 
 type TradeJournalSettingHandler struct {
-	tradeJournalSettingService *TradeJournalSettingService
+	tradeJournalSettingUseCase *TradeJournalSettingUseCase
 }
 
 func NewTradeJournalSettingHandler(
-	tradeJournalSettingService *TradeJournalSettingService,
+	tradeJournalSettingUseCase *TradeJournalSettingUseCase,
 ) *TradeJournalSettingHandler {
-	return &TradeJournalSettingHandler{tradeJournalSettingService: tradeJournalSettingService}
+	return &TradeJournalSettingHandler{tradeJournalSettingUseCase: tradeJournalSettingUseCase}
 }
 
 func (settingHandler *TradeJournalSettingHandler) GetSetting(ginContext *gin.Context) {
-	settingDto, err := settingHandler.tradeJournalSettingService.GetSetting(
+	settingDto, err := settingHandler.tradeJournalSettingUseCase.GetSetting(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		settingHandler.respondWithError(ginContext, err)
@@ -41,7 +41,7 @@ func (settingHandler *TradeJournalSettingHandler) SaveFeeRates(ginContext *gin.C
 		return
 	}
 
-	settingDto, err := settingHandler.tradeJournalSettingService.SaveFeeRates(
+	settingDto, err := settingHandler.tradeJournalSettingUseCase.SaveFeeRates(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), settingRequest.ToWriteDto())
 	if err != nil {
 		settingHandler.respondWithError(ginContext, err)
@@ -52,7 +52,7 @@ func (settingHandler *TradeJournalSettingHandler) SaveFeeRates(ginContext *gin.C
 }
 
 func (settingHandler *TradeJournalSettingHandler) ListTags(ginContext *gin.Context) {
-	tagDtos, err := settingHandler.tradeJournalSettingService.ListTags(
+	tagDtos, err := settingHandler.tradeJournalSettingUseCase.ListTags(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		settingHandler.respondWithError(ginContext, err)
@@ -69,7 +69,7 @@ func (settingHandler *TradeJournalSettingHandler) CreateTag(ginContext *gin.Cont
 		return
 	}
 
-	tagDto, err := settingHandler.tradeJournalSettingService.CreateTag(
+	tagDto, err := settingHandler.tradeJournalSettingUseCase.CreateTag(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), tagRequest.ToWriteDto())
 	if err != nil {
 		settingHandler.respondWithError(ginContext, err)
@@ -91,7 +91,7 @@ func (settingHandler *TradeJournalSettingHandler) RenameTag(ginContext *gin.Cont
 		return
 	}
 
-	tagDto, err := settingHandler.tradeJournalSettingService.RenameTag(
+	tagDto, err := settingHandler.tradeJournalSettingUseCase.RenameTag(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, renameRequest.Name)
 	if err != nil {
 		settingHandler.respondWithError(ginContext, err)
@@ -107,7 +107,7 @@ func (settingHandler *TradeJournalSettingHandler) DeleteTag(ginContext *gin.Cont
 		return
 	}
 
-	if err := settingHandler.tradeJournalSettingService.DeleteTag(
+	if err := settingHandler.tradeJournalSettingUseCase.DeleteTag(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		settingHandler.respondWithError(ginContext, err)
 		return

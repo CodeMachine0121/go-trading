@@ -69,7 +69,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).
 		Return(TradeJournalSetting{}, false, nil).AnyTimes()
 
-	journalService := contractTradeJournalOver(Deps{
+	journalUseCase := contractTradeJournalOver(Deps{
 		ContractTradeRecords:           fixture.contractTradeRecordRepository,
 		TradeTags:                      fixture.tradeTagRepository,
 		Settings:                       fixture.tradeJournalSettingRepository,
@@ -79,14 +79,14 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 		ContractFundingRateSettlements: fundingRateSettlementRepository,
 		ContractKCandles:               kCandleContractRepository,
 		Now:                            now,
-		JournalLinks: NewTradeJournalLinkService(
+		JournalLinks: NewTradeJournalLinkUseCase(
 			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
 			fixture.strategyBotRepository, "https://console.example"),
 	})
 	recordHandler := NewContractTradeRecordHandler(
-		journalService,
-		NewContractTradeLiveComparisonApplication(
-			journalService, tradingstrategy.NewTradingStrategyUseCase(fixture.tradingStrategyRepository, nil, nil),
+		journalUseCase,
+		NewContractTradeLiveComparisonUseCase(
+			journalUseCase, tradingstrategy.NewTradingStrategyUseCase(fixture.tradingStrategyRepository, nil, nil),
 			backtest.NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(
 				strategyscript.NewMockStrategyScriptRepository(mockController),
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),

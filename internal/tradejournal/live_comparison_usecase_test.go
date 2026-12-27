@@ -26,7 +26,7 @@ import (
 )
 
 type liveComparisonUnderTest struct {
-	useCase                         *ContractTradeLiveComparisonApplication
+	useCase                         *ContractTradeLiveComparisonUseCase
 	contractTradeRecordRepository   *MockContractTradeRecordRepository
 	tradingStrategyRepository       *tradingstrategy.MockTradingStrategyRepository
 	strategyScriptRepository        *strategyscript.MockStrategyScriptRepository
@@ -73,7 +73,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	fixture.useCase = NewContractTradeLiveComparisonApplication(
+	fixture.useCase = NewContractTradeLiveComparisonUseCase(
 		contractTradeJournalOver(Deps{
 			ContractTradeRecords:           fixture.contractTradeRecordRepository,
 			TradeTags:                      NewMockTradeTagRepository(controller),
@@ -129,7 +129,7 @@ func slippedLinkedTrade(trade ContractTradeRecord, referencePrice string) Contra
 	return trade
 }
 
-func TestContractTradeLiveComparisonApplication(t *testing.T) {
+func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 	t.Run("a replay outlasting the on-demand allowance is cut off by it", func(t *testing.T) {
 		fixture := newLiveComparisonAllowing(t, 20*time.Millisecond)
 		fixture.theScriptIsOwned()
@@ -301,7 +301,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		recordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
 		settingRepository := NewMockTradeJournalSettingRepository(controller)
 		settingRepository.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).Return(TradeJournalSetting{}, false, errStorageDown)
-		journalService := contractTradeJournalOver(Deps{
+		journalUseCase := contractTradeJournalOver(Deps{
 			ContractTradeRecords:           recordRepository,
 			TradeTags:                      NewMockTradeTagRepository(controller),
 			Settings:                       settingRepository,
@@ -313,7 +313,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 			Now:                            testsupport.NeverReadsTime(t),
 		})
 
-		_, err := journalService.PlanLiveComparison(context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
+		_, err := journalUseCase.PlanLiveComparison(context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.ErrorIs(t, err, errStorageDown)
 	})

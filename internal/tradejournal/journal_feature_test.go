@@ -612,7 +612,7 @@ func (book *tradeBook) contractMarket(controller *gomock.Controller, deps *trade
 		contractorderflowtest.NoOrderFlow(book.t), book.now, 1000, 0)
 }
 
-func (book *tradeBook) journalLinks(controller *gomock.Controller) *tradejournal.TradeJournalLinkService {
+func (book *tradeBook) journalLinks(controller *gomock.Controller) *tradejournal.TradeJournalLinkUseCase {
 	runRecords := strategybot.NewMockStrategyBotRunRecordRepository(controller)
 	runRecords.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, identifier string) (strategybot.StrategyBotRunRecord, bool, error) {
@@ -636,7 +636,7 @@ func (book *tradeBook) journalLinks(controller *gomock.Controller) *tradejournal
 		return *book.bot, nil
 	}).AnyTimes()
 
-	return tradejournal.NewTradeJournalLinkService(user.NewMockOpaqueIdentifierProxy(controller), runRecords, bots, "https://console.example")
+	return tradejournal.NewTradeJournalLinkUseCase(user.NewMockOpaqueIdentifierProxy(controller), runRecords, bots, "https://console.example")
 }
 
 // opens builds the feature around what the book holds and registers its routes.

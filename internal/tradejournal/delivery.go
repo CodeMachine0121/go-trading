@@ -19,7 +19,7 @@ type Deps struct {
 	TradeTags            ITradeTagRepository
 	Settings             ITradeJournalSettingRepository
 	// JournalLinks is built before the features: a strategy bot's round offers its links through it.
-	JournalLinks *TradeJournalLinkService
+	JournalLinks *TradeJournalLinkUseCase
 
 	// TradingStrategies names the strategies trades follow; Strategies reads the one that is replayed.
 	TradingStrategies tradingstrategy.ITradingStrategyRepository
@@ -48,7 +48,7 @@ func Register(router gin.IRouter, deps Deps) {
 	followedStrategyUseCase := NewFollowedStrategyUseCase(deps.TradingStrategies)
 	ownedTradeTagUseCase := NewOwnedTradeTagUseCase(deps.TradeTags)
 
-	contractTradeJournalService := NewContractTradeJournalService(
+	contractTradeJournalUseCase := NewContractTradeJournalUseCase(
 		deps.ContractTradeRecords,
 		NewContractTradeOpeningUseCase(
 			deps.ContractTradingSymbols, followedStrategyUseCase, ownedTradeTagUseCase, deps.Settings, deps.JournalLinks, deps.Now),
@@ -59,9 +59,9 @@ func Register(router gin.IRouter, deps Deps) {
 		deps.Settings, followedStrategyUseCase, ownedTradeTagUseCase, deps.JournalLinks, deps.Now,
 	)
 	contractTradeRecordHandler := NewContractTradeRecordHandler(
-		contractTradeJournalService,
-		NewContractTradeLiveComparisonApplication(
-			contractTradeJournalService, deps.Strategies, deps.SignalSources, deps.ContractBacktests,
+		contractTradeJournalUseCase,
+		NewContractTradeLiveComparisonUseCase(
+			contractTradeJournalUseCase, deps.Strategies, deps.SignalSources, deps.ContractBacktests,
 			deps.BacktestTimeAllowance),
 	)
 	router.POST("/contract-trade-records", deps.RequiresSignIn, contractTradeRecordHandler.RecordTrade)
@@ -82,7 +82,7 @@ func Register(router gin.IRouter, deps Deps) {
 	router.GET("/trading-strategies/:id/contract-trade-comparison", deps.RequiresSignIn,
 		contractTradeRecordHandler.CompareWithBacktest)
 
-	spotTradeJournalService := NewSpotTradeJournalService(
+	spotTradeJournalUseCase := NewSpotTradeJournalUseCase(
 		deps.SpotTradeRecords,
 		NewSpotTradeOpeningUseCase(
 			deps.TradingSymbols, followedStrategyUseCase, ownedTradeTagUseCase, deps.JournalLinks, deps.Now),
@@ -90,9 +90,9 @@ func Register(router gin.IRouter, deps Deps) {
 		deps.TradingSymbols, followedStrategyUseCase, ownedTradeTagUseCase, deps.JournalLinks, deps.Now,
 	)
 	spotTradeRecordHandler := NewSpotTradeRecordHandler(
-		spotTradeJournalService,
-		NewSpotTradeLiveComparisonApplication(
-			spotTradeJournalService, deps.Strategies, deps.SignalSources, deps.Backtests,
+		spotTradeJournalUseCase,
+		NewSpotTradeLiveComparisonUseCase(
+			spotTradeJournalUseCase, deps.Strategies, deps.SignalSources, deps.Backtests,
 			deps.BacktestTimeAllowance),
 	)
 	router.POST("/spot-trade-records", deps.RequiresSignIn, spotTradeRecordHandler.RecordTrade)
@@ -114,7 +114,7 @@ func Register(router gin.IRouter, deps Deps) {
 		spotTradeRecordHandler.CompareWithBacktest)
 
 	tradeJournalSettingHandler := NewTradeJournalSettingHandler(
-		NewTradeJournalSettingService(
+		NewTradeJournalSettingUseCase(
 			deps.Settings, deps.TradeTags, deps.ContractTradeRecords, deps.SpotTradeRecords,
 			deps.Now))
 	router.GET("/users/me/trade-journal-settings", deps.RequiresSignIn, tradeJournalSettingHandler.GetSetting)

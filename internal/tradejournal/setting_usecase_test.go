@@ -17,7 +17,7 @@ const journalOwnerID = uint(7)
 var journalMoment = time.Date(2026, 9, 27, 10, 0, 0, 0, time.UTC)
 
 type tradeJournalSettingUseCaseUnderTest struct {
-	useCase                       *TradeJournalSettingService
+	useCase                       *TradeJournalSettingUseCase
 	tradeJournalSettingRepository *MockTradeJournalSettingRepository
 	tradeTagRepository            *MockTradeTagRepository
 	contractTradeRecordRepository *MockContractTradeRecordRepository
@@ -33,7 +33,7 @@ func newTradeJournalSettingUseCaseUnderTest(t *testing.T) tradeJournalSettingUse
 	now := func() time.Time { return journalMoment }
 
 	return tradeJournalSettingUseCaseUnderTest{
-		useCase: NewTradeJournalSettingService(
+		useCase: NewTradeJournalSettingUseCase(
 			tradeJournalSettingRepository, tradeTagRepository, contractTradeRecordRepository, spotTradeRecordRepository,
 			now),
 		tradeJournalSettingRepository: tradeJournalSettingRepository,

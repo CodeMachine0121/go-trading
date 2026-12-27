@@ -29,7 +29,7 @@ func TestTradeJournalLinkUseCaseOfferJournalLink(t *testing.T) {
 		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
 		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "k3y"}, nil)
 
-		round := NewTradeJournalLinkService(
+		round := NewTradeJournalLinkUseCase(
 			opaqueIdentifierProxy, nil, nil, "https://app.example.com").
 			OfferJournalLink(aContractRoundSuggestingAShort())
 
@@ -42,7 +42,7 @@ func TestTradeJournalLinkUseCaseOfferJournalLink(t *testing.T) {
 		spotRound := aContractRoundSuggestingAShort()
 		spotRound.MarketDataKind = string(market.MarketDataKindKCandle)
 
-		round := NewTradeJournalLinkService(
+		round := NewTradeJournalLinkUseCase(
 			opaqueIdentifierProxy, nil, nil, "https://app.example.com").
 			OfferJournalLink(spotRound)
 
@@ -56,7 +56,7 @@ func TestTradeJournalLinkUseCaseOfferJournalLink(t *testing.T) {
 			Symbol: "2330", MarketDataKind: string(market.MarketDataKindKCandle), Verdict: string(position.SignalSell),
 		}
 
-		round := NewTradeJournalLinkService(
+		round := NewTradeJournalLinkUseCase(
 			opaqueIdentifierProxy, nil, nil, "https://app.example.com").OfferJournalLink(spotExit)
 
 		assert.Equal(t, "https://app.example.com/spot-trade-journal/new?journalLink=s9", round.JournalLinkUrl)
@@ -66,7 +66,7 @@ func TestTradeJournalLinkUseCaseOfferJournalLink(t *testing.T) {
 		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
 		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{}, errors.New("no randomness"))
 
-		round := NewTradeJournalLinkService(
+		round := NewTradeJournalLinkUseCase(
 			opaqueIdentifierProxy, nil, nil, "https://app.example.com").
 			OfferJournalLink(aContractRoundSuggestingAShort())
 
@@ -89,7 +89,7 @@ func TestTradeJournalLinkUseCaseFindOwnedRound(t *testing.T) {
 		MarketDataKind: string(market.MarketDataKindKCandle), TradingStrategyID: 11,
 	}
 
-	newLinkService := func(t *testing.T, found bool, bot strategybot.StrategyBot, botError error) *TradeJournalLinkService {
+	newLinkUseCase := func(t *testing.T, found bool, bot strategybot.StrategyBot, botError error) *TradeJournalLinkUseCase {
 		mockController := gomock.NewController(t)
 		runRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(mockController)
 		runRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
@@ -97,12 +97,12 @@ func TestTradeJournalLinkUseCaseFindOwnedRound(t *testing.T) {
 		botRepository := strategybot.NewMockStrategyBotRepository(mockController)
 		botRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(bot, botError).AnyTimes()
 
-		return NewTradeJournalLinkService(
+		return NewTradeJournalLinkUseCase(
 			user.NewMockOpaqueIdentifierProxy(mockController), runRecordRepository, botRepository, "https://app.example.com")
 	}
 
 	t.Run("the owner reads the round as it was, with the bot that ran it", func(t *testing.T) {
-		linkRound, findError := newLinkService(t, true, spotBot, nil).FindOwnedRound(context.Background(), ownerID, "abc")
+		linkRound, findError := newLinkUseCase(t, true, spotBot, nil).FindOwnedRound(context.Background(), ownerID, "abc")
 
 		require.NoError(t, findError)
 		assert.Equal(t, "2330", linkRound.Symbol)
@@ -113,36 +113,36 @@ func TestTradeJournalLinkUseCaseFindOwnedRound(t *testing.T) {
 	})
 
 	t.Run("a round the bot has forgotten says so", func(t *testing.T) {
-		_, findError := newLinkService(t, false, spotBot, nil).FindOwnedRound(context.Background(), ownerID, "abc")
+		_, findError := newLinkUseCase(t, false, spotBot, nil).FindOwnedRound(context.Background(), ownerID, "abc")
 
 		assert.ErrorIs(t, findError, ErrJournalLinkNotFound)
 		assert.Contains(t, findError.Error(), "這一輪的建議已不在紀錄中")
 	})
 
 	t.Run("somebody else's bot is not found", func(t *testing.T) {
-		_, findError := newLinkService(t, true, spotBot, nil).FindOwnedRound(context.Background(), ownerID+1, "abc")
+		_, findError := newLinkUseCase(t, true, spotBot, nil).FindOwnedRound(context.Background(), ownerID+1, "abc")
 
 		assert.ErrorIs(t, findError, ErrJournalLinkNotFound)
 		assert.Contains(t, findError.Error(), "找不到這一輪的建議")
 	})
 
 	t.Run("a deleted bot is not found", func(t *testing.T) {
-		_, findError := newLinkService(t, true, strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(3)).
+		_, findError := newLinkUseCase(t, true, strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(3)).
 			FindOwnedRound(context.Background(), ownerID, "abc")
 
 		assert.ErrorIs(t, findError, ErrJournalLinkNotFound)
 	})
 
 	t.Run("a bot that cannot be read passes the failure on", func(t *testing.T) {
-		_, findError := newLinkService(t, true, strategybot.StrategyBot{}, errors.New("database down")).
+		_, findError := newLinkUseCase(t, true, strategybot.StrategyBot{}, errors.New("database down")).
 			FindOwnedRound(context.Background(), ownerID, "abc")
 
 		assert.EqualError(t, findError, "database down")
 	})
 
 	t.Run("a blank identifier or a forgotten round leaves no round to copy", func(t *testing.T) {
-		assert.Nil(t, newLinkService(t, true, spotBot, nil).FindOwnedRoundIfRemembered(context.Background(), ownerID, ""))
-		assert.Nil(t, newLinkService(t, false, spotBot, nil).FindOwnedRoundIfRemembered(context.Background(), ownerID, "abc"))
-		assert.NotNil(t, newLinkService(t, true, spotBot, nil).FindOwnedRoundIfRemembered(context.Background(), ownerID, "abc"))
+		assert.Nil(t, newLinkUseCase(t, true, spotBot, nil).FindOwnedRoundIfRemembered(context.Background(), ownerID, ""))
+		assert.Nil(t, newLinkUseCase(t, false, spotBot, nil).FindOwnedRoundIfRemembered(context.Background(), ownerID, "abc"))
+		assert.NotNil(t, newLinkUseCase(t, true, spotBot, nil).FindOwnedRoundIfRemembered(context.Background(), ownerID, "abc"))
 	})
 }

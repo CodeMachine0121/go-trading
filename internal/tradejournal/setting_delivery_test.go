@@ -34,7 +34,7 @@ func newTradeJournalSettingRouterUnderTest(t *testing.T) tradeJournalSettingRout
 	}
 	spotTradeRecordRepository := NewMockSpotTradeRecordRepository(mockController)
 	spotTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), gomock.Any()).Return(int64(0), nil).AnyTimes()
-	settingHandler := NewTradeJournalSettingHandler(NewTradeJournalSettingService(
+	settingHandler := NewTradeJournalSettingHandler(NewTradeJournalSettingUseCase(
 		fixture.tradeJournalSettingRepository, fixture.tradeTagRepository, fixture.contractTradeRecordRepository,
 		spotTradeRecordRepository, now))
 

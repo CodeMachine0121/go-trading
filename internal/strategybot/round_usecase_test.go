@@ -298,7 +298,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 			contractTradingSymbolRepository,
 			contractMaintenanceMarginTierRepository,
 			contractFundingRateSettlementRepository,
-			tradejournal.NewTradeJournalLinkService(
+			tradejournal.NewTradeJournalLinkUseCase(
 				opaqueIdentifierProxy, nil, nil, "https://app.example.com"),
 			now,
 			thisReplicaName,

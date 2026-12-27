@@ -15,7 +15,7 @@ type ContractTradeOpeningUseCase struct {
 	followedStrategyUseCase       *FollowedStrategyUseCase
 	ownedTradeTagUseCase          *OwnedTradeTagUseCase
 	tradeJournalSettingRepository ITradeJournalSettingRepository
-	tradeJournalLinkService       *TradeJournalLinkService
+	tradeJournalLinkUseCase       *TradeJournalLinkUseCase
 	now                           func() time.Time
 }
 
@@ -24,7 +24,7 @@ func NewContractTradeOpeningUseCase(
 	followedStrategyUseCase *FollowedStrategyUseCase,
 	ownedTradeTagUseCase *OwnedTradeTagUseCase,
 	tradeJournalSettingRepository ITradeJournalSettingRepository,
-	tradeJournalLinkService *TradeJournalLinkService,
+	tradeJournalLinkUseCase *TradeJournalLinkUseCase,
 	now func() time.Time,
 ) *ContractTradeOpeningUseCase {
 	return &ContractTradeOpeningUseCase{
@@ -32,7 +32,7 @@ func NewContractTradeOpeningUseCase(
 		followedStrategyUseCase:       followedStrategyUseCase,
 		ownedTradeTagUseCase:          ownedTradeTagUseCase,
 		tradeJournalSettingRepository: tradeJournalSettingRepository,
-		tradeJournalLinkService:       tradeJournalLinkService,
+		tradeJournalLinkUseCase:       tradeJournalLinkUseCase,
 		now:                           now,
 	}
 }
@@ -42,7 +42,7 @@ func NewContractTradeOpeningUseCase(
 func (openingUseCase *ContractTradeOpeningUseCase) Open(
 	executionContext context.Context, viewerID uint, writeDto ContractTradeRecordWriteDto,
 ) (ContractTradeRecordDomain, error) {
-	linkRound := openingUseCase.tradeJournalLinkService.FindOwnedRoundIfRemembered(
+	linkRound := openingUseCase.tradeJournalLinkUseCase.FindOwnedRoundIfRemembered(
 		executionContext, viewerID, writeDto.JournalLinkIdentifier)
 
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))

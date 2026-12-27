@@ -10,21 +10,21 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// TradeJournalLinkService mints the link a bot message carries and reads its round back; both journals open links through it.
-type TradeJournalLinkService struct {
+// TradeJournalLinkUseCase mints the link a bot message carries and reads its round back; both journals open links through it.
+type TradeJournalLinkUseCase struct {
 	opaqueIdentifierProxy          user.IOpaqueIdentifierProxy
 	strategyBotRunRecordRepository strategybot.IStrategyBotRunRecordRepository
 	strategyBotRepository          strategybot.IStrategyBotRepository
 	frontendBaseUrl                string
 }
 
-func NewTradeJournalLinkService(
+func NewTradeJournalLinkUseCase(
 	opaqueIdentifierProxy user.IOpaqueIdentifierProxy,
 	strategyBotRunRecordRepository strategybot.IStrategyBotRunRecordRepository,
 	strategyBotRepository strategybot.IStrategyBotRepository,
 	frontendBaseUrl string,
-) *TradeJournalLinkService {
-	return &TradeJournalLinkService{
+) *TradeJournalLinkUseCase {
+	return &TradeJournalLinkUseCase{
 		opaqueIdentifierProxy:          opaqueIdentifierProxy,
 		strategyBotRunRecordRepository: strategyBotRunRecordRepository,
 		strategyBotRepository:          strategyBotRepository,
@@ -33,13 +33,13 @@ func NewTradeJournalLinkService(
 }
 
 // OfferJournalLink leaves the round unchanged when no identifier can be minted, since a missing link must never cost the person the signal.
-func (linkService *TradeJournalLinkService) OfferJournalLink(round strategybot.StrategyBotRoundDto) strategybot.StrategyBotRoundDto {
+func (linkUseCase *TradeJournalLinkUseCase) OfferJournalLink(round strategybot.StrategyBotRoundDto) strategybot.StrategyBotRoundDto {
 	linkDomain := NewTradeJournalLinkDomain(round)
 	if !linkDomain.Offered() {
 		return round
 	}
 
-	identifier, mintError := linkService.opaqueIdentifierProxy.Mint()
+	identifier, mintError := linkUseCase.opaqueIdentifierProxy.Mint()
 	if mintError != nil {
 		log.Printf("strategy bot round for %s: sent without a journal link: %v", round.Symbol, mintError)
 
@@ -47,16 +47,16 @@ func (linkService *TradeJournalLinkService) OfferJournalLink(round strategybot.S
 	}
 
 	round.JournalLinkIdentifier = identifier.Value
-	round.JournalLinkUrl = linkDomain.UrlFor(linkService.frontendBaseUrl, identifier.Value)
+	round.JournalLinkUrl = linkDomain.UrlFor(linkUseCase.frontendBaseUrl, identifier.Value)
 
 	return round
 }
 
 // FindOwnedRound answers the same not-found for a forgotten round and for somebody else's bot, so links cannot be probed.
-func (linkService *TradeJournalLinkService) FindOwnedRound(
+func (linkUseCase *TradeJournalLinkUseCase) FindOwnedRound(
 	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
 ) (JournalLinkRoundDto, error) {
-	runRecord, isRemembered, findError := linkService.strategyBotRunRecordRepository.FindByJournalLinkIdentifier(
+	runRecord, isRemembered, findError := linkUseCase.strategyBotRunRecordRepository.FindByJournalLinkIdentifier(
 		executionContext, journalLinkIdentifier)
 	if findError != nil {
 		return JournalLinkRoundDto{}, findError
@@ -65,7 +65,7 @@ func (linkService *TradeJournalLinkService) FindOwnedRound(
 		return JournalLinkRoundDto{}, fmt.Errorf("%w: 這一輪的建議已不在紀錄中", ErrJournalLinkNotFound)
 	}
 
-	strategyBot, botError := linkService.strategyBotRepository.FindOne(executionContext, runRecord.StrategyBotID)
+	strategyBot, botError := linkUseCase.strategyBotRepository.FindOne(executionContext, runRecord.StrategyBotID)
 	if errors.Is(botError, strategybot.ErrStrategyBotNotFound) || (botError == nil && strategyBot.OwnerID != viewerID) {
 		return JournalLinkRoundDto{}, fmt.Errorf("%w: 找不到這一輪的建議", ErrJournalLinkNotFound)
 	}
@@ -93,14 +93,14 @@ func (linkService *TradeJournalLinkService) FindOwnedRound(
 }
 
 // FindOwnedRoundIfRemembered is nil for a blank identifier or a round that can no longer be read, so a trade can still be recorded without its source.
-func (linkService *TradeJournalLinkService) FindOwnedRoundIfRemembered(
+func (linkUseCase *TradeJournalLinkUseCase) FindOwnedRoundIfRemembered(
 	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
 ) *JournalLinkRoundDto {
 	if journalLinkIdentifier == "" {
 		return nil
 	}
 
-	linkRound, linkError := linkService.FindOwnedRound(executionContext, viewerID, journalLinkIdentifier)
+	linkRound, linkError := linkUseCase.FindOwnedRound(executionContext, viewerID, journalLinkIdentifier)
 	if linkError != nil {
 		return nil
 	}

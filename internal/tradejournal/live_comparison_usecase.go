@@ -11,36 +11,36 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
-// ContractTradeLiveComparisonApplication replays a strategy over the stretches its live trades covered, so the person sees whether live results drift from the replay.
-type ContractTradeLiveComparisonApplication struct {
-	contractTradeJournalService *ContractTradeJournalService
+// ContractTradeLiveComparisonUseCase replays a strategy over the stretches its live trades covered, so the person sees whether live results drift from the replay.
+type ContractTradeLiveComparisonUseCase struct {
+	contractTradeJournalUseCase *ContractTradeJournalUseCase
 	tradingStrategyUseCase      *tradingstrategy.TradingStrategyUseCase
-	signalSourceService         *backtest.BacktestSignalSourceUseCase
+	signalSourceUseCase         *backtest.BacktestSignalSourceUseCase
 	contractBacktestUseCase     *backtest.ContractBacktestUseCase
 	onDemandAllowance           time.Duration
 }
 
-func NewContractTradeLiveComparisonApplication(
-	contractTradeJournalService *ContractTradeJournalService,
+func NewContractTradeLiveComparisonUseCase(
+	contractTradeJournalUseCase *ContractTradeJournalUseCase,
 	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
-	signalSourceService *backtest.BacktestSignalSourceUseCase,
+	signalSourceUseCase *backtest.BacktestSignalSourceUseCase,
 	contractBacktestUseCase *backtest.ContractBacktestUseCase,
 	onDemandAllowance time.Duration,
-) *ContractTradeLiveComparisonApplication {
-	return &ContractTradeLiveComparisonApplication{
-		contractTradeJournalService: contractTradeJournalService,
+) *ContractTradeLiveComparisonUseCase {
+	return &ContractTradeLiveComparisonUseCase{
+		contractTradeJournalUseCase: contractTradeJournalUseCase,
 		tradingStrategyUseCase:      tradingStrategyUseCase,
-		signalSourceService:         signalSourceService,
+		signalSourceUseCase:         signalSourceUseCase,
 		contractBacktestUseCase:     contractBacktestUseCase,
 		onDemandAllowance:           onDemandAllowance,
 	}
 }
 
 // CompareWithBacktest replays one symbol at a time so a slow replay never multiplies; a failed replay costs only its own row.
-func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWithBacktest(
+func (comparisonUseCase *ContractTradeLiveComparisonUseCase) CompareWithBacktest(
 	executionContext context.Context, viewerID uint, tradingStrategyID uint,
 ) (ContractTradeLiveComparisonDto, error) {
-	plan, planError := comparisonApplication.contractTradeJournalService.PlanLiveComparison(
+	plan, planError := comparisonUseCase.contractTradeJournalUseCase.PlanLiveComparison(
 		executionContext, viewerID, tradingStrategyID)
 	if planError != nil {
 		return ContractTradeLiveComparisonDto{}, planError
@@ -54,7 +54,7 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 		EntrySlippageTradeCount:        plan.EntrySlippageTradeCount,
 	}
 
-	tradingStrategyDto, strategyError := comparisonApplication.tradingStrategyUseCase.GetTradingStrategy(
+	tradingStrategyDto, strategyError := comparisonUseCase.tradingStrategyUseCase.GetTradingStrategy(
 		executionContext, viewerID, tradingStrategyID)
 	// Live trades still pointing at the strategy prove it was the person's, so a missing one was deleted.
 	if errors.Is(strategyError, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
@@ -68,7 +68,7 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 	}
 	comparisonDto.TradingStrategyName = tradingStrategyDto.Name
 
-	resolvedSources, authorship, resolveError := comparisonApplication.signalSourceService.ResolveSignalSources(
+	resolvedSources, authorship, resolveError := comparisonUseCase.signalSourceUseCase.ResolveSignalSources(
 		executionContext, viewerID, tradingStrategyDto)
 
 	attempts := make([]ContractTradeBacktestAttemptDto, 0, len(groups))
@@ -78,8 +78,8 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 			continue
 		}
 
-		resultDto, replayError := comparisonApplication.contractBacktestUseCase.RunContractTradingStrategyBacktest(
-			executionContext, group.RequestFor(tradingStrategyDto, resolvedSources, comparisonApplication.onDemandAllowance), nil)
+		resultDto, replayError := comparisonUseCase.contractBacktestUseCase.RunContractTradingStrategyBacktest(
+			executionContext, group.RequestFor(tradingStrategyDto, resolvedSources, comparisonUseCase.onDemandAllowance), nil)
 		if replayError != nil {
 			attempts = append(attempts, ContractTradeBacktestAttemptDto{
 				FailureReason: authorship.AttributeFailure(replayError).Error(),
@@ -94,36 +94,36 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 	return comparisonDto, nil
 }
 
-// SpotTradeLiveComparisonApplication replays a spot strategy over the stretches its live trades covered, so the person sees whether live results drift from the replay.
-type SpotTradeLiveComparisonApplication struct {
-	spotTradeJournalService *SpotTradeJournalService
+// SpotTradeLiveComparisonUseCase replays a spot strategy over the stretches its live trades covered, so the person sees whether live results drift from the replay.
+type SpotTradeLiveComparisonUseCase struct {
+	spotTradeJournalUseCase *SpotTradeJournalUseCase
 	tradingStrategyUseCase  *tradingstrategy.TradingStrategyUseCase
-	signalSourceService     *backtest.BacktestSignalSourceUseCase
+	signalSourceUseCase     *backtest.BacktestSignalSourceUseCase
 	backtestUseCase         *backtest.BacktestUseCase
 	onDemandAllowance       time.Duration
 }
 
-func NewSpotTradeLiveComparisonApplication(
-	spotTradeJournalService *SpotTradeJournalService,
+func NewSpotTradeLiveComparisonUseCase(
+	spotTradeJournalUseCase *SpotTradeJournalUseCase,
 	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
-	signalSourceService *backtest.BacktestSignalSourceUseCase,
+	signalSourceUseCase *backtest.BacktestSignalSourceUseCase,
 	backtestUseCase *backtest.BacktestUseCase,
 	onDemandAllowance time.Duration,
-) *SpotTradeLiveComparisonApplication {
-	return &SpotTradeLiveComparisonApplication{
-		spotTradeJournalService: spotTradeJournalService,
+) *SpotTradeLiveComparisonUseCase {
+	return &SpotTradeLiveComparisonUseCase{
+		spotTradeJournalUseCase: spotTradeJournalUseCase,
 		tradingStrategyUseCase:  tradingStrategyUseCase,
-		signalSourceService:     signalSourceService,
+		signalSourceUseCase:     signalSourceUseCase,
 		backtestUseCase:         backtestUseCase,
 		onDemandAllowance:       onDemandAllowance,
 	}
 }
 
 // CompareWithBacktest replays one symbol at a time so a slow replay never multiplies; a failed replay costs only its own row.
-func (comparisonApplication *SpotTradeLiveComparisonApplication) CompareWithBacktest(
+func (comparisonUseCase *SpotTradeLiveComparisonUseCase) CompareWithBacktest(
 	executionContext context.Context, viewerID uint, tradingStrategyID uint,
 ) (SpotTradeLiveComparisonDto, error) {
-	plan, planError := comparisonApplication.spotTradeJournalService.PlanLiveComparison(
+	plan, planError := comparisonUseCase.spotTradeJournalUseCase.PlanLiveComparison(
 		executionContext, viewerID, tradingStrategyID)
 	if planError != nil {
 		return SpotTradeLiveComparisonDto{}, planError
@@ -137,7 +137,7 @@ func (comparisonApplication *SpotTradeLiveComparisonApplication) CompareWithBack
 		EntrySlippageTradeCount:        plan.EntrySlippageTradeCount,
 	}
 
-	tradingStrategyDto, strategyError := comparisonApplication.tradingStrategyUseCase.GetTradingStrategy(
+	tradingStrategyDto, strategyError := comparisonUseCase.tradingStrategyUseCase.GetTradingStrategy(
 		executionContext, viewerID, tradingStrategyID)
 	// Live trades still pointing at the strategy prove it was the person's, so a missing one was deleted.
 	if errors.Is(strategyError, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
@@ -151,7 +151,7 @@ func (comparisonApplication *SpotTradeLiveComparisonApplication) CompareWithBack
 	}
 	comparisonDto.TradingStrategyName = tradingStrategyDto.Name
 
-	resolvedSources, authorship, resolveError := comparisonApplication.signalSourceService.ResolveSignalSources(
+	resolvedSources, authorship, resolveError := comparisonUseCase.signalSourceUseCase.ResolveSignalSources(
 		executionContext, viewerID, tradingStrategyDto)
 
 	attempts := make([]SpotTradeBacktestAttemptDto, 0, len(groups))
@@ -161,8 +161,8 @@ func (comparisonApplication *SpotTradeLiveComparisonApplication) CompareWithBack
 			continue
 		}
 
-		resultDto, replayError := comparisonApplication.backtestUseCase.RunTradingStrategyBacktest(
-			executionContext, group.RequestFor(tradingStrategyDto, resolvedSources, comparisonApplication.onDemandAllowance), nil)
+		resultDto, replayError := comparisonUseCase.backtestUseCase.RunTradingStrategyBacktest(
+			executionContext, group.RequestFor(tradingStrategyDto, resolvedSources, comparisonUseCase.onDemandAllowance), nil)
 		if replayError != nil {
 			attempts = append(attempts, SpotTradeBacktestAttemptDto{
 				FailureReason: authorship.AttributeFailure(replayError).Error(),
