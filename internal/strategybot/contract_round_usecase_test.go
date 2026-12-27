@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -450,12 +449,12 @@ func TestAContractBotWhoseOrderFlowIsNotGatheredInTimeSkipsTheRound(t *testing.T
 	underTest.expectTheContractsLatestCandle("100")
 	underTest.expectOrderFlowSources("5m", []time.Time{at(9, 5)})
 	// Today's trades come live, and this venue never finishes answering.
-	underTest.tradeHistoryProxy.EXPECT().VisitTradesBetween(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, _ string, _ time.Time, _ time.Time, _ func(contractorderflow.ContractAggregatedTradeVo)) error {
+	underTest.tradeHistoryProxy.EXPECT().VisitTradesBetween(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, _ string, _ time.Time, _ time.Time, _ func(contractorderflow.ContractAggregatedTradeVo)) error {
 			<-executionContext.Done()
 
 			return executionContext.Err()
-		}).AnyTimes()
+		}).Maybe()
 	underTest.expectNoRoundMessage()
 	underTest.expectOneDueContractBotRound(t, func(bot strategybot.StrategyBot) {
 		assert.Equal(t, string(strategybot.StrategyBotRunning), bot.RunState)
@@ -496,13 +495,13 @@ func TestAContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
 	underTest.makeTheRulesContract()
 	underTest.expectTheContractsLatestCandle("100")
 	underTest.expectOrderFlowSources("5m", []time.Time{at(9, 5)})
-	underTest.tradeHistoryProxy.EXPECT().VisitTradesBetween(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, _ time.Time, _ time.Time, visit func(contractorderflow.ContractAggregatedTradeVo)) error {
+	underTest.tradeHistoryProxy.EXPECT().VisitTradesBetween(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, _ time.Time, _ time.Time, visit func(contractorderflow.ContractAggregatedTradeVo)) error {
 			visit(contractorderflow.ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeCount: 1,
 				TradeTime: at(9, 6), BuyerIsTaker: true})
 
 			return nil
-		})
+		}).Once()
 	// The two sources run at once, so what they saw is collected under a lock.
 	footprintsSeen := []contractkcandle.OrderFlowFootprintVo{}
 	footprintsLock := sync.Mutex{}

@@ -5,13 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 // orderFlowNoon is three hours after the morning, so the morning's trades have long settled.
@@ -82,8 +83,8 @@ func TestADayIsReadFromTheSourceItsAgeCallsFor(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			barOpen := orderFlowMorning.AddDate(0, 0, -testCase.daysAgo)
 			calls := []string{}
-			proxy := NewMockContractTradeHistoryProxy(gomock.NewController(t))
-			proxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).DoAndReturn(
+			proxy := NewMockContractTradeHistoryProxy(t)
+			proxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).RunAndReturn(
 				func(_ context.Context, _ string, day time.Time, visit func(ContractAggregatedTradeVo)) (bool, error) {
 					calls = append(calls, "archive "+day.Format(time.RFC3339))
 					if testCase.archiveFound {
@@ -91,14 +92,14 @@ func TestADayIsReadFromTheSourceItsAgeCallsFor(t *testing.T) {
 					}
 
 					return testCase.archiveFound, testCase.archiveError
-				}).AnyTimes()
-			proxy.EXPECT().VisitTradesBetween(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+				}).Maybe()
+			proxy.EXPECT().VisitTradesBetween(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 				func(_ context.Context, _ string, start time.Time, end time.Time, visit func(ContractAggregatedTradeVo)) error {
 					calls = append(calls, fmt.Sprintf("live %s to %s", start.Format(time.RFC3339), end.Format(time.RFC3339)))
 					visit(orderFlowTradeAt(barOpen, 2))
 
 					return testCase.liveError
-				}).AnyTimes()
+				}).Maybe()
 			held := orderFlowBarsHolding("1h", barOpen, barOpen)
 			reach, reachError := held.reach(orderFlowStep(t, 10))
 			require.NoError(t, reachError)
@@ -121,23 +122,23 @@ func TestADayIsReadFromTheSourceItsAgeCallsFor(t *testing.T) {
 }
 
 func TestAnInterruptedDayIsAskedOnlyForTheRestAndThenRemembered(t *testing.T) {
-	proxy := NewMockContractTradeHistoryProxy(gomock.NewController(t))
+	proxy := NewMockContractTradeHistoryProxy(t)
 	dayStart := orderFlowMorning.Truncate(24 * time.Hour)
 	halfPast, close := orderFlowMorning.Add(30*time.Minute), orderFlowMorning.Add(time.Hour)
-	gomock.InOrder(
-		proxy.EXPECT().VisitTradesBetween(gomock.Any(), "BTCUSDT", dayStart, close, gomock.Any()).DoAndReturn(
+	mock.InOrder(
+		proxy.EXPECT().VisitTradesBetween(mock.Anything, "BTCUSDT", dayStart, close, mock.Anything).RunAndReturn(
 			func(_ context.Context, _ string, _ time.Time, _ time.Time, visit func(ContractAggregatedTradeVo)) error {
 				visit(orderFlowTradeAt(orderFlowMorning, 1))
 				visit(orderFlowTradeAt(halfPast, 50))
 
 				return errors.New("cut off")
-			}),
-		proxy.EXPECT().VisitTradesBetween(gomock.Any(), "BTCUSDT", halfPast, close, gomock.Any()).DoAndReturn(
+			}).Once(),
+		proxy.EXPECT().VisitTradesBetween(mock.Anything, "BTCUSDT", halfPast, close, mock.Anything).RunAndReturn(
 			func(_ context.Context, _ string, _ time.Time, _ time.Time, visit func(ContractAggregatedTradeVo)) error {
 				visit(orderFlowTradeAt(halfPast, 3))
 
 				return nil
-			}),
+			}).Once(),
 	)
 	held := orderFlowBarsHolding("1h", orderFlowMorning, orderFlowMorning)
 	reach, reachError := held.reach(orderFlowStep(t, 10))
@@ -157,15 +158,15 @@ func TestAnInterruptedDayIsAskedOnlyForTheRestAndThenRemembered(t *testing.T) {
 
 func TestRunsNeedingTheSameDayAtOnceFetchItOnce(t *testing.T) {
 	yesterday := orderFlowMorning.AddDate(0, 0, -1)
-	proxy := NewMockContractTradeHistoryProxy(gomock.NewController(t))
-	proxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).DoAndReturn(
+	proxy := NewMockContractTradeHistoryProxy(t)
+	proxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, _ string, _ time.Time, visit func(ContractAggregatedTradeVo)) (bool, error) {
 			// Long enough for the other runs to arrive and find the day being gathered.
 			time.Sleep(20 * time.Millisecond)
 			visit(orderFlowTradeAt(yesterday, 7))
 
 			return true, nil
-		}).Times(1)
+		}).Once()
 	held := orderFlowBarsHolding("1h", yesterday, yesterday)
 	reach, reachError := held.reach(orderFlowStep(t, 10))
 	require.NoError(t, reachError)
@@ -206,16 +207,18 @@ func TestRunningOutOfTimeIsToldApartByWhoseTimeItWas(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			callerContext, leave := context.WithCancel(t.Context())
 			defer leave()
-			proxy := NewMockContractTradeHistoryProxy(gomock.NewController(t))
-			proxy.EXPECT().VisitTradesBetween(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+			proxy := NewMockContractTradeHistoryProxy(t)
+			timesAsked := atomic.Int32{}
+			proxy.EXPECT().VisitTradesBetween(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 				func(executionContext context.Context, _ string, _ time.Time, _ time.Time, _ func(ContractAggregatedTradeVo)) error {
+					timesAsked.Add(1)
 					if testCase.cancelsCaller {
 						leave()
 					}
 					<-executionContext.Done()
 
 					return executionContext.Err()
-				}).MaxTimes(1)
+				}).Maybe()
 			held := orderFlowBarsHolding("1h", orderFlowMorning, orderFlowMorning)
 			reach, reachError := held.reach(orderFlowStep(t, 10))
 			require.NoError(t, reachError)
@@ -225,6 +228,8 @@ func TestRunningOutOfTimeIsToldApartByWhoseTimeItWas(t *testing.T) {
 
 			require.EqualError(t, attachError, testCase.expectedText)
 			assert.ErrorIs(t, attachError, testCase.expectedError)
+			// The allowance may run out before the venue is asked at all.
+			assert.LessOrEqual(t, timesAsked.Load(), int32(1))
 		})
 	}
 }
@@ -232,7 +237,7 @@ func TestRunningOutOfTimeIsToldApartByWhoseTimeItWas(t *testing.T) {
 func TestARunNeedingNoOrderFlowKeepsItsBarsAsTheyAre(t *testing.T) {
 	held := orderFlowBarsHolding("1h", orderFlowMorning, orderFlowMorning)
 
-	bars, attachError := contractOrderFlowAt(NewMockContractTradeHistoryProxy(gomock.NewController(t)), orderFlowNoon,
+	bars, attachError := contractOrderFlowAt(NewMockContractTradeHistoryProxy(t), orderFlowNoon,
 		NewContractOrderFlowMemory(roomyOrderFlowBudget)).
 		AttachFootprints(t.Context(), OrderFlowReachDomain{}, held.bars, 0)
 

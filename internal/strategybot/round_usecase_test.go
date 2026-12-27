@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
@@ -137,8 +136,6 @@ type strategyBotRunUnderTest struct {
 
 // newStrategyBotRunUnderTest wires the real services a round goes through, mocking only storage, script execution and the carrier.
 func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
-	controller := gomock.NewController(t)
-
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
 	// 歷史寫入與這些測試無關，一律放行。
 	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(t)
@@ -256,7 +253,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	contractPositionStatisticRepository.EXPECT().FindAtTimes(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
 	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(t)
-	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(controller)
+	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(t)
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})

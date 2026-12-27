@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 	"gorm.io/gorm"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
@@ -172,7 +171,6 @@ type contractReadsUnderTest struct {
 }
 
 func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) contractReadsUnderTest {
-	controller := gomock.NewController(t)
 	handedBars := &[]contractkcandle.ContractKCandleVo{}
 	scriptProxy := indicator.NewMockContractIndicatorScriptProxy(t)
 	scriptProxy.EXPECT().Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -192,7 +190,7 @@ func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) c
 			NewContractFundingRateSettlementRepository(database),
 			NewContractPositionStatisticRepository(database),
 			scriptProxy,
-			contractorderflow.NewContractOrderFlowUseCase(contractorderflow.NewMockContractTradeHistoryProxy(controller), func() time.Time { return now },
+			contractorderflow.NewContractOrderFlowUseCase(contractorderflow.NewMockContractTradeHistoryProxy(t), func() time.Time { return now },
 				contractorderflow.NewContractOrderFlowMemory(1<<20)),
 			func() time.Time { return now }, readsMarketCatalog(), readsMaxCandleCount, nil),
 		handedBars: handedBars,

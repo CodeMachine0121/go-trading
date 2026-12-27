@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -491,7 +490,6 @@ func newContractBacktestUseCaseUnderTest(
 func newContractBacktestUseCaseWarmingUp(
 	t *testing.T, failure func(contractBacktestUseCaseMocks), defaultWarmupBarCount int,
 ) *ContractBacktestUseCase {
-	controller := gomock.NewController(t)
 	boundaries := contractBacktestUseCaseMocks{
 		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(t),
 		settlementRepository:         contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
@@ -499,7 +497,7 @@ func newContractBacktestUseCaseWarmingUp(
 		tradingSymbolReader:          NewMockContractTradingSymbolReader(t),
 		tierRepository:               contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t),
 		contractIndicatorScriptProxy: indicator.NewMockContractIndicatorScriptProxy(t),
-		tradeHistoryProxy:            contractorderflow.NewMockContractTradeHistoryProxy(controller),
+		tradeHistoryProxy:            contractorderflow.NewMockContractTradeHistoryProxy(t),
 	}
 	failure(boundaries)
 
@@ -715,8 +713,8 @@ func archivedTrade(at time.Time, price int64) func(context.Context, string, time
 func TestAContractReplayHandsEveryBarItsFootprint(t *testing.T) {
 	replayedBars := []contractkcandle.ContractKCandleVo{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestUseCaseStart, gomock.Any()).
-			DoAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(30*time.Minute), 104))
+		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", contractBacktestUseCaseStart, mock.Anything).
+			RunAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(30*time.Minute), 104)).Once()
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
@@ -761,8 +759,8 @@ func replayingWith(captured *[][]contractkcandle.ContractKCandleVo) func(context
 func TestEachTradingStrategySourceReadsFootprintsAtItsOwnPriceStep(t *testing.T) {
 	captured := [][]contractkcandle.ContractKCandleVo{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestUseCaseStart, gomock.Any()).
-			DoAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(30*time.Minute), 104)).Times(2)
+		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", contractBacktestUseCaseStart, mock.Anything).
+			RunAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(30*time.Minute), 104)).Times(2)
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(replayingWith(&captured)).Times(2)
@@ -807,8 +805,8 @@ func TestAContractReplayWhoseOrderFlowCannotBeReadFails(t *testing.T) {
 	} {
 		t.Run(replay.name, func(t *testing.T) {
 			contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-				boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(false, errStorageUnavailable)
+				boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(false, errStorageUnavailable).Once()
 			})
 
 			err := replay.run(contractBacktestUseCase)
@@ -991,8 +989,8 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(hourlyCandles, nil).Once()
-		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestUseCaseStart, gomock.Any()).
-			DoAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(150*time.Minute), 104))
+		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", contractBacktestUseCaseStart, mock.Anything).
+			RunAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(150*time.Minute), 104)).Once()
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,

@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -38,7 +37,6 @@ type contractIndicatorRouterUnderTest struct {
 
 func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 	now := func() time.Time { return indicatorRouterNow }
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
@@ -64,7 +62,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 	contractPositionStatisticRepository.EXPECT().FindAtTimes(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
 	contractIndicatorScriptProxy := NewMockContractIndicatorScriptProxy(t)
-	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(mockController)
+	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(t)
 
 	indicatorCalculationHandler := NewIndicatorCalculationHandler(
 		NewIndicatorCalculationUseCase(
@@ -256,8 +254,8 @@ func TestContractIndicatorRouteRefusesOrderFlowPastWhatOneRunMayHoldAsTheCallers
 func TestContractIndicatorRouteBlamesTheVenueForOrderFlowItCannotRead(t *testing.T) {
 	fixture := newContractIndicatorRouterUnderTest(t)
 	fixture.expectDailyContractCandles(1)
-	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(false, errors.New("archive answered 503"))
+	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(false, errors.New("archive answered 503")).Once()
 
 	recorder := fixture.post(orderFlowAlgorithmBody(1))
 

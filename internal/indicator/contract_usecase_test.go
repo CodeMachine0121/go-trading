@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -1144,13 +1143,12 @@ type orderFlowUnderTest struct {
 
 // newOrderFlowUnderTest wires the real contract calculation and order flow services; only storage, the clock, the script runner and the trade history are mocked.
 func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnderTest {
-	controller := gomock.NewController(t)
 	now := orderFlowToday
 	fixture := orderFlowUnderTest{
 		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(t),
 		summaryDayRepository:         contractkcandle.NewMockKCandleContractSummaryDayRepository(t),
 		contractIndicatorScriptProxy: NewMockContractIndicatorScriptProxy(t),
-		tradeHistoryProxy:            contractorderflow.NewMockContractTradeHistoryProxy(controller),
+		tradeHistoryProxy:            contractorderflow.NewMockContractTradeHistoryProxy(t),
 		now:                          &now,
 		lock:                         &sync.Mutex{},
 		footprintsSeen:               &[][]contractkcandle.OrderFlowFootprintVo{},
@@ -1259,8 +1257,8 @@ func TestTodaysBarsCarryFootprintsAtThisRunsPriceStep(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(at14(9, 13), at14(9, 14))
 	fixture.tradeHistoryProxy.EXPECT().
-		VisitTradesBetween(gomock.Any(), "BTCUSDT", orderFlowDay(10, 14), at14(9, 15), gomock.Any()).
-		DoAndReturn(liveHolding(buyerTrade(at14(9, 13).Add(10*time.Second), 84160)))
+		VisitTradesBetween(mock.Anything, "BTCUSDT", orderFlowDay(10, 14), at14(9, 15), mock.Anything).
+		RunAndReturn(liveHolding(buyerTrade(at14(9, 13).Add(10*time.Second), 84160))).Once()
 	requestDto := orderFlowRequest("1m", at14(9, 13), orderFlowToday)
 	requestDto.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "寬", Value: 25}}
 
@@ -1290,8 +1288,8 @@ func TestEndedDaysComeFromTheirArchive(t *testing.T) {
 	days := make([]time.Time, 0, 10)
 	for day := 1; day <= 10; day++ {
 		days = append(days, orderFlowDay(10, day))
-		fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", orderFlowDay(10, day), gomock.Any()).
-			DoAndReturn(archiveHolding(buyerTrade(orderFlowDay(10, day).Add(time.Hour), int64(100*day))))
+		fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", orderFlowDay(10, day), mock.Anything).
+			RunAndReturn(archiveHolding(buyerTrade(orderFlowDay(10, day).Add(time.Hour), int64(100*day)))).Once()
 	}
 	fixture.storesContractCandles(days...)
 
@@ -1309,11 +1307,11 @@ func TestYesterdayWithoutItsArchiveYetIsReadLive(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	lateYesterday := orderFlowDay(10, 13).Add(23 * time.Hour)
 	fixture.storesContractCandles(lateYesterday)
-	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", orderFlowDay(10, 13), gomock.Any()).
-		Return(false, nil)
+	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", orderFlowDay(10, 13), mock.Anything).
+		Return(false, nil).Once()
 	fixture.tradeHistoryProxy.EXPECT().
-		VisitTradesBetween(gomock.Any(), "BTCUSDT", orderFlowDay(10, 13), orderFlowDay(10, 14), gomock.Any()).
-		DoAndReturn(liveHolding(buyerTrade(lateYesterday.Add(time.Minute), 84160)))
+		VisitTradesBetween(mock.Anything, "BTCUSDT", orderFlowDay(10, 13), orderFlowDay(10, 14), mock.Anything).
+		RunAndReturn(liveHolding(buyerTrade(lateYesterday.Add(time.Minute), 84160))).Once()
 
 	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), orderFlowRequest("1h", lateYesterday, orderFlowDay(10, 14)))
@@ -1325,8 +1323,8 @@ func TestYesterdayWithoutItsArchiveYetIsReadLive(t *testing.T) {
 func TestAnOlderDayWithoutAnArchiveCannotBeRead(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(orderFlowDay(10, 11).Add(22 * time.Hour))
-	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", orderFlowDay(10, 11), gomock.Any()).
-		Return(false, nil)
+	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", orderFlowDay(10, 11), mock.Anything).
+		Return(false, nil).Once()
 
 	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10),
@@ -1339,8 +1337,8 @@ func TestAnOlderDayWithoutAnArchiveCannotBeRead(t *testing.T) {
 func TestATradeHistoryThatWillNotAnswerFailsTheWholeCalculation(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(orderFlowDay(10, 12))
-	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(false, errors.New("archive answered 503"))
+	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(false, errors.New("archive answered 503")).Once()
 
 	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), orderFlowRequest("1h", orderFlowDay(10, 12), orderFlowDay(10, 12).Add(time.Hour)))
@@ -1368,8 +1366,8 @@ func TestOrderFlowPastThirtyOneDaysIsRefusedBeforeAskingForAnyTrade(t *testing.T
 func TestARememberedDayIsNotFetchedAgainUnlessThePriceStepChanges(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(orderFlowDay(10, 12))
-	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", orderFlowDay(10, 12), gomock.Any()).
-		DoAndReturn(archiveHolding(buyerTrade(orderFlowDay(10, 12), 84160))).Times(2)
+	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", orderFlowDay(10, 12), mock.Anything).
+		RunAndReturn(archiveHolding(buyerTrade(orderFlowDay(10, 12), 84160))).Times(2)
 	requestDto := orderFlowRequest("1h", orderFlowDay(10, 12), orderFlowDay(10, 12).Add(time.Hour))
 
 	for range 2 {
@@ -1390,13 +1388,13 @@ func TestARememberedDayIsNotFetchedAgainUnlessThePriceStepChanges(t *testing.T) 
 func TestTodayOnlyAsksForTheMinutesNotYetRemembered(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(at14(9, 10), at14(9, 14), at14(9, 19))
-	gomock.InOrder(
+	mock.InOrder(
 		fixture.tradeHistoryProxy.EXPECT().
-			VisitTradesBetween(gomock.Any(), "BTCUSDT", orderFlowDay(10, 14), at14(9, 15), gomock.Any()).
-			DoAndReturn(liveHolding(buyerTrade(at14(9, 10), 100))),
+			VisitTradesBetween(mock.Anything, "BTCUSDT", orderFlowDay(10, 14), at14(9, 15), mock.Anything).
+			RunAndReturn(liveHolding(buyerTrade(at14(9, 10), 100))).Once(),
 		fixture.tradeHistoryProxy.EXPECT().
-			VisitTradesBetween(gomock.Any(), "BTCUSDT", at14(9, 15), at14(9, 20), gomock.Any()).
-			DoAndReturn(liveHolding(buyerTrade(at14(9, 19), 200))),
+			VisitTradesBetween(mock.Anything, "BTCUSDT", at14(9, 15), at14(9, 20), mock.Anything).
+			RunAndReturn(liveHolding(buyerTrade(at14(9, 19), 200))).Once(),
 	)
 
 	_, firstError := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
@@ -1416,20 +1414,20 @@ func TestTodayOnlyAsksForTheMinutesNotYetRemembered(t *testing.T) {
 func TestOrderFlowNotGatheredInTimeIsNotReadyAndKeepsItsWholeMinutes(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(at14(9, 14))
-	gomock.InOrder(
+	mock.InOrder(
 		fixture.tradeHistoryProxy.EXPECT().
-			VisitTradesBetween(gomock.Any(), "BTCUSDT", orderFlowDay(10, 14), at14(9, 15), gomock.Any()).
-			DoAndReturn(func(executionContext context.Context, _ string, _ time.Time, _ time.Time, visit tradeVisit) error {
+			VisitTradesBetween(mock.Anything, "BTCUSDT", orderFlowDay(10, 14), at14(9, 15), mock.Anything).
+			RunAndReturn(func(executionContext context.Context, _ string, _ time.Time, _ time.Time, visit tradeVisit) error {
 				visit(buyerTrade(at14(0, 0).Add(30*time.Second), 100))
 				visit(buyerTrade(at14(0, 5).Add(10*time.Second), 100))
 				<-executionContext.Done()
 
 				return executionContext.Err()
-			}),
+			}).Once(),
 		// 00:05 had only begun when time ran out, so it is asked for again.
 		fixture.tradeHistoryProxy.EXPECT().
-			VisitTradesBetween(gomock.Any(), "BTCUSDT", at14(0, 5), at14(9, 15), gomock.Any()).
-			Return(nil),
+			VisitTradesBetween(mock.Anything, "BTCUSDT", at14(0, 5), at14(9, 15), mock.Anything).
+			Return(nil).Once(),
 	)
 	requestDto := orderFlowRequest("1m", at14(9, 14), orderFlowToday)
 	requestDto.OrderFlowPreparationAllowance = 50 * time.Millisecond
@@ -1448,13 +1446,13 @@ func TestACallerThatStopsWaitingIsToldSoNotThatOrderFlowIsLate(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(at14(9, 14))
 	callerContext, stopCalling := context.WithCancel(t.Context())
-	fixture.tradeHistoryProxy.EXPECT().VisitTradesBetween(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, _ string, _ time.Time, _ time.Time, _ tradeVisit) error {
+	fixture.tradeHistoryProxy.EXPECT().VisitTradesBetween(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, _ string, _ time.Time, _ time.Time, _ tradeVisit) error {
 			stopCalling()
 			<-executionContext.Done()
 
 			return executionContext.Err()
-		})
+		}).Once()
 	requestDto := orderFlowRequest("1m", at14(9, 14), orderFlowToday)
 	requestDto.OrderFlowPreparationAllowance = time.Minute
 
@@ -1468,13 +1466,13 @@ func TestACallerThatStopsWaitingIsToldSoNotThatOrderFlowIsLate(t *testing.T) {
 func TestTwoRunsNeedingTheSameDayFetchItOnce(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(orderFlowDay(10, 12))
-	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", orderFlowDay(10, 12), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, _ time.Time, visit tradeVisit) (bool, error) {
+	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", orderFlowDay(10, 12), mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, _ time.Time, visit tradeVisit) (bool, error) {
 			time.Sleep(50 * time.Millisecond)
 			visit(buyerTrade(orderFlowDay(10, 12), 100))
 
 			return true, nil
-		}).Times(1)
+		}).Once()
 	requestDto := orderFlowRequest("1h", orderFlowDay(10, 12), orderFlowDay(10, 12).Add(time.Hour))
 
 	waitGroup := sync.WaitGroup{}
@@ -1497,13 +1495,13 @@ func TestTheLeastRecentlyUsedDayIsForgottenWhenMemoryIsFull(t *testing.T) {
 	first, second, third := orderFlowDay(10, 10), orderFlowDay(10, 11), orderFlowDay(10, 12)
 	fixture.storesContractCandles(first, second, third)
 	fetches := map[time.Time]int{}
-	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, day time.Time, visit tradeVisit) (bool, error) {
+	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, day time.Time, visit tradeVisit) (bool, error) {
 			fetches[day]++
 			visit(buyerTrade(day, 100))
 
 			return true, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	// The first day is used again just before the third arrives, so the second is the one forgotten.
 	for _, day := range []time.Time{first, second, first, third, first, second} {
@@ -1518,8 +1516,8 @@ func TestTheLeastRecentlyUsedDayIsForgottenWhenMemoryIsFull(t *testing.T) {
 func TestADayLargerThanTheWholeMemoryIsNeverKept(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 100)
 	fixture.storesContractCandles(orderFlowDay(10, 12))
-	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", orderFlowDay(10, 12), gomock.Any()).
-		DoAndReturn(archiveHolding(buyerTrade(orderFlowDay(10, 12), 100))).Times(2)
+	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", orderFlowDay(10, 12), mock.Anything).
+		RunAndReturn(archiveHolding(buyerTrade(orderFlowDay(10, 12), 100))).Times(2)
 	requestDto := orderFlowRequest("1h", orderFlowDay(10, 12), orderFlowDay(10, 12).Add(time.Hour))
 
 	for range 2 {
@@ -1536,15 +1534,15 @@ func at14(hour int, minute int) time.Time {
 func TestADayWhoseArchiveBreaksHalfwayIsNotRemembered(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(orderFlowDay(10, 12))
-	gomock.InOrder(
-		fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", orderFlowDay(10, 12), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ time.Time, visit tradeVisit) (bool, error) {
+	mock.InOrder(
+		fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", orderFlowDay(10, 12), mock.Anything).
+			RunAndReturn(func(_ context.Context, _ string, _ time.Time, visit tradeVisit) (bool, error) {
 				visit(buyerTrade(orderFlowDay(10, 12), 100))
 
 				return false, errors.New("connection reset halfway through the file")
-			}),
-		fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", orderFlowDay(10, 12), gomock.Any()).
-			DoAndReturn(archiveHolding(buyerTrade(orderFlowDay(10, 12), 200))),
+			}).Once(),
+		fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", orderFlowDay(10, 12), mock.Anything).
+			RunAndReturn(archiveHolding(buyerTrade(orderFlowDay(10, 12), 200))).Once(),
 	)
 	requestDto := orderFlowRequest("1h", orderFlowDay(10, 12), orderFlowDay(10, 12).Add(time.Hour))
 
@@ -1563,13 +1561,13 @@ func TestARunWaitingBehindAnotherForTheSameDayStillStopsWhenItsOwnTimeRunsOut(t 
 	fixture.storesContractCandles(orderFlowDay(10, 12))
 	releaseFirst := make(chan struct{})
 	firstStarted := make(chan struct{})
-	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", orderFlowDay(10, 12), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, _ time.Time, _ tradeVisit) (bool, error) {
+	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", orderFlowDay(10, 12), mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, _ time.Time, _ tradeVisit) (bool, error) {
 			close(firstStarted)
 			<-releaseFirst
 
 			return true, nil
-		}).Times(1)
+		}).Once()
 	requestDto := orderFlowRequest("1h", orderFlowDay(10, 12), orderFlowDay(10, 12).Add(time.Hour))
 	firstDone := make(chan struct{})
 	go func() {
@@ -1609,8 +1607,8 @@ func TestTheLastMinuteIsNotReadBeforeItsTradesHaveSettled(t *testing.T) {
 func TestAVenueConnectionTimingOutIsTheVenueFailingNotTheAllowance(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(orderFlowDay(10, 12))
-	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(false, fmt.Errorf("read trade archive: %w", context.DeadlineExceeded))
+	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(false, fmt.Errorf("read trade archive: %w", context.DeadlineExceeded)).Once()
 	requestDto := orderFlowRequest("1h", orderFlowDay(10, 12), orderFlowDay(10, 12).Add(time.Hour))
 	requestDto.OrderFlowPreparationAllowance = time.Minute
 

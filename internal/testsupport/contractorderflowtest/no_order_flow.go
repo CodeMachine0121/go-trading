@@ -4,8 +4,6 @@ package contractorderflowtest
 import (
 	"testing"
 
-	"go.uber.org/mock/gomock"
-
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
@@ -16,7 +14,7 @@ func NoOrderFlow(t *testing.T) *contractorderflow.ContractOrderFlowUseCase {
 	t.Helper()
 
 	return contractorderflow.NewContractOrderFlowUseCase(
-		contractorderflow.NewMockContractTradeHistoryProxy(gomock.NewController(t)),
+		contractorderflow.NewMockContractTradeHistoryProxy(t),
 		testsupport.NeverReadsTime(t),
 		contractorderflow.NewContractOrderFlowMemory(1<<20))
 }
