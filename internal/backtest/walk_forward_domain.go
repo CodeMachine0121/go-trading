@@ -78,21 +78,13 @@ func NewWalkForwardValidationDomain(
 			ErrWalkForwardValidationInvalid)
 	}
 
-	// Both ends are whole UTC days, so a window never starts or stops inside a day.
-	firstDay := requestParts.StartTime().UTC().Truncate(walkForwardDay)
-	lastDay := effectiveEndTime(requestParts.EndTime(), cutAt).UTC().Truncate(walkForwardDay)
-	stretchDays := int(lastDay.Sub(firstDay)/walkForwardDay) + 1
-	windowCount := 0
-	// Compared without adding the two lengths, so no length overflows the sum.
-	if validation.TuningStretchDays < stretchDays &&
-		validation.ValidationStretchDays <= stretchDays-validation.TuningStretchDays {
-		windowCount = (stretchDays-validation.TuningStretchDays-validation.ValidationStretchDays)/
-			validation.ValidationStretchDays + 1
-	}
+	calendar := NewWalkForwardCalendarDomain(
+		validation, requestParts.StartTime(), effectiveEndTime(requestParts.EndTime(), cutAt))
+	windowCount := calendar.WindowCount()
 	if windowCount == 0 {
 		return WalkForwardValidationDomain{}, fmt.Errorf(
 			"%w: 這段期間 %d 天，放不下任何一個窗格（調參段 %d 天＋驗證段 %d 天）",
-			ErrWalkForwardValidationInvalid, stretchDays, validation.TuningStretchDays, validation.ValidationStretchDays)
+			ErrWalkForwardValidationInvalid, calendar.stretchDays, validation.TuningStretchDays, validation.ValidationStretchDays)
 	}
 	if windowCount > maximumWalkForwardWindowCount {
 		return WalkForwardValidationDomain{}, fmt.Errorf("%w: 滾動驗證最多 %d 個窗格，這次是 %d 個",
@@ -104,11 +96,45 @@ func NewWalkForwardValidationDomain(
 			ErrWalkForwardValidationInvalid, maximumTrialCount, trialCount, windowCount, cellCount)
 	}
 
-	tuningLength := time.Duration(validation.TuningStretchDays) * walkForwardDay
-	validationLength := time.Duration(validation.ValidationStretchDays) * walkForwardDay
-	windows := make([]WalkForwardWindowVo, 0, windowCount)
-	for windowIndex := range windowCount {
-		tuningStartTime := firstDay.Add(time.Duration(windowIndex) * validationLength)
+	return WalkForwardValidationDomain{
+		kind: kind, request: request, requestParts: requestParts,
+		validation: validation, selectionMetric: selectionMetric, windows: calendar.Windows(),
+	}, nil
+}
+
+// WalkForwardCalendarDomain lays the windows over a stretch in whole UTC days, so a window never starts or stops inside a day.
+type WalkForwardCalendarDomain struct {
+	validation  WalkForwardValidationDto
+	firstDay    time.Time
+	stretchDays int
+}
+
+func NewWalkForwardCalendarDomain(
+	validation WalkForwardValidationDto, startTime time.Time, endTime time.Time,
+) WalkForwardCalendarDomain {
+	firstDay, lastDay := startTime.UTC().Truncate(walkForwardDay), endTime.UTC().Truncate(walkForwardDay)
+
+	return WalkForwardCalendarDomain{
+		validation: validation, firstDay: firstDay, stretchDays: int(lastDay.Sub(firstDay)/walkForwardDay) + 1,
+	}
+}
+
+func (calendarDomain WalkForwardCalendarDomain) WindowCount() int {
+	tuningDays, validationDays := calendarDomain.validation.TuningStretchDays, calendarDomain.validation.ValidationStretchDays
+	// Compared without adding the two lengths, so no length overflows the sum.
+	if tuningDays >= calendarDomain.stretchDays || validationDays > calendarDomain.stretchDays-tuningDays {
+		return 0
+	}
+
+	return (calendarDomain.stretchDays-tuningDays-validationDays)/validationDays + 1
+}
+
+func (calendarDomain WalkForwardCalendarDomain) Windows() []WalkForwardWindowVo {
+	tuningLength := time.Duration(calendarDomain.validation.TuningStretchDays) * walkForwardDay
+	validationLength := time.Duration(calendarDomain.validation.ValidationStretchDays) * walkForwardDay
+	windows := make([]WalkForwardWindowVo, 0, calendarDomain.WindowCount())
+	for windowIndex := range calendarDomain.WindowCount() {
+		tuningStartTime := calendarDomain.firstDay.Add(time.Duration(windowIndex) * validationLength)
 		validationStartTime := tuningStartTime.Add(tuningLength)
 		windows = append(windows, WalkForwardWindowVo{
 			TuningStartTime:     tuningStartTime,
@@ -118,10 +144,7 @@ func NewWalkForwardValidationDomain(
 		})
 	}
 
-	return WalkForwardValidationDomain{
-		kind: kind, request: request, requestParts: requestParts,
-		validation: validation, selectionMetric: selectionMetric, windows: windows,
-	}, nil
+	return windows
 }
 
 func (walkForwardValidationDomain WalkForwardValidationDomain) WindowCount() int {
