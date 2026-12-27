@@ -737,19 +737,9 @@ func (journal *botJournal) opensTheFeature() {
 	runRecords, autoOrders := journal.runRecordBook(controller), journal.autoOrderQueue(controller)
 	access := strategybot.NewStrategyBotAccessUseCase(bots, transactions)
 	journal.questions = access
-	service := strategybot.NewStrategyBotService(
-		access,
-		bots,
-		runRecords,
-		contractSymbols,
-		marginTiers,
-		autoOrders,
-		transactions,
-		journal.now)
-
 	deps := strategybot.Deps{
-		Access: access, Service: service,
-		Bots: bots, RunRecords: runRecords, MessageQueue: messages, AutoOrders: autoOrders, Transactions: transactions,
+		Access: access,
+		Bots:   bots, RunRecords: runRecords, MessageQueue: messages, AutoOrders: autoOrders, Transactions: transactions,
 		Scripts: journal.scriptStorage(controller), Strategies: journal.strategies(controller), JournalLinks: journalLinks,
 		TelegramDelivery:       telegramdelivery.NewTelegramDeliveryUseCase(deliveries, nil, nil),
 		TradingKeys:            binancetradingkey.NewBinanceTradingKeyUseCase(tradingKeys, nil, nil),

@@ -114,15 +114,6 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 			return strategyBotRepository.FindOne(executionContext, id)
 		}).AnyTimes()
 	strategyBotAccessUseCase := NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository)
-	strategyBotService := NewStrategyBotService(
-		strategyBotAccessUseCase,
-		strategyBotRepository,
-		strategyBotRunRecordRepository,
-		contractTradingSymbolRepository,
-		contractMaintenanceMarginTierRepository,
-		contractAutoOrderRepository,
-		transactionRepository,
-		now)
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 	tradingStrategyUseCase := tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil)
@@ -135,12 +126,21 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		binancetradingkey.NewMockTradingKeyVerificationProxy(mockController))
 
 	strategyBotHandler := NewStrategyBotHandler(
-		NewStrategyBotApplication(
-			strategyBotService, tradingStrategyUseCase, telegramDeliveryUseCase,
+		NewStrategyBotUseCase(
+			strategyBotAccessUseCase,
+			strategyBotRepository,
+			strategyBotRunRecordRepository,
+			contractTradingSymbolRepository,
+			contractMaintenanceMarginTierRepository,
+			contractAutoOrderRepository,
+			transactionRepository,
+			tradingStrategyUseCase,
+			telegramDeliveryUseCase,
 			binanceTradingKeyUseCase,
 			pendingmessage.NewPendingMessageUseCase(
 				pendingMessageRepository, strategyBotAccessUseCase, strategyBotAccessUseCase, telegramDeliveryUseCase, now,
-				"replica-under-test", 2*time.Minute, 8)),
+				"replica-under-test", 2*time.Minute, 8),
+			now),
 		// 「立即運算」那一條走時鐘那一側，而它走的必須是同一條路。
 		NewStrategyBotRunApplication(
 			strategyBotAccessUseCase,

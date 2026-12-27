@@ -35,7 +35,7 @@ func savedShares(bot strategybot.StrategyBot) map[string]string {
 	return shares
 }
 
-func TestStrategyBotApplicationSharesTheCapitalAmongTheWatchedSymbols(t *testing.T) {
+func TestStrategyBotUseCaseSharesTheCapitalAmongTheWatchedSymbols(t *testing.T) {
 	sevenSymbols := []string{"BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT", "DOGEUSDT"}
 	sevenEqualShares := map[string]string{}
 	for _, symbol := range sevenSymbols {
@@ -65,7 +65,7 @@ func TestStrategyBotApplicationSharesTheCapitalAmongTheWatchedSymbols(t *testing
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newStrategyBotApplicationUnderTest(t)
+			underTest := newStrategyBotUseCaseUnderTest(t)
 			underTest.expectTheNamedTradingStrategyIsThisPersons()
 			underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 				DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
@@ -77,7 +77,7 @@ func TestStrategyBotApplicationSharesTheCapitalAmongTheWatchedSymbols(t *testing
 			writeDto.Symbols = testCase.symbols
 			writeDto.CapitalAllocations = testCase.shares
 
-			botDto, createError := underTest.strategyBotApplication.CreateStrategyBot(
+			botDto, createError := underTest.strategyBotUseCase.CreateStrategyBot(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			require.NoError(t, createError)
@@ -90,7 +90,7 @@ func TestStrategyBotApplicationSharesTheCapitalAmongTheWatchedSymbols(t *testing
 	}
 }
 
-func TestStrategyBotApplicationRefusesSharesItCannotHonour(t *testing.T) {
+func TestStrategyBotUseCaseRefusesSharesItCannotHonour(t *testing.T) {
 	testCases := []struct {
 		name            string
 		shares          []strategybot.StrategyBotCapitalAllocationDto
@@ -118,13 +118,13 @@ func TestStrategyBotApplicationRefusesSharesItCannotHonour(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newStrategyBotApplicationUnderTest(t)
+			underTest := newStrategyBotUseCaseUnderTest(t)
 			underTest.expectTheNamedTradingStrategyIsThisPersons()
 			writeDto := aBotWrite()
 			writeDto.Symbols = []string{"BTCUSDT", "ETHUSDT"}
 			writeDto.CapitalAllocations = testCase.shares
 
-			_, createError := underTest.strategyBotApplication.CreateStrategyBot(
+			_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
@@ -133,7 +133,7 @@ func TestStrategyBotApplicationRefusesSharesItCannotHonour(t *testing.T) {
 	}
 }
 
-func TestStrategyBotApplicationRewriteKeepsOrResplitsTheShares(t *testing.T) {
+func TestStrategyBotUseCaseRewriteKeepsOrResplitsTheShares(t *testing.T) {
 	testCases := []struct {
 		name           string
 		symbols        []string
@@ -154,7 +154,7 @@ func TestStrategyBotApplicationRewriteKeepsOrResplitsTheShares(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newStrategyBotApplicationUnderTest(t)
+			underTest := newStrategyBotUseCaseUnderTest(t)
 			underTest.expectTheNamedTradingStrategyIsThisPersons()
 			stored := aStoppedBotWatchingBitcoinAndEthereum("")
 			stored.WatchedSymbols[0].AllocationPercentage = decimal.NewFromInt(70)
@@ -171,7 +171,7 @@ func TestStrategyBotApplicationRewriteKeepsOrResplitsTheShares(t *testing.T) {
 			writeDto.Symbols = testCase.symbols
 			writeDto.CapitalAllocations = testCase.shares
 
-			_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
+			_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			require.NoError(t, updateError)
@@ -179,8 +179,8 @@ func TestStrategyBotApplicationRewriteKeepsOrResplitsTheShares(t *testing.T) {
 	}
 }
 
-func TestStrategyBotApplicationRefusesToReshareARunningBot(t *testing.T) {
-	underTest := newStrategyBotApplicationUnderTest(t)
+func TestStrategyBotUseCaseRefusesToReshareARunningBot(t *testing.T) {
+	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
 	running := storedBot(strategybot.StrategyBotRunning)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(running, nil).AnyTimes()
@@ -188,7 +188,7 @@ func TestStrategyBotApplicationRefusesToReshareARunningBot(t *testing.T) {
 	writeDto.ID = strategyBotID
 	writeDto.CapitalAllocations = sharesOf("BTCUSDT", "50")
 
-	_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
+	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.ErrorIs(t, updateError, strategybot.ErrStrategyBotRunning)

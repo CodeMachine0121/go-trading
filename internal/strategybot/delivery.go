@@ -30,7 +30,6 @@ import (
 type Deps struct {
 	// Access is built before the features: lower ones ask it whether a bot still uses what they keep.
 	Access     *StrategyBotAccessUseCase
-	Service    *StrategyBotService
 	Bots       IStrategyBotRepository
 	RunRecords IStrategyBotRunRecordRepository
 	// MessageQueue and AutoOrders take what a round says and orders, in the round's own transaction.
@@ -114,8 +113,10 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	)}
 
 	strategyBotHandler := NewStrategyBotHandler(
-		NewStrategyBotApplication(
-			deps.Service, deps.Strategies, deps.TelegramDelivery, deps.TradingKeys, deps.PendingMessages),
+		NewStrategyBotUseCase(
+			deps.Access, deps.Bots, deps.RunRecords, deps.ContractTradingSymbols, deps.ContractMaintenanceMarginTiers,
+			deps.AutoOrders, deps.Transactions, deps.Strategies, deps.TelegramDelivery, deps.TradingKeys,
+			deps.PendingMessages, deps.Now),
 		feature.Rounds)
 	router.POST("/strategy-bots", deps.RequiresSignIn, strategyBotHandler.CreateStrategyBot)
 	router.GET("/strategy-bots", deps.RequiresSignIn, strategyBotHandler.ListStrategyBots)
@@ -136,17 +137,17 @@ func Register(router gin.IRouter, deps Deps) Feature {
 }
 
 type StrategyBotHandler struct {
-	strategyBotApplication *StrategyBotApplication
+	strategyBotUseCase *StrategyBotUseCase
 	// Used only by the run-now route, which deliberately shares the scheduled scan's path so a manual round behaves exactly like an automatic one.
 	strategyBotRunApplication *StrategyBotRunApplication
 }
 
 func NewStrategyBotHandler(
-	strategyBotApplication *StrategyBotApplication,
+	strategyBotUseCase *StrategyBotUseCase,
 	strategyBotRunApplication *StrategyBotRunApplication,
 ) *StrategyBotHandler {
 	return &StrategyBotHandler{
-		strategyBotApplication:    strategyBotApplication,
+		strategyBotUseCase:        strategyBotUseCase,
 		strategyBotRunApplication: strategyBotRunApplication,
 	}
 }
@@ -160,7 +161,7 @@ func (strategyBotHandler *StrategyBotHandler) CreateStrategyBot(ginContext *gin.
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotApplication.CreateStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.CreateStrategyBot(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		strategyBotRequest.ToWriteDto(0))
@@ -174,7 +175,7 @@ func (strategyBotHandler *StrategyBotHandler) CreateStrategyBot(ginContext *gin.
 
 // ListStrategyBots handles GET /strategy-bots, optionally filtered by the marketDataKind query.
 func (strategyBotHandler *StrategyBotHandler) ListStrategyBots(ginContext *gin.Context) {
-	strategyBotDtos, err := strategyBotHandler.strategyBotApplication.ListStrategyBots(
+	strategyBotDtos, err := strategyBotHandler.strategyBotUseCase.ListStrategyBots(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext),
 		ginContext.Query("marketDataKind"))
 	if err != nil {
@@ -192,7 +193,7 @@ func (strategyBotHandler *StrategyBotHandler) GetStrategyBot(ginContext *gin.Con
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotApplication.GetStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.GetStrategyBot(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotHandler.respondWithError(ginContext, err)
@@ -216,7 +217,7 @@ func (strategyBotHandler *StrategyBotHandler) UpdateStrategyBot(ginContext *gin.
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotApplication.UpdateStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.UpdateStrategyBot(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		strategyBotRequest.ToWriteDto(id))
@@ -235,7 +236,7 @@ func (strategyBotHandler *StrategyBotHandler) DeleteStrategyBot(ginContext *gin.
 		return
 	}
 
-	if err := strategyBotHandler.strategyBotApplication.DeleteStrategyBot(
+	if err := strategyBotHandler.strategyBotUseCase.DeleteStrategyBot(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyBotHandler.respondWithError(ginContext, err)
 		return
@@ -252,7 +253,7 @@ func (strategyBotHandler *StrategyBotHandler) StartStrategyBot(ginContext *gin.C
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotApplication.StartStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.StartStrategyBot(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotHandler.respondWithError(ginContext, err)
@@ -269,7 +270,7 @@ func (strategyBotHandler *StrategyBotHandler) StopStrategyBot(ginContext *gin.Co
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotApplication.StopStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.StopStrategyBot(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotHandler.respondWithError(ginContext, err)
@@ -339,7 +340,7 @@ func (strategyBotHandler *StrategyBotHandler) EnableAutoOrder(ginContext *gin.Co
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotApplication.EnableAutoOrder(
+	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.EnableAutoOrder(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotHandler.respondWithError(ginContext, err)
@@ -356,7 +357,7 @@ func (strategyBotHandler *StrategyBotHandler) DisableAutoOrder(ginContext *gin.C
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotApplication.DisableAutoOrder(
+	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.DisableAutoOrder(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotHandler.respondWithError(ginContext, err)
@@ -391,7 +392,7 @@ func (strategyBotHandler *StrategyBotHandler) ListRunRecords(ginContext *gin.Con
 		return
 	}
 
-	runRecordDtos, err := strategyBotHandler.strategyBotApplication.ListRunRecords(
+	runRecordDtos, err := strategyBotHandler.strategyBotUseCase.ListRunRecords(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, ginContext.Query("symbol"))
 	if err != nil {
 		strategyBotHandler.respondWithError(ginContext, err)

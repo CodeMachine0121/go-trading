@@ -318,7 +318,7 @@ func assertFigure(t *testing.T, expected string, figure decimal.NullDecimal) {
 }
 
 // A round whose auto order cannot be queued is not booked at all, so the order is never silently lost while the round looks done.
-func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *testing.T) {
+func TestStrategyBotRoundBookingUseCaseRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *testing.T) {
 	controller := gomock.NewController(t)
 	dueAt := time.Date(2026, 10, 4, 6, 30, 0, 0, time.UTC)
 	runningBot := strategybot.StrategyBot{

@@ -304,15 +304,6 @@ func registerFeatures(
 	// They need nothing but storage and each other, so they are built before any of the features they belong to.
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(stored.strategyScript, stored.publishedStrategyScript)
 	strategyBotAccessUseCase := strategybot.NewStrategyBotAccessUseCase(stored.strategyBot, stored.transaction)
-	strategyBotService := strategybot.NewStrategyBotService(
-		strategyBotAccessUseCase,
-		stored.strategyBot,
-		stored.strategyBotRunRecord,
-		stored.contractTradingSymbol,
-		stored.contractMaintenanceMarginTier,
-		stored.contractAutoOrder,
-		stored.transaction,
-		currentTime)
 	tradingStrategyUseCase := tradingstrategy.NewTradingStrategyUseCase(
 		stored.tradingStrategy, strategyScriptAccessUseCase, strategyBotAccessUseCase)
 	symbolScreeningProfileUseCase := symbolscreening.NewSymbolScreeningProfileUseCase(
@@ -422,7 +413,6 @@ func registerFeatures(
 	})
 	bots := strategybot.Register(engine, strategybot.Deps{
 		Access:                         strategyBotAccessUseCase,
-		Service:                        strategyBotService,
 		Bots:                           stored.strategyBot,
 		RunRecords:                     stored.strategyBotRunRecord,
 		MessageQueue:                   stored.pendingMessage,

@@ -31,7 +31,7 @@ func aContractBotWrite() strategybot.StrategyBotWriteDto {
 
 // expectTheNamedTradingStrategyIsOfKind makes the rules the bot names this person's,
 // written for this kind of market.
-func (underTest strategyBotApplicationUnderTest) expectTheNamedTradingStrategyIsOfKind(
+func (underTest strategyBotUseCaseUnderTest) expectTheNamedTradingStrategyIsOfKind(
 	marketDataKind market.MarketDataKindVo,
 ) {
 	underTest.tradingStrategyRepository.EXPECT().
@@ -44,7 +44,7 @@ func (underTest strategyBotApplicationUnderTest) expectTheNamedTradingStrategyIs
 
 // expectTheContract says how the system stands with BTCUSDT on the contract side:
 // whether it follows it, and the ladder it holds for it.
-func (underTest strategyBotApplicationUnderTest) expectTheContract(
+func (underTest strategyBotUseCaseUnderTest) expectTheContract(
 	isWatched bool, tiers []contractmarketdata.ContractMaintenanceMarginTier,
 ) {
 	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
@@ -70,8 +70,8 @@ func storedContractBot(runState strategybot.StrategyBotRunStateVo) strategybot.S
 	return bot
 }
 
-func TestStrategyBotApplicationCreatesAContractBot(t *testing.T) {
-	underTest := newStrategyBotApplicationUnderTest(t)
+func TestStrategyBotUseCaseCreatesAContractBot(t *testing.T) {
+	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 	underTest.expectTheContract(true, aLadderAllowing(125))
 	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
@@ -85,7 +85,7 @@ func TestStrategyBotApplicationCreatesAContractBot(t *testing.T) {
 	writeDto := aContractBotWrite()
 	writeDto.DeclaredLeverage = decimal.NewFromInt(5)
 
-	botDto, createError := underTest.strategyBotApplication.CreateStrategyBot(
+	botDto, createError := underTest.strategyBotUseCase.CreateStrategyBot(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.NoError(t, createError)
@@ -93,23 +93,23 @@ func TestStrategyBotApplicationCreatesAContractBot(t *testing.T) {
 	assert.Equal(t, "5", botDto.PositionPlan.Leverage.String())
 }
 
-func TestStrategyBotApplicationRefusesAContractBotItCannotSave(t *testing.T) {
+func TestStrategyBotUseCaseRefusesAContractBotItCannotSave(t *testing.T) {
 	testCases := []struct {
 		name            string
-		arrange         func(underTest strategyBotApplicationUnderTest)
+		arrange         func(underTest strategyBotUseCaseUnderTest)
 		leverage        int64
 		expectedRefusal string
 	}{
 		{
 			name: "one following a K candle trading strategy",
-			arrange: func(underTest strategyBotApplicationUnderTest) {
+			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindKCandle)
 			},
 			expectedRefusal: "這台機器人吃的是合約行情，那份交易策略吃的是 K 線",
 		},
 		{
 			name: "one watching a contract nobody follows",
-			arrange: func(underTest strategyBotApplicationUnderTest) {
+			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 				underTest.expectTheContract(false, nil)
 			},
@@ -117,7 +117,7 @@ func TestStrategyBotApplicationRefusesAContractBotItCannotSave(t *testing.T) {
 		},
 		{
 			name: "one asking for more leverage than the contract allows",
-			arrange: func(underTest strategyBotApplicationUnderTest) {
+			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 				underTest.expectTheContract(true, aLadderAllowing(125))
 			},
@@ -128,14 +128,14 @@ func TestStrategyBotApplicationRefusesAContractBotItCannotSave(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newStrategyBotApplicationUnderTest(t)
+			underTest := newStrategyBotUseCaseUnderTest(t)
 			testCase.arrange(underTest)
 			underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 			writeDto := aContractBotWrite()
 			writeDto.DeclaredLeverage = decimal.NewFromInt(testCase.leverage)
 
-			_, createError := underTest.strategyBotApplication.CreateStrategyBot(
+			_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
@@ -145,8 +145,8 @@ func TestStrategyBotApplicationRefusesAContractBotItCannotSave(t *testing.T) {
 }
 
 // A contract with no ladder yet names no ceiling, and saving does not invent one.
-func TestStrategyBotApplicationSavesAContractBotWhoseContractHasNoLadderYet(t *testing.T) {
-	underTest := newStrategyBotApplicationUnderTest(t)
+func TestStrategyBotUseCaseSavesAContractBotWhoseContractHasNoLadderYet(t *testing.T) {
+	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 	underTest.expectTheContract(true, nil)
 	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
@@ -155,7 +155,7 @@ func TestStrategyBotApplicationSavesAContractBotWhoseContractHasNoLadderYet(t *t
 	writeDto := aContractBotWrite()
 	writeDto.DeclaredLeverage = decimal.NewFromInt(150)
 
-	_, createError := underTest.strategyBotApplication.CreateStrategyBot(
+	_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	assert.NoError(t, createError)
@@ -163,8 +163,8 @@ func TestStrategyBotApplicationSavesAContractBotWhoseContractHasNoLadderYet(t *t
 
 // A spot bot is not asked about the contract side at all: the two contract readers
 // have no expectations, so reaching either would fail this test.
-func TestStrategyBotApplicationDoesNotAskTheContractSideAboutASpotBot(t *testing.T) {
-	underTest := newStrategyBotApplicationUnderTest(t)
+func TestStrategyBotUseCaseDoesNotAskTheContractSideAboutASpotBot(t *testing.T) {
+	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindKCandle)
 	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
@@ -174,16 +174,16 @@ func TestStrategyBotApplicationDoesNotAskTheContractSideAboutASpotBot(t *testing
 			return storedBot(strategybot.StrategyBotStopped), nil
 		})
 
-	botDto, createError := underTest.strategyBotApplication.CreateStrategyBot(
+	botDto, createError := underTest.strategyBotUseCase.CreateStrategyBot(
 		context.Background(), strategyBotOwnerID, aBotWrite())
 
 	require.NoError(t, createError)
 	assert.Equal(t, string(market.MarketDataKindKCandle), botDto.MarketDataKind)
 }
 
-func TestStrategyBotApplicationKeepsABotsKindOnARewrite(t *testing.T) {
+func TestStrategyBotUseCaseKeepsABotsKindOnARewrite(t *testing.T) {
 	t.Run("a spot bot cannot become a contract bot", func(t *testing.T) {
-		underTest := newStrategyBotApplicationUnderTest(t)
+		underTest := newStrategyBotUseCaseUnderTest(t)
 		underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 			Return(storedBot(strategybot.StrategyBotStopped), nil).AnyTimes()
@@ -192,7 +192,7 @@ func TestStrategyBotApplicationKeepsABotsKindOnARewrite(t *testing.T) {
 		writeDto := aContractBotWrite()
 		writeDto.ID = strategyBotID
 
-		_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
+		_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
 			context.Background(), strategyBotOwnerID, writeDto)
 
 		require.ErrorIs(t, updateError, strategybot.ErrStrategyBotValidation)
@@ -200,7 +200,7 @@ func TestStrategyBotApplicationKeepsABotsKindOnARewrite(t *testing.T) {
 	})
 
 	t.Run("a contract bot renamed without naming its kind stays a contract bot", func(t *testing.T) {
-		underTest := newStrategyBotApplicationUnderTest(t)
+		underTest := newStrategyBotUseCaseUnderTest(t)
 		underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 		underTest.expectTheContract(true, aLadderAllowing(125))
 		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
@@ -218,14 +218,14 @@ func TestStrategyBotApplicationKeepsABotsKindOnARewrite(t *testing.T) {
 		writeDto.Name = "新名字"
 		writeDto.MarketDataKind = ""
 
-		_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
+		_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
 			context.Background(), strategyBotOwnerID, writeDto)
 
 		require.NoError(t, updateError)
 	})
 }
 
-func TestStrategyBotApplicationListsOneKindOfBotWhenAskedTo(t *testing.T) {
+func TestStrategyBotUseCaseListsOneKindOfBotWhenAskedTo(t *testing.T) {
 	storedBots := []strategybot.StrategyBot{
 		storedBot(strategybot.StrategyBotStopped), storedBot(strategybot.StrategyBotRunning),
 		storedContractBot(strategybot.StrategyBotStopped),
@@ -244,11 +244,11 @@ func TestStrategyBotApplicationListsOneKindOfBotWhenAskedTo(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newStrategyBotApplicationUnderTest(t)
+			underTest := newStrategyBotUseCaseUnderTest(t)
 			underTest.strategyBotRepository.EXPECT().FindAllByOwner(gomock.Any(), strategyBotOwnerID).
 				Return(storedBots, nil)
 
-			botDtos, listError := underTest.strategyBotApplication.ListStrategyBots(
+			botDtos, listError := underTest.strategyBotUseCase.ListStrategyBots(
 				context.Background(), strategyBotOwnerID, testCase.kind)
 
 			require.NoError(t, listError)
@@ -263,10 +263,10 @@ func TestStrategyBotApplicationListsOneKindOfBotWhenAskedTo(t *testing.T) {
 
 // Naming a kind nobody recognises is refused rather than answered with nothing, which
 // would read as "you have none".
-func TestStrategyBotApplicationRefusesToListAKindNobodyRecognises(t *testing.T) {
-	underTest := newStrategyBotApplicationUnderTest(t)
+func TestStrategyBotUseCaseRefusesToListAKindNobodyRecognises(t *testing.T) {
+	underTest := newStrategyBotUseCaseUnderTest(t)
 
-	_, listError := underTest.strategyBotApplication.ListStrategyBots(
+	_, listError := underTest.strategyBotUseCase.ListStrategyBots(
 		context.Background(), strategyBotOwnerID, "期貨")
 
 	require.ErrorIs(t, listError, strategybot.ErrStrategyBotValidation)
@@ -274,7 +274,7 @@ func TestStrategyBotApplicationRefusesToListAKindNobodyRecognises(t *testing.T) 
 
 // The running limit is this person's, not one per line: spot and contract bots count
 // together.
-func TestStrategyBotApplicationCountsContractBotsTowardsTheRunningLimit(t *testing.T) {
+func TestStrategyBotUseCaseCountsContractBotsTowardsTheRunningLimit(t *testing.T) {
 	testCases := []struct {
 		name           string
 		alreadyRunning int
@@ -286,7 +286,7 @@ func TestStrategyBotApplicationCountsContractBotsTowardsTheRunningLimit(t *testi
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newStrategyBotApplicationUnderTest(t)
+			underTest := newStrategyBotUseCaseUnderTest(t)
 			underTest.telegramDeliveryRepository.EXPECT().
 				FindOneByUser(gomock.Any(), strategyBotOwnerID).
 				Return(telegramdelivery.TelegramDelivery{
@@ -300,7 +300,7 @@ func TestStrategyBotApplicationCountsContractBotsTowardsTheRunningLimit(t *testi
 				underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 			}
 
-			_, startError := underTest.strategyBotApplication.StartStrategyBot(
+			_, startError := underTest.strategyBotUseCase.StartStrategyBot(
 				context.Background(), strategyBotOwnerID, strategyBotID)
 
 			if testCase.expectsStart {
@@ -319,21 +319,21 @@ func TestStrategyBotApplicationCountsContractBotsTowardsTheRunningLimit(t *testi
 
 // A contract bot being saved whose contract side cannot be read is not saved, and the
 // failure is reported rather than read as a refusal.
-func TestStrategyBotApplicationReportsAContractSideItCouldNotRead(t *testing.T) {
+func TestStrategyBotUseCaseReportsAContractSideItCouldNotRead(t *testing.T) {
 	testCases := []struct {
 		name    string
-		arrange func(underTest strategyBotApplicationUnderTest)
+		arrange func(underTest strategyBotUseCaseUnderTest)
 	}{
 		{
 			name: "the contract's entry",
-			arrange: func(underTest strategyBotApplicationUnderTest) {
+			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 					Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("the database went away"))
 			},
 		},
 		{
 			name: "the contract's ladder",
-			arrange: func(underTest strategyBotApplicationUnderTest) {
+			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 					Return(tradingsymbol.ContractTradingSymbol{IsWatched: true}, true, nil)
 				underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
@@ -344,12 +344,12 @@ func TestStrategyBotApplicationReportsAContractSideItCouldNotRead(t *testing.T) 
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newStrategyBotApplicationUnderTest(t)
+			underTest := newStrategyBotUseCaseUnderTest(t)
 			underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 			testCase.arrange(underTest)
 			underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
-			_, createError := underTest.strategyBotApplication.CreateStrategyBot(
+			_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
 				context.Background(), strategyBotOwnerID, aContractBotWrite())
 
 			assert.EqualError(t, createError, "the database went away")
@@ -358,8 +358,8 @@ func TestStrategyBotApplicationReportsAContractSideItCouldNotRead(t *testing.T) 
 }
 
 // A stored kind nobody recognises is not quietly rewritten into one.
-func TestStrategyBotApplicationRefusesToRewriteABotOfAnUnreadableKind(t *testing.T) {
-	underTest := newStrategyBotApplicationUnderTest(t)
+func TestStrategyBotUseCaseRefusesToRewriteABotOfAnUnreadableKind(t *testing.T) {
+	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindKCandle)
 	unreadable := storedBot(strategybot.StrategyBotStopped)
 	unreadable.MarketDataKind = "option"
@@ -369,30 +369,30 @@ func TestStrategyBotApplicationRefusesToRewriteABotOfAnUnreadableKind(t *testing
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
 
-	_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
+	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	assert.ErrorIs(t, updateError, strategybot.ErrStrategyBotValidation)
 }
 
 // Every creation rule is checked again on rewrite, since the rules may have changed.
-func TestStrategyBotApplicationChecksARewrittenContractBotLikeANewOne(t *testing.T) {
+func TestStrategyBotUseCaseChecksARewrittenContractBotLikeANewOne(t *testing.T) {
 	testCases := []struct {
 		name            string
-		arrange         func(underTest strategyBotApplicationUnderTest)
+		arrange         func(underTest strategyBotUseCaseUnderTest)
 		leverage        int64
 		expectedRefusal string
 	}{
 		{
 			name: "now following a K candle trading strategy",
-			arrange: func(underTest strategyBotApplicationUnderTest) {
+			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindKCandle)
 			},
 			expectedRefusal: "這台機器人吃的是合約行情，那份交易策略吃的是 K 線",
 		},
 		{
 			name: "its contract since taken off the watchlist",
-			arrange: func(underTest strategyBotApplicationUnderTest) {
+			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 				underTest.expectTheContract(false, aLadderAllowing(125))
 			},
@@ -401,7 +401,7 @@ func TestStrategyBotApplicationChecksARewrittenContractBotLikeANewOne(t *testing
 		},
 		{
 			name: "a ladder that has since tightened below its leverage",
-			arrange: func(underTest strategyBotApplicationUnderTest) {
+			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 				underTest.expectTheContract(true, aLadderAllowing(20))
 			},
@@ -412,7 +412,7 @@ func TestStrategyBotApplicationChecksARewrittenContractBotLikeANewOne(t *testing
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newStrategyBotApplicationUnderTest(t)
+			underTest := newStrategyBotUseCaseUnderTest(t)
 			testCase.arrange(underTest)
 			stored := storedContractBot(strategybot.StrategyBotStopped)
 			stored.PositionPlanLeverage = decimal.NewFromInt(50)
@@ -424,7 +424,7 @@ func TestStrategyBotApplicationChecksARewrittenContractBotLikeANewOne(t *testing
 			writeDto.MarketDataKind = ""
 			writeDto.DeclaredLeverage = decimal.NewFromInt(testCase.leverage)
 
-			_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
+			_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			require.ErrorIs(t, updateError, strategybot.ErrStrategyBotValidation)
@@ -434,8 +434,8 @@ func TestStrategyBotApplicationChecksARewrittenContractBotLikeANewOne(t *testing
 }
 
 // A bot with no kind is a spot bot and may not follow contract rules.
-func TestStrategyBotApplicationRefusesASpotBotFollowingAContractTradingStrategy(t *testing.T) {
-	underTest := newStrategyBotApplicationUnderTest(t)
+func TestStrategyBotUseCaseRefusesASpotBotFollowingAContractTradingStrategy(t *testing.T) {
+	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.tradingStrategyRepository.EXPECT().
 		FindOne(gomock.Any(), botsTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{
@@ -444,22 +444,22 @@ func TestStrategyBotApplicationRefusesASpotBotFollowingAContractTradingStrategy(
 		}, nil)
 	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
-	_, createError := underTest.strategyBotApplication.CreateStrategyBot(
+	_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
 		context.Background(), strategyBotOwnerID, aBotWrite())
 
 	require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
 	assert.ErrorContains(t, createError, "這台機器人吃的是 K 線，那份交易策略吃的是合約行情")
 }
 
-func TestStrategyBotApplicationRefusesATradingStrategyOfAnUnreadableKind(t *testing.T) {
-	underTest := newStrategyBotApplicationUnderTest(t)
+func TestStrategyBotUseCaseRefusesATradingStrategyOfAnUnreadableKind(t *testing.T) {
+	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.tradingStrategyRepository.EXPECT().
 		FindOne(gomock.Any(), botsTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "壞掉的", MarketDataKind: "option",
 		}, nil)
 
-	_, createError := underTest.strategyBotApplication.CreateStrategyBot(
+	_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
 		context.Background(), strategyBotOwnerID, aBotWrite())
 
 	assert.Error(t, createError)
@@ -478,7 +478,7 @@ func aStoredContractBotFacing(mode position.ContractTradingModeVo) strategybot.S
 }
 
 // expectsTheRewrite answers the stored bot and hands back whatever is saved.
-func (underTest strategyBotApplicationUnderTest) expectsTheRewrite(stored strategybot.StrategyBot) *strategybot.StrategyBot {
+func (underTest strategyBotUseCaseUnderTest) expectsTheRewrite(stored strategybot.StrategyBot) *strategybot.StrategyBot {
 	saved := &strategybot.StrategyBot{}
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindVo(stored.MarketDataKind))
 	if stored.MarketDataKind == string(market.MarketDataKindContractKCandle) {
@@ -502,7 +502,7 @@ func aContractBotRewrite() strategybot.StrategyBotWriteDto {
 	return writeDto
 }
 
-func TestStrategyBotApplicationCreatesABotWithItsDirectionAndNotifications(t *testing.T) {
+func TestStrategyBotUseCaseCreatesABotWithItsDirectionAndNotifications(t *testing.T) {
 	off, on := false, true
 	testCases := []struct {
 		name                  string
@@ -537,7 +537,7 @@ func TestStrategyBotApplicationCreatesABotWithItsDirectionAndNotifications(t *te
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newStrategyBotApplicationUnderTest(t)
+			underTest := newStrategyBotUseCaseUnderTest(t)
 			if testCase.contract {
 				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 				underTest.expectTheContract(true, aLadderAllowing(125))
@@ -549,7 +549,7 @@ func TestStrategyBotApplicationCreatesABotWithItsDirectionAndNotifications(t *te
 					return bot, nil
 				})
 
-			botDto, createError := underTest.strategyBotApplication.CreateStrategyBot(
+			botDto, createError := underTest.strategyBotUseCase.CreateStrategyBot(
 				context.Background(), strategyBotOwnerID, testCase.writeDto())
 
 			require.NoError(t, createError)
@@ -559,7 +559,7 @@ func TestStrategyBotApplicationCreatesABotWithItsDirectionAndNotifications(t *te
 	}
 }
 
-func TestStrategyBotApplicationRefusesADirectionItCannotSettle(t *testing.T) {
+func TestStrategyBotUseCaseRefusesADirectionItCannotSettle(t *testing.T) {
 	testCases := []struct {
 		name            string
 		writeDto        func() strategybot.StrategyBotWriteDto
@@ -582,7 +582,7 @@ func TestStrategyBotApplicationRefusesADirectionItCannotSettle(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newStrategyBotApplicationUnderTest(t)
+			underTest := newStrategyBotUseCaseUnderTest(t)
 			if testCase.contract {
 				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 			} else {
@@ -590,7 +590,7 @@ func TestStrategyBotApplicationRefusesADirectionItCannotSettle(t *testing.T) {
 			}
 			underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
-			_, createError := underTest.strategyBotApplication.CreateStrategyBot(
+			_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
 				context.Background(), strategyBotOwnerID, testCase.writeDto())
 
 			require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
@@ -599,7 +599,7 @@ func TestStrategyBotApplicationRefusesADirectionItCannotSettle(t *testing.T) {
 	}
 }
 
-func TestStrategyBotApplicationTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
+func TestStrategyBotUseCaseTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 	testCases := []struct {
 		name               string
 		stored             func() strategybot.StrategyBot
@@ -652,7 +652,7 @@ func TestStrategyBotApplicationTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newStrategyBotApplicationUnderTest(t)
+			underTest := newStrategyBotUseCaseUnderTest(t)
 			if testCase.unsettledSymbol != "" {
 				underTest.unsettledAutoOrderSymbols[testCase.unsettledSymbol] = true
 			}
@@ -660,7 +660,7 @@ func TestStrategyBotApplicationTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 			writeDto := aContractBotRewrite()
 			writeDto.TradingDirections = testCase.declaredDirections
 
-			_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
+			_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			if testCase.expectedError != nil {
@@ -675,9 +675,9 @@ func TestStrategyBotApplicationTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 	}
 }
 
-func TestStrategyBotApplicationKeepsTheNotificationsARewriteLeavesOut(t *testing.T) {
+func TestStrategyBotUseCaseKeepsTheNotificationsARewriteLeavesOut(t *testing.T) {
 	on := true
-	underTest := newStrategyBotApplicationUnderTest(t)
+	underTest := newStrategyBotUseCaseUnderTest(t)
 	stored := storedBot(strategybot.StrategyBotStopped)
 	stored.MutesSellNotification = true
 	saved := underTest.expectsTheRewrite(stored)
@@ -685,29 +685,29 @@ func TestStrategyBotApplicationKeepsTheNotificationsARewriteLeavesOut(t *testing
 	writeDto.ID = strategyBotID
 	writeDto.Notifications = strategybot.StrategyBotNotificationsWriteDto{Hold: &on}
 
-	_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
+	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.NoError(t, updateError)
 	assert.Equal(t, strategybot.StrategyBotNotificationsDto{Buy: true, Sell: false, Hold: true}, saved.NotificationsDto())
 }
 
-func TestStrategyBotApplicationReportsAnAutoOrderItCouldNotReadWhenTurningABotAround(t *testing.T) {
-	underTest := newStrategyBotApplicationUnderTest(t)
+func TestStrategyBotUseCaseReportsAnAutoOrderItCouldNotReadWhenTurningABotAround(t *testing.T) {
+	underTest := newStrategyBotUseCaseUnderTest(t)
 	readFailure := errors.New("storage unreachable")
 	*underTest.autoOrderReadFailure = readFailure
 	saved := underTest.expectsTheRewrite(aStoredContractBotFacing(position.ContractTradingModeLongOnly))
 	writeDto := aContractBotRewrite()
 	writeDto.TradingDirections = facing("short")
 
-	_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
+	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.ErrorIs(t, updateError, readFailure)
 	assert.Zero(t, saved.ID, "nothing was saved")
 }
 
-func TestStrategyBotApplicationRefusesToTurnOrSilenceARunningBot(t *testing.T) {
+func TestStrategyBotUseCaseRefusesToTurnOrSilenceARunningBot(t *testing.T) {
 	off := false
 	testCases := []struct {
 		name   string
@@ -723,7 +723,7 @@ func TestStrategyBotApplicationRefusesToTurnOrSilenceARunningBot(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			underTest := newStrategyBotApplicationUnderTest(t)
+			underTest := newStrategyBotUseCaseUnderTest(t)
 			running := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
 			running.RunState = string(strategybot.StrategyBotRunning)
 			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), botsTradingStrategyID).
@@ -735,7 +735,7 @@ func TestStrategyBotApplicationRefusesToTurnOrSilenceARunningBot(t *testing.T) {
 			writeDto := aContractBotRewrite()
 			testCase.change(&writeDto)
 
-			_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
+			_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
 				context.Background(), strategyBotOwnerID, writeDto)
 
 			require.ErrorIs(t, updateError, strategybot.ErrStrategyBotRunning)
@@ -744,8 +744,8 @@ func TestStrategyBotApplicationRefusesToTurnOrSilenceARunningBot(t *testing.T) {
 }
 
 // Auto orders are asked about first: switching them off is the one fix that must come before anything else.
-func TestStrategyBotApplicationNamesAutoOrdersBeforePositionsWhenTurningABotAround(t *testing.T) {
-	underTest := newStrategyBotApplicationUnderTest(t)
+func TestStrategyBotUseCaseNamesAutoOrdersBeforePositionsWhenTurningABotAround(t *testing.T) {
+	underTest := newStrategyBotUseCaseUnderTest(t)
 	stored := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
 	stored.AutoOrderEnabled = true
 	stored.WatchedSymbols[0].AutoOrderPositionDirection = "long"
@@ -753,14 +753,14 @@ func TestStrategyBotApplicationNamesAutoOrdersBeforePositionsWhenTurningABotArou
 	writeDto := aContractBotRewrite()
 	writeDto.TradingDirections = facing("short")
 
-	_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
+	_, updateError := underTest.strategyBotUseCase.UpdateStrategyBot(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.ErrorIs(t, updateError, strategybot.ErrStrategyBotTradingDirectionAutoOrderOn)
 }
 
-func TestStrategyBotApplicationStartsABotThatAnnouncesNoConclusionStillSayingItStarted(t *testing.T) {
-	underTest := newStrategyBotApplicationUnderTest(t)
+func TestStrategyBotUseCaseStartsABotThatAnnouncesNoConclusionStillSayingItStarted(t *testing.T) {
+	underTest := newStrategyBotUseCaseUnderTest(t)
 	silent := storedBot(strategybot.StrategyBotStopped)
 	silent.MutesBuyNotification = true
 	silent.MutesSellNotification = true
@@ -771,7 +771,7 @@ func TestStrategyBotApplicationStartsABotThatAnnouncesNoConclusionStillSayingItS
 	underTest.strategyBotRepository.EXPECT().CountRunningByOwner(gomock.Any(), strategyBotOwnerID).Return(0, nil)
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	_, startError := underTest.strategyBotApplication.StartStrategyBot(
+	_, startError := underTest.strategyBotUseCase.StartStrategyBot(
 		context.Background(), strategyBotOwnerID, strategyBotID)
 
 	require.NoError(t, startError)
