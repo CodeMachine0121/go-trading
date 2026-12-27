@@ -66,7 +66,7 @@ be covered by CODEOWNERS (or the platform's equivalent).
 | `internal/infrastructure/claude/**` |
 | `internal/infrastructure/telegram/**` |
 | `internal/infrastructure/yaegi/**` |
-| `internal/infrastructure/postgres/schema_migrator.go`<br>`internal/infrastructure/postgres/database.go` |
+| `internal/infrastructure/postgres/schema_migrator*.go`<br>`internal/infrastructure/postgres/database.go` |
 | `internal/config/**` |
 | `cmd/migrate/**` |
 | `.env.example` |
