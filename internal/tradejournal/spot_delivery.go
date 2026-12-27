@@ -385,8 +385,8 @@ type SpotTradePlanRequest struct {
 	Confidence             *int                                        `json:"confidence"`
 }
 
-func (planRequest SpotTradePlanRequest) ToWriteDto() SpotTradePlanWriteDto {
-	return SpotTradePlanWriteDto{
+func (planRequest SpotTradePlanRequest) ToWriteDto() TradePlanWriteDto {
+	return TradePlanWriteDto{
 		PlannedStopLossPrice:   planRequest.PlannedStopLossPrice.ToNullDecimal(),
 		PlannedTakeProfitPrice: planRequest.PlannedTakeProfitPrice.ToNullDecimal(),
 		EntryReason:            planRequest.EntryReason,
@@ -406,8 +406,8 @@ type SpotTradeReviewRequest struct {
 	MistakeTagIDs  []uint `json:"mistakeTagIds"`
 }
 
-func (reviewRequest SpotTradeReviewRequest) ToWriteDto() SpotTradeReviewWriteDto {
-	return SpotTradeReviewWriteDto(reviewRequest)
+func (reviewRequest SpotTradeReviewRequest) ToWriteDto() TradeReviewWriteDto {
+	return TradeReviewWriteDto(reviewRequest)
 }
 
 type SpotTradeSetupTagsRequest struct {

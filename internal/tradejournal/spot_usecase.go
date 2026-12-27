@@ -170,7 +170,7 @@ func (journalService *SpotTradeJournalService) RemoveFill(
 }
 
 func (journalService *SpotTradeJournalService) AmendPlan(
-	executionContext context.Context, viewerID uint, id uint, planDto SpotTradePlanWriteDto,
+	executionContext context.Context, viewerID uint, id uint, planDto TradePlanWriteDto,
 ) (SpotTradeRecordDto, error) {
 	return journalService.changeTrade(executionContext, viewerID, id,
 		func(recordDomain *SpotTradeRecordDomain, _ time.Time) error {
@@ -188,7 +188,7 @@ func (journalService *SpotTradeJournalService) AddNote(
 }
 
 func (journalService *SpotTradeJournalService) WriteReview(
-	executionContext context.Context, viewerID uint, id uint, reviewDto SpotTradeReviewWriteDto,
+	executionContext context.Context, viewerID uint, id uint, reviewDto TradeReviewWriteDto,
 ) (SpotTradeRecordDto, error) {
 	mistakeTags, tagError := journalService.ownedTags(executionContext, viewerID, reviewDto.MistakeTagIDs)
 	if tagError != nil {
@@ -591,7 +591,7 @@ func (journalApplication *SpotTradeJournalApplication) RemoveFill(
 }
 
 func (journalApplication *SpotTradeJournalApplication) AmendPlan(
-	executionContext context.Context, viewerID uint, id uint, planDto SpotTradePlanWriteDto,
+	executionContext context.Context, viewerID uint, id uint, planDto TradePlanWriteDto,
 ) (SpotTradeRecordDto, error) {
 	return journalApplication.spotTradeJournalService.AmendPlan(executionContext, viewerID, id, planDto)
 }
@@ -603,7 +603,7 @@ func (journalApplication *SpotTradeJournalApplication) AddNote(
 }
 
 func (journalApplication *SpotTradeJournalApplication) WriteReview(
-	executionContext context.Context, viewerID uint, id uint, reviewDto SpotTradeReviewWriteDto,
+	executionContext context.Context, viewerID uint, id uint, reviewDto TradeReviewWriteDto,
 ) (SpotTradeRecordDto, error) {
 	return journalApplication.spotTradeJournalService.WriteReview(executionContext, viewerID, id, reviewDto)
 }

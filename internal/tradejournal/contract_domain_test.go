@@ -114,37 +114,37 @@ func TestNewOpeningContractTradeRecordDomain(t *testing.T) {
 			expectedMessage: "開倉價、平倉價與數量必須大於零"},
 		{name: "a long's stop above its entry",
 			writeDto: ContractTradeRecordWriteDto{Direction: "long",
-				Plan: ContractTradePlanWriteDto{PlannedStopLossPrice: price("98000")}},
+				Plan: TradePlanWriteDto{PlannedStopLossPrice: price("98000")}},
 			firstEntryFill:  entryFill(0, tradeOpenedAt, "97905", "1"),
 			expectedMessage: "做多的止損必須低於開倉價"},
 		{name: "a short's stop below its entry",
 			writeDto: ContractTradeRecordWriteDto{Direction: "short",
-				Plan: ContractTradePlanWriteDto{PlannedStopLossPrice: price("3450")}},
+				Plan: TradePlanWriteDto{PlannedStopLossPrice: price("3450")}},
 			firstEntryFill:  entryFill(0, tradeOpenedAt, "3500", "1"),
 			expectedMessage: "做空的止損必須高於開倉價"},
 		{name: "a long's target below its entry",
 			writeDto: ContractTradeRecordWriteDto{Direction: "long",
-				Plan: ContractTradePlanWriteDto{PlannedTakeProfitPrice: price("97000")}},
+				Plan: TradePlanWriteDto{PlannedTakeProfitPrice: price("97000")}},
 			firstEntryFill:  entryFill(0, tradeOpenedAt, "97905", "1"),
 			expectedMessage: "做多的止盈必須高於開倉價"},
 		{name: "a short's target above its entry",
 			writeDto: ContractTradeRecordWriteDto{Direction: "short",
-				Plan: ContractTradePlanWriteDto{PlannedTakeProfitPrice: price("3600")}},
+				Plan: TradePlanWriteDto{PlannedTakeProfitPrice: price("3600")}},
 			firstEntryFill:  entryFill(0, tradeOpenedAt, "3500", "1"),
 			expectedMessage: "做空的止盈必須低於開倉價"},
 		{name: "a negative stop",
 			writeDto: ContractTradeRecordWriteDto{Direction: "long",
-				Plan: ContractTradePlanWriteDto{PlannedStopLossPrice: price("-1")}},
+				Plan: TradePlanWriteDto{PlannedStopLossPrice: price("-1")}},
 			firstEntryFill:  entryFill(0, tradeOpenedAt, "3500", "1"),
 			expectedMessage: "計畫止損不得為負"},
 		{name: "a negative target",
 			writeDto: ContractTradeRecordWriteDto{Direction: "short",
-				Plan: ContractTradePlanWriteDto{PlannedTakeProfitPrice: price("-1")}},
+				Plan: TradePlanWriteDto{PlannedTakeProfitPrice: price("-1")}},
 			firstEntryFill:  entryFill(0, tradeOpenedAt, "3500", "1"),
 			expectedMessage: "計畫止盈不得為負"},
 		{name: "a confidence of six",
 			writeDto: ContractTradeRecordWriteDto{Direction: "long",
-				Plan: ContractTradePlanWriteDto{Confidence: confidenceOf(6)}},
+				Plan: TradePlanWriteDto{Confidence: confidenceOf(6)}},
 			firstEntryFill:  entryFill(0, tradeOpenedAt, "3500", "1"),
 			expectedMessage: "信心只能是 1 到 5"},
 	}
@@ -200,7 +200,7 @@ func TestContractTradeRecordDomainLocksAClosedTrade(t *testing.T) {
 			}},
 		{name: "changing the plan", expectedMessage: "平倉後計畫已鎖定，可以加附註",
 			change: func(recordDomain *ContractTradeRecordDomain) error {
-				return recordDomain.AmendPlan(ContractTradePlanWriteDto{PlannedStopLossPrice: price("96380")})
+				return recordDomain.AmendPlan(TradePlanWriteDto{PlannedStopLossPrice: price("96380")})
 			}},
 	}
 
@@ -220,7 +220,7 @@ func TestContractTradeRecordDomainChangesAnOpenTrade(t *testing.T) {
 	t.Run("the plan changes while the trade is held", func(t *testing.T) {
 		recordDomain := openingTrade(t, "long", "97905")
 
-		err := recordDomain.AmendPlan(ContractTradePlanWriteDto{
+		err := recordDomain.AmendPlan(TradePlanWriteDto{
 			PlannedStopLossPrice: price("96380"), PlannedTakeProfitPrice: price("100785"),
 			EntryReason: "  突破前高  ", Confidence: confidenceOf(3),
 		})
@@ -236,7 +236,7 @@ func TestContractTradeRecordDomainChangesAnOpenTrade(t *testing.T) {
 	t.Run("amending the first entry past the stop is refused", func(t *testing.T) {
 		recordDomain, err := NewOpeningContractTradeRecordDomain(
 			7, "BTCUSDT", ContractTradeRecordWriteDto{Direction: "long",
-				Plan: ContractTradePlanWriteDto{PlannedStopLossPrice: price("96380")}},
+				Plan: TradePlanWriteDto{PlannedStopLossPrice: price("96380")}},
 			entryFill(1, tradeOpenedAt, "97905", "0.030"), nil, ledgerNow)
 		require.NoError(t, err)
 
@@ -282,7 +282,7 @@ func TestContractTradeRecordDomainChangesAnOpenTrade(t *testing.T) {
 func TestContractTradeRecordDomainNotes(t *testing.T) {
 	t.Run("a note never touches the locked plan", func(t *testing.T) {
 		recordDomain := openingTrade(t, "long", "97905")
-		require.NoError(t, recordDomain.AmendPlan(ContractTradePlanWriteDto{PlannedStopLossPrice: price("96380")}))
+		require.NoError(t, recordDomain.AmendPlan(TradePlanWriteDto{PlannedStopLossPrice: price("96380")}))
 		require.NoError(t, recordDomain.AddFill(exitFill(0, tradeOpenedAt.Add(time.Hour), "99000", "0.030"), ledgerNow))
 
 		err := recordDomain.AddNote("止損其實是 96,300，當時打錯", ledgerNow)
@@ -312,7 +312,7 @@ func TestContractTradeRecordDomainReviews(t *testing.T) {
 		recordDomain := closedTrade(t)
 		require.NoError(t, recordDomain.AssignSetupTags([]TradeTag{setupTag}))
 
-		err := recordDomain.WriteReview(ContractTradeReviewWriteDto{
+		err := recordDomain.WriteReview(TradeReviewWriteDto{
 			WentWell: "照計畫進場", WentWrong: "提早出場", NextTime: "讓止盈單成交", ExecutionScore: 4,
 		}, []TradeTag{mistakeTag}, ledgerNow)
 
@@ -326,9 +326,9 @@ func TestContractTradeRecordDomainReviews(t *testing.T) {
 	t.Run("a reviewed trade can be reviewed again and stays reviewed", func(t *testing.T) {
 		recordDomain := closedTrade(t)
 		require.NoError(t, recordDomain.WriteReview(
-			ContractTradeReviewWriteDto{ExecutionScore: 4}, nil, ledgerNow))
+			TradeReviewWriteDto{ExecutionScore: 4}, nil, ledgerNow))
 
-		err := recordDomain.WriteReview(ContractTradeReviewWriteDto{ExecutionScore: 3}, nil, ledgerNow)
+		err := recordDomain.WriteReview(TradeReviewWriteDto{ExecutionScore: 3}, nil, ledgerNow)
 
 		require.NoError(t, err)
 		assert.Equal(t, string(ContractTradeStatusReviewed), recordDomain.ToEntity().Status)
@@ -338,7 +338,7 @@ func TestContractTradeRecordDomainReviews(t *testing.T) {
 	t.Run("an open trade cannot be reviewed", func(t *testing.T) {
 		recordDomain := openingTrade(t, "long", "97905")
 
-		err := recordDomain.WriteReview(ContractTradeReviewWriteDto{ExecutionScore: 4}, nil, ledgerNow)
+		err := recordDomain.WriteReview(TradeReviewWriteDto{ExecutionScore: 4}, nil, ledgerNow)
 
 		require.ErrorIs(t, err, ErrContractTradeValidation)
 		assert.Contains(t, err.Error(), "平倉後才能檢討")
@@ -347,7 +347,7 @@ func TestContractTradeRecordDomainReviews(t *testing.T) {
 	t.Run("a score of six is refused", func(t *testing.T) {
 		recordDomain := closedTrade(t)
 
-		err := recordDomain.WriteReview(ContractTradeReviewWriteDto{ExecutionScore: 6}, nil, ledgerNow)
+		err := recordDomain.WriteReview(TradeReviewWriteDto{ExecutionScore: 6}, nil, ledgerNow)
 
 		require.ErrorIs(t, err, ErrContractTradeValidation)
 		assert.Contains(t, err.Error(), "執行評分只能是 1 到 5")
@@ -357,7 +357,7 @@ func TestContractTradeRecordDomainReviews(t *testing.T) {
 		recordDomain := closedTrade(t)
 
 		err := recordDomain.WriteReview(
-			ContractTradeReviewWriteDto{ExecutionScore: 4}, []TradeTag{setupTag}, ledgerNow)
+			TradeReviewWriteDto{ExecutionScore: 4}, []TradeTag{setupTag}, ledgerNow)
 
 		require.ErrorIs(t, err, ErrContractTradeValidation)
 	})
@@ -425,7 +425,7 @@ func TestContractTradeRecordDomainNeverSpeaksOfFills(t *testing.T) {
 		held.AddFill(earlyClose, ledgerNow),
 		held.AddFill(exitFill(0, tradeOpenedAt.Add(time.Hour), "99000", "5"), ledgerNow),
 		held.AmendFill(9, entryFill(0, tradeOpenedAt, "1", "1"), ledgerNow),
-		held.AmendPlan(ContractTradePlanWriteDto{PlannedStopLossPrice: price("99000")}),
+		held.AmendPlan(TradePlanWriteDto{PlannedStopLossPrice: price("99000")}),
 		closed.AddFill(entryFill(0, tradeOpenedAt.Add(2*time.Hour), "97950", "0.01"), ledgerNow),
 		closed.RemoveFill(1, ledgerNow),
 	}

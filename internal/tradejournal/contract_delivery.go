@@ -386,8 +386,8 @@ type ContractTradePlanRequest struct {
 	Confidence             *int                                        `json:"confidence"`
 }
 
-func (planRequest ContractTradePlanRequest) ToWriteDto() ContractTradePlanWriteDto {
-	return ContractTradePlanWriteDto{
+func (planRequest ContractTradePlanRequest) ToWriteDto() TradePlanWriteDto {
+	return TradePlanWriteDto{
 		PlannedStopLossPrice:   planRequest.PlannedStopLossPrice.ToNullDecimal(),
 		PlannedTakeProfitPrice: planRequest.PlannedTakeProfitPrice.ToNullDecimal(),
 		EntryReason:            planRequest.EntryReason,
@@ -407,8 +407,8 @@ type ContractTradeReviewRequest struct {
 	MistakeTagIDs  []uint `json:"mistakeTagIds"`
 }
 
-func (reviewRequest ContractTradeReviewRequest) ToWriteDto() ContractTradeReviewWriteDto {
-	return ContractTradeReviewWriteDto(reviewRequest)
+func (reviewRequest ContractTradeReviewRequest) ToWriteDto() TradeReviewWriteDto {
+	return TradeReviewWriteDto(reviewRequest)
 }
 
 type ContractTradeSetupTagsRequest struct {

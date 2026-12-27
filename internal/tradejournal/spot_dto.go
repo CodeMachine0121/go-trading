@@ -12,17 +12,17 @@ type SpotTradeRecordDto struct {
 	Market      string             `json:"market"`
 	Currency    string             `json:"currency"`
 	Status      string             `json:"status"`
-	Plan        SpotTradePlanDto   `json:"plan"`
+	Plan        TradePlanDto       `json:"plan"`
 	Fills       []SpotTradeFillDto `json:"fills"`
-	Notes       []SpotTradeNoteDto `json:"notes"`
+	Notes       []TradeNoteDto     `json:"notes"`
 	SetupTags   []TradeTagDto      `json:"setupTags"`
 	MistakeTags []TradeTagDto      `json:"mistakeTags"`
 	// TradingStrategyID nil means the person judged this one themselves.
 	TradingStrategyID      *uint               `json:"tradingStrategyId"`
 	TradingStrategyName    string              `json:"tradingStrategyName"`
 	TradingStrategyDeleted bool                `json:"tradingStrategyDeleted"`
-	Source                 *SpotTradeSourceDto `json:"source"`
-	Review                 *SpotTradeReviewDto `json:"review"`
+	Source                 *TradeSourceDto     `json:"source"`
+	Review                 *TradeReviewDto     `json:"review"`
 	OpenedAt               time.Time           `json:"openedAt"`
 	ClosedAt               *time.Time          `json:"closedAt"`
 	AverageBuyPrice        decimal.Decimal     `json:"averageBuyPrice"`
@@ -32,15 +32,6 @@ type SpotTradeRecordDto struct {
 	Outcome                SpotTradeOutcomeDto `json:"outcome"`
 }
 
-type SpotTradePlanDto struct {
-	PlannedStopLossPrice   decimal.NullDecimal `json:"plannedStopLossPrice"`
-	PlannedTakeProfitPrice decimal.NullDecimal `json:"plannedTakeProfitPrice"`
-	EntryReason            string              `json:"entryReason"`
-	Confidence             *int                `json:"confidence"`
-	// Locked is true once the trade is closed.
-	Locked bool `json:"locked"`
-}
-
 type SpotTradeFillDto struct {
 	ID       uint            `json:"id"`
 	Kind     string          `json:"kind"`
@@ -48,30 +39,6 @@ type SpotTradeFillDto struct {
 	Price    decimal.Decimal `json:"price"`
 	Quantity decimal.Decimal `json:"quantity"`
 	Fee      decimal.Decimal `json:"fee"`
-}
-
-type SpotTradeNoteDto struct {
-	ID        uint      `json:"id"`
-	Content   string    `json:"content"`
-	CreatedAt time.Time `json:"createdAt"`
-}
-
-// SpotTradeSourceDto is the bot round's suggestion as it was, kept because the bot forgets old rounds.
-type SpotTradeSourceDto struct {
-	StrategyBotID            uint                `json:"strategyBotId"`
-	StrategyBotName          string              `json:"strategyBotName"`
-	RunNumber                int                 `json:"runNumber"`
-	ReferencePrice           decimal.NullDecimal `json:"referencePrice"`
-	SuggestedStopLossPrice   decimal.NullDecimal `json:"suggestedStopLossPrice"`
-	SuggestedTakeProfitPrice decimal.NullDecimal `json:"suggestedTakeProfitPrice"`
-}
-
-type SpotTradeReviewDto struct {
-	WentWell       string    `json:"wentWell"`
-	WentWrong      string    `json:"wentWrong"`
-	NextTime       string    `json:"nextTime"`
-	ExecutionScore int       `json:"executionScore"`
-	ReviewedAt     time.Time `json:"reviewedAt"`
 }
 
 type SpotTradeRecordPageDto struct {
@@ -181,7 +148,7 @@ type SpotTradeGroupStatisticsDto struct {
 type SpotTradeRecordWriteDto struct {
 	Symbol       string
 	FirstBuyFill SpotTradeFillWriteDto
-	Plan         SpotTradePlanWriteDto
+	Plan         TradePlanWriteDto
 	// Leverage and Direction are carried only so a spot trade that names either can be refused.
 	Leverage          decimal.NullDecimal
 	Direction         string
@@ -201,21 +168,6 @@ type SpotTradeFillWriteDto struct {
 	Quantity decimal.Decimal
 	// Fee left null is zero; spot has no fee rates.
 	Fee decimal.NullDecimal
-}
-
-type SpotTradePlanWriteDto struct {
-	PlannedStopLossPrice   decimal.NullDecimal
-	PlannedTakeProfitPrice decimal.NullDecimal
-	EntryReason            string
-	Confidence             *int
-}
-
-type SpotTradeReviewWriteDto struct {
-	WentWell       string
-	WentWrong      string
-	NextTime       string
-	ExecutionScore int
-	MistakeTagIDs  []uint
 }
 
 type SpotTradeListQueryDto struct {

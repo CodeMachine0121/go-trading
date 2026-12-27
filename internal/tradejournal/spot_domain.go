@@ -202,7 +202,7 @@ func (recordDomain *SpotTradeRecordDomain) settle(fills []SpotTradeFill, now tim
 	return nil
 }
 
-func (recordDomain *SpotTradeRecordDomain) AmendPlan(planDto SpotTradePlanWriteDto) error {
+func (recordDomain *SpotTradeRecordDomain) AmendPlan(planDto TradePlanWriteDto) error {
 	if !recordDomain.IsOpen() {
 		return fmt.Errorf("%w: 平倉後計畫已鎖定，可以加附註", ErrSpotTradeLocked)
 	}
@@ -261,7 +261,7 @@ func (recordDomain *SpotTradeRecordDomain) AddNote(content string, now time.Time
 }
 
 func (recordDomain *SpotTradeRecordDomain) WriteReview(
-	reviewDto SpotTradeReviewWriteDto, mistakeTags []TradeTag, now time.Time,
+	reviewDto TradeReviewWriteDto, mistakeTags []TradeTag, now time.Time,
 ) error {
 	if recordDomain.IsOpen() {
 		return fmt.Errorf("%w: 平倉後才能檢討", ErrSpotTradeValidation)

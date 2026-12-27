@@ -65,7 +65,7 @@ func (contractTradeRecord ContractTradeRecord) ToDto() ContractTradeRecordDto {
 		fillDtos = append(fillDtos, fill.ToDto())
 	}
 
-	noteDtos := make([]ContractTradeNoteDto, 0, len(contractTradeRecord.Notes))
+	noteDtos := make([]TradeNoteDto, 0, len(contractTradeRecord.Notes))
 	for _, note := range contractTradeRecord.Notes {
 		noteDtos = append(noteDtos, note.ToDto())
 	}
@@ -86,7 +86,7 @@ func (contractTradeRecord ContractTradeRecord) ToDto() ContractTradeRecordDto {
 		Direction: contractTradeRecord.Direction,
 		Leverage:  contractTradeRecord.Leverage,
 		Status:    contractTradeRecord.Status,
-		Plan: ContractTradePlanDto{
+		Plan: TradePlanDto{
 			PlannedStopLossPrice:   contractTradeRecord.PlannedStopLossPrice,
 			PlannedTakeProfitPrice: contractTradeRecord.PlannedTakeProfitPrice,
 			EntryReason:            contractTradeRecord.EntryReason,
@@ -107,7 +107,7 @@ func (contractTradeRecord ContractTradeRecord) ToDto() ContractTradeRecordDto {
 	}
 
 	if contractTradeRecord.SourceStrategyBotID != nil && contractTradeRecord.SourceRunNumber != nil {
-		recordDto.Source = &ContractTradeSourceDto{
+		recordDto.Source = &TradeSourceDto{
 			StrategyBotID:            *contractTradeRecord.SourceStrategyBotID,
 			StrategyBotName:          contractTradeRecord.SourceStrategyBotName,
 			RunNumber:                *contractTradeRecord.SourceRunNumber,
@@ -118,7 +118,7 @@ func (contractTradeRecord ContractTradeRecord) ToDto() ContractTradeRecordDto {
 	}
 
 	if contractTradeRecord.ReviewedAt != nil && contractTradeRecord.ExecutionScore != nil {
-		recordDto.Review = &ContractTradeReviewDto{
+		recordDto.Review = &TradeReviewDto{
 			WentWell:       contractTradeRecord.ReviewWentWell,
 			WentWrong:      contractTradeRecord.ReviewWentWrong,
 			NextTime:       contractTradeRecord.ReviewNextTime,
@@ -181,8 +181,8 @@ func (contractTradeNote ContractTradeNote) TableName() string {
 	return "ContractTradeNotes"
 }
 
-func (contractTradeNote ContractTradeNote) ToDto() ContractTradeNoteDto {
-	return ContractTradeNoteDto{
+func (contractTradeNote ContractTradeNote) ToDto() TradeNoteDto {
+	return TradeNoteDto{
 		ID:        contractTradeNote.ID,
 		Content:   contractTradeNote.Content,
 		CreatedAt: contractTradeNote.CreatedAt.UTC(),

@@ -337,10 +337,10 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), []uint{3}).Return([]TradeTag{chasing}, nil)
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), []uint{4}).Return([]TradeTag{breakout}, nil)
 
-		planned, planError := fixture.application.AmendPlan(context.Background(), journalOwnerID, 5, SpotTradePlanWriteDto{
+		planned, planError := fixture.application.AmendPlan(context.Background(), journalOwnerID, 5, TradePlanWriteDto{
 			PlannedStopLossPrice: decimal.NewNullDecimal(decimal.RequireFromString("1000"))})
 		noted, noteError := fixture.application.AddNote(context.Background(), journalOwnerID, 5, "盤後補記")
-		reviewed, reviewError := fixture.application.WriteReview(context.Background(), journalOwnerID, 5, SpotTradeReviewWriteDto{
+		reviewed, reviewError := fixture.application.WriteReview(context.Background(), journalOwnerID, 5, TradeReviewWriteDto{
 			ExecutionScore: 4, MistakeTagIDs: []uint{3}})
 		tagged, tagError := fixture.application.AssignSetupTags(context.Background(), journalOwnerID, 5, []uint{4})
 
@@ -362,8 +362,8 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(closed, nil)
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Len(1)).Return(nil, errStorageDown).Times(2)
 
-		_, planError := fixture.application.AmendPlan(context.Background(), journalOwnerID, 5, SpotTradePlanWriteDto{})
-		_, reviewError := fixture.application.WriteReview(context.Background(), journalOwnerID, 5, SpotTradeReviewWriteDto{
+		_, planError := fixture.application.AmendPlan(context.Background(), journalOwnerID, 5, TradePlanWriteDto{})
+		_, reviewError := fixture.application.WriteReview(context.Background(), journalOwnerID, 5, TradeReviewWriteDto{
 			ExecutionScore: 4, MistakeTagIDs: []uint{3}})
 		_, tagError := fixture.application.AssignSetupTags(context.Background(), journalOwnerID, 5, []uint{4})
 
@@ -382,9 +382,9 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 		_, addError := fixture.application.AddFill(ctx, journalOwnerID, 20, SpotTradeFillWriteDto{})
 		_, amendError := fixture.application.AmendFill(ctx, journalOwnerID, 20, 1, SpotTradeFillWriteDto{})
 		_, removeError := fixture.application.RemoveFill(ctx, journalOwnerID, 20, 1)
-		_, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 20, SpotTradePlanWriteDto{})
+		_, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 20, TradePlanWriteDto{})
 		_, noteError := fixture.application.AddNote(ctx, journalOwnerID, 20, "事後補記")
-		_, reviewError := fixture.application.WriteReview(ctx, journalOwnerID, 20, SpotTradeReviewWriteDto{})
+		_, reviewError := fixture.application.WriteReview(ctx, journalOwnerID, 20, TradeReviewWriteDto{})
 		_, tagError := fixture.application.AssignSetupTags(ctx, journalOwnerID, 20, nil)
 		_, getError := fixture.application.GetTrade(ctx, journalOwnerID, 20)
 		deleteError := fixture.application.DeleteTrade(ctx, journalOwnerID, 20)

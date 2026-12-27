@@ -84,16 +84,16 @@ func TestNewOpeningSpotTradeRecordDomain(t *testing.T) {
 		{name: "a zero price", market: "crypto", firstFill: spotBuy(0, spotBoughtAt, "0", "1"),
 			expectedMessage: "價格與數量必須大於零"},
 		{name: "a stop above the buy", writeDto: SpotTradeRecordWriteDto{
-			Plan: SpotTradePlanWriteDto{PlannedStopLossPrice: price("1080")}}, market: "taiwanStock",
+			Plan: TradePlanWriteDto{PlannedStopLossPrice: price("1080")}}, market: "taiwanStock",
 			firstFill: spotBuy(0, spotBoughtAt, "1050", "1000"), expectedMessage: "止損必須低於買進價"},
 		{name: "a target below the buy", writeDto: SpotTradeRecordWriteDto{
-			Plan: SpotTradePlanWriteDto{PlannedTakeProfitPrice: price("1000")}}, market: "taiwanStock",
+			Plan: TradePlanWriteDto{PlannedTakeProfitPrice: price("1000")}}, market: "taiwanStock",
 			firstFill: spotBuy(0, spotBoughtAt, "1050", "1000"), expectedMessage: "止盈必須高於買進價"},
 		{name: "a negative stop", writeDto: SpotTradeRecordWriteDto{
-			Plan: SpotTradePlanWriteDto{PlannedStopLossPrice: price("-1")}}, market: "taiwanStock",
+			Plan: TradePlanWriteDto{PlannedStopLossPrice: price("-1")}}, market: "taiwanStock",
 			firstFill: spotBuy(0, spotBoughtAt, "1050", "1000"), expectedMessage: "計畫止損不得為負"},
 		{name: "a confidence of six", writeDto: SpotTradeRecordWriteDto{
-			Plan: SpotTradePlanWriteDto{Confidence: confidenceOf(6)}}, market: "taiwanStock",
+			Plan: TradePlanWriteDto{Confidence: confidenceOf(6)}}, market: "taiwanStock",
 			firstFill: spotBuy(0, spotBoughtAt, "1050", "1000"), expectedMessage: "信心只能是 1 到 5"},
 		{name: "a mistake tag as a setup tag", market: "crypto",
 			firstFill: spotBuy(0, spotBoughtAt, "97900", "0.05"), expectedMessage: "不能用在這裡"},
@@ -232,7 +232,7 @@ func TestSpotTradeRecordDomainLocksAClosedTrade(t *testing.T) {
 			}},
 		{name: "changing the plan", expectedMessage: "平倉後計畫已鎖定，可以加附註",
 			change: func(recordDomain *SpotTradeRecordDomain) error {
-				return recordDomain.AmendPlan(SpotTradePlanWriteDto{PlannedStopLossPrice: price("1000")})
+				return recordDomain.AmendPlan(TradePlanWriteDto{PlannedStopLossPrice: price("1000")})
 			}},
 	}
 
@@ -264,7 +264,7 @@ func TestSpotTradeRecordDomainPlansReviewsAndTags(t *testing.T) {
 	t.Run("the plan changes while held", func(t *testing.T) {
 		recordDomain := openingSpotTrade(t, "taiwanStock", "2330", spotBuy(1, spotBoughtAt, "1050", "600"))
 
-		require.NoError(t, recordDomain.AmendPlan(SpotTradePlanWriteDto{
+		require.NoError(t, recordDomain.AmendPlan(TradePlanWriteDto{
 			PlannedStopLossPrice: price("1000"), PlannedTakeProfitPrice: price("1150"),
 			EntryReason: "  站上季線  ", Confidence: confidenceOf(4),
 		}))
@@ -278,7 +278,7 @@ func TestSpotTradeRecordDomainPlansReviewsAndTags(t *testing.T) {
 	t.Run("a held trade cannot be reviewed", func(t *testing.T) {
 		recordDomain := openingSpotTrade(t, "taiwanStock", "2330", spotBuy(1, spotBoughtAt, "1050", "600"))
 
-		err := recordDomain.WriteReview(SpotTradeReviewWriteDto{ExecutionScore: 4}, nil, ledgerNow)
+		err := recordDomain.WriteReview(TradeReviewWriteDto{ExecutionScore: 4}, nil, ledgerNow)
 
 		require.ErrorIs(t, err, ErrSpotTradeValidation)
 		assert.Contains(t, err.Error(), "平倉後才能檢討")
@@ -288,7 +288,7 @@ func TestSpotTradeRecordDomainPlansReviewsAndTags(t *testing.T) {
 		recordDomain := closedSpotTrade(t)
 		chasing := TradeTag{ID: 3, Kind: "mistake", Name: "追價進場"}
 
-		require.NoError(t, recordDomain.WriteReview(SpotTradeReviewWriteDto{
+		require.NoError(t, recordDomain.WriteReview(TradeReviewWriteDto{
 			WentWell: " 停損有守 ", ExecutionScore: 4}, []TradeTag{chasing}, ledgerNow))
 
 		entity := recordDomain.ToEntity()
@@ -300,7 +300,7 @@ func TestSpotTradeRecordDomainPlansReviewsAndTags(t *testing.T) {
 	t.Run("a setup tag given as a mistake is refused", func(t *testing.T) {
 		recordDomain := closedSpotTrade(t)
 
-		err := recordDomain.WriteReview(SpotTradeReviewWriteDto{ExecutionScore: 4},
+		err := recordDomain.WriteReview(TradeReviewWriteDto{ExecutionScore: 4},
 			[]TradeTag{{ID: 4, Kind: "setup", Name: "突破"}}, ledgerNow)
 
 		require.ErrorIs(t, err, ErrSpotTradeValidation)
@@ -309,7 +309,7 @@ func TestSpotTradeRecordDomainPlansReviewsAndTags(t *testing.T) {
 
 	t.Run("amending the first buy under the planned stop is refused", func(t *testing.T) {
 		recordDomain, err := NewOpeningSpotTradeRecordDomain(7, "2330", "taiwanStock", SpotTradeRecordWriteDto{
-			Plan: SpotTradePlanWriteDto{PlannedStopLossPrice: price("1000")}}, spotBuy(1, spotBoughtAt, "1050", "600"), nil, ledgerNow)
+			Plan: TradePlanWriteDto{PlannedStopLossPrice: price("1000")}}, spotBuy(1, spotBoughtAt, "1050", "600"), nil, ledgerNow)
 		require.NoError(t, err)
 
 		amendError := recordDomain.AmendFill(1, spotBuy(0, spotBoughtAt, "990", "600"), ledgerNow)
@@ -321,7 +321,7 @@ func TestSpotTradeRecordDomainPlansReviewsAndTags(t *testing.T) {
 	t.Run("an execution score of six is refused", func(t *testing.T) {
 		recordDomain := closedSpotTrade(t)
 
-		err := recordDomain.WriteReview(SpotTradeReviewWriteDto{ExecutionScore: 6}, nil, ledgerNow)
+		err := recordDomain.WriteReview(TradeReviewWriteDto{ExecutionScore: 6}, nil, ledgerNow)
 
 		require.ErrorIs(t, err, ErrSpotTradeValidation)
 		assert.Contains(t, err.Error(), "執行評分只能是 1 到 5")
@@ -331,7 +331,7 @@ func TestSpotTradeRecordDomainPlansReviewsAndTags(t *testing.T) {
 		recordDomain := closedSpotTrade(t)
 		mistake := TradeTag{ID: 3, Kind: "mistake", Name: "追價進場"}
 		breakout := TradeTag{ID: 4, Kind: "setup", Name: "突破"}
-		require.NoError(t, recordDomain.WriteReview(SpotTradeReviewWriteDto{ExecutionScore: 3},
+		require.NoError(t, recordDomain.WriteReview(TradeReviewWriteDto{ExecutionScore: 3},
 			[]TradeTag{mistake}, ledgerNow))
 
 		require.NoError(t, recordDomain.AssignSetupTags([]TradeTag{breakout}))

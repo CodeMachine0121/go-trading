@@ -64,7 +64,7 @@ func (spotTradeRecord SpotTradeRecord) ToDto() SpotTradeRecordDto {
 		fillDtos = append(fillDtos, fill.ToDto())
 	}
 
-	noteDtos := make([]SpotTradeNoteDto, 0, len(spotTradeRecord.Notes))
+	noteDtos := make([]TradeNoteDto, 0, len(spotTradeRecord.Notes))
 	for _, note := range spotTradeRecord.Notes {
 		noteDtos = append(noteDtos, note.ToDto())
 	}
@@ -84,7 +84,7 @@ func (spotTradeRecord SpotTradeRecord) ToDto() SpotTradeRecordDto {
 		Symbol: spotTradeRecord.Symbol,
 		Market: spotTradeRecord.Market,
 		Status: spotTradeRecord.Status,
-		Plan: SpotTradePlanDto{
+		Plan: TradePlanDto{
 			PlannedStopLossPrice:   spotTradeRecord.PlannedStopLossPrice,
 			PlannedTakeProfitPrice: spotTradeRecord.PlannedTakeProfitPrice,
 			EntryReason:            spotTradeRecord.EntryReason,
@@ -105,7 +105,7 @@ func (spotTradeRecord SpotTradeRecord) ToDto() SpotTradeRecordDto {
 	}
 
 	if spotTradeRecord.SourceStrategyBotID != nil && spotTradeRecord.SourceRunNumber != nil {
-		recordDto.Source = &SpotTradeSourceDto{
+		recordDto.Source = &TradeSourceDto{
 			StrategyBotID:            *spotTradeRecord.SourceStrategyBotID,
 			StrategyBotName:          spotTradeRecord.SourceStrategyBotName,
 			RunNumber:                *spotTradeRecord.SourceRunNumber,
@@ -116,7 +116,7 @@ func (spotTradeRecord SpotTradeRecord) ToDto() SpotTradeRecordDto {
 	}
 
 	if spotTradeRecord.ReviewedAt != nil && spotTradeRecord.ExecutionScore != nil {
-		recordDto.Review = &SpotTradeReviewDto{
+		recordDto.Review = &TradeReviewDto{
 			WentWell:       spotTradeRecord.ReviewWentWell,
 			WentWrong:      spotTradeRecord.ReviewWentWrong,
 			NextTime:       spotTradeRecord.ReviewNextTime,
@@ -184,8 +184,8 @@ func (spotTradeNote SpotTradeNote) TableName() string {
 	return "SpotTradeNotes"
 }
 
-func (spotTradeNote SpotTradeNote) ToDto() SpotTradeNoteDto {
-	return SpotTradeNoteDto{
+func (spotTradeNote SpotTradeNote) ToDto() TradeNoteDto {
+	return TradeNoteDto{
 		ID:        spotTradeNote.ID,
 		Content:   spotTradeNote.Content,
 		CreatedAt: spotTradeNote.CreatedAt.UTC(),

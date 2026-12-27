@@ -12,17 +12,17 @@ type ContractTradeRecordDto struct {
 	Direction   string                 `json:"direction"`
 	Leverage    decimal.Decimal        `json:"leverage"`
 	Status      string                 `json:"status"`
-	Plan        ContractTradePlanDto   `json:"plan"`
+	Plan        TradePlanDto           `json:"plan"`
 	Fills       []ContractTradeFillDto `json:"fills"`
-	Notes       []ContractTradeNoteDto `json:"notes"`
+	Notes       []TradeNoteDto         `json:"notes"`
 	SetupTags   []TradeTagDto          `json:"setupTags"`
 	MistakeTags []TradeTagDto          `json:"mistakeTags"`
 	// TradingStrategyID nil means the person judged this one themselves.
 	TradingStrategyID      *uint                   `json:"tradingStrategyId"`
 	TradingStrategyName    string                  `json:"tradingStrategyName"`
 	TradingStrategyDeleted bool                    `json:"tradingStrategyDeleted"`
-	Source                 *ContractTradeSourceDto `json:"source"`
-	Review                 *ContractTradeReviewDto `json:"review"`
+	Source                 *TradeSourceDto         `json:"source"`
+	Review                 *TradeReviewDto         `json:"review"`
 	OpenedAt               time.Time               `json:"openedAt"`
 	ClosedAt               *time.Time              `json:"closedAt"`
 	AverageEntryPrice      decimal.Decimal         `json:"averageEntryPrice"`
@@ -30,15 +30,6 @@ type ContractTradeRecordDto struct {
 	EnteredQuantity        decimal.Decimal         `json:"enteredQuantity"`
 	Position               decimal.Decimal         `json:"position"`
 	Outcome                ContractTradeOutcomeDto `json:"outcome"`
-}
-
-type ContractTradePlanDto struct {
-	PlannedStopLossPrice   decimal.NullDecimal `json:"plannedStopLossPrice"`
-	PlannedTakeProfitPrice decimal.NullDecimal `json:"plannedTakeProfitPrice"`
-	EntryReason            string              `json:"entryReason"`
-	Confidence             *int                `json:"confidence"`
-	// Locked is true once the trade is closed.
-	Locked bool `json:"locked"`
 }
 
 type ContractTradeFillDto struct {
@@ -51,30 +42,6 @@ type ContractTradeFillDto struct {
 	Fee       decimal.Decimal `json:"fee"`
 	// FeeRateMissing marks a zero fee that only means no rate was set.
 	FeeRateMissing bool `json:"feeRateMissing"`
-}
-
-type ContractTradeNoteDto struct {
-	ID        uint      `json:"id"`
-	Content   string    `json:"content"`
-	CreatedAt time.Time `json:"createdAt"`
-}
-
-// ContractTradeSourceDto is the bot round's suggestion as it was, kept because the bot forgets old rounds.
-type ContractTradeSourceDto struct {
-	StrategyBotID            uint                `json:"strategyBotId"`
-	StrategyBotName          string              `json:"strategyBotName"`
-	RunNumber                int                 `json:"runNumber"`
-	ReferencePrice           decimal.NullDecimal `json:"referencePrice"`
-	SuggestedStopLossPrice   decimal.NullDecimal `json:"suggestedStopLossPrice"`
-	SuggestedTakeProfitPrice decimal.NullDecimal `json:"suggestedTakeProfitPrice"`
-}
-
-type ContractTradeReviewDto struct {
-	WentWell       string    `json:"wentWell"`
-	WentWrong      string    `json:"wentWrong"`
-	NextTime       string    `json:"nextTime"`
-	ExecutionScore int       `json:"executionScore"`
-	ReviewedAt     time.Time `json:"reviewedAt"`
 }
 
 type ContractTradeRecordPageDto struct {
@@ -209,7 +176,7 @@ type ContractTradeRecordWriteDto struct {
 	// Leverage of zero means blank, which is one.
 	Leverage          decimal.Decimal
 	FirstEntryFill    ContractTradeFillWriteDto
-	Plan              ContractTradePlanWriteDto
+	Plan              TradePlanWriteDto
 	TradingStrategyID *uint
 	SetupTagIDs       []uint
 	// JournalLinkIdentifier names the bot round the person started from, so its suggestion is copied in.
@@ -227,21 +194,6 @@ type ContractTradeFillWriteDto struct {
 	Liquidity string
 	// Fee left null is worked out from the person's fee rate.
 	Fee decimal.NullDecimal
-}
-
-type ContractTradePlanWriteDto struct {
-	PlannedStopLossPrice   decimal.NullDecimal
-	PlannedTakeProfitPrice decimal.NullDecimal
-	EntryReason            string
-	Confidence             *int
-}
-
-type ContractTradeReviewWriteDto struct {
-	WentWell       string
-	WentWrong      string
-	NextTime       string
-	ExecutionScore int
-	MistakeTagIDs  []uint
 }
 
 type ContractTradeListQueryDto struct {

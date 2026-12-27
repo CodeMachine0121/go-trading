@@ -367,9 +367,9 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 		_, addError := fixture.application.AddFill(ctx, journalOwnerID, 27, ContractTradeFillWriteDto{})
 		_, amendError := fixture.application.AmendFill(ctx, journalOwnerID, 27, 1, ContractTradeFillWriteDto{})
 		_, removeError := fixture.application.RemoveFill(ctx, journalOwnerID, 27, 1)
-		_, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 27, ContractTradePlanWriteDto{})
+		_, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 27, TradePlanWriteDto{})
 		_, noteError := fixture.application.AddNote(ctx, journalOwnerID, 27, "hi")
-		_, reviewError := fixture.application.WriteReview(ctx, journalOwnerID, 27, ContractTradeReviewWriteDto{})
+		_, reviewError := fixture.application.WriteReview(ctx, journalOwnerID, 27, TradeReviewWriteDto{})
 		_, tagError := fixture.application.AssignSetupTags(ctx, journalOwnerID, 27, nil)
 		_, getError := fixture.application.GetTrade(ctx, journalOwnerID, 27)
 		deleteError := fixture.application.DeleteTrade(ctx, journalOwnerID, 27)
@@ -385,7 +385,7 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture.withoutFeeRates()
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(aStoredClosedTrade(), nil)
 
-		_, err := fixture.application.AmendPlan(context.Background(), journalOwnerID, 27, ContractTradePlanWriteDto{
+		_, err := fixture.application.AmendPlan(context.Background(), journalOwnerID, 27, TradePlanWriteDto{
 			PlannedStopLossPrice: percentage("96380")})
 
 		require.ErrorIs(t, err, ErrContractTradeLocked)
@@ -406,7 +406,7 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 		amended, amendError := fixture.application.AmendFill(ctx, journalOwnerID, 27, 1, ContractTradeFillWriteDto{
 			Kind: "entry", FilledAt: &journalEntryAt, Price: decimal.RequireFromString("97900"), Quantity: decimal.RequireFromString("0.051")})
 		removed, removeError := fixture.application.RemoveFill(ctx, journalOwnerID, 27, 2)
-		planned, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 27, ContractTradePlanWriteDto{
+		planned, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 27, TradePlanWriteDto{
 			PlannedStopLossPrice: percentage("96380"), EntryReason: "突破前高"})
 		noted, noteError := fixture.application.AddNote(ctx, journalOwnerID, 27, "加碼太急")
 		tagged, tagError := fixture.application.AssignSetupTags(ctx, journalOwnerID, 27, []uint{8})
@@ -433,7 +433,7 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 			Return([]TradeTag{{ID: 4, OwnerID: journalOwnerID, Kind: "mistake", Name: "提早出場"}}, nil)
 
 		recordDto, err := fixture.application.WriteReview(context.Background(), journalOwnerID, 27,
-			ContractTradeReviewWriteDto{WentWrong: "提早出場", ExecutionScore: 4, MistakeTagIDs: []uint{4}})
+			TradeReviewWriteDto{WentWrong: "提早出場", ExecutionScore: 4, MistakeTagIDs: []uint{4}})
 
 		require.NoError(t, err)
 		assert.Equal(t, "reviewed", recordDto.Status)
@@ -452,9 +452,9 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 		_, addError := fixture.application.AddFill(ctx, journalOwnerID, 12, ContractTradeFillWriteDto{})
 		_, amendError := fixture.application.AmendFill(ctx, journalOwnerID, 12, 1, ContractTradeFillWriteDto{})
 		_, removeError := fixture.application.RemoveFill(ctx, journalOwnerID, 12, 1)
-		_, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 12, ContractTradePlanWriteDto{})
+		_, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 12, TradePlanWriteDto{})
 		_, noteError := fixture.application.AddNote(ctx, journalOwnerID, 12, "事後補記")
-		_, reviewError := fixture.application.WriteReview(ctx, journalOwnerID, 12, ContractTradeReviewWriteDto{})
+		_, reviewError := fixture.application.WriteReview(ctx, journalOwnerID, 12, TradeReviewWriteDto{})
 		_, tagError := fixture.application.AssignSetupTags(ctx, journalOwnerID, 12, nil)
 		_, getError := fixture.application.GetTrade(ctx, journalOwnerID, 12)
 		deleteError := fixture.application.DeleteTrade(ctx, journalOwnerID, 12)
@@ -476,7 +476,7 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 
 		_, missingError := fixture.application.AddNote(ctx, journalOwnerID, 40, "x")
 		_, settingError := fixture.application.AddNote(ctx, journalOwnerID, 27, "x")
-		_, reviewTagError := fixture.application.WriteReview(ctx, journalOwnerID, 27, ContractTradeReviewWriteDto{})
+		_, reviewTagError := fixture.application.WriteReview(ctx, journalOwnerID, 27, TradeReviewWriteDto{})
 		_, setupTagError := fixture.application.AssignSetupTags(ctx, journalOwnerID, 27, []uint{1})
 
 		require.ErrorIs(t, missingError, ErrContractTradeNotFound)
