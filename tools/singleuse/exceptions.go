@@ -41,6 +41,4 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/infrastructure/yaegi.indicatorScriptRunner.executeForEachElement", reason: baseline},
 	{function: "internal/infrastructure/yaegi.indicatorScriptShape.readSignal", reason: baseline},
 	{function: "internal/infrastructure/yaegi.indicatorScriptShape.valueOf", reason: baseline},
-	{function: "internal/infrastructure/security.CachingAccessTokenProxy.recall", reason: baseline},
-	{function: "internal/infrastructure/security.CachingAccessTokenProxy.remember", reason: baseline},
 }
