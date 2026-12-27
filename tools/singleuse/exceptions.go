@@ -85,9 +85,4 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/infrastructure/yaegi.indicatorScriptShape.valueOf", reason: baseline},
 	{function: "internal/infrastructure/security.CachingAccessTokenProxy.recall", reason: baseline},
 	{function: "internal/infrastructure/security.CachingAccessTokenProxy.remember", reason: baseline},
-	{function: "internal/job.ContractKCandleIngestionJob.run", reason: baseline},
-	{function: "internal/job.KCandleIngestionJob.run", reason: baseline},
-	{function: "internal/job.LiveFollowRosterJob.run", reason: baseline},
-	{function: "internal/job.StrategyBotScanJob.run", reason: baseline},
-	{function: "internal/job.repeatingRound.run", reason: baseline},
 }

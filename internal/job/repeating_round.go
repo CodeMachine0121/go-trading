@@ -6,9 +6,10 @@ import (
 	"time"
 )
 
-// repeatingRound runs one round on start and then every interval; the first round runs before the ticker exists so a long catch-up is never overlapped by a scheduled round.
+// repeatingRound runs one round on start and then every interval, on a goroutine of its own; two rounds never overlap.
 type repeatingRound struct {
-	interval time.Duration
+	// openWith runs the first round and hands back the ticker of the ones after it.
+	openWith func(firstRound func()) *time.Ticker
 	runRound func(executionContext context.Context)
 	done     chan struct{}
 	// finished closes when the job's goroutine has returned, in-flight round included.
@@ -16,13 +17,19 @@ type repeatingRound struct {
 	stopOnce func()
 }
 
+// newRepeatingRound counts the first interval from the end of the first round, so a long catch-up is never followed at
+// once by a scheduled round.
 func newRepeatingRound(
 	interval time.Duration, runRound func(executionContext context.Context),
 ) *repeatingRound {
 	done := make(chan struct{})
 
 	return &repeatingRound{
-		interval: interval,
+		openWith: func(firstRound func()) *time.Ticker {
+			firstRound()
+
+			return time.NewTicker(interval)
+		},
 		runRound: runRound,
 		done:     done,
 		finished: make(chan struct{}),
@@ -30,31 +37,37 @@ func newRepeatingRound(
 	}
 }
 
+// newRepeatingRoundFromStart counts the first interval from the start instead, so a first round that outlasts it is followed
+// by the next one at once.
+func newRepeatingRoundFromStart(
+	interval time.Duration, runRound func(executionContext context.Context),
+) *repeatingRound {
+	round := newRepeatingRound(interval, runRound)
+	round.openWith = func(firstRound func()) *time.Ticker {
+		ticker := time.NewTicker(interval)
+		firstRound()
+
+		return ticker
+	}
+
+	return round
+}
+
 func (repeatingRound *repeatingRound) Start(executionContext context.Context) {
-	go repeatingRound.run(executionContext)
-}
+	go func() {
+		defer close(repeatingRound.finished)
 
-// Stop lets a running round finish and is idempotent.
-func (repeatingRound *repeatingRound) Stop() {
-	repeatingRound.stopOnce()
-}
+		ticker := repeatingRound.openWith(func() { repeatingRound.runRound(executionContext) })
+		defer ticker.Stop()
 
-func (repeatingRound *repeatingRound) run(executionContext context.Context) {
-	defer close(repeatingRound.finished)
+		for {
+			select {
+			case <-repeatingRound.done:
+			case <-executionContext.Done():
+			case <-ticker.C:
+			}
 
-	repeatingRound.runRound(executionContext)
-
-	ticker := time.NewTicker(repeatingRound.interval)
-	defer ticker.Stop()
-
-	for {
-		select {
-		case <-repeatingRound.done:
-			return
-		case <-executionContext.Done():
-			return
-		case <-ticker.C:
-			// Re-check stop because select picks randomly when a tick is already pending.
+			// Asked again, because select picks randomly when a tick is already pending.
 			select {
 			case <-repeatingRound.done:
 				return
@@ -65,7 +78,12 @@ func (repeatingRound *repeatingRound) run(executionContext context.Context) {
 
 			repeatingRound.runRound(executionContext)
 		}
-	}
+	}()
+}
+
+// Stop lets a running round finish and is idempotent.
+func (repeatingRound *repeatingRound) Stop() {
+	repeatingRound.stopOnce()
 }
 
 // Finished closes once the job has stopped and its in-flight round has ended.

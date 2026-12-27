@@ -3,7 +3,6 @@ package job
 import (
 	"context"
 	"log"
-	"sync"
 	"time"
 )
 
@@ -13,108 +12,39 @@ const LiveFollowRosterInterval = 5 * time.Minute
 // LiveFollowRosterJob is separate from ingestion so a slow ingestion round cannot delay following a newly opened market.
 // Only the replica on duty follows the roster from the source, since a market caps how many symbols can be followed at once; the others relay what it saw.
 type LiveFollowRosterJob struct {
-	kCandleFollowUseCase ILiveFollowRefresher
-	jobLeadershipUseCase IJobLeadershipReader
-	interval             time.Duration
-	dutyCheckInterval    time.Duration
-	// followingRoster, followingAsRelay and lastRefreshedAt are touched only by the job's own goroutine.
-	followingRoster  bool
-	followingAsRelay bool
-	lastRefreshedAt  time.Time
-	done             chan struct{}
-	// finished closes when the job's goroutine has returned, in-flight round included.
-	finished chan struct{}
-	stopOnce func()
+	*repeatingRound
 }
 
+// NewLiveFollowRosterJob looks at the duty every dutyCheckInterval, or every interval when that is shorter. It switches at
+// once when the duty changes, so the places are let go before the next replica takes them, and otherwise refreshes every
+// interval; it logs only failures.
 func NewLiveFollowRosterJob(
 	kCandleFollowUseCase ILiveFollowRefresher,
 	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 	dutyCheckInterval time.Duration,
 ) *LiveFollowRosterJob {
-	done := make(chan struct{})
+	// Touched only by the job's own goroutine.
+	followingRoster, followingAsRelay, lastRefreshedAt := false, false, time.Time{}
 
-	return &LiveFollowRosterJob{
-		kCandleFollowUseCase: kCandleFollowUseCase,
-		jobLeadershipUseCase: jobLeadershipUseCase,
-		interval:             interval,
-		dutyCheckInterval:    min(interval, dutyCheckInterval),
-		done:                 done,
-		finished:             make(chan struct{}),
-		stopOnce:             sync.OnceFunc(func() { close(done) }),
-	}
-}
-
-// Start runs the first pass immediately so a restart during trading hours follows markets right away.
-func (liveFollowRosterJob *LiveFollowRosterJob) Start(executionContext context.Context) {
-	go liveFollowRosterJob.run(executionContext)
-}
-
-// Stop lets an in-flight pass finish.
-func (liveFollowRosterJob *LiveFollowRosterJob) Stop() {
-	liveFollowRosterJob.stopOnce()
-}
-
-func (liveFollowRosterJob *LiveFollowRosterJob) run(executionContext context.Context) {
-	defer close(liveFollowRosterJob.finished)
-
-	liveFollowRosterJob.refresh(executionContext)
-
-	ticker := time.NewTicker(liveFollowRosterJob.dutyCheckInterval)
-	defer ticker.Stop()
-
-	for {
-		select {
-		case <-liveFollowRosterJob.done:
-			return
-		case <-executionContext.Done():
-			return
-		case <-ticker.C:
-			// Re-check stop because select picks randomly when a tick is already pending.
-			select {
-			case <-liveFollowRosterJob.done:
+	return &LiveFollowRosterJob{repeatingRound: newRepeatingRound(min(interval, dutyCheckInterval),
+		func(executionContext context.Context) {
+			asRelay := !jobLeadershipUseCase.IsLeader()
+			if followingRoster && followingAsRelay == asRelay && time.Since(lastRefreshedAt) < interval {
 				return
-			case <-executionContext.Done():
+			}
+			followingRoster, followingAsRelay, lastRefreshedAt = true, asRelay, time.Now()
+
+			if asRelay {
+				if relayError := kCandleFollowUseCase.RefreshRelayedFollows(executionContext); relayError != nil {
+					log.Printf("live follow roster could not be relayed: %v", relayError)
+				}
+
 				return
-			default:
 			}
 
-			liveFollowRosterJob.refresh(executionContext)
-		}
-	}
-}
-
-// refresh, shared by the first pass and every tick, follows the roster from the source on duty and as a relay off duty,
-// switching at once when the duty changes so the places are let go before the next replica takes them, and otherwise every interval; it logs only failures.
-func (liveFollowRosterJob *LiveFollowRosterJob) refresh(executionContext context.Context) {
-	asRelay := !liveFollowRosterJob.jobLeadershipUseCase.IsLeader()
-
-	if liveFollowRosterJob.followingRoster && liveFollowRosterJob.followingAsRelay == asRelay &&
-		time.Since(liveFollowRosterJob.lastRefreshedAt) < liveFollowRosterJob.interval {
-		return
-	}
-
-	liveFollowRosterJob.followingRoster = true
-	liveFollowRosterJob.followingAsRelay = asRelay
-	liveFollowRosterJob.lastRefreshedAt = time.Now()
-
-	if asRelay {
-		if relayError := liveFollowRosterJob.kCandleFollowUseCase.
-			RefreshRelayedFollows(executionContext); relayError != nil {
-			log.Printf("live follow roster could not be relayed: %v", relayError)
-		}
-
-		return
-	}
-
-	if refreshError := liveFollowRosterJob.kCandleFollowUseCase.
-		RefreshFixedFollows(executionContext); refreshError != nil {
-		log.Printf("live follow roster did not run: %v", refreshError)
-	}
-}
-
-// Finished closes once the job has stopped and its in-flight round has ended.
-func (liveFollowRosterJob *LiveFollowRosterJob) Finished() <-chan struct{} {
-	return liveFollowRosterJob.finished
+			if refreshError := kCandleFollowUseCase.RefreshFixedFollows(executionContext); refreshError != nil {
+				log.Printf("live follow roster did not run: %v", refreshError)
+			}
+		})}
 }
