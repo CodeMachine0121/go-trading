@@ -54,33 +54,23 @@ func (strategyScriptListAssistantQuery *StrategyScriptListAssistantQuery) Run(
 	digests := make([]strategyScriptDigest, 0,
 		len(availableStrategyScriptsDto.Mine)+len(availableStrategyScriptsDto.Adopted))
 	for _, strategyScriptDto := range availableStrategyScriptsDto.Mine {
-		parameterNames := make([]string, 0, len(strategyScriptDto.Parameters))
-		for _, parameterDto := range strategyScriptDto.Parameters {
-			parameterNames = append(parameterNames, parameterDto.Name)
-		}
-
 		digests = append(digests, strategyScriptDigest{
 			ID:             strategyScriptDto.ID,
 			Name:           strategyScriptDto.Name,
 			ResultType:     strategyScriptDto.ResultType,
 			Usage:          strategyScriptDto.Usage,
-			ParameterNames: parameterNames,
+			ParameterNames: parameterNamesOf(strategyScriptDto.Parameters),
 			Mine:           true,
 		})
 	}
 
 	for _, publishedStrategyScriptDto := range availableStrategyScriptsDto.Adopted {
-		parameterNames := make([]string, 0, len(publishedStrategyScriptDto.Parameters))
-		for _, parameterDto := range publishedStrategyScriptDto.Parameters {
-			parameterNames = append(parameterNames, parameterDto.Name)
-		}
-
 		digests = append(digests, strategyScriptDigest{
 			ID:             publishedStrategyScriptDto.ID,
 			Name:           publishedStrategyScriptDto.Name,
 			ResultType:     publishedStrategyScriptDto.ResultType,
 			Usage:          publishedStrategyScriptDto.Usage,
-			ParameterNames: parameterNames,
+			ParameterNames: parameterNamesOf(publishedStrategyScriptDto.Parameters),
 			Mine:           false,
 		})
 	}
@@ -88,6 +78,15 @@ func (strategyScriptListAssistantQuery *StrategyScriptListAssistantQuery) Run(
 	return renderedOutcome("strategy scripts", struct {
 		StrategyScripts []strategyScriptDigest `json:"strategyScripts"`
 	}{StrategyScripts: digests})
+}
+
+func parameterNamesOf(parameterDtos []strategyscript.StrategyScriptParameterDto) []string {
+	parameterNames := make([]string, 0, len(parameterDtos))
+	for _, parameterDto := range parameterDtos {
+		parameterNames = append(parameterNames, parameterDto.Name)
+	}
+
+	return parameterNames
 }
 
 type strategyScriptGetAssistantArguments struct {

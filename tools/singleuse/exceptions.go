@@ -25,8 +25,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/assistant.AssistantConversationService.runAssistantQuery", reason: baseline},
 	{function: "internal/assistant.AssistantConversationService.start", reason: baseline},
 	{function: "internal/assistant.AssistantPendingRevisionHandler.respondWithError", reason: baseline},
-	{function: "internal/assistant.IndicatorCalculationAssistantQuery.requestFor", reason: baseline},
-	{function: "internal/assistant.mostRecentClosedTrades", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.messagesFor", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.replyOf", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.toolsFor", reason: baseline},

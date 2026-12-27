@@ -119,28 +119,23 @@ func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Run(
 		return "", limitError
 	}
 
-	startTime, startTimeError := assistantMomentOf(seriesArguments.StartTime, "startTime")
-	if startTimeError != nil {
-		return "", startTimeError
-	}
-
-	endTime, endTimeError := assistantMomentOf(seriesArguments.EndTime, "endTime")
-	if endTimeError != nil {
-		return "", endTimeError
+	stretch, stretchError := NewAssistantCandleStretchDomain(candleLimit, seriesArguments.StartTime, seriesArguments.EndTime)
+	if stretchError != nil {
+		return "", stretchError
 	}
 
 	seriesDto, seriesError := kCandleSeriesAssistantQuery.kCandleUseCase.GetKCandleSeries(
 		executionContext, kcandle.KCandleSeriesQueryDto{
 			Symbol:    seriesArguments.Symbol,
-			StartTime: startTime,
-			EndTime:   endTime,
+			StartTime: stretch.StartTime(),
+			EndTime:   stretch.EndTime(),
 			Interval:  seriesArguments.Interval,
 		})
 	if seriesError != nil {
 		return "", seriesError
 	}
 
-	shownCandles, truncated := mostRecentCandles(seriesDto.KCandles, candleLimit)
+	shownCandles, note := stretch.Shown(seriesDto.KCandles)
 
 	return renderedOutcome("k candle series", struct {
 		Symbol   string               `json:"symbol"`
@@ -153,7 +148,7 @@ func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Run(
 		Interval: seriesDto.Interval,
 		Count:    len(shownCandles),
 		KCandles: shownCandles,
-		Note:     assistantCandleNoteFor(len(seriesDto.KCandles), len(shownCandles), truncated),
+		Note:     note,
 	})
 }
 
@@ -214,27 +209,22 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
 		return "", limitError
 	}
 
-	startTime, startTimeError := assistantMomentOf(rangeArguments.StartTime, "startTime")
-	if startTimeError != nil {
-		return "", startTimeError
-	}
-
-	endTime, endTimeError := assistantMomentOf(rangeArguments.EndTime, "endTime")
-	if endTimeError != nil {
-		return "", endTimeError
+	stretch, stretchError := NewAssistantCandleStretchDomain(candleLimit, rangeArguments.StartTime, rangeArguments.EndTime)
+	if stretchError != nil {
+		return "", stretchError
 	}
 
 	kCandleDtos, findError := kCandleRangeAssistantQuery.kCandleUseCase.GetKCandlesInRange(
 		executionContext, kcandle.KCandleQueryDto{
 			Symbol:    rangeArguments.Symbol,
-			StartTime: startTime,
-			EndTime:   endTime,
+			StartTime: stretch.StartTime(),
+			EndTime:   stretch.EndTime(),
 		})
 	if findError != nil {
 		return "", findError
 	}
 
-	shownCandles, truncated := mostRecentCandles(kCandleDtos, candleLimit)
+	shownCandles, note := stretch.Shown(kCandleDtos)
 
 	return renderedOutcome("k candles", struct {
 		Symbol   string               `json:"symbol"`
@@ -245,7 +235,7 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
 		Symbol:   rangeArguments.Symbol,
 		Count:    len(shownCandles),
 		KCandles: shownCandles,
-		Note:     assistantCandleNoteFor(len(kCandleDtos), len(shownCandles), truncated),
+		Note:     note,
 	})
 }
 
@@ -263,6 +253,49 @@ type indicatorCalculationAssistantArguments struct {
 	EndTime   string `json:"endTime"`
 	// ParameterValues left out keep their declared values.
 	ParameterValues []strategyScriptParameterValueAssistantArgument `json:"parameterValues"`
+}
+
+func (calculationArguments indicatorCalculationAssistantArguments) ToRunSubjectDto() strategyscript.RunSubjectDto {
+	return strategyscript.RunSubjectDto{
+		StrategyScriptID: calculationArguments.StrategyScriptID,
+		Script:           calculationArguments.Script,
+		ResultType:       calculationArguments.ResultType,
+	}
+}
+
+// ToRequestDto leaves an end that was not named at zero, which the calculation reads as now.
+func (calculationArguments indicatorCalculationAssistantArguments) ToRequestDto() (indicator.IndicatorCalculationRequestDto, error) {
+	startTime, startTimeError := assistantMomentOf(calculationArguments.StartTime, "startTime")
+	if startTimeError != nil {
+		return indicator.IndicatorCalculationRequestDto{}, startTimeError
+	}
+
+	endTime := time.Time{}
+	if calculationArguments.EndTime != "" {
+		namedEndTime, endTimeError := assistantMomentOf(calculationArguments.EndTime, "endTime")
+		if endTimeError != nil {
+			return indicator.IndicatorCalculationRequestDto{}, endTimeError
+		}
+
+		endTime = namedEndTime
+	}
+
+	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(calculationArguments.ParameterValues))
+	for _, parameterValue := range calculationArguments.ParameterValues {
+		parameterValueDtos = append(parameterValueDtos, strategyscript.StrategyScriptParameterValueDto{
+			Name:  parameterValue.Name,
+			Value: parameterValue.Value,
+		})
+	}
+
+	return indicator.IndicatorCalculationRequestDto{
+		Symbol:              calculationArguments.Symbol,
+		StartTime:           startTime,
+		AggregationInterval: calculationArguments.Interval,
+		EndTime:             endTime,
+		Parameters:          make([]strategyscript.StrategyScriptParameterWriteDto, 0),
+		ParameterValues:     parameterValueDtos,
+	}, nil
 }
 
 type strategyScriptParameterValueAssistantArgument struct {
@@ -323,99 +356,19 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Ru
 		return "", argumentsError
 	}
 
-	startTime, startTimeError := assistantMomentOf(calculationArguments.StartTime, "startTime")
-	if startTimeError != nil {
-		return "", startTimeError
-	}
-
-	endTime := time.Time{}
-	if calculationArguments.EndTime != "" {
-		namedEndTime, endTimeError := assistantMomentOf(calculationArguments.EndTime, "endTime")
-		if endTimeError != nil {
-			return "", endTimeError
-		}
-
-		endTime = namedEndTime
+	requestDto, momentError := calculationArguments.ToRequestDto()
+	if momentError != nil {
+		return "", momentError
 	}
 
 	// Naming a script and carrying an algorithm are told apart by the calculation, so the assistant cannot read "one or the
 	// other" differently from everybody else.
 	resultDto, calculateError := indicatorCalculationAssistantQuery.indicatorCalculationUseCase.CalculateIndicator(
 		executionContext, origin.ViewerID,
-		strategyscript.RunSubjectDto{
-			StrategyScriptID: calculationArguments.StrategyScriptID,
-			Script:           calculationArguments.Script,
-			ResultType:       calculationArguments.ResultType,
-		},
-		indicatorCalculationAssistantQuery.requestFor(calculationArguments, startTime, endTime))
+		calculationArguments.ToRunSubjectDto(), requestDto)
 	if calculateError != nil {
 		return "", calculateError
 	}
 
 	return renderedOutcome("indicator calculation", resultDto)
-}
-
-func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) requestFor(
-	calculationArguments indicatorCalculationAssistantArguments,
-	startTime time.Time,
-	endTime time.Time,
-) indicator.IndicatorCalculationRequestDto {
-	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(calculationArguments.ParameterValues))
-	for _, parameterValue := range calculationArguments.ParameterValues {
-		parameterValueDtos = append(parameterValueDtos, strategyscript.StrategyScriptParameterValueDto{
-			Name:  parameterValue.Name,
-			Value: parameterValue.Value,
-		})
-	}
-
-	return indicator.IndicatorCalculationRequestDto{
-		Symbol:              calculationArguments.Symbol,
-		StartTime:           startTime,
-		AggregationInterval: calculationArguments.Interval,
-		EndTime:             endTime,
-		Parameters:          make([]strategyscript.StrategyScriptParameterWriteDto, 0),
-		ParameterValues:     parameterValueDtos,
-	}
-}
-
-// assistantMomentOf parses an RFC3339 moment the assistant named, refusing it as an argument
-// error so the assistant can correct it.
-func assistantMomentOf(namedMoment string, argumentName string) (time.Time, error) {
-	moment, parseError := time.Parse(time.RFC3339, namedMoment)
-	if parseError != nil {
-		return time.Time{}, fmt.Errorf(
-			"%w: %s 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「%s」",
-			ErrAssistantQueryArgument, argumentName, namedMoment)
-	}
-
-	return moment.UTC(), nil
-}
-
-// mostRecentCandles keeps the newest candles up to the ceiling, because the assistant is asked
-// about where the market is now, and reports whether any were dropped.
-func mostRecentCandles(
-	kCandleDtos []kcandle.KCandleDto, candleLimit AssistantCandleLimitDomain,
-) ([]kcandle.KCandleDto, bool) {
-	if len(kCandleDtos) <= candleLimit.Count() {
-		return kCandleDtos, false
-	}
-
-	return kCandleDtos[len(kCandleDtos)-candleLimit.Count():], true
-}
-
-// assistantCandleNoteFor tells the assistant when a stretch was empty or truncated, so it never
-// reads a slice as the whole.
-func assistantCandleNoteFor(readCount int, shownCount int, truncated bool) string {
-	if readCount == 0 {
-		return "這段時間內沒有任何 K 線資料。"
-	}
-
-	if truncated {
-		return fmt.Sprintf(
-			"注意：這段時間共有 %d 根，已截斷，只給你最新的 %d 根。"+
-				"下結論時不要把它當成整段的全貌；需要更早的部分請改用更長的彙總刻度或縮小時間區間。",
-			readCount, shownCount)
-	}
-
-	return ""
 }

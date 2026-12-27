@@ -289,21 +289,29 @@ func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() (backt
 	return requestDto, nil
 }
 
-// mostRecentClosedTrades keeps the last closedTradeLimit round trips, since recent behaviour
-// decides adjustments, plus a notice when trades were left out (empty when none were).
-func mostRecentClosedTrades(closedTrades []position.ClosedTradeDto) ([]position.ClosedTradeDto, string) {
-	if len(closedTrades) <= closedTradeLimit {
-		return closedTrades, ""
-	}
-
-	return closedTrades[len(closedTrades)-closedTradeLimit:], fmt.Sprintf(
-		"這次重演共有 %d 筆交易，上面只列出最近的 %d 筆。成績單裡的數字是全部 %d 筆算出來的。",
-		len(closedTrades), closedTradeLimit, len(closedTrades))
-}
-
 // closedTradeLimit caps round trips per replay because each result is replayed to the assistant
 // on every later round, and fifty is enough to judge behaviour while the summary counts them all.
 const closedTradeLimit = 50
+
+// recentClosedTrades are the last closedTradeLimit round trips, since recent behaviour decides adjustments.
+type recentClosedTrades struct {
+	Shown []position.ClosedTradeDto
+	// Notice says when older trades were left out; it is empty when none were.
+	Notice string
+}
+
+func newRecentClosedTrades(closedTrades []position.ClosedTradeDto) recentClosedTrades {
+	if len(closedTrades) <= closedTradeLimit {
+		return recentClosedTrades{Shown: closedTrades}
+	}
+
+	return recentClosedTrades{
+		Shown: closedTrades[len(closedTrades)-closedTradeLimit:],
+		Notice: fmt.Sprintf(
+			"這次重演共有 %d 筆交易，上面只列出最近的 %d 筆。成績單裡的數字是全部 %d 筆算出來的。",
+			len(closedTrades), closedTradeLimit, len(closedTrades)),
+	}
+}
 
 // tradingStrategyBacktestReport is its own shape so the assistant gets the report card and round
 // trips without the equity curve, which the HTTP path still needs for drawing.
@@ -402,7 +410,7 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 		return "", replayError
 	}
 
-	closedTrades, truncationNotice := mostRecentClosedTrades(resultDto.ClosedTrades)
+	closedTrades := newRecentClosedTrades(resultDto.ClosedTrades)
 
 	return renderedOutcome("backtest report", tradingStrategyBacktestReport{
 		Symbol:                resultDto.Symbol,
@@ -411,8 +419,8 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 		EndTime:               resultDto.EndTime,
 		UsedCandleCount:       resultDto.UsedCandleCount,
 		Summary:               resultDto.Summary,
-		ClosedTrades:          closedTrades,
-		ClosedTradesTruncated: truncationNotice,
+		ClosedTrades:          closedTrades.Shown,
+		ClosedTradesTruncated: closedTrades.Notice,
 	})
 }
 
