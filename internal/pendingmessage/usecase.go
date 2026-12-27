@@ -12,9 +12,6 @@ import (
 // pendingMessageReadLimit bounds one look at the queue; since each person contributes only their oldest message and anything already expired, it is reached only with this many people waiting at once.
 const pendingMessageReadLimit = 500
 
-// pendingMessageTrimInterval spaces out dropping old settled messages, which every replica does and which would otherwise contend with deleting a bot on every tick.
-const pendingMessageTrimInterval = time.Minute
-
 // PendingMessageService sends what bots have queued, from any replica, at least once each.
 type PendingMessageService struct {
 	pendingMessageRepository IPendingMessageRepository
@@ -27,8 +24,7 @@ type PendingMessageService struct {
 	sendTimeout             time.Duration
 	maxConcurrentDeliveries int
 
-	trimMutex     sync.Mutex
-	lastTrimmedAt time.Time
+	trimSchedule trimSchedule
 }
 
 func NewPendingMessageService(
@@ -71,7 +67,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 	lookedAt := pendingMessageService.now()
 
 	// Trimmed here rather than by its own schedule, so there is no second job that could stop running.
-	if pendingMessageService.isTrimDue(lookedAt) {
+	if pendingMessageService.trimSchedule.takeTurn(lookedAt) {
 		if trimError := pendingMessageService.pendingMessageRepository.DeleteSettledBefore(
 			executionContext, lookedAt.Add(-PendingMessageRetention)); trimError != nil {
 			return 0, trimError
@@ -192,20 +188,6 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 	waitGroup.Wait()
 
 	return deliveredCount, nil
-}
-
-// isTrimDue exists to scope the trim lock with defer: it decides and records the trim in one hold, so two concurrent looks never both trim.
-func (pendingMessageService *PendingMessageService) isTrimDue(now time.Time) bool {
-	pendingMessageService.trimMutex.Lock()
-	defer pendingMessageService.trimMutex.Unlock()
-
-	if !pendingMessageService.lastTrimmedAt.IsZero() &&
-		now.Sub(pendingMessageService.lastTrimmedAt) < pendingMessageTrimInterval {
-		return false
-	}
-	pendingMessageService.lastTrimmedAt = now
-
-	return true
 }
 
 // PendingMessageDispatchApplication sends what bots have queued; every replica runs it, and the queue makes sure each message is taken by one at a time.
