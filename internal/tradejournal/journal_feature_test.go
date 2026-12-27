@@ -16,7 +16,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
@@ -478,7 +477,7 @@ func (book *tradeBook) strategyBook() *tradingstrategy.MockTradingStrategyReposi
 	return repository
 }
 
-func (book *tradeBook) spotMarket(controller *gomock.Controller, deps *tradejournal.Deps) {
+func (book *tradeBook) spotMarket(deps *tradejournal.Deps) {
 	tradingSymbols := tradingsymbol.NewMockTradingSymbolRepository(book.t)
 	tradingSymbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
@@ -534,7 +533,7 @@ func (book *tradeBook) signalsSaid() []map[string]indicator.IndicatorValueVo {
 	return said
 }
 
-func (book *tradeBook) contractMarket(controller *gomock.Controller, deps *tradejournal.Deps) {
+func (book *tradeBook) contractMarket(deps *tradejournal.Deps) {
 	contractSymbols := tradingsymbol.NewMockContractTradingSymbolRepository(book.t)
 	contractSymbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
@@ -613,7 +612,7 @@ func (book *tradeBook) contractMarket(controller *gomock.Controller, deps *trade
 		contractorderflowtest.NoOrderFlow(book.t), book.now, 1000, 0)
 }
 
-func (book *tradeBook) journalLinks(controller *gomock.Controller) *tradejournal.TradeJournalLinkUseCase {
+func (book *tradeBook) journalLinks() *tradejournal.TradeJournalLinkUseCase {
 	runRecords := strategybot.NewMockStrategyBotRunRecordRepository(book.t)
 	runRecords.EXPECT().FindByJournalLinkIdentifier(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, identifier string) (strategybot.StrategyBotRunRecord, bool, error) {
@@ -642,7 +641,6 @@ func (book *tradeBook) journalLinks(controller *gomock.Controller) *tradejournal
 
 // opens builds the feature around what the book holds and registers its routes.
 func (book *tradeBook) opens() {
-	controller := gomock.NewController(book.t)
 	scripts := strategyscript.NewMockStrategyScriptRepository(book.t)
 	scripts.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 		return strategyscript.StrategyScript{
@@ -657,14 +655,14 @@ func (book *tradeBook) opens() {
 
 	deps := tradejournal.Deps{
 		ContractTradeRecords: book.contractRecords(), SpotTradeRecords: book.spotRecords(),
-		TradeTags: book.tradeTags(), Settings: book.settings(), JournalLinks: book.journalLinks(controller),
+		TradeTags: book.tradeTags(), Settings: book.settings(), JournalLinks: book.journalLinks(),
 		TradingStrategies: strategies, Strategies: tradingstrategy.NewTradingStrategyUseCase(strategies, nil, nil),
 		SignalSources: backtest.NewBacktestSignalSourceUseCase(
 			strategyscript.NewStrategyScriptAccessUseCase(scripts, published)),
 		BacktestTimeAllowance: time.Minute, Now: book.now, RequiresSignIn: testsupport.DoorOpenFor(book.t, bookOwnerID),
 	}
-	book.spotMarket(controller, &deps)
-	book.contractMarket(controller, &deps)
+	book.spotMarket(&deps)
+	book.contractMarket(&deps)
 
 	gin.SetMode(gin.TestMode)
 	book.engine = gin.New()

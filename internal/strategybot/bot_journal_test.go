@@ -20,7 +20,6 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
@@ -580,7 +579,7 @@ func (journal *botJournal) strategies() *tradingstrategy.TradingStrategyUseCase 
 	return tradingstrategy.NewTradingStrategyUseCase(strategies, nil, nil)
 }
 
-func (journal *botJournal) spotMarket(controller *gomock.Controller, deps *strategybot.Deps) {
+func (journal *botJournal) spotMarket(deps *strategybot.Deps) {
 	kCandles := kcandle.NewMockKCandleRepository(journal.t)
 	summaryDays := kcandle.NewMockKCandleSummaryDayRepository(journal.t)
 	for symbol, closePrice := range journalSymbols {
@@ -620,7 +619,7 @@ func (journal *botJournal) spotMarket(controller *gomock.Controller, deps *strat
 }
 
 func (journal *botJournal) contractMarket(
-	controller *gomock.Controller, deps *strategybot.Deps, contractSymbols *tradingsymbol.MockContractTradingSymbolRepository,
+	deps *strategybot.Deps, contractSymbols *tradingsymbol.MockContractTradingSymbolRepository,
 	fundingRates *contractmarketdata.MockContractFundingRateSettlementRepository,
 ) {
 	kCandles := contractkcandle.NewMockKCandleContractRepository(journal.t)
@@ -671,7 +670,6 @@ func (journal *botJournal) contractMarket(
 
 // opensTheFeature builds the feature around what the journal holds by now, and registers its routes.
 func (journal *botJournal) opensTheFeature() {
-	controller := gomock.NewController(journal.t)
 	contractSymbols := tradingsymbol.NewMockContractTradingSymbolRepository(journal.t)
 	contractSymbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
@@ -752,8 +750,8 @@ func (journal *botJournal) opensTheFeature() {
 		ReplicaName:    thisReplicaName, MaxConcurrentRounds: journal.maximumRounds, RoundTimeout: journal.roundTimeout,
 		RequiresSignIn: testsupport.DoorOpenFor(journal.t, journalOwnerID), RequiresWebSignIn: testsupport.DoorOpenFor(journal.t, journalOwnerID),
 	}
-	journal.spotMarket(controller, &deps)
-	journal.contractMarket(controller, &deps, contractSymbols, fundingRates)
+	journal.spotMarket(&deps)
+	journal.contractMarket(&deps, contractSymbols, fundingRates)
 
 	gin.SetMode(gin.TestMode)
 	journal.engine = gin.New()
