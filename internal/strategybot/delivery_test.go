@@ -140,11 +140,11 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 			strategyBotService,
 			tradingStrategyUseCase,
 			strategyScriptAccessUseCase,
-			indicator.NewIndicatorCalculationService(
+			indicator.NewSpotIndicatorCalculationUseCase(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
 				indicator.NewMockIndicatorScriptProxy(mockController),
 				now, marketCatalog, 1000, nil),
-			indicator.NewContractIndicatorCalculationService(
+			indicator.NewContractIndicatorCalculationUseCase(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 				contractmarketdata.NewMockContractPositionStatisticRepository(mockController),

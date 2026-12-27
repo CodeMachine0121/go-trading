@@ -24,7 +24,7 @@ type Deps struct {
 	// The assistant reads and writes through the use cases a person does.
 	TradingSymbols           *tradingsymbol.TradingSymbolUseCase
 	KCandles                 *kcandle.KCandleUseCase
-	Indicators               *indicator.IndicatorCalculationApplication
+	Indicators               *indicator.IndicatorCalculationUseCase
 	StrategyScripts          *strategyscript.StrategyScriptUseCase
 	StrategyScriptAccess     *strategyscript.StrategyScriptAccessUseCase
 	TradingStrategies        *tradingstrategy.TradingStrategyUseCase

@@ -86,12 +86,12 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 			tradingstrategy.NewTradingStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(mockController), nil, nil),
 			strategyscript.NewStrategyScriptAccessUseCase(
 				strategyscript.NewMockStrategyScriptRepository(mockController), publishedStrategyScriptRepository),
-			indicator.NewIndicatorCalculationService(
+			indicator.NewSpotIndicatorCalculationUseCase(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
 				indicator.NewMockIndicatorScriptProxy(mockController), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
-			indicator.NewContractIndicatorCalculationService(
+			indicator.NewContractIndicatorCalculationUseCase(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 				contractmarketdata.NewMockContractPositionStatisticRepository(mockController),

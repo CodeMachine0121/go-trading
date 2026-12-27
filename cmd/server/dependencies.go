@@ -506,7 +506,7 @@ func registerFeatures(
 		Assistant:                outside.assistant,
 		TradingSymbols:           symbols.UseCase,
 		KCandles:                 candles.UseCase,
-		Indicators:               indicators.Application,
+		Indicators:               indicators.UseCase,
 		StrategyScripts:          scripts.UseCase,
 		StrategyScriptAccess:     scripts.Access,
 		TradingStrategies:        tradingStrategyUseCase,

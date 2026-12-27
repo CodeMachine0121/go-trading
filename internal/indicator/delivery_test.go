@@ -74,9 +74,9 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 	now := func() time.Time { return indicatorRouterNow }
 
 	indicatorCalculationHandler := NewIndicatorCalculationHandler(
-		NewIndicatorCalculationApplication(
+		NewIndicatorCalculationUseCase(
 			indicatorRouterStrategyScriptStore(mockController, declaredResultType),
-			NewIndicatorCalculationService(
+			NewSpotIndicatorCalculationUseCase(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolReader, indicatorScriptProxy, now,
 				market.NewMarketCatalogDomain(
 					map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
@@ -417,9 +417,9 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 	now := func() time.Time { return time.Date(2026, 9, 14, 0, 0, 0, 0, time.UTC) }
 
 	indicatorCalculationHandler := NewIndicatorCalculationHandler(
-		NewIndicatorCalculationApplication(
+		NewIndicatorCalculationUseCase(
 			indicatorRouterStrategyScriptStore(mockController, ""),
-			NewIndicatorCalculationService(
+			NewSpotIndicatorCalculationUseCase(
 				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolReader,
 				NewMockIndicatorScriptProxy(mockController), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{

@@ -293,14 +293,14 @@ type strategyScriptParameterValueAssistantArgument struct {
 // (which wins over a sent algorithm) or from an algorithm the assistant wrote; fetching the script
 // is left to the application so this never holds a script it did not write.
 type IndicatorCalculationAssistantQuery struct {
-	indicatorCalculationApplication *indicator.IndicatorCalculationApplication
+	indicatorCalculationUseCase *indicator.IndicatorCalculationUseCase
 }
 
 func NewIndicatorCalculationAssistantQuery(
-	indicatorCalculationApplication *indicator.IndicatorCalculationApplication,
+	indicatorCalculationUseCase *indicator.IndicatorCalculationUseCase,
 ) *IndicatorCalculationAssistantQuery {
 	return &IndicatorCalculationAssistantQuery{
-		indicatorCalculationApplication: indicatorCalculationApplication,
+		indicatorCalculationUseCase: indicatorCalculationUseCase,
 	}
 }
 
@@ -360,7 +360,7 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Ru
 
 	// Naming a script and carrying an algorithm are told apart by the calculation, so the assistant cannot read "one or the
 	// other" differently from everybody else.
-	resultDto, calculateError := indicatorCalculationAssistantQuery.indicatorCalculationApplication.CalculateIndicator(
+	resultDto, calculateError := indicatorCalculationAssistantQuery.indicatorCalculationUseCase.CalculateIndicator(
 		executionContext, origin.ViewerID,
 		strategyscript.RunSubjectDto{
 			StrategyScriptID: calculationArguments.StrategyScriptID,

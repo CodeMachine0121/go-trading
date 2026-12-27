@@ -31,8 +31,8 @@ type StrategyBotRunApplication struct {
 	strategyBotService                  *StrategyBotService
 	tradingStrategyUseCase              *tradingstrategy.TradingStrategyUseCase
 	strategyScriptAccessUseCase         *strategyscript.StrategyScriptAccessUseCase
-	indicatorCalculationService         *indicator.IndicatorCalculationService
-	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService
+	spotIndicatorCalculationUseCase     *indicator.SpotIndicatorCalculationUseCase
+	contractIndicatorCalculationUseCase *indicator.ContractIndicatorCalculationUseCase
 	kCandleUseCase                      *kcandle.KCandleUseCase
 	kCandleContractUseCase              *contractkcandle.KCandleContractUseCase
 	journalLinkOfferer                  IJournalLinkOfferer
@@ -49,8 +49,8 @@ func NewStrategyBotRunApplication(
 	strategyBotService *StrategyBotService,
 	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase,
-	indicatorCalculationService *indicator.IndicatorCalculationService,
-	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService,
+	spotIndicatorCalculationUseCase *indicator.SpotIndicatorCalculationUseCase,
+	contractIndicatorCalculationUseCase *indicator.ContractIndicatorCalculationUseCase,
 	kCandleUseCase *kcandle.KCandleUseCase,
 	kCandleContractUseCase *contractkcandle.KCandleContractUseCase,
 	journalLinkOfferer IJournalLinkOfferer,
@@ -64,8 +64,8 @@ func NewStrategyBotRunApplication(
 		strategyBotService:                  strategyBotService,
 		tradingStrategyUseCase:              tradingStrategyUseCase,
 		strategyScriptAccessUseCase:         strategyScriptAccessUseCase,
-		indicatorCalculationService:         indicatorCalculationService,
-		contractIndicatorCalculationService: contractIndicatorCalculationService,
+		spotIndicatorCalculationUseCase:     spotIndicatorCalculationUseCase,
+		contractIndicatorCalculationUseCase: contractIndicatorCalculationUseCase,
 		kCandleUseCase:                      kCandleUseCase,
 		kCandleContractUseCase:              kCandleContractUseCase,
 		journalLinkOfferer:                  journalLinkOfferer,
@@ -385,9 +385,9 @@ func (strategyBotRunApplication *StrategyBotRunApplication) readSignals(
 	signalsMutex := sync.Mutex{}
 
 	// A contract bot's sources are contract scripts (enforced on save), so they are fed contract bars.
-	calculateSignal := strategyBotRunApplication.indicatorCalculationService.CalculateIndicator
+	calculateSignal := strategyBotRunApplication.spotIndicatorCalculationUseCase.CalculateIndicator
 	if botDto.MarketDataKind == string(market.MarketDataKindContractKCandle) {
-		calculateSignal = strategyBotRunApplication.contractIndicatorCalculationService.CalculateContractIndicator
+		calculateSignal = strategyBotRunApplication.contractIndicatorCalculationUseCase.CalculateContractIndicator
 	}
 
 	for index := range tradingStrategyDto.SignalSources {

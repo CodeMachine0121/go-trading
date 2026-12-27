@@ -47,21 +47,21 @@ type Deps struct {
 
 // Feature is what the indicator feature offers to the others: the assistant calculates through it.
 type Feature struct {
-	Application *IndicatorCalculationApplication
+	UseCase *IndicatorCalculationUseCase
 }
 
 // Register builds the feature once and registers its routes.
 func Register(router gin.IRouter, deps Deps) Feature {
-	feature := Feature{Application: NewIndicatorCalculationApplication(
+	feature := Feature{UseCase: NewIndicatorCalculationUseCase(
 		deps.Scripts,
-		NewIndicatorCalculationService(deps.KCandles, deps.KCandleSummaryDays, deps.TradingSymbols, deps.SpotScripts,
+		NewSpotIndicatorCalculationUseCase(deps.KCandles, deps.KCandleSummaryDays, deps.TradingSymbols, deps.SpotScripts,
 			deps.Now, deps.Markets, deps.MaxCandleCount, deps.KCandleSummaryFlight),
-		NewContractIndicatorCalculationService(deps.ContractKCandles, deps.ContractKCandleSummaryDays,
+		NewContractIndicatorCalculationUseCase(deps.ContractKCandles, deps.ContractKCandleSummaryDays,
 			deps.ContractFundingRateSettlements, deps.ContractPositionStatistics, deps.ContractScripts,
 			deps.ContractOrderFlow, deps.Now, deps.Markets, deps.MaxCandleCount, deps.ContractKCandleSummaryFlight),
 	)}
 
-	indicatorCalculationHandler := NewIndicatorCalculationHandler(feature.Application)
+	indicatorCalculationHandler := NewIndicatorCalculationHandler(feature.UseCase)
 	router.POST("/indicator-calculations", deps.RequiresSignIn, indicatorCalculationHandler.CalculateIndicator)
 	router.POST("/contract-indicator-calculations", deps.RequiresSignIn,
 		indicatorCalculationHandler.CalculateContractIndicator)
@@ -114,14 +114,14 @@ func (indicatorCalculationRequest IndicatorCalculationRequest) ToRequestDto() In
 }
 
 type IndicatorCalculationHandler struct {
-	indicatorCalculationApplication *IndicatorCalculationApplication
+	indicatorCalculationUseCase *IndicatorCalculationUseCase
 }
 
 func NewIndicatorCalculationHandler(
-	indicatorCalculationApplication *IndicatorCalculationApplication,
+	indicatorCalculationUseCase *IndicatorCalculationUseCase,
 ) *IndicatorCalculationHandler {
 	return &IndicatorCalculationHandler{
-		indicatorCalculationApplication: indicatorCalculationApplication,
+		indicatorCalculationUseCase: indicatorCalculationUseCase,
 	}
 }
 
@@ -129,7 +129,7 @@ func NewIndicatorCalculationHandler(
 func (indicatorCalculationHandler *IndicatorCalculationHandler) CalculateIndicator(
 	ginContext *gin.Context,
 ) {
-	indicatorCalculationHandler.calculate(ginContext, indicatorCalculationHandler.indicatorCalculationApplication.CalculateIndicator)
+	indicatorCalculationHandler.calculate(ginContext, indicatorCalculationHandler.indicatorCalculationUseCase.CalculateIndicator)
 }
 
 // CalculateContractIndicator handles POST /contract-indicator-calculations with the same body and answers as the spot route, over contract bars.
@@ -137,7 +137,7 @@ func (indicatorCalculationHandler *IndicatorCalculationHandler) CalculateContrac
 	ginContext *gin.Context,
 ) {
 	indicatorCalculationHandler.calculate(
-		ginContext, indicatorCalculationHandler.indicatorCalculationApplication.CalculateContractIndicator)
+		ginContext, indicatorCalculationHandler.indicatorCalculationUseCase.CalculateContractIndicator)
 }
 
 func (indicatorCalculationHandler *IndicatorCalculationHandler) calculate(

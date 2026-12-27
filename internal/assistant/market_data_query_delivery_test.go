@@ -389,9 +389,9 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 
 	return indicatorCalculationAssistantQueryUnderTest{
 		assistantQuery: NewIndicatorCalculationAssistantQuery(
-			indicator.NewIndicatorCalculationApplication(
+			indicator.NewIndicatorCalculationUseCase(
 				strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
-				indicator.NewIndicatorCalculationService(
+				indicator.NewSpotIndicatorCalculationUseCase(
 					kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, now,
 					market.NewMarketCatalogDomain(
 						map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),

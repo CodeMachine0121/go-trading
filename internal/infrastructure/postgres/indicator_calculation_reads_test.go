@@ -167,7 +167,7 @@ func seedPositioningAndFunding(
 
 type contractReadsUnderTest struct {
 	database           *gorm.DB
-	calculationService *indicator.ContractIndicatorCalculationService
+	calculationUseCase *indicator.ContractIndicatorCalculationUseCase
 	handedBars         *[]contractkcandle.ContractKCandleVo
 }
 
@@ -186,7 +186,7 @@ func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) c
 
 	return contractReadsUnderTest{
 		database: database,
-		calculationService: indicator.NewContractIndicatorCalculationService(
+		calculationUseCase: indicator.NewContractIndicatorCalculationUseCase(
 			NewKCandleContractRepository(database),
 			NewKCandleContractSummaryDayRepository(database),
 			NewContractFundingRateSettlementRepository(database),
@@ -204,7 +204,7 @@ func (underTest contractReadsUnderTest) barsFromSummaries(
 	executionContext context.Context, requestDto indicator.IndicatorCalculationRequestDto,
 ) ([]contractkcandle.ContractKCandleVo, error) {
 	*underTest.handedBars = nil
-	_, calculationError := underTest.calculationService.CalculateContractIndicator(executionContext, requestDto)
+	_, calculationError := underTest.calculationUseCase.CalculateContractIndicator(executionContext, requestDto)
 
 	return *underTest.handedBars, calculationError
 }
@@ -326,7 +326,7 @@ func TestContractIndicatorCalculationReadsTheSameBarsFromSummariesAsFromMinutes(
 
 type spotReadsUnderTest struct {
 	database           *gorm.DB
-	calculationService *indicator.IndicatorCalculationService
+	calculationUseCase *indicator.SpotIndicatorCalculationUseCase
 	handedCandles      *[]kcandle.KCandleVo
 }
 
@@ -345,7 +345,7 @@ func newSpotReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) spotR
 
 	return spotReadsUnderTest{
 		database: database,
-		calculationService: indicator.NewIndicatorCalculationService(
+		calculationUseCase: indicator.NewSpotIndicatorCalculationUseCase(
 			NewKCandleRepository(database), NewKCandleSummaryDayRepository(database),
 			NewTradingSymbolRepository(database), scriptProxy, func() time.Time { return now },
 			readsMarketCatalog(), readsMaxCandleCount, nil),
@@ -357,7 +357,7 @@ func (underTest spotReadsUnderTest) candlesFromSummaries(
 	executionContext context.Context, requestDto indicator.IndicatorCalculationRequestDto,
 ) ([]kcandle.KCandleVo, error) {
 	*underTest.handedCandles = nil
-	_, calculationError := underTest.calculationService.CalculateIndicator(executionContext, requestDto)
+	_, calculationError := underTest.calculationUseCase.CalculateIndicator(executionContext, requestDto)
 
 	return *underTest.handedCandles, calculationError
 }

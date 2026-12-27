@@ -81,7 +81,7 @@ func hourlyRequest(startHour int, endHour int) IndicatorCalculationRequestDto {
 }
 
 type contractCalculationUnderTest struct {
-	contractIndicatorCalculationService     *ContractIndicatorCalculationService
+	contractIndicatorCalculationUseCase     *ContractIndicatorCalculationUseCase
 	kCandleContractRepository               *contractkcandle.MockKCandleContractRepository
 	kCandleContractSummaryDayRepository     *contractkcandle.MockKCandleContractSummaryDayRepository
 	contractFundingRateSettlementRepository *contractmarketdata.MockContractFundingRateSettlementRepository
@@ -99,7 +99,7 @@ func newContractCalculationUnderTest(t *testing.T) contractCalculationUnderTest 
 	now := func() time.Time { return contractCalculationNow }
 
 	return contractCalculationUnderTest{
-		contractIndicatorCalculationService: NewContractIndicatorCalculationService(
+		contractIndicatorCalculationUseCase: NewContractIndicatorCalculationUseCase(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository, contractPositionStatisticRepository,
 			contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), serviceMaxCandleCount, nil),
@@ -134,7 +134,7 @@ func (fixture contractCalculationUnderTest) barsHandedToTheScript(
 			return map[string]IndicatorValueVo{}, nil
 		})
 
-	_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), requestDto)
+	_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), requestDto)
 	require.NoError(t, err)
 
 	return handedBars
@@ -554,7 +554,7 @@ func TestContractCalculationReadsFundingAndPositioningOverTheStretchTheBarsCover
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(map[string]IndicatorValueVo{}, nil)
 
-	_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), hourlyRequest(10, 12))
+	_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), hourlyRequest(10, 12))
 
 	require.NoError(t, err)
 }
@@ -577,7 +577,7 @@ func TestContractCalculationNeverReadsTheBucketStillRunning(t *testing.T) {
 	requestDto := hourlyRequest(7, 9)
 	requestDto.EndTime = onTheDay(9, 30)
 
-	_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), requestDto)
+	_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), requestDto)
 
 	require.NoError(t, err)
 }
@@ -611,7 +611,7 @@ func TestContractCalculationRefusesAStretchTooThinForOneValue(t *testing.T) {
 			requestDto := hourlyRequest(0, 12)
 			requestDto.Parameters = testCase.parameters
 
-			_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), requestDto)
+			_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), requestDto)
 
 			availableCandleCount, minimumCandleCount, isTooThin := CandleCoverageShortfall(err)
 			require.True(t, isTooThin)
@@ -633,7 +633,7 @@ func TestContractCalculationAnswersInTheSpotCalculationsShape(t *testing.T) {
 		requestDto := hourlyRequest(8, 11)
 		requestDto.ResultType = "signal"
 
-		resultDto, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), requestDto)
+		resultDto, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), requestDto)
 
 		require.NoError(t, err)
 		assert.Equal(t, "buy", resultDto.Signal)
@@ -657,7 +657,7 @@ func TestContractCalculationAnswersInTheSpotCalculationsShape(t *testing.T) {
 			Symbol: "BTCUSDT", StartTime: onTheDay(9, 0), EndTime: onTheDay(9, 10), Script: "the script",
 		}
 
-		resultDto, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), requestDto)
+		resultDto, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), requestDto)
 
 		require.NoError(t, err)
 		assert.Equal(t, "1m", resultDto.Interval)
@@ -673,7 +673,7 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 		requestDto := hourlyRequest(8, 11)
 		requestDto.AggregationInterval = "2h"
 
-		_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), requestDto)
+		_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), requestDto)
 
 		require.ErrorIs(t, err, ErrIndicatorCalculationValidation)
 	})
@@ -683,7 +683,7 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 		fixture.kCandleContractRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, storageDown)
 
-		_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
+		_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
 
 		require.ErrorIs(t, err, storageDown)
 	})
@@ -695,7 +695,7 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 		fixture.kCandleContractRepository.EXPECT().
 			FindLatestBefore(gomock.Any(), "BTCUSDT", onTheDay(8, 0), 1).Return(nil, storageDown)
 
-		_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
+		_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
 
 		require.ErrorIs(t, err, storageDown)
 	})
@@ -708,7 +708,7 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 		fixture.holdSettlements(nil)
 		fixture.holdStatistics(nil)
 
-		_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
+		_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
 
 		require.ErrorIs(t, err, storageDown)
 	})
@@ -723,7 +723,7 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 			Return(contractmarketdata.ContractFundingRateSettlement{}, false, storageDown)
 		fixture.holdStatistics(nil)
 
-		_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
+		_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
 
 		require.ErrorIs(t, err, storageDown)
 	})
@@ -735,7 +735,7 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 		fixture.contractPositionStatisticRepository.EXPECT().
 			FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, storageDown)
 
-		_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
+		_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
 
 		require.ErrorIs(t, err, storageDown)
 	})
@@ -749,7 +749,7 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 		fixture.contractPositionStatisticRepository.EXPECT().
 			FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, storageDown)
 
-		_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
+		_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
 
 		require.ErrorIs(t, err, storageDown)
 	})
@@ -763,7 +763,7 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(nil, strategyscript.ErrIndicatorScriptFailed)
 
-		_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
+		_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
 
 		require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	})
@@ -945,7 +945,7 @@ func TestContractCalculationTakesFinishedDaysFromTheirSummaries(t *testing.T) {
 			return map[string]IndicatorValueVo{}, nil
 		})
 
-	_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), IndicatorCalculationRequestDto{
+	_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), IndicatorCalculationRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1d", StartTime: theDay, EndTime: onTheDay(0, 0), Script: "the script",
 	})
 
@@ -965,11 +965,11 @@ const (
 )
 
 type contractIndicatorUnderTest struct {
-	indicatorCalculationApplication *IndicatorCalculationApplication
-	kCandleRepository               *kcandle.MockKCandleRepository
-	indicatorScriptProxy            *MockIndicatorScriptProxy
-	kCandleContractRepository       *contractkcandle.MockKCandleContractRepository
-	contractIndicatorScriptProxy    *MockContractIndicatorScriptProxy
+	indicatorCalculationUseCase  *IndicatorCalculationUseCase
+	kCandleRepository            *kcandle.MockKCandleRepository
+	indicatorScriptProxy         *MockIndicatorScriptProxy
+	kCandleContractRepository    *contractkcandle.MockKCandleContractRepository
+	contractIndicatorScriptProxy *MockContractIndicatorScriptProxy
 }
 
 // newContractIndicatorUnderTest mocks only storage, the clock and the two script runners.
@@ -1014,12 +1014,12 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 	contractIndicatorScriptProxy := NewMockContractIndicatorScriptProxy(controller)
 
 	return contractIndicatorUnderTest{
-		indicatorCalculationApplication: NewIndicatorCalculationApplication(
+		indicatorCalculationUseCase: NewIndicatorCalculationUseCase(
 			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
-			NewIndicatorCalculationService(
+			NewSpotIndicatorCalculationUseCase(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolReader, indicatorScriptProxy, now, marketCatalog,
 				queryMaxResults, nil),
-			NewContractIndicatorCalculationService(
+			NewContractIndicatorCalculationUseCase(
 				kCandleContractRepository, contractkcandle.NewMockKCandleContractSummaryDayRepository(controller), contractFundingRateSettlementRepository, contractPositionStatisticRepository,
 				contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, marketCatalog, queryMaxResults, nil)),
 		kCandleRepository:            kCandleRepository,
@@ -1038,7 +1038,7 @@ func TestContractIndicatorCalculationRunsANamedContractScriptOverContractBars(t 
 		Execute(gomock.Any(), "the contract script", gomock.Any(), gomock.Len(2), gomock.Any()).
 		Return(map[string]IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalSell}}, nil)
 
-	resultDto, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	resultDto, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, namingStrategyScript(ownContractStrategyScriptID), indicatorRequest(2))
 
 	require.NoError(t, err)
@@ -1056,7 +1056,7 @@ func TestContractIndicatorCalculationRunsTheCallersOwnAlgorithmAsAContractScript
 		Execute(gomock.Any(), "my own contract script", gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(map[string]IndicatorValueVo{"funding": {Numbers: []float64{0.0001}}}, nil)
 
-	resultDto, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	resultDto, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carrying("my own contract script"), indicatorRequest(1))
 
 	require.NoError(t, err)
@@ -1069,7 +1069,7 @@ func TestIndicatorCalculationRefusesAScriptNamedForTheOtherKindOfMarket(t *testi
 	t.Run("a spot script named for a contract calculation", func(t *testing.T) {
 		fixture := newContractIndicatorUnderTest(t)
 
-		_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+		_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 			t.Context(), indicatorViewerID, namingStrategyScript(ownSpotStrategyScriptID), indicatorRequest(2))
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptMarketDataKindMismatch)
@@ -1079,7 +1079,7 @@ func TestIndicatorCalculationRefusesAScriptNamedForTheOtherKindOfMarket(t *testi
 	t.Run("a contract script named for a spot calculation", func(t *testing.T) {
 		fixture := newContractIndicatorUnderTest(t)
 
-		_, err := fixture.indicatorCalculationApplication.CalculateIndicator(
+		_, err := fixture.indicatorCalculationUseCase.CalculateIndicator(
 			t.Context(), indicatorViewerID, namingStrategyScript(ownContractStrategyScriptID), indicatorRequest(2))
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptMarketDataKindMismatch)
@@ -1096,7 +1096,7 @@ func TestIndicatorCalculationStillRunsASpotScriptOverSpotCandles(t *testing.T) {
 		Execute(gomock.Any(), "the spot script", gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{100}}}, nil)
 
-	resultDto, err := fixture.indicatorCalculationApplication.CalculateIndicator(
+	resultDto, err := fixture.indicatorCalculationUseCase.CalculateIndicator(
 		t.Context(), indicatorViewerID, namingStrategyScript(ownSpotStrategyScriptID), indicatorRequest(1))
 
 	require.NoError(t, err)
@@ -1106,7 +1106,7 @@ func TestIndicatorCalculationStillRunsASpotScriptOverSpotCandles(t *testing.T) {
 func TestContractIndicatorCalculationAnswersAStrangersUnpublishedScriptAsNotThere(t *testing.T) {
 	fixture := newContractIndicatorUnderTest(t)
 
-	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, namingStrategyScript(strangersUnpublishedContractScriptID),
 		IndicatorCalculationRequestDto{Symbol: "BTCUSDT", StartTime: indicatorNow.Add(-time.Minute)})
 
@@ -1117,7 +1117,7 @@ func TestContractIndicatorCalculationAnswersAStrangersUnpublishedScriptAsNotTher
 func TestContractIndicatorCalculationRefusesToGuessAStoredKindOfMarketItDoesNotKnow(t *testing.T) {
 	fixture := newContractIndicatorUnderTest(t)
 
-	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, namingStrategyScript(unrecognisedKindStrategyScriptID), indicatorRequest(1))
 
 	require.Error(t, err)
@@ -1132,13 +1132,13 @@ func orderFlowDay(month time.Month, day int) time.Time {
 }
 
 type orderFlowUnderTest struct {
-	indicatorCalculationApplication *IndicatorCalculationApplication
-	kCandleContractRepository       *contractkcandle.MockKCandleContractRepository
-	summaryDayRepository            *contractkcandle.MockKCandleContractSummaryDayRepository
-	contractIndicatorScriptProxy    *MockContractIndicatorScriptProxy
-	tradeHistoryProxy               *contractorderflow.MockContractTradeHistoryProxy
-	now                             *time.Time
-	lock                            *sync.Mutex
+	indicatorCalculationUseCase  *IndicatorCalculationUseCase
+	kCandleContractRepository    *contractkcandle.MockKCandleContractRepository
+	summaryDayRepository         *contractkcandle.MockKCandleContractSummaryDayRepository
+	contractIndicatorScriptProxy *MockContractIndicatorScriptProxy
+	tradeHistoryProxy            *contractorderflow.MockContractTradeHistoryProxy
+	now                          *time.Time
+	lock                         *sync.Mutex
 	// footprintsSeen holds the footprints of every bar handed to the script, one list per run.
 	footprintsSeen *[][]contractkcandle.OrderFlowFootprintVo
 }
@@ -1186,11 +1186,11 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 		}).AnyTimes()
 
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
-	fixture.indicatorCalculationApplication = NewIndicatorCalculationApplication(
+	fixture.indicatorCalculationUseCase = NewIndicatorCalculationUseCase(
 		strategyscript.NewStrategyScriptAccessUseCase(strategyscript.NewMockStrategyScriptRepository(controller),
 			strategyscript.NewMockPublishedStrategyScriptRepository(controller)),
 		nil,
-		NewContractIndicatorCalculationService(
+		NewContractIndicatorCalculationUseCase(
 			fixture.kCandleContractRepository, fixture.summaryDayRepository, settlementRepository, statisticRepository,
 			fixture.contractIndicatorScriptProxy,
 			contractorderflow.NewContractOrderFlowUseCase(fixture.tradeHistoryProxy, readsTime,
@@ -1265,7 +1265,7 @@ func TestTodaysBarsCarryFootprintsAtThisRunsPriceStep(t *testing.T) {
 	requestDto := orderFlowRequest("1m", at14(9, 13), orderFlowToday)
 	requestDto.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "寬", Value: 25}}
 
-	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), requestDto)
 
 	require.NoError(t, err)
@@ -1279,7 +1279,7 @@ func TestAScriptWithoutAnOrderFlowPriceStepAsksForNoTrades(t *testing.T) {
 	fixture := newOrderFlowUnderTest(t, 1<<20)
 	fixture.storesContractCandles(at14(9, 14))
 
-	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carrying("no order flow"), orderFlowRequest("1m", at14(9, 14), orderFlowToday))
 
 	require.NoError(t, err)
@@ -1296,7 +1296,7 @@ func TestEndedDaysComeFromTheirArchive(t *testing.T) {
 	}
 	fixture.storesContractCandles(days...)
 
-	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), orderFlowRequest("1d", orderFlowDay(10, 1), orderFlowDay(10, 11)))
 
 	require.NoError(t, err)
@@ -1316,7 +1316,7 @@ func TestYesterdayWithoutItsArchiveYetIsReadLive(t *testing.T) {
 		VisitTradesBetween(gomock.Any(), "BTCUSDT", orderFlowDay(10, 13), orderFlowDay(10, 14), gomock.Any()).
 		DoAndReturn(liveHolding(buyerTrade(lateYesterday.Add(time.Minute), 84160)))
 
-	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), orderFlowRequest("1h", lateYesterday, orderFlowDay(10, 14)))
 
 	require.NoError(t, err)
@@ -1329,7 +1329,7 @@ func TestAnOlderDayWithoutAnArchiveCannotBeRead(t *testing.T) {
 	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", orderFlowDay(10, 11), gomock.Any()).
 		Return(false, nil)
 
-	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10),
 		orderFlowRequest("1h", orderFlowDay(10, 11).Add(22*time.Hour), orderFlowDay(10, 11).Add(23*time.Hour)))
 
@@ -1343,7 +1343,7 @@ func TestATradeHistoryThatWillNotAnswerFailsTheWholeCalculation(t *testing.T) {
 	fixture.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(false, errors.New("archive answered 503"))
 
-	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), orderFlowRequest("1h", orderFlowDay(10, 12), orderFlowDay(10, 12).Add(time.Hour)))
 
 	require.ErrorIs(t, err, contractorderflow.ErrContractOrderFlowUnavailable)
@@ -1359,7 +1359,7 @@ func TestOrderFlowPastThirtyOneDaysIsRefusedBeforeAskingForAnyTrade(t *testing.T
 	}
 	fixture.storesContractCandles(days...)
 
-	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), orderFlowRequest("1d", orderFlowDay(9, 1), orderFlowDay(10, 3)))
 
 	require.ErrorIs(t, err, contractorderflow.ErrContractOrderFlowRefused)
@@ -1374,13 +1374,13 @@ func TestARememberedDayIsNotFetchedAgainUnlessThePriceStepChanges(t *testing.T) 
 	requestDto := orderFlowRequest("1h", orderFlowDay(10, 12), orderFlowDay(10, 12).Add(time.Hour))
 
 	for range 2 {
-		_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+		_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 			t.Context(), indicatorViewerID, carryingOrderFlow(10), requestDto)
 		require.NoError(t, err)
 	}
 	first := (*fixture.footprintsSeen)[0]
 	second := (*fixture.footprintsSeen)[1]
-	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(25), requestDto)
 
 	require.NoError(t, err)
@@ -1400,10 +1400,10 @@ func TestTodayOnlyAsksForTheMinutesNotYetRemembered(t *testing.T) {
 			DoAndReturn(liveHolding(buyerTrade(at14(9, 19), 200))),
 	)
 
-	_, firstError := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, firstError := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), orderFlowRequest("5m", at14(9, 10), at14(9, 15)))
 	fixture.setNow(at14(9, 20).Add(5 * time.Second))
-	_, secondError := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, secondError := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), orderFlowRequest("5m", at14(9, 10), at14(9, 20)))
 
 	require.NoError(t, firstError)
@@ -1435,9 +1435,9 @@ func TestOrderFlowNotGatheredInTimeIsNotReadyAndKeepsItsWholeMinutes(t *testing.
 	requestDto := orderFlowRequest("1m", at14(9, 14), orderFlowToday)
 	requestDto.OrderFlowPreparationAllowance = 50 * time.Millisecond
 
-	_, notReadyError := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, notReadyError := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), requestDto)
-	_, laterError := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, laterError := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), requestDto)
 
 	require.ErrorIs(t, notReadyError, contractorderflow.ErrContractOrderFlowNotReady)
@@ -1459,7 +1459,7 @@ func TestACallerThatStopsWaitingIsToldSoNotThatOrderFlowIsLate(t *testing.T) {
 	requestDto := orderFlowRequest("1m", at14(9, 14), orderFlowToday)
 	requestDto.OrderFlowPreparationAllowance = time.Minute
 
-	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		callerContext, indicatorViewerID, carryingOrderFlow(10), requestDto)
 
 	require.ErrorIs(t, err, context.Canceled)
@@ -1482,7 +1482,7 @@ func TestTwoRunsNeedingTheSameDayFetchItOnce(t *testing.T) {
 	errs := make([]error, 2)
 	for runIndex := range 2 {
 		waitGroup.Go(func() {
-			_, errs[runIndex] = fixture.indicatorCalculationApplication.CalculateContractIndicator(
+			_, errs[runIndex] = fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 				context.Background(), indicatorViewerID, carryingOrderFlow(10), requestDto)
 		})
 	}
@@ -1508,7 +1508,7 @@ func TestTheLeastRecentlyUsedDayIsForgottenWhenMemoryIsFull(t *testing.T) {
 
 	// The first day is used again just before the third arrives, so the second is the one forgotten.
 	for _, day := range []time.Time{first, second, first, third, first, second} {
-		_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+		_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 			t.Context(), indicatorViewerID, carryingOrderFlow(10), orderFlowRequest("1h", day, day.Add(time.Hour)))
 		require.NoError(t, err)
 	}
@@ -1524,7 +1524,7 @@ func TestADayLargerThanTheWholeMemoryIsNeverKept(t *testing.T) {
 	requestDto := orderFlowRequest("1h", orderFlowDay(10, 12), orderFlowDay(10, 12).Add(time.Hour))
 
 	for range 2 {
-		_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+		_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 			t.Context(), indicatorViewerID, carryingOrderFlow(10), requestDto)
 		require.NoError(t, err)
 	}
@@ -1549,9 +1549,9 @@ func TestADayWhoseArchiveBreaksHalfwayIsNotRemembered(t *testing.T) {
 	)
 	requestDto := orderFlowRequest("1h", orderFlowDay(10, 12), orderFlowDay(10, 12).Add(time.Hour))
 
-	_, brokenError := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, brokenError := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), requestDto)
-	_, laterError := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, laterError := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), requestDto)
 
 	require.ErrorIs(t, brokenError, contractorderflow.ErrContractOrderFlowUnavailable)
@@ -1575,7 +1575,7 @@ func TestARunWaitingBehindAnotherForTheSameDayStillStopsWhenItsOwnTimeRunsOut(t 
 	firstDone := make(chan struct{})
 	go func() {
 		defer close(firstDone)
-		_, _ = fixture.indicatorCalculationApplication.CalculateContractIndicator(
+		_, _ = fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 			context.Background(), indicatorViewerID, carryingOrderFlow(10), requestDto)
 	}()
 	<-firstStarted
@@ -1583,7 +1583,7 @@ func TestARunWaitingBehindAnotherForTheSameDayStillStopsWhenItsOwnTimeRunsOut(t 
 	boundedRequest := requestDto
 	boundedRequest.OrderFlowPreparationAllowance = 50 * time.Millisecond
 	startedAt := time.Now()
-	_, waitingError := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, waitingError := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), boundedRequest)
 	close(releaseFirst)
 	<-firstDone
@@ -1600,7 +1600,7 @@ func TestTheLastMinuteIsNotReadBeforeItsTradesHaveSettled(t *testing.T) {
 	requestDto := orderFlowRequest("1m", at14(9, 14), at14(9, 15))
 	requestDto.OrderFlowPreparationAllowance = 50 * time.Millisecond
 
-	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), requestDto)
 
 	// The trade history mock expects nothing: being asked before the trades settled fails the test.
@@ -1615,7 +1615,7 @@ func TestAVenueConnectionTimingOutIsTheVenueFailingNotTheAllowance(t *testing.T)
 	requestDto := orderFlowRequest("1h", orderFlowDay(10, 12), orderFlowDay(10, 12).Add(time.Hour))
 	requestDto.OrderFlowPreparationAllowance = time.Minute
 
-	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), requestDto)
 
 	require.ErrorIs(t, err, contractorderflow.ErrContractOrderFlowUnavailable)

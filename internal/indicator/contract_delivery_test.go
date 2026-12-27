@@ -66,11 +66,11 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(mockController)
 
 	indicatorCalculationHandler := NewIndicatorCalculationHandler(
-		NewIndicatorCalculationApplication(
+		NewIndicatorCalculationUseCase(
 			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 			// Nothing here calculates over spot candles.
 			nil,
-			NewContractIndicatorCalculationService(
+			NewContractIndicatorCalculationUseCase(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository, contractPositionStatisticRepository,
 				contractIndicatorScriptProxy,
 				contractorderflow.NewContractOrderFlowUseCase(tradeHistoryProxy, now, contractorderflow.NewContractOrderFlowMemory(1<<20)),

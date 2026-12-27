@@ -37,10 +37,10 @@ func TestCalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testi
 	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil)
 	indicatorCalculationHandler := indicator.NewIndicatorCalculationHandler(
-		indicator.NewIndicatorCalculationApplication(
+		indicator.NewIndicatorCalculationUseCase(
 			strategyscript.NewStrategyScriptAccessUseCase(strategyscript.NewMockStrategyScriptRepository(mockController),
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController)),
-			indicator.NewIndicatorCalculationService(
+			indicator.NewSpotIndicatorCalculationUseCase(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolReader,
 				yaegi.NewYaegiIndicatorScriptProxy(yaegi.IndicatorScriptIsolation{
 					WorkerCommand:    []string{missingWorker},

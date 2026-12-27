@@ -283,10 +283,10 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 				contractFundingRateSettlementRepository, pendingMessageRepository, contractAutoOrderRepository, transactionRepository, now),
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
-			indicator.NewIndicatorCalculationService(
+			indicator.NewSpotIndicatorCalculationUseCase(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, now,
 				marketCatalog, queryMaxResults, nil),
-			indicator.NewContractIndicatorCalculationService(
+			indicator.NewContractIndicatorCalculationUseCase(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository,
 				contractPositionStatisticRepository, contractIndicatorScriptProxy,
 				contractorderflow.NewContractOrderFlowUseCase(tradeHistoryProxy, now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
