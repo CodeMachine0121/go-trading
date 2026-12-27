@@ -14,12 +14,6 @@ type ConnectorAuthorizationCodeDomain struct {
 	authorizationCode ConnectorAuthorizationCode
 }
 
-func NewConnectorAuthorizationCodeDomain(
-	authorizationCode ConnectorAuthorizationCode,
-) ConnectorAuthorizationCodeDomain {
-	return ConnectorAuthorizationCodeDomain{authorizationCode: authorizationCode}
-}
-
 func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) ID() uint {
 	return connectorAuthorizationCodeDomain.authorizationCode.ID
 }

@@ -807,10 +807,10 @@ func TestConnectorAuthorizationCodeAcceptsOnlyItsOwnConnectorAddressAndVerifier(
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			authorizationCode := NewConnectorAuthorizationCodeDomain(ConnectorAuthorizationCode{
+			authorizationCode := ConnectorAuthorizationCode{
 				ConnectorClientIdentifier: "client-A", RedirectUri: "http://localhost:51000/callback",
 				CodeChallenge: rfcCodeChallenge, Resource: testCase.resource,
-			})
+			}.ToDomain()
 			exchange, err := NewConnectorAuthorizationCodeExchangeDomain(ConnectorAuthorizationCodeExchangeDto{
 				Code: "the-code", ClientIdentifier: testCase.clientIdentifier, RedirectUri: testCase.redirectUri, CodeVerifier: testCase.codeVerifier,
 			})
@@ -833,9 +833,9 @@ func TestConnectorAuthorizationCodeExpiresAfterFiveMinutes(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			authorizationCode := NewConnectorAuthorizationCodeDomain(ConnectorAuthorizationCode{
+			authorizationCode := ConnectorAuthorizationCode{
 				ExpiresAt: testCase.issuedAt.Add(5 * time.Minute),
-			})
+			}.ToDomain()
 
 			assert.Equal(t, testCase.expired, authorizationCode.Expired(connectorRuleMoment))
 		})
@@ -843,9 +843,9 @@ func TestConnectorAuthorizationCodeExpiresAfterFiveMinutes(t *testing.T) {
 }
 
 func TestConnectorAuthorizationCodeOpensAChainRememberingTheConnectorAndAudience(t *testing.T) {
-	session := NewConnectorAuthorizationCodeDomain(ConnectorAuthorizationCode{
+	session := ConnectorAuthorizationCode{
 		UserID: 7, ConnectorClientIdentifier: "client-A", Resource: "https://mcp.example.com/mcp",
-	}).ToSession("refresh-digest", connectorRuleMoment, 30*24*time.Hour)
+	}.ToDomain().ToSession("refresh-digest", connectorRuleMoment, 30*24*time.Hour)
 
 	assert.Equal(t, user.Session{
 		UserID:                    7,
@@ -947,9 +947,9 @@ func TestConnectorAccessTokenClaimsCarryTheAudienceAndTheConnector(t *testing.T)
 		UserID: 7, Audience: "https://mcp.example.com/mcp", ConnectorClientIdentifier: "client-A", ExpiresAt: expiresAt,
 	}
 
-	fromCode := NewConnectorAuthorizationCodeDomain(ConnectorAuthorizationCode{
+	fromCode := ConnectorAuthorizationCode{
 		UserID: 7, ConnectorClientIdentifier: "client-A", Resource: "https://mcp.example.com/mcp",
-	}).ToAccessTokenClaims(expiresAt)
+	}.ToDomain().ToAccessTokenClaims(expiresAt)
 	fromSession := user.Session{
 		UserID: 7, ConnectorClientIdentifier: "client-A", Audience: "https://mcp.example.com/mcp",
 	}.ToDomain().ToAccessTokenClaims(expiresAt)

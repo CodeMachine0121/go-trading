@@ -26,3 +26,7 @@ type ConnectorAuthorizationCode struct {
 func (connectorAuthorizationCode ConnectorAuthorizationCode) TableName() string {
 	return "ConnectorAuthorizationCodes"
 }
+
+func (connectorAuthorizationCode ConnectorAuthorizationCode) ToDomain() ConnectorAuthorizationCodeDomain {
+	return ConnectorAuthorizationCodeDomain{authorizationCode: connectorAuthorizationCode}
+}

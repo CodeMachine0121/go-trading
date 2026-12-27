@@ -249,7 +249,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 		return ConnectorTokensDto{}, findError
 	}
 
-	authorizationCode := NewConnectorAuthorizationCodeDomain(storedCode)
+	authorizationCode := storedCode.ToDomain()
 	if authorizationCode.Redeemed() {
 		return ConnectorTokensDto{}, connectorAuthorizationService.revokedReplay(
 			executionContext, authorizationCode.SessionChainID())
@@ -295,7 +295,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 		}
 
 		return ConnectorTokensDto{}, connectorAuthorizationService.revokedReplay(
-			executionContext, NewConnectorAuthorizationCodeDomain(redeemedCode).SessionChainID())
+			executionContext, redeemedCode.ToDomain().SessionChainID())
 	}
 	if redeemError != nil {
 		return ConnectorTokensDto{}, redeemError
