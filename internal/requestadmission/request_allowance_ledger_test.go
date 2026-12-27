@@ -69,7 +69,7 @@ func TestRequestAllowanceLedgerAdmitsUntilTheAllowanceIsSpent(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			ledger := NewRequestAllowanceLedgerDomain(testCase.budget)
+			ledger := NewRequestAllowanceLedger(testCase.budget)
 			for _, earlier := range testCase.earlier {
 				_ = ledger.Admit(earlier.requesterKey, firstRequestAt.Add(earlier.after))
 			}
@@ -91,7 +91,7 @@ func TestRequestAllowanceLedgerAdmitsUntilTheAllowanceIsSpent(t *testing.T) {
 
 func TestRequestAllowanceLedgerForgetsOnlyRequestersWhoseAllowanceHasRefilled(t *testing.T) {
 	t.Run("ten thousand refilled sources are evicted progressively with bounded per-request work", func(t *testing.T) {
-		ledger := NewRequestAllowanceLedgerDomain(generalBudget)
+		ledger := NewRequestAllowanceLedger(generalBudget)
 		for _, earlier := range distinct(10000, 0) {
 			require.NoError(t, ledger.Admit(earlier.requesterKey, firstRequestAt.Add(earlier.after)))
 		}
@@ -111,7 +111,7 @@ func TestRequestAllowanceLedgerForgetsOnlyRequestersWhoseAllowanceHasRefilled(t 
 	})
 
 	t.Run("a source still refilling is remembered and keeps what it spent across sweeps", func(t *testing.T) {
-		ledger := NewRequestAllowanceLedgerDomain(credentialBudget)
+		ledger := NewRequestAllowanceLedger(credentialBudget)
 		require.NoError(t, ledger.Admit("address:X", firstRequestAt))
 		for range 10 {
 			require.NoError(t, ledger.Admit("address:A", firstRequestAt.Add(30*time.Second)))
@@ -134,7 +134,7 @@ func TestRequestAllowanceLedgerForgetsOnlyRequestersWhoseAllowanceHasRefilled(t 
 }
 
 func TestRequestAllowanceLedgerIsSafeUnderConcurrentLoad(t *testing.T) {
-	ledger := NewRequestAllowanceLedgerDomain(generalBudget)
+	ledger := NewRequestAllowanceLedger(generalBudget)
 	var waitGroup sync.WaitGroup
 
 	for worker := range 32 {

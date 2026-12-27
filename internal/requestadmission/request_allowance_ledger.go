@@ -30,21 +30,21 @@ type allowanceShard struct {
 	sweepCursor *allowanceEntry
 }
 
-// RequestAllowanceLedgerDomain keeps one refilling allowance per requester across 64 shards and progressively forgets those that have refilled,
+// RequestAllowanceLedger keeps one refilling allowance per requester across 64 shards and progressively forgets those that have refilled,
 // which is lossless because a full allowance behaves exactly like a fresh one.
-type RequestAllowanceLedgerDomain struct {
+type RequestAllowanceLedger struct {
 	refillRate  rate.Limit
 	burst       int
 	shards      [allowanceShardCount]allowanceShard
 	sweepCursor atomic.Uint32
 }
 
-// NewRequestAllowanceLedgerDomain raises a zero or negative budget to one per minute, saving up one.
-func NewRequestAllowanceLedgerDomain(budget RequestBudgetVo) *RequestAllowanceLedgerDomain {
+// NewRequestAllowanceLedger raises a zero or negative budget to one per minute, saving up one.
+func NewRequestAllowanceLedger(budget RequestBudgetVo) *RequestAllowanceLedger {
 	requestsPerMinute := max(1, budget.RequestsPerMinute)
 	burst := max(1, budget.Burst)
 
-	ledger := &RequestAllowanceLedgerDomain{
+	ledger := &RequestAllowanceLedger{
 		refillRate: rate.Every(time.Minute / time.Duration(requestsPerMinute)),
 		burst:      burst,
 	}
@@ -56,7 +56,7 @@ func NewRequestAllowanceLedgerDomain(budget RequestBudgetVo) *RequestAllowanceLe
 }
 
 // Admit spends one allowance, or refuses with the wait until the next one without spending anything.
-func (ledger *RequestAllowanceLedgerDomain) Admit(requesterKey string, now time.Time) error {
+func (ledger *RequestAllowanceLedger) Admit(requesterKey string, now time.Time) error {
 	// FNV-1a 64-bit hash inline to avoid heap allocations on the hot request path.
 	hash := uint64(14695981039346656037)
 	for index := range len(requesterKey) {
@@ -77,7 +77,7 @@ func (ledger *RequestAllowanceLedgerDomain) Admit(requesterKey string, now time.
 	return admitError
 }
 
-func (ledger *RequestAllowanceLedgerDomain) TrackedRequesterCount() int {
+func (ledger *RequestAllowanceLedger) TrackedRequesterCount() int {
 	total := 0
 	for index := range ledger.shards {
 		total += ledger.shards[index].count()

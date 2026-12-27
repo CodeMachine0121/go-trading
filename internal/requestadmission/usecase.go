@@ -7,10 +7,10 @@ import "time"
 type RequestAdmissionService struct {
 	accessTokenReader           IAccessTokenReader
 	now                         func() time.Time
-	requestAllowances           *RequestAllowanceLedgerDomain
-	credentialRequestAllowances *RequestAllowanceLedgerDomain
-	connectorTokenAllowances    *RequestAllowanceLedgerDomain
-	introspectionAllowances     *RequestAllowanceLedgerDomain
+	requestAllowances           *RequestAllowanceLedger
+	credentialRequestAllowances *RequestAllowanceLedger
+	connectorTokenAllowances    *RequestAllowanceLedger
+	introspectionAllowances     *RequestAllowanceLedger
 	liveStreamOccupancy         *LiveStreamOccupancyDomain
 }
 
@@ -26,10 +26,10 @@ func NewRequestAdmissionService(
 	return &RequestAdmissionService{
 		accessTokenReader:           accessTokenReader,
 		now:                         now,
-		requestAllowances:           NewRequestAllowanceLedgerDomain(requestBudget),
-		credentialRequestAllowances: NewRequestAllowanceLedgerDomain(credentialRequestBudget),
-		connectorTokenAllowances:    NewRequestAllowanceLedgerDomain(connectorTokenRequestBudget),
-		introspectionAllowances:     NewRequestAllowanceLedgerDomain(introspectionRequestBudget),
+		requestAllowances:           NewRequestAllowanceLedger(requestBudget),
+		credentialRequestAllowances: NewRequestAllowanceLedger(credentialRequestBudget),
+		connectorTokenAllowances:    NewRequestAllowanceLedger(connectorTokenRequestBudget),
+		introspectionAllowances:     NewRequestAllowanceLedger(introspectionRequestBudget),
 		liveStreamOccupancy:         NewLiveStreamOccupancyDomain(liveStreamCapacity),
 	}
 }
