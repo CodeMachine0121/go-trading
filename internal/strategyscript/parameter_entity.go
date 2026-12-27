@@ -22,22 +22,3 @@ func (strategyScriptParameter StrategyScriptParameter) ToDto() StrategyScriptPar
 		DefaultValue: strategyScriptParameter.DefaultValue,
 	}
 }
-
-// IsLookbackCount reports whether this parameter determines how many candles to read.
-func (strategyScriptParameter StrategyScriptParameter) IsLookbackCount() bool {
-	return StrategyScriptParameterKindVo(strategyScriptParameter.Kind) == StrategyScriptParameterKindLookbackCount
-}
-
-// IsOrderFlowPriceStep reports whether this parameter asks for order flow footprints at its width.
-func (strategyScriptParameter StrategyScriptParameter) IsOrderFlowPriceStep() bool {
-	return StrategyScriptParameterKindVo(strategyScriptParameter.Kind) == StrategyScriptParameterKindOrderFlowPriceStep
-}
-
-func (strategyScriptParameter StrategyScriptParameter) IsBoolean() bool {
-	return StrategyScriptParameterKindVo(strategyScriptParameter.Kind) == StrategyScriptParameterKindBoolean
-}
-
-// IsTrue reads the parameter as a boolean: zero is false, anything else is true.
-func (strategyScriptParameter StrategyScriptParameter) IsTrue() bool {
-	return strategyScriptParameter.DefaultValue != 0
-}
