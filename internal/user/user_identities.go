@@ -97,33 +97,35 @@ func (identities *userIdentities) land(flight *userLookupFlight) {
 	identities.mutex.Lock()
 	defer identities.mutex.Unlock()
 
-	if flight.err == nil && flight.user.IsEnabled && !flight.stale {
-		now := identities.now()
-		if _, exists := identities.entries[flight.userID]; !exists && len(identities.entries) >= identities.maxEntries {
-			for key, entry := range identities.entries {
-				if !now.Before(entry.cachedUntil) {
-					delete(identities.entries, key)
-				}
-			}
-			for key := range identities.entries {
-				if len(identities.entries) < identities.maxEntries {
-					break
-				}
+	defer close(flight.done)
+
+	delete(identities.flights, flight.userID)
+	if flight.err != nil || !flight.user.IsEnabled || flight.stale {
+		return
+	}
+
+	now := identities.now()
+	if _, exists := identities.entries[flight.userID]; !exists && len(identities.entries) >= identities.maxEntries {
+		for key, entry := range identities.entries {
+			if !now.Before(entry.cachedUntil) {
 				delete(identities.entries, key)
 			}
 		}
-
-		identities.entries[flight.userID] = rememberedUserIdentity{
-			id:          flight.user.ID,
-			email:       flight.user.Email,
-			isEnabled:   flight.user.IsEnabled,
-			isAdmin:     flight.user.IsAdmin,
-			cachedUntil: now.Add(identities.ttl),
+		for key := range identities.entries {
+			if len(identities.entries) < identities.maxEntries {
+				break
+			}
+			delete(identities.entries, key)
 		}
 	}
 
-	delete(identities.flights, flight.userID)
-	close(flight.done)
+	identities.entries[flight.userID] = rememberedUserIdentity{
+		id:          flight.user.ID,
+		email:       flight.user.Email,
+		isEnabled:   flight.user.IsEnabled,
+		isAdmin:     flight.user.IsAdmin,
+		cachedUntil: now.Add(identities.ttl),
+	}
 }
 
 // forget drops the identity and marks a lookup in flight stale, so what it read before is not written back.
