@@ -7,8 +7,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=connectorauthorization -self_package=github.com/CodeMachine0121/go-trading/internal/connectorauthorization -mock_names=IConnectorClientRepository=MockConnectorClientRepository,IConnectorAuthorizationRequestRepository=MockConnectorAuthorizationRequestRepository,IConnectorAuthorizationCodeRepository=MockConnectorAuthorizationCodeRepository,IUserReader=MockUserReader,IUserIdentityRecaller=MockUserIdentityRecaller,ISessionRotator=MockSessionRotator,ISessionChainRevoker=MockSessionChainRevoker,IAccessTokenProxy=MockAccessTokenProxy,IRefreshTokenProxy=MockRefreshTokenProxy,IOpaqueIdentifierProxy=MockOpaqueIdentifierProxy
-
 type IConnectorClientRepository interface {
 	Save(executionContext context.Context, connectorClient ConnectorClient) (ConnectorClient, error)
 	// FindOneByClientIdentifier returns ErrConnectorClientNotFound when absent.

@@ -25,7 +25,7 @@ packages:
       all: false
   github.com/CodeMachine0121/go-trading/internal/connectorauthorization:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/contractkcandle:
     config:
       all: false
