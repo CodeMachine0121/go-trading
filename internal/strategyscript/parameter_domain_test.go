@@ -1,6 +1,8 @@
 package strategyscript
 
 import (
+	"encoding/json"
+	"math"
 	"strings"
 	"testing"
 
@@ -457,4 +459,24 @@ func TestApplyingReadsTheSuppliedValuesBeforeItJudgesThem(t *testing.T) {
 		{Name: "期數", Kind: "lookbackCount", DefaultValue: 30}, {Name: "開", Kind: "boolean", DefaultValue: 1},
 	}, applied.ToDtos(), "the last value given to a name wins")
 	assert.Equal(t, 20, parameters.MaximumLookbackCount(), "the declaration itself is left as it was")
+}
+
+// A caller may send -0, which JSON keeps apart from 0; a switched-off knob is stored and answered as plain 0 all the same.
+func TestABooleanGivenAsNegativeZeroIsSettledAsZero(t *testing.T) {
+	negativeZero := math.Copysign(0, -1)
+
+	declared := parametersOf(t, booleanParameter("開關", negativeZero))
+	applied, applyError := parametersOf(t, booleanParameter("開關", 1)).
+		Applying([]StrategyScriptParameterValueDto{{Name: "開關", Value: negativeZero}})
+	require.NoError(t, applyError)
+
+	for name, parameters := range map[string]StrategyScriptParametersDomain{"declared": declared, "applied": applied} {
+		t.Run(name, func(t *testing.T) {
+			answered, encodeError := json.Marshal(parameters.ToDtos())
+			require.NoError(t, encodeError)
+			assert.JSONEq(t, `[{"name":"開關","kind":"boolean","defaultValue":0}]`, string(answered))
+			assert.NotContains(t, string(answered), "-0")
+			assert.False(t, math.Signbit(parameters.ToEntities()[0].DefaultValue))
+		})
+	}
 }

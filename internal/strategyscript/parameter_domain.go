@@ -98,7 +98,10 @@ func (parameterDomain StrategyScriptParameterDomain) Taking(value float64) (Stra
 				ErrStrategyScriptParameterValidation, parameterDomain.name, value)
 		}
 	case StrategyScriptParameterKindBoolean:
-		if value != 0 {
+		// Written out rather than left as it is, because the value may be a negative zero.
+		isTrue := value != 0
+		value = 0
+		if isTrue {
 			value = 1
 		}
 	case StrategyScriptParameterKindNumber:
