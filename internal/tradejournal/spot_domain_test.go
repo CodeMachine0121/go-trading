@@ -487,7 +487,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 			withFee(spotBuy(1, spotBoughtAt, "1050", "1000"), "1496"),
 			withFee(spotSell(2, soldAt, "1120", "1000"), "604"))
 
-		outcome := NewSpotTradeOutcomeDomain(recordDomain, SpotTradeMarketFactsVo{}).Outcome()
+		outcome := NewSpotTradeOutcomeDomain(recordDomain, TradePriceFactsVo{}).Outcome()
 
 		assert.Equal(t, "70000", outcome.GrossProfit.String())
 		assert.Equal(t, "2100", outcome.TotalFee.String())
@@ -504,7 +504,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 		recordDomain := spotRecordOf("closed", decimal.NullDecimal{},
 			spotBuy(1, spotBoughtAt, "1050", "1000"), spotSell(2, soldAt, "1120", "1000"))
 
-		outcome := NewSpotTradeOutcomeDomain(recordDomain, SpotTradeMarketFactsVo{}).Outcome()
+		outcome := NewSpotTradeOutcomeDomain(recordDomain, TradePriceFactsVo{}).Outcome()
 
 		assert.NotNil(t, outcome.ReturnRate)
 		assert.Nil(t, outcome.RMultiple)
@@ -515,7 +515,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 		recordDomain := spotRecordOf("closed", price("1000"),
 			spotBuy(1, spotBoughtAt, "1050", "1000"), spotSell(2, soldAt, "1120", "1000"))
 
-		outcome := NewSpotTradeOutcomeDomain(recordDomain, SpotTradeMarketFactsVo{
+		outcome := NewSpotTradeOutcomeDomain(recordDomain, TradePriceFactsVo{
 			ExtremesRequested: true,
 			PriceExtremes: kcandle.PriceExtremesVo{
 				Has: true, LowestPrice: decimal.RequireFromString("1020"), HighestPrice: decimal.RequireFromString("1150"),
@@ -535,7 +535,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 		recordDomain := spotRecordOf("closed", price("1000"),
 			spotBuy(1, spotBoughtAt, "1050", "1000"), spotSell(2, soldAt, "1120", "1000"))
 
-		outcome := NewSpotTradeOutcomeDomain(recordDomain, SpotTradeMarketFactsVo{ExtremesRequested: true}).Outcome()
+		outcome := NewSpotTradeOutcomeDomain(recordDomain, TradePriceFactsVo{ExtremesRequested: true}).Outcome()
 
 		assert.False(t, outcome.Excursion.Available)
 		assert.Equal(t, "noMarketData", outcome.Excursion.UnavailableReason)
@@ -545,7 +545,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 	t.Run("a summary does not work out excursions", func(t *testing.T) {
 		recordDomain := spotRecordOf("closed", price("1000"), spotBuy(1, spotBoughtAt, "1050", "1000"))
 
-		outcome := NewSpotTradeOutcomeDomain(recordDomain, SpotTradeMarketFactsVo{}).Outcome()
+		outcome := NewSpotTradeOutcomeDomain(recordDomain, TradePriceFactsVo{}).Outcome()
 
 		assert.Equal(t, "notComputed", outcome.Excursion.UnavailableReason)
 	})
@@ -553,7 +553,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 	t.Run("a held trade is marked at the latest price and has no share captured yet", func(t *testing.T) {
 		recordDomain := spotRecordOf("open", decimal.NullDecimal{}, spotBuy(1, spotBoughtAt, "1050", "1000"))
 
-		outcome := NewSpotTradeOutcomeDomain(recordDomain, SpotTradeMarketFactsVo{
+		outcome := NewSpotTradeOutcomeDomain(recordDomain, TradePriceFactsVo{
 			LatestPrice: decimal.RequireFromString("1080"), HasLatestPrice: true, ExtremesRequested: true,
 			PriceExtremes: kcandle.PriceExtremesVo{
 				Has: true, LowestPrice: decimal.RequireFromString("1040"), HighestPrice: decimal.RequireFromString("1090"),
@@ -569,7 +569,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 	t.Run("a held trade without a latest price is not marked", func(t *testing.T) {
 		recordDomain := spotRecordOf("open", decimal.NullDecimal{}, spotBuy(1, spotBoughtAt, "1050", "1000"))
 
-		outcome := NewSpotTradeOutcomeDomain(recordDomain, SpotTradeMarketFactsVo{}).Outcome()
+		outcome := NewSpotTradeOutcomeDomain(recordDomain, TradePriceFactsVo{}).Outcome()
 
 		assert.False(t, outcome.FloatingProfit.Available)
 		assert.Equal(t, "noLatestPrice", outcome.FloatingProfit.UnavailableReason)
@@ -579,7 +579,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 		recordDomain := spotRecordOf("closed", decimal.NullDecimal{},
 			spotBuy(1, spotBoughtAt, "1050", "1000"), spotSell(2, soldAt, "1120", "1000"))
 
-		outcome := NewSpotTradeOutcomeDomain(recordDomain, SpotTradeMarketFactsVo{HasLatestPrice: true}).Outcome()
+		outcome := NewSpotTradeOutcomeDomain(recordDomain, TradePriceFactsVo{HasLatestPrice: true}).Outcome()
 
 		assert.Equal(t, "notOpen", outcome.FloatingProfit.UnavailableReason)
 	})
@@ -590,7 +590,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 			Fills: []SpotTradeFill{spotBuy(1, spotBoughtAt, "1005", "1000")},
 		}
 
-		outcome := NewSpotTradeOutcomeDomain(NewSpotTradeRecordDomain(record), SpotTradeMarketFactsVo{}).Outcome()
+		outcome := NewSpotTradeOutcomeDomain(NewSpotTradeRecordDomain(record), TradePriceFactsVo{}).Outcome()
 
 		require.NotNil(t, outcome.EntrySlippagePercentage)
 		assert.InDelta(t, 0.5, *outcome.EntrySlippagePercentage, 0.0001)
@@ -599,7 +599,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 	t.Run("a trade without a bot round has no slippage", func(t *testing.T) {
 		recordDomain := spotRecordOf("open", decimal.NullDecimal{}, spotBuy(1, spotBoughtAt, "1050", "1000"))
 
-		assert.Nil(t, NewSpotTradeOutcomeDomain(recordDomain, SpotTradeMarketFactsVo{}).Outcome().EntrySlippagePercentage)
+		assert.Nil(t, NewSpotTradeOutcomeDomain(recordDomain, TradePriceFactsVo{}).Outcome().EntrySlippagePercentage)
 	})
 }
 

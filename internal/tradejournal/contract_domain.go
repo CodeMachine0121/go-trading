@@ -112,6 +112,15 @@ func (recordDomain ContractTradeRecordDomain) Ledger() TradeLedgerDomain {
 	return recordDomain.fills().Ledger()
 }
 
+// EntryLeverage reads a leverage that is not positive as one times, as a trade gets when it is opened without one.
+func (recordDomain ContractTradeRecordDomain) EntryLeverage() decimal.Decimal {
+	if !recordDomain.record.Leverage.IsPositive() {
+		return smallestTradeLeverage
+	}
+
+	return recordDomain.record.Leverage
+}
+
 // FeeRateMissing means at least one fee is zero only because no rate was set.
 func (recordDomain ContractTradeRecordDomain) FeeRateMissing() bool {
 	return slices.ContainsFunc(recordDomain.record.Fills, func(fill ContractTradeFill) bool {
@@ -440,14 +449,7 @@ func (fundingDomain ContractTradeFundingDomain) FundingFor(
 	return ContractTradeFundingDto{Available: true, Amount: received, SettlementCount: settlementCount}
 }
 
-const (
-	rMultipleUnavailableNoStopLoss           = "noStopLoss"
-	outcomeUnavailableNotOpen                = "notOpen"
-	outcomeUnavailableNoLatestPrice          = "noLatestPrice"
-	outcomeUnavailableNoTradingSpecification = "noTradingSpecification"
-	outcomeUnavailableNotComputed            = "notComputed"
-	outcomeUnavailableNotClosed              = "notClosed"
-)
+const outcomeUnavailableNotClosed = "notClosed"
 
 // contractPlausibleFeeRateBand is far wider than any contract venue's rate, so only a fee written against the wrong unit falls outside it.
 var contractPlausibleFeeRateBand = PlausibleFeeRateBandVo{
@@ -457,25 +459,25 @@ var contractPlausibleFeeRateBand = PlausibleFeeRateBandVo{
 
 // ContractTradeOutcomeDomain puts a trade's fills, plan and market facts together into what it came to.
 type ContractTradeOutcomeDomain struct {
-	record          ContractTradeRecord
-	ledger          TradeLedgerDomain
-	feeRateMissing  bool
-	direction       position.PositionDirectionVo
-	facts           ContractTradeMarketFactsVo
-	tradingRules    position.ContractTradingRulesDomain
-	rulesRequested  bool
-	hasTradingRules bool
+	record      ContractTradeRecordDomain
+	ledger      TradeLedgerDomain
+	figures     TradeOutcomeDomain
+	funding     ContractTradeFundingDto
+	liquidation ContractTradeLiquidationDomain
 }
 
 func NewContractTradeOutcomeDomain(
 	recordDomain ContractTradeRecordDomain, facts ContractTradeMarketFactsVo,
 ) ContractTradeOutcomeDomain {
+	ledger, direction := recordDomain.Ledger(), recordDomain.Direction()
+
 	return ContractTradeOutcomeDomain{
-		record:         recordDomain.record,
-		ledger:         recordDomain.Ledger(),
-		feeRateMissing: recordDomain.FeeRateMissing(),
-		direction:      recordDomain.Direction(),
-		facts:          facts,
+		record: recordDomain,
+		ledger: ledger,
+		figures: NewTradeOutcomeDomain(
+			ledger, direction, recordDomain.IsOpen(), recordDomain.record.PlannedStopLossPrice, facts.ToPriceFacts()),
+		funding:     NewContractTradeFundingDomain(ledger, direction).FundingFor(facts),
+		liquidation: NewContractTradeLiquidationDomain(ledger, direction, recordDomain.record.Leverage),
 	}
 }
 
@@ -483,101 +485,42 @@ func NewContractTradeOutcomeDomain(
 func (outcomeDomain ContractTradeOutcomeDomain) WithTradingRules(
 	tradingRules position.ContractTradingRulesDomain, hasTradingRules bool,
 ) ContractTradeOutcomeDomain {
-	outcomeDomain.tradingRules = tradingRules
-	outcomeDomain.rulesRequested = true
-	outcomeDomain.hasTradingRules = hasTradingRules
+	outcomeDomain.liquidation = outcomeDomain.liquidation.WithTradingRules(tradingRules, hasTradingRules)
 
 	return outcomeDomain
 }
 
 func (outcomeDomain ContractTradeOutcomeDomain) Outcome() ContractTradeOutcomeDto {
-	ledger := outcomeDomain.ledger
-	grossProfit := ledger.GrossProfit(outcomeDomain.direction)
-	totalFee := ledger.TotalFee()
-	funding := NewContractTradeFundingDomain(ledger, outcomeDomain.direction).FundingFor(outcomeDomain.facts)
+	ledger, figures, funding := outcomeDomain.ledger, outcomeDomain.figures, outcomeDomain.funding
+	isHeld := outcomeDomain.record.IsOpen()
 
-	netProfit := grossProfit.Sub(totalFee)
+	totalFee := ledger.TotalFee()
+	netProfit := figures.GrossProfit().Sub(totalFee)
 	if funding.Available {
 		netProfit = netProfit.Add(funding.Amount)
 	}
 
-	plannedRisk := NewPlannedRiskDomain(
-		ledger.AverageEntryPrice(), ledger.EnteredQuantity(), outcomeDomain.record.PlannedStopLossPrice)
-	isHeld := outcomeDomain.record.Status == string(ContractTradeStatusOpen)
-
-	floatingProfit := TradeFloatingDto{UnavailableReason: outcomeUnavailableNotOpen}
-	if isHeld && !outcomeDomain.facts.HasLatestPrice {
-		floatingProfit = TradeFloatingDto{UnavailableReason: outcomeUnavailableNoLatestPrice}
-	}
-	if isHeld && outcomeDomain.facts.HasLatestPrice {
-		floatingProfit = TradeFloatingDto{
-			Available: true,
-			Price:     outcomeDomain.facts.LatestPrice,
-			Amount:    ledger.OpenProfitAt(outcomeDomain.direction, outcomeDomain.facts.LatestPrice),
-		}
-	}
-
-	liquidation := ContractTradeLiquidationDto{UnavailableReason: outcomeUnavailableNotOpen}
-	switch {
-	case !isHeld:
-	case !outcomeDomain.rulesRequested:
-		liquidation = ContractTradeLiquidationDto{UnavailableReason: outcomeUnavailableNotComputed}
-	case !outcomeDomain.hasTradingRules:
-		liquidation = ContractTradeLiquidationDto{UnavailableReason: outcomeUnavailableNoTradingSpecification}
-	default:
-		// The replay's isolated-margin formula on what is still held, so the journal and the replay never disagree.
-		averageEntryPrice := ledger.AverageEntryPrice()
-		openQuantity := ledger.Position()
-		openPosition := position.NewHeldContractPositionDomain(
-			outcomeDomain.direction, averageEntryPrice, openQuantity, outcomeDomain.record.Leverage,
-			outcomeDomain.tradingRules.TierFor(averageEntryPrice.Mul(openQuantity)))
-		liquidationPrice := openPosition.LiquidationPrice()
-		liquidation = ContractTradeLiquidationDto{Available: true, CannotBeLiquidated: true}
-		if liquidationPrice.IsPositive() {
-			liquidation = ContractTradeLiquidationDto{
-				Available: true,
-				Price:     outcomeDomain.tradingRules.RoundedToTick(liquidationPrice),
-			}
-		}
-	}
-
-	// Slippage is positive when the fill was worse than the bot's reference price: paying more on a long, receiving less on a short.
-	entrySlippagePercentage := (*float64)(nil)
-	referencePrice := outcomeDomain.record.SourceReferencePrice
-	if referencePrice.Valid && referencePrice.Decimal.IsPositive() {
-		difference := ledger.AverageEntryPrice().Sub(referencePrice.Decimal)
-		if outcomeDomain.direction == position.PositionDirectionShort {
-			difference = difference.Neg()
-		}
-		slippagePercentage := difference.Div(referencePrice.Decimal).Mul(tradeJournalHundredPercent).InexactFloat64()
-		entrySlippagePercentage = &slippagePercentage
-	}
-
-	// A leverage that is not positive is one times, the same reading a trade gets when it is opened.
-	leverage := outcomeDomain.record.Leverage
-	if !leverage.IsPositive() {
-		leverage = smallestTradeLeverage
-	}
 	entryNotional := ledger.EntryValue()
-	entryMargin := entryNotional.DivRound(leverage, averagePriceScale)
+	entryMargin := entryNotional.DivRound(outcomeDomain.record.EntryLeverage(), averagePriceScale)
 
 	outcomeDto := ContractTradeOutcomeDto{
-		GrossProfit:              grossProfit,
-		TotalFee:                 totalFee,
-		FeeRateMissing:           outcomeDomain.feeRateMissing,
-		Funding:                  funding,
-		NetProfit:                netProfit,
-		NetProfitExcludesFunding: !funding.Available,
-		PlannedRisk:              plannedRisk.Value(),
-		RMultiple:                plannedRisk.RMultipleOf(netProfit),
-		Excursion: NewTradeExcursionDomain(ledger, outcomeDomain.direction, plannedRisk).
-			ExcursionFor(outcomeDomain.facts.ExtremesRequested, outcomeDomain.facts.PriceExtremes),
-		FloatingProfit:          floatingProfit,
-		LiquidationPrice:        liquidation,
-		EntrySlippagePercentage: entrySlippagePercentage,
-		EntryNotional:           entryNotional,
-		EntryMargin:             entryMargin,
-		ImplausibleFeeFillIDs:   ledger.ImplausibleFeeFillIDs(contractPlausibleFeeRateBand),
+		GrossProfit:                figures.GrossProfit(),
+		TotalFee:                   totalFee,
+		FeeRateMissing:             outcomeDomain.record.FeeRateMissing(),
+		Funding:                    funding,
+		NetProfit:                  netProfit,
+		NetProfitExcludesFunding:   !funding.Available,
+		PlannedRisk:                figures.PlannedRisk(),
+		RMultiple:                  figures.RMultipleOf(netProfit),
+		RMultipleUnavailableReason: figures.RMultipleUnavailableReason(),
+		Excursion:                  figures.Excursion(),
+		ProfitCaptureRate:          figures.ProfitCaptureRate(),
+		FloatingProfit:             figures.FloatingProfit(),
+		LiquidationPrice:           outcomeDomain.liquidation.Estimate(isHeld),
+		EntrySlippagePercentage:    figures.EntrySlippagePercentage(outcomeDomain.record.record.SourceReferencePrice),
+		EntryNotional:              entryNotional,
+		EntryMargin:                entryMargin,
+		ImplausibleFeeFillIDs:      ledger.ImplausibleFeeFillIDs(contractPlausibleFeeRateBand),
 	}
 
 	switch {
@@ -586,16 +529,6 @@ func (outcomeDomain ContractTradeOutcomeDomain) Outcome() ContractTradeOutcomeDt
 	case entryMargin.IsPositive():
 		returnOnMarginPercentage := netProfit.Div(entryMargin).Mul(tradeJournalHundredPercent).InexactFloat64()
 		outcomeDto.ReturnOnMarginPercentage = &returnOnMarginPercentage
-	}
-
-	if !plannedRisk.Value().Valid {
-		outcomeDto.RMultipleUnavailableReason = rMultipleUnavailableNoStopLoss
-	}
-
-	// Only a finished trade has a share captured; while held, the realised part is not the trade's result.
-	if !isHeld && outcomeDto.Excursion.Available && outcomeDto.Excursion.FavorableProfit.IsPositive() {
-		profitCaptureRate := grossProfit.Div(outcomeDto.Excursion.FavorableProfit).InexactFloat64()
-		outcomeDto.ProfitCaptureRate = &profitCaptureRate
 	}
 
 	return outcomeDto

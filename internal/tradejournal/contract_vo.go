@@ -28,6 +28,16 @@ type ContractTradeMarketFactsVo struct {
 	PriceExtremes     kcandle.PriceExtremesVo
 }
 
+// ToPriceFacts leaves out the funding, which only contracts have.
+func (factsVo ContractTradeMarketFactsVo) ToPriceFacts() TradePriceFactsVo {
+	return TradePriceFactsVo{
+		LatestPrice:       factsVo.LatestPrice,
+		HasLatestPrice:    factsVo.HasLatestPrice,
+		ExtremesRequested: factsVo.ExtremesRequested,
+		PriceExtremes:     factsVo.PriceExtremes,
+	}
+}
+
 type FundingSettlementVo struct {
 	SettlementTime time.Time
 	FundingRate    decimal.Decimal

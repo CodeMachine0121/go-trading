@@ -507,14 +507,14 @@ func (journalService *SpotTradeJournalService) withLedgerFigures(
 // latestPricesOf reads every held symbol's latest price in one call; a failed read leaves each held symbol without one, never at zero.
 func (journalService *SpotTradeJournalService) latestPricesOf(
 	executionContext context.Context, records []SpotTradeRecord,
-) map[string]SpotTradeMarketFactsVo {
-	factsBySymbol := map[string]SpotTradeMarketFactsVo{}
+) map[string]TradePriceFactsVo {
+	factsBySymbol := map[string]TradePriceFactsVo{}
 	heldSymbols := []string{}
 	for _, record := range records {
 		if _, isHeld := factsBySymbol[record.Symbol]; isHeld || record.Status != string(SpotTradeStatusOpen) {
 			continue
 		}
-		factsBySymbol[record.Symbol] = SpotTradeMarketFactsVo{}
+		factsBySymbol[record.Symbol] = TradePriceFactsVo{}
 		heldSymbols = append(heldSymbols, record.Symbol)
 	}
 	if len(heldSymbols) == 0 {
@@ -526,7 +526,7 @@ func (journalService *SpotTradeJournalService) latestPricesOf(
 		return factsBySymbol
 	}
 	for _, latestCandle := range latestCandles {
-		factsBySymbol[latestCandle.Symbol] = SpotTradeMarketFactsVo{LatestPrice: latestCandle.Close, HasLatestPrice: true}
+		factsBySymbol[latestCandle.Symbol] = TradePriceFactsVo{LatestPrice: latestCandle.Close, HasLatestPrice: true}
 	}
 
 	return factsBySymbol

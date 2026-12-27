@@ -5,6 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
@@ -48,6 +49,15 @@ type TradeRulesWordingVo struct {
 	ValidationError error
 	LockedError     error
 	Ledger          TradeLedgerWordingVo
+}
+
+// TradePriceFactsVo is what the market's prices said while a trade of either journal was held; each part may be missing and is then reported as such, never as zero.
+type TradePriceFactsVo struct {
+	LatestPrice    decimal.Decimal
+	HasLatestPrice bool
+	// ExtremesRequested is false where only a summary is wanted, so excursions are reported as not computed.
+	ExtremesRequested bool
+	PriceExtremes     kcandle.PriceExtremesVo
 }
 
 // TradeListFilterVo leaves Status, Symbol and Market blank and OpenedSince nil to mean no narrowing.
