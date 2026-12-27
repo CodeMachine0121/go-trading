@@ -3,22 +3,19 @@ package contractmarketdata
 import (
 	"context"
 	"fmt"
-	"strings"
-	"sync"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
-	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // ContractFundingRateService keeps every watched contract's funding settlements complete via one catch-up path (after the last held settlement, or from the first) used by every trigger.
 type ContractFundingRateService struct {
-	settlementRepository            IContractFundingRateSettlementRepository
-	contractTradingSymbolRepository IContractTradingSymbolReader
-	fundingRateProxy                IContractFundingRateProxy
-	now                             func() time.Time
-	queryMaxResults                 int
+	settlementRepository IContractFundingRateSettlementRepository
+	seriesRounds         contractSeriesRounds
+	fundingRateProxy     IContractFundingRateProxy
+	now                  func() time.Time
+	queryMaxResults      int
 }
 
 func NewContractFundingRateService(
@@ -29,11 +26,11 @@ func NewContractFundingRateService(
 	queryMaxResults int,
 ) *ContractFundingRateService {
 	return &ContractFundingRateService{
-		settlementRepository:            settlementRepository,
-		contractTradingSymbolRepository: contractTradingSymbolRepository,
-		fundingRateProxy:                fundingRateProxy,
-		now:                             now,
-		queryMaxResults:                 queryMaxResults,
+		settlementRepository: settlementRepository,
+		seriesRounds:         contractSeriesRounds{contractTradingSymbols: contractTradingSymbolRepository, now: now},
+		fundingRateProxy:     fundingRateProxy,
+		now:                  now,
+		queryMaxResults:      queryMaxResults,
 	}
 }
 
@@ -41,51 +38,15 @@ func NewContractFundingRateService(
 func (contractFundingRateService *ContractFundingRateService) RunRound(
 	executionContext context.Context,
 ) (ContractSeriesIngestionReportDto, error) {
-	currentTime := contractFundingRateService.now()
-
-	watchedSymbols, findError := contractFundingRateService.contractTradingSymbolRepository.
-		FindWatched(executionContext)
-	if findError != nil {
-		return ContractSeriesIngestionReportDto{}, findError
-	}
-
-	symbolReports := make([]ContractSeriesSymbolReportDto, len(watchedSymbols))
-
-	// A plain WaitGroup, not errgroup, so one failing contract does not cancel the rest.
-	var waitGroup sync.WaitGroup
-	for index, watchedSymbol := range watchedSymbols {
-		waitGroup.Go(func() {
-			symbolReports[index] = contractFundingRateService.catchUpSymbol(
-				executionContext, watchedSymbol, currentTime)
-		})
-	}
-	waitGroup.Wait()
-
-	return ContractSeriesIngestionReportDto{SymbolReports: symbolReports}, nil
+	return contractFundingRateService.seriesRounds.runForWatched(executionContext, contractFundingRateService.catchUpSymbol)
 }
 
 // RunRoundFor catches one contract up on demand, e.g. when it joins the watchlist.
 func (contractFundingRateService *ContractFundingRateService) RunRoundFor(
 	executionContext context.Context, symbol string,
 ) (ContractSeriesSymbolReportDto, error) {
-	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
-	if symbolError != nil {
-		return ContractSeriesSymbolReportDto{}, fmt.Errorf(
-			"%w: %w", tradingsymbol.ErrTradingSymbolNamed, symbolError)
-	}
-
-	registeredSymbol, isRegistered, findError := contractFundingRateService.
-		contractTradingSymbolRepository.FindBySymbol(executionContext, contractSymbol.Value())
-	if findError != nil {
-		return ContractSeriesSymbolReportDto{}, findError
-	}
-	if !isRegistered {
-		return ContractSeriesSymbolReportDto{}, fmt.Errorf(
-			"%w: %s", tradingsymbol.ErrTradingSymbolNotRegistered, contractSymbol.Value())
-	}
-
-	return contractFundingRateService.catchUpSymbol(
-		executionContext, registeredSymbol, contractFundingRateService.now()), nil
+	return contractFundingRateService.seriesRounds.runForOne(
+		executionContext, symbol, contractFundingRateService.catchUpSymbol)
 }
 
 // FindSettlementsInRange returns one contract's settlements in range, earliest first; a range over the maximum is refused rather than truncated.

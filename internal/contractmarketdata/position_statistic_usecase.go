@@ -3,20 +3,17 @@ package contractmarketdata
 import (
 	"context"
 	"fmt"
-	"strings"
-	"sync"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
-	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // ContractPositionStatisticService records every watched contract's five-minute position statistics, since the venue keeps only thirty days; every trigger fetches from an hour before the last held statistic.
 type ContractPositionStatisticService struct {
-	statisticRepository             IContractPositionStatisticRepository
-	contractTradingSymbolRepository IContractTradingSymbolReader
-	positionStatisticProxy          IContractPositionStatisticProxy
+	statisticRepository    IContractPositionStatisticRepository
+	seriesRounds           contractSeriesRounds
+	positionStatisticProxy IContractPositionStatisticProxy
 	// positionStatisticArchiveProxy reads the venue's multi-year archive; only contract history syncs use it.
 	positionStatisticArchiveProxy IContractPositionStatisticArchiveProxy
 	now                           func() time.Time
@@ -32,12 +29,12 @@ func NewContractPositionStatisticService(
 	queryMaxResults int,
 ) *ContractPositionStatisticService {
 	return &ContractPositionStatisticService{
-		statisticRepository:             statisticRepository,
-		contractTradingSymbolRepository: contractTradingSymbolRepository,
-		positionStatisticProxy:          positionStatisticProxy,
-		positionStatisticArchiveProxy:   positionStatisticArchiveProxy,
-		now:                             now,
-		queryMaxResults:                 queryMaxResults,
+		statisticRepository:           statisticRepository,
+		seriesRounds:                  contractSeriesRounds{contractTradingSymbols: contractTradingSymbolRepository, now: now},
+		positionStatisticProxy:        positionStatisticProxy,
+		positionStatisticArchiveProxy: positionStatisticArchiveProxy,
+		now:                           now,
+		queryMaxResults:               queryMaxResults,
 	}
 }
 
@@ -45,51 +42,15 @@ func NewContractPositionStatisticService(
 func (contractPositionStatisticService *ContractPositionStatisticService) RunRound(
 	executionContext context.Context,
 ) (ContractSeriesIngestionReportDto, error) {
-	currentTime := contractPositionStatisticService.now()
-
-	watchedSymbols, findError := contractPositionStatisticService.contractTradingSymbolRepository.
-		FindWatched(executionContext)
-	if findError != nil {
-		return ContractSeriesIngestionReportDto{}, findError
-	}
-
-	symbolReports := make([]ContractSeriesSymbolReportDto, len(watchedSymbols))
-
-	// A plain WaitGroup, not errgroup, so one failing contract does not cancel the rest.
-	var waitGroup sync.WaitGroup
-	for index, watchedSymbol := range watchedSymbols {
-		waitGroup.Go(func() {
-			symbolReports[index] = contractPositionStatisticService.recordSymbol(
-				executionContext, watchedSymbol, currentTime)
-		})
-	}
-	waitGroup.Wait()
-
-	return ContractSeriesIngestionReportDto{SymbolReports: symbolReports}, nil
+	return contractPositionStatisticService.seriesRounds.runForWatched(executionContext, contractPositionStatisticService.recordSymbol)
 }
 
 // RunRoundFor records new statistics for one contract, e.g. one that just joined the watchlist.
 func (contractPositionStatisticService *ContractPositionStatisticService) RunRoundFor(
 	executionContext context.Context, symbol string,
 ) (ContractSeriesSymbolReportDto, error) {
-	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
-	if symbolError != nil {
-		return ContractSeriesSymbolReportDto{}, fmt.Errorf(
-			"%w: %w", tradingsymbol.ErrTradingSymbolNamed, symbolError)
-	}
-
-	registeredSymbol, isRegistered, findError := contractPositionStatisticService.
-		contractTradingSymbolRepository.FindBySymbol(executionContext, contractSymbol.Value())
-	if findError != nil {
-		return ContractSeriesSymbolReportDto{}, findError
-	}
-	if !isRegistered {
-		return ContractSeriesSymbolReportDto{}, fmt.Errorf(
-			"%w: %s", tradingsymbol.ErrTradingSymbolNotRegistered, contractSymbol.Value())
-	}
-
-	return contractPositionStatisticService.recordSymbol(
-		executionContext, registeredSymbol, contractPositionStatisticService.now()), nil
+	return contractPositionStatisticService.seriesRounds.runForOne(
+		executionContext, symbol, contractPositionStatisticService.recordSymbol)
 }
 
 // FindStatisticsInRange returns one contract's statistics in range, earliest first; a range over the maximum is refused rather than truncated.
