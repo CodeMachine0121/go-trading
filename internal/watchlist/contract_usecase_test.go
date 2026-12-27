@@ -43,9 +43,9 @@ func newContractWatchlistUnderTest(t *testing.T) contractWatchlistUnderTest {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
-	candleRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
+	candleRepository := contractkcandle.NewMockKCandleContractRepository(t)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(mockController)
+	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(t)
 	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(t)
 	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
 	fundingRateProxy := contractmarketdata.NewMockContractFundingRateProxy(mockController)
@@ -58,7 +58,7 @@ func newContractWatchlistUnderTest(t *testing.T) contractWatchlistUnderTest {
 		statisticRepository, symbolRepository, statisticProxy,
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
 	ingestionUseCase := contractkcandle.NewContractKCandleIngestionUseCase(
-		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController), symbolRepository,
+		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(t), symbolRepository,
 		marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticUseCase, 2, "replica-under-test")
@@ -107,10 +107,10 @@ func TestContractApplicationCatchesAContractUpTheMomentItIsAdded(t *testing.T) {
 	}).Return(nil).Once()
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
-	underTest.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]contractkcandle.KCandleContract{}, nil)
-	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Times(1)
+	underTest.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+		Return([]contractkcandle.KCandleContract{}, nil).Once()
+	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+		Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
 	// Its whole funding rate history, from its first settlement.
 	underTest.settlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil)
@@ -148,7 +148,6 @@ func TestContractApplicationDoesNotCatchUpAContractItRefusedToAdd(t *testing.T) 
 	underTest := newContractWatchlistUnderTest(t).withoutAnAccount()
 	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "NOSUCHPAIR").
 		Return(tradingsymbol.ContractSymbolListingVo{}, nil).Once()
-	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Times(0)
 
 	addError := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "NOSUCHPAIR")
 
@@ -201,10 +200,10 @@ func TestContractApplicationSaysWhichSeriesCouldNotBeCaughtUpWhenAContractIsAdde
 	underTest.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
-	underTest.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]contractkcandle.KCandleContract{}, nil)
-	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		Return([]contractkcandle.ContractMarketKCandleVo{}, nil)
+	underTest.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+		Return([]contractkcandle.KCandleContract{}, nil).Once()
+	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+		Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
 	underTest.settlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil)
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -233,8 +232,8 @@ func (underTest contractWatchlistUnderTest) addingBitcoinCatchesTheOtherSeriesUp
 	underTest.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
-	underTest.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).Return([]contractkcandle.KCandleContract{}, nil)
-	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Return([]contractkcandle.ContractMarketKCandleVo{}, nil)
+	underTest.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).Return([]contractkcandle.KCandleContract{}, nil).Once()
+	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
 	underTest.settlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil)
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
@@ -346,7 +345,7 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
 	watchlistUseCase := NewContractWatchlistUseCase(
 		tradingsymbol.NewContractTradingSymbolUseCase(symbolRepository,
-			contractkcandle.NewMockKCandleContractRepository(mockController),
+			contractkcandle.NewMockKCandleContractRepository(t),
 			tradingsymbol.NewMockContractSymbolLookupProxy(t), now),
 		nil, fundingRateUseCase, positionStatisticUseCase, nil)
 	symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").

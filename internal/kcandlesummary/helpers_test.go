@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -22,20 +22,11 @@ func octoberDay(day int) time.Time {
 	return time.Date(2026, 10, day, 0, 0, 0, 0, time.UTC)
 }
 
-type stretchMatcher struct{ startTime, endTime time.Time }
-
-func stretchOf(startTime time.Time, endTime time.Time) gomock.Matcher {
-	return stretchMatcher{startTime: startTime, endTime: endTime}
-}
-
-func (matcher stretchMatcher) Matches(candidate any) bool {
-	query, isQuery := candidate.(kcandle.KCandleQueryDomain)
-
-	return isQuery && query.StartTime().Equal(matcher.startTime) && query.EndTime().Equal(matcher.endTime)
-}
-
-func (matcher stretchMatcher) String() string {
-	return "stretch " + matcher.startTime.String() + " – " + matcher.endTime.String()
+// stretchOf matches a query for exactly that stretch of time.
+func stretchOf(startTime time.Time, endTime time.Time) any {
+	return mock.MatchedBy(func(query kcandle.KCandleQueryDomain) bool {
+		return query.StartTime().Equal(startTime) && query.EndTime().Equal(endTime)
+	})
 }
 
 func contractMinuteAt(openTime time.Time, closePrice string, volume string) contractkcandle.KCandleContract {

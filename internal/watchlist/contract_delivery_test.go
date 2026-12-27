@@ -34,9 +34,9 @@ type contractWatchlistRouterUnderTest struct {
 func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	candleRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
+	candleRepository := contractkcandle.NewMockKCandleContractRepository(t)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(mockController)
+	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(t)
 	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(t)
 	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
 	fundingRateProxy := contractmarketdata.NewMockContractFundingRateProxy(mockController)
@@ -48,7 +48,7 @@ func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUn
 		statisticRepository, symbolRepository, statisticProxy,
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
 	ingestionUseCase := contractkcandle.NewContractKCandleIngestionUseCase(
-		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController), symbolRepository,
+		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(t), symbolRepository,
 		marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticUseCase, 2, "replica-under-test")
@@ -135,10 +135,10 @@ func TestContractWatchlistResponses(t *testing.T) {
 		fixture.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
 		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
-		fixture.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-			Return([]contractkcandle.KCandleContract{}, nil)
-		fixture.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-			Return([]contractkcandle.ContractMarketKCandleVo{}, nil)
+		fixture.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+			Return([]contractkcandle.KCandleContract{}, nil).Once()
+		fixture.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+			Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
 
 		recorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"BTCUSDT"}`)
 

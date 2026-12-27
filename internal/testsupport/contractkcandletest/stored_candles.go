@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -20,8 +20,8 @@ func HoldingCandles(
 	symbol string,
 	kCandleContracts []contractkcandle.KCandleContract,
 ) {
-	kCandleContractRepository.EXPECT().FindLatestBefore(gomock.Any(), symbol, gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]contractkcandle.KCandleContract, error) {
+	kCandleContractRepository.EXPECT().FindLatestBefore(mock.Anything, symbol, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]contractkcandle.KCandleContract, error) {
 			newestFirst := []contractkcandle.KCandleContract{}
 			for _, kCandleContract := range kCandleContracts {
 				if kCandleContract.OpenTime.Before(cutoffTime) {
@@ -32,11 +32,11 @@ func HoldingCandles(
 				return latter.OpenTime.Compare(former.OpenTime)
 			})
 			return newestFirst[:min(limit, len(newestFirst))], nil
-		}).AnyTimes()
+		}).Maybe()
 	// Only range reads of that symbol.
-	kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Cond(func(query kcandle.KCandleQueryDomain) bool { return query.Symbol() == symbol }),
-		gomock.Any()).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.KCandleContract, error) {
+	kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.MatchedBy(func(query kcandle.KCandleQueryDomain) bool { return query.Symbol() == symbol }),
+		mock.Anything).
+		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.KCandleContract, error) {
 			earliestFirst := []contractkcandle.KCandleContract{}
 			for _, kCandleContract := range kCandleContracts {
 				if !kCandleContract.OpenTime.Before(query.StartTime()) && !kCandleContract.OpenTime.After(query.EndTime()) {
@@ -47,10 +47,10 @@ func HoldingCandles(
 				return former.OpenTime.Compare(latter.OpenTime)
 			})
 			return earliestFirst[:min(limit, len(earliestFirst))], nil
-		}).AnyTimes()
-	summaryDayRepository.EXPECT().FindDaysInRange(gomock.Any(), symbol, gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	summaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil).AnyTimes()
+		}).Maybe()
+	summaryDayRepository.EXPECT().FindDaysInRange(mock.Anything, symbol, mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
+	summaryDayRepository.EXPECT().SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Maybe()
 }
 
 // StoredAt are complete contract K candles at those moments.

@@ -53,7 +53,7 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 	marketDataUseCase := NewSymbolScreeningMarketDataUseCase(
 		NewMockSymbolScreeningKCandleRepository(t),
 		NewMockSymbolScreeningFundingRateSettlementRepository(t),
-		contractkcandle.NewMockContractMarketDataProxy(mockController), tradingsymbol.NewMockContractSymbolLookupProxy(t),
+		contractkcandle.NewMockContractMarketDataProxy(t), tradingsymbol.NewMockContractSymbolLookupProxy(t),
 		contractmarketdata.NewMockContractFundingRateProxy(mockController), contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController),
 		now)
 	profileUseCase := NewSymbolScreeningProfileUseCase(underTest.profileRepository, underTest.runRepository,

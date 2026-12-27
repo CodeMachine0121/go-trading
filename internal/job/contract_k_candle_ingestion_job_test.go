@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -39,26 +38,25 @@ func newContractJobUnderTestWith(
 ) contractJobUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
-	candleRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
-	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(mockController)
+	candleRepository := contractkcandle.NewMockKCandleContractRepository(t)
+	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(t)
 	now := func() time.Time { return currentTime }
 	sleep := func(time.Duration) {}
 
 	stages := make(chan string, 64)
 	backfillSymbols := make(chan string, 64)
 
-	candleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).
-		DoAndReturn(func(
+	candleRepository.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).
+		RunAndReturn(func(
 			_ context.Context, symbol string, _ int,
 		) ([]contractkcandle.KCandleContract, error) {
 			stages <- "backfill"
 			backfillSymbols <- symbol
 
 			return []contractkcandle.KCandleContract{}, nil
-		}).AnyTimes()
-	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		}).Maybe()
+	marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, window market.KCandleFetchWindowVo,
 		) ([]contractkcandle.ContractMarketKCandleVo, error) {
 			if window.StartTime.Equal(scheduledWindowStart) {
@@ -66,7 +64,7 @@ func newContractJobUnderTestWith(
 			}
 
 			return []contractkcandle.ContractMarketKCandleVo{}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	watchedSymbols := make([]tradingsymbol.ContractTradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
@@ -79,7 +77,7 @@ func newContractJobUnderTestWith(
 	ingestionJob := NewContractKCandleIngestionJob(
 		contractkcandle.NewContractKCandleIngestionUseCase(
 			candleRepository,
-			contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController),
+			contractkcandle.NewMockKCandleContractHistorySyncRunRepository(t),
 			symbolRepository, marketDataProxy, now, sleep,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			roundCandleCount, lookback, nil, 2, "replica-under-test"),
@@ -155,31 +153,30 @@ func TestAContractJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
 
 func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 	// One contract failing must not take the round down.
-	mockController := gomock.NewController(t)
-	candleRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
-	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(mockController)
+	candleRepository := contractkcandle.NewMockKCandleContractRepository(t)
+	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(t)
 	now := func() time.Time { return currentTime }
 	sleep := func(time.Duration) {}
-	candleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).
-		Return([]contractkcandle.KCandleContract{}, nil).AnyTimes()
+	candleRepository.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).
+		Return([]contractkcandle.KCandleContract{}, nil).Maybe()
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	symbolRepository.EXPECT().FindWatched(mock.Anything).Return(
 		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Maybe()
 
 	rounds := make(chan struct{}, 64)
-	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+	marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, _ market.KCandleFetchWindowVo,
 		) ([]contractkcandle.ContractMarketKCandleVo, error) {
 			rounds <- struct{}{}
 
 			return nil, errJob
-		}).AnyTimes()
+		}).Maybe()
 
 	ingestionJob := NewContractKCandleIngestionJob(
 		contractkcandle.NewContractKCandleIngestionUseCase(
 			candleRepository,
-			contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController),
+			contractkcandle.NewMockKCandleContractHistorySyncRunRepository(t),
 			symbolRepository, marketDataProxy, now, sleep,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			roundCandleCount, lookback, nil, 2, "replica-under-test"),
@@ -205,31 +202,30 @@ func contractJobReaching(
 ) *ContractKCandleIngestionJob {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
-	candleRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
-	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(mockController)
+	candleRepository := contractkcandle.NewMockKCandleContractRepository(t)
+	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(t)
 	now := func() time.Time { return currentTime }
 	sleep := func(time.Duration) {}
-	candleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).
-		Return([]contractkcandle.KCandleContract{}, nil).AnyTimes()
-	candleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(contractkcandle.KCandleContract{}, nil).AnyTimes()
+	candleRepository.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).
+		Return([]contractkcandle.KCandleContract{}, nil).Maybe()
+	candleRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(contractkcandle.KCandleContract{}, nil).Maybe()
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	symbolRepository.EXPECT().FindWatched(mock.Anything).
 		RunAndReturn(func(_ context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			return watchedSymbols()
 		}).Maybe()
-	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+	marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, _ market.KCandleFetchWindowVo,
 		) ([]contractkcandle.ContractMarketKCandleVo, error) {
 			return venueAnswer()
-		}).AnyTimes()
+		}).Maybe()
 
 	ingestionJob := NewContractKCandleIngestionJob(
 		contractkcandle.NewContractKCandleIngestionUseCase(
 			candleRepository,
-			contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController),
+			contractkcandle.NewMockKCandleContractHistorySyncRunRepository(t),
 			symbolRepository, marketDataProxy, now, sleep,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			roundCandleCount, lookback, nil, 2, "replica-under-test"),

@@ -80,7 +80,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		kCandleRepository:    NewMockSymbolScreeningKCandleRepository(t),
 		settlementRepository: NewMockSymbolScreeningFundingRateSettlementRepository(t),
 		strategyScriptRepo:   strategyscript.NewMockStrategyScriptRepository(t),
-		marketDataProxy:      contractkcandle.NewMockContractMarketDataProxy(controller),
+		marketDataProxy:      contractkcandle.NewMockContractMarketDataProxy(t),
 		symbolLookupProxy:    tradingsymbol.NewMockContractSymbolLookupProxy(t),
 		fundingRateProxy:     contractmarketdata.NewMockContractFundingRateProxy(controller),
 		marginTierProxy:      contractmarketdata.NewMockContractMaintenanceMarginTierProxy(controller),
@@ -94,7 +94,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 	}
 
 	contractBacktestUseCase := backtest.NewContractBacktestUseCase(
-		contractkcandle.NewMockKCandleContractRepository(controller), contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
+		contractkcandle.NewMockKCandleContractRepository(t), contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
 		contractmarketdata.NewMockContractPositionStatisticRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(t),
 		contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller), underTest.contractScriptProxy,
 		contractorderflowtest.NoOrderFlow(t), now, 50000, 0)
@@ -239,11 +239,11 @@ func (underTest symbolScreeningUnderTest) isTrading(symbol string, dailyChange f
 	underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), symbol, gomock.Any()).
 		Return(nil, nil).AnyTimes()
-	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Cond(
+	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.MatchedBy(
 		func(window kcandle.AggregatedKCandleFetchWindowVo) bool { return window.Symbol == symbol })).
-		DoAndReturn(func(_ context.Context, window kcandle.AggregatedKCandleFetchWindowVo) ([]contractkcandle.ContractMarketKCandleVo, error) {
+		RunAndReturn(func(_ context.Context, window kcandle.AggregatedKCandleFetchWindowVo) ([]contractkcandle.ContractMarketKCandleVo, error) {
 			return dailyBars(symbol, window.StartTime, dailyChange), nil
-		}).AnyTimes()
+		}).Maybe()
 }
 
 func dailyBars(symbol string, firstOpen time.Time, dailyChange float64) []contractkcandle.ContractMarketKCandleVo {
@@ -628,8 +628,8 @@ func (underTest symbolScreeningUnderTest) prepares(
 	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).Return(listing, nil).Once()
 	underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, symbol, "1d", mock.Anything, mock.Anything).
 		Return(stored, nil).Maybe()
-	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Any()).
-		Return(fetched, fetchError).AnyTimes()
+	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).
+		Return(fetched, fetchError).Maybe()
 	underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
 	underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, symbol, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
@@ -904,13 +904,13 @@ func TestSymbolScreeningMarketDataStorageFailures(t *testing.T) {
 		{name: "fetched candles cannot be kept", arrange: func(underTest symbolScreeningUnderTest) {
 			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).
 				Return(nil, nil).Once()
-			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Any()).Return(nil, nil)
+			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).Return(nil, nil).Once()
 			underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(errStorageUnavailable).Once()
 		}},
 		{name: "kept settlements cannot be read", arrange: func(underTest symbolScreeningUnderTest) {
 			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).
 				Return(nil, nil).Once()
-			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Any()).Return(nil, nil)
+			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).Return(nil, nil).Once()
 			underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Once()
 			underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).
 				Return(nil, errStorageUnavailable).Once()
@@ -918,7 +918,7 @@ func TestSymbolScreeningMarketDataStorageFailures(t *testing.T) {
 		{name: "fetched settlements cannot be kept", arrange: func(underTest symbolScreeningUnderTest) {
 			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).
 				Return(nil, nil).Once()
-			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Any()).Return(nil, nil)
+			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).Return(nil, nil).Once()
 			underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Once()
 			underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).
 				Return(nil, nil).Once()

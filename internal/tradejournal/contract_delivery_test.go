@@ -63,10 +63,10 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 	maintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
 	fundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
-	kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(kcandle.PriceExtremesVo{}, nil).AnyTimes()
+	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
+	kCandleContractRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	kCandleContractRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(kcandle.PriceExtremesVo{}, nil).Maybe()
 	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, mock.Anything).
 		Return(TradeJournalSetting{}, false, nil).Maybe()
 

@@ -623,8 +623,8 @@ func (journal *botJournal) contractMarket(
 	controller *gomock.Controller, deps *strategybot.Deps, contractSymbols *tradingsymbol.MockContractTradingSymbolRepository,
 	fundingRates *contractmarketdata.MockContractFundingRateSettlementRepository,
 ) {
-	kCandles := contractkcandle.NewMockKCandleContractRepository(controller)
-	summaryDays := contractkcandle.NewMockKCandleContractSummaryDayRepository(controller)
+	kCandles := contractkcandle.NewMockKCandleContractRepository(journal.t)
+	summaryDays := contractkcandle.NewMockKCandleContractSummaryDayRepository(journal.t)
 	candleAt := func(symbol string, openTime time.Time) contractkcandle.KCandleContract {
 		candle := contractkcandletest.StoredAt(openTime)[0]
 		candle.Symbol, candle.Close = symbol, decimal.RequireFromString(journalSymbols[symbol])
@@ -635,7 +635,7 @@ func (journal *botJournal) contractMarket(
 		contractkcandletest.HoldingCandles(kCandles, summaryDays, symbol,
 			[]contractkcandle.KCandleContract{candleAt(symbol, at(8, 10)), candleAt(symbol, at(9, 10))})
 	}
-	kCandles.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).DoAndReturn(
+	kCandles.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).RunAndReturn(
 		func(_ context.Context, symbol string, _ int) ([]contractkcandle.KCandleContract, error) {
 			journal.writeAside(symbol, "read newest contract candle")
 			if failure := journal.failures["read newest candle of "+symbol]; failure != nil {
@@ -647,7 +647,7 @@ func (journal *botJournal) contractMarket(
 			}
 
 			return []contractkcandle.KCandleContract{candleAt(symbol, openTime)}, nil
-		}).AnyTimes()
+		}).Maybe()
 	fundingRates.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fundingRates.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()

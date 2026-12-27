@@ -8,7 +8,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -24,7 +23,6 @@ func newSummaryJobUnderTest(
 ) seriesJobUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
 	rounds := make(chan string, 256)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).RunAndReturn(
@@ -40,8 +38,8 @@ func newSummaryJobUnderTest(
 	summaryJob := NewKCandleSummaryJob(
 		kcandlesummary.NewKCandleSummaryUseCase(
 			kcandle.NewMockKCandleRepository(t), kcandle.NewMockKCandleSummaryDayRepository(t),
-			contractkcandle.NewMockKCandleContractRepository(mockController),
-			contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
+			contractkcandle.NewMockKCandleContractRepository(t),
+			contractkcandle.NewMockKCandleContractSummaryDayRepository(t),
 			tradingSymbolRepository, contractTradingSymbolRepository, now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), nil, nil),
 		jobLeadershipUseCase, testInterval)

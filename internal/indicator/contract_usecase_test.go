@@ -92,8 +92,8 @@ type contractCalculationUnderTest struct {
 
 func newContractCalculationUnderTest(t *testing.T) contractCalculationUnderTest {
 	controller := gomock.NewController(t)
-	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(controller)
-	kCandleContractSummaryDayRepository := contractkcandle.NewMockKCandleContractSummaryDayRepository(controller)
+	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
+	kCandleContractSummaryDayRepository := contractkcandle.NewMockKCandleContractSummaryDayRepository(t)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
 	contractIndicatorScriptProxy := NewMockContractIndicatorScriptProxy(t)
@@ -144,8 +144,8 @@ func (fixture contractCalculationUnderTest) barsHandedToTheScript(
 // holdContractCandles stubs storage holding exactly these minutes and no summarized day yet, so every read path answers from them.
 func (fixture contractCalculationUnderTest) holdContractCandles(kCandleContracts []contractkcandle.KCandleContract) {
 	fixture.kCandleContractRepository.EXPECT().
-		FindLatestBefore(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]contractkcandle.KCandleContract, error) {
+		FindLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]contractkcandle.KCandleContract, error) {
 			newestFirst := []contractkcandle.KCandleContract{}
 			for _, kCandleContract := range kCandleContracts {
 				if kCandleContract.OpenTime.Before(cutoffTime) {
@@ -156,10 +156,10 @@ func (fixture contractCalculationUnderTest) holdContractCandles(kCandleContracts
 				return latter.OpenTime.Compare(former.OpenTime)
 			})
 			return newestFirst[:min(limit, len(newestFirst))], nil
-		}).AnyTimes()
+		}).Maybe()
 	fixture.kCandleContractRepository.EXPECT().
-		FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.KCandleContract, error) {
+		FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.KCandleContract, error) {
 			earliestFirst := []contractkcandle.KCandleContract{}
 			for _, kCandleContract := range kCandleContracts {
 				if !kCandleContract.OpenTime.Before(query.StartTime()) && !kCandleContract.OpenTime.After(query.EndTime()) {
@@ -170,12 +170,12 @@ func (fixture contractCalculationUnderTest) holdContractCandles(kCandleContracts
 				return former.OpenTime.Compare(latter.OpenTime)
 			})
 			return earliestFirst[:min(limit, len(earliestFirst))], nil
-		}).AnyTimes()
+		}).Maybe()
 	fixture.kCandleContractSummaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
+		FindDaysInRange(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
 	fixture.kCandleContractSummaryDayRepository.EXPECT().
-		SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil).AnyTimes()
+		SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Maybe()
 }
 
 // holdStatistics stubs the statistic times inside a stretch and the statistics stamped at the times asked for.
@@ -682,7 +682,7 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 	t.Run("candles that cannot be read", func(t *testing.T) {
 		fixture := newContractCalculationUnderTest(t)
 		fixture.kCandleContractRepository.EXPECT().
-			FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, storageDown)
+			FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, storageDown).Once()
 
 		_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
 
@@ -692,9 +692,9 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 	t.Run("an earlier candle that cannot be looked for", func(t *testing.T) {
 		fixture := newContractCalculationUnderTest(t)
 		fixture.kCandleContractRepository.EXPECT().
-			FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
+			FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
 		fixture.kCandleContractRepository.EXPECT().
-			FindLatestBefore(gomock.Any(), "BTCUSDT", onTheDay(8, 0), 1).Return(nil, storageDown)
+			FindLatestBefore(mock.Anything, "BTCUSDT", onTheDay(8, 0), 1).Return(nil, storageDown).Once()
 
 		_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
 
@@ -921,8 +921,8 @@ func TestContractCalculationTakesFinishedDaysFromTheirSummaries(t *testing.T) {
 	minutes := []contractkcandle.KCandleContract{aStoredContractCandle(theDay.Add(time.Hour)), aStoredContractCandle(theDay.Add(2 * time.Hour))}
 	minutes[1].Close = decimal.RequireFromString("120")
 	fixture.kCandleContractSummaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, theDay, theDay.Add(24*time.Hour)).
-		DoAndReturn(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) ([]contractkcandle.KCandleContractSummaryDay, error) {
+		FindDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, theDay, theDay.Add(24*time.Hour)).
+		RunAndReturn(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) ([]contractkcandle.KCandleContractSummaryDay, error) {
 			summaryDay := contractkcandle.NewKCandleContractSummaryDayDomain("BTCUSDT", theDay, 1, minutes).ToEntity()
 			dailySummaries := []contractkcandle.KCandleContractSummary{}
 			for _, summary := range summaryDay.Summaries {
@@ -932,7 +932,7 @@ func TestContractCalculationTakesFinishedDaysFromTheirSummaries(t *testing.T) {
 			}
 			summaryDay.Summaries = dailySummaries
 			return []contractkcandle.KCandleContractSummaryDay{summaryDay}, nil
-		})
+		}).Once()
 	fixture.holdSettlements(nil)
 	fixture.holdStatistics(nil)
 	handedBars := []contractkcandle.ContractKCandleVo{}
@@ -1001,7 +1001,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
 	indicatorScriptProxy := NewMockIndicatorScriptProxy(t)
 
-	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(controller)
+	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
@@ -1021,7 +1021,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolReader, indicatorScriptProxy, now, marketCatalog,
 				queryMaxResults, nil),
 			NewContractIndicatorCalculationUseCase(
-				kCandleContractRepository, contractkcandle.NewMockKCandleContractSummaryDayRepository(controller), contractFundingRateSettlementRepository, contractPositionStatisticRepository,
+				kCandleContractRepository, contractkcandle.NewMockKCandleContractSummaryDayRepository(t), contractFundingRateSettlementRepository, contractPositionStatisticRepository,
 				contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, marketCatalog, queryMaxResults, nil)),
 		kCandleRepository:            kCandleRepository,
 		indicatorScriptProxy:         indicatorScriptProxy,
@@ -1033,8 +1033,8 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 func TestContractIndicatorCalculationRunsANamedContractScriptOverContractBars(t *testing.T) {
 	fixture := newContractIndicatorUnderTest(t)
 	fixture.kCandleContractRepository.EXPECT().
-		FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorCutoff, gomock.Any()).
-		Return(contractkcandletest.StoredAt(at(9, 14), at(9, 13)), nil)
+		FindLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, mock.Anything).
+		Return(contractkcandletest.StoredAt(at(9, 14), at(9, 13)), nil).Once()
 	fixture.contractIndicatorScriptProxy.EXPECT().
 		Execute(mock.Anything, "the contract script", mock.Anything, mock.MatchedBy(func(items []contractkcandle.ContractKCandleVo) bool { return len(items) == 2 }), mock.Anything).
 		Return(map[string]IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalSell}}, nil).Once()
@@ -1051,8 +1051,8 @@ func TestContractIndicatorCalculationRunsANamedContractScriptOverContractBars(t 
 func TestContractIndicatorCalculationRunsTheCallersOwnAlgorithmAsAContractScript(t *testing.T) {
 	fixture := newContractIndicatorUnderTest(t)
 	fixture.kCandleContractRepository.EXPECT().
-		FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(contractkcandletest.StoredAt(at(9, 14)), nil)
+		FindLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(contractkcandletest.StoredAt(at(9, 14)), nil).Once()
 	fixture.contractIndicatorScriptProxy.EXPECT().
 		Execute(mock.Anything, "my own contract script", mock.Anything, mock.Anything, mock.Anything).
 		Return(map[string]IndicatorValueVo{"funding": {Numbers: []float64{0.0001}}}, nil).Once()
@@ -1149,8 +1149,8 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 	controller := gomock.NewController(t)
 	now := orderFlowToday
 	fixture := orderFlowUnderTest{
-		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(controller),
-		summaryDayRepository:         contractkcandle.NewMockKCandleContractSummaryDayRepository(controller),
+		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(t),
+		summaryDayRepository:         contractkcandle.NewMockKCandleContractSummaryDayRepository(t),
 		contractIndicatorScriptProxy: NewMockContractIndicatorScriptProxy(t),
 		tradeHistoryProxy:            contractorderflow.NewMockContractTradeHistoryProxy(controller),
 		now:                          &now,

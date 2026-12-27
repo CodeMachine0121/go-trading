@@ -58,7 +58,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	mockController := gomock.NewController(t)
 	now := func() time.Time { return backtestRouterNow }
 
-	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
+	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
 	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
 	settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()

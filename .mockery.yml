@@ -28,7 +28,7 @@ packages:
       all: true
   github.com/CodeMachine0121/go-trading/internal/contractkcandle:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/contractmarketdata:
     config:
       all: false

@@ -7,6 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -67,12 +68,12 @@ func TestContractHistorySyncAgainstStorage(t *testing.T) {
 	symbols := NewContractTradingSymbolRepository(database)
 	require.NoError(t, symbols.RegisterAll(t.Context(), []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}))
 	controller := gomock.NewController(t)
-	venue := contractkcandle.NewMockContractMarketDataProxy(controller)
+	venue := contractkcandle.NewMockContractMarketDataProxy(t)
 	held := contractCandleAt("BTCUSDT", at(9, 0), "150")
 	_, saveError := candles.Save(t.Context(), held)
 	require.NoError(t, saveError)
 	asked := make([]time.Time, 0, 2)
-	venue.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Times(2).DoAndReturn(
+	venue.EXPECT().FetchKCandles(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, window market.KCandleFetchWindowVo) ([]contractkcandle.ContractMarketKCandleVo, error) {
 			asked = append(asked, window.StartTime)
 			if len(asked) == 1 {
@@ -83,7 +84,7 @@ func TestContractHistorySyncAgainstStorage(t *testing.T) {
 			return []contractkcandle.ContractMarketKCandleVo{
 				reportedContractCandleAt(at(9, 0), "120"), reportedContractCandleAt(at(9, 1), "120"),
 				reportedContractCandleAt(at(9, 2), "80"), reportedContractCandleAt(at(12, 0), "120")}, nil
-		})
+		}).Times(2)
 	statistics := contractmarketdata.NewContractPositionStatisticUseCase(
 		NewContractPositionStatisticRepository(database), symbols,
 		contractmarketdata.NewMockContractPositionStatisticProxy(controller), archiveWithoutStatistics(controller),

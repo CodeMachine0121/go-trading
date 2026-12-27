@@ -301,8 +301,8 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 					MaintenanceMarginRate: decimal.RequireFromString("0.01"), MaintenanceAmount: decimal.NewFromInt(300), MaximumLeverage: 20},
 			}, nil
 		}).AnyTimes()
-	contractKCandles := contractkcandle.NewMockKCandleContractRepository(controller)
-	contractKCandles.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	contractKCandles := contractkcandle.NewMockKCandleContractRepository(t)
+	contractKCandles.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.KCandleContract, error) {
 			fixture.hear("read contract candles %s", wholeFeatureStretch(query, limit))
 			found := []contractkcandle.KCandleContract{}
@@ -319,7 +319,7 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 			}
 
 			return found, nil
-		}).AnyTimes()
+		}).Maybe()
 	settlementAt := func(symbol string, settlementTime time.Time) contractmarketdata.ContractFundingRateSettlement {
 		return contractmarketdata.ContractFundingRateSettlement{Symbol: symbol, SettlementTime: settlementTime,
 			FundingRate: decimal.New(int64(settlementTime.YearDay()%5-1), -4), MarkPrice: decimal.NewNullDecimal(decimal.NewFromInt(100))}

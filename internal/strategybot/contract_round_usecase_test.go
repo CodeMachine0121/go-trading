@@ -92,8 +92,8 @@ func (underTest strategyBotRunUnderTest) expectTheContractsLatestCandle(closePri
 	latestCandle := contractkcandletest.StoredAt(at(9, 14))[0]
 	latestCandle.Close = decimal.RequireFromString(closePrice)
 
-	underTest.kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]contractkcandle.KCandleContract{latestCandle}, nil)
+	underTest.kCandleContractRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+		Return([]contractkcandle.KCandleContract{latestCandle}, nil).Once()
 }
 
 func TestStrategyBotRoundUseCaseRunsAContractBotOverContractBars(t *testing.T) {
@@ -285,8 +285,8 @@ func TestStrategyBotRoundUseCaseSkipsAContractRoundWithNoCandleToGoBy(t *testing
 			underTest := newStrategyBotRunUnderTest(t)
 			underTest.makeTheRulesContract()
 			underTest.expectContractScriptsResolvable()
-			underTest.kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-				Return(testCase.storedCandles, testCase.readError)
+			underTest.kCandleContractRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+				Return(testCase.storedCandles, testCase.readError).Once()
 			underTest.expectNoRoundMessage()
 
 			dueBot := aDueContractBot(string(position.SignalSell))
@@ -349,8 +349,8 @@ func TestStrategyBotRoundUseCaseSkipsAContractRoundWhoseCandlesStoppedArriving(t
 	underTest.makeTheRulesContract()
 	underTest.expectContractScriptsResolvable()
 	// Three hours before the round, and nothing since.
-	underTest.kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return(contractkcandletest.StoredAt(at(6, 0)), nil)
+	underTest.kCandleContractRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+		Return(contractkcandletest.StoredAt(at(6, 0)), nil).Once()
 	underTest.expectNoRoundMessage()
 
 	dueBot := aDueContractBot(string(position.SignalSell))

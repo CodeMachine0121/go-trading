@@ -68,7 +68,7 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 		}).Maybe()
 
 	marketDataService := symbolscreening.NewSymbolScreeningMarketDataUseCase(
-		underTest.kCandleRepository, underTest.settlementRepository, contractkcandle.NewMockContractMarketDataProxy(controller),
+		underTest.kCandleRepository, underTest.settlementRepository, contractkcandle.NewMockContractMarketDataProxy(t),
 		symbolLookupProxy, contractmarketdata.NewMockContractFundingRateProxy(controller), marginTierProxy, now)
 	underTest.runs = symbolscreening.NewSymbolScreeningRunUseCase(
 		underTest.runRepository, candidateRepository, transactionRepository, now, testsupport.NeverSleeps(t),

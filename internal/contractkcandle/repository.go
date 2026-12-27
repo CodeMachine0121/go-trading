@@ -9,8 +9,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=contractkcandle -self_package=github.com/CodeMachine0121/go-trading/internal/contractkcandle -mock_names=IContractMarketDataProxy=MockContractMarketDataProxy,IKCandleContractHistorySyncRunRepository=MockKCandleContractHistorySyncRunRepository,IKCandleContractRepository=MockKCandleContractRepository,IKCandleContractSummaryDayRepository=MockKCandleContractSummaryDayRepository,IContractTradingSymbolReader=MockContractTradingSymbolReader,IContractTradingSymbolRegistrar=MockContractTradingSymbolRegistrar
-
 // IContractMarketDataProxy hides that a contract candle merges traded figures with mark price (plus paging, pacing and placeholder zeros).
 // A minute missing its mark price comes back with it absent rather than dropped, so the domain can reject it and record why; the window's market is ignored.
 type IContractMarketDataProxy interface {

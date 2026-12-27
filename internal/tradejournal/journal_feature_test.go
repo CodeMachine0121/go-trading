@@ -555,8 +555,8 @@ func (book *tradeBook) contractMarket(controller *gomock.Controller, deps *trade
 
 			return found, failure
 		}).Maybe()
-	kCandles := contractkcandle.NewMockKCandleContractRepository(controller)
-	kCandles.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).DoAndReturn(
+	kCandles := contractkcandle.NewMockKCandleContractRepository(book.t)
+	kCandles.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbols []string) ([]contractkcandle.KCandleContract, error) {
 			failure := book.step("read latest contract prices", "of %v", symbols)
 			candles := []contractkcandle.KCandleContract{}
@@ -567,20 +567,20 @@ func (book *tradeBook) contractMarket(controller *gomock.Controller, deps *trade
 			}
 
 			return candles, failure
-		}).AnyTimes()
-	kCandles.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	kCandles.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string, startTime time.Time, endTime time.Time) (kcandle.PriceExtremesVo, error) {
 			return book.extremes,
 				book.step("read contract extremes", "of %s from %s to %s", symbol, written(startTime), written(endTime))
-		}).AnyTimes()
-	kCandles.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	kCandles.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.KCandleContract, error) {
 			failure := book.step("read contract candles", "of %s from %s to %s, at most %d",
 				query.Symbol(), written(query.StartTime()), written(query.EndTime()), limit)
 
 			return book.contractCandles, failure
-		}).AnyTimes()
-	kCandles.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+		}).Maybe()
+	kCandles.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	settlements := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	settlements.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, windows []kcandle.SymbolTimeWindowVo) ([]contractmarketdata.ContractFundingRateSettlement, error) {

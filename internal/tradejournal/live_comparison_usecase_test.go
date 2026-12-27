@@ -48,7 +48,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 		tradingStrategyRepository:       tradingstrategy.NewMockTradingStrategyRepository(t),
 		strategyScriptRepository:        strategyscript.NewMockStrategyScriptRepository(t),
 		contractTradingSymbolRepository: tradingsymbol.NewMockContractTradingSymbolRepository(t),
-		kCandleContractRepository:       contractkcandle.NewMockKCandleContractRepository(controller),
+		kCandleContractRepository:       contractkcandle.NewMockKCandleContractRepository(t),
 		contractIndicatorScriptProxy:    indicator.NewMockContractIndicatorScriptProxy(t),
 	}
 	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
@@ -145,11 +145,11 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 			MinimumQuantity: percentage("0.001"), MinimumNotional: percentage("5"),
 			MaintenanceMarginRate: percentage("0.005"), SpecificationUpdatedAt: &specifiedAt,
 		}, true, nil).Maybe()
-		fixture.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.KCandleContract, error) {
+		fixture.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.KCandleContract, error) {
 				<-executionContext.Done()
 				return nil, executionContext.Err()
-			})
+			}).Once()
 
 		comparison, err := fixture.useCase.CompareWithBacktest(
 			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
@@ -180,7 +180,7 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 		}, true, nil).Maybe()
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").
 			Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Maybe()
-		fixture.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(
+		fixture.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(
 			[]contractkcandle.KCandleContract{
 				{Symbol: "BTCUSDT", OpenTime: comparisonStart.AddDate(0, 0, 1), Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
 					Low: decimal.NewFromInt(100), Close: decimal.NewFromInt(100), MarkOpen: decimal.NewFromInt(100),
@@ -188,7 +188,7 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 				{Symbol: "BTCUSDT", OpenTime: comparisonStart.AddDate(0, 0, 1).Add(time.Hour), Open: decimal.NewFromInt(90), High: decimal.NewFromInt(90),
 					Low: decimal.NewFromInt(90), Close: decimal.NewFromInt(90), MarkOpen: decimal.NewFromInt(90),
 					MarkHigh: decimal.NewFromInt(90), MarkLow: decimal.NewFromInt(90), MarkClose: decimal.NewFromInt(90)},
-			}, nil)
+			}, nil).Once()
 		fixture.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, "the script", mock.Anything, mock.MatchedBy(func(items []contractkcandle.ContractKCandleVo) bool { return len(items) == 2 }), mock.Anything, nil).
 			Return(indicatortest.SignalsSaying(position.SignalSell, position.SignalBuy), nil).Once()
@@ -310,7 +310,7 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 			ContractTradingSymbols:         tradingsymbol.NewMockContractTradingSymbolRepository(t),
 			ContractMaintenanceMarginTiers: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 			ContractFundingRateSettlements: contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
-			ContractKCandles:               contractkcandle.NewMockKCandleContractRepository(controller),
+			ContractKCandles:               contractkcandle.NewMockKCandleContractRepository(t),
 			Now:                            testsupport.NeverReadsTime(t),
 		})
 

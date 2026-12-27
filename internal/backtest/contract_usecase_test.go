@@ -53,7 +53,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
-	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(controller)
+	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
@@ -148,8 +148,8 @@ func (fixture contractBacktestUnderTest) expectHourlyContractBars(closes ...stri
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})
 	}
-	fixture.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(kCandleContracts, nil)
+	fixture.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(kCandleContracts, nil).Once()
 }
 
 func contractBacktestRequestDto() ContractBacktestRequestDto {
@@ -494,7 +494,7 @@ func newContractBacktestUseCaseWarmingUp(
 ) *ContractBacktestUseCase {
 	controller := gomock.NewController(t)
 	boundaries := contractBacktestUseCaseMocks{
-		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(controller),
+		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(t),
 		settlementRepository:         contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
 		statisticRepository:          contractmarketdata.NewMockContractPositionStatisticRepository(controller),
 		tradingSymbolReader:          NewMockContractTradingSymbolReader(t),
@@ -525,8 +525,8 @@ func newContractBacktestUseCaseWarmingUp(
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})
 	}
-	boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(kCandleContracts, nil).AnyTimes()
+	boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(kCandleContracts, nil).Maybe()
 	boundaries.settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
 	boundaries.settlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -594,8 +594,8 @@ func contractBacktestUseCaseFailures() []contractBacktestUseCaseFailure {
 				Return(nil, errStorageUnavailable)
 		}},
 		{name: "the contract K candles cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(nil, errStorageUnavailable)
+			boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, errStorageUnavailable).Once()
 		}},
 		{name: "the settlements cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -664,8 +664,8 @@ func TestContractBacktestUseCaseRefusals(t *testing.T) {
 
 	t.Run("a stretch too short for two bars is refused", func(t *testing.T) {
 		contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return([]contractkcandle.KCandleContract{}, nil)
+			boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+				Return([]contractkcandle.KCandleContract{}, nil).Once()
 		})
 
 		_, err := contractBacktestUseCase.RunContractBacktest(context.Background(), contractBacktestUseCaseRequest(), nil)
@@ -887,8 +887,8 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 	}
 	barCountsBySource := []int{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(hourlyCandles, nil)
+		boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			Return(hourlyCandles, nil).Once()
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
@@ -990,8 +990,8 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 	}
 	captured := [][]contractkcandle.ContractKCandleVo{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(hourlyCandles, nil)
+		boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			Return(hourlyCandles, nil).Once()
 		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestUseCaseStart, gomock.Any()).
 			DoAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(150*time.Minute), 104))
 		boundaries.contractIndicatorScriptProxy.EXPECT().
@@ -1046,12 +1046,12 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 	var readQuery kcandle.KCandleQueryDomain
 	barCountsBySource := []int{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.KCandleContract, error) {
+		boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.KCandleContract, error) {
 				readQuery = query
 
 				return hourlyCandles, nil
-			})
+			}).Once()
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,

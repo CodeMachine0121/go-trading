@@ -243,8 +243,8 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 		}).Maybe()
 
 	// 只有合約機器人會讀到；資金費率與持倉統計與這些測試無關。
-	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(controller)
-	kCandleContractSummaryDayRepository := contractkcandle.NewMockKCandleContractSummaryDayRepository(controller)
+	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
+	kCandleContractSummaryDayRepository := contractkcandle.NewMockKCandleContractSummaryDayRepository(t)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
@@ -1614,8 +1614,8 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 		latestCandle := contractkcandletest.StoredAt(latestOpenTime)[0]
 		latestCandle.Symbol = symbol
 		latestCandle.Close = decimal.RequireFromString(closePrice)
-		underTest.kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), symbol, 1).
-			Return([]contractkcandle.KCandleContract{latestCandle}, nil).AnyTimes()
+		underTest.kCandleContractRepository.EXPECT().FindLatest(mock.Anything, symbol, 1).
+			Return([]contractkcandle.KCandleContract{latestCandle}, nil).Maybe()
 	}
 
 	underTest.contractIndicatorScriptProxy.EXPECT().

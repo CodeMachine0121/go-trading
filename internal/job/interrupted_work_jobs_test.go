@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
@@ -29,7 +28,6 @@ type interruptedWorkJobsUnderTest struct {
 func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest {
 	t.Helper()
 
-	controller := gomock.NewController(t)
 	beats := make(chan string, 64)
 	sweeps := make(chan string, 64)
 	heartbeatRepository := replica.NewMockReplicaHeartbeatRepository(t)
@@ -50,9 +48,9 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(t)
 	historySyncRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(2, nil).Maybe()
-	contractHistorySyncRepository := contractkcandle.NewMockKCandleContractHistorySyncRunRepository(controller)
-	contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(3, nil).AnyTimes()
+	contractHistorySyncRepository := contractkcandle.NewMockKCandleContractHistorySyncRunRepository(t)
+	contractHistorySyncRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(3, nil).Maybe()
 	backtestRunRepository := backtest.NewMockBacktestRunRepository(t)
 	backtestRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(4, nil).Maybe()
@@ -77,9 +75,9 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 			kcandle.NewKCandleIngestionUseCase(kcandle.NewMockKCandleRepository(t), historySyncRunRepository,
 				tradingsymbol.NewMockTradingSymbolRepository(t), kcandle.NewMockMarketDataProxy(t), now, testsupport.NeverSleeps(t),
 				catalog, 5, 24*time.Hour, 2, "replica-a"),
-			contractkcandle.NewContractKCandleIngestionUseCase(contractkcandle.NewMockKCandleContractRepository(controller),
+			contractkcandle.NewContractKCandleIngestionUseCase(contractkcandle.NewMockKCandleContractRepository(t),
 				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(t),
-				contractkcandle.NewMockContractMarketDataProxy(controller), now, testsupport.NeverSleeps(t), catalog, 5, 24*time.Hour, nil, 2, "replica-a"),
+				contractkcandle.NewMockContractMarketDataProxy(t), now, testsupport.NeverSleeps(t), catalog, 5, 24*time.Hour, nil, 2, "replica-a"),
 			backtest.NewBacktestRunUseCase(
 				backtestRunRepository, backtest.NewMockBacktestRunResultRepository(t), backtest.NewMockTransactionRepository(t), now, testsupport.NeverSleeps(t),
 				nil, nil, nil, nil, nil,

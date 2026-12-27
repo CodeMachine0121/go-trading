@@ -170,10 +170,10 @@ func TestSymbolScreeningFetchesOnlyTheCandlesItIsMissing(t *testing.T) {
 			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "LINKUSDT").Return(screeningListing("LINKUSDT"), nil).Once()
 			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", fetchStart, screeningPeriodEnd).
 				Return(testCase.kept, nil).Once()
-			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), kcandle.AggregatedKCandleFetchWindowVo{
+			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, kcandle.AggregatedKCandleFetchWindowVo{
 				Symbol: "LINKUSDT", Interval: "1d", Step: screeningDay,
 				StartTime: allBars[testCase.expectedFetchFrom].OpenTime, EndTime: screeningPeriodEnd.Add(-time.Millisecond),
-			}).Return(allBars[testCase.expectedFetchFrom:], nil)
+			}).Return(allBars[testCase.expectedFetchFrom:], nil).Once()
 			underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.MatchedBy(func(items []SymbolScreeningKCandle) bool {
 				return len(items) == len(allBars)-testCase.expectedFetchFrom
 			})).Return(nil).Once()
@@ -205,7 +205,7 @@ func TestSymbolScreeningKeepsWhatItFetchedWithTheMomentItWasFetched(t *testing.T
 	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "LINKUSDT").Return(tradingsymbol.ContractSymbolListingVo{
 		IsListed: true, IsKnownToVenue: true, Specification: screeningSpecification}, nil).Once()
 	underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).Return(nil, nil).Once()
-	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Any()).Return(bars, nil)
+	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).Return(bars, nil).Once()
 	keptKCandles := []SymbolScreeningKCandle{}
 	underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, kCandles []SymbolScreeningKCandle) error {
@@ -282,8 +282,8 @@ func TestSymbolScreeningFetchesOnlyTheSettlementsItIsMissing(t *testing.T) {
 			underTest.scriptTradesEveryTenBars()
 			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "LINKUSDT").Return(screeningListing("LINKUSDT"), nil).Once()
 			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).Return(nil, nil).Once()
-			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Any()).
-				Return(dailyBars("LINKUSDT", fetchStart.Add(400*screeningDay), 0.01), nil)
+			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).
+				Return(dailyBars("LINKUSDT", fetchStart.Add(400*screeningDay), 0.01), nil).Once()
 			underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Once()
 			underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", settlementStart, screeningPeriodEnd).
 				Return(testCase.kept, nil).Once()
