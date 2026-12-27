@@ -1,0 +1,1416 @@
+asking a first question: 202 {"conversationId":5,"turnId":50,"status":"running"}
+  saves conversation {"ID":0,"OwnerID":1,"LastActiveAt":"2026-09-17T08:30:00Z","CreatedAt":"0001-01-01T00:00:00Z","Turns":[{"ID":0,"ConversationID":0,"Ask":"what now?","Answer":"","Status":"running","ReplicaName":"replica-a","FailureReason":"","Usage":0,"QueryCount":0,"StoppedAtQueryLimit":false,"CreatedAt":"2026-09-17T08:30:00Z","Queries":null,"PendingRevisions":null}]}
+  completes turn {"ID":50,"ConversationID":0,"Ask":"","Answer":"the answer","Status":"answered","ReplicaName":"","FailureReason":"","Usage":17,"QueryCount":2,"StoppedAtQueryLimit":false,"CreatedAt":"0001-01-01T00:00:00Z","Queries":[{"ID":0,"AssistantTurnID":0,"Sequence":1,"QueryName":"list_trading_symbols","Arguments":"","Outcome":"{\"symbols\":[\"BTCUSDT\",\"ETHUSDT\"]}","Rejected":false},{"ID":0,"AssistantTurnID":0,"Sequence":2,"QueryName":"no_such_tool","Arguments":"","Outcome":"系統沒有「no_such_tool」這個能力。請改用已提供的能力，或告知使用者這件事辦不到。","Rejected":true}],"PendingRevisions":null}
+first told [{Role:ask Content:what now?}] limit=false length=500
+then told [{Role:ask Content:what now?}] [{Narration:let me look Exchanges:[{Call:{CallID:a Name:list_trading_symbols Arguments:} Outcome:{"symbols":["BTCUSDT","ETHUSDT"]} Rejected:false} {Call:{CallID:b Name:no_such_tool Arguments:} Outcome:系統沒有「no_such_tool」這個能力。請改用已提供的能力，或告知使用者這件事辦不到。 Rejected:true}]}] limit=false
+tool list_trading_symbols
+  列出系統認得的每一個交易標的（市場代號，例如 BTCUSDT）。任何要查行情或算指標的問題都先用這個確認代號存在，不要自己猜代號。
+  {"type":"object","properties":{},"additionalProperties":false}
+tool get_k_candle_series
+  查一段時間內的彙總 K 線序列。彙總刻度只接受 1m、5m、15m、1h、4h、1d；**未給則由系統挑一種答得出來的**（那一段越長就越粗），回傳的 interval 會說出實際用的是哪一種——想要細的就自己指定，但區間一長指定細的會被拒絕。時間一律用 RFC3339（例如 2026-09-04T00:00:00Z）。candleCount 是你想看幾根，上限 3 根，未給即視為上限；回傳的是那一段裡最新的幾根。問「最近走勢」時優先用這個，不要逐根拉原始 K 線。
+  {"type":"object","properties":{"symbol":{"type":"string","description":"交易標的代號，例如 BTCUSDT"},"startTime":{"type":"string","description":"起始時間，RFC3339"},"endTime":{"type":"string","description":"結束時間，RFC3339"},"interval":{"type":"string","enum":["1m","5m","15m","1h","4h","1d"],"description":"彙總刻度"},"candleCount":{"type":"integer","description":"想看幾根，未給即視為上限"}},"required":["symbol","startTime","endTime"],"additionalProperties":false}
+tool get_k_candles
+  查一段時間內的原始一分鐘 K 線。時間一律用 RFC3339。candleCount 上限 3 根，未給即視為上限，回傳那一段裡最新的幾根。只有真的需要分鐘級細節時才用；問走勢或形狀請改用 get_k_candle_series。
+  {"type":"object","properties":{"symbol":{"type":"string","description":"交易標的代號，例如 BTCUSDT"},"startTime":{"type":"string","description":"起始時間，RFC3339"},"endTime":{"type":"string","description":"結束時間，RFC3339"},"candleCount":{"type":"integer","description":"想看幾根，未給即視為上限"}},"required":["symbol","startTime","endTime"],"additionalProperties":false}
+tool calculate_indicator
+  算一次指標。可以指名一支既有策略腳本（strategyScriptId），或自己帶一段算式（script）；兩者都給時以 strategyScriptId 為準。彙總刻度只接受 1m、5m、15m、1h、4h、1d，未給視為 1m。startTime 與 endTime 是要看哪一段行情；會收盤的市場只數有交易的那些時間，所以整段落在台股收盤時間裡的區間會被拒絕。回傳的是指標值，不是 K 線。存下來的行情不夠長時不會被拒絕，而是用手上有的算：回傳的 requiredCandleCount 是填滿要幾根、usedCandleCount 是實際用了幾根，兩者不同就表示這個讀數是以較少的行情算出來的，說結論時要講出來。requiredCandleCount 已經含了回看根數，也已經扣掉收盤的時間，不要自己拿區間長度去推算它。
+  {"type":"object","properties":{"symbol":{"type":"string","description":"交易標的代號，例如 BTCUSDT"},"interval":{"type":"string","enum":["1m","5m","15m","1h","4h","1d"],"description":"彙總刻度"},"startTime":{"type":"string","description":"要看哪一段行情的起點，RFC3339"},"strategyScriptId":{"type":"integer","description":"要用哪一支既有策略腳本"},"script":{"type":"string","description":"自帶的指標算式，未指名策略腳本時使用"},"resultType":{"type":"string","enum":["float","floatList","bool","boolList","signal"],"description":"自帶算式的指標值種類"},"endTime":{"type":"string","description":"算到哪個時間為止，RFC3339，未給視為現在"},"parameterValues":{"type":"array","description":"這次每個參數是多少","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"number"}},"required":["name","value"],"additionalProperties":false}}},"required":["symbol","startTime"],"additionalProperties":false}
+tool list_strategy_scripts
+  列出已存的每一支策略腳本：識別碼、名稱、指標值種類與參數。不含算式本文——要看算式請用 get_strategy_script 指名一支。
+  {"type":"object","properties":{},"additionalProperties":false}
+tool get_strategy_script
+  以識別碼讀一支策略腳本的完整內容，含指標算式與每個參數（名稱、種類、預設值）。要修改一支策略腳本——含新增／修改／移除它的參數——前一定要先讀，因為 update_strategy_script 是整包覆蓋。
+  {"type":"object","properties":{"strategyScriptId":{"type":"integer","description":"策略腳本識別碼"}},"required":["strategyScriptId"],"additionalProperties":false}
+tool create_strategy_script
+  存下一支新的策略腳本（名稱＋指標算式＋指標值種類＋參數）。名稱不得與既有策略腳本重複。存起來不代表跑起來——算式對不對要等真的拿去算才知道。
+  {"type":"object","properties":{"description":{"type":"string","description":"這支策略腳本在做什麼，發佈到市集時別人只看得到這一段"},"name":{"type":"string","description":"策略腳本名稱，不得空白、不得與既有策略腳本重複，上限 128 字"},"script":{"type":"string","description":"指標算式（Go 函式本文），不得空白"},"resultType":{"type":"string","enum":["float","floatList","bool","boolList","signal"],"description":"指標值種類，未給視為 float。要給交易策略當信號來源的腳本一律用 signal"},"parameters":{"type":"array","description":"這支策略腳本自己的參數","items":{"type":"object","properties":{"name":{"type":"string"},"kind":{"type":"string","enum":["lookbackCount","number","boolean"],"description":"lookbackCount 是要看過去幾根，number 是任意數字，boolean 是是非"},"defaultValue":{"type":"number"}},"required":["name","kind"],"additionalProperties":false}}},"required":["name","script"],"additionalProperties":false}
+tool update_strategy_script
+  改寫一支既有策略腳本，包含它的參數——新增、改名、改種類、改預設值、移除某個參數都在這裡做。這是整包覆蓋：沒送的欄位與沒列進 parameters 的參數都會被清掉，所以請先用 get_strategy_script 讀回來，改你要改的，其餘（含每個要保留的參數）原樣送回。改回自己原本的名稱不算重複。**這段對話裡你自己剛建立、而且沒有任何機器人用到的**策略腳本會直接改好；其餘的（使用者本來就有的、別段對話建立的、有機器人在用的）只會變成一筆「等使用者確認的修改」，在使用者按下確認之前一個字都不會變——回傳會明講 pending，這時候要告訴使用者請他確認，不要說已經改好。確認時如果有執行中的機器人在用這支腳本，確認會被擋下，使用者得先停掉它們。
+  {"type":"object","properties":{"strategyScriptId":{"type":"integer","description":"要改寫的策略腳本識別碼"},"description":{"type":"string","description":"這支策略腳本在做什麼，發佈到市集時別人只看得到這一段"},"name":{"type":"string","description":"策略腳本名稱，不得空白、不得與既有策略腳本重複，上限 128 字"},"script":{"type":"string","description":"指標算式（Go 函式本文），不得空白"},"resultType":{"type":"string","enum":["float","floatList","bool","boolList","signal"],"description":"指標值種類，未給視為 float。要給交易策略當信號來源的腳本一律用 signal"},"parameters":{"type":"array","description":"這支策略腳本自己的參數","items":{"type":"object","properties":{"name":{"type":"string"},"kind":{"type":"string","enum":["lookbackCount","number","boolean"],"description":"lookbackCount 是要看過去幾根，number 是任意數字，boolean 是是非"},"defaultValue":{"type":"number"}},"required":["name","kind"],"additionalProperties":false}}},"required":["strategyScriptId","name","script"],"additionalProperties":false}
+tool list_trading_strategies
+  列出使用者自己的每一份交易策略：識別碼、名稱、來源代號與各來源的彙總刻度。不含條件樹與參數值——要看完整內容請用 get_trading_strategy 指名一份。刻度帶在這裡，是為了讓你一眼看出哪一份的來源刻度不一致、因而重演不了。
+  {"type":"object","properties":{},"additionalProperties":false}
+tool get_trading_strategy
+  以識別碼讀一份交易策略的完整內容：每個信號來源（代號、指名哪支腳本、彙總刻度、參數值）與買入、賣出兩棵條件樹。要改一份交易策略之前一定要先讀，因為 update_trading_strategy 是整包覆蓋。
+  {"type":"object","properties":{"tradingStrategyId":{"type":"integer","description":"交易策略識別碼"}},"required":["tradingStrategyId"],"additionalProperties":false}
+tool create_trading_strategy
+  把幾支策略腳本組成一份交易策略並存下來：名稱、幾個信號來源，加上買入條件與賣出條件兩棵條件樹。名稱不得與使用者自己既有的交易策略重複。每個信號來源的彙總刻度必須相同，否則存得下去但回測與上線都會被拒絕。存起來不代表它賺錢——想知道賺不賺錢請接著用 run_trading_strategy_backtest 拿歷史重演它。
+  {"type":"object","properties":{"name":{"type":"string","description":"交易策略名稱，不得空白、不得與自己既有的交易策略重複，上限 128 字"},"signalSources":{"type":"array","description":"這份交易策略聽哪幾支策略腳本說話，上限 10 個。每個來源的彙總刻度必須相同，否則回測與上線都會被拒絕","items":{"type":"object","properties":{"label":{"type":"string","description":"這個來源在條件裡叫什麼（A、B、C…），不得空白、同一份內不得重複"},"strategyScriptId":{"type":"integer","description":"指名哪一支策略腳本；必須是自己的或市集上的"},"aggregationInterval":{"type":"string","enum":["1m","5m","15m","1h","4h","1d"],"description":"這個來源看多粗的 K 線。同一份交易策略的每個來源必須一樣"},"parameterValues":{"type":"array","description":"這個來源把那支腳本的參數設成多少；只能給那支腳本宣告過的參數名稱","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"number"}},"required":["name","value"],"additionalProperties":false}}},"required":["label","strategyScriptId","aggregationInterval"],"additionalProperties":false}},"buyCondition":{"type":"object","description":"一棵條件樹。每個節點二選一：【比較】{\"sourceLabel\":\"A\",\"signal\":\"buy\"}——那個來源必須說出這個信號；【群組】{\"operator\":\"and\",\"conditions\":[子節點,子節點]}——至少兩個子條件，子節點同樣是這兩種之一，可再往下巢狀。signal 三選一：buy／sell／hold；沒有「不等於」，「不是買」寫成「賣 或 持平」。深度上限 5、單棵樹節點上限 32、不得為空。","properties":{"operator":{"type":"string","enum":["and","or"],"description":"群組節點才有；比較節點不給"},"conditions":{"type":"array","items":{"type":"object"},"description":"群組節點的子條件，至少兩個"},"sourceLabel":{"type":"string","description":"比較節點才有：要看哪一個來源代號"},"signal":{"type":"string","enum":["buy","sell","hold"],"description":"比較節點才有：那個來源要說出的信號"}}},"sellCondition":{"type":"object","description":"一棵條件樹。每個節點二選一：【比較】{\"sourceLabel\":\"A\",\"signal\":\"buy\"}——那個來源必須說出這個信號；【群組】{\"operator\":\"and\",\"conditions\":[子節點,子節點]}——至少兩個子條件，子節點同樣是這兩種之一，可再往下巢狀。signal 三選一：buy／sell／hold；沒有「不等於」，「不是買」寫成「賣 或 持平」。深度上限 5、單棵樹節點上限 32、不得為空。","properties":{"operator":{"type":"string","enum":["and","or"],"description":"群組節點才有；比較節點不給"},"conditions":{"type":"array","items":{"type":"object"},"description":"群組節點的子條件，至少兩個"},"sourceLabel":{"type":"string","description":"比較節點才有：要看哪一個來源代號"},"signal":{"type":"string","enum":["buy","sell","hold"],"description":"比較節點才有：那個來源要說出的信號"}}}},"required":["name","signalSources","buyCondition","sellCondition"],"additionalProperties":false}
+tool update_trading_strategy
+  改寫一份既有的交易策略：名稱、信號來源、買入與賣出條件全部整包覆蓋。改之前一定要先用 get_trading_strategy 讀它，只送要改的那一部分會把其餘的洗掉。**這段對話裡你自己剛建立、而且沒有任何機器人用到的**交易策略會直接改好；其餘的（使用者本來就有的、別段對話建立的、有機器人在用的）只會變成一筆「等使用者確認的修改」，在使用者按下確認之前一個字都不會變——回傳會明講 pending，這時候要告訴使用者請他確認，不要說已經改好，也不要拿它還沒改的版本去重演並當成改過的結果。確認時如果有機器人正在跑這份交易策略，確認會被擋下，使用者得先停掉它們。
+  {"type":"object","properties":{"tradingStrategyId":{"type":"integer","description":"要改哪一份交易策略"},"name":{"type":"string","description":"交易策略名稱，不得空白、不得與自己既有的交易策略重複，上限 128 字"},"signalSources":{"type":"array","description":"這份交易策略聽哪幾支策略腳本說話，上限 10 個。每個來源的彙總刻度必須相同，否則回測與上線都會被拒絕","items":{"type":"object","properties":{"label":{"type":"string","description":"這個來源在條件裡叫什麼（A、B、C…），不得空白、同一份內不得重複"},"strategyScriptId":{"type":"integer","description":"指名哪一支策略腳本；必須是自己的或市集上的"},"aggregationInterval":{"type":"string","enum":["1m","5m","15m","1h","4h","1d"],"description":"這個來源看多粗的 K 線。同一份交易策略的每個來源必須一樣"},"parameterValues":{"type":"array","description":"這個來源把那支腳本的參數設成多少；只能給那支腳本宣告過的參數名稱","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"number"}},"required":["name","value"],"additionalProperties":false}}},"required":["label","strategyScriptId","aggregationInterval"],"additionalProperties":false}},"buyCondition":{"type":"object","description":"一棵條件樹。每個節點二選一：【比較】{\"sourceLabel\":\"A\",\"signal\":\"buy\"}——那個來源必須說出這個信號；【群組】{\"operator\":\"and\",\"conditions\":[子節點,子節點]}——至少兩個子條件，子節點同樣是這兩種之一，可再往下巢狀。signal 三選一：buy／sell／hold；沒有「不等於」，「不是買」寫成「賣 或 持平」。深度上限 5、單棵樹節點上限 32、不得為空。","properties":{"operator":{"type":"string","enum":["and","or"],"description":"群組節點才有；比較節點不給"},"conditions":{"type":"array","items":{"type":"object"},"description":"群組節點的子條件，至少兩個"},"sourceLabel":{"type":"string","description":"比較節點才有：要看哪一個來源代號"},"signal":{"type":"string","enum":["buy","sell","hold"],"description":"比較節點才有：那個來源要說出的信號"}}},"sellCondition":{"type":"object","description":"一棵條件樹。每個節點二選一：【比較】{\"sourceLabel\":\"A\",\"signal\":\"buy\"}——那個來源必須說出這個信號；【群組】{\"operator\":\"and\",\"conditions\":[子節點,子節點]}——至少兩個子條件，子節點同樣是這兩種之一，可再往下巢狀。signal 三選一：buy／sell／hold；沒有「不等於」，「不是買」寫成「賣 或 持平」。深度上限 5、單棵樹節點上限 32、不得為空。","properties":{"operator":{"type":"string","enum":["and","or"],"description":"群組節點才有；比較節點不給"},"conditions":{"type":"array","items":{"type":"object"},"description":"群組節點的子條件，至少兩個"},"sourceLabel":{"type":"string","description":"比較節點才有：要看哪一個來源代號"},"signal":{"type":"string","enum":["buy","sell","hold"],"description":"比較節點才有：那個來源要說出的信號"}}}},"required":["tradingStrategyId","name","signalSources","buyCondition","sellCondition"],"additionalProperties":false}
+tool run_trading_strategy_backtest
+  拿一段已經發生過的歷史，把一份交易策略從頭重演一遍，交回成績單與每一筆進出場。沒有彙總刻度可以給——那是這份交易策略的信號來源自己說的，而且每個來源必須一致，不一致會整次拒絕。交易明細只給最近 50 筆，超過時會明講；成績單裡的數字一律是全部交易算出來的。**這個系統的重演只做現貨**：買入時空手就開倉，已經有倉位就當作沒聽到；賣出就平倉把錢收回來、之後空手等下一個買點；空手時聽到賣出什麼都不做。沒有交易模式可以給，也沒有槓桿可以開——借錢、做空與強制平倉是合約帳戶的事，那是另外一件事，這裡做不到。使用者提到要放空或上槓桿時，直接說這個系統目前只重演現貨，不要替他改成別的設定去湊。成績單裡的「打架棒數」(conflictedCandleCount) 一定要看：它是買入與賣出同時成立的棒數，那幾棒一律不動作。兩百棒裡打架一百八十棒的交易策略，成績單會很漂亮（幾乎沒有交易），但那代表它根本沒有在做決定，不是它很穩。止損止盈（stopLossPercentage／takeProfitPercentage）不給就不模擬，成績單會是照「一路抱到訊號叫你走」算出來的。交易成本（entryCostPercentage／exitCostPercentage）不給就當交易免費——那會讓成績單偏樂觀，而且交易越頻繁偏得越多：台股一趟進出約 0.47%，一年兩百趟光成本就吃掉六成本金。使用者問「扣掉手續費還賺嗎」，或在比較兩支交易頻率差很多的策略時，一定要把費率填進去再跑一次。成績單的 totalTransactionCost 是這次總共付掉多少；每一筆交易的 profit 已經是扣掉成本後的淨額，勝率也是照淨額算的。滑點（slippagePercentage）不給就當每一次都成交在那個價位本身——買不貴、賣不便宜，短線策略會偏樂觀；填了，每一次成交都往不利方向偏那麼多（買貴、賣便宜）。重演的是過去，不是對未來的保證；結果不留存，每次問都重算一遍。
+  {"type":"object","properties":{"tradingStrategyId":{"type":"integer","description":"要重演哪一份交易策略"},"symbol":{"type":"string","description":"交易標的代號，例如 BTCUSDT"},"startTime":{"type":"string","description":"從哪一刻開始，ISO 8601 世界標準時間，例如 2026-09-10T00:00:00Z"},"endTime":{"type":"string","description":"到哪一刻為止，ISO 8601 世界標準時間。指向未來時讀作現在"},"initialCapital":{"type":"string","description":"手上一開始有多少錢，以字串給精確數字（例如 \"500000\"），必須大於零"},"positionSizingMode":{"type":"string","enum":["allIn","percentage","fixedAmount"],"description":"每次開倉押多少：allIn 全押（不必給 positionSizingValue）、percentage 押帳戶的百分之幾、fixedAmount 每次押固定金額"},"positionSizingValue":{"type":"string","description":"配合 positionSizingMode 的數字，以字串給（percentage 給 0 到 100、fixedAmount 給金額）；allIn 時不必給"},"stopLossPercentage":{"type":"string","description":"止損價離進場價幾個百分點，以字串給（例如 \"2\"）。不給就不模擬止損；0 到 100"},"takeProfitPercentage":{"type":"string","description":"止盈價離進場價幾個百分點，以字串給。不給就不模擬止盈；0 到 100"},"entryCostPercentage":{"type":"string","description":"開倉付的手續費，佔押注金額的百分之幾，以字串給（台股手續費六折約 \"0.0855\"、幣安約 \"0.1\"）。不給就當交易免費；0 到 100"},"exitCostPercentage":{"type":"string","description":"平倉付的手續費與稅，佔成交金額的百分之幾，以字串給（台股六折含證交稅約 \"0.3855\"）。不給就跟 entryCostPercentage 一樣；0 到 100"},"slippagePercentage":{"type":"string","description":"每次成交往不利方向偏幾個百分點（買貴、賣便宜），以字串給（例如 \"0.05\"）。不給就不計；0 到 100"}},"required":["tradingStrategyId","symbol","startTime","endTime","initialCapital","positionSizingMode"],"additionalProperties":false}
+tool create_chart_drawings
+  在使用者的 K 線圖上畫一批線（一次 1 到 3 個，整批成功或整批不畫，一份圖最多 5 個、錨點加總最多 20 個）。interval 要說出你是看哪一種彙總刻度的 K 線畫的；每個錨點的 openTime 必須正好是那個刻度上一根真的 K 線的起始時間（RFC3339），先用 get_k_candle_series 找出高低點再畫。每個錨點的價格二選一：price 直接給價格，或 snapTo 吸附那一根的 open／high／low／close（畫支撐壓力時優先吸附，不要自己編價位）。趨勢線、射線、斐波那契回撤、矩形、日期與價格範圍要 2 個錨點；水平線、水平射線、垂直線要 1 個。奇異筆（brush）只能由使用者手畫，你不能畫。樣式可以不給。你畫的線都標成助手畫的，之後可以用 remove_chart_drawings 移除；使用者手畫的你動不到。
+  {"type":"object","properties":{"market":{"type":"string","enum":["spot","contract"],"description":"spot 是現貨 K 線圖，contract 是合約 K 線圖"},"symbol":{"type":"string","description":"交易標的代號，例如 BTCUSDT"},"interval":{"type":"string","enum":["1m","5m","15m","1h","4h","1d"],"description":"錨點對齊的彙總刻度"},"drawings":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["trendLine","ray","horizontalLine","horizontalRay","verticalLine","fibonacciRetracement","rectangle","dateAndPriceRange"]},"anchors":{"type":"array","items":{"type":"object","properties":{"openTime":{"type":"string","description":"那一根 K 線的起始時間，RFC3339"},"price":{"type":"string","description":"價格，大於零；與 snapTo 恰好給一個"},"snapTo":{"type":"string","enum":["open","high","low","close"],"description":"吸附到那一根的哪個價格；與 price 恰好給一個"}},"required":["openTime"],"additionalProperties":false}},"color":{"type":"string","enum":["red","orange","yellow","green","teal","cyan","blue","indigo","purple","pink","gray","silver"]},"lineWidth":{"type":"integer","minimum":1,"maximum":4},"lineStyle":{"type":"string","enum":["solid","dashed","dotted"]}},"required":["kind","anchors"],"additionalProperties":false}}},"required":["market","symbol","interval","drawings"],"additionalProperties":false}
+tool list_chart_drawings
+  列出使用者某一張 K 線圖（現貨或合約的某個交易標的）上的每一個繪圖：編號、種類、錨點、樣式與來源（source 為 manual 是使用者手畫的、assistant 是助手畫的）。kind 為 brush 的是使用者用奇異筆隨手畫的筆跡：anchors 是依筆跡先後排列的一連串點，openTime 不一定是 K 線的起始時間。畫之前先看一下，不要重複畫。
+  {"type":"object","properties":{"market":{"type":"string","enum":["spot","contract"],"description":"spot 是現貨 K 線圖，contract 是合約 K 線圖"},"symbol":{"type":"string","description":"交易標的代號，例如 BTCUSDT"}},"required":["market","symbol"],"additionalProperties":false}
+tool remove_chart_drawings
+  移除 K 線圖上助手畫的繪圖：不給 drawingIds 就移除助手畫的全部，給了就只移除那幾個。只能移除助手畫的——指名裡只要有一個是使用者手畫的，整次被拒絕、一個都不刪。要改一條線就移除再畫。
+  {"type":"object","properties":{"market":{"type":"string","enum":["spot","contract"],"description":"spot 是現貨 K 線圖，contract 是合約 K 線圖"},"symbol":{"type":"string","description":"交易標的代號，例如 BTCUSDT"},"drawingIds":{"type":"array","items":{"type":"integer"},"description":"要移除的繪圖編號；不給即移除助手畫的全部"}},"required":["market","symbol"],"additionalProperties":false}
+created here=false list_trading_symbols ""
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=false list_trading_symbols " "
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=false list_trading_symbols "{}"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=false list_trading_symbols "null"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=false list_trading_symbols "[]"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=false list_trading_symbols "1"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=false list_trading_symbols "\"text\""
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=false list_trading_symbols "{"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=false list_trading_symbols "{\"symbol\":}"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=false list_trading_symbols "{} {}"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=false list_trading_symbols "{}x"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=false list_trading_symbols "{\"symbol\":\"\x01\"}"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=false list_trading_symbols "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=false get_k_candle_series ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false get_k_candle_series " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false get_k_candle_series "{}"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=false get_k_candle_series "null"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=false get_k_candle_series "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.kCandleSeriesAssistantArguments
+created here=false get_k_candle_series "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.kCandleSeriesAssistantArguments
+created here=false get_k_candle_series "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.kCandleSeriesAssistantArguments
+created here=false get_k_candle_series "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false get_k_candle_series "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=false get_k_candle_series "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=false get_k_candle_series "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=false get_k_candle_series "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=false get_k_candle_series "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field kCandleSeriesAssistantArguments.symbol of type string
+created here=false get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"interval\":\"5m\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00+08:00\"}"
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T00:00:00Z at most 10
+  rejected=false {"symbol":"BTCUSDT","interval":"5m","count":0,"kCandles":[],"note":"這段時間內沒有任何 K 線資料。"}
+created here=false get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"interval\":\"5m\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\"}"
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T08:00:00Z at most 485
+  rejected=false {"symbol":"BTCUSDT","interval":"5m","count":3,"kCandles":[{"symbol":"BTCUSDT","openTime":"2026-09-17T05:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T06:00:00Z","open":"100","high":"130","low":"80","close":"80","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T07:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"}],"note":"注意：這段時間共有 5 根，已截斷，只給你最新的 3 根。下結論時不要把它當成整段的全貌；需要更早的部分請改用更長的彙總刻度或縮小時間區間。"}
+created here=false get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"interval\":\"1m\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"candleCount\":2}"
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T08:00:00Z at most 481
+  rejected=false {"symbol":"BTCUSDT","interval":"1m","count":2,"kCandles":[{"symbol":"BTCUSDT","openTime":"2026-09-17T06:00:00Z","open":"100","high":"130","low":"80","close":"80","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T07:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"}],"note":"注意：這段時間共有 5 根，已截斷，只給你最新的 2 根。下結論時不要把它當成整段的全貌；需要更早的部分請改用更長的彙總刻度或縮小時間區間。"}
+created here=false get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"interval\":\"1m\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"candleCount\":4}"
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T08:00:00Z at most 481
+  rejected=false {"symbol":"BTCUSDT","interval":"1m","count":3,"kCandles":[{"symbol":"BTCUSDT","openTime":"2026-09-17T05:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T06:00:00Z","open":"100","high":"130","low":"80","close":"80","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T07:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"}],"note":"注意：這段時間共有 5 根，已截斷，只給你最新的 3 根。下結論時不要把它當成整段的全貌；需要更早的部分請改用更長的彙總刻度或縮小時間區間。"}
+created here=false get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"interval\":\"1m\",\"candleCount\":-1}"
+  rejected=true assistant query argument rejected: 根數必須大於零
+created here=false get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"startTime\":\"yesterday\"}"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「yesterday」
+created here=false get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\"}"
+  rejected=true assistant query argument rejected: endTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=false get_k_candle_series "{\"candleCount\":1.5}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number 1.5 into Go struct field kCandleSeriesAssistantArguments.candleCount of type int
+created here=false get_k_candle_series "{\"candleCount\":\"3\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go struct field kCandleSeriesAssistantArguments.candleCount of type int
+created here=false get_k_candles ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false get_k_candles " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false get_k_candles "{}"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=false get_k_candles "null"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=false get_k_candles "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.kCandleRangeAssistantArguments
+created here=false get_k_candles "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.kCandleRangeAssistantArguments
+created here=false get_k_candles "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.kCandleRangeAssistantArguments
+created here=false get_k_candles "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false get_k_candles "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=false get_k_candles "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=false get_k_candles "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=false get_k_candles "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=false get_k_candles "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field kCandleRangeAssistantArguments.symbol of type string
+created here=false get_k_candles "{\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\"}"
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T08:00:00Z at most 1001
+  rejected=false {"symbol":"BTCUSDT","count":3,"kCandles":[{"symbol":"BTCUSDT","openTime":"2026-09-17T05:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T06:00:00Z","open":"100","high":"130","low":"80","close":"80","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T07:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"}],"note":"注意：這段時間共有 5 根，已截斷，只給你最新的 3 根。下結論時不要把它當成整段的全貌；需要更早的部分請改用更長的彙總刻度或縮小時間區間。"}
+created here=false get_k_candles "{\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"candleCount\":1}"
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T08:00:00Z at most 1001
+  rejected=false {"symbol":"BTCUSDT","count":1,"kCandles":[{"symbol":"BTCUSDT","openTime":"2026-09-17T07:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"}],"note":"注意：這段時間共有 5 根，已截斷，只給你最新的 1 根。下結論時不要把它當成整段的全貌；需要更早的部分請改用更長的彙總刻度或縮小時間區間。"}
+created here=false get_k_candles "{\"symbol\":\"\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\"}"
+  rejected=true k candle validation failed: 必須指定交易標的
+created here=false get_k_candles "{\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T08:00:00Z\",\"endTime\":\"2026-09-17T00:00:00Z\"}"
+  rejected=true k candle validation failed: 結束時間不得早於開始時間
+created here=false get_k_candles "{\"candleCount\":-5}"
+  rejected=true assistant query argument rejected: 根數必須大於零
+created here=false get_k_candles "{\"startTime\":\"2026-09-17\"}"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「2026-09-17」
+created here=false get_k_candles "{\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"x\"}"
+  rejected=true assistant query argument rejected: endTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「x」
+created here=false calculate_indicator ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false calculate_indicator " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false calculate_indicator "{}"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=false calculate_indicator "null"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=false calculate_indicator "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.indicatorCalculationAssistantArguments
+created here=false calculate_indicator "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.indicatorCalculationAssistantArguments
+created here=false calculate_indicator "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.indicatorCalculationAssistantArguments
+created here=false calculate_indicator "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false calculate_indicator "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=false calculate_indicator "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=false calculate_indicator "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=false calculate_indicator "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=false calculate_indicator "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field indicatorCalculationAssistantArguments.symbol of type string
+created here=false calculate_indicator "{\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"strategyScriptId\":9,\"startTime\":\"2026-09-17T05:00:00Z\",\"endTime\":\"2026-09-17T07:00:00Z\"}"
+  reads candles of BTCUSDT from 2026-09-16T00:00:00Z to 2026-09-16T23:59:59Z at most 1
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T06:59:59Z at most 420
+  rejected=true indicator calculation validation failed: K 線不足，走完的刻度區間目前湊得出 4 根，但這支算法至少要 20 根才算得出一個值
+created here=false calculate_indicator "{\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"strategyScriptId\":9,\"startTime\":\"2026-09-17T05:00:00Z\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":2}]}"
+  reads candles of BTCUSDT from 2026-09-17T04:00:00Z to 2026-09-17T07:59:59Z at most 300
+  runs "the script" for signal over 4 candles with [{lookback lookbackCount 2}]
+  rejected=true the database went away
+created here=false calculate_indicator "{\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"script\":\"own\",\"resultType\":\"float\",\"startTime\":\"2026-09-17T05:00:00Z\",\"endTime\":\"\"}"
+  reads candles of BTCUSDT from 2026-09-17T05:00:00Z to 2026-09-17T07:59:59Z at most 240
+  runs "own" for float over 3 candles with []
+  rejected=true the database went away
+created here=false calculate_indicator "{\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"script\":\"own\",\"strategyScriptId\":9,\"startTime\":\"2026-09-17T05:00:00Z\"}"
+  rejected=true run subject ambiguous: 指名一支策略腳本與自帶一段算式只能挑一種——兩個都給，說不出實際跑的是哪一個
+created here=false calculate_indicator "{\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"strategyScriptId\":10,\"startTime\":\"2026-09-17T05:00:00Z\"}"
+  rejected=true strategy script not found: 找不到識別碼為 10 的策略腳本
+created here=false calculate_indicator "{\"startTime\":\"x\"}"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「x」
+created here=false calculate_indicator "{\"startTime\":\"2026-09-17T05:00:00Z\",\"endTime\":\"x\"}"
+  rejected=true assistant query argument rejected: endTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「x」
+created here=false calculate_indicator "{\"parameterValues\":[{\"value\":\"1\"}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go struct field indicatorCalculationAssistantArguments.parameterValues.0.value of type float64
+created here=false list_strategy_scripts ""
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=false list_strategy_scripts " "
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=false list_strategy_scripts "{}"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=false list_strategy_scripts "null"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=false list_strategy_scripts "[]"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=false list_strategy_scripts "1"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=false list_strategy_scripts "\"text\""
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=false list_strategy_scripts "{"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=false list_strategy_scripts "{\"symbol\":}"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=false list_strategy_scripts "{} {}"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=false list_strategy_scripts "{}x"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=false list_strategy_scripts "{\"symbol\":\"\x01\"}"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=false list_strategy_scripts "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=false get_strategy_script ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false get_strategy_script " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false get_strategy_script "{}"
+  rejected=true strategy script not found
+created here=false get_strategy_script "null"
+  rejected=true strategy script not found
+created here=false get_strategy_script "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.strategyScriptGetAssistantArguments
+created here=false get_strategy_script "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.strategyScriptGetAssistantArguments
+created here=false get_strategy_script "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.strategyScriptGetAssistantArguments
+created here=false get_strategy_script "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false get_strategy_script "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=false get_strategy_script "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=false get_strategy_script "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=false get_strategy_script "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=false get_strategy_script "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true strategy script not found
+created here=false get_strategy_script "{\"strategyScriptId\":9}"
+  rejected=false {"id":9,"isAdoptedFromMarketplace":false,"name":"average","description":"an average","script":"the script","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"0001-01-01T00:00:00Z","updatedAt":"2026-09-03T08:00:00Z","published":false,"parameters":[{"name":"lookback","kind":"lookbackCount","defaultValue":20}]}
+created here=false get_strategy_script "{\"strategyScriptId\":10}"
+  rejected=true strategy script not found: 找不到識別碼為 10 的策略腳本
+created here=false get_strategy_script "{\"strategyScriptId\":12}"
+  rejected=true the database went away
+created here=false get_strategy_script "{\"strategyScriptId\":13}"
+  rejected=true strategy script not found
+created here=false get_strategy_script "{\"strategyScriptId\":-1}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number -1 into Go struct field strategyScriptGetAssistantArguments.strategyScriptId of type uint
+created here=false get_strategy_script "{\"strategyScriptId\":\"9\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go struct field strategyScriptGetAssistantArguments.strategyScriptId of type uint
+created here=false get_strategy_script "{\"STRATEGYSCRIPTID\":9}"
+  rejected=false {"id":9,"isAdoptedFromMarketplace":false,"name":"average","description":"an average","script":"the script","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"0001-01-01T00:00:00Z","updatedAt":"2026-09-03T08:00:00Z","published":false,"parameters":[{"name":"lookback","kind":"lookbackCount","defaultValue":20}]}
+created here=false get_strategy_script "{\"strategyScriptId\":9} trailing"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 't' after top-level value
+created here=false create_strategy_script ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false create_strategy_script " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false create_strategy_script "{}"
+  rejected=true strategy script validation failed: 必須給策略腳本取一個名稱
+created here=false create_strategy_script "null"
+  rejected=true strategy script validation failed: 必須給策略腳本取一個名稱
+created here=false create_strategy_script "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.strategyScriptWriteAssistantArguments
+created here=false create_strategy_script "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.strategyScriptWriteAssistantArguments
+created here=false create_strategy_script "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.strategyScriptWriteAssistantArguments
+created here=false create_strategy_script "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false create_strategy_script "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=false create_strategy_script "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=false create_strategy_script "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=false create_strategy_script "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=false create_strategy_script "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal object into Go struct field strategyScriptWriteAssistantArguments.name of type string
+created here=false create_strategy_script "{\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  saves script {"ID":0,"OwnerID":1,"Name":"renamed","Description":"new words","Script":"new script","ResultType":"signal","MarketDataKind":"kCandle","Usage":"calculation","IsAdoptedFromMarketplace":false,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"Publication":null,"Parameters":[{"ID":0,"StrategyScriptID":0,"Name":"lookback","Kind":"number","DefaultValue":2.5}]}
+  remembers creation {"ID":0,"ConversationID":5,"SubjectKind":"strategyScript","SubjectID":90,"CreatedAt":"2026-09-17T08:30:00Z","Conversation":{"ID":0,"OwnerID":0,"LastActiveAt":"0001-01-01T00:00:00Z","CreatedAt":"0001-01-01T00:00:00Z","Turns":null}}
+  rejected=false {"id":90,"isAdoptedFromMarketplace":false,"name":"renamed","description":"new words","script":"new script","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"0001-01-01T00:00:00Z","updatedAt":"0001-01-01T00:00:00Z","published":false,"parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]}
+created here=false create_strategy_script "{\"strategyScriptId\":9,\"extra\":1,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  saves script {"ID":0,"OwnerID":1,"Name":"renamed","Description":"new words","Script":"new script","ResultType":"signal","MarketDataKind":"kCandle","Usage":"calculation","IsAdoptedFromMarketplace":false,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"Publication":null,"Parameters":[{"ID":0,"StrategyScriptID":0,"Name":"lookback","Kind":"number","DefaultValue":2.5}]}
+  remembers creation {"ID":0,"ConversationID":5,"SubjectKind":"strategyScript","SubjectID":90,"CreatedAt":"2026-09-17T08:30:00Z","Conversation":{"ID":0,"OwnerID":0,"LastActiveAt":"0001-01-01T00:00:00Z","CreatedAt":"0001-01-01T00:00:00Z","Turns":null}}
+  rejected=false {"id":90,"isAdoptedFromMarketplace":false,"name":"renamed","description":"new words","script":"new script","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"0001-01-01T00:00:00Z","updatedAt":"0001-01-01T00:00:00Z","published":false,"parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]}
+created here=false create_strategy_script "{\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}{}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=false create_strategy_script "{\"name\":\" \",\"script\":\"x\"}"
+  rejected=true strategy script validation failed: 必須給策略腳本取一個名稱
+created here=false create_strategy_script "{\"parameters\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal object into Go struct field strategyScriptWriteAssistantArguments.parameters of type []assistantqueries.strategyScriptParameterAssistantArgument
+created here=false create_strategy_script "{\"parameters\":[{\"defaultValue\":\"a\"}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go struct field strategyScriptWriteAssistantArguments.parameters.0.defaultValue of type float64
+created here=false update_strategy_script ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: EOF
+created here=false update_strategy_script " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: EOF
+created here=false update_strategy_script "{}"
+  rejected=true strategy script not found: 找不到識別碼為 0 的策略腳本
+created here=false update_strategy_script "null"
+  rejected=true strategy script not found: 找不到識別碼為 0 的策略腳本
+created here=false update_strategy_script "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.strategyScriptWriteAssistantArguments
+created here=false update_strategy_script "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.strategyScriptWriteAssistantArguments
+created here=false update_strategy_script "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.strategyScriptWriteAssistantArguments
+created here=false update_strategy_script "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected EOF
+created here=false update_strategy_script "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=false update_strategy_script "{} {}"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=false update_strategy_script "{}x"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=false update_strategy_script "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=false update_strategy_script "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: unknown field "symbol"
+created here=false update_strategy_script "{\"strategyScriptId\":9,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  saves revision {"ID":0,"OwnerID":1,"ConversationID":5,"AssistantTurnID":50,"SubjectKind":"strategyScript","SubjectID":9,"SubjectName":"average","Content":"{\"strategyScriptId\":9,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}","SubjectUpdatedAt":"2026-09-03T08:00:00Z","Status":"pending","ProposedAt":"2026-09-17T08:30:00Z"}
+  rejected=false {"pendingRevisionId":70,"status":"pending","notice":"已提出修改，等使用者確認，尚未生效。在使用者確認之前，它維持原本的內容；請明白告訴使用者這一筆修改要他確認，不要說已經改好了。"}
+created here=false update_strategy_script "{\"strategyScriptId\":11,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  saves revision {"ID":0,"OwnerID":1,"ConversationID":5,"AssistantTurnID":50,"SubjectKind":"strategyScript","SubjectID":11,"SubjectName":"average","Content":"{\"strategyScriptId\":11,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}","SubjectUpdatedAt":"2026-09-03T08:00:00Z","Status":"pending","ProposedAt":"2026-09-17T08:30:00Z"}
+  rejected=false {"pendingRevisionId":70,"status":"pending","notice":"已提出修改，等使用者確認，尚未生效。在使用者確認之前，它維持原本的內容；請明白告訴使用者這一筆修改要他確認，不要說已經改好了。"}
+created here=false update_strategy_script "{\"strategyScriptId\":10,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  rejected=true strategy script not found: 找不到識別碼為 10 的策略腳本
+created here=false update_strategy_script "{\"strategyScriptId\":13,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  rejected=true strategy script not found
+created here=false update_strategy_script "{\"strategyScriptId\":9,\"extra\":1,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: unknown field "extra"
+created here=false update_strategy_script "{\"strategyScriptId\":9,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]} "
+  saves revision {"ID":0,"OwnerID":1,"ConversationID":5,"AssistantTurnID":50,"SubjectKind":"strategyScript","SubjectID":9,"SubjectName":"average","Content":"{\"strategyScriptId\":9,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]} ","SubjectUpdatedAt":"2026-09-03T08:00:00Z","Status":"pending","ProposedAt":"2026-09-17T08:30:00Z"}
+  rejected=false {"pendingRevisionId":70,"status":"pending","notice":"已提出修改，等使用者確認，尚未生效。在使用者確認之前，它維持原本的內容；請明白告訴使用者這一筆修改要他確認，不要說已經改好了。"}
+created here=false update_strategy_script "{\"strategyScriptId\":9,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}{}"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=false update_strategy_script "{\"strategyScriptId\":9,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]} trailing"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=false update_strategy_script "{\"strategyScriptId\":9,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}]"
+  saves revision {"ID":0,"OwnerID":1,"ConversationID":5,"AssistantTurnID":50,"SubjectKind":"strategyScript","SubjectID":9,"SubjectName":"average","Content":"{\"strategyScriptId\":9,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}]","SubjectUpdatedAt":"2026-09-03T08:00:00Z","Status":"pending","ProposedAt":"2026-09-17T08:30:00Z"}
+  rejected=false {"pendingRevisionId":70,"status":"pending","notice":"已提出修改，等使用者確認，尚未生效。在使用者確認之前，它維持原本的內容；請明白告訴使用者這一筆修改要他確認，不要說已經改好了。"}
+created here=false update_strategy_script "{\"parameters\":[{\"kind\":1}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go struct field strategyScriptWriteAssistantArguments.parameters.0.kind of type string
+created here=false list_trading_strategies ""
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=false list_trading_strategies " "
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=false list_trading_strategies "{}"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=false list_trading_strategies "null"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=false list_trading_strategies "[]"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=false list_trading_strategies "1"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=false list_trading_strategies "\"text\""
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=false list_trading_strategies "{"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=false list_trading_strategies "{\"symbol\":}"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=false list_trading_strategies "{} {}"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=false list_trading_strategies "{}x"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=false list_trading_strategies "{\"symbol\":\"\x01\"}"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=false list_trading_strategies "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=false get_trading_strategy ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false get_trading_strategy " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false get_trading_strategy "{}"
+  rejected=true trading strategy not found
+created here=false get_trading_strategy "null"
+  rejected=true trading strategy not found
+created here=false get_trading_strategy "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.tradingStrategyGetAssistantArguments
+created here=false get_trading_strategy "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.tradingStrategyGetAssistantArguments
+created here=false get_trading_strategy "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.tradingStrategyGetAssistantArguments
+created here=false get_trading_strategy "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false get_trading_strategy "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=false get_trading_strategy "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=false get_trading_strategy "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=false get_trading_strategy "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=false get_trading_strategy "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true trading strategy not found
+created here=false get_trading_strategy "{\"tradingStrategyId\":9}"
+  rejected=false {"id":9,"name":"momentum","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":9,"aggregationInterval":"1h","parameterValues":[{"name":"lookback","value":20}]}],"buyCondition":{"sourceLabel":"A","signal":"buy"},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"2026-09-17T08:00:00Z","updatedAt":"2026-09-17T08:00:00Z"}
+created here=false get_trading_strategy "{\"tradingStrategyId\":10}"
+  rejected=true trading strategy not found: 找不到識別碼為 10 的交易策略
+created here=false get_trading_strategy "{\"tradingStrategyId\":12}"
+  rejected=true the database went away
+created here=false get_trading_strategy "{\"tradingStrategyId\":13}"
+  rejected=true trading strategy not found
+created here=false get_trading_strategy "{\"tradingStrategyId\":1e3}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number 1e3 into Go struct field tradingStrategyGetAssistantArguments.tradingStrategyId of type uint
+created here=false get_trading_strategy "{\"tradingStrategyId\":true}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal bool into Go struct field tradingStrategyGetAssistantArguments.tradingStrategyId of type uint
+created here=false create_trading_strategy ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false create_trading_strategy " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false create_trading_strategy "{}"
+  rejected=true trading strategy validation failed: 必須給交易策略取一個名稱
+created here=false create_trading_strategy "null"
+  rejected=true trading strategy validation failed: 必須給交易策略取一個名稱
+created here=false create_trading_strategy "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.tradingStrategyWriteAssistantArguments
+created here=false create_trading_strategy "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.tradingStrategyWriteAssistantArguments
+created here=false create_trading_strategy "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.tradingStrategyWriteAssistantArguments
+created here=false create_trading_strategy "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false create_trading_strategy "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=false create_trading_strategy "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=false create_trading_strategy "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=false create_trading_strategy "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=false create_trading_strategy "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal object into Go struct field tradingStrategyWriteAssistantArguments.name of type string
+created here=false create_trading_strategy "{\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}"
+  saves strategy {"ID":0,"OwnerID":1,"Name":"renamed","MarketDataKind":"kCandle","CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"SignalSources":[{"ID":0,"TradingStrategyID":0,"Label":"A","StrategyScriptID":9,"AggregationInterval":"1h","ParameterValues":[{"ID":0,"TradingStrategySignalSourceID":0,"Name":"lookback","Value":7}]}],"ConditionNodes":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"and","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"or","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"","SourceLabel":"A","ExpectedSignal":"hold","Parent":null,"Children":[]}]}]},{"ID":0,"TradingStrategyID":0,"Side":"sell","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"sell","Parent":null,"Children":[]}]}
+  remembers creation {"ID":0,"ConversationID":5,"SubjectKind":"tradingStrategy","SubjectID":91,"CreatedAt":"2026-09-17T08:30:00Z","Conversation":{"ID":0,"OwnerID":0,"LastActiveAt":"0001-01-01T00:00:00Z","CreatedAt":"0001-01-01T00:00:00Z","Turns":null}}
+  rejected=false {"id":91,"name":"renamed","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":9,"aggregationInterval":"1h","parameterValues":[{"name":"lookback","value":7}]}],"buyCondition":{"operator":"and"},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"0001-01-01T00:00:00Z","updatedAt":"0001-01-01T00:00:00Z"}
+created here=false create_trading_strategy "{\"tradingStrategyId\":9,\"extra\":[],\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}"
+  saves strategy {"ID":0,"OwnerID":1,"Name":"renamed","MarketDataKind":"kCandle","CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"SignalSources":[{"ID":0,"TradingStrategyID":0,"Label":"A","StrategyScriptID":9,"AggregationInterval":"1h","ParameterValues":[{"ID":0,"TradingStrategySignalSourceID":0,"Name":"lookback","Value":7}]}],"ConditionNodes":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"and","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"or","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"","SourceLabel":"A","ExpectedSignal":"hold","Parent":null,"Children":[]}]}]},{"ID":0,"TradingStrategyID":0,"Side":"sell","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"sell","Parent":null,"Children":[]}]}
+  remembers creation {"ID":0,"ConversationID":5,"SubjectKind":"tradingStrategy","SubjectID":91,"CreatedAt":"2026-09-17T08:30:00Z","Conversation":{"ID":0,"OwnerID":0,"LastActiveAt":"0001-01-01T00:00:00Z","CreatedAt":"0001-01-01T00:00:00Z","Turns":null}}
+  rejected=false {"id":91,"name":"renamed","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":9,"aggregationInterval":"1h","parameterValues":[{"name":"lookback","value":7}]}],"buyCondition":{"operator":"and"},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"0001-01-01T00:00:00Z","updatedAt":"0001-01-01T00:00:00Z"}
+created here=false create_trading_strategy "{\"name\":\"no sources\"}"
+  rejected=true trading strategy validation failed: 一份交易策略至少要有一個信號來源
+created here=false create_trading_strategy "{\"buyCondition\":[]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field tradingStrategyWriteAssistantArguments.buyCondition of type assistantqueries.tradingStrategyConditionAssistantArgument
+created here=false create_trading_strategy "{\"buyCondition\":{\"conditions\":[{\"conditions\":1}]}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go struct field tradingStrategyWriteAssistantArguments.buyCondition.conditions.0.conditions of type []assistantqueries.tradingStrategyConditionAssistantArgument
+created here=false create_trading_strategy "{\"signalSources\":[{\"parameterValues\":[{\"value\":\"x\"}]}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go struct field tradingStrategyWriteAssistantArguments.signalSources.0.parameterValues.0.value of type float64
+created here=false update_trading_strategy ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: EOF
+created here=false update_trading_strategy " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: EOF
+created here=false update_trading_strategy "{}"
+  rejected=true trading strategy not found
+created here=false update_trading_strategy "null"
+  rejected=true trading strategy not found
+created here=false update_trading_strategy "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.tradingStrategyWriteAssistantArguments
+created here=false update_trading_strategy "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.tradingStrategyWriteAssistantArguments
+created here=false update_trading_strategy "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.tradingStrategyWriteAssistantArguments
+created here=false update_trading_strategy "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected EOF
+created here=false update_trading_strategy "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=false update_trading_strategy "{} {}"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=false update_trading_strategy "{}x"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=false update_trading_strategy "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=false update_trading_strategy "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: unknown field "symbol"
+created here=false update_trading_strategy "{\"tradingStrategyId\":9,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}"
+  saves revision {"ID":0,"OwnerID":1,"ConversationID":5,"AssistantTurnID":50,"SubjectKind":"tradingStrategy","SubjectID":9,"SubjectName":"momentum","Content":"{\"tradingStrategyId\":9,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}","SubjectUpdatedAt":"2026-09-17T08:00:00Z","Status":"pending","ProposedAt":"2026-09-17T08:30:00Z"}
+  rejected=false {"pendingRevisionId":70,"status":"pending","notice":"已提出修改，等使用者確認，尚未生效。在使用者確認之前，它維持原本的內容；請明白告訴使用者這一筆修改要他確認，不要說已經改好了。"}
+created here=false update_trading_strategy "{\"tradingStrategyId\":11,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}"
+  saves revision {"ID":0,"OwnerID":1,"ConversationID":5,"AssistantTurnID":50,"SubjectKind":"tradingStrategy","SubjectID":11,"SubjectName":"momentum","Content":"{\"tradingStrategyId\":11,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}","SubjectUpdatedAt":"2026-09-17T08:00:00Z","Status":"pending","ProposedAt":"2026-09-17T08:30:00Z"}
+  rejected=false {"pendingRevisionId":70,"status":"pending","notice":"已提出修改，等使用者確認，尚未生效。在使用者確認之前，它維持原本的內容；請明白告訴使用者這一筆修改要他確認，不要說已經改好了。"}
+created here=false update_trading_strategy "{\"tradingStrategyId\":10,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}"
+  rejected=true trading strategy not found: 找不到識別碼為 10 的交易策略
+created here=false update_trading_strategy "{\"tradingStrategyId\":9,\"extra\":[],\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: unknown field "extra"
+created here=false update_trading_strategy "{\"tradingStrategyId\":9,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}},"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=false update_trading_strategy "{\"tradingStrategyId\":9,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}}"
+  saves revision {"ID":0,"OwnerID":1,"ConversationID":5,"AssistantTurnID":50,"SubjectKind":"tradingStrategy","SubjectID":9,"SubjectName":"momentum","Content":"{\"tradingStrategyId\":9,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}}","SubjectUpdatedAt":"2026-09-17T08:00:00Z","Status":"pending","ProposedAt":"2026-09-17T08:30:00Z"}
+  rejected=false {"pendingRevisionId":70,"status":"pending","notice":"已提出修改，等使用者確認，尚未生效。在使用者確認之前，它維持原本的內容；請明白告訴使用者這一筆修改要他確認，不要說已經改好了。"}
+created here=false update_trading_strategy "{\"buyCondition\":{\"conditions\":[{\"extra\":1}]}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: unknown field "extra"
+created here=false update_trading_strategy "{\"signalSources\":[1]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into tradingStrategyWriteAssistantArguments.signalSources.0 of type assistantqueries.tradingStrategySignalSourceAssistantArgument
+created here=false run_trading_strategy_backtest ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false run_trading_strategy_backtest " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false run_trading_strategy_backtest "{}"
+  rejected=true trading strategy not found
+created here=false run_trading_strategy_backtest "null"
+  rejected=true trading strategy not found
+created here=false run_trading_strategy_backtest "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.tradingStrategyBacktestAssistantArguments
+created here=false run_trading_strategy_backtest "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.tradingStrategyBacktestAssistantArguments
+created here=false run_trading_strategy_backtest "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.tradingStrategyBacktestAssistantArguments
+created here=false run_trading_strategy_backtest "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false run_trading_strategy_backtest "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=false run_trading_strategy_backtest "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=false run_trading_strategy_backtest "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=false run_trading_strategy_backtest "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=false run_trading_strategy_backtest "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field tradingStrategyBacktestAssistantArguments.symbol of type string
+created here=false run_trading_strategy_backtest "{\"tradingStrategyId\":9,\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"initialCapital\":\"10000\",\"positionSizingMode\":\"allIn\"}"
+  reads candles of BTCUSDT from 2026-09-16T04:00:00Z to 2026-09-17T08:00:00Z at most 1800
+  rejected=false {"symbol":"BTCUSDT","interval":"1h","startTime":"2026-09-17T03:00:00Z","endTime":"2026-09-17T07:00:00Z","usedCandleCount":5,"summary":{"profitFactor":1,"expectancy":"0","averageHoldingSeconds":3600,"maximumConsecutiveLossCount":1,"costToGrossProfitRatio":null,"sharpeRatio":null,"sortinoRatio":null,"calmarRatio":null,"buyAndHoldTotalReturnRate":0,"buyAndHoldMaximumDrawdown":0.36,"excessReturn":0,"initialCapital":"10000","finalEquity":"10000","totalReturnRate":0,"maximumDrawdown":0.2,"winRate":0.5,"positionOpenCount":3,"stopLossExitCount":0,"takeProfitExitCount":0,"totalTransactionCost":"0","conflictedCandleCount":0},"closedTrades":[{"direction":"long","entryTime":"2026-09-17T03:00:00Z","entryPrice":"100","exitTime":"2026-09-17T04:00:00Z","exitPrice":"125","stake":"10000","entryCost":"0","exitCost":"0","profit":"2500","exitReason":"signal"},{"direction":"long","entryTime":"2026-09-17T05:00:00Z","entryPrice":"100","exitTime":"2026-09-17T06:00:00Z","exitPrice":"80","stake":"12500","entryCost":"0","exitCost":"0","profit":"-2500","exitReason":"signal"}]}
+created here=false run_trading_strategy_backtest "{\"tradingStrategyId\":9,\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"initialCapital\":\"10000\",\"positionSizingMode\":\"fixedAmount\",\"positionSizingValue\":\"500\",\"stopLossPercentage\":\"0.05\",\"takeProfitPercentage\":\"0.1\",\"entryCostPercentage\":\"0.001\",\"exitCostPercentage\":\"0.002\",\"slippagePercentage\":\"0.0005\"}"
+  reads candles of BTCUSDT from 2026-09-16T04:00:00Z to 2026-09-17T08:00:00Z at most 1800
+  rejected=false {"symbol":"BTCUSDT","interval":"1h","startTime":"2026-09-17T03:00:00Z","endTime":"2026-09-17T07:00:00Z","usedCandleCount":5,"summary":{"profitFactor":0,"expectancy":"-0.267493700025","averageHoldingSeconds":3600,"maximumConsecutiveLossCount":2,"costToGrossProfitRatio":null,"sharpeRatio":null,"sortinoRatio":null,"calmarRatio":null,"buyAndHoldTotalReturnRate":-1.4999825e-05,"buyAndHoldMaximumDrawdown":0.36,"excessReturn":-3.924891375e-05,"initialCapital":"10000","finalEquity":"9999.4575126124499374977753154985","totalReturnRate":-5.424873875e-05,"maximumDrawdown":5.424873875e-05,"winRate":0,"positionOpenCount":3,"stopLossExitCount":2,"takeProfitExitCount":0,"totalTransactionCost":"0.03498990005","conflictedCandleCount":0},"closedTrades":[{"direction":"long","entryTime":"2026-09-17T03:00:00Z","entryPrice":"100.0005","exitTime":"2026-09-17T04:00:00Z","exitPrice":"99.94999999750125","stake":"500","entryCost":"0.005","exitCost":"0.009994950025","profit":"-0.26749370002500000126234225075","exitReason":"stopLoss"},{"direction":"long","entryTime":"2026-09-17T05:00:00Z","entryPrice":"100.0005","exitTime":"2026-09-17T06:00:00Z","exitPrice":"99.94999999750125","stake":"500","entryCost":"0.005","exitCost":"0.009994950025","profit":"-0.26749370002500000126234225075","exitReason":"stopLoss"}]}
+created here=false run_trading_strategy_backtest "{\"tradingStrategyId\":9,\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"initialCapital\":\"a lot\"}"
+  rejected=true assistant query argument rejected: initialCapital 必須是數字（例如 0.05），收到的是「a lot」
+created here=false run_trading_strategy_backtest "{\"tradingStrategyId\":9,\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"initialCapital\":\"1e400\"}"
+  rejected=true assistant query argument rejected: initialCapital 數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間
+created here=false run_trading_strategy_backtest "{\"tradingStrategyId\":9,\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"initialCapital\":\"1\",\"slippagePercentage\":\"half\"}"
+  rejected=true assistant query argument rejected: slippagePercentage 必須是數字（例如 0.05），收到的是「half」
+created here=false run_trading_strategy_backtest "{\"tradingStrategyId\":13}"
+  rejected=true trading strategy not found
+created here=false run_trading_strategy_backtest "{\"startTime\":\"yesterday\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: parsing time "yesterday" as "2006-01-02T15:04:05Z07:00": cannot parse "yesterday" as "2006"
+created here=false run_trading_strategy_backtest "{\"initialCapital\":10000}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go struct field tradingStrategyBacktestAssistantArguments.initialCapital of type string
+created here=false create_chart_drawings ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false create_chart_drawings " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false create_chart_drawings "{}"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「」
+created here=false create_chart_drawings "null"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「」
+created here=false create_chart_drawings "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.chartDrawingCreateAssistantArguments
+created here=false create_chart_drawings "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.chartDrawingCreateAssistantArguments
+created here=false create_chart_drawings "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.chartDrawingCreateAssistantArguments
+created here=false create_chart_drawings "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false create_chart_drawings "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=false create_chart_drawings "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=false create_chart_drawings "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=false create_chart_drawings "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=false create_chart_drawings "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field chartDrawingCreateAssistantArguments.symbol of type string
+created here=false create_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"drawings\":[{\"kind\":\"horizontalLine\",\"anchors\":[{\"openTime\":\"2026-09-17T03:00:00Z\",\"price\":\"101.5\"}],\"color\":\"red\",\"lineWidth\":2,\"lineStyle\":\"dashed\"}]}"
+  reads candles of BTCUSDT from 2026-09-17T03:00:00Z to 2026-09-17T03:59:59Z at most 120
+  saves board {"ID":1,"OwnerID":1,"Market":"spot","Symbol":"BTCUSDT","Revision":7,"LastDrawingID":3,"Drawings":[{"id":1,"kind":"horizontalLine","anchors":null,"color":"red","lineWidth":1,"lineStyle":"solid","locked":false,"visible":true,"source":"hand","assistantConversationId":null,"assistantTurnId":null},{"id":2,"kind":"horizontalLine","anchors":null,"color":"red","lineWidth":1,"lineStyle":"solid","locked":false,"visible":true,"source":"assistant","assistantConversationId":4,"assistantTurnId":40},{"id":3,"kind":"horizontalLine","anchors":[{"openTime":"2026-09-17T03:00:00Z","price":"101.5"}],"color":"red","lineWidth":2,"lineStyle":"dashed","locked":false,"visible":true,"source":"assistant","assistantConversationId":5,"assistantTurnId":50}],"UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null}}
+  rejected=false {"revision":7,"addedDrawings":[{"id":3,"kind":"horizontalLine","anchors":[{"openTime":"2026-09-17T03:00:00Z","price":"101.5"}],"color":"red","lineWidth":2,"lineStyle":"dashed","locked":false,"visible":true,"source":"assistant","assistantConversationId":5,"assistantTurnId":50}]}
+created here=false create_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"drawings\":[]}"
+  rejected=true chart drawing validation failed: 至少要一個繪圖
+created here=false create_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\",\"drawings\":[{\"kind\":\"circle\"}]}"
+  rejected=true chart drawing validation failed: 要說出是看哪一種彙總刻度畫的；彙總刻度只能是 1m、5m、15m、1h、4h、1d 其中之一
+created here=false create_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\",\"drawings\":[{\"anchors\":[{\"openTime\":\"noon\"}]}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: parsing time "noon" as "2006-01-02T15:04:05Z07:00": cannot parse "noon" as "2006"
+created here=false create_chart_drawings "{\"drawings\":[{\"anchors\":[{\"price\":\"abc\"}]}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: error decoding string 'abc': can't convert abc to decimal
+created here=false create_chart_drawings "{\"drawings\":[{\"anchors\":[{\"price\":{}}]}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: error decoding string '{}': can't convert {} to decimal
+created here=false create_chart_drawings "{\"drawings\":[{\"lineWidth\":\"2\"}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go struct field chartDrawingCreateAssistantArguments.drawings.0.lineWidth of type int
+created here=false list_chart_drawings ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false list_chart_drawings " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false list_chart_drawings "{}"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「」
+created here=false list_chart_drawings "null"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「」
+created here=false list_chart_drawings "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.chartDrawingPlaceAssistantArguments
+created here=false list_chart_drawings "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.chartDrawingPlaceAssistantArguments
+created here=false list_chart_drawings "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.chartDrawingPlaceAssistantArguments
+created here=false list_chart_drawings "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false list_chart_drawings "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=false list_chart_drawings "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=false list_chart_drawings "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=false list_chart_drawings "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=false list_chart_drawings "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field chartDrawingPlaceAssistantArguments.symbol of type string
+created here=false list_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\"}"
+  rejected=false {"market":"spot","symbol":"BTCUSDT","revision":6,"drawings":[{"id":1,"kind":"horizontalLine","anchors":null,"color":"red","lineWidth":1,"lineStyle":"solid","locked":false,"visible":true,"source":"hand","assistantConversationId":null,"assistantTurnId":null},{"id":2,"kind":"horizontalLine","anchors":null,"color":"red","lineWidth":1,"lineStyle":"solid","locked":false,"visible":true,"source":"assistant","assistantConversationId":4,"assistantTurnId":40}]}
+created here=false list_chart_drawings "{\"market\":\"moon\",\"symbol\":\"BTCUSDT\"}"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「moon」
+created here=false list_chart_drawings "{\"market\":1}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go struct field chartDrawingPlaceAssistantArguments.market of type string
+created here=false remove_chart_drawings ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false remove_chart_drawings " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false remove_chart_drawings "{}"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「」
+created here=false remove_chart_drawings "null"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「」
+created here=false remove_chart_drawings "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.chartDrawingRemoveAssistantArguments
+created here=false remove_chart_drawings "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.chartDrawingRemoveAssistantArguments
+created here=false remove_chart_drawings "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.chartDrawingRemoveAssistantArguments
+created here=false remove_chart_drawings "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=false remove_chart_drawings "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=false remove_chart_drawings "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=false remove_chart_drawings "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=false remove_chart_drawings "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=false remove_chart_drawings "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field chartDrawingRemoveAssistantArguments.symbol of type string
+created here=false remove_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\",\"drawingIds\":[2]}"
+  saves board {"ID":1,"OwnerID":1,"Market":"spot","Symbol":"BTCUSDT","Revision":7,"LastDrawingID":2,"Drawings":[{"id":1,"kind":"horizontalLine","anchors":null,"color":"red","lineWidth":1,"lineStyle":"solid","locked":false,"visible":true,"source":"hand","assistantConversationId":null,"assistantTurnId":null}],"UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null}}
+  rejected=false {"revision":7,"removedCount":1,"removedDrawingIds":[2]}
+created here=false remove_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\",\"drawingIds\":[1]}"
+  rejected=true chart drawing drawn by hand: 編號 1 的繪圖是使用者手畫的，助手不能移除
+created here=false remove_chart_drawings "{\"drawingIds\":[-1]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number -1 into chartDrawingRemoveAssistantArguments.drawingIds.0 of type uint
+created here=false remove_chart_drawings "{\"drawingIds\":2}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go struct field chartDrawingRemoveAssistantArguments.drawingIds of type []uint
+created here=true list_trading_symbols ""
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=true list_trading_symbols " "
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=true list_trading_symbols "{}"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=true list_trading_symbols "null"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=true list_trading_symbols "[]"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=true list_trading_symbols "1"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=true list_trading_symbols "\"text\""
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=true list_trading_symbols "{"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=true list_trading_symbols "{\"symbol\":}"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=true list_trading_symbols "{} {}"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=true list_trading_symbols "{}x"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=true list_trading_symbols "{\"symbol\":\"\x01\"}"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=true list_trading_symbols "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=false {"symbols":["BTCUSDT","ETHUSDT"]}
+created here=true get_k_candle_series ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true get_k_candle_series " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true get_k_candle_series "{}"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=true get_k_candle_series "null"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=true get_k_candle_series "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.kCandleSeriesAssistantArguments
+created here=true get_k_candle_series "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.kCandleSeriesAssistantArguments
+created here=true get_k_candle_series "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.kCandleSeriesAssistantArguments
+created here=true get_k_candle_series "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true get_k_candle_series "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=true get_k_candle_series "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=true get_k_candle_series "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=true get_k_candle_series "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=true get_k_candle_series "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field kCandleSeriesAssistantArguments.symbol of type string
+created here=true get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"interval\":\"5m\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00+08:00\"}"
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T00:00:00Z at most 10
+  rejected=false {"symbol":"BTCUSDT","interval":"5m","count":0,"kCandles":[],"note":"這段時間內沒有任何 K 線資料。"}
+created here=true get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"interval\":\"5m\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\"}"
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T08:00:00Z at most 485
+  rejected=false {"symbol":"BTCUSDT","interval":"5m","count":3,"kCandles":[{"symbol":"BTCUSDT","openTime":"2026-09-17T05:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T06:00:00Z","open":"100","high":"130","low":"80","close":"80","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T07:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"}],"note":"注意：這段時間共有 5 根，已截斷，只給你最新的 3 根。下結論時不要把它當成整段的全貌；需要更早的部分請改用更長的彙總刻度或縮小時間區間。"}
+created here=true get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"interval\":\"1m\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"candleCount\":2}"
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T08:00:00Z at most 481
+  rejected=false {"symbol":"BTCUSDT","interval":"1m","count":2,"kCandles":[{"symbol":"BTCUSDT","openTime":"2026-09-17T06:00:00Z","open":"100","high":"130","low":"80","close":"80","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T07:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"}],"note":"注意：這段時間共有 5 根，已截斷，只給你最新的 2 根。下結論時不要把它當成整段的全貌；需要更早的部分請改用更長的彙總刻度或縮小時間區間。"}
+created here=true get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"interval\":\"1m\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"candleCount\":4}"
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T08:00:00Z at most 481
+  rejected=false {"symbol":"BTCUSDT","interval":"1m","count":3,"kCandles":[{"symbol":"BTCUSDT","openTime":"2026-09-17T05:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T06:00:00Z","open":"100","high":"130","low":"80","close":"80","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T07:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"}],"note":"注意：這段時間共有 5 根，已截斷，只給你最新的 3 根。下結論時不要把它當成整段的全貌；需要更早的部分請改用更長的彙總刻度或縮小時間區間。"}
+created here=true get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"interval\":\"1m\",\"candleCount\":-1}"
+  rejected=true assistant query argument rejected: 根數必須大於零
+created here=true get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"startTime\":\"yesterday\"}"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「yesterday」
+created here=true get_k_candle_series "{\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\"}"
+  rejected=true assistant query argument rejected: endTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=true get_k_candle_series "{\"candleCount\":1.5}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number 1.5 into Go struct field kCandleSeriesAssistantArguments.candleCount of type int
+created here=true get_k_candle_series "{\"candleCount\":\"3\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go struct field kCandleSeriesAssistantArguments.candleCount of type int
+created here=true get_k_candles ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true get_k_candles " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true get_k_candles "{}"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=true get_k_candles "null"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=true get_k_candles "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.kCandleRangeAssistantArguments
+created here=true get_k_candles "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.kCandleRangeAssistantArguments
+created here=true get_k_candles "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.kCandleRangeAssistantArguments
+created here=true get_k_candles "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true get_k_candles "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=true get_k_candles "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=true get_k_candles "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=true get_k_candles "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=true get_k_candles "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field kCandleRangeAssistantArguments.symbol of type string
+created here=true get_k_candles "{\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\"}"
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T08:00:00Z at most 1001
+  rejected=false {"symbol":"BTCUSDT","count":3,"kCandles":[{"symbol":"BTCUSDT","openTime":"2026-09-17T05:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T06:00:00Z","open":"100","high":"130","low":"80","close":"80","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"},{"symbol":"BTCUSDT","openTime":"2026-09-17T07:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"}],"note":"注意：這段時間共有 5 根，已截斷，只給你最新的 3 根。下結論時不要把它當成整段的全貌；需要更早的部分請改用更長的彙總刻度或縮小時間區間。"}
+created here=true get_k_candles "{\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"candleCount\":1}"
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T08:00:00Z at most 1001
+  rejected=false {"symbol":"BTCUSDT","count":1,"kCandles":[{"symbol":"BTCUSDT","openTime":"2026-09-17T07:00:00Z","open":"100","high":"130","low":"80","close":"100","volume":"11","quoteVolume":"1200","takerBuyBaseVolume":"5","takerBuyQuoteVolume":"600"}],"note":"注意：這段時間共有 5 根，已截斷，只給你最新的 1 根。下結論時不要把它當成整段的全貌；需要更早的部分請改用更長的彙總刻度或縮小時間區間。"}
+created here=true get_k_candles "{\"symbol\":\"\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\"}"
+  rejected=true k candle validation failed: 必須指定交易標的
+created here=true get_k_candles "{\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T08:00:00Z\",\"endTime\":\"2026-09-17T00:00:00Z\"}"
+  rejected=true k candle validation failed: 結束時間不得早於開始時間
+created here=true get_k_candles "{\"candleCount\":-5}"
+  rejected=true assistant query argument rejected: 根數必須大於零
+created here=true get_k_candles "{\"startTime\":\"2026-09-17\"}"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「2026-09-17」
+created here=true get_k_candles "{\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"x\"}"
+  rejected=true assistant query argument rejected: endTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「x」
+created here=true calculate_indicator ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true calculate_indicator " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true calculate_indicator "{}"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=true calculate_indicator "null"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「」
+created here=true calculate_indicator "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.indicatorCalculationAssistantArguments
+created here=true calculate_indicator "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.indicatorCalculationAssistantArguments
+created here=true calculate_indicator "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.indicatorCalculationAssistantArguments
+created here=true calculate_indicator "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true calculate_indicator "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=true calculate_indicator "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=true calculate_indicator "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=true calculate_indicator "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=true calculate_indicator "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field indicatorCalculationAssistantArguments.symbol of type string
+created here=true calculate_indicator "{\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"strategyScriptId\":9,\"startTime\":\"2026-09-17T05:00:00Z\",\"endTime\":\"2026-09-17T07:00:00Z\"}"
+  reads candles of BTCUSDT from 2026-09-16T00:00:00Z to 2026-09-16T23:59:59Z at most 1
+  reads candles of BTCUSDT from 2026-09-17T00:00:00Z to 2026-09-17T06:59:59Z at most 420
+  rejected=true indicator calculation validation failed: K 線不足，走完的刻度區間目前湊得出 4 根，但這支算法至少要 20 根才算得出一個值
+created here=true calculate_indicator "{\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"strategyScriptId\":9,\"startTime\":\"2026-09-17T05:00:00Z\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":2}]}"
+  reads candles of BTCUSDT from 2026-09-17T04:00:00Z to 2026-09-17T07:59:59Z at most 300
+  runs "the script" for signal over 4 candles with [{lookback lookbackCount 2}]
+  rejected=true the database went away
+created here=true calculate_indicator "{\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"script\":\"own\",\"resultType\":\"float\",\"startTime\":\"2026-09-17T05:00:00Z\",\"endTime\":\"\"}"
+  reads candles of BTCUSDT from 2026-09-17T05:00:00Z to 2026-09-17T07:59:59Z at most 240
+  runs "own" for float over 3 candles with []
+  rejected=true the database went away
+created here=true calculate_indicator "{\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"script\":\"own\",\"strategyScriptId\":9,\"startTime\":\"2026-09-17T05:00:00Z\"}"
+  rejected=true run subject ambiguous: 指名一支策略腳本與自帶一段算式只能挑一種——兩個都給，說不出實際跑的是哪一個
+created here=true calculate_indicator "{\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"strategyScriptId\":10,\"startTime\":\"2026-09-17T05:00:00Z\"}"
+  rejected=true strategy script not found: 找不到識別碼為 10 的策略腳本
+created here=true calculate_indicator "{\"startTime\":\"x\"}"
+  rejected=true assistant query argument rejected: startTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「x」
+created here=true calculate_indicator "{\"startTime\":\"2026-09-17T05:00:00Z\",\"endTime\":\"x\"}"
+  rejected=true assistant query argument rejected: endTime 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「x」
+created here=true calculate_indicator "{\"parameterValues\":[{\"value\":\"1\"}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go struct field indicatorCalculationAssistantArguments.parameterValues.0.value of type float64
+created here=true list_strategy_scripts ""
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=true list_strategy_scripts " "
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=true list_strategy_scripts "{}"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=true list_strategy_scripts "null"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=true list_strategy_scripts "[]"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=true list_strategy_scripts "1"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=true list_strategy_scripts "\"text\""
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=true list_strategy_scripts "{"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=true list_strategy_scripts "{\"symbol\":}"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=true list_strategy_scripts "{} {}"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=true list_strategy_scripts "{}x"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=true list_strategy_scripts "{\"symbol\":\"\x01\"}"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=true list_strategy_scripts "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=false {"strategyScripts":[{"id":9,"name":"average","resultType":"signal","usage":"calculation","parameterNames":["lookback"],"mine":true}]}
+created here=true get_strategy_script ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true get_strategy_script " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true get_strategy_script "{}"
+  rejected=true strategy script not found
+created here=true get_strategy_script "null"
+  rejected=true strategy script not found
+created here=true get_strategy_script "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.strategyScriptGetAssistantArguments
+created here=true get_strategy_script "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.strategyScriptGetAssistantArguments
+created here=true get_strategy_script "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.strategyScriptGetAssistantArguments
+created here=true get_strategy_script "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true get_strategy_script "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=true get_strategy_script "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=true get_strategy_script "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=true get_strategy_script "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=true get_strategy_script "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true strategy script not found
+created here=true get_strategy_script "{\"strategyScriptId\":9}"
+  rejected=false {"id":9,"isAdoptedFromMarketplace":false,"name":"average","description":"an average","script":"the script","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"0001-01-01T00:00:00Z","updatedAt":"2026-09-03T08:00:00Z","published":false,"parameters":[{"name":"lookback","kind":"lookbackCount","defaultValue":20}]}
+created here=true get_strategy_script "{\"strategyScriptId\":10}"
+  rejected=true strategy script not found: 找不到識別碼為 10 的策略腳本
+created here=true get_strategy_script "{\"strategyScriptId\":12}"
+  rejected=true the database went away
+created here=true get_strategy_script "{\"strategyScriptId\":13}"
+  rejected=true strategy script not found
+created here=true get_strategy_script "{\"strategyScriptId\":-1}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number -1 into Go struct field strategyScriptGetAssistantArguments.strategyScriptId of type uint
+created here=true get_strategy_script "{\"strategyScriptId\":\"9\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go struct field strategyScriptGetAssistantArguments.strategyScriptId of type uint
+created here=true get_strategy_script "{\"STRATEGYSCRIPTID\":9}"
+  rejected=false {"id":9,"isAdoptedFromMarketplace":false,"name":"average","description":"an average","script":"the script","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"0001-01-01T00:00:00Z","updatedAt":"2026-09-03T08:00:00Z","published":false,"parameters":[{"name":"lookback","kind":"lookbackCount","defaultValue":20}]}
+created here=true get_strategy_script "{\"strategyScriptId\":9} trailing"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 't' after top-level value
+created here=true create_strategy_script ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true create_strategy_script " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true create_strategy_script "{}"
+  rejected=true strategy script validation failed: 必須給策略腳本取一個名稱
+created here=true create_strategy_script "null"
+  rejected=true strategy script validation failed: 必須給策略腳本取一個名稱
+created here=true create_strategy_script "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.strategyScriptWriteAssistantArguments
+created here=true create_strategy_script "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.strategyScriptWriteAssistantArguments
+created here=true create_strategy_script "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.strategyScriptWriteAssistantArguments
+created here=true create_strategy_script "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true create_strategy_script "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=true create_strategy_script "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=true create_strategy_script "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=true create_strategy_script "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=true create_strategy_script "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal object into Go struct field strategyScriptWriteAssistantArguments.name of type string
+created here=true create_strategy_script "{\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  saves script {"ID":0,"OwnerID":1,"Name":"renamed","Description":"new words","Script":"new script","ResultType":"signal","MarketDataKind":"kCandle","Usage":"calculation","IsAdoptedFromMarketplace":false,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"Publication":null,"Parameters":[{"ID":0,"StrategyScriptID":0,"Name":"lookback","Kind":"number","DefaultValue":2.5}]}
+  remembers creation {"ID":0,"ConversationID":5,"SubjectKind":"strategyScript","SubjectID":90,"CreatedAt":"2026-09-17T08:30:00Z","Conversation":{"ID":0,"OwnerID":0,"LastActiveAt":"0001-01-01T00:00:00Z","CreatedAt":"0001-01-01T00:00:00Z","Turns":null}}
+  rejected=false {"id":90,"isAdoptedFromMarketplace":false,"name":"renamed","description":"new words","script":"new script","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"0001-01-01T00:00:00Z","updatedAt":"0001-01-01T00:00:00Z","published":false,"parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]}
+created here=true create_strategy_script "{\"strategyScriptId\":9,\"extra\":1,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  saves script {"ID":0,"OwnerID":1,"Name":"renamed","Description":"new words","Script":"new script","ResultType":"signal","MarketDataKind":"kCandle","Usage":"calculation","IsAdoptedFromMarketplace":false,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"Publication":null,"Parameters":[{"ID":0,"StrategyScriptID":0,"Name":"lookback","Kind":"number","DefaultValue":2.5}]}
+  remembers creation {"ID":0,"ConversationID":5,"SubjectKind":"strategyScript","SubjectID":90,"CreatedAt":"2026-09-17T08:30:00Z","Conversation":{"ID":0,"OwnerID":0,"LastActiveAt":"0001-01-01T00:00:00Z","CreatedAt":"0001-01-01T00:00:00Z","Turns":null}}
+  rejected=false {"id":90,"isAdoptedFromMarketplace":false,"name":"renamed","description":"new words","script":"new script","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"0001-01-01T00:00:00Z","updatedAt":"0001-01-01T00:00:00Z","published":false,"parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]}
+created here=true create_strategy_script "{\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}{}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=true create_strategy_script "{\"name\":\" \",\"script\":\"x\"}"
+  rejected=true strategy script validation failed: 必須給策略腳本取一個名稱
+created here=true create_strategy_script "{\"parameters\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal object into Go struct field strategyScriptWriteAssistantArguments.parameters of type []assistantqueries.strategyScriptParameterAssistantArgument
+created here=true create_strategy_script "{\"parameters\":[{\"defaultValue\":\"a\"}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go struct field strategyScriptWriteAssistantArguments.parameters.0.defaultValue of type float64
+created here=true update_strategy_script ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: EOF
+created here=true update_strategy_script " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: EOF
+created here=true update_strategy_script "{}"
+  rejected=true strategy script not found: 找不到識別碼為 0 的策略腳本
+created here=true update_strategy_script "null"
+  rejected=true strategy script not found: 找不到識別碼為 0 的策略腳本
+created here=true update_strategy_script "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.strategyScriptWriteAssistantArguments
+created here=true update_strategy_script "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.strategyScriptWriteAssistantArguments
+created here=true update_strategy_script "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.strategyScriptWriteAssistantArguments
+created here=true update_strategy_script "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected EOF
+created here=true update_strategy_script "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=true update_strategy_script "{} {}"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=true update_strategy_script "{}x"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=true update_strategy_script "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=true update_strategy_script "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: unknown field "symbol"
+created here=true update_strategy_script "{\"strategyScriptId\":9,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  updates script {"ID":9,"OwnerID":1,"Name":"renamed","Description":"new words","Script":"new script","ResultType":"signal","MarketDataKind":"kCandle","Usage":"calculation","IsAdoptedFromMarketplace":false,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"Publication":null,"Parameters":[{"ID":0,"StrategyScriptID":0,"Name":"lookback","Kind":"number","DefaultValue":2.5}]}
+  rejected=false {"id":9,"isAdoptedFromMarketplace":false,"name":"renamed","description":"new words","script":"new script","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"0001-01-01T00:00:00Z","updatedAt":"0001-01-01T00:00:00Z","published":false,"parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]}
+created here=true update_strategy_script "{\"strategyScriptId\":11,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  saves revision {"ID":0,"OwnerID":1,"ConversationID":5,"AssistantTurnID":50,"SubjectKind":"strategyScript","SubjectID":11,"SubjectName":"average","Content":"{\"strategyScriptId\":11,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}","SubjectUpdatedAt":"2026-09-03T08:00:00Z","Status":"pending","ProposedAt":"2026-09-17T08:30:00Z"}
+  rejected=false {"pendingRevisionId":70,"status":"pending","notice":"已提出修改，等使用者確認，尚未生效。在使用者確認之前，它維持原本的內容；請明白告訴使用者這一筆修改要他確認，不要說已經改好了。"}
+created here=true update_strategy_script "{\"strategyScriptId\":10,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  rejected=true strategy script not found: 找不到識別碼為 10 的策略腳本
+created here=true update_strategy_script "{\"strategyScriptId\":13,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  rejected=true strategy script not found
+created here=true update_strategy_script "{\"strategyScriptId\":9,\"extra\":1,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: unknown field "extra"
+created here=true update_strategy_script "{\"strategyScriptId\":9,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]} "
+  updates script {"ID":9,"OwnerID":1,"Name":"renamed","Description":"new words","Script":"new script","ResultType":"signal","MarketDataKind":"kCandle","Usage":"calculation","IsAdoptedFromMarketplace":false,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"Publication":null,"Parameters":[{"ID":0,"StrategyScriptID":0,"Name":"lookback","Kind":"number","DefaultValue":2.5}]}
+  rejected=false {"id":9,"isAdoptedFromMarketplace":false,"name":"renamed","description":"new words","script":"new script","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"0001-01-01T00:00:00Z","updatedAt":"0001-01-01T00:00:00Z","published":false,"parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]}
+created here=true update_strategy_script "{\"strategyScriptId\":9,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}{}"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=true update_strategy_script "{\"strategyScriptId\":9,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]} trailing"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=true update_strategy_script "{\"strategyScriptId\":9,\"name\":\"renamed\",\"description\":\"new words\",\"script\":\"new script\",\"resultType\":\"signal\",\"parameters\":[{\"name\":\"lookback\",\"kind\":\"number\",\"defaultValue\":2.5}]}]"
+  updates script {"ID":9,"OwnerID":1,"Name":"renamed","Description":"new words","Script":"new script","ResultType":"signal","MarketDataKind":"kCandle","Usage":"calculation","IsAdoptedFromMarketplace":false,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"Publication":null,"Parameters":[{"ID":0,"StrategyScriptID":0,"Name":"lookback","Kind":"number","DefaultValue":2.5}]}
+  rejected=false {"id":9,"isAdoptedFromMarketplace":false,"name":"renamed","description":"new words","script":"new script","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"0001-01-01T00:00:00Z","updatedAt":"0001-01-01T00:00:00Z","published":false,"parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]}
+created here=true update_strategy_script "{\"parameters\":[{\"kind\":1}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go struct field strategyScriptWriteAssistantArguments.parameters.0.kind of type string
+created here=true list_trading_strategies ""
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=true list_trading_strategies " "
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=true list_trading_strategies "{}"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=true list_trading_strategies "null"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=true list_trading_strategies "[]"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=true list_trading_strategies "1"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=true list_trading_strategies "\"text\""
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=true list_trading_strategies "{"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=true list_trading_strategies "{\"symbol\":}"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=true list_trading_strategies "{} {}"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=true list_trading_strategies "{}x"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=true list_trading_strategies "{\"symbol\":\"\x01\"}"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=true list_trading_strategies "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=false {"tradingStrategies":[{"id":9,"name":"momentum","sourceLabels":["A"],"aggregationIntervals":["1h"]}]}
+created here=true get_trading_strategy ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true get_trading_strategy " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true get_trading_strategy "{}"
+  rejected=true trading strategy not found
+created here=true get_trading_strategy "null"
+  rejected=true trading strategy not found
+created here=true get_trading_strategy "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.tradingStrategyGetAssistantArguments
+created here=true get_trading_strategy "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.tradingStrategyGetAssistantArguments
+created here=true get_trading_strategy "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.tradingStrategyGetAssistantArguments
+created here=true get_trading_strategy "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true get_trading_strategy "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=true get_trading_strategy "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=true get_trading_strategy "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=true get_trading_strategy "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=true get_trading_strategy "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true trading strategy not found
+created here=true get_trading_strategy "{\"tradingStrategyId\":9}"
+  rejected=false {"id":9,"name":"momentum","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":9,"aggregationInterval":"1h","parameterValues":[{"name":"lookback","value":20}]}],"buyCondition":{"sourceLabel":"A","signal":"buy"},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"2026-09-17T08:00:00Z","updatedAt":"2026-09-17T08:00:00Z"}
+created here=true get_trading_strategy "{\"tradingStrategyId\":10}"
+  rejected=true trading strategy not found: 找不到識別碼為 10 的交易策略
+created here=true get_trading_strategy "{\"tradingStrategyId\":12}"
+  rejected=true the database went away
+created here=true get_trading_strategy "{\"tradingStrategyId\":13}"
+  rejected=true trading strategy not found
+created here=true get_trading_strategy "{\"tradingStrategyId\":1e3}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number 1e3 into Go struct field tradingStrategyGetAssistantArguments.tradingStrategyId of type uint
+created here=true get_trading_strategy "{\"tradingStrategyId\":true}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal bool into Go struct field tradingStrategyGetAssistantArguments.tradingStrategyId of type uint
+created here=true create_trading_strategy ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true create_trading_strategy " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true create_trading_strategy "{}"
+  rejected=true trading strategy validation failed: 必須給交易策略取一個名稱
+created here=true create_trading_strategy "null"
+  rejected=true trading strategy validation failed: 必須給交易策略取一個名稱
+created here=true create_trading_strategy "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.tradingStrategyWriteAssistantArguments
+created here=true create_trading_strategy "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.tradingStrategyWriteAssistantArguments
+created here=true create_trading_strategy "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.tradingStrategyWriteAssistantArguments
+created here=true create_trading_strategy "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true create_trading_strategy "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=true create_trading_strategy "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=true create_trading_strategy "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=true create_trading_strategy "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=true create_trading_strategy "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal object into Go struct field tradingStrategyWriteAssistantArguments.name of type string
+created here=true create_trading_strategy "{\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}"
+  saves strategy {"ID":0,"OwnerID":1,"Name":"renamed","MarketDataKind":"kCandle","CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"SignalSources":[{"ID":0,"TradingStrategyID":0,"Label":"A","StrategyScriptID":9,"AggregationInterval":"1h","ParameterValues":[{"ID":0,"TradingStrategySignalSourceID":0,"Name":"lookback","Value":7}]}],"ConditionNodes":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"and","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"or","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"","SourceLabel":"A","ExpectedSignal":"hold","Parent":null,"Children":[]}]}]},{"ID":0,"TradingStrategyID":0,"Side":"sell","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"sell","Parent":null,"Children":[]}]}
+  remembers creation {"ID":0,"ConversationID":5,"SubjectKind":"tradingStrategy","SubjectID":91,"CreatedAt":"2026-09-17T08:30:00Z","Conversation":{"ID":0,"OwnerID":0,"LastActiveAt":"0001-01-01T00:00:00Z","CreatedAt":"0001-01-01T00:00:00Z","Turns":null}}
+  rejected=false {"id":91,"name":"renamed","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":9,"aggregationInterval":"1h","parameterValues":[{"name":"lookback","value":7}]}],"buyCondition":{"operator":"and"},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"0001-01-01T00:00:00Z","updatedAt":"0001-01-01T00:00:00Z"}
+created here=true create_trading_strategy "{\"tradingStrategyId\":9,\"extra\":[],\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}"
+  saves strategy {"ID":0,"OwnerID":1,"Name":"renamed","MarketDataKind":"kCandle","CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"SignalSources":[{"ID":0,"TradingStrategyID":0,"Label":"A","StrategyScriptID":9,"AggregationInterval":"1h","ParameterValues":[{"ID":0,"TradingStrategySignalSourceID":0,"Name":"lookback","Value":7}]}],"ConditionNodes":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"and","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"or","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"","SourceLabel":"A","ExpectedSignal":"hold","Parent":null,"Children":[]}]}]},{"ID":0,"TradingStrategyID":0,"Side":"sell","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"sell","Parent":null,"Children":[]}]}
+  remembers creation {"ID":0,"ConversationID":5,"SubjectKind":"tradingStrategy","SubjectID":91,"CreatedAt":"2026-09-17T08:30:00Z","Conversation":{"ID":0,"OwnerID":0,"LastActiveAt":"0001-01-01T00:00:00Z","CreatedAt":"0001-01-01T00:00:00Z","Turns":null}}
+  rejected=false {"id":91,"name":"renamed","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":9,"aggregationInterval":"1h","parameterValues":[{"name":"lookback","value":7}]}],"buyCondition":{"operator":"and"},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"0001-01-01T00:00:00Z","updatedAt":"0001-01-01T00:00:00Z"}
+created here=true create_trading_strategy "{\"name\":\"no sources\"}"
+  rejected=true trading strategy validation failed: 一份交易策略至少要有一個信號來源
+created here=true create_trading_strategy "{\"buyCondition\":[]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field tradingStrategyWriteAssistantArguments.buyCondition of type assistantqueries.tradingStrategyConditionAssistantArgument
+created here=true create_trading_strategy "{\"buyCondition\":{\"conditions\":[{\"conditions\":1}]}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go struct field tradingStrategyWriteAssistantArguments.buyCondition.conditions.0.conditions of type []assistantqueries.tradingStrategyConditionAssistantArgument
+created here=true create_trading_strategy "{\"signalSources\":[{\"parameterValues\":[{\"value\":\"x\"}]}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go struct field tradingStrategyWriteAssistantArguments.signalSources.0.parameterValues.0.value of type float64
+created here=true update_trading_strategy ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: EOF
+created here=true update_trading_strategy " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: EOF
+created here=true update_trading_strategy "{}"
+  rejected=true trading strategy not found
+created here=true update_trading_strategy "null"
+  rejected=true trading strategy not found
+created here=true update_trading_strategy "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.tradingStrategyWriteAssistantArguments
+created here=true update_trading_strategy "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.tradingStrategyWriteAssistantArguments
+created here=true update_trading_strategy "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.tradingStrategyWriteAssistantArguments
+created here=true update_trading_strategy "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected EOF
+created here=true update_trading_strategy "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=true update_trading_strategy "{} {}"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=true update_trading_strategy "{}x"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=true update_trading_strategy "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=true update_trading_strategy "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: unknown field "symbol"
+created here=true update_trading_strategy "{\"tradingStrategyId\":9,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}"
+  saves strategy {"ID":9,"OwnerID":1,"Name":"renamed","MarketDataKind":"kCandle","CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"SignalSources":[{"ID":0,"TradingStrategyID":0,"Label":"A","StrategyScriptID":9,"AggregationInterval":"1h","ParameterValues":[{"ID":0,"TradingStrategySignalSourceID":0,"Name":"lookback","Value":7}]}],"ConditionNodes":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"and","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"or","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"","SourceLabel":"A","ExpectedSignal":"hold","Parent":null,"Children":[]}]}]},{"ID":0,"TradingStrategyID":0,"Side":"sell","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"sell","Parent":null,"Children":[]}]}
+  rejected=false {"id":9,"name":"renamed","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":9,"aggregationInterval":"1h","parameterValues":[{"name":"lookback","value":7}]}],"buyCondition":{"operator":"and"},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"0001-01-01T00:00:00Z","updatedAt":"0001-01-01T00:00:00Z"}
+created here=true update_trading_strategy "{\"tradingStrategyId\":11,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}"
+  saves revision {"ID":0,"OwnerID":1,"ConversationID":5,"AssistantTurnID":50,"SubjectKind":"tradingStrategy","SubjectID":11,"SubjectName":"momentum","Content":"{\"tradingStrategyId\":11,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}","SubjectUpdatedAt":"2026-09-17T08:00:00Z","Status":"pending","ProposedAt":"2026-09-17T08:30:00Z"}
+  rejected=false {"pendingRevisionId":70,"status":"pending","notice":"已提出修改，等使用者確認，尚未生效。在使用者確認之前，它維持原本的內容；請明白告訴使用者這一筆修改要他確認，不要說已經改好了。"}
+created here=true update_trading_strategy "{\"tradingStrategyId\":10,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}"
+  rejected=true trading strategy not found: 找不到識別碼為 10 的交易策略
+created here=true update_trading_strategy "{\"tradingStrategyId\":9,\"extra\":[],\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: unknown field "extra"
+created here=true update_trading_strategy "{\"tradingStrategyId\":9,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}},"
+  rejected=true assistant query argument rejected: 參數只能是一個 JSON 物件，後面不得再有其他內容
+created here=true update_trading_strategy "{\"tradingStrategyId\":9,\"name\":\"renamed\",\"signalSources\":[{\"label\":\"A\",\"strategyScriptId\":9,\"aggregationInterval\":\"1h\",\"parameterValues\":[{\"name\":\"lookback\",\"value\":7}]}],\"buyCondition\":{\"operator\":\"and\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"operator\":\"or\",\"conditions\":[{\"sourceLabel\":\"A\",\"signal\":\"buy\"},{\"sourceLabel\":\"A\",\"signal\":\"hold\"}]}]},\"sellCondition\":{\"sourceLabel\":\"A\",\"signal\":\"sell\"}}}"
+  saves strategy {"ID":9,"OwnerID":1,"Name":"renamed","MarketDataKind":"kCandle","CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"SignalSources":[{"ID":0,"TradingStrategyID":0,"Label":"A","StrategyScriptID":9,"AggregationInterval":"1h","ParameterValues":[{"ID":0,"TradingStrategySignalSourceID":0,"Name":"lookback","Value":7}]}],"ConditionNodes":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"and","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"or","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"","SourceLabel":"A","ExpectedSignal":"hold","Parent":null,"Children":[]}]}]},{"ID":0,"TradingStrategyID":0,"Side":"sell","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"sell","Parent":null,"Children":[]}]}
+  rejected=false {"id":9,"name":"renamed","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":9,"aggregationInterval":"1h","parameterValues":[{"name":"lookback","value":7}]}],"buyCondition":{"operator":"and"},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"0001-01-01T00:00:00Z","updatedAt":"0001-01-01T00:00:00Z"}
+created here=true update_trading_strategy "{\"buyCondition\":{\"conditions\":[{\"extra\":1}]}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: unknown field "extra"
+created here=true update_trading_strategy "{\"signalSources\":[1]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into tradingStrategyWriteAssistantArguments.signalSources.0 of type assistantqueries.tradingStrategySignalSourceAssistantArgument
+created here=true run_trading_strategy_backtest ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true run_trading_strategy_backtest " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true run_trading_strategy_backtest "{}"
+  rejected=true trading strategy not found
+created here=true run_trading_strategy_backtest "null"
+  rejected=true trading strategy not found
+created here=true run_trading_strategy_backtest "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.tradingStrategyBacktestAssistantArguments
+created here=true run_trading_strategy_backtest "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.tradingStrategyBacktestAssistantArguments
+created here=true run_trading_strategy_backtest "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.tradingStrategyBacktestAssistantArguments
+created here=true run_trading_strategy_backtest "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true run_trading_strategy_backtest "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=true run_trading_strategy_backtest "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=true run_trading_strategy_backtest "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=true run_trading_strategy_backtest "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=true run_trading_strategy_backtest "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field tradingStrategyBacktestAssistantArguments.symbol of type string
+created here=true run_trading_strategy_backtest "{\"tradingStrategyId\":9,\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"initialCapital\":\"10000\",\"positionSizingMode\":\"allIn\"}"
+  reads candles of BTCUSDT from 2026-09-16T04:00:00Z to 2026-09-17T08:00:00Z at most 1800
+  rejected=false {"symbol":"BTCUSDT","interval":"1h","startTime":"2026-09-17T03:00:00Z","endTime":"2026-09-17T07:00:00Z","usedCandleCount":5,"summary":{"profitFactor":1,"expectancy":"0","averageHoldingSeconds":3600,"maximumConsecutiveLossCount":1,"costToGrossProfitRatio":null,"sharpeRatio":null,"sortinoRatio":null,"calmarRatio":null,"buyAndHoldTotalReturnRate":0,"buyAndHoldMaximumDrawdown":0.36,"excessReturn":0,"initialCapital":"10000","finalEquity":"10000","totalReturnRate":0,"maximumDrawdown":0.2,"winRate":0.5,"positionOpenCount":3,"stopLossExitCount":0,"takeProfitExitCount":0,"totalTransactionCost":"0","conflictedCandleCount":0},"closedTrades":[{"direction":"long","entryTime":"2026-09-17T03:00:00Z","entryPrice":"100","exitTime":"2026-09-17T04:00:00Z","exitPrice":"125","stake":"10000","entryCost":"0","exitCost":"0","profit":"2500","exitReason":"signal"},{"direction":"long","entryTime":"2026-09-17T05:00:00Z","entryPrice":"100","exitTime":"2026-09-17T06:00:00Z","exitPrice":"80","stake":"12500","entryCost":"0","exitCost":"0","profit":"-2500","exitReason":"signal"}]}
+created here=true run_trading_strategy_backtest "{\"tradingStrategyId\":9,\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"initialCapital\":\"10000\",\"positionSizingMode\":\"fixedAmount\",\"positionSizingValue\":\"500\",\"stopLossPercentage\":\"0.05\",\"takeProfitPercentage\":\"0.1\",\"entryCostPercentage\":\"0.001\",\"exitCostPercentage\":\"0.002\",\"slippagePercentage\":\"0.0005\"}"
+  reads candles of BTCUSDT from 2026-09-16T04:00:00Z to 2026-09-17T08:00:00Z at most 1800
+  rejected=false {"symbol":"BTCUSDT","interval":"1h","startTime":"2026-09-17T03:00:00Z","endTime":"2026-09-17T07:00:00Z","usedCandleCount":5,"summary":{"profitFactor":0,"expectancy":"-0.267493700025","averageHoldingSeconds":3600,"maximumConsecutiveLossCount":2,"costToGrossProfitRatio":null,"sharpeRatio":null,"sortinoRatio":null,"calmarRatio":null,"buyAndHoldTotalReturnRate":-1.4999825e-05,"buyAndHoldMaximumDrawdown":0.36,"excessReturn":-3.924891375e-05,"initialCapital":"10000","finalEquity":"9999.4575126124499374977753154985","totalReturnRate":-5.424873875e-05,"maximumDrawdown":5.424873875e-05,"winRate":0,"positionOpenCount":3,"stopLossExitCount":2,"takeProfitExitCount":0,"totalTransactionCost":"0.03498990005","conflictedCandleCount":0},"closedTrades":[{"direction":"long","entryTime":"2026-09-17T03:00:00Z","entryPrice":"100.0005","exitTime":"2026-09-17T04:00:00Z","exitPrice":"99.94999999750125","stake":"500","entryCost":"0.005","exitCost":"0.009994950025","profit":"-0.26749370002500000126234225075","exitReason":"stopLoss"},{"direction":"long","entryTime":"2026-09-17T05:00:00Z","entryPrice":"100.0005","exitTime":"2026-09-17T06:00:00Z","exitPrice":"99.94999999750125","stake":"500","entryCost":"0.005","exitCost":"0.009994950025","profit":"-0.26749370002500000126234225075","exitReason":"stopLoss"}]}
+created here=true run_trading_strategy_backtest "{\"tradingStrategyId\":9,\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"initialCapital\":\"a lot\"}"
+  rejected=true assistant query argument rejected: initialCapital 必須是數字（例如 0.05），收到的是「a lot」
+created here=true run_trading_strategy_backtest "{\"tradingStrategyId\":9,\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"initialCapital\":\"1e400\"}"
+  rejected=true assistant query argument rejected: initialCapital 數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間
+created here=true run_trading_strategy_backtest "{\"tradingStrategyId\":9,\"symbol\":\"BTCUSDT\",\"startTime\":\"2026-09-17T00:00:00Z\",\"endTime\":\"2026-09-17T08:00:00Z\",\"initialCapital\":\"1\",\"slippagePercentage\":\"half\"}"
+  rejected=true assistant query argument rejected: slippagePercentage 必須是數字（例如 0.05），收到的是「half」
+created here=true run_trading_strategy_backtest "{\"tradingStrategyId\":13}"
+  rejected=true trading strategy not found
+created here=true run_trading_strategy_backtest "{\"startTime\":\"yesterday\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: parsing time "yesterday" as "2006-01-02T15:04:05Z07:00": cannot parse "yesterday" as "2006"
+created here=true run_trading_strategy_backtest "{\"initialCapital\":10000}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go struct field tradingStrategyBacktestAssistantArguments.initialCapital of type string
+created here=true create_chart_drawings ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true create_chart_drawings " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true create_chart_drawings "{}"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「」
+created here=true create_chart_drawings "null"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「」
+created here=true create_chart_drawings "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.chartDrawingCreateAssistantArguments
+created here=true create_chart_drawings "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.chartDrawingCreateAssistantArguments
+created here=true create_chart_drawings "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.chartDrawingCreateAssistantArguments
+created here=true create_chart_drawings "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true create_chart_drawings "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=true create_chart_drawings "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=true create_chart_drawings "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=true create_chart_drawings "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=true create_chart_drawings "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field chartDrawingCreateAssistantArguments.symbol of type string
+created here=true create_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"drawings\":[{\"kind\":\"horizontalLine\",\"anchors\":[{\"openTime\":\"2026-09-17T03:00:00Z\",\"price\":\"101.5\"}],\"color\":\"red\",\"lineWidth\":2,\"lineStyle\":\"dashed\"}]}"
+  reads candles of BTCUSDT from 2026-09-17T03:00:00Z to 2026-09-17T03:59:59Z at most 120
+  saves board {"ID":1,"OwnerID":1,"Market":"spot","Symbol":"BTCUSDT","Revision":7,"LastDrawingID":3,"Drawings":[{"id":1,"kind":"horizontalLine","anchors":null,"color":"red","lineWidth":1,"lineStyle":"solid","locked":false,"visible":true,"source":"hand","assistantConversationId":null,"assistantTurnId":null},{"id":2,"kind":"horizontalLine","anchors":null,"color":"red","lineWidth":1,"lineStyle":"solid","locked":false,"visible":true,"source":"assistant","assistantConversationId":4,"assistantTurnId":40},{"id":3,"kind":"horizontalLine","anchors":[{"openTime":"2026-09-17T03:00:00Z","price":"101.5"}],"color":"red","lineWidth":2,"lineStyle":"dashed","locked":false,"visible":true,"source":"assistant","assistantConversationId":5,"assistantTurnId":50}],"UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null}}
+  rejected=false {"revision":7,"addedDrawings":[{"id":3,"kind":"horizontalLine","anchors":[{"openTime":"2026-09-17T03:00:00Z","price":"101.5"}],"color":"red","lineWidth":2,"lineStyle":"dashed","locked":false,"visible":true,"source":"assistant","assistantConversationId":5,"assistantTurnId":50}]}
+created here=true create_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\",\"interval\":\"1h\",\"drawings\":[]}"
+  rejected=true chart drawing validation failed: 至少要一個繪圖
+created here=true create_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\",\"drawings\":[{\"kind\":\"circle\"}]}"
+  rejected=true chart drawing validation failed: 要說出是看哪一種彙總刻度畫的；彙總刻度只能是 1m、5m、15m、1h、4h、1d 其中之一
+created here=true create_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\",\"drawings\":[{\"anchors\":[{\"openTime\":\"noon\"}]}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: parsing time "noon" as "2006-01-02T15:04:05Z07:00": cannot parse "noon" as "2006"
+created here=true create_chart_drawings "{\"drawings\":[{\"anchors\":[{\"price\":\"abc\"}]}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: error decoding string 'abc': can't convert abc to decimal
+created here=true create_chart_drawings "{\"drawings\":[{\"anchors\":[{\"price\":{}}]}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: error decoding string '{}': can't convert {} to decimal
+created here=true create_chart_drawings "{\"drawings\":[{\"lineWidth\":\"2\"}]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go struct field chartDrawingCreateAssistantArguments.drawings.0.lineWidth of type int
+created here=true list_chart_drawings ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true list_chart_drawings " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true list_chart_drawings "{}"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「」
+created here=true list_chart_drawings "null"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「」
+created here=true list_chart_drawings "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.chartDrawingPlaceAssistantArguments
+created here=true list_chart_drawings "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.chartDrawingPlaceAssistantArguments
+created here=true list_chart_drawings "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.chartDrawingPlaceAssistantArguments
+created here=true list_chart_drawings "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true list_chart_drawings "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=true list_chart_drawings "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=true list_chart_drawings "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=true list_chart_drawings "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=true list_chart_drawings "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field chartDrawingPlaceAssistantArguments.symbol of type string
+created here=true list_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\"}"
+  rejected=false {"market":"spot","symbol":"BTCUSDT","revision":6,"drawings":[{"id":1,"kind":"horizontalLine","anchors":null,"color":"red","lineWidth":1,"lineStyle":"solid","locked":false,"visible":true,"source":"hand","assistantConversationId":null,"assistantTurnId":null},{"id":2,"kind":"horizontalLine","anchors":null,"color":"red","lineWidth":1,"lineStyle":"solid","locked":false,"visible":true,"source":"assistant","assistantConversationId":4,"assistantTurnId":40}]}
+created here=true list_chart_drawings "{\"market\":\"moon\",\"symbol\":\"BTCUSDT\"}"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「moon」
+created here=true list_chart_drawings "{\"market\":1}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go struct field chartDrawingPlaceAssistantArguments.market of type string
+created here=true remove_chart_drawings ""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true remove_chart_drawings " "
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true remove_chart_drawings "{}"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「」
+created here=true remove_chart_drawings "null"
+  rejected=true chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「」
+created here=true remove_chart_drawings "[]"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go value of type assistantqueries.chartDrawingRemoveAssistantArguments
+created here=true remove_chart_drawings "1"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go value of type assistantqueries.chartDrawingRemoveAssistantArguments
+created here=true remove_chart_drawings "\"text\""
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal string into Go value of type assistantqueries.chartDrawingRemoveAssistantArguments
+created here=true remove_chart_drawings "{"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: unexpected end of JSON input
+created here=true remove_chart_drawings "{\"symbol\":}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '}' looking for beginning of value
+created here=true remove_chart_drawings "{} {}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '{' after top-level value
+created here=true remove_chart_drawings "{}x"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character 'x' after top-level value
+created here=true remove_chart_drawings "{\"symbol\":\"\x01\"}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: invalid character '\x01' in string
+created here=true remove_chart_drawings "{\"symbol\":[\"BTCUSDT\"],\"name\":{}}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal array into Go struct field chartDrawingRemoveAssistantArguments.symbol of type string
+created here=true remove_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\",\"drawingIds\":[2]}"
+  saves board {"ID":1,"OwnerID":1,"Market":"spot","Symbol":"BTCUSDT","Revision":7,"LastDrawingID":2,"Drawings":[{"id":1,"kind":"horizontalLine","anchors":null,"color":"red","lineWidth":1,"lineStyle":"solid","locked":false,"visible":true,"source":"hand","assistantConversationId":null,"assistantTurnId":null}],"UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null}}
+  rejected=false {"revision":7,"removedCount":1,"removedDrawingIds":[2]}
+created here=true remove_chart_drawings "{\"market\":\"spot\",\"symbol\":\"BTCUSDT\",\"drawingIds\":[1]}"
+  rejected=true chart drawing drawn by hand: 編號 1 的繪圖是使用者手畫的，助手不能移除
+created here=true remove_chart_drawings "{\"drawingIds\":[-1]}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number -1 into chartDrawingRemoveAssistantArguments.drawingIds.0 of type uint
+created here=true remove_chart_drawings "{\"drawingIds\":2}"
+  rejected=true assistant query argument rejected: 參數不是合法的 JSON: json: cannot unmarshal number into Go struct field chartDrawingRemoveAssistantArguments.drawingIds of type []uint
+told [{Role:answer Content:first answer} {Role:ask Content:third question} {Role:answer Content:third answer} {Role:ask Content:and then?}]
+asking on in conversation 9: 202 {"conversationId":9,"turnId":51,"status":"running"}
+  appends to conversation 9 {"ID":0,"ConversationID":0,"Ask":"and then?","Answer":"","Status":"running","ReplicaName":"replica-a","FailureReason":"","Usage":0,"QueryCount":0,"StoppedAtQueryLimit":false,"CreatedAt":"2026-09-17T08:30:00Z","Queries":null,"PendingRevisions":null}
+  completes turn {"ID":51,"ConversationID":0,"Ask":"","Answer":"the answer","Status":"answered","ReplicaName":"","FailureReason":"","Usage":7,"QueryCount":0,"StoppedAtQueryLimit":false,"CreatedAt":"0001-01-01T00:00:00Z","Queries":[],"PendingRevisions":null}
+asking on in conversation 10: 404 {"message":"conversation not found: 找不到識別碼為 10 的對話"}
+
+asking on in conversation 11: 409 {"message":"assistant answer in progress: 這段對話上還有一則回答正在進行中，請等它結束再問下一句"}
+
+asking on in conversation 12: 502 {"message":"the database went away"}
+
+asking on in conversation 13: 404 {"message":"conversation not found: 找不到識別碼為 13 的對話"}
+
+GET conversations: 200 [{"id":9,"lastActiveAt":"2026-09-17T08:30:00Z","messageCount":5}]
+GET conversations/9: 200 {"id":9,"lastActiveAt":"2026-09-17T08:30:00Z","messages":[{"role":"ask","content":"first question","createdAt":"2026-09-17T05:30:00Z","status":"answered"},{"role":"answer","content":"first answer","createdAt":"2026-09-17T05:30:00Z","status":"answered","queryCount":1,"usage":5},{"role":"ask","content":"second question","createdAt":"2026-09-17T06:30:00Z","status":"failed","failureReason":"broke"},{"role":"ask","content":"third question","createdAt":"2026-09-17T07:30:00Z","status":"answered"},{"role":"answer","content":"third answer","createdAt":"2026-09-17T07:30:00Z","status":"answered","stoppedAtQueryLimit":true}]}
+GET conversations/10: 404 {"message":"conversation not found: 找不到識別碼為 10 的對話"}
+GET conversations/12: 502 {"message":"the database went away"}
+GET conversations/13: 404 {"message":"conversation not found: 找不到識別碼為 13 的對話"}
+GET conversations/0: 400 {"message":"對話識別碼必須是正整數"}
+GET conversations/-1: 400 {"message":"對話識別碼必須是正整數"}
+GET conversations/x: 400 {"message":"對話識別碼必須是正整數"}
+GET conversations/9223372036854775808: 400 {"message":"對話識別碼必須是正整數"}
+GET conversations/99999999999999999999: 400 {"message":"對話識別碼必須是正整數"}
+asking "": 400 {"message":"EOF"}
+asking "[]": 400 {"message":"json: cannot unmarshal array into Go value of type models.AssistantAskRequest"}
+asking "{\"question\":\"  \"}": 400 {"message":"assistant ask is empty: 必須寫點什麼才問得起來"}
+asking "{\"question\":1}": 400 {"message":"json: cannot unmarshal number into Go struct field AssistantAskRequest.question of type string"}
+asking "{\"conversationId\":-1,\"question\":\"x\"}": 400 {"message":"json: cannot unmarshal number -1 into Go struct field AssistantAskRequest.conversationId of type uint"}
+confirm proposal 1: 200 {"id":70,"subjectKind":"strategyScript","subjectId":0,"subjectName":"average","content":{"strategyScriptId":9,"name":"renamed","description":"new words","script":"new script","resultType":"signal","parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]},"status":"confirmed","proposedAt":"2026-09-17T08:30:00Z"}
+  revision 70 goes from pending to confirmed
+  updates script {"ID":9,"OwnerID":1,"Name":"renamed","Description":"new words","Script":"new script","ResultType":"signal","MarketDataKind":"kCandle","Usage":"calculation","IsAdoptedFromMarketplace":false,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"Publication":null,"Parameters":[{"ID":0,"StrategyScriptID":0,"Name":"lookback","Kind":"number","DefaultValue":2.5}]}
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+reject proposal 1: 200 {"id":70,"subjectKind":"strategyScript","subjectId":0,"subjectName":"average","content":{"strategyScriptId":9,"name":"renamed","description":"new words","script":"new script","resultType":"signal","parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]},"status":"rejected","proposedAt":"2026-09-17T08:30:00Z"}
+  revision 70 goes from pending to rejected
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+confirm proposal 2: 409 {"message":"assistant pending revision is stale: 提出這筆修改之後，它已經被改過了，請請助手重新提出"}
+
+and again: 409 {"message":"assistant pending revision is stale: 提出這筆修改之後，它已經被改過了，請請助手重新提出"}
+reject proposal 2: 200 {"id":70,"subjectKind":"strategyScript","subjectId":0,"subjectName":"average","content":{"strategyScriptId":9,"name":"renamed","description":"new words","script":"new script","resultType":"signal","parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]},"status":"rejected","proposedAt":"2026-09-17T08:30:00Z"}
+  revision 70 goes from pending to rejected
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+confirm proposal 3: 200 {"id":70,"subjectKind":"strategyScript","subjectId":0,"subjectName":"average","content":{"strategyScriptId":11,"name":"renamed","description":"new words","script":"new script","resultType":"signal","parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]},"status":"confirmed","proposedAt":"2026-09-17T08:30:00Z"}
+  revision 70 goes from pending to confirmed
+  updates script {"ID":11,"OwnerID":1,"Name":"renamed","Description":"new words","Script":"new script","ResultType":"signal","MarketDataKind":"kCandle","Usage":"calculation","IsAdoptedFromMarketplace":false,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"Publication":null,"Parameters":[{"ID":0,"StrategyScriptID":0,"Name":"lookback","Kind":"number","DefaultValue":2.5}]}
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+reject proposal 3: 200 {"id":70,"subjectKind":"strategyScript","subjectId":0,"subjectName":"average","content":{"strategyScriptId":11,"name":"renamed","description":"new words","script":"new script","resultType":"signal","parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]},"status":"rejected","proposedAt":"2026-09-17T08:30:00Z"}
+  revision 70 goes from pending to rejected
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+confirm proposal 4: 404 {"message":"strategy script not found: 找不到識別碼為 10 的策略腳本"}
+
+and again: 404 {"message":"strategy script not found: 找不到識別碼為 10 的策略腳本"}
+reject proposal 4: 200 {"id":70,"subjectKind":"strategyScript","subjectId":0,"subjectName":"average","content":{"strategyScriptId":10,"name":"renamed","description":"new words","script":"new script","resultType":"signal","parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]},"status":"rejected","proposedAt":"2026-09-17T08:30:00Z"}
+  revision 70 goes from pending to rejected
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+confirm proposal 5: 502 {"message":"the database went away"}
+
+and again: 502 {"message":"the database went away"}
+reject proposal 5: 200 {"id":70,"subjectKind":"strategyScript","subjectId":0,"subjectName":"average","content":{"strategyScriptId":12,"name":"renamed","description":"new words","script":"new script","resultType":"signal","parameters":[{"name":"lookback","kind":"number","defaultValue":2.5}]},"status":"rejected","proposedAt":"2026-09-17T08:30:00Z"}
+  revision 70 goes from pending to rejected
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+confirm proposal 6: 400 {"message":"strategy script validation failed: 必須給策略腳本取一個名稱"}
+
+and again: 400 {"message":"strategy script validation failed: 必須給策略腳本取一個名稱"}
+reject proposal 6: 200 {"id":70,"subjectKind":"strategyScript","subjectId":0,"subjectName":"average","content":{"strategyScriptId":9,"name":""},"status":"rejected","proposedAt":"2026-09-17T08:30:00Z"}
+  revision 70 goes from pending to rejected
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+confirm proposal 7: 400 {"message":"assistant query argument rejected: 參數不是合法的 JSON: json: unknown field \"extra\""}
+
+and again: 400 {"message":"assistant query argument rejected: 參數不是合法的 JSON: json: unknown field \"extra\""}
+reject proposal 7: 200 {"id":70,"subjectKind":"strategyScript","subjectId":0,"subjectName":"average","content":{"extra":1},"status":"rejected","proposedAt":"2026-09-17T08:30:00Z"}
+  revision 70 goes from pending to rejected
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+confirm proposal 8: 200 {"id":70,"subjectKind":"tradingStrategy","subjectId":0,"subjectName":"average","content":{"tradingStrategyId":9,"name":"renamed","signalSources":[{"label":"A","strategyScriptId":9,"aggregationInterval":"1h","parameterValues":[{"name":"lookback","value":7}]}],"buyCondition":{"operator":"and","conditions":[{"sourceLabel":"A","signal":"buy"},{"operator":"or","conditions":[{"sourceLabel":"A","signal":"buy"},{"sourceLabel":"A","signal":"hold"}]}]},"sellCondition":{"sourceLabel":"A","signal":"sell"}},"status":"confirmed","proposedAt":"2026-09-17T08:30:00Z"}
+  revision 70 goes from pending to confirmed
+  saves strategy {"ID":9,"OwnerID":1,"Name":"renamed","MarketDataKind":"kCandle","CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Owner":{"ID":0,"Email":"","PasswordProof":"","IsEnabled":false,"IsAdmin":false,"FailedSignInCount":0,"LockedUntil":null,"CreatedAt":"0001-01-01T00:00:00Z","UpdatedAt":"0001-01-01T00:00:00Z","Sessions":null},"SignalSources":[{"ID":0,"TradingStrategyID":0,"Label":"A","StrategyScriptID":9,"AggregationInterval":"1h","ParameterValues":[{"ID":0,"TradingStrategySignalSourceID":0,"Name":"lookback","Value":7}]}],"ConditionNodes":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"and","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"or","SourceLabel":"","ExpectedSignal":"","Parent":null,"Children":[{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"buy","Parent":null,"Children":[]},{"ID":0,"TradingStrategyID":0,"Side":"buy","ParentID":null,"Position":1,"Operator":"","SourceLabel":"A","ExpectedSignal":"hold","Parent":null,"Children":[]}]}]},{"ID":0,"TradingStrategyID":0,"Side":"sell","ParentID":null,"Position":0,"Operator":"","SourceLabel":"A","ExpectedSignal":"sell","Parent":null,"Children":[]}]}
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+reject proposal 8: 200 {"id":70,"subjectKind":"tradingStrategy","subjectId":0,"subjectName":"average","content":{"tradingStrategyId":9,"name":"renamed","signalSources":[{"label":"A","strategyScriptId":9,"aggregationInterval":"1h","parameterValues":[{"name":"lookback","value":7}]}],"buyCondition":{"operator":"and","conditions":[{"sourceLabel":"A","signal":"buy"},{"operator":"or","conditions":[{"sourceLabel":"A","signal":"buy"},{"sourceLabel":"A","signal":"hold"}]}]},"sellCondition":{"sourceLabel":"A","signal":"sell"}},"status":"rejected","proposedAt":"2026-09-17T08:30:00Z"}
+  revision 70 goes from pending to rejected
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+confirm proposal 9: 404 {"message":"trading strategy not found"}
+
+and again: 404 {"message":"trading strategy not found"}
+reject proposal 9: 200 {"id":70,"subjectKind":"tradingStrategy","subjectId":0,"subjectName":"average","content":{"tradingStrategyId":13,"name":"renamed","signalSources":[{"label":"A","strategyScriptId":9,"aggregationInterval":"1h","parameterValues":[{"name":"lookback","value":7}]}],"buyCondition":{"operator":"and","conditions":[{"sourceLabel":"A","signal":"buy"},{"operator":"or","conditions":[{"sourceLabel":"A","signal":"buy"},{"sourceLabel":"A","signal":"hold"}]}]},"sellCondition":{"sourceLabel":"A","signal":"sell"}},"status":"rejected","proposedAt":"2026-09-17T08:30:00Z"}
+  revision 70 goes from pending to rejected
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+confirm proposal 10: 502 {"message":"no assistant revision applier for \"somethingElse\""}
+
+and again: 502 {"message":"no assistant revision applier for \"somethingElse\""}
+reject proposal 10: 200 {"id":70,"subjectKind":"somethingElse","subjectId":0,"subjectName":"average","content":{},"status":"rejected","proposedAt":"2026-09-17T08:30:00Z"}
+  revision 70 goes from pending to rejected
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+confirm proposal 11: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+reject proposal 11: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+
+and again: 409 {"message":"assistant pending revision already resolved: 這筆修改已經處理過了"}
+confirm proposal 12: 404 {"message":"assistant pending revision not found: 找不到識別碼為 70 的待確認修改"}
+
+and again: 404 {"message":"assistant pending revision not found: 找不到識別碼為 70 的待確認修改"}
+reject proposal 12: 404 {"message":"assistant pending revision not found: 找不到識別碼為 70 的待確認修改"}
+
+and again: 404 {"message":"assistant pending revision not found: 找不到識別碼為 70 的待確認修改"}
+confirm 0: 400 {"message":"待確認修改識別碼必須是正整數"}
+confirm -1: 400 {"message":"待確認修改識別碼必須是正整數"}
+confirm x: 400 {"message":"待確認修改識別碼必須是正整數"}
+confirm 71: 404 {"message":"assistant pending revision not found: 找不到識別碼為 71 的待確認修改"}
+confirm 9223372036854775808: 400 {"message":"待確認修改識別碼必須是正整數"}
