@@ -22,3 +22,7 @@ type Session struct {
 func (session Session) TableName() string {
 	return "Sessions"
 }
+
+func (session Session) ToDomain() SessionDomain {
+	return SessionDomain{session: session}
+}

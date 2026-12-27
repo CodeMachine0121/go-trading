@@ -16,10 +16,6 @@ type SessionDomain struct {
 	session Session
 }
 
-func NewSessionDomain(session Session) SessionDomain {
-	return SessionDomain{session: session}
-}
-
 // Revoked covers renewal, sign-out and chain teardown.
 func (sessionDomain SessionDomain) Revoked() bool {
 	return sessionDomain.session.RevokedAt != nil
@@ -65,6 +61,18 @@ func (sessionDomain SessionDomain) HeldBy(connectorClientIdentifier string) bool
 // ConnectorWithoutAudience is a connector chain opened before a resource was required; renewing it would mint a token indistinguishable from a web one.
 func (sessionDomain SessionDomain) ConnectorWithoutAudience() bool {
 	return sessionDomain.session.ConnectorClientIdentifier != "" && sessionDomain.session.Audience == ""
+}
+
+// CheckRenewalBy refuses without a word on why; none of its reasons is proof of theft, so the chain is left to expire.
+// It expects a session that has not been revoked: that one is theft, and its chain has to be torn down.
+func (sessionDomain SessionDomain) CheckRenewalBy(connectorClientIdentifier string, now time.Time) error {
+	if !sessionDomain.HeldBy(connectorClientIdentifier) ||
+		sessionDomain.ConnectorWithoutAudience() ||
+		sessionDomain.Expired(now) {
+		return ErrAuthenticationRequired
+	}
+
+	return nil
 }
 
 func (sessionDomain SessionDomain) ToAccessTokenClaims(expiresAt time.Time) AccessTokenClaimsVo {

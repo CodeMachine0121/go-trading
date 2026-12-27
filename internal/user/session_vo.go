@@ -40,6 +40,11 @@ type AccessTokenClaimsVo struct {
 	ExpiresAt                 time.Time
 }
 
+// BelongsToConnector takes either mark as enough.
+func (accessTokenClaimsVo AccessTokenClaimsVo) BelongsToConnector() bool {
+	return accessTokenClaimsVo.Audience != "" || accessTokenClaimsVo.ConnectorClientIdentifier != ""
+}
+
 // RefreshTokenVo pairs a freshly minted refresh token with its stored digest; the token cannot be recovered from the digest afterwards.
 type RefreshTokenVo struct {
 	Value  string

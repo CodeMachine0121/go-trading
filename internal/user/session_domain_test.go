@@ -64,7 +64,7 @@ func TestSessionDomainTellsRevokedAndExpiredApart(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			sessionDomain := NewSessionDomain(testCase.session)
+			sessionDomain := testCase.session.ToDomain()
 
 			assert.Equal(t, testCase.expectedRevoked, sessionDomain.Revoked())
 			assert.Equal(t, testCase.expectedExpired, sessionDomain.Expired(sessionNow))
@@ -73,7 +73,7 @@ func TestSessionDomainTellsRevokedAndExpiredApart(t *testing.T) {
 }
 
 func TestSessionDomainHandsOutWhatRotatingNeedsToKnow(t *testing.T) {
-	sessionDomain := NewSessionDomain(aSession(sessionNow.Add(24*time.Hour), nil))
+	sessionDomain := aSession(sessionNow.Add(24*time.Hour), nil).ToDomain()
 
 	assert.Equal(t, uint(11), sessionDomain.ID())
 	assert.Equal(t, uint(7), sessionDomain.UserID())
@@ -81,7 +81,7 @@ func TestSessionDomainHandsOutWhatRotatingNeedsToKnow(t *testing.T) {
 }
 
 func TestSessionDomainRenewedStaysOnTheSameChain(t *testing.T) {
-	sessionDomain := NewSessionDomain(aSession(sessionNow.Add(24*time.Hour), nil))
+	sessionDomain := aSession(sessionNow.Add(24*time.Hour), nil).ToDomain()
 
 	next := sessionDomain.Renewed("a-newer-digest", sessionNow, 30*24*time.Hour)
 
@@ -117,7 +117,7 @@ func TestSessionDomainRenewedStartsTheClockAgainFromNow(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			sessionDomain := NewSessionDomain(aSession(sessionNow.Add(24*time.Hour), nil))
+			sessionDomain := aSession(sessionNow.Add(24*time.Hour), nil).ToDomain()
 
 			next := sessionDomain.Renewed("a-newer-digest", testCase.now, testCase.lifetime)
 

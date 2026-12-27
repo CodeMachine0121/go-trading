@@ -873,7 +873,7 @@ func TestSessionDomainRenewsOnlyThroughTheChannelThatOpenedIt(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			session := user.NewSessionDomain(user.Session{ConnectorClientIdentifier: testCase.sessionClientIdentifier})
+			session := user.Session{ConnectorClientIdentifier: testCase.sessionClientIdentifier}.ToDomain()
 
 			assert.Equal(t, testCase.held, session.HeldBy(testCase.presentedClientIdentifier))
 		})
@@ -881,9 +881,9 @@ func TestSessionDomainRenewsOnlyThroughTheChannelThatOpenedIt(t *testing.T) {
 }
 
 func TestSessionDomainCarriesTheConnectorAndAudienceIntoTheRenewedSession(t *testing.T) {
-	renewed := user.NewSessionDomain(user.Session{
+	renewed := user.Session{
 		UserID: 7, ChainID: "chain-1", ConnectorClientIdentifier: "client-A", Audience: "https://mcp.example.com/mcp",
-	}).Renewed("next-digest", connectorRuleMoment, time.Hour)
+	}.ToDomain().Renewed("next-digest", connectorRuleMoment, time.Hour)
 
 	assert.Equal(t, "client-A", renewed.ConnectorClientIdentifier)
 	assert.Equal(t, "https://mcp.example.com/mcp", renewed.Audience)
@@ -950,9 +950,9 @@ func TestConnectorAccessTokenClaimsCarryTheAudienceAndTheConnector(t *testing.T)
 	fromCode := NewConnectorAuthorizationCodeDomain(ConnectorAuthorizationCode{
 		UserID: 7, ConnectorClientIdentifier: "client-A", Resource: "https://mcp.example.com/mcp",
 	}).ToAccessTokenClaims(expiresAt)
-	fromSession := user.NewSessionDomain(user.Session{
+	fromSession := user.Session{
 		UserID: 7, ConnectorClientIdentifier: "client-A", Audience: "https://mcp.example.com/mcp",
-	}).ToAccessTokenClaims(expiresAt)
+	}.ToDomain().ToAccessTokenClaims(expiresAt)
 
 	assert.Equal(t, expected, fromCode)
 	assert.Equal(t, expected, fromSession)
@@ -972,9 +972,9 @@ func TestSessionDomainSpotsAConnectorChainWithoutAudience(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			session := user.NewSessionDomain(user.Session{
+			session := user.Session{
 				ConnectorClientIdentifier: testCase.sessionClientIdentifier, Audience: testCase.audience,
-			})
+			}.ToDomain()
 
 			assert.Equal(t, testCase.withoutAudience, session.ConnectorWithoutAudience())
 		})

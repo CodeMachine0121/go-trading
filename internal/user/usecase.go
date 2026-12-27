@@ -224,26 +224,15 @@ func (userService *UserService) RotateSession(
 		return SessionTokensVo{}, time.Time{}, ErrAuthenticationRequired
 	}
 
-	session := NewSessionDomain(storedSession)
+	session := storedSession.ToDomain()
 	now := userService.now()
 
 	if session.Revoked() {
 		return SessionTokensVo{}, time.Time{}, userService.tornDownChain(executionContext, session.ChainID())
 	}
 
-	// A token presented through the other channel is refused without teardown: it is misuse, not proof of theft.
-	if !session.HeldBy(renewalDto.ConnectorClientIdentifier) {
-		return SessionTokensVo{}, time.Time{}, ErrAuthenticationRequired
-	}
-
-	// Not theft either, so the chain is left to expire; the connector has to reconnect.
-	if session.ConnectorWithoutAudience() {
-		return SessionTokensVo{}, time.Time{}, ErrAuthenticationRequired
-	}
-
-	if session.Expired(now) {
-		// Expiry is not theft, so the chain is left intact.
-		return SessionTokensVo{}, time.Time{}, ErrAuthenticationRequired
+	if renewalError := session.CheckRenewalBy(renewalDto.ConnectorClientIdentifier, now); renewalError != nil {
+		return SessionTokensVo{}, time.Time{}, renewalError
 	}
 
 	if _, userError := userService.userRepository.FindOne(
@@ -375,7 +364,7 @@ func (userService *UserService) IdentifyActivatedUser(
 	return userService.activatedUser(executionContext, accessToken)
 }
 
-// IdentifyActivatedWebUser refuses connector tokens, so a connector cannot act where only the user in the browser may; either mark is enough.
+// IdentifyActivatedWebUser refuses connector tokens, so a connector cannot act where only the user in the browser may.
 func (userService *UserService) IdentifyActivatedWebUser(
 	executionContext context.Context, accessToken string,
 ) (UserDto, error) {
@@ -387,7 +376,7 @@ func (userService *UserService) IdentifyActivatedWebUser(
 	if claimsError != nil {
 		return UserDto{}, claimsError
 	}
-	if claims.Audience != "" || claims.ConnectorClientIdentifier != "" {
+	if claims.BelongsToConnector() {
 		return UserDto{}, ErrAuthenticationRequired
 	}
 
