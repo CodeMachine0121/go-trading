@@ -42,7 +42,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		runDto, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: carryingALookback(), Request: dailyBacktestRequestDto(365),
 			ParameterSweep:        sweeping(sweepingValues("stopLossPercentage", 1, 2)),
 			WalkForwardValidation: walkingForward(180, 30, ""),
@@ -63,7 +63,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		runDto, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: carryingALookback(), Request: dailyBacktestRequestDto(25),
 			ParameterSweep:        sweeping(sweepingValues("stopLossPercentage", 1, 2, 3, 4)),
 			WalkForwardValidation: walkingForward(1, 1, ""),
@@ -78,7 +78,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		runDto, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: carryingALookback(), Request: dailyBacktestRequestDto(5),
 			ParameterSweep:        sweeping(sweepingRange("stopLossPercentage", "", 1, 25, 1)),
 			WalkForwardValidation: walkingForward(1, 1, ""),
@@ -94,7 +94,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.runQueue.refusesAtTheLimit()
 
-		_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: carryingALookback(), Request: dailyBacktestRequestDto(365),
 			ParameterSweep:        sweeping(sweepingValues("stopLossPercentage", 1, 2)),
 			WalkForwardValidation: walkingForward(180, 30, ""),
@@ -150,7 +150,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 			fixture := newContractBacktestUnderTest(t)
 			fixture.runQueue.queuesNothing()
 
-			_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+			_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
 				RunSubject: carryingALookback(), Request: refusal.requestDto,
 				ParameterSweep:        refusal.sweep,
 				WalkForwardValidation: refusal.walkForward,
@@ -185,7 +185,7 @@ func TestSubmitContractBacktestWithAWalkForwardValidation(t *testing.T) {
 		}
 		saved := fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
+		runDto, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayScriptID), Request: dailyContractRequestDto(210),
 			ParameterSweep:        sweeping(sweepingValues("leverage", 2, 3)),
 			WalkForwardValidation: walkingForward(180, 30, "maximumDrawdown"),
@@ -206,7 +206,7 @@ func TestSubmitContractBacktestWithAWalkForwardValidation(t *testing.T) {
 		}
 		fixture.runQueue.queuesNothing()
 
-		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayScriptID), Request: dailyContractRequestDto(200),
 			ParameterSweep:        sweeping(sweepingValues("leverage", 2, 3)),
 			WalkForwardValidation: walkingForward(180, 30, ""),
@@ -236,7 +236,7 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 		}
 		fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+		runDto, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractRequest,
 			ParameterSweep:        sweeping(sweepingValues("stopLossPercentage", 1, 2)),
 			WalkForwardValidation: walkingForward(1, 1, "winRate"),
@@ -256,7 +256,7 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 		}
 		fixture.runQueue.queuesNothing()
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractRequest,
 			ParameterSweep:        sweeping(sweepingValues("stopLossPercentage", 1, 2)),
 			WalkForwardValidation: walkingForward(3, 1, ""),
@@ -272,7 +272,7 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 			Return(spotTradingStrategy, nil)
 		saved := fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
+		runDto, err := fixture.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: spotRequest,
 			ParameterSweep:        sweeping(sweepingValues("stopLossPercentage", 1, 2)),
 			WalkForwardValidation: walkingForward(1, 1, ""),
@@ -290,7 +290,7 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 			Return(spotTradingStrategy, nil)
 		fixture.runQueue.queuesNothing()
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
+		_, err := fixture.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: spotRequest,
 			ParameterSweep:        sweeping(sweepingValues("stopLossPercentage", 1, 2)),
 			WalkForwardValidation: walkingForward(1, 1, "sharpeRatio"),
@@ -319,13 +319,13 @@ type walkForwardScript func(
 	executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo,
 ) ([]map[string]indicator.IndicatorValueVo, error)
 
-type walkForwardServiceUnderTest struct {
-	walkForwardService *BacktestWalkForwardValidationService
+type walkForwardUseCaseUnderTest struct {
+	walkForwardUseCase *BacktestWalkForwardValidationUseCase
 	replaysMutex       sync.Mutex
 	replays            []walkForwardReplay
 }
 
-func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *walkForwardServiceUnderTest {
+func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *walkForwardUseCaseUnderTest {
 	t.Helper()
 	controller := gomock.NewController(t)
 	now := func() time.Time { return backtestRunUseCaseNow }
@@ -342,7 +342,7 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 			}
 			return kCandles, nil
 		}).AnyTimes()
-	fixture := &walkForwardServiceUnderTest{}
+	fixture := &walkForwardUseCaseUnderTest{}
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -364,16 +364,16 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 			return script(executionContext, threshold, kCandles)
 		}).AnyTimes()
 
-	backtestService := NewBacktestService(kCandleRepository, indicatorScriptProxy, now,
+	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now,
 		tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
-	fixture.walkForwardService = NewBacktestWalkForwardValidationService(
-		NewBacktestParameterSweepService(backtestService, newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}), 100),
+	fixture.walkForwardUseCase = NewBacktestWalkForwardValidationUseCase(
+		NewBacktestParameterSweepUseCase(backtestUseCase, newContractBacktestUseCaseUnderTest(t, func(contractBacktestUseCaseMocks) {}), 100),
 		now, 100)
 
 	return fixture
 }
 
-func (fixture *walkForwardServiceUnderTest) replaysSoFar() []walkForwardReplay {
+func (fixture *walkForwardUseCaseUnderTest) replaysSoFar() []walkForwardReplay {
 	fixture.replaysMutex.Lock()
 	defer fixture.replaysMutex.Unlock()
 
@@ -428,7 +428,7 @@ func TestWalkForwardValidationChoosesOnTuningAndReplaysTheChoiceOnValidation(t *
 	progress := indicator.NewMockReplayProgressSink(controller)
 	gomock.InOrder(progress.EXPECT().ReplayAdvanced(1, 2), progress.EXPECT().ReplayAdvanced(2, 2))
 
-	resultDto, err := fixture.walkForwardService.RunWalkForwardValidation(
+	resultDto, err := fixture.walkForwardUseCase.RunWalkForwardValidation(
 		t.Context(), walkForwardRequest(walkForwardSpotScript(10, 20)), progress)
 
 	require.NoError(t, err)
@@ -504,7 +504,7 @@ func TestWalkForwardValidationReplaysEveryBarOfEachStretch(t *testing.T) {
 			request.SpotScript.EndTime = firstDay.AddDate(0, 0, testCase.dayCount).Add(-time.Nanosecond)
 			request.WalkForwardValidation = &testCase.validation
 
-			resultDto, err := fixture.walkForwardService.RunWalkForwardValidation(t.Context(), walkForwardRequest(request), nil)
+			resultDto, err := fixture.walkForwardUseCase.RunWalkForwardValidation(t.Context(), walkForwardRequest(request), nil)
 
 			require.NoError(t, err)
 			require.Len(t, resultDto.Windows, testCase.expectedWindowCount)
@@ -539,7 +539,7 @@ func TestWalkForwardValidationRecordsAValidationStretchOfASingleBarAsTooShort(t 
 	request := walkForwardSpotScript(10)
 	request.SpotScript.AggregationInterval = "1d"
 
-	resultDto, err := fixture.walkForwardService.RunWalkForwardValidation(t.Context(), walkForwardRequest(request), nil)
+	resultDto, err := fixture.walkForwardUseCase.RunWalkForwardValidation(t.Context(), walkForwardRequest(request), nil)
 
 	require.NoError(t, err)
 	require.Len(t, resultDto.Windows, 2)
@@ -553,7 +553,7 @@ func TestWalkForwardValidationRecordsAValidationStretchOfASingleBarAsTooShort(t 
 func TestWalkForwardValidationSkipsTheValidationOfAWindowWithNothingToChoose(t *testing.T) {
 	fixture := newWalkForwardServiceUnderTest(t, holdingForThreshold)
 
-	resultDto, err := fixture.walkForwardService.RunWalkForwardValidation(
+	resultDto, err := fixture.walkForwardUseCase.RunWalkForwardValidation(
 		t.Context(), walkForwardRequest(walkForwardSpotScript(30)), nil)
 
 	require.NoError(t, err)
@@ -580,7 +580,7 @@ func TestWalkForwardValidationRecordsAFailedValidationOnItsWindowOnly(t *testing
 		return holdingForThreshold(executionContext, threshold, kCandles)
 	})
 
-	resultDto, err := fixture.walkForwardService.RunWalkForwardValidation(
+	resultDto, err := fixture.walkForwardUseCase.RunWalkForwardValidation(
 		t.Context(), walkForwardRequest(walkForwardSpotScript(10, 20)), nil)
 
 	require.NoError(t, err)
@@ -605,7 +605,7 @@ func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 		cancelled, cancel := context.WithCancel(t.Context())
 		time.AfterFunc(20*time.Millisecond, cancel)
 
-		resultDto, err := fixture.walkForwardService.RunWalkForwardValidation(
+		resultDto, err := fixture.walkForwardUseCase.RunWalkForwardValidation(
 			cancelled, walkForwardRequest(walkForwardSpotScript(10, 20)), nil)
 
 		require.ErrorIs(t, err, context.Canceled)
@@ -617,7 +617,7 @@ func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 		requestDto := walkForwardRequest(walkForwardSpotScript(10, 20))
 		requestDto.TimeAllowance = 20 * time.Millisecond
 
-		resultDto, err := fixture.walkForwardService.RunWalkForwardValidation(t.Context(), requestDto, nil)
+		resultDto, err := fixture.walkForwardUseCase.RunWalkForwardValidation(t.Context(), requestDto, nil)
 
 		require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 		assert.Nil(t, resultDto.Windows)
@@ -635,7 +635,7 @@ func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 		requestDto := walkForwardRequest(walkForwardSpotScript(10, 20))
 		requestDto.TimeAllowance = 200 * time.Millisecond
 
-		_, err := fixture.walkForwardService.RunWalkForwardValidation(t.Context(), requestDto, nil)
+		_, err := fixture.walkForwardUseCase.RunWalkForwardValidation(t.Context(), requestDto, nil)
 
 		require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 		assert.Less(t, time.Since(started), 5*time.Second)
@@ -660,7 +660,7 @@ func TestWalkForwardValidationRefusesAStoredRequestItCannotRun(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newWalkForwardServiceUnderTest(t, holdingForThreshold)
 
-			_, err := fixture.walkForwardService.RunWalkForwardValidation(t.Context(), walkForwardRequest(testCase.request), nil)
+			_, err := fixture.walkForwardUseCase.RunWalkForwardValidation(t.Context(), walkForwardRequest(testCase.request), nil)
 
 			require.ErrorIs(t, err, testCase.expectedError)
 			assert.Empty(t, fixture.replaysSoFar())
@@ -701,7 +701,7 @@ func TestWalkForwardValidationIsJudgedAtSubmit(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newWalkForwardServiceUnderTest(t, holdingForThreshold)
 
-			err := fixture.walkForwardService.ValidateWalkForwardValidation("spotScript", testCase.request)
+			err := fixture.walkForwardUseCase.ValidateWalkForwardValidation("spotScript", testCase.request)
 
 			if testCase.expectedError == nil {
 				require.NoError(t, err)

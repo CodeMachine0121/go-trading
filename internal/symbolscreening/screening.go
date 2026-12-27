@@ -13,7 +13,7 @@ import (
 // error it answers means the run itself stopped; what goes wrong with one symbol is told in that symbol's outcome.
 type symbolScreening struct {
 	marketDataUseCase       *SymbolScreeningMarketDataUseCase
-	contractBacktestService *backtest.ContractBacktestService
+	contractBacktestUseCase *backtest.ContractBacktestUseCase
 	snapshot                SymbolScreeningSnapshotDto
 	period                  SymbolScreeningPeriodDomain
 	marginTiersBySymbol     map[string][]contractmarketdata.ContractMaintenanceMarginTierVo
@@ -89,7 +89,7 @@ func (screening symbolScreening) replay(
 ) ([]backtest.ContractBacktestResultDto, error) {
 	results := []backtest.ContractBacktestResultDto{}
 	for _, request := range screening.period.ReplayRequests(marketData.Symbol()) {
-		result, replayError := screening.contractBacktestService.RunContractBacktestOn(
+		result, replayError := screening.contractBacktestUseCase.RunContractBacktestOn(
 			screeningContext, request, marketData.ReplayInput(), nil)
 		if replayError != nil {
 			return nil, replayError

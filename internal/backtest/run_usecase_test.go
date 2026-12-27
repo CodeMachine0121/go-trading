@@ -24,7 +24,7 @@ import (
 
 const claimedBacktestRunID = uint(23)
 
-var backtestRunUseCaseNow = contractBacktestServiceStart.Add(24 * time.Hour)
+var backtestRunUseCaseNow = contractBacktestUseCaseStart.Add(24 * time.Hour)
 
 // scriptReplay stands in for the script proxy: given the replay's context and progress sink, it answers per-bar values.
 type scriptReplay func(
@@ -73,7 +73,7 @@ func newBacktestRunUseCaseAllowing(
 			for hour, closePrice := range []int64{100, 110, 120} {
 				price := decimal.NewFromInt(closePrice)
 				kCandles = append(kCandles, kcandle.KCandle{
-					Symbol: "BTCUSDT", OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
+					Symbol: "BTCUSDT", OpenTime: contractBacktestUseCaseStart.Add(time.Duration(hour) * time.Hour),
 					Open: price, High: price, Low: price, Close: price,
 				})
 			}
@@ -122,12 +122,12 @@ func newBacktestRunUseCaseReading(
 			fixture.writes = append(fixture.writes, write)
 			return fixture.stillRunning(write), nil
 		}).AnyTimes()
-	backtestService := NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
-	contractBacktestService := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {})
-	parameterSweepService := NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
+	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
+	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(contractBacktestUseCaseMocks) {})
+	parameterSweepUseCase := NewBacktestParameterSweepUseCase(backtestUseCase, contractBacktestUseCase, 100)
 	fixture.backtestRunUseCase = NewBacktestRunUseCase(
 		fixture.runRepository, fixture.resultRepository, transactionRepository, now, func(pause time.Duration) { fixture.sleep(pause) },
-		backtestService, contractBacktestService, parameterSweepService, NewBacktestWalkForwardValidationService(parameterSweepService, now, 100), nil,
+		backtestUseCase, contractBacktestUseCase, parameterSweepUseCase, NewBacktestWalkForwardValidationUseCase(parameterSweepUseCase, now, 100), nil,
 		NewBacktestRunAdmissionDomain(3), BacktestRunSettingsDto{
 			ReplicaName: "replica-a", TimeAllowance: timeAllowance, ParameterSweepTimeAllowance: parameterSweepTimeAllowance,
 			ProgressWriteEveryBars: progressWriteEveryBars, StatusCheckInterval: statusCheckInterval, Retention: 30 * 24 * time.Hour,
@@ -197,7 +197,7 @@ func (fixture *backtestRunUseCaseUnderTest) lastWrite(t *testing.T) BacktestRun 
 func spotScriptRun() BacktestRunRequestDto {
 	return BacktestRunRequestDto{SpotScript: &BacktestRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
-		StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
+		StartTime: contractBacktestUseCaseStart, EndTime: contractBacktestUseCaseStart.Add(4 * time.Hour),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
 	}}
 }
@@ -263,8 +263,8 @@ func TestBacktestRunnerStoresTheReportAndTheHeadlineFiguresOfASuccess(t *testing
 
 func TestBacktestRunnerReplaysEveryKindItCanBeGiven(t *testing.T) {
 	spotRequest := *spotScriptRun().SpotScript
-	contractRequest := contractBacktestServiceRequest()
-	contractStrategyRequest := contractTradingStrategyBacktestServiceRequest()
+	contractRequest := contractBacktestUseCaseRequest()
+	contractStrategyRequest := contractTradingStrategyBacktestUseCaseRequest()
 	testCases := []struct {
 		name             string
 		kind             BacktestRunKindVo
@@ -492,8 +492,8 @@ func TestBacktestRunUseCaseSweepsAndClearsOut(t *testing.T) {
 func TestBacktestRunnerFailsAStretchWithNoCandlesInTheRefusalsOwnWords(t *testing.T) {
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 100, buyingThenSelling)
 	emptyStretch := spotScriptRun()
-	emptyStretch.SpotScript.StartTime = contractBacktestServiceStart.Add(12 * time.Hour)
-	emptyStretch.SpotScript.EndTime = contractBacktestServiceStart.Add(16 * time.Hour)
+	emptyStretch.SpotScript.StartTime = contractBacktestUseCaseStart.Add(12 * time.Hour)
+	emptyStretch.SpotScript.EndTime = contractBacktestUseCaseStart.Add(16 * time.Hour)
 	fixture.queueHolds(BacktestRunSpotScript, emptyStretch)
 
 	ending := fixture.claimAndWaitForTheEnding(t)
@@ -712,12 +712,12 @@ func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWo
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
 		}).AnyTimes()
-	backtestService := NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
+	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
 
 	return backtestRunWorkersUnderTest{
 		backtestRunUseCase: NewBacktestRunUseCase(
 			runRepository, NewMockBacktestRunResultRepository(controller), transactionRepository, now, testsupport.NeverSleeps(t),
-			backtestService, nil, nil, nil, nil,
+			backtestUseCase, nil, nil, nil, nil,
 			NewBacktestRunAdmissionDomain(3), BacktestRunSettingsDto{
 				ReplicaName: "replica-a", TimeAllowance: time.Minute, ProgressWriteEveryBars: 100,
 				StatusCheckInterval: time.Minute, WorkerCount: workerCount, Retention: 30 * 24 * time.Hour,
@@ -830,8 +830,8 @@ func newQueueingBacktestRunUseCase(
 	t *testing.T,
 	controller *gomock.Controller,
 	queue backtestRunQueue,
-	backtestService *BacktestService,
-	contractBacktestService *ContractBacktestService,
+	backtestUseCase *BacktestUseCase,
+	contractBacktestUseCase *ContractBacktestUseCase,
 ) *BacktestRunUseCase {
 	t.Helper()
 	transactionRepository := NewMockTransactionRepository(controller)
@@ -840,12 +840,12 @@ func newQueueingBacktestRunUseCase(
 			return work(executionContext)
 		}).AnyTimes()
 	now := func() time.Time { return backtestNow }
-	parameterSweepService := NewBacktestParameterSweepService(
-		backtestService, contractBacktestService, parameterSweepMaximumCellCount)
+	parameterSweepUseCase := NewBacktestParameterSweepUseCase(
+		backtestUseCase, contractBacktestUseCase, parameterSweepMaximumCellCount)
 
 	return NewBacktestRunUseCase(
 		queue.runRepository, queue.resultRepository, transactionRepository, now, testsupport.NeverSleeps(t),
-		backtestService, contractBacktestService, parameterSweepService, NewBacktestWalkForwardValidationService(parameterSweepService, now, parameterSweepMaximumCellCount), nil,
+		backtestUseCase, contractBacktestUseCase, parameterSweepUseCase, NewBacktestWalkForwardValidationUseCase(parameterSweepUseCase, now, parameterSweepMaximumCellCount), nil,
 		NewBacktestRunAdmissionDomain(backtestRunOwnerActiveLimit), BacktestRunSettingsDto{
 			ReplicaName: "replica-test", TimeAllowance: 30 * time.Minute, ProgressWriteEveryBars: 100,
 			StatusCheckInterval: time.Minute,

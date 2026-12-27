@@ -67,11 +67,11 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	backtestService := NewBacktestService(
+	backtestUseCase := NewBacktestUseCase(
 		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(mockController),
 		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestRouterQueryMaxResults, 0)
-	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestService, nil)
-	backtestHandler := NewBacktestHandler(NewBacktestApplication(
+	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestUseCase, nil)
+	backtestHandler := NewBacktestHandler(NewBacktestSubmissionUseCase(
 		strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 		runs.backtestRunUseCase))
 

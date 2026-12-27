@@ -33,9 +33,9 @@ type Deps struct {
 	ContractMaintenanceMarginTiers contractmarketdata.IContractMaintenanceMarginTierRepository
 	ContractFundingRateSettlements contractmarketdata.IContractFundingRateSettlementRepository
 
-	SignalSources     *backtest.BacktestSignalSourceService
-	Backtests         *backtest.BacktestService
-	ContractBacktests *backtest.ContractBacktestService
+	SignalSources     *backtest.BacktestSignalSourceUseCase
+	Backtests         *backtest.BacktestUseCase
+	ContractBacktests *backtest.ContractBacktestUseCase
 	// BacktestTimeAllowance bounds each replay a comparison waits for.
 	BacktestTimeAllowance time.Duration
 

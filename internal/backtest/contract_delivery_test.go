@@ -89,20 +89,20 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
-	backtestService := NewBacktestService(
+	backtestUseCase := NewBacktestUseCase(
 		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(mockController),
 		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestRouterQueryMaxResults, 0)
-	contractBacktestService := NewContractBacktestService(
+	contractBacktestUseCase := NewContractBacktestUseCase(
 		kCandleContractRepository, settlementRepository, statisticRepository,
 		contractTradingSymbolReader, tierRepository, contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, backtestRouterQueryMaxResults, 0)
 
-	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestService, contractBacktestService)
+	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestUseCase, contractBacktestUseCase)
 
-	backtestHandler := NewBacktestHandler(NewBacktestApplication(strategyScriptAccessUseCase, runs.backtestRunUseCase))
+	backtestHandler := NewBacktestHandler(NewBacktestSubmissionUseCase(strategyScriptAccessUseCase, runs.backtestRunUseCase))
 	tradingStrategyBacktestHandler := NewTradingStrategyBacktestHandler(
-		NewTradingStrategyBacktestApplication(
+		NewTradingStrategyBacktestUseCase(
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
-			NewBacktestSignalSourceService(strategyScriptAccessUseCase), backtestService, runs.backtestRunUseCase, time.Minute))
+			NewBacktestSignalSourceUseCase(strategyScriptAccessUseCase), backtestUseCase, runs.backtestRunUseCase, time.Minute))
 
 	engine := gin.New()
 	engine.POST("/contract-backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestHandler.SubmitContractBacktest)

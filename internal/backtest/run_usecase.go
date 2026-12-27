@@ -22,9 +22,9 @@ type BacktestRunUseCase struct {
 	now                          func() time.Time
 	sleep                        func(time.Duration)
 	anyKindReplay                anyKindReplay
-	parameterSweepService        *BacktestParameterSweepService
-	walkForwardValidationService *BacktestWalkForwardValidationService
-	portfolioService             *BacktestPortfolioService
+	parameterSweepUseCase        *BacktestParameterSweepUseCase
+	walkForwardValidationUseCase *BacktestWalkForwardValidationUseCase
+	portfolioUseCase             *BacktestPortfolioUseCase
 	admission                    BacktestRunAdmissionDomain
 	settings                     BacktestRunSettingsDto
 	runners                      *activeRunners
@@ -39,11 +39,11 @@ func NewBacktestRunUseCase(
 	transactionRepository ITransactionRepository,
 	now func() time.Time,
 	sleep func(time.Duration),
-	backtestService *BacktestService,
-	contractBacktestService *ContractBacktestService,
-	parameterSweepService *BacktestParameterSweepService,
-	walkForwardValidationService *BacktestWalkForwardValidationService,
-	portfolioService *BacktestPortfolioService,
+	backtestUseCase *BacktestUseCase,
+	contractBacktestUseCase *ContractBacktestUseCase,
+	parameterSweepUseCase *BacktestParameterSweepUseCase,
+	walkForwardValidationUseCase *BacktestWalkForwardValidationUseCase,
+	portfolioUseCase *BacktestPortfolioUseCase,
 	admission BacktestRunAdmissionDomain,
 	settings BacktestRunSettingsDto,
 ) *BacktestRunUseCase {
@@ -58,10 +58,10 @@ func NewBacktestRunUseCase(
 		transactionRepository:        transactionRepository,
 		now:                          now,
 		sleep:                        sleep,
-		anyKindReplay:                newAnyKindReplay(backtestService, contractBacktestService),
-		parameterSweepService:        parameterSweepService,
-		walkForwardValidationService: walkForwardValidationService,
-		portfolioService:             portfolioService,
+		anyKindReplay:                newAnyKindReplay(backtestUseCase, contractBacktestUseCase),
+		parameterSweepUseCase:        parameterSweepUseCase,
+		walkForwardValidationUseCase: walkForwardValidationUseCase,
+		portfolioUseCase:             portfolioUseCase,
 		admission:                    admission,
 		settings:                     settings,
 		runners:                      newActiveRunners(),
@@ -79,7 +79,7 @@ func (backtestRunUseCase *BacktestRunUseCase) ValidateRequest(
 	}
 
 	if request.Portfolio != nil {
-		if portfolioError := backtestRunUseCase.portfolioService.ValidatePortfolioBacktest(
+		if portfolioError := backtestRunUseCase.portfolioUseCase.ValidatePortfolioBacktest(
 			executionContext, request); portfolioError != nil {
 			return portfolioError
 		}
@@ -89,13 +89,13 @@ func (backtestRunUseCase *BacktestRunUseCase) ValidateRequest(
 	}
 
 	if request.ParameterSweep != nil {
-		if sweepError := backtestRunUseCase.parameterSweepService.ValidateSweep(
+		if sweepError := backtestRunUseCase.parameterSweepUseCase.ValidateSweep(
 			executionContext, string(kind), request, *request.ParameterSweep); sweepError != nil {
 			return sweepError
 		}
 	}
 	if request.WalkForwardValidation != nil {
-		return backtestRunUseCase.walkForwardValidationService.ValidateWalkForwardValidation(string(kind), request)
+		return backtestRunUseCase.walkForwardValidationUseCase.ValidateWalkForwardValidation(string(kind), request)
 	}
 
 	return nil
@@ -313,7 +313,7 @@ func (backtestRunUseCase *BacktestRunUseCase) replayClaimed(
 
 	switch {
 	case request.WalkForwardValidation != nil:
-		resultDto, walkForwardError := backtestRunUseCase.walkForwardValidationService.RunWalkForwardValidation(
+		resultDto, walkForwardError := backtestRunUseCase.walkForwardValidationUseCase.RunWalkForwardValidation(
 			replayContext,
 			WalkForwardValidationRequestDto{
 				Kind:          string(kind),
@@ -324,7 +324,7 @@ func (backtestRunUseCase *BacktestRunUseCase) replayClaimed(
 
 		return BacktestRunResultDto{WalkForwardValidation: &resultDto}, walkForwardError
 	case request.ParameterSweep != nil:
-		resultDto, sweepError := backtestRunUseCase.parameterSweepService.RunSweep(replayContext,
+		resultDto, sweepError := backtestRunUseCase.parameterSweepUseCase.RunSweep(replayContext,
 			ParameterSweepRequestDto{
 				Kind:          string(kind),
 				Request:       request,
@@ -334,7 +334,7 @@ func (backtestRunUseCase *BacktestRunUseCase) replayClaimed(
 
 		return BacktestRunResultDto{ParameterSweep: &resultDto}, sweepError
 	case request.Portfolio != nil:
-		resultDto, portfolioError := backtestRunUseCase.portfolioService.RunPortfolioBacktest(replayContext,
+		resultDto, portfolioError := backtestRunUseCase.portfolioUseCase.RunPortfolioBacktest(replayContext,
 			BacktestPortfolioRequestDto{Request: request, TimeAllowance: backtestRunUseCase.settings.TimeAllowance}, progress)
 
 		return BacktestRunResultDto{Spot: &resultDto}, portfolioError

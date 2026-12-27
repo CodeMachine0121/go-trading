@@ -75,7 +75,7 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		runDto, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: carryingALookback(), Request: backtestRequestDto(),
 			ParameterSweep: sweeping(
 				sweepingRange("strategyScriptParameter", "均線週期", 10, 30, 10),
@@ -100,7 +100,7 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		// Two runs already active; the whole sweep is saved as exactly one more.
 		saved := fixture.runQueue.acceptsOneRun(backtestRunOwnerActiveLimit - 1)
 
-		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		runDto, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: carryingALookback(), Request: backtestRequestDto(),
 			ParameterSweep: sweeping(
 				sweepingRange("strategyScriptParameter", "均線週期", 1, 10, 1),
@@ -117,7 +117,7 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.runQueue.refusesAtTheLimit()
 
-		_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: carryingALookback(), Request: backtestRequestDto(),
 			ParameterSweep: sweeping(sweepingValues("stopLossPercentage", 1, 2)),
 		})
@@ -150,7 +150,7 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 			fixture := newContractBacktestUnderTest(t)
 			fixture.runQueue.queuesNothing()
 
-			_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+			_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
 				RunSubject: carryingALookback(), Request: refusal.requestDto(),
 				ParameterSweep: refusal.sweep,
 			})
@@ -168,7 +168,7 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		requestDto := backtestRequestDto()
 		requestDto.EndTime = requestDto.StartTime.Add(-4 * time.Hour)
 
-		_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: carryingALookback(), Request: requestDto,
 			ParameterSweep: sweeping(sweepingRange("stopLossPercentage", "", 30, 10, 1)),
 		})
@@ -189,7 +189,7 @@ func TestSubmitContractBacktestWithAParameterSweep(t *testing.T) {
 			fixture.expectTheSymbolIsSpecified()
 		}
 
-		runDto, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
+		runDto, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayScriptID), Request: contractBacktestRequestDto(),
 			ParameterSweep: sweeping(sweepingValues("leverage", 2, 3, 5)),
 		})
@@ -205,7 +205,7 @@ func TestSubmitContractBacktestWithAParameterSweep(t *testing.T) {
 		fixture.runQueue.queuesNothing()
 		fixture.expectTheSymbolIsSpecified()
 
-		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayScriptID), Request: contractBacktestRequestDto(),
 			ParameterSweep: sweeping(sweepingValues("leverage", 2, 2)),
 		})
@@ -232,7 +232,7 @@ func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testin
 		fixture.expectTheSymbolIsSpecified()
 		fixture.expectTheSymbolIsSpecified()
 
-		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayScriptID), Request: stakingNinetyPercent(),
 			ParameterSweep: leverageAgainstEntryCost(),
 		})
@@ -248,7 +248,7 @@ func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testin
 		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 			Return(tradingsymbol.ContractTradingSymbol{}, false, errSymbolsUnreadable)
 
-		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayScriptID), Request: stakingNinetyPercent(),
 			ParameterSweep: leverageAgainstEntryCost(),
 		})
@@ -274,7 +274,7 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 		fixture.expectTheSymbolIsSpecified()
 		fixture.expectTheSymbolIsSpecified()
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: stakingNinetyPercent,
 			ParameterSweep: leverageAgainstEntryCost(),
 		})
@@ -292,7 +292,7 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 			Return(tradingsymbol.ContractTradingSymbol{}, false, errSymbolsUnreadable)
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: stakingNinetyPercent,
 			ParameterSweep: leverageAgainstEntryCost(),
 		})
@@ -312,7 +312,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 		}
 		fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+		runDto, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
 			ParameterSweep: sweeping(sweepingValues("stopLossPercentage", 1, 2)),
 		})
@@ -328,7 +328,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 		fixture.expectTheSymbolIsSpecified()
 		fixture.runQueue.queuesNothing()
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
 			ParameterSweep: sweeping(sweepingRange("strategyScriptParameter", "均線週期", 10, 20, 10)),
 		})
@@ -343,7 +343,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNotFound)
 		fixture.runQueue.queuesNothing()
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
 			ParameterSweep: sweeping(sweepingValues("stopLossPercentage", 1, 2)),
 		})
@@ -360,7 +360,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 			Return(spotTradingStrategy, nil)
 		fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
+		runDto, err := fixture.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: tradingStrategyBacktestRequestDto(),
 			ParameterSweep: sweeping(sweepingValues("takeProfitPercentage", 3, 5, 8)),
 		})
@@ -375,7 +375,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 			Return(spotTradingStrategy, nil)
 		fixture.runQueue.queuesNothing()
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
+		_, err := fixture.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: tradingStrategyBacktestRequestDto(),
 			ParameterSweep: sweeping(sweepingValues("leverage", 2, 3)),
 		})
@@ -390,14 +390,14 @@ type sweptScriptReplay func(
 	executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 ) ([]map[string]indicator.IndicatorValueVo, error)
 
-type parameterSweepServiceUnderTest struct {
-	sweepService    *BacktestParameterSweepService
-	backtestService *BacktestService
+type parameterSweepUseCaseUnderTest struct {
+	sweepUseCase    *BacktestParameterSweepUseCase
+	backtestUseCase *BacktestUseCase
 }
 
-func newParameterSweepServiceUnderTest(
-	t *testing.T, replay sweptScriptReplay, ladderFor func(contractBacktestServiceMocks),
-) parameterSweepServiceUnderTest {
+func newParameterSweepUseCaseUnderTest(
+	t *testing.T, replay sweptScriptReplay, ladderFor func(contractBacktestUseCaseMocks),
+) parameterSweepUseCaseUnderTest {
 	t.Helper()
 	controller := gomock.NewController(t)
 	now := func() time.Time { return backtestRunUseCaseNow }
@@ -408,7 +408,7 @@ func newParameterSweepServiceUnderTest(
 			for hour, closePrice := range []int64{100, 110, 120} {
 				price := decimal.NewFromInt(closePrice)
 				kCandles = append(kCandles, kcandle.KCandle{
-					Symbol: "BTCUSDT", OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
+					Symbol: "BTCUSDT", OpenTime: contractBacktestUseCaseStart.Add(time.Duration(hour) * time.Hour),
 					Open: price, High: price, Low: price, Close: price,
 				})
 			}
@@ -425,12 +425,12 @@ func newParameterSweepServiceUnderTest(
 			return replay(executionContext, threshold, kCandles, progress)
 		}).AnyTimes()
 
-	backtestService := NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
+	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 
-	return parameterSweepServiceUnderTest{
-		sweepService: NewBacktestParameterSweepService(
-			backtestService, newContractBacktestServiceUnderTest(t, ladderFor), 100),
-		backtestService: backtestService,
+	return parameterSweepUseCaseUnderTest{
+		sweepUseCase: NewBacktestParameterSweepUseCase(
+			backtestUseCase, newContractBacktestUseCaseUnderTest(t, ladderFor), 100),
+		backtestUseCase: backtestUseCase,
 	}
 }
 
@@ -481,7 +481,7 @@ func sweepAxisListing(field string, name string, values ...int64) ParameterSweep
 
 func sweptSpotTradingStrategy() TradingStrategyBacktestRequestDto {
 	return TradingStrategyBacktestRequestDto{
-		Symbol: "BTCUSDT", StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
+		Symbol: "BTCUSDT", StartTime: contractBacktestUseCaseStart, EndTime: contractBacktestUseCaseStart.Add(4 * time.Hour),
 		SignalSources: []ResolvedSignalSourceDto{{
 			Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "kCandle",
 			Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "門檻", Kind: "number", DefaultValue: 10}},
@@ -494,12 +494,12 @@ func sweptSpotTradingStrategy() TradingStrategyBacktestRequestDto {
 	}
 }
 
-func TestParameterSweepServiceRunsEveryCellAsASingleReplayWould(t *testing.T) {
-	fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, func(contractBacktestServiceMocks) {})
+func TestParameterSweepUseCaseRunsEveryCellAsASingleReplayWould(t *testing.T) {
+	fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
 	requestDto.TimeAllowance = time.Minute
 
-	resultDto, err := fixture.sweepService.RunSweep(t.Context(), ParameterSweepRequestDto{
+	resultDto, err := fixture.sweepUseCase.RunSweep(t.Context(), ParameterSweepRequestDto{
 		Kind:    "spotScript",
 		Request: BacktestRunRequestDto{SpotScript: &requestDto},
 		Sweep: ParameterSweepDto{Axes: []ParameterSweepAxisDto{
@@ -527,16 +527,16 @@ func TestParameterSweepServiceRunsEveryCellAsASingleReplayWould(t *testing.T) {
 	single := sweptSpotScript()
 	single.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "門檻", Value: 30}}
 	single.StopLossPercentage = decimal.NewFromInt(60)
-	singleResult, singleError := fixture.backtestService.RunBacktest(t.Context(), single, nil)
+	singleResult, singleError := fixture.backtestUseCase.RunBacktest(t.Context(), single, nil)
 	require.NoError(t, singleError)
 	assert.Equal(t, singleResult.Summary, *resultDto.Cells[3].Summary.Spot)
 }
 
-func TestParameterSweepServiceRecordsAFailingCellAndRunsTheRest(t *testing.T) {
-	fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, func(contractBacktestServiceMocks) {})
+func TestParameterSweepUseCaseRecordsAFailingCellAndRunsTheRest(t *testing.T) {
+	fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
 
-	resultDto, err := fixture.sweepService.RunSweep(t.Context(), ParameterSweepRequestDto{
+	resultDto, err := fixture.sweepUseCase.RunSweep(t.Context(), ParameterSweepRequestDto{
 		Kind:    "spotScript",
 		Request: BacktestRunRequestDto{SpotScript: &requestDto},
 		Sweep: ParameterSweepDto{Axes: []ParameterSweepAxisDto{
@@ -556,12 +556,12 @@ func TestParameterSweepServiceRecordsAFailingCellAndRunsTheRest(t *testing.T) {
 	}
 }
 
-func TestParameterSweepServiceCarriesTheInSampleAndValidationSummaries(t *testing.T) {
-	fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, func(contractBacktestServiceMocks) {})
+func TestParameterSweepUseCaseCarriesTheInSampleAndValidationSummaries(t *testing.T) {
+	fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
-	requestDto.ValidationStartTime = contractBacktestServiceStart.Add(time.Hour)
+	requestDto.ValidationStartTime = contractBacktestUseCaseStart.Add(time.Hour)
 
-	resultDto, err := fixture.sweepService.RunSweep(t.Context(), ParameterSweepRequestDto{
+	resultDto, err := fixture.sweepUseCase.RunSweep(t.Context(), ParameterSweepRequestDto{
 		Kind: "spotScript", Request: BacktestRunRequestDto{SpotScript: &requestDto},
 		Sweep: ParameterSweepDto{Axes: []ParameterSweepAxisDto{sweepAxisListing("stopLossPercentage", "", 50)}},
 	}, nil)
@@ -572,9 +572,9 @@ func TestParameterSweepServiceCarriesTheInSampleAndValidationSummaries(t *testin
 	assert.NotNil(t, resultDto.Cells[0].ValidationSummary)
 }
 
-func TestParameterSweepServiceRunsEveryKind(t *testing.T) {
-	contractScript := contractBacktestServiceRequest()
-	contractStrategy := contractTradingStrategyBacktestServiceRequest()
+func TestParameterSweepUseCaseRunsEveryKind(t *testing.T) {
+	contractScript := contractBacktestUseCaseRequest()
+	contractStrategy := contractTradingStrategyBacktestUseCaseRequest()
 	spotStrategy := sweptSpotTradingStrategy()
 	spotScript := sweptSpotScript()
 	testCases := []struct {
@@ -590,9 +590,9 @@ func TestParameterSweepServiceRunsEveryKind(t *testing.T) {
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.kind, func(t *testing.T) {
-			fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, func(contractBacktestServiceMocks) {})
+			fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, func(contractBacktestUseCaseMocks) {})
 
-			resultDto, err := fixture.sweepService.RunSweep(t.Context(), ParameterSweepRequestDto{
+			resultDto, err := fixture.sweepUseCase.RunSweep(t.Context(), ParameterSweepRequestDto{
 				Kind: testCase.kind, Request: testCase.request,
 				Sweep: ParameterSweepDto{Axes: []ParameterSweepAxisDto{sweepAxisListing("takeProfitPercentage", "", 50, 80)}},
 			}, nil)
@@ -608,8 +608,8 @@ func TestParameterSweepServiceRunsEveryKind(t *testing.T) {
 	}
 }
 
-func TestParameterSweepServiceRunsAnAcceptedSweepEvenOverTheCurrentCap(t *testing.T) {
-	fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, func(contractBacktestServiceMocks) {})
+func TestParameterSweepUseCaseRunsAnAcceptedSweepEvenOverTheCurrentCap(t *testing.T) {
+	fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
 	stopLosses, takeProfits := []int64{}, []int64{}
 	for value := range int64(11) {
@@ -619,7 +619,7 @@ func TestParameterSweepServiceRunsAnAcceptedSweepEvenOverTheCurrentCap(t *testin
 		takeProfits = append(takeProfits, value+1)
 	}
 
-	resultDto, err := fixture.sweepService.RunSweep(t.Context(), ParameterSweepRequestDto{
+	resultDto, err := fixture.sweepUseCase.RunSweep(t.Context(), ParameterSweepRequestDto{
 		Kind: "spotScript", Request: BacktestRunRequestDto{SpotScript: &requestDto},
 		Sweep: ParameterSweepDto{Axes: []ParameterSweepAxisDto{
 			sweepAxisListing("stopLossPercentage", "", stopLosses...),
@@ -631,20 +631,20 @@ func TestParameterSweepServiceRunsAnAcceptedSweepEvenOverTheCurrentCap(t *testin
 	assert.Len(t, resultDto.Cells, 110)
 }
 
-func TestParameterSweepServiceRefusesASweepItCannotRead(t *testing.T) {
-	fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, func(contractBacktestServiceMocks) {})
+func TestParameterSweepUseCaseRefusesASweepItCannotRead(t *testing.T) {
+	fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
 
-	_, err := fixture.sweepService.RunSweep(t.Context(), ParameterSweepRequestDto{
+	_, err := fixture.sweepUseCase.RunSweep(t.Context(), ParameterSweepRequestDto{
 		Kind: "spotScript", Request: BacktestRunRequestDto{SpotScript: &requestDto},
 	}, nil)
 
 	assert.ErrorIs(t, err, ErrParameterSweepInvalid)
 }
 
-func TestParameterSweepServiceReplaysOneCellAtATime(t *testing.T) {
+func TestParameterSweepUseCaseReplaysOneCellAtATime(t *testing.T) {
 	replaying, mostAtOnce := atomic.Int32{}, atomic.Int32{}
-	fixture := newParameterSweepServiceUnderTest(t, func(
+	fixture := newParameterSweepUseCaseUnderTest(t, func(
 		executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress indicator.IReplayProgressSink,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
 		now := replaying.Add(1)
@@ -654,10 +654,10 @@ func TestParameterSweepServiceReplaysOneCellAtATime(t *testing.T) {
 		}
 		time.Sleep(5 * time.Millisecond)
 		return sellingAfterThreshold(executionContext, threshold, kCandles, progress)
-	}, func(contractBacktestServiceMocks) {})
+	}, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
 
-	_, err := fixture.sweepService.RunSweep(t.Context(), ParameterSweepRequestDto{
+	_, err := fixture.sweepUseCase.RunSweep(t.Context(), ParameterSweepRequestDto{
 		Kind: "spotScript", Request: BacktestRunRequestDto{SpotScript: &requestDto},
 		Sweep: ParameterSweepDto{Axes: []ParameterSweepAxisDto{sweepAxisListing("stopLossPercentage", "", 1, 2, 3, 4)}},
 	}, nil)
@@ -666,7 +666,7 @@ func TestParameterSweepServiceReplaysOneCellAtATime(t *testing.T) {
 	assert.Equal(t, int32(1), mostAtOnce.Load())
 }
 
-func TestParameterSweepServiceReportsProgressAsAShareOfEveryCell(t *testing.T) {
+func TestParameterSweepUseCaseReportsProgressAsAShareOfEveryCell(t *testing.T) {
 	controller := gomock.NewController(t)
 	progress := indicator.NewMockReplayProgressSink(controller)
 	reportsMutex := sync.Mutex{}
@@ -676,10 +676,10 @@ func TestParameterSweepServiceReportsProgressAsAShareOfEveryCell(t *testing.T) {
 		defer reportsMutex.Unlock()
 		reports = append(reports, [2]int{completed, total})
 	}).AnyTimes()
-	fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, func(contractBacktestServiceMocks) {})
+	fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, func(contractBacktestUseCaseMocks) {})
 	requestDto := sweptSpotScript()
 
-	_, err := fixture.sweepService.RunSweep(t.Context(), ParameterSweepRequestDto{
+	_, err := fixture.sweepUseCase.RunSweep(t.Context(), ParameterSweepRequestDto{
 		Kind: "spotScript", Request: BacktestRunRequestDto{SpotScript: &requestDto},
 		Sweep: ParameterSweepDto{Axes: []ParameterSweepAxisDto{
 			sweepAxisListing("stopLossPercentage", "", 1, 2, 3),
@@ -696,7 +696,7 @@ func TestParameterSweepServiceReportsProgressAsAShareOfEveryCell(t *testing.T) {
 	}
 }
 
-func TestParameterSweepServiceEndsWithNoMatrixWhenStopped(t *testing.T) {
+func TestParameterSweepUseCaseEndsWithNoMatrixWhenStopped(t *testing.T) {
 	blockedUntilTheEnd := func(
 		executionContext context.Context, _ float64, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink,
 	) ([]map[string]indicator.IndicatorValueVo, error) {
@@ -705,10 +705,10 @@ func TestParameterSweepServiceEndsWithNoMatrixWhenStopped(t *testing.T) {
 	}
 
 	t.Run("its own time allowance running out", func(t *testing.T) {
-		fixture := newParameterSweepServiceUnderTest(t, blockedUntilTheEnd, func(contractBacktestServiceMocks) {})
+		fixture := newParameterSweepUseCaseUnderTest(t, blockedUntilTheEnd, func(contractBacktestUseCaseMocks) {})
 		requestDto := sweptSpotScript()
 
-		resultDto, err := fixture.sweepService.RunSweep(t.Context(), ParameterSweepRequestDto{
+		resultDto, err := fixture.sweepUseCase.RunSweep(t.Context(), ParameterSweepRequestDto{
 			Kind: "spotScript", Request: BacktestRunRequestDto{SpotScript: &requestDto},
 			Sweep:         ParameterSweepDto{Axes: []ParameterSweepAxisDto{sweepAxisListing("stopLossPercentage", "", 1, 2)}},
 			TimeAllowance: 20 * time.Millisecond,
@@ -719,12 +719,12 @@ func TestParameterSweepServiceEndsWithNoMatrixWhenStopped(t *testing.T) {
 	})
 
 	t.Run("a cancel", func(t *testing.T) {
-		fixture := newParameterSweepServiceUnderTest(t, blockedUntilTheEnd, func(contractBacktestServiceMocks) {})
+		fixture := newParameterSweepUseCaseUnderTest(t, blockedUntilTheEnd, func(contractBacktestUseCaseMocks) {})
 		requestDto := sweptSpotScript()
 		executionContext, cancel := context.WithCancel(t.Context())
 		time.AfterFunc(20*time.Millisecond, cancel)
 
-		resultDto, err := fixture.sweepService.RunSweep(executionContext, ParameterSweepRequestDto{
+		resultDto, err := fixture.sweepUseCase.RunSweep(executionContext, ParameterSweepRequestDto{
 			Kind: "spotScript", Request: BacktestRunRequestDto{SpotScript: &requestDto},
 			Sweep:         ParameterSweepDto{Axes: []ParameterSweepAxisDto{sweepAxisListing("stopLossPercentage", "", 1, 2)}},
 			TimeAllowance: time.Minute,
@@ -736,24 +736,24 @@ func TestParameterSweepServiceEndsWithNoMatrixWhenStopped(t *testing.T) {
 	})
 }
 
-func withBitcoinLeverageCappedAt(maximumLeverage int) func(contractBacktestServiceMocks) {
-	return func(boundaries contractBacktestServiceMocks) {
+func withBitcoinLeverageCappedAt(maximumLeverage int) func(contractBacktestUseCaseMocks) {
+	return func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 			Return([]contractmarketdata.ContractMaintenanceMarginTier{{
 				Symbol: "BTCUSDT", Tier: 1, NotionalFloor: decimal.Zero, NotionalCap: decimal.RequireFromString("1000000"),
 				MaintenanceMarginRate: decimal.RequireFromString("0.004"), MaximumLeverage: maximumLeverage,
-				ConfirmedAt: contractBacktestServiceStart,
+				ConfirmedAt: contractBacktestUseCaseStart,
 			}}, nil).AnyTimes()
 	}
 }
 
-func TestParameterSweepServiceJudgesEveryValueAtSubmit(t *testing.T) {
+func TestParameterSweepUseCaseJudgesEveryValueAtSubmit(t *testing.T) {
 	lookbackScript := sweptSpotScript()
 	lookbackScript.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 10}}
 	lookbackStrategy := sweptSpotTradingStrategy()
 	lookbackStrategy.SignalSources[0].Parameters = lookbackScript.Parameters
-	contractScript := contractBacktestServiceRequest()
-	contractStrategy := contractTradingStrategyBacktestServiceRequest()
+	contractScript := contractBacktestUseCaseRequest()
+	contractStrategy := contractTradingStrategyBacktestUseCaseRequest()
 	lookbackAxis := sweepAxisListing("strategyScriptParameter", "均線週期", 0, 10, 20)
 	sourcedLookbackAxis := lookbackAxis
 	sourcedLookbackAxis.SignalSourceLabel = "A"
@@ -787,9 +787,9 @@ func TestParameterSweepServiceJudgesEveryValueAtSubmit(t *testing.T) {
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, withBitcoinLeverageCappedAt(125))
+			fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, withBitcoinLeverageCappedAt(125))
 
-			err := fixture.sweepService.ValidateSweep(t.Context(), testCase.kind, testCase.request,
+			err := fixture.sweepUseCase.ValidateSweep(t.Context(), testCase.kind, testCase.request,
 				ParameterSweepDto{Axes: testCase.axes})
 
 			require.ErrorIs(t, err, ErrParameterSweepInvalid)
@@ -800,9 +800,9 @@ func TestParameterSweepServiceJudgesEveryValueAtSubmit(t *testing.T) {
 	}
 
 	t.Run("a refused value is named before too many cells", func(t *testing.T) {
-		fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, withBitcoinLeverageCappedAt(125))
+		fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, withBitcoinLeverageCappedAt(125))
 
-		err := fixture.sweepService.ValidateSweep(t.Context(), "spotScript",
+		err := fixture.sweepUseCase.ValidateSweep(t.Context(), "spotScript",
 			BacktestRunRequestDto{SpotScript: &lookbackScript}, ParameterSweepDto{Axes: []ParameterSweepAxisDto{
 				{Field: "strategyScriptParameter", StrategyScriptParameterName: "均線週期",
 					From: axisBound("0"), To: axisBound("10"), Step: axisBound("1")},
@@ -815,12 +815,12 @@ func TestParameterSweepServiceJudgesEveryValueAtSubmit(t *testing.T) {
 	})
 
 	t.Run("every value acceptable", func(t *testing.T) {
-		fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, withBitcoinLeverageCappedAt(125))
+		fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold, withBitcoinLeverageCappedAt(125))
 
-		assert.NoError(t, fixture.sweepService.ValidateSweep(t.Context(), "spotScript",
+		assert.NoError(t, fixture.sweepUseCase.ValidateSweep(t.Context(), "spotScript",
 			BacktestRunRequestDto{SpotScript: &lookbackScript},
 			ParameterSweepDto{Axes: []ParameterSweepAxisDto{sweepAxisListing("strategyScriptParameter", "均線週期", 5, 10)}}))
-		assert.NoError(t, fixture.sweepService.ValidateSweep(t.Context(), "contractScript",
+		assert.NoError(t, fixture.sweepUseCase.ValidateSweep(t.Context(), "contractScript",
 			BacktestRunRequestDto{ContractScript: &contractScript},
 			ParameterSweepDto{Axes: []ParameterSweepAxisDto{sweepAxisListing("leverage", "", 10, 50, 125)}}))
 	})
@@ -832,9 +832,9 @@ func axisBound(value string) *decimal.Decimal {
 	return &parsed
 }
 
-func TestParameterSweepServicePassesOnAFailureToReadTheVenueRules(t *testing.T) {
-	contractScript := contractBacktestServiceRequest()
-	contractStrategy := contractTradingStrategyBacktestServiceRequest()
+func TestParameterSweepUseCasePassesOnAFailureToReadTheVenueRules(t *testing.T) {
+	contractScript := contractBacktestUseCaseRequest()
+	contractStrategy := contractTradingStrategyBacktestUseCaseRequest()
 	testCases := []struct {
 		kind    string
 		request BacktestRunRequestDto
@@ -844,13 +844,13 @@ func TestParameterSweepServicePassesOnAFailureToReadTheVenueRules(t *testing.T) 
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.kind, func(t *testing.T) {
-			fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold,
-				func(boundaries contractBacktestServiceMocks) {
+			fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold,
+				func(boundaries contractBacktestUseCaseMocks) {
 					boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 						Return(nil, errStorageUnavailable)
 				})
 
-			err := fixture.sweepService.ValidateSweep(t.Context(), testCase.kind, testCase.request,
+			err := fixture.sweepUseCase.ValidateSweep(t.Context(), testCase.kind, testCase.request,
 				ParameterSweepDto{Axes: []ParameterSweepAxisDto{
 					sweepAxisListing("leverage", "", 2, 3), sweepAxisListing("stopLossPercentage", "", 1, 2),
 				}})

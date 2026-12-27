@@ -33,7 +33,7 @@ type Deps struct {
 	ContractSymbolLookup           tradingsymbol.IContractSymbolLookupProxy
 	ContractFundingRates           contractmarketdata.IContractFundingRateProxy
 	ContractMaintenanceMarginTiers contractmarketdata.IContractMaintenanceMarginTierProxy
-	ContractBacktests              *backtest.ContractBacktestService
+	ContractBacktests              *backtest.ContractBacktestUseCase
 
 	Now      func() time.Time
 	Sleep    func(time.Duration)

@@ -334,14 +334,14 @@ type tradingStrategyBacktestReport struct {
 // TradingStrategyBacktestAssistantQuery lets the assistant replay the rules it built and iterate
 // on them; nothing is stored, since it will run many times while converging.
 type TradingStrategyBacktestAssistantQuery struct {
-	tradingStrategyBacktestApplication *backtest.TradingStrategyBacktestApplication
+	tradingStrategyBacktestUseCase *backtest.TradingStrategyBacktestUseCase
 }
 
 func NewTradingStrategyBacktestAssistantQuery(
-	tradingStrategyBacktestApplication *backtest.TradingStrategyBacktestApplication,
+	tradingStrategyBacktestUseCase *backtest.TradingStrategyBacktestUseCase,
 ) *TradingStrategyBacktestAssistantQuery {
 	return &TradingStrategyBacktestAssistantQuery{
-		tradingStrategyBacktestApplication: tradingStrategyBacktestApplication,
+		tradingStrategyBacktestUseCase: tradingStrategyBacktestUseCase,
 	}
 }
 
@@ -406,7 +406,7 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 		return "", amountError
 	}
 
-	resultDto, replayError := tradingStrategyBacktestAssistantQuery.tradingStrategyBacktestApplication.
+	resultDto, replayError := tradingStrategyBacktestAssistantQuery.tradingStrategyBacktestUseCase.
 		RunTradingStrategyBacktest(
 			executionContext, origin.ViewerID, backtestArguments.TradingStrategyID, requestDto)
 	if replayError != nil {

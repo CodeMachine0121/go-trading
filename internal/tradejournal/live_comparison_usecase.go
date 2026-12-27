@@ -13,23 +13,23 @@ import (
 type ContractTradeLiveComparisonApplication struct {
 	contractTradeJournalService *ContractTradeJournalService
 	tradingStrategyUseCase      *tradingstrategy.TradingStrategyUseCase
-	signalSourceService         *backtest.BacktestSignalSourceService
-	contractBacktestService     *backtest.ContractBacktestService
+	signalSourceService         *backtest.BacktestSignalSourceUseCase
+	contractBacktestUseCase     *backtest.ContractBacktestUseCase
 	onDemandAllowance           time.Duration
 }
 
 func NewContractTradeLiveComparisonApplication(
 	contractTradeJournalService *ContractTradeJournalService,
 	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
-	signalSourceService *backtest.BacktestSignalSourceService,
-	contractBacktestService *backtest.ContractBacktestService,
+	signalSourceService *backtest.BacktestSignalSourceUseCase,
+	contractBacktestUseCase *backtest.ContractBacktestUseCase,
 	onDemandAllowance time.Duration,
 ) *ContractTradeLiveComparisonApplication {
 	return &ContractTradeLiveComparisonApplication{
 		contractTradeJournalService: contractTradeJournalService,
 		tradingStrategyUseCase:      tradingStrategyUseCase,
 		signalSourceService:         signalSourceService,
-		contractBacktestService:     contractBacktestService,
+		contractBacktestUseCase:     contractBacktestUseCase,
 		onDemandAllowance:           onDemandAllowance,
 	}
 }
@@ -84,7 +84,7 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 		requestDto.TradingStrategyMarketDataKind = tradingStrategyDto.MarketDataKind
 		requestDto.TimeAllowance = comparisonApplication.onDemandAllowance
 
-		resultDto, replayError := comparisonApplication.contractBacktestService.RunContractTradingStrategyBacktest(
+		resultDto, replayError := comparisonApplication.contractBacktestUseCase.RunContractTradingStrategyBacktest(
 			executionContext, requestDto, nil)
 		if replayError != nil {
 			attempts = append(attempts, ContractTradeBacktestAttemptDto{
@@ -104,23 +104,23 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 type SpotTradeLiveComparisonApplication struct {
 	spotTradeJournalService *SpotTradeJournalService
 	tradingStrategyUseCase  *tradingstrategy.TradingStrategyUseCase
-	signalSourceService     *backtest.BacktestSignalSourceService
-	backtestService         *backtest.BacktestService
+	signalSourceService     *backtest.BacktestSignalSourceUseCase
+	backtestUseCase         *backtest.BacktestUseCase
 	onDemandAllowance       time.Duration
 }
 
 func NewSpotTradeLiveComparisonApplication(
 	spotTradeJournalService *SpotTradeJournalService,
 	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
-	signalSourceService *backtest.BacktestSignalSourceService,
-	backtestService *backtest.BacktestService,
+	signalSourceService *backtest.BacktestSignalSourceUseCase,
+	backtestUseCase *backtest.BacktestUseCase,
 	onDemandAllowance time.Duration,
 ) *SpotTradeLiveComparisonApplication {
 	return &SpotTradeLiveComparisonApplication{
 		spotTradeJournalService: spotTradeJournalService,
 		tradingStrategyUseCase:  tradingStrategyUseCase,
 		signalSourceService:     signalSourceService,
-		backtestService:         backtestService,
+		backtestUseCase:         backtestUseCase,
 		onDemandAllowance:       onDemandAllowance,
 	}
 }
@@ -175,7 +175,7 @@ func (comparisonApplication *SpotTradeLiveComparisonApplication) CompareWithBack
 		requestDto.TradingStrategyMarketDataKind = tradingStrategyDto.MarketDataKind
 		requestDto.TimeAllowance = comparisonApplication.onDemandAllowance
 
-		resultDto, replayError := comparisonApplication.backtestService.RunTradingStrategyBacktest(
+		resultDto, replayError := comparisonApplication.backtestUseCase.RunTradingStrategyBacktest(
 			executionContext, requestDto, nil)
 		if replayError != nil {
 			attempts = append(attempts, SpotTradeBacktestAttemptDto{

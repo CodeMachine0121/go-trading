@@ -34,14 +34,14 @@ const (
 )
 
 type contractBacktestUnderTest struct {
-	backtestApplication                *BacktestApplication
-	tradingStrategyBacktestApplication *TradingStrategyBacktestApplication
-	contractBacktestService            *ContractBacktestService
-	runQueue                           backtestRunQueue
-	kCandleContractRepository          *contractkcandle.MockKCandleContractRepository
-	contractTradingSymbolReader        *MockContractTradingSymbolReader
-	contractIndicatorScriptProxy       *indicator.MockContractIndicatorScriptProxy
-	tradingStrategyRepository          *tradingstrategy.MockTradingStrategyRepository
+	backtestSubmissionUseCase      *BacktestSubmissionUseCase
+	tradingStrategyBacktestUseCase *TradingStrategyBacktestUseCase
+	contractBacktestUseCase        *ContractBacktestUseCase
+	runQueue                       backtestRunQueue
+	kCandleContractRepository      *contractkcandle.MockKCandleContractRepository
+	contractTradingSymbolReader    *MockContractTradingSymbolReader
+	contractIndicatorScriptProxy   *indicator.MockContractIndicatorScriptProxy
+	tradingStrategyRepository      *tradingstrategy.MockTradingStrategyRepository
 }
 
 // newContractBacktestUnderTest mocks only storage, the script runner and the clock; funding,
@@ -89,8 +89,8 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
-	backtestService := NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
-	contractBacktestService := NewContractBacktestService(
+	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
+	contractBacktestUseCase := NewContractBacktestUseCase(
 		kCandleContractRepository,
 		contractFundingRateSettlementRepository,
 		contractPositionStatisticRepository,
@@ -102,14 +102,14 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 		0,
 	)
 	runQueue := newBacktestRunQueue(controller)
-	backtestRunUseCase := newQueueingBacktestRunUseCase(t, controller, runQueue, backtestService, contractBacktestService)
+	backtestRunUseCase := newQueueingBacktestRunUseCase(t, controller, runQueue, backtestUseCase, contractBacktestUseCase)
 
 	return contractBacktestUnderTest{
-		backtestApplication: NewBacktestApplication(strategyScriptAccessUseCase, backtestRunUseCase),
-		tradingStrategyBacktestApplication: NewTradingStrategyBacktestApplication(
+		backtestSubmissionUseCase: NewBacktestSubmissionUseCase(strategyScriptAccessUseCase, backtestRunUseCase),
+		tradingStrategyBacktestUseCase: NewTradingStrategyBacktestUseCase(
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
-			NewBacktestSignalSourceService(strategyScriptAccessUseCase), backtestService, backtestRunUseCase, time.Minute),
-		contractBacktestService:      contractBacktestService,
+			NewBacktestSignalSourceUseCase(strategyScriptAccessUseCase), backtestUseCase, backtestRunUseCase, time.Minute),
+		contractBacktestUseCase:      contractBacktestUseCase,
 		runQueue:                     runQueue,
 		kCandleContractRepository:    kCandleContractRepository,
 		contractTradingSymbolReader:  contractTradingSymbolReader,
@@ -176,7 +176,7 @@ func TestSubmitContractBacktest(t *testing.T) {
 		saved := fixture.runQueue.acceptsOneRun(0)
 		fixture.expectTheSymbolIsSpecified()
 
-		runDto, err := fixture.backtestApplication.SubmitContractBacktest(context.Background(), backtestViewerID, ContractBacktestSubmissionDto{
+		runDto, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(context.Background(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayScriptID), Request: contractBacktestRequestDto(),
 		})
 
@@ -212,7 +212,7 @@ func TestRunContractBacktestSaysWhenAPositionIsStillHeldAtTheEnd(t *testing.T) {
 				ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), gomock.Any()).
 				Return(indicatortest.SignalsSaying(testCase.signals...), nil)
 
-			resultDto, err := fixture.contractBacktestService.RunContractBacktest(context.Background(), requestDto, nil)
+			resultDto, err := fixture.contractBacktestUseCase.RunContractBacktest(context.Background(), requestDto, nil)
 
 			require.NoError(t, err)
 			if testCase.expectsHolding {
@@ -234,7 +234,7 @@ func TestRunContractBacktest(t *testing.T) {
 			ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), gomock.Any()).
 			Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalSell), nil)
 
-		resultDto, err := fixture.contractBacktestService.RunContractBacktest(
+		resultDto, err := fixture.contractBacktestUseCase.RunContractBacktest(
 			context.Background(), contractReplayRequestDto(), nil)
 
 		require.NoError(t, err)
@@ -251,7 +251,7 @@ func TestRunContractBacktest(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.runQueue.queuesNothing()
 
-		_, err := fixture.backtestApplication.SubmitContractBacktest(context.Background(), backtestViewerID, ContractBacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(context.Background(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayKCandleScriptID), Request: contractBacktestRequestDto(),
 		})
 
@@ -265,7 +265,7 @@ func TestRunContractBacktest(t *testing.T) {
 		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 			Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
 
-		_, err := fixture.backtestApplication.SubmitContractBacktest(context.Background(), backtestViewerID, ContractBacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(context.Background(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayScriptID), Request: contractBacktestRequestDto(),
 		})
 
@@ -277,7 +277,7 @@ func TestRunContractBacktest(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.runQueue.queuesNothing()
 
-		_, err := fixture.backtestApplication.SubmitBacktest(context.Background(), backtestViewerID, BacktestSubmissionDto{
+		_, err := fixture.backtestSubmissionUseCase.SubmitBacktest(context.Background(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(contractReplayScriptID), Request: backtestRequestDto(),
 		})
 
@@ -330,7 +330,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 		queued := fixture.runQueue.acceptsOneRun(0)
 		requestDto := contractTradingStrategyBacktestRequestDto()
 		requestDto.TradingMode = "shortOnly"
-		runDto, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+		runDto, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: requestDto,
 		})
 		require.NoError(t, err)
@@ -342,7 +342,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 		assert.Equal(t, "shortOnly", *runDto.TradingMode)
 		require.NotNil(t, queued.Request.ContractTradingStrategy)
 
-		resultDto, err := fixture.contractBacktestService.RunContractTradingStrategyBacktest(
+		resultDto, err := fixture.contractBacktestUseCase.RunContractTradingStrategyBacktest(
 			context.Background(), *queued.Request.ContractTradingStrategy, nil)
 
 		require.NoError(t, err)
@@ -366,7 +366,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
 			Return(switchedRules, nil)
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
 		})
 
@@ -381,7 +381,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 			Return(aContractTradingStrategy(""), nil)
 		fixture.expectTheSymbolIsSpecified()
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
 		})
 
@@ -395,7 +395,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil)
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(context.Background(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
+		_, err := fixture.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(context.Background(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: tradingStrategyBacktestRequestDto(),
 		})
 
@@ -410,7 +410,7 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 		saved := fixture.runQueue.acceptsOneRun(0)
 		fixture.expectTheSymbolIsSpecified()
 
-		runDto, err := fixture.backtestApplication.SubmitContractBacktest(context.Background(), backtestViewerID, ContractBacktestSubmissionDto{
+		runDto, err := fixture.backtestSubmissionUseCase.SubmitContractBacktest(context.Background(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: strategyscript.RunSubjectDto{Script: "written here"}, Request: contractBacktestRequestDto(),
 		})
 
@@ -424,11 +424,11 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 			Return(strategyscript.StrategyScript{ID: 5, OwnerID: backtestViewerID, MarketDataKind: "option"}, nil)
-		backtestApplication := NewBacktestApplication(
+		backtestSubmissionUseCase := NewBacktestSubmissionUseCase(
 			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository,
 				strategyscript.NewMockPublishedStrategyScriptRepository(controller)), nil)
 
-		_, err := backtestApplication.SubmitContractBacktest(context.Background(), backtestViewerID, ContractBacktestSubmissionDto{
+		_, err := backtestSubmissionUseCase.SubmitContractBacktest(context.Background(), backtestViewerID, ContractBacktestSubmissionDto{
 			RunSubject: namingStrategyScript(5), Request: contractBacktestRequestDto(),
 		})
 
@@ -441,7 +441,7 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNotFound)
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
 		})
 
@@ -456,13 +456,13 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 			Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound)
-		tradingStrategyBacktestApplication := NewTradingStrategyBacktestApplication(
+		tradingStrategyBacktestUseCase := NewTradingStrategyBacktestUseCase(
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
-			NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository,
+			NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository,
 				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
 			nil, nil, time.Minute)
 
-		_, err := tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+		_, err := tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
 		})
 
@@ -470,12 +470,12 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 	})
 }
 
-var contractBacktestServiceStart = time.Date(2026, 8, 29, 0, 0, 0, 0, time.UTC)
+var contractBacktestUseCaseStart = time.Date(2026, 8, 29, 0, 0, 0, 0, time.UTC)
 
 var errStorageUnavailable = errors.New("storage unavailable")
 
-// contractBacktestServiceMocks answer normally unless a case makes one fail.
-type contractBacktestServiceMocks struct {
+// contractBacktestUseCaseMocks answer normally unless a case makes one fail.
+type contractBacktestUseCaseMocks struct {
 	kCandleContractRepository    *contractkcandle.MockKCandleContractRepository
 	settlementRepository         *contractmarketdata.MockContractFundingRateSettlementRepository
 	statisticRepository          *contractmarketdata.MockContractPositionStatisticRepository
@@ -485,23 +485,23 @@ type contractBacktestServiceMocks struct {
 	tradeHistoryProxy            *contractorderflow.MockContractTradeHistoryProxy
 }
 
-type contractBacktestServiceFailure struct {
+type contractBacktestUseCaseFailure struct {
 	name     string
-	failWith func(contractBacktestServiceMocks)
+	failWith func(contractBacktestUseCaseMocks)
 }
 
-func newContractBacktestServiceUnderTest(
-	t *testing.T, failure func(contractBacktestServiceMocks),
-) *ContractBacktestService {
-	return newContractBacktestServiceWarmingUp(t, failure, 0)
+func newContractBacktestUseCaseUnderTest(
+	t *testing.T, failure func(contractBacktestUseCaseMocks),
+) *ContractBacktestUseCase {
+	return newContractBacktestUseCaseWarmingUp(t, failure, 0)
 }
 
-// newContractBacktestServiceWarmingUp adds that many bars of warm-up to every replay that names none, as the server does.
-func newContractBacktestServiceWarmingUp(
-	t *testing.T, failure func(contractBacktestServiceMocks), defaultWarmupBarCount int,
-) *ContractBacktestService {
+// newContractBacktestUseCaseWarmingUp adds that many bars of warm-up to every replay that names none, as the server does.
+func newContractBacktestUseCaseWarmingUp(
+	t *testing.T, failure func(contractBacktestUseCaseMocks), defaultWarmupBarCount int,
+) *ContractBacktestUseCase {
 	controller := gomock.NewController(t)
-	boundaries := contractBacktestServiceMocks{
+	boundaries := contractBacktestUseCaseMocks{
 		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(controller),
 		settlementRepository:         contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
 		statisticRepository:          contractmarketdata.NewMockContractPositionStatisticRepository(controller),
@@ -512,7 +512,7 @@ func newContractBacktestServiceWarmingUp(
 	}
 	failure(boundaries)
 
-	confirmedAt := contractBacktestServiceStart
+	confirmedAt := contractBacktestUseCaseStart
 	fundingIntervalHours := 8
 	boundaries.tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{
@@ -528,7 +528,7 @@ func newContractBacktestServiceWarmingUp(
 	for hour := range 2 {
 		price := decimal.NewFromInt(100)
 		kCandleContracts = append(kCandleContracts, contractkcandle.KCandleContract{
-			Symbol: "BTCUSDT", OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
+			Symbol: "BTCUSDT", OpenTime: contractBacktestUseCaseStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})
@@ -548,9 +548,9 @@ func newContractBacktestServiceWarmingUp(
 			{position.SignalIndicatorKey: {Signal: position.SignalHold}},
 		}, nil).AnyTimes()
 
-	now := func() time.Time { return contractBacktestServiceStart.Add(24 * time.Hour) }
+	now := func() time.Time { return contractBacktestUseCaseStart.Add(24 * time.Hour) }
 
-	return NewContractBacktestService(
+	return NewContractBacktestUseCase(
 		boundaries.kCandleContractRepository,
 		boundaries.settlementRepository,
 		boundaries.statisticRepository,
@@ -564,22 +564,22 @@ func newContractBacktestServiceWarmingUp(
 	)
 }
 
-func contractBacktestServiceRequest() ContractBacktestRequestDto {
+func contractBacktestUseCaseRequest() ContractBacktestRequestDto {
 	return ContractBacktestRequestDto{
 		Symbol:              "BTCUSDT",
 		AggregationInterval: "1h",
-		StartTime:           contractBacktestServiceStart,
-		EndTime:             contractBacktestServiceStart.Add(4 * time.Hour),
+		StartTime:           contractBacktestUseCaseStart,
+		EndTime:             contractBacktestUseCaseStart.Add(4 * time.Hour),
 		Script:              "the script",
 		InitialCapital:      decimal.NewFromInt(10000),
 	}
 }
 
-func contractTradingStrategyBacktestServiceRequest() ContractTradingStrategyBacktestRequestDto {
+func contractTradingStrategyBacktestUseCaseRequest() ContractTradingStrategyBacktestRequestDto {
 	return ContractTradingStrategyBacktestRequestDto{
 		Symbol:    "BTCUSDT",
-		StartTime: contractBacktestServiceStart,
-		EndTime:   contractBacktestServiceStart.Add(4 * time.Hour),
+		StartTime: contractBacktestUseCaseStart,
+		EndTime:   contractBacktestUseCaseStart.Add(4 * time.Hour),
 		SignalSources: []ResolvedSignalSourceDto{
 			{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		},
@@ -590,34 +590,34 @@ func contractTradingStrategyBacktestServiceRequest() ContractTradingStrategyBack
 	}
 }
 
-// contractBacktestServiceFailures fails each boundary alone; its error must reach the caller, since a replay built on a failed read is wrong, not shorter.
-func contractBacktestServiceFailures() []contractBacktestServiceFailure {
-	return []contractBacktestServiceFailure{
-		{name: "the symbol cannot be read", failWith: func(boundaries contractBacktestServiceMocks) {
+// contractBacktestUseCaseFailures fails each boundary alone; its error must reach the caller, since a replay built on a failed read is wrong, not shorter.
+func contractBacktestUseCaseFailures() []contractBacktestUseCaseFailure {
+	return []contractBacktestUseCaseFailure{
+		{name: "the symbol cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 				Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageUnavailable)
 		}},
-		{name: "the ladder cannot be read", failWith: func(boundaries contractBacktestServiceMocks) {
+		{name: "the ladder cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 				Return(nil, errStorageUnavailable)
 		}},
-		{name: "the contract K candles cannot be read", failWith: func(boundaries contractBacktestServiceMocks) {
+		{name: "the contract K candles cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(nil, errStorageUnavailable)
 		}},
-		{name: "the settlements cannot be read", failWith: func(boundaries contractBacktestServiceMocks) {
+		{name: "the settlements cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(nil, errStorageUnavailable)
 		}},
-		{name: "the settlement before the stretch cannot be read", failWith: func(boundaries contractBacktestServiceMocks) {
+		{name: "the settlement before the stretch cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.settlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(contractmarketdata.ContractFundingRateSettlement{}, false, errStorageUnavailable)
 		}},
-		{name: "the position statistics cannot be read", failWith: func(boundaries contractBacktestServiceMocks) {
+		{name: "the position statistics cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(nil, errStorageUnavailable)
 		}},
-		{name: "the script fails", failWith: func(boundaries contractBacktestServiceMocks) {
+		{name: "the script fails", failWith: func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.contractIndicatorScriptProxy.EXPECT().
 				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(nil, errStorageUnavailable)
@@ -625,82 +625,82 @@ func contractBacktestServiceFailures() []contractBacktestServiceFailure {
 	}
 }
 
-func TestContractBacktestServiceHandsOnEveryFailedRead(t *testing.T) {
-	for _, failure := range contractBacktestServiceFailures() {
+func TestContractBacktestUseCaseHandsOnEveryFailedRead(t *testing.T) {
+	for _, failure := range contractBacktestUseCaseFailures() {
 		t.Run("replaying a script when "+failure.name, func(t *testing.T) {
-			contractBacktestService := newContractBacktestServiceUnderTest(t, failure.failWith)
+			contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, failure.failWith)
 
-			_, err := contractBacktestService.RunContractBacktest(context.Background(), contractBacktestServiceRequest(), nil)
+			_, err := contractBacktestUseCase.RunContractBacktest(context.Background(), contractBacktestUseCaseRequest(), nil)
 
 			require.ErrorIs(t, err, errStorageUnavailable)
 		})
 
 		t.Run("replaying a trading strategy when "+failure.name, func(t *testing.T) {
-			contractBacktestService := newContractBacktestServiceUnderTest(t, failure.failWith)
+			contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, failure.failWith)
 
-			_, err := contractBacktestService.RunContractTradingStrategyBacktest(
-				context.Background(), contractTradingStrategyBacktestServiceRequest(), nil)
+			_, err := contractBacktestUseCase.RunContractTradingStrategyBacktest(
+				context.Background(), contractTradingStrategyBacktestUseCaseRequest(), nil)
 
 			require.ErrorIs(t, err, errStorageUnavailable)
 		})
 	}
 }
 
-func TestContractBacktestServiceRefusals(t *testing.T) {
-	noFailure := func(contractBacktestServiceMocks) {}
+func TestContractBacktestUseCaseRefusals(t *testing.T) {
+	noFailure := func(contractBacktestUseCaseMocks) {}
 
 	t.Run("a blank symbol is refused before anything is read", func(t *testing.T) {
-		requestDto := contractBacktestServiceRequest()
+		requestDto := contractBacktestUseCaseRequest()
 		requestDto.Symbol = ""
 
-		_, err := newContractBacktestServiceUnderTest(t, noFailure).RunContractBacktest(context.Background(), requestDto, nil)
+		_, err := newContractBacktestUseCaseUnderTest(t, noFailure).RunContractBacktest(context.Background(), requestDto, nil)
 
 		require.ErrorIs(t, err, ErrBacktestValidation)
 	})
 
 	t.Run("a trading strategy on a symbol without a specification is refused", func(t *testing.T) {
-		contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
+		contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 				Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
 		})
 
-		_, err := contractBacktestService.RunContractTradingStrategyBacktest(
-			context.Background(), contractTradingStrategyBacktestServiceRequest(), nil)
+		_, err := contractBacktestUseCase.RunContractTradingStrategyBacktest(
+			context.Background(), contractTradingStrategyBacktestUseCaseRequest(), nil)
 
 		require.ErrorIs(t, err, ErrBacktestValidation)
 	})
 
 	t.Run("a stretch too short for two bars is refused", func(t *testing.T) {
-		contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
+		contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 				Return([]contractkcandle.KCandleContract{}, nil)
 		})
 
-		_, err := contractBacktestService.RunContractBacktest(context.Background(), contractBacktestServiceRequest(), nil)
+		_, err := contractBacktestUseCase.RunContractBacktest(context.Background(), contractBacktestUseCaseRequest(), nil)
 
 		require.ErrorIs(t, err, ErrBacktestValidation)
 	})
 
 	t.Run("a trading strategy replay refused by its own rules reads nothing", func(t *testing.T) {
-		requestDto := contractTradingStrategyBacktestServiceRequest()
+		requestDto := contractTradingStrategyBacktestUseCaseRequest()
 		requestDto.TradingMode = "sideways"
 
-		_, err := newContractBacktestServiceUnderTest(t, noFailure).RunContractTradingStrategyBacktest(
+		_, err := newContractBacktestUseCaseUnderTest(t, noFailure).RunContractTradingStrategyBacktest(
 			context.Background(), requestDto, nil)
 
 		require.ErrorIs(t, err, ErrBacktestValidation)
 	})
 
 	t.Run("the funding in force before the stretch is lined up for the script but never paid", func(t *testing.T) {
-		contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
+		contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.settlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(contractmarketdata.ContractFundingRateSettlement{
-					Symbol: "BTCUSDT", SettlementTime: contractBacktestServiceStart.Add(-8 * time.Hour),
+					Symbol: "BTCUSDT", SettlementTime: contractBacktestUseCaseStart.Add(-8 * time.Hour),
 					FundingRate: decimal.RequireFromString("0.01"),
 				}, true, nil)
 		})
 
-		resultDto, err := contractBacktestService.RunContractBacktest(context.Background(), contractBacktestServiceRequest(), nil)
+		resultDto, err := contractBacktestUseCase.RunContractBacktest(context.Background(), contractBacktestUseCaseRequest(), nil)
 
 		require.NoError(t, err)
 		assert.True(t, decimal.Zero.Equal(resultDto.Summary.TotalFundingFee))
@@ -723,9 +723,9 @@ func archivedTrade(at time.Time, price int64) func(context.Context, string, time
 
 func TestAContractReplayHandsEveryBarItsFootprint(t *testing.T) {
 	replayedBars := []contractkcandle.ContractKCandleVo{}
-	contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
-		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestServiceStart, gomock.Any()).
-			DoAndReturn(archivedTrade(contractBacktestServiceStart.Add(30*time.Minute), 104))
+	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
+		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestUseCaseStart, gomock.Any()).
+			DoAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(30*time.Minute), 104))
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
@@ -737,10 +737,10 @@ func TestAContractReplayHandsEveryBarItsFootprint(t *testing.T) {
 				}, nil
 			})
 	})
-	requestDto := contractBacktestServiceRequest()
+	requestDto := contractBacktestUseCaseRequest()
 	requestDto.Parameters = orderFlowWidth(10)
 
-	_, err := contractBacktestService.RunContractBacktest(context.Background(), requestDto, nil)
+	_, err := contractBacktestUseCase.RunContractBacktest(context.Background(), requestDto, nil)
 
 	require.NoError(t, err)
 	require.Len(t, replayedBars, 2)
@@ -769,14 +769,14 @@ func replayingWith(captured *[][]contractkcandle.ContractKCandleVo) func(context
 
 func TestEachTradingStrategySourceReadsFootprintsAtItsOwnPriceStep(t *testing.T) {
 	captured := [][]contractkcandle.ContractKCandleVo{}
-	contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
-		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestServiceStart, gomock.Any()).
-			DoAndReturn(archivedTrade(contractBacktestServiceStart.Add(30*time.Minute), 104)).Times(2)
+	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
+		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestUseCaseStart, gomock.Any()).
+			DoAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(30*time.Minute), 104)).Times(2)
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(replayingWith(&captured)).Times(2)
 	})
-	requestDto := contractTradingStrategyBacktestServiceRequest()
+	requestDto := contractTradingStrategyBacktestUseCaseRequest()
 	requestDto.SignalSources = []ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle",
 			Parameters: orderFlowWidth(10)},
@@ -784,7 +784,7 @@ func TestEachTradingStrategySourceReadsFootprintsAtItsOwnPriceStep(t *testing.T)
 			Parameters: orderFlowWidth(10), ParameterValues: []strategyscript.StrategyScriptParameterValueDto{{Name: "寬", Value: 50}}},
 	}
 
-	_, err := contractBacktestService.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
+	_, err := contractBacktestUseCase.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
 
 	require.NoError(t, err)
 	require.Len(t, captured, 2)
@@ -797,30 +797,30 @@ func TestEachTradingStrategySourceReadsFootprintsAtItsOwnPriceStep(t *testing.T)
 func TestAContractReplayWhoseOrderFlowCannotBeReadFails(t *testing.T) {
 	for _, replay := range []struct {
 		name string
-		run  func(*ContractBacktestService) error
+		run  func(*ContractBacktestUseCase) error
 	}{
-		{name: "a script", run: func(contractBacktestService *ContractBacktestService) error {
-			requestDto := contractBacktestServiceRequest()
+		{name: "a script", run: func(contractBacktestUseCase *ContractBacktestUseCase) error {
+			requestDto := contractBacktestUseCaseRequest()
 			requestDto.Parameters = orderFlowWidth(10)
-			_, err := contractBacktestService.RunContractBacktest(context.Background(), requestDto, nil)
+			_, err := contractBacktestUseCase.RunContractBacktest(context.Background(), requestDto, nil)
 
 			return err
 		}},
-		{name: "a trading strategy", run: func(contractBacktestService *ContractBacktestService) error {
-			requestDto := contractTradingStrategyBacktestServiceRequest()
+		{name: "a trading strategy", run: func(contractBacktestUseCase *ContractBacktestUseCase) error {
+			requestDto := contractTradingStrategyBacktestUseCaseRequest()
 			requestDto.SignalSources[0].Parameters = orderFlowWidth(10)
-			_, err := contractBacktestService.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
+			_, err := contractBacktestUseCase.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
 
 			return err
 		}},
 	} {
 		t.Run(replay.name, func(t *testing.T) {
-			contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
+			contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 				boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(false, errStorageUnavailable)
 			})
 
-			err := replay.run(contractBacktestService)
+			err := replay.run(contractBacktestUseCase)
 
 			require.ErrorIs(t, err, contractorderflow.ErrContractOrderFlowUnavailable)
 			assert.Contains(t, err.Error(), "讀不到訂單流")
@@ -829,43 +829,43 @@ func TestAContractReplayWhoseOrderFlowCannotBeReadFails(t *testing.T) {
 }
 
 func TestAContractReplayReachingPastThirtyOneDaysOfOrderFlowIsRefusedWhenSubmitted(t *testing.T) {
-	longScriptRequest := contractBacktestServiceRequest()
-	longScriptRequest.StartTime = contractBacktestServiceStart.AddDate(0, 0, -40)
+	longScriptRequest := contractBacktestUseCaseRequest()
+	longScriptRequest.StartTime = contractBacktestUseCaseStart.AddDate(0, 0, -40)
 	longScriptRequest.Parameters = orderFlowWidth(10)
-	longStrategyRequest := contractTradingStrategyBacktestServiceRequest()
-	longStrategyRequest.StartTime = contractBacktestServiceStart.AddDate(0, 0, -40)
+	longStrategyRequest := contractTradingStrategyBacktestUseCaseRequest()
+	longStrategyRequest.StartTime = contractBacktestUseCaseStart.AddDate(0, 0, -40)
 	longStrategyRequest.SignalSources[0].Parameters = orderFlowWidth(10)
-	shortScriptRequest := contractBacktestServiceRequest()
+	shortScriptRequest := contractBacktestUseCaseRequest()
 	shortScriptRequest.Parameters = orderFlowWidth(10)
-	noOrderFlowRequest := contractBacktestServiceRequest()
-	noOrderFlowRequest.StartTime = contractBacktestServiceStart.AddDate(0, 0, -40)
-	contractBacktestService := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {})
+	noOrderFlowRequest := contractBacktestUseCaseRequest()
+	noOrderFlowRequest.StartTime = contractBacktestUseCaseStart.AddDate(0, 0, -40)
+	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(contractBacktestUseCaseMocks) {})
 
-	_, scriptError := contractBacktestService.ValidateContractBacktests(context.Background(), []ContractBacktestRequestDto{longScriptRequest})
-	_, strategyError := contractBacktestService.ValidateContractTradingStrategyBacktests(
+	_, scriptError := contractBacktestUseCase.ValidateContractBacktests(context.Background(), []ContractBacktestRequestDto{longScriptRequest})
+	_, strategyError := contractBacktestUseCase.ValidateContractTradingStrategyBacktests(
 		context.Background(), []ContractTradingStrategyBacktestRequestDto{longStrategyRequest})
 
 	require.ErrorIs(t, scriptError, ErrBacktestValidation)
 	assert.Contains(t, scriptError.Error(), "訂單流一次至多涵蓋 31 天")
 	require.ErrorIs(t, strategyError, ErrBacktestValidation)
 	assert.Contains(t, strategyError.Error(), "訂單流一次至多涵蓋 31 天")
-	_, shortScriptError := contractBacktestService.ValidateContractBacktests(
+	_, shortScriptError := contractBacktestUseCase.ValidateContractBacktests(
 		context.Background(), []ContractBacktestRequestDto{shortScriptRequest})
 	assert.NoError(t, shortScriptError)
-	_, noOrderFlowError := contractBacktestService.ValidateContractBacktests(
+	_, noOrderFlowError := contractBacktestUseCase.ValidateContractBacktests(
 		context.Background(), []ContractBacktestRequestDto{noOrderFlowRequest})
 	assert.NoError(t, noOrderFlowError, "沒宣告訂單流的不受 31 天限制")
 }
 
 func TestTheUpFrontOrderFlowCheckCountsTheDefaultWarmUpTheReplayWillAdd(t *testing.T) {
 	// Twenty-five days asked for, plus two hundred hourly bars of default warm-up, reaches past thirty-one days.
-	requestDto := contractBacktestServiceRequest()
-	requestDto.StartTime = contractBacktestServiceStart.AddDate(0, 0, -25)
+	requestDto := contractBacktestUseCaseRequest()
+	requestDto.StartTime = contractBacktestUseCaseStart.AddDate(0, 0, -25)
 	requestDto.Parameters = orderFlowWidth(10)
-	strategyRequest := contractTradingStrategyBacktestServiceRequest()
-	strategyRequest.StartTime = contractBacktestServiceStart.AddDate(0, 0, -25)
+	strategyRequest := contractTradingStrategyBacktestUseCaseRequest()
+	strategyRequest.StartTime = contractBacktestUseCaseStart.AddDate(0, 0, -25)
 	strategyRequest.SignalSources[0].Parameters = orderFlowWidth(10)
-	warmingUp := newContractBacktestServiceWarmingUp(t, func(contractBacktestServiceMocks) {}, 200)
+	warmingUp := newContractBacktestUseCaseWarmingUp(t, func(contractBacktestUseCaseMocks) {}, 200)
 
 	_, scriptError := warmingUp.ValidateContractBacktests(context.Background(), []ContractBacktestRequestDto{requestDto})
 	_, strategyError := warmingUp.ValidateContractTradingStrategyBacktests(
@@ -884,7 +884,7 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 	for hour := range 8 {
 		price := decimal.NewFromInt(int64(100 + 10*hour))
 		hourlyCandles = append(hourlyCandles, contractkcandle.KCandleContract{
-			Symbol: "BTCUSDT", OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
+			Symbol: "BTCUSDT", OpenTime: contractBacktestUseCaseStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})
@@ -894,7 +894,7 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 		{position.SignalBuy, position.SignalSell},
 	}
 	barCountsBySource := []int{}
-	contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
+	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(hourlyCandles, nil)
 		boundaries.contractIndicatorScriptProxy.EXPECT().
@@ -914,8 +914,8 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 				return perBarIndicatorValues, nil
 			}).Times(2)
 	})
-	requestDto := contractTradingStrategyBacktestServiceRequest()
-	requestDto.EndTime = contractBacktestServiceStart.Add(8 * time.Hour)
+	requestDto := contractTradingStrategyBacktestUseCaseRequest()
+	requestDto.EndTime = contractBacktestUseCaseStart.Add(8 * time.Hour)
 	requestDto.SignalSources = []ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "4h", Script: "the script", MarketDataKind: "contractKCandle"},
@@ -924,21 +924,21 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 		{SourceLabel: "A", Signal: "buy"}, {SourceLabel: "B", Signal: "buy"},
 	}}
 
-	resultDto, err := contractBacktestService.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
+	resultDto, err := contractBacktestUseCase.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
 
 	require.NoError(t, err)
 	assert.Equal(t, "1h", resultDto.Interval)
 	assert.Equal(t, []int{8, 2}, barCountsBySource)
 	require.NotEmpty(t, resultDto.ClosedTrades)
 	assert.Equal(t, string(position.PositionDirectionLong), resultDto.ClosedTrades[0].Direction)
-	assert.Equal(t, contractBacktestServiceStart.Add(3*time.Hour), resultDto.ClosedTrades[0].EntryTime)
+	assert.Equal(t, contractBacktestUseCaseStart.Add(3*time.Hour), resultDto.ClosedTrades[0].EntryTime)
 	assert.True(t, decimal.NewFromInt(130).Equal(resultDto.ClosedTrades[0].EntryPrice))
 }
 
 // No four-hour bar finishes within two read hours, so B holds throughout and A alone never opens.
 func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.T) {
 	executedBarCounts := []int{}
-	contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
+	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
@@ -951,8 +951,8 @@ func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.
 				}, nil
 			}).Times(1)
 	})
-	requestDto := contractTradingStrategyBacktestServiceRequest()
-	requestDto.EndTime = contractBacktestServiceStart.Add(2 * time.Hour)
+	requestDto := contractTradingStrategyBacktestUseCaseRequest()
+	requestDto.EndTime = contractBacktestUseCaseStart.Add(2 * time.Hour)
 	requestDto.SignalSources = []ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "4h", Script: "the script", MarketDataKind: "contractKCandle"},
@@ -961,7 +961,7 @@ func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.
 		{SourceLabel: "A", Signal: "buy"}, {SourceLabel: "B", Signal: "buy"},
 	}}
 
-	resultDto, err := contractBacktestService.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
+	resultDto, err := contractBacktestUseCase.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
 
 	require.NoError(t, err)
 	assert.Equal(t, []int{2}, executedBarCounts)
@@ -970,14 +970,14 @@ func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.
 }
 
 func TestAContractTradingStrategyRefusesACoarseLookbackBeyondOneReplay(t *testing.T) {
-	requestDto := contractTradingStrategyBacktestServiceRequest()
+	requestDto := contractTradingStrategyBacktestUseCaseRequest()
 	requestDto.SignalSources = []ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "1d", Script: "the script", MarketDataKind: "contractKCandle",
 			Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "回看", Kind: "lookbackCount", DefaultValue: 50}}},
 	}
 
-	_, err := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}).RunContractTradingStrategyBacktest(
+	_, err := newContractBacktestUseCaseUnderTest(t, func(contractBacktestUseCaseMocks) {}).RunContractTradingStrategyBacktest(
 		context.Background(), requestDto, nil)
 
 	require.ErrorIs(t, err, ErrBacktestValidation)
@@ -991,17 +991,17 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 	for hour := range 8 {
 		price := decimal.NewFromInt(100)
 		hourlyCandles = append(hourlyCandles, contractkcandle.KCandleContract{
-			Symbol: "BTCUSDT", OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
+			Symbol: "BTCUSDT", OpenTime: contractBacktestUseCaseStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})
 	}
 	captured := [][]contractkcandle.ContractKCandleVo{}
-	contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
+	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(hourlyCandles, nil)
-		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestServiceStart, gomock.Any()).
-			DoAndReturn(archivedTrade(contractBacktestServiceStart.Add(150*time.Minute), 104))
+		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestUseCaseStart, gomock.Any()).
+			DoAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(150*time.Minute), 104))
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
@@ -1018,20 +1018,20 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 				return perBarIndicatorValues, nil
 			}).Times(2)
 	})
-	requestDto := contractTradingStrategyBacktestServiceRequest()
-	requestDto.EndTime = contractBacktestServiceStart.Add(8 * time.Hour)
+	requestDto := contractTradingStrategyBacktestUseCaseRequest()
+	requestDto.EndTime = contractBacktestUseCaseStart.Add(8 * time.Hour)
 	requestDto.SignalSources = []ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "4h", Script: "the script", MarketDataKind: "contractKCandle",
 			Parameters: orderFlowWidth(10)},
 	}
 
-	_, err := contractBacktestService.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
+	_, err := contractBacktestUseCase.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
 
 	require.NoError(t, err)
 	require.Len(t, captured, 2)
 	require.Len(t, captured[1], 2)
-	assert.Equal(t, contractBacktestServiceStart.Unix(), captured[1][0].OpenTimeUnixSeconds)
+	assert.Equal(t, contractBacktestUseCaseStart.Unix(), captured[1][0].OpenTimeUnixSeconds)
 	assert.Equal(t, contractkcandle.OrderFlowFootprintVo{
 		PriceStep: 10, Levels: []contractkcandle.OrderFlowPriceLevelVo{{Price: 100, BuyVolume: 1, TradeCount: 1}},
 		Delta: 1, PointOfControl: 100,
@@ -1046,14 +1046,14 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 	for hour := -8; hour < 8; hour++ {
 		price := decimal.NewFromInt(int64(108 + hour))
 		hourlyCandles = append(hourlyCandles, contractkcandle.KCandleContract{
-			Symbol: "BTCUSDT", OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
+			Symbol: "BTCUSDT", OpenTime: contractBacktestUseCaseStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})
 	}
 	var readQuery kcandle.KCandleQueryDomain
 	barCountsBySource := []int{}
-	contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
+	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 		boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.KCandleContract, error) {
 				readQuery = query
@@ -1081,8 +1081,8 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 				return perBarIndicatorValues, nil
 			}).Times(2)
 	})
-	requestDto := contractTradingStrategyBacktestServiceRequest()
-	requestDto.EndTime = contractBacktestServiceStart.Add(8 * time.Hour)
+	requestDto := contractTradingStrategyBacktestUseCaseRequest()
+	requestDto.EndTime = contractBacktestUseCaseStart.Add(8 * time.Hour)
 	requestDto.SignalSources = []ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "4h", Script: "the script", MarketDataKind: "contractKCandle",
@@ -1092,11 +1092,11 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 		{SourceLabel: "A", Signal: "buy"}, {SourceLabel: "B", Signal: "buy"},
 	}}
 
-	resultDto, err := contractBacktestService.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
+	resultDto, err := contractBacktestUseCase.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
 
 	require.NoError(t, err)
-	assert.Equal(t, contractBacktestServiceStart.Add(-8*time.Hour), readQuery.StartTime())
+	assert.Equal(t, contractBacktestUseCaseStart.Add(-8*time.Hour), readQuery.StartTime())
 	assert.Equal(t, []int{16, 4}, barCountsBySource)
 	require.NotEmpty(t, resultDto.ClosedTrades)
-	assert.Equal(t, contractBacktestServiceStart, resultDto.ClosedTrades[0].EntryTime)
+	assert.Equal(t, contractBacktestUseCaseStart, resultDto.ClosedTrades[0].EntryTime)
 }

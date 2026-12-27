@@ -45,9 +45,9 @@ func portfolioMarketCatalog() market.MarketCatalogDomain {
 		market.MarketCrypto: {}, market.MarketTaiwanStock: {TradingDaysPerYear: 252}})
 }
 
-func newPortfolioService(
+func newPortfolioUseCase(
 	t *testing.T, closes map[string][]int64, symbolRepository ITradingSymbolReader, replay scriptReplay,
-) *BacktestPortfolioService {
+) *BacktestPortfolioUseCase {
 	t.Helper()
 	controller := gomock.NewController(t)
 	now := func() time.Time { return backtestRunUseCaseNow }
@@ -58,7 +58,7 @@ func newPortfolioService(
 			for hour, closePrice := range closes[query.Symbol()] {
 				price := decimal.NewFromInt(closePrice)
 				kCandles = append(kCandles, kcandle.KCandle{
-					Symbol: query.Symbol(), OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
+					Symbol: query.Symbol(), OpenTime: contractBacktestUseCaseStart.Add(time.Duration(hour) * time.Hour),
 					Open: price, High: price, Low: price, Close: price,
 				})
 			}
@@ -73,10 +73,10 @@ func newPortfolioService(
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			return replay(executionContext, kCandles, progress)
 		}).AnyTimes()
-	backtestService := NewBacktestService(
+	backtestUseCase := NewBacktestUseCase(
 		kCandleRepository, indicatorScriptProxy, now, symbolRepository, portfolioMarketCatalog(), 1000, 0)
 
-	return NewBacktestPortfolioService(backtestService, symbolRepository, portfolioMarketCatalog())
+	return NewBacktestPortfolioUseCase(backtestUseCase, symbolRepository, portfolioMarketCatalog())
 }
 
 // buyingAndHolding reports every bar to the sink, so progress can be followed.
@@ -129,12 +129,12 @@ func TestPortfolioReplaysEverySymbolIntoOneReport(t *testing.T) {
 		"a trading strategy": strategyPortfolioRun("0050", "2330", "2454"),
 	} {
 		t.Run(name, func(t *testing.T) {
-			portfolioService := newPortfolioService(t, portfolioCloses, portfolioSymbolReader(t, nil, nil), buyingAndHolding)
+			portfolioUseCase := newPortfolioUseCase(t, portfolioCloses, portfolioSymbolReader(t, nil, nil), buyingAndHolding)
 			progress := indicator.NewMockReplayProgressSink(gomock.NewController(t))
 			gomock.InOrder(progress.EXPECT().ReplayAdvanced(3, 9), progress.EXPECT().ReplayAdvanced(6, 9),
 				progress.EXPECT().ReplayAdvanced(9, 9))
 
-			resultDto, portfolioError := portfolioService.RunPortfolioBacktest(
+			resultDto, portfolioError := portfolioUseCase.RunPortfolioBacktest(
 				t.Context(), BacktestPortfolioRequestDto{Request: request}, progress)
 
 			require.NoError(t, portfolioError)
@@ -149,9 +149,9 @@ func TestPortfolioReplaysEverySymbolIntoOneReport(t *testing.T) {
 func TestPortfolioCountsTheConflictsOfEverySymbol(t *testing.T) {
 	request := strategyPortfolioRun("0050", "2330", "2454")
 	request.SpotTradingStrategy.SellCondition = request.SpotTradingStrategy.BuyCondition
-	portfolioService := newPortfolioService(t, portfolioCloses, portfolioSymbolReader(t, nil, nil), buyingAndHolding)
+	portfolioUseCase := newPortfolioUseCase(t, portfolioCloses, portfolioSymbolReader(t, nil, nil), buyingAndHolding)
 
-	resultDto, portfolioError := portfolioService.RunPortfolioBacktest(
+	resultDto, portfolioError := portfolioUseCase.RunPortfolioBacktest(
 		t.Context(), BacktestPortfolioRequestDto{Request: request}, nil)
 
 	require.NoError(t, portfolioError)
@@ -187,9 +187,9 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			portfolioService := newPortfolioService(t, testCase.closes, portfolioSymbolReader(t, nil, nil), testCase.replay)
+			portfolioUseCase := newPortfolioUseCase(t, testCase.closes, portfolioSymbolReader(t, nil, nil), testCase.replay)
 
-			resultDto, portfolioError := portfolioService.RunPortfolioBacktest(
+			resultDto, portfolioError := portfolioUseCase.RunPortfolioBacktest(
 				t.Context(), BacktestPortfolioRequestDto{Request: testCase.request}, nil)
 
 			require.ErrorContains(t, portfolioError, testCase.expectedMessage)
@@ -203,7 +203,7 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 
 func TestOneAllowanceBoundsTheWholePortfolio(t *testing.T) {
 	replayedSymbols := make([]string, 0)
-	portfolioService := newPortfolioService(t, portfolioCloses, portfolioSymbolReader(t, nil, nil),
+	portfolioUseCase := newPortfolioUseCase(t, portfolioCloses, portfolioSymbolReader(t, nil, nil),
 		func(executionContext context.Context, kCandles []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 			replayedSymbols = append(replayedSymbols, kCandles[0].Symbol)
 			if kCandles[0].Symbol == "2330" {
@@ -213,7 +213,7 @@ func TestOneAllowanceBoundsTheWholePortfolio(t *testing.T) {
 			return buyingAndHolding(executionContext, kCandles, nil)
 		})
 
-	_, portfolioError := portfolioService.RunPortfolioBacktest(t.Context(), BacktestPortfolioRequestDto{
+	_, portfolioError := portfolioUseCase.RunPortfolioBacktest(t.Context(), BacktestPortfolioRequestDto{
 		Request: scriptPortfolioRun("0050", "2330", "2454"), TimeAllowance: 50 * time.Millisecond}, nil)
 
 	require.ErrorContains(t, portfolioError, "0.05 秒")
@@ -247,10 +247,10 @@ func TestValidatePortfolioBacktest(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			portfolioService := newPortfolioService(
+			portfolioUseCase := newPortfolioUseCase(
 				t, nil, portfolioSymbolReader(t, testCase.markets, testCase.findError), buyingAndHolding)
 
-			validationError := portfolioService.ValidatePortfolioBacktest(t.Context(), testCase.request)
+			validationError := portfolioUseCase.ValidatePortfolioBacktest(t.Context(), testCase.request)
 
 			require.ErrorIs(t, validationError, testCase.expectedError)
 			field, _ := BacktestFieldName(validationError)
@@ -300,10 +300,10 @@ func portfolioRunWrites(
 			stored = &result
 			return nil
 		}).AnyTimes()
-	portfolioService := newPortfolioService(t, closes, portfolioSymbolReader(t, nil, nil), replay)
+	portfolioUseCase := newPortfolioUseCase(t, closes, portfolioSymbolReader(t, nil, nil), replay)
 	backtestRunUseCase := NewBacktestRunUseCase(
 		runRepository, resultRepository, transactionRepository, now, testsupport.NeverSleeps(t),
-		nil, nil, nil, nil, portfolioService,
+		nil, nil, nil, nil, portfolioUseCase,
 		NewBacktestRunAdmissionDomain(3), BacktestRunSettingsDto{
 			ReplicaName: "replica-a", TimeAllowance: timeAllowance, ParameterSweepTimeAllowance: timeAllowance,
 			ProgressWriteEveryBars: 100, StatusCheckInterval: time.Minute,

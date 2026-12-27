@@ -28,7 +28,7 @@ type Deps struct {
 	StrategyScripts          *strategyscript.StrategyScriptUseCase
 	StrategyScriptAccess     *strategyscript.StrategyScriptAccessUseCase
 	TradingStrategies        *tradingstrategy.TradingStrategyUseCase
-	TradingStrategyBacktests *backtest.TradingStrategyBacktestApplication
+	TradingStrategyBacktests *backtest.TradingStrategyBacktestUseCase
 	ChartDrawings            *chartdrawing.ChartDrawingUseCase
 
 	Now                 func() time.Time

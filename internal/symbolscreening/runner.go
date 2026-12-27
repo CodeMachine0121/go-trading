@@ -71,7 +71,7 @@ func (runner *symbolScreeningRunner) run() {
 	}
 	screening := symbolScreening{
 		marketDataUseCase:       useCase.marketDataUseCase,
-		contractBacktestService: useCase.contractBacktestService,
+		contractBacktestUseCase: useCase.contractBacktestUseCase,
 		snapshot:                snapshot,
 		period:                  period,
 		marginTiersBySymbol:     marginTiersBySymbol,

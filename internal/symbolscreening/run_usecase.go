@@ -24,7 +24,7 @@ type SymbolScreeningRunUseCase struct {
 	sleep                   func(time.Duration)
 	profileUseCase          *SymbolScreeningProfileUseCase
 	marketDataUseCase       *SymbolScreeningMarketDataUseCase
-	contractBacktestService *backtest.ContractBacktestService
+	contractBacktestUseCase *backtest.ContractBacktestUseCase
 	settings                SymbolScreeningRunSettingsDto
 	running                 atomic.Pointer[symbolScreeningRunner]
 	runnerEnded             sync.WaitGroup
@@ -41,7 +41,7 @@ func NewSymbolScreeningRunUseCase(
 	sleep func(time.Duration),
 	profileUseCase *SymbolScreeningProfileUseCase,
 	marketDataUseCase *SymbolScreeningMarketDataUseCase,
-	contractBacktestService *backtest.ContractBacktestService,
+	contractBacktestUseCase *backtest.ContractBacktestUseCase,
 	settings SymbolScreeningRunSettingsDto,
 ) *SymbolScreeningRunUseCase {
 	waitingEnded, endWaiting := context.WithCancel(context.Background())
@@ -54,7 +54,7 @@ func NewSymbolScreeningRunUseCase(
 		sleep:                   sleep,
 		profileUseCase:          profileUseCase,
 		marketDataUseCase:       marketDataUseCase,
-		contractBacktestService: contractBacktestService,
+		contractBacktestUseCase: contractBacktestUseCase,
 		settings:                settings,
 		waitingEnded:            waitingEnded,
 		endWaiting:              endWaiting,

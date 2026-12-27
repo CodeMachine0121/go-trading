@@ -158,8 +158,8 @@ func TestBacktestRunnerChecksAgainAfterAStatusItCouldNotRead(t *testing.T) {
 	assert.Empty(t, fixture.writtenSoFar(), "a cancelled run writes nothing more")
 }
 
-func TestContractBacktestServiceReplaysMarketDataPreparedByTheCaller(t *testing.T) {
-	start := contractBacktestServiceStart
+func TestContractBacktestUseCaseReplaysMarketDataPreparedByTheCaller(t *testing.T) {
+	start := contractBacktestUseCaseStart
 	fundingIntervalHours := 8
 	specification := tradingsymbol.ContractTradingSpecificationVo{
 		Symbol: "BTCUSDT", TickSize: decimal.RequireFromString("0.01"), QuantityStep: decimal.RequireFromString("0.001"),
@@ -188,13 +188,13 @@ func TestContractBacktestServiceReplaysMarketDataPreparedByTheCaller(t *testing.
 	) ContractReplayInputDomain {
 		return NewContractReplayInputDomain("BTCUSDT", specification, tiers, candles, settlements, start)
 	}
-	readsNothing := func(contractBacktestServiceMocks) {}
+	readsNothing := func(contractBacktestUseCaseMocks) {}
 
 	t.Run("only what falls in the stretch is replayed, and only funding inside it is paid", func(t *testing.T) {
-		requestDto := contractBacktestServiceRequest()
+		requestDto := contractBacktestUseCaseRequest()
 		requestDto.EndTime = start.Add(2 * time.Hour)
 
-		resultDto, err := newContractBacktestServiceUnderTest(t, readsNothing).
+		resultDto, err := newContractBacktestUseCaseUnderTest(t, readsNothing).
 			RunContractBacktestOn(t.Context(), requestDto, inputOf(specification, nil), nil)
 
 		require.NoError(t, err)
@@ -206,7 +206,7 @@ func TestContractBacktestServiceReplaysMarketDataPreparedByTheCaller(t *testing.
 
 	refusals := []struct {
 		name          string
-		arrange       func(contractBacktestServiceMocks)
+		arrange       func(contractBacktestUseCaseMocks)
 		specification tradingsymbol.ContractTradingSpecificationVo
 		change        func(*ContractBacktestRequestDto)
 		expectedError error
@@ -221,7 +221,7 @@ func TestContractBacktestServiceReplaysMarketDataPreparedByTheCaller(t *testing.
 				requestDto.StartTime, requestDto.EndTime = start.Add(10*time.Hour), start.Add(12*time.Hour)
 			}, expectedError: ErrBacktestValidation},
 		{name: "a script that fails", specification: specification,
-			arrange: func(boundaries contractBacktestServiceMocks) {
+			arrange: func(boundaries contractBacktestUseCaseMocks) {
 				boundaries.contractIndicatorScriptProxy.EXPECT().
 					ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(nil, strategyscript.ErrIndicatorScriptFailed)
@@ -230,10 +230,10 @@ func TestContractBacktestServiceReplaysMarketDataPreparedByTheCaller(t *testing.
 	}
 	for _, testCase := range refusals {
 		t.Run(testCase.name+" is handed on", func(t *testing.T) {
-			requestDto := contractBacktestServiceRequest()
+			requestDto := contractBacktestUseCaseRequest()
 			testCase.change(&requestDto)
 
-			_, err := newContractBacktestServiceUnderTest(t, testCase.arrange).
+			_, err := newContractBacktestUseCaseUnderTest(t, testCase.arrange).
 				RunContractBacktestOn(t.Context(), requestDto, inputOf(testCase.specification, nil), nil)
 
 			require.ErrorIs(t, err, testCase.expectedError)
@@ -241,13 +241,13 @@ func TestContractBacktestServiceReplaysMarketDataPreparedByTheCaller(t *testing.
 	}
 
 	t.Run("the ladder given with the data bounds the leverage", func(t *testing.T) {
-		requestDto := contractBacktestServiceRequest()
+		requestDto := contractBacktestUseCaseRequest()
 		requestDto.Leverage = decimal.NewFromInt(20)
 		tiers := []contractmarketdata.ContractMaintenanceMarginTierVo{{
 			Tier: 1, NotionalFloor: decimal.Zero, NotionalCap: decimal.NewFromInt(1000000),
 			MaintenanceMarginRate: decimal.RequireFromString("0.01"), MaximumLeverage: 10}}
 
-		_, err := newContractBacktestServiceUnderTest(t, readsNothing).
+		_, err := newContractBacktestUseCaseUnderTest(t, readsNothing).
 			RunContractBacktestOn(t.Context(), requestDto, inputOf(specification, tiers), nil)
 
 		require.EqualError(t, err, "backtest validation failed: 這個合約標的最高只能開 10 倍槓桿")
@@ -259,23 +259,23 @@ func TestReplaysThatRunOutOfTimeSaySoWhateverStoppedThem(t *testing.T) {
 	expected := BacktestTimeAllowanceSpent(allowance).Error()
 
 	t.Run("a contract script", func(t *testing.T) {
-		requestDto := contractBacktestServiceRequest()
+		requestDto := contractBacktestUseCaseRequest()
 		requestDto.TimeAllowance = allowance
-		contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
+		contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 				Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("context deadline exceeded"))
 		})
 
-		_, err := contractBacktestService.RunContractBacktest(t.Context(), requestDto, nil)
+		_, err := contractBacktestUseCase.RunContractBacktest(t.Context(), requestDto, nil)
 
 		require.EqualError(t, err, expected)
 	})
 
 	t.Run("one that finished all the same keeps its report", func(t *testing.T) {
-		requestDto := contractBacktestServiceRequest()
+		requestDto := contractBacktestUseCaseRequest()
 		requestDto.TimeAllowance = allowance
 
-		resultDto, err := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}).
+		resultDto, err := newContractBacktestUseCaseUnderTest(t, func(contractBacktestUseCaseMocks) {}).
 			RunContractBacktest(t.Context(), requestDto, nil)
 
 		require.NoError(t, err)
@@ -283,11 +283,11 @@ func TestReplaysThatRunOutOfTimeSaySoWhateverStoppedThem(t *testing.T) {
 	})
 
 	t.Run("a refusal by the rules keeps its own words", func(t *testing.T) {
-		requestDto := contractBacktestServiceRequest()
+		requestDto := contractBacktestUseCaseRequest()
 		requestDto.TimeAllowance = allowance
 		requestDto.TradingMode = "sideways"
 
-		_, err := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}).
+		_, err := newContractBacktestUseCaseUnderTest(t, func(contractBacktestUseCaseMocks) {}).
 			RunContractBacktest(t.Context(), requestDto, nil)
 
 		require.ErrorIs(t, err, ErrBacktestValidation)

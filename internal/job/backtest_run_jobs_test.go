@@ -77,7 +77,7 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 	return backtestRunJobsUnderTest{
 		backtestRunUseCase: backtest.NewBacktestRunUseCase(
 			runRepository, backtest.NewMockBacktestRunResultRepository(controller), transactionRepository, now, testsupport.NeverSleeps(t),
-			backtest.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), nil, nil, nil, nil,
+			backtest.NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), nil, nil, nil, nil,
 			backtest.NewBacktestRunAdmissionDomain(3), backtest.BacktestRunSettingsDto{
 				ReplicaName: "replica-a", TimeAllowance: time.Minute, ProgressWriteEveryBars: 100,
 				StatusCheckInterval: time.Minute, WorkerCount: 2, Retention: 30 * 24 * time.Hour,

@@ -450,15 +450,15 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	tradingStrategyBacktestApplication := backtest.NewTradingStrategyBacktestApplication(
+	tradingStrategyBacktestUseCase := backtest.NewTradingStrategyBacktestUseCase(
 		tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
-		backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
-		backtest.NewBacktestService(
+		backtest.NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
+		backtest.NewBacktestUseCase(
 			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, onDemandAllowance)
 
 	return tradingStrategyBacktestAssistantQueryUnderTest{
 		backtestAssistantQuery: NewTradingStrategyBacktestAssistantQuery(
-			tradingStrategyBacktestApplication),
+			tradingStrategyBacktestUseCase),
 		tradingStrategyRepository: tradingStrategyRepository,
 		kCandleRepository:         kCandleRepository,
 		indicatorScriptProxy:      indicatorScriptProxy,

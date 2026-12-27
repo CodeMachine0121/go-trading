@@ -504,8 +504,8 @@ func newRouterBacktestRuns(
 	mockController *gomock.Controller,
 	now func() time.Time,
 	sleep func(time.Duration),
-	backtestService *BacktestService,
-	contractBacktestService *ContractBacktestService,
+	backtestUseCase *BacktestUseCase,
+	contractBacktestUseCase *ContractBacktestUseCase,
 ) routerBacktestRuns {
 	t.Helper()
 	runRepository := NewMockBacktestRunRepository(mockController)
@@ -515,12 +515,12 @@ func newRouterBacktestRuns(
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
 		}).AnyTimes()
-	parameterSweepService := NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
+	parameterSweepUseCase := NewBacktestParameterSweepUseCase(backtestUseCase, contractBacktestUseCase, 100)
 
 	return routerBacktestRuns{
 		backtestRunUseCase: NewBacktestRunUseCase(
 			runRepository, resultRepository, transactionRepository, now, sleep,
-			backtestService, contractBacktestService, parameterSweepService, NewBacktestWalkForwardValidationService(parameterSweepService, now, 100), NewBacktestPortfolioService(backtestService, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog()),
+			backtestUseCase, contractBacktestUseCase, parameterSweepUseCase, NewBacktestWalkForwardValidationUseCase(parameterSweepUseCase, now, 100), NewBacktestPortfolioUseCase(backtestUseCase, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog()),
 			NewBacktestRunAdmissionDomain(routerBacktestRunOwnerActiveLimit), BacktestRunSettingsDto{
 				ReplicaName: "replica-a", TimeAllowance: 30 * time.Minute, ProgressWriteEveryBars: 100,
 				StatusCheckInterval: time.Minute,

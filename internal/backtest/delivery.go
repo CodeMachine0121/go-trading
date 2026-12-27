@@ -73,27 +73,27 @@ type Deps struct {
 type Feature struct {
 	// Runs is the one there is: the shutdown stops the reads that wait in it and the replays it started.
 	Runs                    *BacktestRunUseCase
-	TradingStrategyBacktest *TradingStrategyBacktestApplication
+	TradingStrategyBacktest *TradingStrategyBacktestUseCase
 
-	Service             *BacktestService
-	ContractService     *ContractBacktestService
-	SignalSourceService *BacktestSignalSourceService
+	UseCase             *BacktestUseCase
+	ContractUseCase     *ContractBacktestUseCase
+	SignalSourceUseCase *BacktestSignalSourceUseCase
 }
 
 // Register builds the feature once and registers its routes.
 func Register(router gin.IRouter, deps Deps) Feature {
-	backtestService := NewBacktestService(deps.KCandles, deps.SpotScripts, deps.Now, deps.TradingSymbols, deps.Markets,
+	backtestUseCase := NewBacktestUseCase(deps.KCandles, deps.SpotScripts, deps.Now, deps.TradingSymbols, deps.Markets,
 		deps.MaxCandleCount, deps.DefaultWarmupBarCount)
-	contractBacktestService := NewContractBacktestService(deps.ContractKCandles, deps.ContractFundingRateSettlements,
+	contractBacktestUseCase := NewContractBacktestUseCase(deps.ContractKCandles, deps.ContractFundingRateSettlements,
 		deps.ContractPositionStatistics, deps.ContractTradingSymbols, deps.ContractMaintenanceMarginTiers,
 		deps.ContractScripts, deps.ContractOrderFlow, deps.Now, deps.MaxCandleCount, deps.DefaultWarmupBarCount)
-	parameterSweepService := NewBacktestParameterSweepService(
-		backtestService, contractBacktestService, deps.ParameterSweepMaximumCellCount)
-	walkForwardValidationService := NewBacktestWalkForwardValidationService(
-		parameterSweepService, deps.Now, deps.ParameterSweepMaximumCellCount)
-	portfolioService := NewBacktestPortfolioService(backtestService, deps.TradingSymbols, deps.Markets)
-	runService := NewBacktestRunUseCase(deps.Runs, deps.RunResults, deps.Transactions, deps.Now, deps.Sleep,
-		backtestService, contractBacktestService, parameterSweepService, walkForwardValidationService, portfolioService,
+	parameterSweepUseCase := NewBacktestParameterSweepUseCase(
+		backtestUseCase, contractBacktestUseCase, deps.ParameterSweepMaximumCellCount)
+	walkForwardValidationUseCase := NewBacktestWalkForwardValidationUseCase(
+		parameterSweepUseCase, deps.Now, deps.ParameterSweepMaximumCellCount)
+	portfolioUseCase := NewBacktestPortfolioUseCase(backtestUseCase, deps.TradingSymbols, deps.Markets)
+	runUseCase := NewBacktestRunUseCase(deps.Runs, deps.RunResults, deps.Transactions, deps.Now, deps.Sleep,
+		backtestUseCase, contractBacktestUseCase, parameterSweepUseCase, walkForwardValidationUseCase, portfolioUseCase,
 		NewBacktestRunAdmissionDomain(deps.RunOwnerActiveLimit), BacktestRunSettingsDto{
 			ReplicaName:                 deps.ReplicaName,
 			TimeAllowance:               deps.RunTimeAllowance,
@@ -103,17 +103,17 @@ func Register(router gin.IRouter, deps Deps) Feature {
 			WorkerCount:                 deps.RunWorkerCount,
 			Retention:                   deps.RunRetention,
 		})
-	signalSourceService := NewBacktestSignalSourceService(deps.Scripts)
+	signalSourceUseCase := NewBacktestSignalSourceUseCase(deps.Scripts)
 	feature := Feature{
-		Runs: runService,
-		TradingStrategyBacktest: NewTradingStrategyBacktestApplication(
-			deps.Strategies, signalSourceService, backtestService, runService, deps.OnDemandTimeAllowance),
-		Service:             backtestService,
-		ContractService:     contractBacktestService,
-		SignalSourceService: signalSourceService,
+		Runs: runUseCase,
+		TradingStrategyBacktest: NewTradingStrategyBacktestUseCase(
+			deps.Strategies, signalSourceUseCase, backtestUseCase, runUseCase, deps.OnDemandTimeAllowance),
+		UseCase:             backtestUseCase,
+		ContractUseCase:     contractBacktestUseCase,
+		SignalSourceUseCase: signalSourceUseCase,
 	}
 
-	backtestHandler := NewBacktestHandler(NewBacktestApplication(deps.Scripts, runService))
+	backtestHandler := NewBacktestHandler(NewBacktestSubmissionUseCase(deps.Scripts, runUseCase))
 	router.POST("/backtests", deps.RequiresSignIn, backtestHandler.SubmitBacktest)
 	router.POST("/contract-backtests", deps.RequiresSignIn, backtestHandler.SubmitContractBacktest)
 
@@ -132,11 +132,11 @@ func Register(router gin.IRouter, deps Deps) Feature {
 }
 
 type BacktestHandler struct {
-	backtestApplication *BacktestApplication
+	backtestSubmissionUseCase *BacktestSubmissionUseCase
 }
 
-func NewBacktestHandler(backtestApplication *BacktestApplication) *BacktestHandler {
-	return &BacktestHandler{backtestApplication: backtestApplication}
+func NewBacktestHandler(backtestSubmissionUseCase *BacktestSubmissionUseCase) *BacktestHandler {
+	return &BacktestHandler{backtestSubmissionUseCase: backtestSubmissionUseCase}
 }
 
 func (backtestHandler *BacktestHandler) SubmitBacktest(ginContext *gin.Context) {
@@ -147,7 +147,7 @@ func (backtestHandler *BacktestHandler) SubmitBacktest(ginContext *gin.Context) 
 		return
 	}
 
-	runDto, err := backtestHandler.backtestApplication.SubmitBacktest(
+	runDto, err := backtestHandler.backtestSubmissionUseCase.SubmitBacktest(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), backtestRequest.ToSubmissionDto())
 	if err != nil {
 		backtestHandler.respondWithError(ginContext, err)
@@ -165,7 +165,7 @@ func (backtestHandler *BacktestHandler) SubmitContractBacktest(ginContext *gin.C
 		return
 	}
 
-	runDto, err := backtestHandler.backtestApplication.SubmitContractBacktest(
+	runDto, err := backtestHandler.backtestSubmissionUseCase.SubmitContractBacktest(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), contractBacktestRequest.ToSubmissionDto())
 	if err != nil {
 		backtestHandler.respondWithError(ginContext, err)

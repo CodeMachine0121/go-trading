@@ -17,14 +17,14 @@ import (
 )
 
 type TradingStrategyBacktestHandler struct {
-	tradingStrategyBacktestApplication *TradingStrategyBacktestApplication
+	tradingStrategyBacktestUseCase *TradingStrategyBacktestUseCase
 }
 
 func NewTradingStrategyBacktestHandler(
-	tradingStrategyBacktestApplication *TradingStrategyBacktestApplication,
+	tradingStrategyBacktestUseCase *TradingStrategyBacktestUseCase,
 ) *TradingStrategyBacktestHandler {
 	return &TradingStrategyBacktestHandler{
-		tradingStrategyBacktestApplication: tradingStrategyBacktestApplication,
+		tradingStrategyBacktestUseCase: tradingStrategyBacktestUseCase,
 	}
 }
 
@@ -43,7 +43,7 @@ func (controller *TradingStrategyBacktestHandler) SubmitTradingStrategyBacktest(
 		return
 	}
 
-	runDto, err := controller.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(
+	runDto, err := controller.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), request.ToSubmissionDto(tradingStrategyID))
 	if err != nil {
 		controller.respondWithError(ginContext, err)
@@ -68,7 +68,7 @@ func (controller *TradingStrategyBacktestHandler) SubmitContractTradingStrategyB
 		return
 	}
 
-	runDto, err := controller.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
+	runDto, err := controller.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), request.ToSubmissionDto(tradingStrategyID))
 	if err != nil {
 		controller.respondWithError(ginContext, err)

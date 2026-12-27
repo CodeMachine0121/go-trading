@@ -92,7 +92,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		unfinishedCancelled:  make(chan uint, 1),
 	}
 
-	contractBacktestService := backtest.NewContractBacktestService(
+	contractBacktestUseCase := backtest.NewContractBacktestUseCase(
 		contractkcandle.NewMockKCandleContractRepository(controller), contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
 		contractmarketdata.NewMockContractPositionStatisticRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller), underTest.contractScriptProxy,
@@ -105,7 +105,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 			strategyscript.NewMockPublishedStrategyScriptRepository(controller)))
 	underTest.runs = NewSymbolScreeningRunUseCase(
 		underTest.runRepository, underTest.candidateRepository, transactionRepository, now, sleep,
-		underTest.profiles, marketDataUseCase, contractBacktestService, SymbolScreeningRunSettingsDto{
+		underTest.profiles, marketDataUseCase, contractBacktestUseCase, SymbolScreeningRunSettingsDto{
 			ReplicaName: screeningReplica, MaximumCandidateCount: 20, TimeAllowance: timeAllowance,
 			RunRetention: 90 * screeningDay, MarketDataRetention: 30 * screeningDay,
 		})

@@ -7,28 +7,28 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 )
 
-// BacktestWalkForwardValidationService rolls a sweep through windows: each window sweeps its tuning stretch, chooses a cell, and replays only that cell over its validation stretch. Every replay goes through the sweep; this service only cuts, chooses and adds up.
-type BacktestWalkForwardValidationService struct {
-	parameterSweepService *BacktestParameterSweepService
+// BacktestWalkForwardValidationUseCase rolls a sweep through windows: each window sweeps its tuning stretch, chooses a cell, and replays only that cell over its validation stretch. Every replay goes through the sweep; this service only cuts, chooses and adds up.
+type BacktestWalkForwardValidationUseCase struct {
+	parameterSweepUseCase *BacktestParameterSweepUseCase
 	now                   func() time.Time
 	// maximumTrialCount is the sweep's own cell cap, so a walk-forward validation is never heavier than one full sweep.
 	maximumTrialCount int
 }
 
-func NewBacktestWalkForwardValidationService(
-	parameterSweepService *BacktestParameterSweepService,
+func NewBacktestWalkForwardValidationUseCase(
+	parameterSweepUseCase *BacktestParameterSweepUseCase,
 	now func() time.Time,
 	maximumTrialCount int,
-) *BacktestWalkForwardValidationService {
-	return &BacktestWalkForwardValidationService{
-		parameterSweepService: parameterSweepService,
+) *BacktestWalkForwardValidationUseCase {
+	return &BacktestWalkForwardValidationUseCase{
+		parameterSweepUseCase: parameterSweepUseCase,
 		now:                   now,
 		maximumTrialCount:     maximumTrialCount,
 	}
 }
 
 // ValidateWalkForwardValidation judges the walk-forward validation the request carries, after its sweep has been judged: the two lengths, the selection metric, no validation start, at least one window, the window cap and the trial cap.
-func (walkForwardService *BacktestWalkForwardValidationService) ValidateWalkForwardValidation(
+func (walkForwardUseCase *BacktestWalkForwardValidationUseCase) ValidateWalkForwardValidation(
 	kind string, request BacktestRunRequestDto,
 ) error {
 	runKind := NewBacktestRunKindVo(kind)
@@ -41,13 +41,13 @@ func (walkForwardService *BacktestWalkForwardValidationService) ValidateWalkForw
 		cellCount = sweepDomain.CellCount()
 	}
 	_, walkForwardError := NewWalkForwardValidationDomain(
-		runKind, request, cellCount, walkForwardService.maximumTrialCount, walkForwardService.now())
+		runKind, request, cellCount, walkForwardUseCase.maximumTrialCount, walkForwardUseCase.now())
 
 	return walkForwardError
 }
 
 // RunWalkForwardValidation runs the windows one after another and reports one step of progress per finished window. A window whose tuning stretch has nothing to choose skips its validation stretch; a failing validation replay is recorded on its window. A cancel or the allowance running out ends it with no result.
-func (walkForwardService *BacktestWalkForwardValidationService) RunWalkForwardValidation(
+func (walkForwardUseCase *BacktestWalkForwardValidationUseCase) RunWalkForwardValidation(
 	executionContext context.Context,
 	requestDto WalkForwardValidationRequestDto,
 	progress indicator.IReplayProgressSink,
@@ -71,7 +71,7 @@ func (walkForwardService *BacktestWalkForwardValidationService) RunWalkForwardVa
 	windows := walkForwardDomain.Windows()
 	windowDtos := make([]WalkForwardWindowDto, 0, len(windows))
 	for windowIndex, window := range windows {
-		tuningResult, tuningError := walkForwardService.parameterSweepService.RunSweep(
+		tuningResult, tuningError := walkForwardUseCase.parameterSweepUseCase.RunSweep(
 			walkForwardContext, walkForwardDomain.TuningSweepRequest(window), nil)
 		if tuningError != nil {
 			return WalkForwardValidationResultDto{}, allowance.RefusalFor(walkForwardContext, tuningError)
@@ -80,7 +80,7 @@ func (walkForwardService *BacktestWalkForwardValidationService) RunWalkForwardVa
 		tuningDomain := NewWalkForwardTuningDomain(tuningResult, walkForwardDomain.SelectionMetric())
 		validationCell := ParameterSweepCellDto{}
 		if chosenCell, isChosen := tuningDomain.ChosenCell(); isChosen {
-			validationResult, validationError := walkForwardService.parameterSweepService.RunSweep(
+			validationResult, validationError := walkForwardUseCase.parameterSweepUseCase.RunSweep(
 				walkForwardContext, walkForwardDomain.ValidationSweepRequest(window, chosenCell.Values), nil)
 			if validationError != nil {
 				return WalkForwardValidationResultDto{}, allowance.RefusalFor(walkForwardContext, validationError)
