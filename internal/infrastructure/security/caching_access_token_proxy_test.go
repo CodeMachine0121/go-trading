@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -24,9 +24,8 @@ func TestCachingAccessTokenProxyReusesVerifiedClaimsAndWarmsFromUserIdentifiedBy
 	}
 
 	t.Run("cache hit avoids inner ClaimsOf re-parse", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		inner := user.NewMockAccessTokenProxy(mockController)
-		inner.EXPECT().ClaimsOf("valid-token").Return(expectedClaims, nil).Times(1)
+		inner := user.NewMockAccessTokenProxy(t)
+		inner.EXPECT().ClaimsOf("valid-token").Return(expectedClaims, nil).Once()
 
 		proxy := NewCachingAccessTokenProxy(inner, func() time.Time { return now }, 30*time.Second, 100)
 
@@ -40,9 +39,8 @@ func TestCachingAccessTokenProxyReusesVerifiedClaimsAndWarmsFromUserIdentifiedBy
 	})
 
 	t.Run("UserIdentifiedBy warms cache for subsequent ClaimsOf", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		inner := user.NewMockAccessTokenProxy(mockController)
-		inner.EXPECT().ClaimsOf("valid-token").Return(expectedClaims, nil).Times(1)
+		inner := user.NewMockAccessTokenProxy(t)
+		inner.EXPECT().ClaimsOf("valid-token").Return(expectedClaims, nil).Once()
 
 		proxy := NewCachingAccessTokenProxy(inner, func() time.Time { return now }, 30*time.Second, 100)
 
@@ -56,10 +54,9 @@ func TestCachingAccessTokenProxyReusesVerifiedClaimsAndWarmsFromUserIdentifiedBy
 	})
 
 	t.Run("Issue passes directly through to inner proxy", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		inner := user.NewMockAccessTokenProxy(mockController)
+		inner := user.NewMockAccessTokenProxy(t)
 		issued := user.AccessTokenVo{AccessToken: "issued-jwt", ExpiresAt: expectedClaims.ExpiresAt}
-		inner.EXPECT().Issue(expectedClaims).Return(issued, nil).Times(1)
+		inner.EXPECT().Issue(expectedClaims).Return(issued, nil).Once()
 
 		proxy := NewCachingAccessTokenProxy(inner, nil, 30*time.Second, 100)
 
@@ -73,8 +70,7 @@ func TestCachingAccessTokenProxyEnforcesTtlAndTokenExpiryStrictly(t *testing.T) 
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 
 	t.Run("entry expires at cachedUntil TTL boundary", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		inner := user.NewMockAccessTokenProxy(mockController)
+		inner := user.NewMockAccessTokenProxy(t)
 		currentTime := baseTime
 
 		claims := user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: baseTime.Add(15 * time.Minute)}
@@ -96,14 +92,13 @@ func TestCachingAccessTokenProxyEnforcesTtlAndTokenExpiryStrictly(t *testing.T) 
 	})
 
 	t.Run("entry is never served once now reaches token ExpiresAt even if TTL is longer", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		inner := user.NewMockAccessTokenProxy(mockController)
+		inner := user.NewMockAccessTokenProxy(t)
 		currentTime := baseTime
 
 		claims := user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: baseTime.Add(10 * time.Second)}
-		gomock.InOrder(
-			inner.EXPECT().ClaimsOf("short-lived").Return(claims, nil).Times(1),
-			inner.EXPECT().ClaimsOf("short-lived").Return(user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired).Times(1),
+		mock.InOrder(
+			inner.EXPECT().ClaimsOf("short-lived").Return(claims, nil).Once(),
+			inner.EXPECT().ClaimsOf("short-lived").Return(user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired).Once(),
 		)
 
 		proxy := NewCachingAccessTokenProxy(inner, func() time.Time { return currentTime }, 60*time.Second, 100)
@@ -123,8 +118,7 @@ func TestCachingAccessTokenProxyNeverCachesInvalidTokensOrDisabledTtl(t *testing
 	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 
 	t.Run("invalid tokens are never cached", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		inner := user.NewMockAccessTokenProxy(mockController)
+		inner := user.NewMockAccessTokenProxy(t)
 		inner.EXPECT().ClaimsOf("bad-token").
 			Return(user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired).Times(2)
 
@@ -137,8 +131,7 @@ func TestCachingAccessTokenProxyNeverCachesInvalidTokensOrDisabledTtl(t *testing
 	})
 
 	t.Run("non-positive TTL disables caching", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		inner := user.NewMockAccessTokenProxy(mockController)
+		inner := user.NewMockAccessTokenProxy(t)
 		claims := user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: now.Add(15 * time.Minute)}
 		inner.EXPECT().ClaimsOf("valid-token").Return(claims, nil).Times(2)
 
@@ -155,14 +148,13 @@ func TestCachingAccessTokenProxyEnforcesCapacityBoundAndConcurrencySafety(t *tes
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 
 	t.Run("capacity bound evicts entries once full", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		inner := user.NewMockAccessTokenProxy(mockController)
+		inner := user.NewMockAccessTokenProxy(t)
 
 		innerCalls := 0
-		inner.EXPECT().ClaimsOf(gomock.Any()).DoAndReturn(func(token string) (user.AccessTokenClaimsVo, error) {
+		inner.EXPECT().ClaimsOf(mock.Anything).RunAndReturn(func(token string) (user.AccessTokenClaimsVo, error) {
 			innerCalls++
 			return user.AccessTokenClaimsVo{UserID: 1, ExpiresAt: baseTime.Add(10 * time.Minute)}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 		proxy := NewCachingAccessTokenProxy(inner, func() time.Time { return baseTime }, 30*time.Second, 2)
 
@@ -181,14 +173,13 @@ func TestCachingAccessTokenProxyEnforcesCapacityBoundAndConcurrencySafety(t *tes
 	})
 
 	t.Run("concurrent lookups across goroutines are race-free", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		inner := user.NewMockAccessTokenProxy(mockController)
+		inner := user.NewMockAccessTokenProxy(t)
 
 		var innerCalls atomic.Int32
-		inner.EXPECT().ClaimsOf(gomock.Any()).DoAndReturn(func(token string) (user.AccessTokenClaimsVo, error) {
+		inner.EXPECT().ClaimsOf(mock.Anything).RunAndReturn(func(token string) (user.AccessTokenClaimsVo, error) {
 			innerCalls.Add(1)
 			return user.AccessTokenClaimsVo{UserID: 9, ExpiresAt: baseTime.Add(10 * time.Minute)}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 		proxy := NewCachingAccessTokenProxy(inner, func() time.Time { return baseTime }, 30*time.Second, 16)
 

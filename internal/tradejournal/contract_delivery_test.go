@@ -80,7 +80,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 		ContractKCandles:               kCandleContractRepository,
 		Now:                            now,
 		JournalLinks: NewTradeJournalLinkUseCase(
-			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
+			user.NewMockOpaqueIdentifierProxy(t), fixture.strategyBotRunRecordRepository,
 			fixture.strategyBotRepository, "https://console.example"),
 	})
 	recordHandler := NewContractTradeRecordHandler(

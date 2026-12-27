@@ -108,7 +108,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
 			contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 			tradejournal.NewTradeJournalLinkUseCase(
-				user.NewMockOpaqueIdentifierProxy(mockController), nil, nil, "https://app.example.com"),
+				user.NewMockOpaqueIdentifierProxy(t), nil, nil, "https://app.example.com"),
 			now,
 			"replica-under-test",
 			4,

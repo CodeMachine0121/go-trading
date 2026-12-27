@@ -5,17 +5,17 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
 	t.Run("says who a proof belongs to", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
-		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil)
+		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(aStoredUser(7, "james@example.com"), nil)
+			FindOne(mock.Anything, uint(7)).
+			Return(aStoredUser(7, "james@example.com"), nil).Once()
 
 		userDto, err := fixture.authenticationUseCase.IdentifyUser(t.Context(), "a-signed-token")
 
@@ -27,8 +27,8 @@ func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
 	t.Run("a proof that is not one never reaches storage", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().
-			UserIdentifiedBy(gomock.Any()).
-			Return(uint(0), ErrAuthenticationRequired)
+			UserIdentifiedBy(mock.Anything).
+			Return(uint(0), ErrAuthenticationRequired).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyUser(t.Context(), "a-tampered-token")
 
@@ -45,10 +45,10 @@ func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
 
 	t.Run("a valid proof for somebody who is gone means signing in again", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
-		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(gomock.Any()).Return(uint(7), nil)
+		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(mock.Anything).Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(User{}, ErrUserNotFound)
+			FindOne(mock.Anything, uint(7)).
+			Return(User{}, ErrUserNotFound).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyUser(t.Context(), "a-signed-token")
 
@@ -59,10 +59,10 @@ func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
 	t.Run("storage being broken is not dressed up as an invalid proof", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		storageFailure := errors.New("find user: connection closed")
-		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(gomock.Any()).Return(uint(7), nil)
+		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(mock.Anything).Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(User{}, storageFailure)
+			FindOne(mock.Anything, uint(7)).
+			Return(User{}, storageFailure).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyUser(t.Context(), "a-signed-token")
 
@@ -74,10 +74,10 @@ func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
 		// This check deliberately does not require activation, so a pending user can learn they
 		// were let in.
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
-		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil)
+		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(aStoredUser(7, "james@example.com"), nil)
+			FindOne(mock.Anything, uint(7)).
+			Return(aStoredUser(7, "james@example.com"), nil).Once()
 
 		userDto, err := fixture.authenticationUseCase.IdentifyUser(t.Context(), "a-signed-token")
 
@@ -90,10 +90,10 @@ func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
 
 	t.Run("stops saying it once they have been let in", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
-		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil)
+		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(aLetInUser(7, "james@example.com"), nil)
+			FindOne(mock.Anything, uint(7)).
+			Return(aLetInUser(7, "james@example.com"), nil).Once()
 
 		userDto, err := fixture.authenticationUseCase.IdentifyUser(t.Context(), "a-signed-token")
 
@@ -106,10 +106,10 @@ func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
 func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 	t.Run("hands over somebody who has been let in", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
-		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil)
+		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(aLetInUser(7, "james@example.com"), nil)
+			FindOne(mock.Anything, uint(7)).
+			Return(aLetInUser(7, "james@example.com"), nil).Once()
 
 		userDto, err := fixture.authenticationUseCase.IdentifyActivatedUser(t.Context(), "a-signed-token")
 
@@ -120,10 +120,10 @@ func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 
 	t.Run("refuses somebody still waiting, carrying what to do about it", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
-		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil)
+		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(aStoredUser(7, "james@example.com"), nil)
+			FindOne(mock.Anything, uint(7)).
+			Return(aStoredUser(7, "james@example.com"), nil).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyActivatedUser(t.Context(), "a-signed-token")
 
@@ -138,10 +138,10 @@ func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 
 	t.Run("not being let in is never reported as needing to sign in", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
-		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil)
+		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(aStoredUser(7, "james@example.com"), nil)
+			FindOne(mock.Anything, uint(7)).
+			Return(aStoredUser(7, "james@example.com"), nil).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyActivatedUser(t.Context(), "a-signed-token")
 
@@ -163,8 +163,8 @@ func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 				fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 				if testCase.proofFails {
 					fixture.accessTokenProxy.EXPECT().
-						UserIdentifiedBy(gomock.Any()).
-						Return(uint(0), ErrAuthenticationRequired)
+						UserIdentifiedBy(mock.Anything).
+						Return(uint(0), ErrAuthenticationRequired).Once()
 				}
 
 				_, err := fixture.authenticationUseCase.IdentifyActivatedUser(
@@ -179,10 +179,10 @@ func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 
 	t.Run("a valid proof for somebody who is gone means signing in again", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
-		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(gomock.Any()).Return(uint(7), nil)
+		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(mock.Anything).Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(User{}, ErrUserNotFound)
+			FindOne(mock.Anything, uint(7)).
+			Return(User{}, ErrUserNotFound).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyActivatedUser(t.Context(), "a-signed-token")
 
@@ -193,10 +193,10 @@ func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 	t.Run("storage being broken is not dressed up as either refusal", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		storageFailure := errors.New("find user: connection closed")
-		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(gomock.Any()).Return(uint(7), nil)
+		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(mock.Anything).Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(User{}, storageFailure)
+			FindOne(mock.Anything, uint(7)).
+			Return(User{}, storageFailure).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyActivatedUser(t.Context(), "a-signed-token")
 
@@ -211,13 +211,13 @@ func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().
 			UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Times(2)
-		gomock.InOrder(
+		mock.InOrder(
 			fixture.userRepository.EXPECT().
-				FindOne(gomock.Any(), uint(7)).
-				Return(aStoredUser(7, "james@example.com"), nil),
+				FindOne(mock.Anything, uint(7)).
+				Return(aStoredUser(7, "james@example.com"), nil).Once(),
 			fixture.userRepository.EXPECT().
-				FindOne(gomock.Any(), uint(7)).
-				Return(aLetInUser(7, "james@example.com"), nil),
+				FindOne(mock.Anything, uint(7)).
+				Return(aLetInUser(7, "james@example.com"), nil).Once(),
 		)
 
 		_, beforeError := fixture.authenticationUseCase.IdentifyActivatedUser(
@@ -251,9 +251,9 @@ func TestAuthenticationUseCaseIdentifyActivatedWebUser(t *testing.T) {
 			fixture.accessTokenProxy.EXPECT().ClaimsOf("a-signed-token").Return(AccessTokenClaimsVo{
 				UserID: 7, Audience: testCase.audience, ConnectorClientIdentifier: testCase.connectorClientIdentifier,
 				ExpiresAt: accessTokenExpiry,
-			}, nil).Times(1)
-			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-				Return(aLetInUser(7, "james@example.com"), nil).AnyTimes()
+			}, nil).Once()
+			fixture.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+				Return(aLetInUser(7, "james@example.com"), nil).Maybe()
 
 			userDto, err := fixture.authenticationUseCase.IdentifyActivatedWebUser(t.Context(), "a-signed-token")
 
@@ -277,7 +277,7 @@ func TestAuthenticationUseCaseIdentifyActivatedWebUser(t *testing.T) {
 	t.Run("a proof nobody can read is refused", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().ClaimsOf("a-tampered-token").
-			Return(AccessTokenClaimsVo{}, ErrAuthenticationRequired)
+			Return(AccessTokenClaimsVo{}, ErrAuthenticationRequired).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyActivatedWebUser(t.Context(), "a-tampered-token")
 

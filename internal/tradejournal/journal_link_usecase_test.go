@@ -26,8 +26,8 @@ func aContractRoundSuggestingAShort() strategybot.StrategyBotRoundDto {
 
 func TestTradeJournalLinkUseCaseOfferJournalLink(t *testing.T) {
 	t.Run("a suggested contract position carries a freshly minted link", func(t *testing.T) {
-		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
-		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "k3y"}, nil)
+		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(t)
+		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "k3y"}, nil).Once()
 
 		round := NewTradeJournalLinkUseCase(
 			opaqueIdentifierProxy, nil, nil, "https://app.example.com").
@@ -38,7 +38,7 @@ func TestTradeJournalLinkUseCaseOfferJournalLink(t *testing.T) {
 	})
 
 	t.Run("a spot round with neither a buy nor an exit mints nothing", func(t *testing.T) {
-		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
+		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(t)
 		spotRound := aContractRoundSuggestingAShort()
 		spotRound.MarketDataKind = string(market.MarketDataKindKCandle)
 
@@ -50,8 +50,8 @@ func TestTradeJournalLinkUseCaseOfferJournalLink(t *testing.T) {
 	})
 
 	t.Run("a spot exit carries a link to the spot journal", func(t *testing.T) {
-		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
-		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "s9"}, nil)
+		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(t)
+		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "s9"}, nil).Once()
 		spotExit := strategybot.StrategyBotRoundDto{
 			Symbol: "2330", MarketDataKind: string(market.MarketDataKindKCandle), Verdict: string(position.SignalSell),
 		}
@@ -63,8 +63,8 @@ func TestTradeJournalLinkUseCaseOfferJournalLink(t *testing.T) {
 	})
 
 	t.Run("a failed mint still lets the message go without a link", func(t *testing.T) {
-		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
-		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{}, errors.New("no randomness"))
+		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(t)
+		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{}, errors.New("no randomness")).Once()
 
 		round := NewTradeJournalLinkUseCase(
 			opaqueIdentifierProxy, nil, nil, "https://app.example.com").
@@ -98,7 +98,7 @@ func TestTradeJournalLinkUseCaseFindOwnedRound(t *testing.T) {
 		botRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(bot, botError).AnyTimes()
 
 		return NewTradeJournalLinkUseCase(
-			user.NewMockOpaqueIdentifierProxy(mockController), runRecordRepository, botRepository, "https://app.example.com")
+			user.NewMockOpaqueIdentifierProxy(t), runRecordRepository, botRepository, "https://app.example.com")
 	}
 
 	t.Run("the owner reads the round as it was, with the bot that ran it", func(t *testing.T) {

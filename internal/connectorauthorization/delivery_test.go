@@ -15,6 +15,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -42,17 +43,17 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 	connectorClientRepository := NewMockConnectorClientRepository(mockController)
 	connectorAuthorizationRequestRepository := NewMockConnectorAuthorizationRequestRepository(mockController)
 	connectorAuthorizationCodeRepository := NewMockConnectorAuthorizationCodeRepository(mockController)
-	sessionRepository := user.NewMockSessionRepository(mockController)
-	userRepository := user.NewMockUserRepository(mockController)
-	accessTokenProxy := user.NewMockAccessTokenProxy(mockController)
-	refreshTokenProxy := user.NewMockRefreshTokenProxy(mockController)
+	sessionRepository := user.NewMockSessionRepository(t)
+	userRepository := user.NewMockUserRepository(t)
+	accessTokenProxy := user.NewMockAccessTokenProxy(t)
+	refreshTokenProxy := user.NewMockRefreshTokenProxy(t)
 	opaqueIdentifierProxy := NewMockOpaqueIdentifierProxy(mockController)
 	opaqueIdentifierProxy.EXPECT().DigestOf(gomock.Any()).DoAndReturn(func(value string) string {
 		return value + "-digest"
 	}).AnyTimes()
-	refreshTokenProxy.EXPECT().DigestOf(gomock.Any()).DoAndReturn(func(value string) string {
+	refreshTokenProxy.EXPECT().DigestOf(mock.Anything).RunAndReturn(func(value string) string {
 		return value + "-digest"
-	}).AnyTimes()
+	}).Maybe()
 	now := func() time.Time { return connectorRouterMoment }
 	sessionLifetimes := user.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour}
 
@@ -66,7 +67,7 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 				RequestLifetime: 10 * time.Minute, CodeLifetime: 5 * time.Minute,
 			}, user.NewUserIdentityMemory(now, 0, 0),
 			user.NewUserUseCase(
-				userRepository, sessionRepository, user.NewMockPasswordProofProxy(mockController),
+				userRepository, sessionRepository, user.NewMockPasswordProofProxy(t),
 				accessTokenProxy, refreshTokenProxy, now, sessionLifetimes, testsupport.ActivationPolicy,
 				user.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil)))
 
@@ -170,12 +171,11 @@ func TestConnectorAuthorizationControllerIgnoresTheSchemeAProxyClaims(t *testing
 
 func TestConnectorAuthorizationControllerRefusesApprovalFromAPendingAccount(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
-	userRepository := user.NewMockUserRepository(mockController)
-	userRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
-		Return(user.User{ID: 9, Email: "pending@example.com", IsEnabled: false}, nil)
-	accessTokenProxy := user.NewMockAccessTokenProxy(mockController)
-	accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(uint(9), nil)
+	userRepository := user.NewMockUserRepository(t)
+	userRepository.EXPECT().FindOne(mock.Anything, uint(9)).
+		Return(user.User{ID: 9, Email: "pending@example.com", IsEnabled: false}, nil).Once()
+	accessTokenProxy := user.NewMockAccessTokenProxy(t)
+	accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(uint(9), nil).Once()
 	pendingDoor := user.NewAuthenticationMiddleware(
 		user.NewAuthenticationUseCase(userRepository, accessTokenProxy, testsupport.ActivationPolicy, nil),
 	).Handle
@@ -469,10 +469,10 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 				CodeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
 				Resource:      "https://mcp.example.com/mcp", ExpiresAt: connectorRouterMoment.Add(time.Minute),
 			}, nil)
-		router.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(user.User{ID: 7}, nil)
-		router.refreshTokenProxy.EXPECT().Mint().Return(user.RefreshTokenVo{Value: "a-refresh-token", Digest: "d"}, nil)
-		router.accessTokenProxy.EXPECT().Issue(gomock.Any()).
-			Return(user.AccessTokenVo{AccessToken: "a-signed-token", ExpiresAt: connectorRouterMoment.Add(15 * time.Minute)}, nil)
+		router.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
+		router.refreshTokenProxy.EXPECT().Mint().Return(user.RefreshTokenVo{Value: "a-refresh-token", Digest: "d"}, nil).Once()
+		router.accessTokenProxy.EXPECT().Issue(mock.Anything).
+			Return(user.AccessTokenVo{AccessToken: "a-signed-token", ExpiresAt: connectorRouterMoment.Add(15 * time.Minute)}, nil).Once()
 		router.connectorAuthorizationCodeRepository.EXPECT().Redeem(gomock.Any(), uint(31), gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ uint, session user.Session) (user.Session, error) {
 				return session, nil
@@ -488,19 +488,19 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 
 	t.Run("a connector renews with its renewal token", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
-		router.sessionRepository.EXPECT().FindOneByDigest(gomock.Any(), "a-refresh-token-digest").
+		router.sessionRepository.EXPECT().FindOneByDigest(mock.Anything, "a-refresh-token-digest").
 			Return(user.Session{
 				ID: 41, UserID: 7, ChainID: "chain-1", ExpiresAt: connectorRouterMoment.Add(time.Hour),
 				ConnectorClientIdentifier: "client-A", Audience: "https://mcp.example.com/mcp",
-			}, nil)
-		router.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(user.User{ID: 7}, nil)
-		router.refreshTokenProxy.EXPECT().Mint().Return(user.RefreshTokenVo{Value: "next-refresh-token", Digest: "d"}, nil)
-		router.accessTokenProxy.EXPECT().Issue(gomock.Any()).
-			Return(user.AccessTokenVo{AccessToken: "a-signed-token", ExpiresAt: connectorRouterMoment.Add(15 * time.Minute)}, nil)
-		router.sessionRepository.EXPECT().Rotate(gomock.Any(), uint(41), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ uint, session user.Session) (user.Session, error) {
+			}, nil).Once()
+		router.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
+		router.refreshTokenProxy.EXPECT().Mint().Return(user.RefreshTokenVo{Value: "next-refresh-token", Digest: "d"}, nil).Once()
+		router.accessTokenProxy.EXPECT().Issue(mock.Anything).
+			Return(user.AccessTokenVo{AccessToken: "a-signed-token", ExpiresAt: connectorRouterMoment.Add(15 * time.Minute)}, nil).Once()
+		router.sessionRepository.EXPECT().Rotate(mock.Anything, uint(41), mock.Anything).
+			RunAndReturn(func(_ context.Context, _ uint, session user.Session) (user.Session, error) {
 				return session, nil
-			})
+			}).Once()
 
 		recorder := router.postForm("/oauth/token", url.Values{
 			"grant_type": {"refresh_token"}, "refresh_token": {"a-refresh-token"}, "client_id": {"client-A"},
@@ -522,12 +522,12 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 				CodeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
 				Resource:      "https://mcp.example.com/mcp", ExpiresAt: connectorRouterMoment.Add(time.Minute),
 			}, nil)
-		router.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(user.User{ID: 7}, nil)
-		router.refreshTokenProxy.EXPECT().Mint().Return(user.RefreshTokenVo{Value: "a-refresh-token", Digest: "d"}, nil)
+		router.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
+		router.refreshTokenProxy.EXPECT().Mint().Return(user.RefreshTokenVo{Value: "a-refresh-token", Digest: "d"}, nil).Once()
 		router.accessTokenProxy.EXPECT().Issue(user.AccessTokenClaimsVo{
 			UserID: 7, Audience: "https://mcp.example.com/mcp", ConnectorClientIdentifier: "client-A",
 			ExpiresAt: connectorRouterMoment.Add(15 * time.Minute),
-		}).Return(user.AccessTokenVo{AccessToken: "a-signed-token", ExpiresAt: connectorRouterMoment.Add(15 * time.Minute)}, nil)
+		}).Return(user.AccessTokenVo{AccessToken: "a-signed-token", ExpiresAt: connectorRouterMoment.Add(15 * time.Minute)}, nil).Once()
 		router.connectorAuthorizationCodeRepository.EXPECT().Redeem(gomock.Any(), uint(31), gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ uint, session user.Session) (user.Session, error) {
 				return session, nil
@@ -542,11 +542,11 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 
 	t.Run("a connector chain opened without a resource cannot be renewed", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
-		router.sessionRepository.EXPECT().FindOneByDigest(gomock.Any(), "a-refresh-token-digest").
+		router.sessionRepository.EXPECT().FindOneByDigest(mock.Anything, "a-refresh-token-digest").
 			Return(user.Session{
 				ID: 41, UserID: 7, ChainID: "chain-1", ExpiresAt: connectorRouterMoment.Add(time.Hour),
 				ConnectorClientIdentifier: "client-A",
-			}, nil)
+			}, nil).Once()
 
 		recorder := router.postForm("/oauth/token", url.Values{
 			"grant_type": {"refresh_token"}, "refresh_token": {"a-refresh-token"}, "client_id": {"client-A"},
@@ -560,8 +560,8 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 
 	t.Run("a renewal token from another connector is an invalid grant", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
-		router.sessionRepository.EXPECT().FindOneByDigest(gomock.Any(), gomock.Any()).
-			Return(user.Session{ConnectorClientIdentifier: "client-A", ExpiresAt: connectorRouterMoment.Add(time.Hour)}, nil)
+		router.sessionRepository.EXPECT().FindOneByDigest(mock.Anything, mock.Anything).
+			Return(user.Session{ConnectorClientIdentifier: "client-A", ExpiresAt: connectorRouterMoment.Add(time.Hour)}, nil).Once()
 
 		recorder := router.postForm("/oauth/token", url.Values{
 			"grant_type": {"refresh_token"}, "refresh_token": {"a-refresh-token"}, "client_id": {"client-B"},
@@ -601,9 +601,9 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 					CodeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", Resource: "https://mcp.example.com/mcp",
 					ExpiresAt: connectorRouterMoment.Add(time.Minute),
 				}, nil)
-			router.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(user.User{ID: 7}, nil)
-			router.refreshTokenProxy.EXPECT().Mint().Return(user.RefreshTokenVo{}, nil)
-			router.accessTokenProxy.EXPECT().Issue(gomock.Any()).Return(user.AccessTokenVo{}, user.ErrAccessTokenUnavailable)
+			router.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
+			router.refreshTokenProxy.EXPECT().Mint().Return(user.RefreshTokenVo{}, nil).Once()
+			router.accessTokenProxy.EXPECT().Issue(mock.Anything).Return(user.AccessTokenVo{}, user.ErrAccessTokenUnavailable).Once()
 		}},
 	} {
 		t.Run(testCase.name+" answers "+testCase.expectedError, func(t *testing.T) {
@@ -653,8 +653,8 @@ func TestConnectorAuthorizationControllerIntrospectsTokens(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
 		router.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{
 			UserID: 7, Audience: "https://mcp.example.com/mcp", ExpiresAt: connectorRouterMoment.Add(15 * time.Minute),
-		}, nil)
-		router.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(user.User{ID: 7}, nil)
+		}, nil).Once()
+		router.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
 
 		recorder := router.postForm("/oauth/introspection", url.Values{"token": {"a-token"}})
 
@@ -664,7 +664,7 @@ func TestConnectorAuthorizationControllerIntrospectsTokens(t *testing.T) {
 
 	t.Run("an inactive token says nothing more", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
-		router.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired)
+		router.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired).Once()
 
 		recorder := router.postForm("/oauth/introspection", url.Values{"token": {"a-token"}})
 
@@ -674,8 +674,8 @@ func TestConnectorAuthorizationControllerIntrospectsTokens(t *testing.T) {
 
 	t.Run("a storage failure is a server error", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
-		router.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{UserID: 7}, nil)
-		router.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(user.User{}, errors.New("connection closed"))
+		router.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{UserID: 7}, nil).Once()
+		router.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(user.User{}, errors.New("connection closed")).Once()
 
 		recorder := router.postForm("/oauth/introspection", url.Values{"token": {"a-token"}})
 

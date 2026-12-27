@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -25,18 +25,17 @@ const SignedInProof = "Bearer a-proof"
 
 // DoorOpenFor builds the real authentication middleware with a proof resolving to viewerID, so routes are proven to be actually guarded.
 func DoorOpenFor(t *testing.T, viewerID uint) gin.HandlerFunc {
-	mockController := gomock.NewController(t)
 
-	userRepository := user.NewMockUserRepository(mockController)
-	userRepository.EXPECT().FindOne(gomock.Any(), viewerID).
+	userRepository := user.NewMockUserRepository(t)
+	userRepository.EXPECT().FindOne(mock.Anything, viewerID).
 		Return(user.User{
 			ID: viewerID, Email: "viewer@example.com",
 			// Enabled, because tests using this door are about the route; being disabled is tested beside the middleware.
 			IsEnabled: true,
-		}, nil).AnyTimes()
+		}, nil).Maybe()
 
-	accessTokenProxy := user.NewMockAccessTokenProxy(mockController)
-	accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(viewerID, nil).AnyTimes()
+	accessTokenProxy := user.NewMockAccessTokenProxy(t)
+	accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(viewerID, nil).Maybe()
 
 	return user.NewAuthenticationMiddleware(
 		user.NewAuthenticationUseCase(userRepository, accessTokenProxy, ActivationPolicy, nil),

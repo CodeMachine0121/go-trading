@@ -63,7 +63,7 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 		KCandles:          kCandleRepository,
 		Now:               now,
 		JournalLinks: NewTradeJournalLinkUseCase(
-			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
+			user.NewMockOpaqueIdentifierProxy(t), fixture.strategyBotRunRecordRepository,
 			fixture.strategyBotRepository, "https://console.example"),
 	})
 	recordHandler := NewSpotTradeRecordHandler(

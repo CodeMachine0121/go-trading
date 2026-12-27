@@ -2,8 +2,6 @@ package user
 
 import "context"
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=user -self_package=github.com/CodeMachine0121/go-trading/internal/user -mock_names=IUserRepository=MockUserRepository,ISessionRepository=MockSessionRepository,IPasswordProofProxy=MockPasswordProofProxy,IAccessTokenProxy=MockAccessTokenProxy,IRefreshTokenProxy=MockRefreshTokenProxy,IOpaqueIdentifierProxy=MockOpaqueIdentifierProxy
-
 // IUserRepository enforces email uniqueness at write time so concurrent registrations cannot create duplicates.
 type IUserRepository interface {
 	// Save returns ErrEmailAlreadyRegistered when the address is taken.

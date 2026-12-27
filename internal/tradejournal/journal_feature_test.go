@@ -636,7 +636,7 @@ func (book *tradeBook) journalLinks(controller *gomock.Controller) *tradejournal
 		return *book.bot, nil
 	}).AnyTimes()
 
-	return tradejournal.NewTradeJournalLinkUseCase(user.NewMockOpaqueIdentifierProxy(controller), runRecords, bots, "https://console.example")
+	return tradejournal.NewTradeJournalLinkUseCase(user.NewMockOpaqueIdentifierProxy(book.t), runRecords, bots, "https://console.example")
 }
 
 // opens builds the feature around what the book holds and registers its routes.

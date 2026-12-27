@@ -12,8 +12,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 var userSignInMoment = time.Date(2026, 9, 5, 8, 0, 0, 0, time.UTC)
@@ -29,16 +29,15 @@ type userRouterUnderTest struct {
 
 func newUserRouterUnderTest(t *testing.T) userRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
-	userRepository := NewMockUserRepository(mockController)
-	sessionRepository := NewMockSessionRepository(mockController)
-	passwordProofProxy := NewMockPasswordProofProxy(mockController)
-	accessTokenProxy := NewMockAccessTokenProxy(mockController)
-	refreshTokenProxy := NewMockRefreshTokenProxy(mockController)
+	userRepository := NewMockUserRepository(t)
+	sessionRepository := NewMockSessionRepository(t)
+	passwordProofProxy := NewMockPasswordProofProxy(t)
+	accessTokenProxy := NewMockAccessTokenProxy(t)
+	refreshTokenProxy := NewMockRefreshTokenProxy(t)
 	// Sign-in recording is allowed but not inspected; its content is asserted where the rule lives.
 	userRepository.EXPECT().
-		SaveSignInLockoutState(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil).AnyTimes()
+		SaveSignInLockoutState(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(nil).Maybe()
 
 	userHandler := NewUserHandler(
 		NewUserUseCase(
@@ -73,21 +72,21 @@ func newUserRouterUnderTest(t *testing.T) userRouterUnderTest {
 func (fixture userRouterUnderTest) expectSessionOpened() {
 	fixture.refreshTokenProxy.EXPECT().
 		Mint().
-		Return(RefreshTokenVo{Value: "a-refresh-token", Digest: "a-digest"}, nil)
+		Return(RefreshTokenVo{Value: "a-refresh-token", Digest: "a-digest"}, nil).Once()
 	fixture.accessTokenProxy.EXPECT().
-		Issue(gomock.Any()).
+		Issue(mock.Anything).
 		Return(AccessTokenVo{
 			AccessToken: "a-signed-token",
 			ExpiresAt:   time.Date(2026, 9, 5, 8, 15, 0, 0, time.UTC),
-		}, nil)
+		}, nil).Once()
 	fixture.sessionRepository.EXPECT().
-		Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, session Session) (Session, error) {
+		Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, session Session) (Session, error) {
 			session.ID = 11
 			session.ExpiresAt = time.Date(2026, 10, 5, 8, 0, 0, 0, time.UTC)
 
 			return session, nil
-		})
+		}).Once()
 }
 
 func (fixture userRouterUnderTest) send(
@@ -139,10 +138,10 @@ const waitingBody = `{
 func TestUserRouterRegisterUser(t *testing.T) {
 	t.Run("answers created, and the answer carries no trace of the password", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
-		fixture.passwordProofProxy.EXPECT().Prove(gomock.Any()).Return("a-password-proof", nil)
+		fixture.passwordProofProxy.EXPECT().Prove(mock.Anything).Return("a-password-proof", nil).Once()
 		fixture.userRepository.EXPECT().
-			Save(gomock.Any(), gomock.Any()).
-			Return(aStoredUserRow(7), nil)
+			Save(mock.Anything, mock.Anything).
+			Return(aStoredUserRow(7), nil).Once()
 
 		recorder := fixture.send(http.MethodPost, "/users", aCredentialsBody, "")
 
@@ -170,10 +169,10 @@ func TestUserRouterRegisterUser(t *testing.T) {
 
 	t.Run("answers conflict when somebody already holds that address", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
-		fixture.passwordProofProxy.EXPECT().Prove(gomock.Any()).Return("a-password-proof", nil)
+		fixture.passwordProofProxy.EXPECT().Prove(mock.Anything).Return("a-password-proof", nil).Once()
 		fixture.userRepository.EXPECT().
-			Save(gomock.Any(), gomock.Any()).
-			Return(User{}, EmailAlreadyRegistered("james@example.com"))
+			Save(mock.Anything, mock.Anything).
+			Return(User{}, EmailAlreadyRegistered("james@example.com")).Once()
 
 		recorder := fixture.send(http.MethodPost, "/users", aCredentialsBody, "")
 
@@ -182,10 +181,10 @@ func TestUserRouterRegisterUser(t *testing.T) {
 
 	t.Run("answers bad gateway when storage broke", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
-		fixture.passwordProofProxy.EXPECT().Prove(gomock.Any()).Return("a-password-proof", nil)
+		fixture.passwordProofProxy.EXPECT().Prove(mock.Anything).Return("a-password-proof", nil).Once()
 		fixture.userRepository.EXPECT().
-			Save(gomock.Any(), gomock.Any()).
-			Return(User{}, errors.New("save user: connection closed"))
+			Save(mock.Anything, mock.Anything).
+			Return(User{}, errors.New("save user: connection closed")).Once()
 
 		recorder := fixture.send(http.MethodPost, "/users", aCredentialsBody, "")
 
@@ -197,9 +196,9 @@ func TestUserRouterSignIn(t *testing.T) {
 	t.Run("answers with both proofs and both moments", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(gomock.Any(), "james@example.com").
-			Return(aStoredUserRow(7), nil)
-		fixture.passwordProofProxy.EXPECT().Matches(gomock.Any(), gomock.Any()).Return(true)
+			FindOneByEmail(mock.Anything, "james@example.com").
+			Return(aStoredUserRow(7), nil).Once()
+		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.expectSessionOpened()
 
 		recorder := fixture.send(http.MethodPost, "/sessions", aCredentialsBody, "")
@@ -224,9 +223,9 @@ func TestUserRouterSignIn(t *testing.T) {
 	t.Run("answers unauthorized with the one sentence a failed sign-in has", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(gomock.Any(), gomock.Any()).
-			Return(aStoredUserRow(7), nil)
-		fixture.passwordProofProxy.EXPECT().Matches(gomock.Any(), gomock.Any()).Return(false)
+			FindOneByEmail(mock.Anything, mock.Anything).
+			Return(aStoredUserRow(7), nil).Once()
+		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions", aCredentialsBody, "")
 
@@ -242,8 +241,8 @@ func TestUserRouterSignIn(t *testing.T) {
 		shutUser.FailedSignInCount = 3
 		shutUser.LockedUntil = &shutUntil
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(gomock.Any(), gomock.Any()).
-			Return(shutUser, nil)
+			FindOneByEmail(mock.Anything, mock.Anything).
+			Return(shutUser, nil).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions", aCredentialsBody, "")
 
@@ -263,15 +262,15 @@ func TestUserRouterSignIn(t *testing.T) {
 	t.Run("answers service unavailable when there is no key to sign with", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(gomock.Any(), gomock.Any()).
-			Return(aStoredUserRow(7), nil)
-		fixture.passwordProofProxy.EXPECT().Matches(gomock.Any(), gomock.Any()).Return(true)
+			FindOneByEmail(mock.Anything, mock.Anything).
+			Return(aStoredUserRow(7), nil).Once()
+		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.refreshTokenProxy.EXPECT().
 			Mint().
-			Return(RefreshTokenVo{Value: "a-refresh-token", Digest: "a-digest"}, nil)
+			Return(RefreshTokenVo{Value: "a-refresh-token", Digest: "a-digest"}, nil).Once()
 		fixture.accessTokenProxy.EXPECT().
-			Issue(gomock.Any()).
-			Return(AccessTokenVo{}, ErrAccessTokenUnavailable)
+			Issue(mock.Anything).
+			Return(AccessTokenVo{}, ErrAccessTokenUnavailable).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions", aCredentialsBody, "")
 
@@ -282,8 +281,8 @@ func TestUserRouterSignIn(t *testing.T) {
 	t.Run("answers bad gateway when storage broke", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(gomock.Any(), gomock.Any()).
-			Return(User{}, errors.New("find user by email: connection closed"))
+			FindOneByEmail(mock.Anything, mock.Anything).
+			Return(User{}, errors.New("find user by email: connection closed")).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions", aCredentialsBody, "")
 
@@ -296,10 +295,10 @@ func TestUserRouterGetCurrentUser(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.accessTokenProxy.EXPECT().
 			UserIdentifiedBy("a-signed-token").
-			Return(uint(7), nil)
+			Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(aStoredUserRow(7), nil)
+			FindOne(mock.Anything, uint(7)).
+			Return(aStoredUserRow(7), nil).Once()
 
 		recorder := fixture.send(http.MethodGet, "/users/me", "", "Bearer a-signed-token")
 
@@ -311,8 +310,8 @@ func TestUserRouterGetCurrentUser(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		administrator := aStoredUserRow(7)
 		administrator.IsEnabled, administrator.IsAdmin = true, true
-		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil)
-		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(administrator, nil)
+		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
+		fixture.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(administrator, nil).Once()
 
 		recorder := fixture.send(http.MethodGet, "/users/me", "", "Bearer a-signed-token")
 
@@ -325,10 +324,10 @@ func TestUserRouterGetCurrentUser(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.accessTokenProxy.EXPECT().
 			UserIdentifiedBy("a-signed-token").
-			Return(uint(7), nil)
+			Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(aStoredUserRow(7), nil)
+			FindOne(mock.Anything, uint(7)).
+			Return(aStoredUserRow(7), nil).Once()
 
 		recorder := fixture.send(http.MethodGet, "/users/me", "", "Bearer a-signed-token")
 
@@ -340,10 +339,10 @@ func TestUserRouterGetCurrentUser(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.accessTokenProxy.EXPECT().
 			UserIdentifiedBy("a-signed-token").
-			Return(uint(7), nil)
+			Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(aLetInUserRow(7), nil)
+			FindOne(mock.Anything, uint(7)).
+			Return(aLetInUserRow(7), nil).Once()
 
 		recorder := fixture.send(http.MethodGet, "/users/me", "", "Bearer a-signed-token")
 
@@ -356,10 +355,10 @@ func TestUserRouterGetCurrentUser(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.accessTokenProxy.EXPECT().
 			UserIdentifiedBy("a-signed-token").
-			Return(uint(7), nil)
+			Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(aStoredUserRow(7), nil)
+			FindOne(mock.Anything, uint(7)).
+			Return(aStoredUserRow(7), nil).Once()
 
 		recorder := fixture.send(http.MethodGet, "/users/me", "", "bearer a-signed-token")
 
@@ -394,8 +393,8 @@ func TestUserRouterGetCurrentUser(t *testing.T) {
 	t.Run("answers unauthorized for a proof that is not one", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.accessTokenProxy.EXPECT().
-			UserIdentifiedBy(gomock.Any()).
-			Return(uint(0), ErrAuthenticationRequired)
+			UserIdentifiedBy(mock.Anything).
+			Return(uint(0), ErrAuthenticationRequired).Once()
 
 		recorder := fixture.send(http.MethodGet, "/users/me", "", "Bearer a-tampered-token")
 
@@ -404,10 +403,10 @@ func TestUserRouterGetCurrentUser(t *testing.T) {
 
 	t.Run("answers bad gateway when storage broke", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
-		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(gomock.Any()).Return(uint(7), nil)
+		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(mock.Anything).Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(User{}, errors.New("find user: connection closed"))
+			FindOne(mock.Anything, uint(7)).
+			Return(User{}, errors.New("find user: connection closed")).Once()
 
 		recorder := fixture.send(http.MethodGet, "/users/me", "", "Bearer a-signed-token")
 
@@ -432,28 +431,28 @@ func aStoredSessionRow() Session {
 func TestUserRouterRenewSession(t *testing.T) {
 	t.Run("answers with a fresh pair", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
-		fixture.refreshTokenProxy.EXPECT().DigestOf("a-refresh-token").Return("a-digest")
+		fixture.refreshTokenProxy.EXPECT().DigestOf("a-refresh-token").Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(gomock.Any(), "a-digest").
-			Return(aStoredSessionRow(), nil)
+			FindOneByDigest(mock.Anything, "a-digest").
+			Return(aStoredSessionRow(), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), uint(7)).
-			Return(aStoredUserRow(7), nil)
+			FindOne(mock.Anything, uint(7)).
+			Return(aStoredUserRow(7), nil).Once()
 		fixture.refreshTokenProxy.EXPECT().
 			Mint().
-			Return(RefreshTokenVo{Value: "a-newer-token", Digest: "a-newer-digest"}, nil)
+			Return(RefreshTokenVo{Value: "a-newer-token", Digest: "a-newer-digest"}, nil).Once()
 		fixture.accessTokenProxy.EXPECT().
-			Issue(gomock.Any()).
+			Issue(mock.Anything).
 			Return(AccessTokenVo{
 				AccessToken: "a-newer-signed-token",
 				ExpiresAt:   time.Date(2026, 9, 5, 8, 15, 0, 0, time.UTC),
-			}, nil)
+			}, nil).Once()
 		fixture.sessionRepository.EXPECT().
-			Rotate(gomock.Any(), uint(11), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ uint, next Session) (Session, error) {
+			Rotate(mock.Anything, uint(11), mock.Anything).
+			RunAndReturn(func(_ context.Context, _ uint, next Session) (Session, error) {
 				next.ID = 12
 				return next, nil
-			})
+			}).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions/renewal", aRenewalBody, "")
 
@@ -476,10 +475,10 @@ func TestUserRouterRenewSession(t *testing.T) {
 
 	t.Run("answers unauthorized with the one sentence a failed renewal has", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
-		fixture.refreshTokenProxy.EXPECT().DigestOf(gomock.Any()).Return("a-digest")
+		fixture.refreshTokenProxy.EXPECT().DigestOf(mock.Anything).Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(gomock.Any(), gomock.Any()).
-			Return(Session{}, ErrSessionNotFound)
+			FindOneByDigest(mock.Anything, mock.Anything).
+			Return(Session{}, ErrSessionNotFound).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions/renewal", aRenewalBody, "")
 
@@ -489,19 +488,19 @@ func TestUserRouterRenewSession(t *testing.T) {
 
 	t.Run("answers service unavailable when there is no key to sign with", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
-		fixture.refreshTokenProxy.EXPECT().DigestOf(gomock.Any()).Return("a-digest")
+		fixture.refreshTokenProxy.EXPECT().DigestOf(mock.Anything).Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(gomock.Any(), gomock.Any()).
-			Return(aStoredSessionRow(), nil)
+			FindOneByDigest(mock.Anything, mock.Anything).
+			Return(aStoredSessionRow(), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), gomock.Any()).
-			Return(aStoredUserRow(7), nil)
+			FindOne(mock.Anything, mock.Anything).
+			Return(aStoredUserRow(7), nil).Once()
 		fixture.refreshTokenProxy.EXPECT().
 			Mint().
-			Return(RefreshTokenVo{Value: "a-newer-token", Digest: "a-newer-digest"}, nil)
+			Return(RefreshTokenVo{Value: "a-newer-token", Digest: "a-newer-digest"}, nil).Once()
 		fixture.accessTokenProxy.EXPECT().
-			Issue(gomock.Any()).
-			Return(AccessTokenVo{}, ErrAccessTokenUnavailable)
+			Issue(mock.Anything).
+			Return(AccessTokenVo{}, ErrAccessTokenUnavailable).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions/renewal", aRenewalBody, "")
 
@@ -510,10 +509,10 @@ func TestUserRouterRenewSession(t *testing.T) {
 
 	t.Run("answers bad gateway when storage broke", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
-		fixture.refreshTokenProxy.EXPECT().DigestOf(gomock.Any()).Return("a-digest")
+		fixture.refreshTokenProxy.EXPECT().DigestOf(mock.Anything).Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(gomock.Any(), gomock.Any()).
-			Return(Session{}, errors.New("find session: connection closed"))
+			FindOneByDigest(mock.Anything, mock.Anything).
+			Return(Session{}, errors.New("find session: connection closed")).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions/renewal", aRenewalBody, "")
 
@@ -524,11 +523,11 @@ func TestUserRouterRenewSession(t *testing.T) {
 func TestUserRouterRevokeSession(t *testing.T) {
 	t.Run("answers no content and says nothing else", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
-		fixture.refreshTokenProxy.EXPECT().DigestOf("a-refresh-token").Return("a-digest")
+		fixture.refreshTokenProxy.EXPECT().DigestOf("a-refresh-token").Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(gomock.Any(), "a-digest").
-			Return(aStoredSessionRow(), nil)
-		fixture.sessionRepository.EXPECT().RevokeChain(gomock.Any(), "a-chain").Return(nil)
+			FindOneByDigest(mock.Anything, "a-digest").
+			Return(aStoredSessionRow(), nil).Once()
+		fixture.sessionRepository.EXPECT().RevokeChain(mock.Anything, "a-chain").Return(nil).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions/revocation", aRenewalBody, "")
 
@@ -539,10 +538,10 @@ func TestUserRouterRevokeSession(t *testing.T) {
 	t.Run("answers no content even when there was nothing to end", func(t *testing.T) {
 		// The sign-in already doesn't work, so reporting failure would have them retrying for a state they're in.
 		fixture := newUserRouterUnderTest(t)
-		fixture.refreshTokenProxy.EXPECT().DigestOf(gomock.Any()).Return("a-digest")
+		fixture.refreshTokenProxy.EXPECT().DigestOf(mock.Anything).Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(gomock.Any(), gomock.Any()).
-			Return(Session{}, ErrSessionNotFound)
+			FindOneByDigest(mock.Anything, mock.Anything).
+			Return(Session{}, ErrSessionNotFound).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions/revocation", aRenewalBody, "")
 
@@ -559,10 +558,10 @@ func TestUserRouterRevokeSession(t *testing.T) {
 
 	t.Run("answers bad gateway when storage broke", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
-		fixture.refreshTokenProxy.EXPECT().DigestOf(gomock.Any()).Return("a-digest")
+		fixture.refreshTokenProxy.EXPECT().DigestOf(mock.Anything).Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(gomock.Any(), gomock.Any()).
-			Return(Session{}, errors.New("find session: connection closed"))
+			FindOneByDigest(mock.Anything, mock.Anything).
+			Return(Session{}, errors.New("find session: connection closed")).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions/revocation", aRenewalBody, "")
 
@@ -581,15 +580,15 @@ func TestUserRouterChangePassword(t *testing.T) {
 	t.Run("a change that goes through answers with no content at all", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), signedInViewerID).
-			Return(signedInUser, nil)
+			FindOne(mock.Anything, signedInViewerID).
+			Return(signedInUser, nil).Once()
 		fixture.passwordProofProxy.EXPECT().
 			Matches("correct horse", "the-stored-proof").
-			Return(true)
-		fixture.passwordProofProxy.EXPECT().Prove("battery staple").Return("the-new-proof", nil)
+			Return(true).Once()
+		fixture.passwordProofProxy.EXPECT().Prove("battery staple").Return("the-new-proof", nil).Once()
 		fixture.userRepository.EXPECT().
-			ChangePasswordProof(gomock.Any(), signedInViewerID, "the-new-proof").
-			Return(nil)
+			ChangePasswordProof(mock.Anything, signedInViewerID, "the-new-proof").
+			Return(nil).Once()
 
 		response := fixture.changePassword(`{"currentPassword":"correct horse","newPassword":"battery staple"}`)
 
@@ -601,9 +600,9 @@ func TestUserRouterChangePassword(t *testing.T) {
 	t.Run("the wrong current password is forbidden, not unauthorised", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), signedInViewerID).
-			Return(signedInUser, nil)
-		fixture.passwordProofProxy.EXPECT().Matches(gomock.Any(), gomock.Any()).Return(false)
+			FindOne(mock.Anything, signedInViewerID).
+			Return(signedInUser, nil).Once()
+		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 
 		response := fixture.changePassword(`{"currentPassword":"wrong horse","newPassword":"battery staple"}`)
 
@@ -645,8 +644,8 @@ func TestUserRouterChangePassword(t *testing.T) {
 	t.Run("storage failing is reported as the system's problem", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOne(gomock.Any(), signedInViewerID).
-			Return(User{}, errors.New("the database is not there"))
+			FindOne(mock.Anything, signedInViewerID).
+			Return(User{}, errors.New("the database is not there")).Once()
 
 		response := fixture.changePassword(`{"currentPassword":"correct horse","newPassword":"battery staple"}`)
 

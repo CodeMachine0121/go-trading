@@ -272,8 +272,8 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 
 			return nil
 		}).AnyTimes()
-	opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(controller)
-	opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "round-link-1"}, nil).AnyTimes()
+	opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(t)
+	opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "round-link-1"}, nil).Maybe()
 
 	return strategyBotRunUnderTest{
 		strategyBotRoundUseCase: strategybot.NewStrategyBotRoundUseCase(

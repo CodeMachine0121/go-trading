@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 func TestUserIdentityMemoryCachesActivatedUsersAndNeverCachesPendingOrMissing(t *testing.T) {
@@ -298,9 +298,8 @@ func TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn(t *testing.T) {
 	}
 
 	t.Run("IdentifyActivatedWebUser calls ClaimsOf once and never calls UserIdentifiedBy", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		userRepository := NewMockUserRepository(mockController)
-		accessTokenProxy := NewMockAccessTokenProxy(mockController)
+		userRepository := NewMockUserRepository(t)
+		accessTokenProxy := NewMockAccessTokenProxy(t)
 		now := func() time.Time { return baseTime }
 
 		memory := NewUserIdentityMemory(now, 30*time.Second, 100)
@@ -309,10 +308,10 @@ func TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn(t *testing.T) {
 		accessTokenProxy.EXPECT().ClaimsOf("web-jwt").Return(AccessTokenClaimsVo{
 			UserID:    7,
 			ExpiresAt: baseTime.Add(15 * time.Minute),
-		}, nil).Times(1)
+		}, nil).Once()
 		// UserIdentifiedBy is deliberately NOT expected; calling it would fail the mock.
-		userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-			Return(User{ID: 7, Email: "alice@example.com", IsEnabled: true}, nil).Times(1)
+		userRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+			Return(User{ID: 7, Email: "alice@example.com", IsEnabled: true}, nil).Once()
 
 		userDto, identifyError := authenticationUseCase.IdentifyActivatedWebUser(t.Context(), "web-jwt")
 		require.NoError(t, identifyError)
@@ -320,19 +319,18 @@ func TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn(t *testing.T) {
 	})
 
 	t.Run("ChangePassword bypasses cache and invalidates remembered identity", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		userRepository := NewMockUserRepository(mockController)
-		passwordProofProxy := NewMockPasswordProofProxy(mockController)
-		accessTokenProxy := NewMockAccessTokenProxy(mockController)
+		userRepository := NewMockUserRepository(t)
+		passwordProofProxy := NewMockPasswordProofProxy(t)
+		accessTokenProxy := NewMockAccessTokenProxy(t)
 		now := func() time.Time { return baseTime }
 
 		memory := NewUserIdentityMemory(now, 30*time.Second, 100)
 		userUseCase := NewUserUseCase(
 			userRepository,
-			NewMockSessionRepository(mockController),
+			NewMockSessionRepository(t),
 			passwordProofProxy,
 			accessTokenProxy,
-			NewMockRefreshTokenProxy(mockController),
+			NewMockRefreshTokenProxy(t),
 			now,
 			sessionLifetimes,
 			activationPolicy,
@@ -351,10 +349,10 @@ func TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn(t *testing.T) {
 		// 1) Initial IdentifyActivatedUser populates cache;
 		// 2) ChangePassword MUST bypass cache to read fresh PasswordProof;
 		// 3) IdentifyActivatedUser after ChangePassword MUST miss cache because ChangePassword called Forget.
-		userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(storedUser, nil).Times(3)
-		passwordProofProxy.EXPECT().Matches("CurrentPass123!", "old-proof").Return(true).Times(1)
-		passwordProofProxy.EXPECT().Prove("NewStrongPass123!").Return("new-proof", nil).Times(1)
-		userRepository.EXPECT().ChangePasswordProof(gomock.Any(), uint(7), "new-proof").Return(nil).Times(1)
+		userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(storedUser, nil).Times(3)
+		passwordProofProxy.EXPECT().Matches("CurrentPass123!", "old-proof").Return(true).Once()
+		passwordProofProxy.EXPECT().Prove("NewStrongPass123!").Return("new-proof", nil).Once()
+		userRepository.EXPECT().ChangePasswordProof(mock.Anything, uint(7), "new-proof").Return(nil).Once()
 
 		_, err := authenticationUseCase.IdentifyActivatedUser(t.Context(), "web-jwt")
 		require.NoError(t, err)
@@ -370,19 +368,18 @@ func TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn(t *testing.T) {
 	})
 
 	t.Run("failed SignIn lockout retry bypasses cache", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		userRepository := NewMockUserRepository(mockController)
-		passwordProofProxy := NewMockPasswordProofProxy(mockController)
-		accessTokenProxy := NewMockAccessTokenProxy(mockController)
+		userRepository := NewMockUserRepository(t)
+		passwordProofProxy := NewMockPasswordProofProxy(t)
+		accessTokenProxy := NewMockAccessTokenProxy(t)
 		now := func() time.Time { return baseTime }
 
 		memory := NewUserIdentityMemory(now, 30*time.Second, 100)
 		userUseCase := NewUserUseCase(
 			userRepository,
-			NewMockSessionRepository(mockController),
+			NewMockSessionRepository(t),
 			passwordProofProxy,
 			accessTokenProxy,
-			NewMockRefreshTokenProxy(mockController),
+			NewMockRefreshTokenProxy(t),
 			now,
 			sessionLifetimes,
 			activationPolicy,
@@ -407,17 +404,17 @@ func TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn(t *testing.T) {
 		}
 
 		// Warm cache first via IdentifyActivatedUser.
-		accessTokenProxy.EXPECT().UserIdentifiedBy("web-jwt").Return(uint(7), nil).Times(1)
-		gomock.InOrder(
-			userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(storedUser, nil).Times(1),
-			userRepository.EXPECT().FindOneByEmail(gomock.Any(), "alice@example.com").Return(storedUser, nil).Times(1),
-			passwordProofProxy.EXPECT().Matches("wrong-password", "stored-proof").Return(false).Times(1),
-			userRepository.EXPECT().SaveSignInLockoutState(gomock.Any(), uint(7), 0, gomock.Any()).
-				Return(ErrSignInLockoutStateStale).Times(1),
+		accessTokenProxy.EXPECT().UserIdentifiedBy("web-jwt").Return(uint(7), nil).Once()
+		mock.InOrder(
+			userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(storedUser, nil).Once(),
+			userRepository.EXPECT().FindOneByEmail(mock.Anything, "alice@example.com").Return(storedUser, nil).Once(),
+			passwordProofProxy.EXPECT().Matches("wrong-password", "stored-proof").Return(false).Once(),
+			userRepository.EXPECT().SaveSignInLockoutState(mock.Anything, uint(7), 0, mock.Anything).
+				Return(ErrSignInLockoutStateStale).Once(),
 			// countFailedSignIn MUST reload fresh lockout count directly from userRepository (not cached zero).
-			userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(reloadedUser, nil).Times(1),
-			userRepository.EXPECT().SaveSignInLockoutState(gomock.Any(), uint(7), 1, gomock.Any()).
-				Return(nil).Times(1),
+			userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(reloadedUser, nil).Once(),
+			userRepository.EXPECT().SaveSignInLockoutState(mock.Anything, uint(7), 1, mock.Anything).
+				Return(nil).Once(),
 		)
 
 		_, err := authenticationUseCase.IdentifyActivatedUser(t.Context(), "web-jwt")

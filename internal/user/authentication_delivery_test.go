@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 // doorActivationPolicy is a stand-in inbox; these tests are about the refusal, not the address.
@@ -26,16 +26,15 @@ type doorUnderTest struct {
 
 // newGuard builds the real middleware, mocking only the user store and the token reader. Only a good "a-proof" names storedUser.
 func newGuard(t *testing.T, storedUser User, proofIsGood bool) *AuthenticationMiddleware {
-	mockController := gomock.NewController(t)
 
-	userRepository := NewMockUserRepository(mockController)
-	accessTokenProxy := NewMockAccessTokenProxy(mockController)
+	userRepository := NewMockUserRepository(t)
+	accessTokenProxy := NewMockAccessTokenProxy(t)
 
 	if proofIsGood {
 		accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").
-			Return(storedUser.ID, nil).AnyTimes()
-		userRepository.EXPECT().FindOne(gomock.Any(), storedUser.ID).
-			Return(storedUser, nil).AnyTimes()
+			Return(storedUser.ID, nil).Maybe()
+		userRepository.EXPECT().FindOne(mock.Anything, storedUser.ID).
+			Return(storedUser, nil).Maybe()
 	}
 
 	return NewAuthenticationMiddleware(NewAuthenticationUseCase(userRepository, accessTokenProxy, doorActivationPolicy, nil))
@@ -179,11 +178,11 @@ func TestTheDoorTakesTheTokenOutOfTheHeader(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			gin.SetMode(gin.TestMode)
 			readTokens := []string{}
-			accessTokenProxy := NewMockAccessTokenProxy(gomock.NewController(t))
-			accessTokenProxy.EXPECT().UserIdentifiedBy(gomock.Any()).DoAndReturn(func(token string) (uint, error) {
+			accessTokenProxy := NewMockAccessTokenProxy(t)
+			accessTokenProxy.EXPECT().UserIdentifiedBy(mock.Anything).RunAndReturn(func(token string) (uint, error) {
 				readTokens = append(readTokens, token)
 				return 0, ErrAuthenticationRequired
-			}).AnyTimes()
+			}).Maybe()
 			engine := gin.New()
 			engine.GET("/behind-the-door", NewAuthenticationMiddleware(NewAuthenticationUseCase(nil, accessTokenProxy, doorActivationPolicy, nil)).Handle)
 
@@ -217,15 +216,14 @@ func TestTheWebOnlyDoorTurnsAwayAConnectorsSignIn(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			gin.SetMode(gin.TestMode)
-			mockController := gomock.NewController(t)
 			storedUser := User{ID: 7, Email: "alice@example.com", IsEnabled: true}
-			userRepository := NewMockUserRepository(mockController)
-			userRepository.EXPECT().FindOne(gomock.Any(), storedUser.ID).Return(storedUser, nil).AnyTimes()
-			accessTokenProxy := NewMockAccessTokenProxy(mockController)
+			userRepository := NewMockUserRepository(t)
+			userRepository.EXPECT().FindOne(mock.Anything, storedUser.ID).Return(storedUser, nil).Maybe()
+			accessTokenProxy := NewMockAccessTokenProxy(t)
 			accessTokenProxy.EXPECT().ClaimsOf("a-proof").Return(AccessTokenClaimsVo{
 				UserID: storedUser.ID, Audience: testCase.audience,
 				ConnectorClientIdentifier: testCase.connectorClientIdentifier, ExpiresAt: time.Now().Add(time.Minute),
-			}, nil).AnyTimes()
+			}, nil).Maybe()
 
 			middleware := NewAuthenticationMiddleware(NewAuthenticationUseCase(userRepository, accessTokenProxy, doorActivationPolicy, nil))
 			handlerRunCount := 0
@@ -249,11 +247,10 @@ func TestTheWebOnlyDoorTurnsAwayAConnectorsSignIn(t *testing.T) {
 // administratorDoorFor mounts the real administrator guard; connector and browser tokens resolve alike through the token reader.
 func administratorDoorFor(t *testing.T, storedUser User) *gin.Engine {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
-	userRepository := NewMockUserRepository(mockController)
-	accessTokenProxy := NewMockAccessTokenProxy(mockController)
-	accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(storedUser.ID, nil).AnyTimes()
-	userRepository.EXPECT().FindOne(gomock.Any(), storedUser.ID).Return(storedUser, nil).AnyTimes()
+	userRepository := NewMockUserRepository(t)
+	accessTokenProxy := NewMockAccessTokenProxy(t)
+	accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(storedUser.ID, nil).Maybe()
+	userRepository.EXPECT().FindOne(mock.Anything, storedUser.ID).Return(storedUser, nil).Maybe()
 
 	middleware := NewAuthenticationMiddleware(NewAuthenticationUseCase(userRepository, accessTokenProxy, doorActivationPolicy, nil))
 

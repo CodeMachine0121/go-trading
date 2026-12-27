@@ -61,7 +61,7 @@ func newSpotTradeJournalUseCaseUnderTest(t *testing.T) spotTradeJournalUseCaseUn
 		TradingStrategies: fixture.tradingStrategyRepository,
 		TradingSymbols:    fixture.tradingSymbolRepository,
 		KCandles:          fixture.kCandleRepository,
-		JournalLinks: NewTradeJournalLinkUseCase(user.NewMockOpaqueIdentifierProxy(mockController),
+		JournalLinks: NewTradeJournalLinkUseCase(user.NewMockOpaqueIdentifierProxy(t),
 			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"),
 		Now: now,
 	})

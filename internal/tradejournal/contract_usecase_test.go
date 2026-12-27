@@ -62,7 +62,7 @@ func newContractTradeJournalUseCaseUnderTest(t *testing.T) contractTradeJournalU
 		ContractFundingRateSettlements: fixture.contractFundingRateSettlementRepository,
 		ContractKCandles:               fixture.kCandleContractRepository,
 		Now:                            now,
-		JournalLinks: NewTradeJournalLinkUseCase(user.NewMockOpaqueIdentifierProxy(mockController),
+		JournalLinks: NewTradeJournalLinkUseCase(user.NewMockOpaqueIdentifierProxy(t),
 			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"),
 	})
 
