@@ -3,7 +3,6 @@ package livefollow
 import (
 	"context"
 	"log"
-	"slices"
 	"sync"
 	"time"
 
@@ -18,12 +17,6 @@ const (
 	// liveKCandleSnapshotTrimSpacing keeps trimming to once a minute however many minutes close together.
 	liveKCandleSnapshotTrimSpacing = time.Minute
 )
-
-// pendingSnapshotKey names one symbol's minute; openTime is in UTC so two sightings of one minute always match.
-type pendingSnapshotKey struct {
-	symbol   string
-	openTime time.Time
-}
 
 // kCandleFollowPersistence stores what the live follow saw on its own goroutine, so a slow database delays storage, never a chart.
 // It is execution machinery beside KCandleFollowService, not a domain model; the scheduled ingestion round stays the authoritative store.
@@ -40,11 +33,7 @@ type kCandleFollowPersistence struct {
 	cancelWork     context.CancelFunc
 	stopOnce       sync.Once
 
-	mutex sync.Mutex
-	// pendingSnapshots holds only the latest sighting of each minute: relays show the latest anyway.
-	// pendingOrder lists them by when they were seen, so writes keep ObservedAt in order.
-	pendingSnapshots map[pendingSnapshotKey]LiveKCandleSnapshot
-	pendingOrder     []pendingSnapshotKey
+	pendingSnapshots *pendingSnapshots
 	// lastTrimmedAt is read and written only by the worker goroutine.
 	lastTrimmedAt time.Time
 }
@@ -63,7 +52,7 @@ func newKCandleFollowPersistence(
 		done:                          make(chan struct{}),
 		workContext:                   workContext,
 		cancelWork:                    cancelWork,
-		pendingSnapshots:              make(map[pendingSnapshotKey]LiveKCandleSnapshot),
+		pendingSnapshots:              newPendingSnapshots(),
 	}
 	go persistence.run()
 
@@ -86,7 +75,7 @@ func (persistence *kCandleFollowPersistence) enqueueClosedCandle(kCandle kcandle
 	}
 }
 
-// enqueueSnapshot queues a sighting for the replicas off duty, replacing a pending sighting of the same minute unless that one already closed it.
+// enqueueSnapshot queues a sighting for the replicas off duty, at most one per minute.
 func (persistence *kCandleFollowPersistence) enqueueSnapshot(snapshot LiveKCandleSnapshot) {
 	select {
 	case <-persistence.stopping:
@@ -94,22 +83,7 @@ func (persistence *kCandleFollowPersistence) enqueueSnapshot(snapshot LiveKCandl
 	default:
 	}
 
-	key := pendingSnapshotKey{symbol: snapshot.Symbol, openTime: snapshot.OpenTime.UTC()}
-
-	persistence.mutex.Lock()
-	pending, isPending := persistence.pendingSnapshots[key]
-	// A relay must still see the minute close, so a forming sighting arriving late never replaces the closing one.
-	if !isPending || !pending.Closed || snapshot.Closed {
-		persistence.pendingSnapshots[key] = snapshot
-		// The replacement takes the newest place in line: a relay reads past the newest sighting it has passed on,
-		// so writing it in its old place would hide every sighting queued in between, closes included.
-		if isPending {
-			persistence.pendingOrder = slices.DeleteFunc(persistence.pendingOrder,
-				func(queued pendingSnapshotKey) bool { return queued == key })
-		}
-		persistence.pendingOrder = append(persistence.pendingOrder, key)
-	}
-	persistence.mutex.Unlock()
+	persistence.pendingSnapshots.put(snapshot)
 
 	select {
 	case persistence.wake <- struct{}{}:
@@ -169,17 +143,9 @@ func (persistence *kCandleFollowPersistence) saveClosedCandle(kCandle kcandle.KC
 	}
 }
 
-// saveSnapshots takes every pending sighting and writes them in arrival order outside the lock, trimming old ones at most once a minute as minutes close.
+// saveSnapshots takes every pending sighting and writes them in arrival order, trimming old ones at most once a minute as minutes close.
 func (persistence *kCandleFollowPersistence) saveSnapshots() {
-	persistence.mutex.Lock()
-	pendingSnapshots, pendingOrder := persistence.pendingSnapshots, persistence.pendingOrder
-	persistence.pendingSnapshots = make(map[pendingSnapshotKey]LiveKCandleSnapshot)
-	persistence.pendingOrder = nil
-	persistence.mutex.Unlock()
-
-	for _, key := range pendingOrder {
-		snapshot := pendingSnapshots[key]
-
+	for _, snapshot := range persistence.pendingSnapshots.takeAll() {
 		writeContext, cancelWrite := context.WithTimeout(persistence.workContext, persistenceWriteTimeout)
 		saveError := persistence.liveKCandleSnapshotRepository.Save(writeContext, snapshot)
 		cancelWrite()
