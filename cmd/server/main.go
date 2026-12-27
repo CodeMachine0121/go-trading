@@ -58,10 +58,7 @@ func main() {
 		log.Printf("failed to clear work interrupted by a vanished replica: %v", sweepError)
 	}
 	if interrupted != (replica.InterruptedWorkDto{}) {
-		log.Printf("cleared work interrupted by a vanished replica: %d answer(s), %d history sync(s), "+
-			"%d contract history sync(s), %d backtest run(s), %d symbol screening run(s)", interrupted.Answers,
-			interrupted.HistorySyncs, interrupted.ContractHistorySyncs, interrupted.BacktestRuns,
-			interrupted.SymbolScreeningRuns)
+		log.Printf("cleared work interrupted by a vanished replica: %s", interrupted.Counts())
 	}
 
 	// Listened for before anything starts, so an interrupt during the startup backfill takes the
