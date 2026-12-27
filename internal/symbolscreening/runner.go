@@ -111,7 +111,7 @@ func (runner *symbolScreeningRunner) run() {
 			return
 		}
 
-		listing, kCandles, replayInput, prepareError := service.marketDataService.Prepare(
+		marketData, prepareError := service.marketDataService.Prepare(
 			screeningContext, symbol, period, marginTiersBySymbol[symbol])
 		if stopped := runStopped(); stopped != nil {
 			runner.end(stopped, nil, "")
@@ -122,13 +122,13 @@ func (runner *symbolScreeningRunner) run() {
 			candidate = candidate.Unfinished(prepareError.Error(), SymbolScreeningFindingsDto{})
 		default:
 			passed, reason, findings := NewSymbolScreeningBasicConditionDomain(
-				symbol, listing, kCandles, period, snapshot.MinimumAverageDailyQuoteVolume).Judge()
+				marketData, period, snapshot.MinimumAverageDailyQuoteVolume).Judge()
 			if !passed {
 				candidate = candidate.Rejected(SymbolScreeningStageBasicCondition, reason, findings)
 				break
 			}
 
-			results, replayError := replayedTrades(symbol, replayInput)
+			results, replayError := replayedTrades(symbol, marketData.ReplayInput())
 			if stopped := runStopped(); stopped != nil {
 				runner.end(stopped, nil, "")
 				return
@@ -161,16 +161,16 @@ func (runner *symbolScreeningRunner) run() {
 	}
 	if hasPassed && len(snapshot.BaselineSymbols) > 0 {
 		for _, baselineSymbol := range snapshot.BaselineSymbols {
-			listing, _, replayInput, prepareError := service.marketDataService.Prepare(
+			marketData, prepareError := service.marketDataService.Prepare(
 				screeningContext, baselineSymbol, period, marginTiersBySymbol[baselineSymbol])
 			results, replayError := []backtest.ContractBacktestResultDto{}, error(nil)
 			switch {
 			case prepareError != nil:
 				replayError = prepareError
-			case !listing.IsListed:
+			case !marketData.IsTrading():
 				replayError = ErrSymbolScreeningSymbolNotTrading
 			default:
-				results, replayError = replayedTrades(baselineSymbol, replayInput)
+				results, replayError = replayedTrades(baselineSymbol, marketData.ReplayInput())
 			}
 			if stopped := runStopped(); stopped != nil {
 				runner.end(stopped, nil, "")

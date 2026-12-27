@@ -261,6 +261,11 @@ func (periodDomain SymbolScreeningPeriodDomain) FetchStartTime() time.Time {
 	return periodDomain.startTime.Add(-time.Duration(periodDomain.warmupBarCount) * periodDomain.step)
 }
 
+// SettlementStartTime reaches back past the first candle fetched, so it opens with a funding rate already in force.
+func (periodDomain SymbolScreeningPeriodDomain) SettlementStartTime() time.Time {
+	return periodDomain.FetchStartTime().Add(-symbolScreeningSettlementLeadIn)
+}
+
 func (periodDomain SymbolScreeningPeriodDomain) FetchWindow(symbol string) kcandle.AggregatedKCandleFetchWindowVo {
 	return kcandle.AggregatedKCandleFetchWindowVo{
 		Symbol:    symbol,

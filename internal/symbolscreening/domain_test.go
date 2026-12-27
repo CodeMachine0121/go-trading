@@ -367,7 +367,9 @@ func TestSymbolScreeningBasicConditionInOrder(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			passed, reason, _ := NewSymbolScreeningBasicConditionDomain(
-				testCase.symbol, testCase.listing, testCase.kCandles, aScreeningPeriod(730, 3),
+				NewSymbolScreeningMarketDataDomain(
+					testCase.symbol, testCase.listing, testCase.kCandles, backtest.ContractReplayInputDomain{}),
+				aScreeningPeriod(730, 3),
 				decimal.NewFromInt(20_000_000)).Judge()
 
 			assert.Equal(t, testCase.expectedPassed, passed)
