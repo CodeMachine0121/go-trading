@@ -69,15 +69,7 @@ func (spotTradeRecord SpotTradeRecord) ToDto() SpotTradeRecordDto {
 		noteDtos = append(noteDtos, note.ToDto())
 	}
 
-	setupTagDtos := []TradeTagDto{}
-	mistakeTagDtos := []TradeTagDto{}
-	for _, tag := range spotTradeRecord.Tags {
-		if tag.Kind == string(TradeTagKindMistake) {
-			mistakeTagDtos = append(mistakeTagDtos, tag.ToDto())
-			continue
-		}
-		setupTagDtos = append(setupTagDtos, tag.ToDto())
-	}
+	setupTagDtos, mistakeTagDtos := NewTradeTagsDomain(spotTradeRecord.Tags).ToDtos()
 
 	recordDto := SpotTradeRecordDto{
 		ID:     spotTradeRecord.ID,

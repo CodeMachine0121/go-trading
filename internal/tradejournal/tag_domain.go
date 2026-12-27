@@ -3,6 +3,7 @@ package tradejournal
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -86,4 +87,46 @@ func (selectionDomain TradeTagSelectionDomain) Select(tagIDs []uint) ([]TradeTag
 	}
 
 	return selectedTags, nil
+}
+
+// TradeTagsDomain is the tags on one trade of either journal.
+type TradeTagsDomain struct {
+	tags []TradeTag
+}
+
+func NewTradeTagsDomain(tags []TradeTag) TradeTagsDomain {
+	return TradeTagsDomain{tags: tags}
+}
+
+// WithKind replaces the tags of one kind and leaves the other alone, since setup tags and mistake tags are written at
+// different moments.
+func (tagsDomain TradeTagsDomain) WithKind(
+	kind TradeTagKindVo, tags []TradeTag, validationError error,
+) ([]TradeTag, error) {
+	for _, tag := range tags {
+		if tag.Kind != string(kind) {
+			return nil, fmt.Errorf("%w: 標籤「%s」不能用在這裡", validationError, tag.Name)
+		}
+	}
+
+	keptTags := slices.DeleteFunc(slices.Clone(tagsDomain.tags), func(tag TradeTag) bool {
+		return tag.Kind == string(kind)
+	})
+
+	return slices.Concat(keptTags, tags), nil
+}
+
+// ToDtos tells the setup tags from the mistake tags; a tag of any other kind reads as a setup tag.
+func (tagsDomain TradeTagsDomain) ToDtos() (setupTagDtos []TradeTagDto, mistakeTagDtos []TradeTagDto) {
+	setupTagDtos, mistakeTagDtos = []TradeTagDto{}, []TradeTagDto{}
+	for _, tag := range tagsDomain.tags {
+		if tag.Kind == string(TradeTagKindMistake) {
+			mistakeTagDtos = append(mistakeTagDtos, tag.ToDto())
+
+			continue
+		}
+		setupTagDtos = append(setupTagDtos, tag.ToDto())
+	}
+
+	return setupTagDtos, mistakeTagDtos
 }

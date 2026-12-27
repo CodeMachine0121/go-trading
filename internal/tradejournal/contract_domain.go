@@ -341,20 +341,12 @@ func (recordDomain *ContractTradeRecordDomain) AssignSetupTags(setupTags []Trade
 	return recordDomain.replaceTagsOfKind(TradeTagKindSetup, setupTags)
 }
 
-// replaceTagsOfKind leaves the other kind of tag alone, since setup tags and mistake tags are written at different moments.
-func (recordDomain *ContractTradeRecordDomain) replaceTagsOfKind(
-	kind TradeTagKindVo, tags []TradeTag,
-) error {
-	for _, tag := range tags {
-		if tag.Kind != string(kind) {
-			return fmt.Errorf("%w: 標籤「%s」不能用在這裡", ErrContractTradeValidation, tag.Name)
-		}
+func (recordDomain *ContractTradeRecordDomain) replaceTagsOfKind(kind TradeTagKindVo, tags []TradeTag) error {
+	replacedTags, kindError := NewTradeTagsDomain(recordDomain.record.Tags).WithKind(kind, tags, ErrContractTradeValidation)
+	if kindError != nil {
+		return kindError
 	}
-
-	keptTags := slices.DeleteFunc(slices.Clone(recordDomain.record.Tags), func(tag TradeTag) bool {
-		return tag.Kind == string(kind)
-	})
-	recordDomain.record.Tags = slices.Concat(keptTags, tags)
+	recordDomain.record.Tags = replacedTags
 
 	return nil
 }

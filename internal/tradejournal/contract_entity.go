@@ -70,15 +70,7 @@ func (contractTradeRecord ContractTradeRecord) ToDto() ContractTradeRecordDto {
 		noteDtos = append(noteDtos, note.ToDto())
 	}
 
-	setupTagDtos := []TradeTagDto{}
-	mistakeTagDtos := []TradeTagDto{}
-	for _, tag := range contractTradeRecord.Tags {
-		if tag.Kind == string(TradeTagKindMistake) {
-			mistakeTagDtos = append(mistakeTagDtos, tag.ToDto())
-			continue
-		}
-		setupTagDtos = append(setupTagDtos, tag.ToDto())
-	}
+	setupTagDtos, mistakeTagDtos := NewTradeTagsDomain(contractTradeRecord.Tags).ToDtos()
 
 	recordDto := ContractTradeRecordDto{
 		ID:        contractTradeRecord.ID,
