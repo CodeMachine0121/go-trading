@@ -1,0 +1,1802 @@
+BacktestRunRetentionJob: quick rounds
+       0s delete expired runs begins
+       0s logs "cleared 2 expired backtest run(s)"
+     1m0s delete expired runs begins
+     1m0s logs "cleared 2 expired backtest run(s)"
+     2m0s delete expired runs begins
+     2m0s logs "cleared 2 expired backtest run(s)"
+     3m0s delete expired runs begins
+     3m0s logs "cleared 2 expired backtest run(s)"
+  3m30.0035s finished
+BacktestRunRetentionJob: every round takes a second
+       0s delete expired runs begins
+   1.007s delete expired runs ends
+   1.007s logs "cleared 2 expired backtest run(s)"
+  1m1.007s delete expired runs begins
+  1m2.014s delete expired runs ends
+  1m2.014s logs "cleared 2 expired backtest run(s)"
+  2m1.007s delete expired runs begins
+  2m2.014s delete expired runs ends
+  2m2.014s logs "cleared 2 expired backtest run(s)"
+  3m1.007s delete expired runs begins
+  3m2.014s delete expired runs ends
+  3m2.014s logs "cleared 2 expired backtest run(s)"
+  3m30.0035s finished
+BacktestRunRetentionJob: the first round outlasts two intervals
+       0s delete expired runs begins
+  2m10.007s delete expired runs ends
+  2m10.007s logs "cleared 2 expired backtest run(s)"
+  3m10.007s delete expired runs begins
+  3m10.007s logs "cleared 2 expired backtest run(s)"
+  4m10.007s delete expired runs begins
+  4m10.007s logs "cleared 2 expired backtest run(s)"
+  5m10.007s delete expired runs begins
+  5m10.007s logs "cleared 2 expired backtest run(s)"
+  6m0.0035s finished
+BacktestRunRetentionJob: the second round outlasts an interval
+       0s delete expired runs begins
+       0s logs "cleared 2 expired backtest run(s)"
+     1m0s delete expired runs begins
+  2m30.007s delete expired runs ends
+  2m30.007s logs "cleared 2 expired backtest run(s)"
+  2m30.007s delete expired runs begins
+  2m30.007s logs "cleared 2 expired backtest run(s)"
+     3m0s delete expired runs begins
+     3m0s logs "cleared 2 expired backtest run(s)"
+     4m0s delete expired runs begins
+     4m0s logs "cleared 2 expired backtest run(s)"
+     5m0s delete expired runs begins
+     5m0s logs "cleared 2 expired backtest run(s)"
+  5m15.0035s finished
+BacktestRunRetentionJob: a stop during the first round lets it finish
+       0s delete expired runs begins
+  1m30.007s delete expired runs ends
+  1m30.007s logs "cleared 2 expired backtest run(s)"
+  1m30.007s finished
+BacktestRunRetentionJob: a stop during a later round lets it finish and takes no waiting tick
+       0s delete expired runs begins
+       0s logs "cleared 2 expired backtest run(s)"
+     1m0s delete expired runs begins
+  2m30.007s delete expired runs ends
+  2m30.007s logs "cleared 2 expired backtest run(s)"
+  2m30.007s finished
+BacktestRunRetentionJob: a done context cuts the round off
+       0s delete expired runs begins
+       0s logs "cleared 2 expired backtest run(s)"
+     1m0s delete expired runs begins
+  1m10.0035s delete expired runs is cut off
+  1m10.0035s logs "expired backtest runs could not be cleared: context canceled"
+  1m10.0035s finished
+BacktestRunRetentionJob: a done context between rounds ends the job
+       0s delete expired runs begins
+       0s logs "cleared 2 expired backtest run(s)"
+     1m0s delete expired runs begins
+     1m0s logs "cleared 2 expired backtest run(s)"
+  1m30.0035s finished
+BacktestRunRetentionJob: a stop and then a done context cut the last round off
+       0s delete expired runs begins
+       0s logs "cleared 2 expired backtest run(s)"
+     1m0s delete expired runs begins
+  1m15.0035s delete expired runs is cut off
+  1m15.0035s logs "expired backtest runs could not be cleared: context canceled"
+  1m15.0035s finished
+BacktestRunRetentionJob: the first two rounds fail
+       0s delete expired runs begins
+       0s logs "expired backtest runs could not be cleared: the source is down"
+     1m0s delete expired runs begins
+     1m0s logs "expired backtest runs could not be cleared: the source is down"
+     2m0s delete expired runs begins
+     2m0s logs "cleared 2 expired backtest run(s)"
+     3m0s delete expired runs begins
+     3m0s logs "cleared 2 expired backtest run(s)"
+     4m0s delete expired runs begins
+     4m0s logs "cleared 2 expired backtest run(s)"
+  4m0.0035s finished
+BacktestRunRetentionJob: off duty at first, between and at the end
+     2m0s delete expired runs begins
+     2m0s logs "cleared 2 expired backtest run(s)"
+     3m0s delete expired runs begins
+     3m0s logs "cleared 2 expired backtest run(s)"
+     5m0s delete expired runs begins
+     5m0s logs "cleared 2 expired backtest run(s)"
+  6m30.0035s finished
+BacktestRunWorkerJob: quick rounds
+       0s claim runs begins
+       0s logs "backtest run worker started 1 run(s)"
+     1m0s claim runs begins
+     1m0s logs "backtest run worker started 1 run(s)"
+     2m0s claim runs begins
+     2m0s logs "backtest run worker started 1 run(s)"
+     3m0s claim runs begins
+     3m0s logs "backtest run worker started 1 run(s)"
+  3m30.0035s stop runners
+  3m30.0035s finished
+BacktestRunWorkerJob: every round takes a second
+       0s claim runs begins
+   1.007s claim runs ends
+   1.007s logs "backtest run worker started 1 run(s)"
+  1m1.007s claim runs begins
+  1m2.014s claim runs ends
+  1m2.014s logs "backtest run worker started 1 run(s)"
+  2m1.007s claim runs begins
+  2m2.014s claim runs ends
+  2m2.014s logs "backtest run worker started 1 run(s)"
+  3m1.007s claim runs begins
+  3m2.014s claim runs ends
+  3m2.014s logs "backtest run worker started 1 run(s)"
+  3m30.0035s stop runners
+  3m30.0035s finished
+BacktestRunWorkerJob: the first round outlasts two intervals
+       0s claim runs begins
+  2m10.007s claim runs ends
+  2m10.007s logs "backtest run worker started 1 run(s)"
+  3m10.007s claim runs begins
+  3m10.007s logs "backtest run worker started 1 run(s)"
+  4m10.007s claim runs begins
+  4m10.007s logs "backtest run worker started 1 run(s)"
+  5m10.007s claim runs begins
+  5m10.007s logs "backtest run worker started 1 run(s)"
+  6m0.0035s stop runners
+  6m0.0035s finished
+BacktestRunWorkerJob: the second round outlasts an interval
+       0s claim runs begins
+       0s logs "backtest run worker started 1 run(s)"
+     1m0s claim runs begins
+  2m30.007s claim runs ends
+  2m30.007s logs "backtest run worker started 1 run(s)"
+  2m30.007s claim runs begins
+  2m30.007s logs "backtest run worker started 1 run(s)"
+     3m0s claim runs begins
+     3m0s logs "backtest run worker started 1 run(s)"
+     4m0s claim runs begins
+     4m0s logs "backtest run worker started 1 run(s)"
+     5m0s claim runs begins
+     5m0s logs "backtest run worker started 1 run(s)"
+  5m15.0035s stop runners
+  5m15.0035s finished
+BacktestRunWorkerJob: a stop during the first round lets it finish
+       0s claim runs begins
+  1m30.007s claim runs ends
+  1m30.007s logs "backtest run worker started 1 run(s)"
+  1m30.007s stop runners
+  1m30.007s finished
+BacktestRunWorkerJob: a stop during a later round lets it finish and takes no waiting tick
+       0s claim runs begins
+       0s logs "backtest run worker started 1 run(s)"
+     1m0s claim runs begins
+  2m30.007s claim runs ends
+  2m30.007s logs "backtest run worker started 1 run(s)"
+  2m30.007s stop runners
+  2m30.007s finished
+BacktestRunWorkerJob: a done context cuts the round off
+       0s claim runs begins
+       0s logs "backtest run worker started 1 run(s)"
+     1m0s claim runs begins
+  1m10.0035s claim runs is cut off
+  1m10.0035s logs "backtest runs could not be claimed this round: context canceled"
+  1m10.0035s logs "backtest run worker started 1 run(s)"
+  1m10.0035s stop runners
+  1m10.0035s finished
+BacktestRunWorkerJob: a done context between rounds ends the job
+       0s claim runs begins
+       0s logs "backtest run worker started 1 run(s)"
+     1m0s claim runs begins
+     1m0s logs "backtest run worker started 1 run(s)"
+  1m30.0035s stop runners
+  1m30.0035s finished
+BacktestRunWorkerJob: a stop and then a done context cut the last round off
+       0s claim runs begins
+       0s logs "backtest run worker started 1 run(s)"
+     1m0s claim runs begins
+  1m15.0035s claim runs is cut off
+  1m15.0035s logs "backtest runs could not be claimed this round: context canceled"
+  1m15.0035s logs "backtest run worker started 1 run(s)"
+  1m15.0035s stop runners
+  1m15.0035s finished
+BacktestRunWorkerJob: the first two rounds fail
+       0s claim runs begins
+       0s logs "backtest runs could not be claimed this round: the source is down"
+       0s logs "backtest run worker started 1 run(s)"
+     1m0s claim runs begins
+     1m0s logs "backtest runs could not be claimed this round: the source is down"
+     1m0s logs "backtest run worker started 1 run(s)"
+     2m0s claim runs begins
+     2m0s logs "backtest run worker started 1 run(s)"
+     3m0s claim runs begins
+     3m0s logs "backtest run worker started 1 run(s)"
+     4m0s claim runs begins
+     4m0s logs "backtest run worker started 1 run(s)"
+  4m0.0035s stop runners
+  4m0.0035s finished
+BacktestRunWorkerJob: off duty at first, between and at the end
+       0s claim runs begins
+       0s logs "backtest run worker started 1 run(s)"
+     1m0s claim runs begins
+     1m0s logs "backtest run worker started 1 run(s)"
+     2m0s claim runs begins
+     2m0s logs "backtest run worker started 1 run(s)"
+     3m0s claim runs begins
+     3m0s logs "backtest run worker started 1 run(s)"
+     4m0s claim runs begins
+     4m0s logs "backtest run worker started 1 run(s)"
+     5m0s claim runs begins
+     5m0s logs "backtest run worker started 1 run(s)"
+     6m0s claim runs begins
+     6m0s logs "backtest run worker started 1 run(s)"
+  6m30.0035s stop runners
+  6m30.0035s finished
+ContractAutoOrderExecutionJob: quick rounds
+       0s execute orders begins
+     1m0s execute orders begins
+     2m0s execute orders begins
+     3m0s execute orders begins
+  3m30.0035s finished
+ContractAutoOrderExecutionJob: every round takes a second
+       0s execute orders begins
+   1.007s execute orders ends
+  1m1.007s execute orders begins
+  1m2.014s execute orders ends
+  2m1.007s execute orders begins
+  2m2.014s execute orders ends
+  3m1.007s execute orders begins
+  3m2.014s execute orders ends
+  3m30.0035s finished
+ContractAutoOrderExecutionJob: the first round outlasts two intervals
+       0s execute orders begins
+  2m10.007s execute orders ends
+  3m10.007s execute orders begins
+  4m10.007s execute orders begins
+  5m10.007s execute orders begins
+  6m0.0035s finished
+ContractAutoOrderExecutionJob: the second round outlasts an interval
+       0s execute orders begins
+     1m0s execute orders begins
+  2m30.007s execute orders ends
+  2m30.007s execute orders begins
+     3m0s execute orders begins
+     4m0s execute orders begins
+     5m0s execute orders begins
+  5m15.0035s finished
+ContractAutoOrderExecutionJob: a stop during the first round lets it finish
+       0s execute orders begins
+  1m30.007s execute orders ends
+  1m30.007s finished
+ContractAutoOrderExecutionJob: a stop during a later round lets it finish and takes no waiting tick
+       0s execute orders begins
+     1m0s execute orders begins
+  2m30.007s execute orders ends
+  2m30.007s finished
+ContractAutoOrderExecutionJob: a done context cuts the round off
+       0s execute orders begins
+     1m0s execute orders begins
+  1m10.0035s execute orders is cut off
+  1m10.0035s logs "contract auto orders could not be carried out this round: context canceled"
+  1m10.0035s finished
+ContractAutoOrderExecutionJob: a done context between rounds ends the job
+       0s execute orders begins
+     1m0s execute orders begins
+  1m30.0035s finished
+ContractAutoOrderExecutionJob: a stop and then a done context cut the last round off
+       0s execute orders begins
+     1m0s execute orders begins
+  1m15.0035s execute orders is cut off
+  1m15.0035s logs "contract auto orders could not be carried out this round: context canceled"
+  1m15.0035s finished
+ContractAutoOrderExecutionJob: the first two rounds fail
+       0s execute orders begins
+       0s logs "contract auto orders could not be carried out this round: the source is down"
+     1m0s execute orders begins
+     1m0s logs "contract auto orders could not be carried out this round: the source is down"
+     2m0s execute orders begins
+     3m0s execute orders begins
+     4m0s execute orders begins
+  4m0.0035s finished
+ContractAutoOrderExecutionJob: off duty at first, between and at the end
+       0s execute orders begins
+     1m0s execute orders begins
+     2m0s execute orders begins
+     3m0s execute orders begins
+     4m0s execute orders begins
+     5m0s execute orders begins
+     6m0s execute orders begins
+  6m30.0035s finished
+ContractFundingRateIngestionJob: quick rounds
+       0s round begins
+       0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     1m0s round begins
+     1m0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     2m0s round begins
+     2m0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     3m0s round begins
+     3m0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  3m30.0035s finished
+ContractFundingRateIngestionJob: every round takes a second
+       0s round begins
+   1.007s round ends
+   1.007s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  1m1.007s round begins
+  1m2.014s round ends
+  1m2.014s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  2m1.007s round begins
+  2m2.014s round ends
+  2m2.014s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  3m1.007s round begins
+  3m2.014s round ends
+  3m2.014s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  3m30.0035s finished
+ContractFundingRateIngestionJob: the first round outlasts two intervals
+       0s round begins
+  2m10.007s round ends
+  2m10.007s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  3m10.007s round begins
+  3m10.007s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  4m10.007s round begins
+  4m10.007s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  5m10.007s round begins
+  5m10.007s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  6m0.0035s finished
+ContractFundingRateIngestionJob: the second round outlasts an interval
+       0s round begins
+       0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     1m0s round begins
+  2m30.007s round ends
+  2m30.007s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  2m30.007s round begins
+  2m30.007s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     3m0s round begins
+     3m0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     4m0s round begins
+     4m0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     5m0s round begins
+     5m0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  5m15.0035s finished
+ContractFundingRateIngestionJob: a stop during the first round lets it finish
+       0s round begins
+  1m30.007s round ends
+  1m30.007s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  1m30.007s finished
+ContractFundingRateIngestionJob: a stop during a later round lets it finish and takes no waiting tick
+       0s round begins
+       0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     1m0s round begins
+  2m30.007s round ends
+  2m30.007s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  2m30.007s finished
+ContractFundingRateIngestionJob: a done context cuts the round off
+       0s round begins
+       0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     1m0s round begins
+  1m10.0035s round is cut off
+  1m10.0035s logs "contract funding rate round did not run: context canceled"
+  1m10.0035s finished
+ContractFundingRateIngestionJob: a done context between rounds ends the job
+       0s round begins
+       0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     1m0s round begins
+     1m0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  1m30.0035s finished
+ContractFundingRateIngestionJob: a stop and then a done context cut the last round off
+       0s round begins
+       0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     1m0s round begins
+  1m15.0035s round is cut off
+  1m15.0035s logs "contract funding rate round did not run: context canceled"
+  1m15.0035s finished
+ContractFundingRateIngestionJob: the first two rounds fail
+       0s round begins
+       0s logs "contract funding rate round did not run: the source is down"
+     1m0s round begins
+     1m0s logs "contract funding rate round did not run: the source is down"
+     2m0s round begins
+     2m0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     3m0s round begins
+     3m0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     4m0s round begins
+     4m0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  4m0.0035s finished
+ContractFundingRateIngestionJob: off duty at first, between and at the end
+     2m0s round begins
+     2m0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     3m0s round begins
+     3m0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+     5m0s round begins
+     5m0s logs "contract funding rate round got no answer for BTCUSDT: no answer"
+  6m30.0035s finished
+ContractKCandleIngestionJob: quick rounds
+       0s backfill begins
+       0s logs "contract k candle backfill got no answer for BTCUSDT: no answer"
+       0s logs "contract k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     1m0s scheduled round begins
+     1m0s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+     1m0s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     2m0s scheduled round begins
+     2m0s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+     2m0s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     3m0s scheduled round begins
+     3m0s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+     3m0s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  3m30.0035s finished
+ContractKCandleIngestionJob: every round takes a second
+       0s backfill begins
+   1.007s backfill ends
+   1.007s logs "contract k candle backfill got no answer for BTCUSDT: no answer"
+   1.007s logs "contract k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  1m1.007s scheduled round begins
+  1m2.014s scheduled round ends
+  1m2.014s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+  1m2.014s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  2m1.007s scheduled round begins
+  2m2.014s scheduled round ends
+  2m2.014s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+  2m2.014s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  3m1.007s scheduled round begins
+  3m2.014s scheduled round ends
+  3m2.014s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+  3m2.014s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  3m30.0035s finished
+ContractKCandleIngestionJob: the first round outlasts two intervals
+       0s backfill begins
+  2m10.007s backfill ends
+  2m10.007s logs "contract k candle backfill got no answer for BTCUSDT: no answer"
+  2m10.007s logs "contract k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  3m10.007s scheduled round begins
+  3m10.007s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+  3m10.007s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  4m10.007s scheduled round begins
+  4m10.007s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+  4m10.007s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  5m10.007s scheduled round begins
+  5m10.007s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+  5m10.007s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  6m0.0035s finished
+ContractKCandleIngestionJob: the second round outlasts an interval
+       0s backfill begins
+       0s logs "contract k candle backfill got no answer for BTCUSDT: no answer"
+       0s logs "contract k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     1m0s scheduled round begins
+  2m30.007s scheduled round ends
+  2m30.007s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+  2m30.007s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  2m30.007s scheduled round begins
+  2m30.007s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+  2m30.007s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     3m0s scheduled round begins
+     3m0s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+     3m0s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     4m0s scheduled round begins
+     4m0s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+     4m0s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     5m0s scheduled round begins
+     5m0s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+     5m0s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  5m15.0035s finished
+ContractKCandleIngestionJob: a stop during the first round lets it finish
+       0s backfill begins
+  1m30.007s backfill ends
+  1m30.007s logs "contract k candle backfill got no answer for BTCUSDT: no answer"
+  1m30.007s logs "contract k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  1m30.007s finished
+ContractKCandleIngestionJob: a stop during a later round lets it finish and takes no waiting tick
+       0s backfill begins
+       0s logs "contract k candle backfill got no answer for BTCUSDT: no answer"
+       0s logs "contract k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     1m0s scheduled round begins
+  2m30.007s scheduled round ends
+  2m30.007s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+  2m30.007s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  2m30.007s finished
+ContractKCandleIngestionJob: a done context cuts the round off
+       0s backfill begins
+       0s logs "contract k candle backfill got no answer for BTCUSDT: no answer"
+       0s logs "contract k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     1m0s scheduled round begins
+  1m10.0035s scheduled round is cut off
+  1m10.0035s logs "contract k candle scheduled round did not run: context canceled"
+  1m10.0035s finished
+ContractKCandleIngestionJob: a done context between rounds ends the job
+       0s backfill begins
+       0s logs "contract k candle backfill got no answer for BTCUSDT: no answer"
+       0s logs "contract k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     1m0s scheduled round begins
+     1m0s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+     1m0s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  1m30.0035s finished
+ContractKCandleIngestionJob: a stop and then a done context cut the last round off
+       0s backfill begins
+       0s logs "contract k candle backfill got no answer for BTCUSDT: no answer"
+       0s logs "contract k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     1m0s scheduled round begins
+  1m15.0035s scheduled round is cut off
+  1m15.0035s logs "contract k candle scheduled round did not run: context canceled"
+  1m15.0035s finished
+ContractKCandleIngestionJob: the first two rounds fail
+       0s backfill begins
+       0s logs "contract k candle backfill did not run: the source is down"
+     1m0s backfill begins
+     1m0s logs "contract k candle backfill did not run: the source is down"
+     2m0s backfill begins
+     2m0s logs "contract k candle backfill got no answer for BTCUSDT: no answer"
+     2m0s logs "contract k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     3m0s scheduled round begins
+     3m0s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+     3m0s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     4m0s scheduled round begins
+     4m0s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+     4m0s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  4m0.0035s finished
+ContractKCandleIngestionJob: off duty at first, between and at the end
+     2m0s backfill begins
+     2m0s logs "contract k candle backfill got no answer for BTCUSDT: no answer"
+     2m0s logs "contract k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     3m0s scheduled round begins
+     3m0s logs "contract k candle scheduled round got no answer for BTCUSDT: no answer"
+     3m0s logs "contract k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     5m0s backfill begins
+     5m0s logs "contract k candle backfill got no answer for BTCUSDT: no answer"
+     5m0s logs "contract k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  6m30.0035s finished
+ContractMaintenanceMarginTierRefreshJob: quick rounds
+       0s refresh ladders begins
+       0s logs "contract maintenance margin refresh updated 3 contracts"
+     1m0s refresh ladders begins
+     1m0s logs "contract maintenance margin refresh updated 3 contracts"
+     2m0s refresh ladders begins
+     2m0s logs "contract maintenance margin refresh updated 3 contracts"
+     3m0s refresh ladders begins
+     3m0s logs "contract maintenance margin refresh updated 3 contracts"
+  3m30.0035s finished
+ContractMaintenanceMarginTierRefreshJob: every round takes a second
+       0s refresh ladders begins
+   1.007s refresh ladders ends
+   1.007s logs "contract maintenance margin refresh updated 3 contracts"
+  1m1.007s refresh ladders begins
+  1m2.014s refresh ladders ends
+  1m2.014s logs "contract maintenance margin refresh updated 3 contracts"
+  2m1.007s refresh ladders begins
+  2m2.014s refresh ladders ends
+  2m2.014s logs "contract maintenance margin refresh updated 3 contracts"
+  3m1.007s refresh ladders begins
+  3m2.014s refresh ladders ends
+  3m2.014s logs "contract maintenance margin refresh updated 3 contracts"
+  3m30.0035s finished
+ContractMaintenanceMarginTierRefreshJob: the first round outlasts two intervals
+       0s refresh ladders begins
+  2m10.007s refresh ladders ends
+  2m10.007s logs "contract maintenance margin refresh updated 3 contracts"
+  3m10.007s refresh ladders begins
+  3m10.007s logs "contract maintenance margin refresh updated 3 contracts"
+  4m10.007s refresh ladders begins
+  4m10.007s logs "contract maintenance margin refresh updated 3 contracts"
+  5m10.007s refresh ladders begins
+  5m10.007s logs "contract maintenance margin refresh updated 3 contracts"
+  6m0.0035s finished
+ContractMaintenanceMarginTierRefreshJob: the second round outlasts an interval
+       0s refresh ladders begins
+       0s logs "contract maintenance margin refresh updated 3 contracts"
+     1m0s refresh ladders begins
+  2m30.007s refresh ladders ends
+  2m30.007s logs "contract maintenance margin refresh updated 3 contracts"
+  2m30.007s refresh ladders begins
+  2m30.007s logs "contract maintenance margin refresh updated 3 contracts"
+     3m0s refresh ladders begins
+     3m0s logs "contract maintenance margin refresh updated 3 contracts"
+     4m0s refresh ladders begins
+     4m0s logs "contract maintenance margin refresh updated 3 contracts"
+     5m0s refresh ladders begins
+     5m0s logs "contract maintenance margin refresh updated 3 contracts"
+  5m15.0035s finished
+ContractMaintenanceMarginTierRefreshJob: a stop during the first round lets it finish
+       0s refresh ladders begins
+  1m30.007s refresh ladders ends
+  1m30.007s logs "contract maintenance margin refresh updated 3 contracts"
+  1m30.007s finished
+ContractMaintenanceMarginTierRefreshJob: a stop during a later round lets it finish and takes no waiting tick
+       0s refresh ladders begins
+       0s logs "contract maintenance margin refresh updated 3 contracts"
+     1m0s refresh ladders begins
+  2m30.007s refresh ladders ends
+  2m30.007s logs "contract maintenance margin refresh updated 3 contracts"
+  2m30.007s finished
+ContractMaintenanceMarginTierRefreshJob: a done context cuts the round off
+       0s refresh ladders begins
+       0s logs "contract maintenance margin refresh updated 3 contracts"
+     1m0s refresh ladders begins
+  1m10.0035s refresh ladders is cut off
+  1m10.0035s logs "contract maintenance margin refresh did not run: context canceled"
+  1m10.0035s finished
+ContractMaintenanceMarginTierRefreshJob: a done context between rounds ends the job
+       0s refresh ladders begins
+       0s logs "contract maintenance margin refresh updated 3 contracts"
+     1m0s refresh ladders begins
+     1m0s logs "contract maintenance margin refresh updated 3 contracts"
+  1m30.0035s finished
+ContractMaintenanceMarginTierRefreshJob: a stop and then a done context cut the last round off
+       0s refresh ladders begins
+       0s logs "contract maintenance margin refresh updated 3 contracts"
+     1m0s refresh ladders begins
+  1m15.0035s refresh ladders is cut off
+  1m15.0035s logs "contract maintenance margin refresh did not run: context canceled"
+  1m15.0035s finished
+ContractMaintenanceMarginTierRefreshJob: the first two rounds fail
+       0s refresh ladders begins
+       0s logs "contract maintenance margin refresh did not run: the source is down"
+     1m0s refresh ladders begins
+     1m0s logs "contract maintenance margin refresh did not run: the source is down"
+     2m0s refresh ladders begins
+     2m0s logs "contract maintenance margin refresh updated 3 contracts"
+     3m0s refresh ladders begins
+     3m0s logs "contract maintenance margin refresh updated 3 contracts"
+     4m0s refresh ladders begins
+     4m0s logs "contract maintenance margin refresh updated 3 contracts"
+  4m0.0035s finished
+ContractMaintenanceMarginTierRefreshJob: off duty at first, between and at the end
+     2m0s refresh ladders begins
+     2m0s logs "contract maintenance margin refresh updated 3 contracts"
+     3m0s refresh ladders begins
+     3m0s logs "contract maintenance margin refresh updated 3 contracts"
+     5m0s refresh ladders begins
+     5m0s logs "contract maintenance margin refresh updated 3 contracts"
+  6m30.0035s finished
+ContractPositionStatisticIngestionJob: quick rounds
+       0s round begins
+       0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     1m0s round begins
+     1m0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     2m0s round begins
+     2m0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     3m0s round begins
+     3m0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  3m30.0035s finished
+ContractPositionStatisticIngestionJob: every round takes a second
+       0s round begins
+   1.007s round ends
+   1.007s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  1m1.007s round begins
+  1m2.014s round ends
+  1m2.014s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  2m1.007s round begins
+  2m2.014s round ends
+  2m2.014s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  3m1.007s round begins
+  3m2.014s round ends
+  3m2.014s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  3m30.0035s finished
+ContractPositionStatisticIngestionJob: the first round outlasts two intervals
+       0s round begins
+  2m10.007s round ends
+  2m10.007s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  3m10.007s round begins
+  3m10.007s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  4m10.007s round begins
+  4m10.007s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  5m10.007s round begins
+  5m10.007s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  6m0.0035s finished
+ContractPositionStatisticIngestionJob: the second round outlasts an interval
+       0s round begins
+       0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     1m0s round begins
+  2m30.007s round ends
+  2m30.007s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  2m30.007s round begins
+  2m30.007s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     3m0s round begins
+     3m0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     4m0s round begins
+     4m0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     5m0s round begins
+     5m0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  5m15.0035s finished
+ContractPositionStatisticIngestionJob: a stop during the first round lets it finish
+       0s round begins
+  1m30.007s round ends
+  1m30.007s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  1m30.007s finished
+ContractPositionStatisticIngestionJob: a stop during a later round lets it finish and takes no waiting tick
+       0s round begins
+       0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     1m0s round begins
+  2m30.007s round ends
+  2m30.007s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  2m30.007s finished
+ContractPositionStatisticIngestionJob: a done context cuts the round off
+       0s round begins
+       0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     1m0s round begins
+  1m10.0035s round is cut off
+  1m10.0035s logs "contract position statistic round did not run: context canceled"
+  1m10.0035s finished
+ContractPositionStatisticIngestionJob: a done context between rounds ends the job
+       0s round begins
+       0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     1m0s round begins
+     1m0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  1m30.0035s finished
+ContractPositionStatisticIngestionJob: a stop and then a done context cut the last round off
+       0s round begins
+       0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     1m0s round begins
+  1m15.0035s round is cut off
+  1m15.0035s logs "contract position statistic round did not run: context canceled"
+  1m15.0035s finished
+ContractPositionStatisticIngestionJob: the first two rounds fail
+       0s round begins
+       0s logs "contract position statistic round did not run: the source is down"
+     1m0s round begins
+     1m0s logs "contract position statistic round did not run: the source is down"
+     2m0s round begins
+     2m0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     3m0s round begins
+     3m0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     4m0s round begins
+     4m0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  4m0.0035s finished
+ContractPositionStatisticIngestionJob: off duty at first, between and at the end
+     2m0s round begins
+     2m0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     3m0s round begins
+     3m0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+     5m0s round begins
+     5m0s logs "contract position statistic round got no answer for BTCUSDT: no answer"
+  6m30.0035s finished
+ContractTradingSpecificationRefreshJob: quick rounds
+       0s refresh specifications begins
+       0s logs "contract trading specification refresh updated 4 contracts"
+     1m0s refresh specifications begins
+     1m0s logs "contract trading specification refresh updated 4 contracts"
+     2m0s refresh specifications begins
+     2m0s logs "contract trading specification refresh updated 4 contracts"
+     3m0s refresh specifications begins
+     3m0s logs "contract trading specification refresh updated 4 contracts"
+  3m30.0035s finished
+ContractTradingSpecificationRefreshJob: every round takes a second
+       0s refresh specifications begins
+   1.007s refresh specifications ends
+   1.007s logs "contract trading specification refresh updated 4 contracts"
+  1m1.007s refresh specifications begins
+  1m2.014s refresh specifications ends
+  1m2.014s logs "contract trading specification refresh updated 4 contracts"
+  2m1.007s refresh specifications begins
+  2m2.014s refresh specifications ends
+  2m2.014s logs "contract trading specification refresh updated 4 contracts"
+  3m1.007s refresh specifications begins
+  3m2.014s refresh specifications ends
+  3m2.014s logs "contract trading specification refresh updated 4 contracts"
+  3m30.0035s finished
+ContractTradingSpecificationRefreshJob: the first round outlasts two intervals
+       0s refresh specifications begins
+  2m10.007s refresh specifications ends
+  2m10.007s logs "contract trading specification refresh updated 4 contracts"
+  3m10.007s refresh specifications begins
+  3m10.007s logs "contract trading specification refresh updated 4 contracts"
+  4m10.007s refresh specifications begins
+  4m10.007s logs "contract trading specification refresh updated 4 contracts"
+  5m10.007s refresh specifications begins
+  5m10.007s logs "contract trading specification refresh updated 4 contracts"
+  6m0.0035s finished
+ContractTradingSpecificationRefreshJob: the second round outlasts an interval
+       0s refresh specifications begins
+       0s logs "contract trading specification refresh updated 4 contracts"
+     1m0s refresh specifications begins
+  2m30.007s refresh specifications ends
+  2m30.007s logs "contract trading specification refresh updated 4 contracts"
+  2m30.007s refresh specifications begins
+  2m30.007s logs "contract trading specification refresh updated 4 contracts"
+     3m0s refresh specifications begins
+     3m0s logs "contract trading specification refresh updated 4 contracts"
+     4m0s refresh specifications begins
+     4m0s logs "contract trading specification refresh updated 4 contracts"
+     5m0s refresh specifications begins
+     5m0s logs "contract trading specification refresh updated 4 contracts"
+  5m15.0035s finished
+ContractTradingSpecificationRefreshJob: a stop during the first round lets it finish
+       0s refresh specifications begins
+  1m30.007s refresh specifications ends
+  1m30.007s logs "contract trading specification refresh updated 4 contracts"
+  1m30.007s finished
+ContractTradingSpecificationRefreshJob: a stop during a later round lets it finish and takes no waiting tick
+       0s refresh specifications begins
+       0s logs "contract trading specification refresh updated 4 contracts"
+     1m0s refresh specifications begins
+  2m30.007s refresh specifications ends
+  2m30.007s logs "contract trading specification refresh updated 4 contracts"
+  2m30.007s finished
+ContractTradingSpecificationRefreshJob: a done context cuts the round off
+       0s refresh specifications begins
+       0s logs "contract trading specification refresh updated 4 contracts"
+     1m0s refresh specifications begins
+  1m10.0035s refresh specifications is cut off
+  1m10.0035s logs "contract trading specification refresh did not run: context canceled"
+  1m10.0035s finished
+ContractTradingSpecificationRefreshJob: a done context between rounds ends the job
+       0s refresh specifications begins
+       0s logs "contract trading specification refresh updated 4 contracts"
+     1m0s refresh specifications begins
+     1m0s logs "contract trading specification refresh updated 4 contracts"
+  1m30.0035s finished
+ContractTradingSpecificationRefreshJob: a stop and then a done context cut the last round off
+       0s refresh specifications begins
+       0s logs "contract trading specification refresh updated 4 contracts"
+     1m0s refresh specifications begins
+  1m15.0035s refresh specifications is cut off
+  1m15.0035s logs "contract trading specification refresh did not run: context canceled"
+  1m15.0035s finished
+ContractTradingSpecificationRefreshJob: the first two rounds fail
+       0s refresh specifications begins
+       0s logs "contract trading specification refresh did not run: the source is down"
+     1m0s refresh specifications begins
+     1m0s logs "contract trading specification refresh did not run: the source is down"
+     2m0s refresh specifications begins
+     2m0s logs "contract trading specification refresh updated 4 contracts"
+     3m0s refresh specifications begins
+     3m0s logs "contract trading specification refresh updated 4 contracts"
+     4m0s refresh specifications begins
+     4m0s logs "contract trading specification refresh updated 4 contracts"
+  4m0.0035s finished
+ContractTradingSpecificationRefreshJob: off duty at first, between and at the end
+     2m0s refresh specifications begins
+     2m0s logs "contract trading specification refresh updated 4 contracts"
+     3m0s refresh specifications begins
+     3m0s logs "contract trading specification refresh updated 4 contracts"
+     5m0s refresh specifications begins
+     5m0s logs "contract trading specification refresh updated 4 contracts"
+  6m30.0035s finished
+InterruptedWorkSweepJob: quick rounds
+       0s sweep begins
+       0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     1m0s sweep begins
+     1m0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     2m0s sweep begins
+     2m0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     3m0s sweep begins
+     3m0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  3m30.0035s finished
+InterruptedWorkSweepJob: every round takes a second
+       0s sweep begins
+   1.007s sweep ends
+   1.007s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  1m1.007s sweep begins
+  1m2.014s sweep ends
+  1m2.014s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  2m1.007s sweep begins
+  2m2.014s sweep ends
+  2m2.014s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  3m1.007s sweep begins
+  3m2.014s sweep ends
+  3m2.014s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  3m30.0035s finished
+InterruptedWorkSweepJob: the first round outlasts two intervals
+       0s sweep begins
+  2m10.007s sweep ends
+  2m10.007s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  3m10.007s sweep begins
+  3m10.007s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  4m10.007s sweep begins
+  4m10.007s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  5m10.007s sweep begins
+  5m10.007s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  6m0.0035s finished
+InterruptedWorkSweepJob: the second round outlasts an interval
+       0s sweep begins
+       0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     1m0s sweep begins
+  2m30.007s sweep ends
+  2m30.007s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  2m30.007s sweep begins
+  2m30.007s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     3m0s sweep begins
+     3m0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     4m0s sweep begins
+     4m0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     5m0s sweep begins
+     5m0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  5m15.0035s finished
+InterruptedWorkSweepJob: a stop during the first round lets it finish
+       0s sweep begins
+  1m30.007s sweep ends
+  1m30.007s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  1m30.007s finished
+InterruptedWorkSweepJob: a stop during a later round lets it finish and takes no waiting tick
+       0s sweep begins
+       0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     1m0s sweep begins
+  2m30.007s sweep ends
+  2m30.007s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  2m30.007s finished
+InterruptedWorkSweepJob: a done context cuts the round off
+       0s sweep begins
+       0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     1m0s sweep begins
+  1m10.0035s sweep is cut off
+  1m10.0035s logs "work of vanished replicas could not be swept: context canceled"
+  1m10.0035s finished
+InterruptedWorkSweepJob: a done context between rounds ends the job
+       0s sweep begins
+       0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     1m0s sweep begins
+     1m0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  1m30.0035s finished
+InterruptedWorkSweepJob: a stop and then a done context cut the last round off
+       0s sweep begins
+       0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     1m0s sweep begins
+  1m15.0035s sweep is cut off
+  1m15.0035s logs "work of vanished replicas could not be swept: context canceled"
+  1m15.0035s finished
+InterruptedWorkSweepJob: the first two rounds fail
+       0s sweep begins
+       0s logs "work of vanished replicas could not be swept: the source is down"
+     1m0s sweep begins
+     1m0s logs "work of vanished replicas could not be swept: the source is down"
+     2m0s sweep begins
+     2m0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     3m0s sweep begins
+     3m0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     4m0s sweep begins
+     4m0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  4m0.0035s finished
+InterruptedWorkSweepJob: off duty at first, between and at the end
+     2m0s sweep begins
+     2m0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     3m0s sweep begins
+     3m0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+     5m0s sweep begins
+     5m0s logs "swept work of vanished replicas: 1 answer(s), 0 history sync(s), 0 contract history sync(s), 2 backtest run(s), 0 symbol screening run(s)"
+  6m30.0035s finished
+JobLeadershipLeaseJob: quick rounds
+       0s renew begins
+       0s logs "job leadership gained: this replica now runs the once-per-system jobs"
+     1m0s renew begins
+     2m0s renew begins
+     3m0s renew begins
+  3m30.0035s finished
+JobLeadershipLeaseJob: every round takes a second
+       0s renew begins
+   1.007s renew ends
+   1.007s logs "job leadership gained: this replica now runs the once-per-system jobs"
+  1m1.007s renew begins
+  1m2.014s renew ends
+  2m1.007s renew begins
+  2m2.014s renew ends
+  3m1.007s renew begins
+  3m2.014s renew ends
+  3m30.0035s finished
+JobLeadershipLeaseJob: the first round outlasts two intervals
+       0s renew begins
+  2m10.007s renew ends
+  2m10.007s logs "job leadership gained: this replica now runs the once-per-system jobs"
+  3m10.007s renew begins
+  4m10.007s renew begins
+  5m10.007s renew begins
+  6m0.0035s finished
+JobLeadershipLeaseJob: the second round outlasts an interval
+       0s renew begins
+       0s logs "job leadership gained: this replica now runs the once-per-system jobs"
+     1m0s renew begins
+  2m30.007s renew ends
+  2m30.007s renew begins
+     3m0s renew begins
+     4m0s renew begins
+     5m0s renew begins
+  5m15.0035s finished
+JobLeadershipLeaseJob: a stop during the first round lets it finish
+       0s renew begins
+  1m30.007s renew ends
+  1m30.007s logs "job leadership gained: this replica now runs the once-per-system jobs"
+  1m30.007s finished
+JobLeadershipLeaseJob: a stop during a later round lets it finish and takes no waiting tick
+       0s renew begins
+       0s logs "job leadership gained: this replica now runs the once-per-system jobs"
+     1m0s renew begins
+  2m30.007s renew ends
+  2m30.007s finished
+JobLeadershipLeaseJob: a done context cuts the round off
+       0s renew begins
+       0s logs "job leadership gained: this replica now runs the once-per-system jobs"
+     1m0s renew begins
+  1m10.0035s renew is cut off
+  1m10.0035s logs "job leadership could not be renewed: context canceled"
+  1m10.0035s logs "job leadership lost: this replica stops the once-per-system jobs"
+  1m10.0035s finished
+JobLeadershipLeaseJob: a done context between rounds ends the job
+       0s renew begins
+       0s logs "job leadership gained: this replica now runs the once-per-system jobs"
+     1m0s renew begins
+  1m30.0035s finished
+JobLeadershipLeaseJob: a stop and then a done context cut the last round off
+       0s renew begins
+       0s logs "job leadership gained: this replica now runs the once-per-system jobs"
+     1m0s renew begins
+  1m15.0035s renew is cut off
+  1m15.0035s logs "job leadership could not be renewed: context canceled"
+  1m15.0035s logs "job leadership lost: this replica stops the once-per-system jobs"
+  1m15.0035s finished
+JobLeadershipLeaseJob: the first two rounds fail
+       0s renew begins
+       0s logs "job leadership could not be renewed: the source is down"
+       0s logs "job leadership gained: this replica now runs the once-per-system jobs"
+       0s logs "job leadership lost: this replica stops the once-per-system jobs"
+     1m0s renew begins
+     1m0s logs "job leadership could not be renewed: the source is down"
+     1m0s logs "job leadership lost: this replica stops the once-per-system jobs"
+     2m0s renew begins
+     3m0s renew begins
+     4m0s renew begins
+  4m0.0035s finished
+JobLeadershipLeaseJob: off duty at first, between and at the end
+       0s renew begins
+       0s logs "job leadership gained: this replica now runs the once-per-system jobs"
+     1m0s renew begins
+     2m0s renew begins
+     3m0s renew begins
+     4m0s renew begins
+     5m0s renew begins
+     6m0s renew begins
+  6m30.0035s finished
+KCandleIngestionJob: quick rounds
+       0s backfill begins
+       0s logs "k candle backfill got no answer for BTCUSDT: no answer"
+       0s logs "k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     1m0s scheduled round begins
+     1m0s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+     1m0s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     2m0s scheduled round begins
+     2m0s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+     2m0s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     3m0s scheduled round begins
+     3m0s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+     3m0s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  3m30.0035s finished
+KCandleIngestionJob: every round takes a second
+       0s backfill begins
+   1.007s backfill ends
+   1.007s logs "k candle backfill got no answer for BTCUSDT: no answer"
+   1.007s logs "k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  1m1.007s scheduled round begins
+  1m2.014s scheduled round ends
+  1m2.014s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+  1m2.014s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  2m1.007s scheduled round begins
+  2m2.014s scheduled round ends
+  2m2.014s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+  2m2.014s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  3m1.007s scheduled round begins
+  3m2.014s scheduled round ends
+  3m2.014s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+  3m2.014s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  3m30.0035s finished
+KCandleIngestionJob: the first round outlasts two intervals
+       0s backfill begins
+  2m10.007s backfill ends
+  2m10.007s logs "k candle backfill got no answer for BTCUSDT: no answer"
+  2m10.007s logs "k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  3m10.007s scheduled round begins
+  3m10.007s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+  3m10.007s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  4m10.007s scheduled round begins
+  4m10.007s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+  4m10.007s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  5m10.007s scheduled round begins
+  5m10.007s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+  5m10.007s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  6m0.0035s finished
+KCandleIngestionJob: the second round outlasts an interval
+       0s backfill begins
+       0s logs "k candle backfill got no answer for BTCUSDT: no answer"
+       0s logs "k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     1m0s scheduled round begins
+  2m30.007s scheduled round ends
+  2m30.007s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+  2m30.007s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  2m30.007s scheduled round begins
+  2m30.007s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+  2m30.007s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     3m0s scheduled round begins
+     3m0s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+     3m0s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     4m0s scheduled round begins
+     4m0s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+     4m0s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     5m0s scheduled round begins
+     5m0s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+     5m0s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  5m15.0035s finished
+KCandleIngestionJob: a stop during the first round lets it finish
+       0s backfill begins
+  1m30.007s backfill ends
+  1m30.007s logs "k candle backfill got no answer for BTCUSDT: no answer"
+  1m30.007s logs "k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  1m30.007s finished
+KCandleIngestionJob: a stop during a later round lets it finish and takes no waiting tick
+       0s backfill begins
+       0s logs "k candle backfill got no answer for BTCUSDT: no answer"
+       0s logs "k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     1m0s scheduled round begins
+  2m30.007s scheduled round ends
+  2m30.007s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+  2m30.007s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  2m30.007s finished
+KCandleIngestionJob: a done context cuts the round off
+       0s backfill begins
+       0s logs "k candle backfill got no answer for BTCUSDT: no answer"
+       0s logs "k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     1m0s scheduled round begins
+  1m10.0035s scheduled round is cut off
+  1m10.0035s logs "k candle scheduled round did not run: context canceled"
+  1m10.0035s finished
+KCandleIngestionJob: a done context between rounds ends the job
+       0s backfill begins
+       0s logs "k candle backfill got no answer for BTCUSDT: no answer"
+       0s logs "k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     1m0s scheduled round begins
+     1m0s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+     1m0s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  1m30.0035s finished
+KCandleIngestionJob: a stop and then a done context cut the last round off
+       0s backfill begins
+       0s logs "k candle backfill got no answer for BTCUSDT: no answer"
+       0s logs "k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     1m0s scheduled round begins
+  1m15.0035s scheduled round is cut off
+  1m15.0035s logs "k candle scheduled round did not run: context canceled"
+  1m15.0035s finished
+KCandleIngestionJob: the first two rounds fail
+       0s backfill begins
+       0s logs "k candle backfill did not run: the source is down"
+     1m0s backfill begins
+     1m0s logs "k candle backfill did not run: the source is down"
+     2m0s backfill begins
+     2m0s logs "k candle backfill got no answer for BTCUSDT: no answer"
+     2m0s logs "k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     3m0s scheduled round begins
+     3m0s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+     3m0s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     4m0s scheduled round begins
+     4m0s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+     4m0s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  4m0.0035s finished
+KCandleIngestionJob: off duty at first, between and at the end
+     2m0s backfill begins
+     2m0s logs "k candle backfill got no answer for BTCUSDT: no answer"
+     2m0s logs "k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     3m0s scheduled round begins
+     3m0s logs "k candle scheduled round got no answer for BTCUSDT: no answer"
+     3m0s logs "k candle scheduled round skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+     5m0s backfill begins
+     5m0s logs "k candle backfill got no answer for BTCUSDT: no answer"
+     5m0s logs "k candle backfill skipped BTCUSDT at 2026-09-07T02:00:00Z: broken"
+  6m30.0035s finished
+KCandleSummaryJob: quick rounds
+       0s summarize begins
+     1m0s summarize begins
+     2m0s summarize begins
+     3m0s summarize begins
+  3m30.0035s finished
+KCandleSummaryJob: every round takes a second
+       0s summarize begins
+   1.007s summarize ends
+  1m1.007s summarize begins
+  1m2.014s summarize ends
+  2m1.007s summarize begins
+  2m2.014s summarize ends
+  3m1.007s summarize begins
+  3m2.014s summarize ends
+  3m30.0035s finished
+KCandleSummaryJob: the first round outlasts two intervals
+       0s summarize begins
+  2m10.007s summarize ends
+  3m10.007s summarize begins
+  4m10.007s summarize begins
+  5m10.007s summarize begins
+  6m0.0035s finished
+KCandleSummaryJob: the second round outlasts an interval
+       0s summarize begins
+     1m0s summarize begins
+  2m30.007s summarize ends
+  2m30.007s summarize begins
+     3m0s summarize begins
+     4m0s summarize begins
+     5m0s summarize begins
+  5m15.0035s finished
+KCandleSummaryJob: a stop during the first round lets it finish
+       0s summarize begins
+  1m30.007s summarize ends
+  1m30.007s finished
+KCandleSummaryJob: a stop during a later round lets it finish and takes no waiting tick
+       0s summarize begins
+     1m0s summarize begins
+  2m30.007s summarize ends
+  2m30.007s finished
+KCandleSummaryJob: a done context cuts the round off
+       0s summarize begins
+     1m0s summarize begins
+  1m10.0035s summarize is cut off
+  1m10.0035s logs "k candle summary round did not finish: context canceled"
+  1m10.0035s finished
+KCandleSummaryJob: a done context between rounds ends the job
+       0s summarize begins
+     1m0s summarize begins
+  1m30.0035s finished
+KCandleSummaryJob: a stop and then a done context cut the last round off
+       0s summarize begins
+     1m0s summarize begins
+  1m15.0035s summarize is cut off
+  1m15.0035s logs "k candle summary round did not finish: context canceled"
+  1m15.0035s finished
+KCandleSummaryJob: the first two rounds fail
+       0s summarize begins
+       0s logs "k candle summary round did not finish: the source is down"
+     1m0s summarize begins
+     1m0s logs "k candle summary round did not finish: the source is down"
+     2m0s summarize begins
+     3m0s summarize begins
+     4m0s summarize begins
+  4m0.0035s finished
+KCandleSummaryJob: off duty at first, between and at the end
+     2m0s summarize begins
+     3m0s summarize begins
+     5m0s summarize begins
+  6m30.0035s finished
+LiveFollowRosterJob: quick rounds
+       0s follow at the source begins
+     1m0s follow at the source begins
+     2m0s follow at the source begins
+     3m0s follow at the source begins
+  3m30.0035s finished
+LiveFollowRosterJob: every round takes a second
+       0s follow at the source begins
+   1.007s follow at the source ends
+  1m1.007s follow at the source begins
+  1m2.014s follow at the source ends
+  2m1.007s follow at the source begins
+  2m2.014s follow at the source ends
+  3m1.007s follow at the source begins
+  3m2.014s follow at the source ends
+  3m30.0035s finished
+LiveFollowRosterJob: the first round outlasts two intervals
+       0s follow at the source begins
+  2m10.007s follow at the source ends
+  2m25.007s follow at the source begins
+  3m25.007s follow at the source begins
+  4m25.007s follow at the source begins
+  5m25.007s follow at the source begins
+  6m0.0035s finished
+LiveFollowRosterJob: the second round outlasts an interval
+       0s follow at the source begins
+     1m0s follow at the source begins
+  2m30.007s follow at the source ends
+  2m30.007s follow at the source begins
+    3m45s follow at the source begins
+    4m45s follow at the source begins
+  5m15.0035s finished
+LiveFollowRosterJob: a stop during the first round lets it finish
+       0s follow at the source begins
+  1m30.007s follow at the source ends
+  1m30.007s finished
+LiveFollowRosterJob: a stop during a later round lets it finish and takes no waiting tick
+       0s follow at the source begins
+     1m0s follow at the source begins
+  2m30.007s follow at the source ends
+  2m30.007s finished
+LiveFollowRosterJob: a done context cuts the round off
+       0s follow at the source begins
+     1m0s follow at the source begins
+  1m10.0035s follow at the source is cut off
+  1m10.0035s logs "live follow roster did not run: context canceled"
+  1m10.0035s finished
+LiveFollowRosterJob: a done context between rounds ends the job
+       0s follow at the source begins
+     1m0s follow at the source begins
+  1m30.0035s finished
+LiveFollowRosterJob: a stop and then a done context cut the last round off
+       0s follow at the source begins
+     1m0s follow at the source begins
+  1m15.0035s follow at the source is cut off
+  1m15.0035s logs "live follow roster did not run: context canceled"
+  1m15.0035s finished
+LiveFollowRosterJob: the first two rounds fail
+       0s follow at the source begins
+       0s logs "live follow roster did not run: the source is down"
+     1m0s follow at the source begins
+     1m0s logs "live follow roster did not run: the source is down"
+     2m0s follow at the source begins
+     3m0s follow at the source begins
+     4m0s follow at the source begins
+  4m0.0035s finished
+LiveFollowRosterJob: off duty at first, between and at the end
+       0s relay begins
+     1m0s relay begins
+    1m15s follow at the source begins
+    2m15s follow at the source begins
+    3m15s relay begins
+    4m15s follow at the source begins
+    5m15s follow at the source begins
+     6m0s relay begins
+  6m30.0035s finished
+PendingMessageDispatchJob: quick rounds
+       0s dispatch begins
+     1m0s dispatch begins
+     2m0s dispatch begins
+     3m0s dispatch begins
+  3m30.0035s finished
+PendingMessageDispatchJob: every round takes a second
+       0s dispatch begins
+   1.007s dispatch ends
+  1m1.007s dispatch begins
+  1m2.014s dispatch ends
+  2m1.007s dispatch begins
+  2m2.014s dispatch ends
+  3m1.007s dispatch begins
+  3m2.014s dispatch ends
+  3m30.0035s finished
+PendingMessageDispatchJob: the first round outlasts two intervals
+       0s dispatch begins
+  2m10.007s dispatch ends
+  3m10.007s dispatch begins
+  4m10.007s dispatch begins
+  5m10.007s dispatch begins
+  6m0.0035s finished
+PendingMessageDispatchJob: the second round outlasts an interval
+       0s dispatch begins
+     1m0s dispatch begins
+  2m30.007s dispatch ends
+  2m30.007s dispatch begins
+     3m0s dispatch begins
+     4m0s dispatch begins
+     5m0s dispatch begins
+  5m15.0035s finished
+PendingMessageDispatchJob: a stop during the first round lets it finish
+       0s dispatch begins
+  1m30.007s dispatch ends
+  1m30.007s finished
+PendingMessageDispatchJob: a stop during a later round lets it finish and takes no waiting tick
+       0s dispatch begins
+     1m0s dispatch begins
+  2m30.007s dispatch ends
+  2m30.007s finished
+PendingMessageDispatchJob: a done context cuts the round off
+       0s dispatch begins
+     1m0s dispatch begins
+  1m10.0035s dispatch is cut off
+  1m10.0035s logs "pending messages could not be sent this round: context canceled"
+  1m10.0035s finished
+PendingMessageDispatchJob: a done context between rounds ends the job
+       0s dispatch begins
+     1m0s dispatch begins
+  1m30.0035s finished
+PendingMessageDispatchJob: a stop and then a done context cut the last round off
+       0s dispatch begins
+     1m0s dispatch begins
+  1m15.0035s dispatch is cut off
+  1m15.0035s logs "pending messages could not be sent this round: context canceled"
+  1m15.0035s finished
+PendingMessageDispatchJob: the first two rounds fail
+       0s dispatch begins
+       0s logs "pending messages could not be sent this round: the source is down"
+     1m0s dispatch begins
+     1m0s logs "pending messages could not be sent this round: the source is down"
+     2m0s dispatch begins
+     3m0s dispatch begins
+     4m0s dispatch begins
+  4m0.0035s finished
+PendingMessageDispatchJob: off duty at first, between and at the end
+       0s dispatch begins
+     1m0s dispatch begins
+     2m0s dispatch begins
+     3m0s dispatch begins
+     4m0s dispatch begins
+     5m0s dispatch begins
+     6m0s dispatch begins
+  6m30.0035s finished
+ReplicaHeartbeatJob: quick rounds
+       0s beat begins
+     1m0s beat begins
+     2m0s beat begins
+     3m0s beat begins
+  3m30.0035s finished
+ReplicaHeartbeatJob: every round takes a second
+       0s beat begins
+   1.007s beat ends
+  1m1.007s beat begins
+  1m2.014s beat ends
+  2m1.007s beat begins
+  2m2.014s beat ends
+  3m1.007s beat begins
+  3m2.014s beat ends
+  3m30.0035s finished
+ReplicaHeartbeatJob: the first round outlasts two intervals
+       0s beat begins
+  2m10.007s beat ends
+  3m10.007s beat begins
+  4m10.007s beat begins
+  5m10.007s beat begins
+  6m0.0035s finished
+ReplicaHeartbeatJob: the second round outlasts an interval
+       0s beat begins
+     1m0s beat begins
+  2m30.007s beat ends
+  2m30.007s beat begins
+     3m0s beat begins
+     4m0s beat begins
+     5m0s beat begins
+  5m15.0035s finished
+ReplicaHeartbeatJob: a stop during the first round lets it finish
+       0s beat begins
+  1m30.007s beat ends
+  1m30.007s finished
+ReplicaHeartbeatJob: a stop during a later round lets it finish and takes no waiting tick
+       0s beat begins
+     1m0s beat begins
+  2m30.007s beat ends
+  2m30.007s finished
+ReplicaHeartbeatJob: a done context cuts the round off
+       0s beat begins
+     1m0s beat begins
+  1m10.0035s beat is cut off
+  1m10.0035s logs "replica heartbeat could not be recorded: context canceled"
+  1m10.0035s finished
+ReplicaHeartbeatJob: a done context between rounds ends the job
+       0s beat begins
+     1m0s beat begins
+  1m30.0035s finished
+ReplicaHeartbeatJob: a stop and then a done context cut the last round off
+       0s beat begins
+     1m0s beat begins
+  1m15.0035s beat is cut off
+  1m15.0035s logs "replica heartbeat could not be recorded: context canceled"
+  1m15.0035s finished
+ReplicaHeartbeatJob: the first two rounds fail
+       0s beat begins
+       0s logs "replica heartbeat could not be recorded: the source is down"
+     1m0s beat begins
+     1m0s logs "replica heartbeat could not be recorded: the source is down"
+     2m0s beat begins
+     3m0s beat begins
+     4m0s beat begins
+  4m0.0035s finished
+ReplicaHeartbeatJob: off duty at first, between and at the end
+       0s beat begins
+     1m0s beat begins
+     2m0s beat begins
+     3m0s beat begins
+     4m0s beat begins
+     5m0s beat begins
+     6m0s beat begins
+  6m30.0035s finished
+StrategyBotScanJob: quick rounds
+       0s scan begins
+       0s logs "strategy bot scan ran 2 round(s)"
+     1m0s scan begins
+     1m0s logs "strategy bot scan ran 2 round(s)"
+     2m0s scan begins
+     2m0s logs "strategy bot scan ran 2 round(s)"
+     3m0s scan begins
+     3m0s logs "strategy bot scan ran 2 round(s)"
+  3m30.0035s finished
+StrategyBotScanJob: every round takes a second
+       0s scan begins
+   1.007s scan ends
+   1.007s logs "strategy bot scan ran 2 round(s)"
+     1m0s scan begins
+  1m1.007s scan ends
+  1m1.007s logs "strategy bot scan ran 2 round(s)"
+     2m0s scan begins
+  2m1.007s scan ends
+  2m1.007s logs "strategy bot scan ran 2 round(s)"
+     3m0s scan begins
+  3m1.007s scan ends
+  3m1.007s logs "strategy bot scan ran 2 round(s)"
+  3m30.0035s finished
+StrategyBotScanJob: the first round outlasts two intervals
+       0s scan begins
+  2m10.007s scan ends
+  2m10.007s logs "strategy bot scan ran 2 round(s)"
+  2m10.007s scan begins
+  2m10.007s logs "strategy bot scan ran 2 round(s)"
+     3m0s scan begins
+     3m0s logs "strategy bot scan ran 2 round(s)"
+     4m0s scan begins
+     4m0s logs "strategy bot scan ran 2 round(s)"
+     5m0s scan begins
+     5m0s logs "strategy bot scan ran 2 round(s)"
+     6m0s scan begins
+     6m0s logs "strategy bot scan ran 2 round(s)"
+  6m0.0035s finished
+StrategyBotScanJob: the second round outlasts an interval
+       0s scan begins
+       0s logs "strategy bot scan ran 2 round(s)"
+     1m0s scan begins
+  2m30.007s scan ends
+  2m30.007s logs "strategy bot scan ran 2 round(s)"
+  2m30.007s scan begins
+  2m30.007s logs "strategy bot scan ran 2 round(s)"
+     3m0s scan begins
+     3m0s logs "strategy bot scan ran 2 round(s)"
+     4m0s scan begins
+     4m0s logs "strategy bot scan ran 2 round(s)"
+     5m0s scan begins
+     5m0s logs "strategy bot scan ran 2 round(s)"
+  5m15.0035s finished
+StrategyBotScanJob: a stop during the first round lets it finish
+       0s scan begins
+  1m30.007s scan ends
+  1m30.007s logs "strategy bot scan ran 2 round(s)"
+  1m30.007s finished
+StrategyBotScanJob: a stop during a later round lets it finish and takes no waiting tick
+       0s scan begins
+       0s logs "strategy bot scan ran 2 round(s)"
+     1m0s scan begins
+  2m30.007s scan ends
+  2m30.007s logs "strategy bot scan ran 2 round(s)"
+  2m30.007s finished
+StrategyBotScanJob: a done context cuts the round off
+       0s scan begins
+       0s logs "strategy bot scan ran 2 round(s)"
+     1m0s scan begins
+  1m10.0035s scan is cut off
+  1m10.0035s logs "strategy bot scan failed: context canceled"
+  1m10.0035s finished
+StrategyBotScanJob: a done context between rounds ends the job
+       0s scan begins
+       0s logs "strategy bot scan ran 2 round(s)"
+     1m0s scan begins
+     1m0s logs "strategy bot scan ran 2 round(s)"
+  1m30.0035s finished
+StrategyBotScanJob: a stop and then a done context cut the last round off
+       0s scan begins
+       0s logs "strategy bot scan ran 2 round(s)"
+     1m0s scan begins
+  1m15.0035s scan is cut off
+  1m15.0035s logs "strategy bot scan failed: context canceled"
+  1m15.0035s finished
+StrategyBotScanJob: the first two rounds fail
+       0s scan begins
+       0s logs "strategy bot scan failed: the source is down"
+     1m0s scan begins
+     1m0s logs "strategy bot scan failed: the source is down"
+     2m0s scan begins
+     2m0s logs "strategy bot scan ran 2 round(s)"
+     3m0s scan begins
+     3m0s logs "strategy bot scan ran 2 round(s)"
+     4m0s scan begins
+     4m0s logs "strategy bot scan ran 2 round(s)"
+  4m0.0035s finished
+StrategyBotScanJob: off duty at first, between and at the end
+       0s scan begins
+       0s logs "strategy bot scan ran 2 round(s)"
+     1m0s scan begins
+     1m0s logs "strategy bot scan ran 2 round(s)"
+     2m0s scan begins
+     2m0s logs "strategy bot scan ran 2 round(s)"
+     3m0s scan begins
+     3m0s logs "strategy bot scan ran 2 round(s)"
+     4m0s scan begins
+     4m0s logs "strategy bot scan ran 2 round(s)"
+     5m0s scan begins
+     5m0s logs "strategy bot scan ran 2 round(s)"
+     6m0s scan begins
+     6m0s logs "strategy bot scan ran 2 round(s)"
+  6m30.0035s finished
+SymbolScreeningRetentionJob: quick rounds
+       0s delete expired begins
+       0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     1m0s delete expired begins
+     1m0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     2m0s delete expired begins
+     2m0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     3m0s delete expired begins
+     3m0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  3m30.0035s finished
+SymbolScreeningRetentionJob: every round takes a second
+       0s delete expired begins
+   1.007s delete expired ends
+   1.007s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  1m1.007s delete expired begins
+  1m2.014s delete expired ends
+  1m2.014s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  2m1.007s delete expired begins
+  2m2.014s delete expired ends
+  2m2.014s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  3m1.007s delete expired begins
+  3m2.014s delete expired ends
+  3m2.014s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  3m30.0035s finished
+SymbolScreeningRetentionJob: the first round outlasts two intervals
+       0s delete expired begins
+  2m10.007s delete expired ends
+  2m10.007s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  3m10.007s delete expired begins
+  3m10.007s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  4m10.007s delete expired begins
+  4m10.007s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  5m10.007s delete expired begins
+  5m10.007s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  6m0.0035s finished
+SymbolScreeningRetentionJob: the second round outlasts an interval
+       0s delete expired begins
+       0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     1m0s delete expired begins
+  2m30.007s delete expired ends
+  2m30.007s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  2m30.007s delete expired begins
+  2m30.007s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     3m0s delete expired begins
+     3m0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     4m0s delete expired begins
+     4m0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     5m0s delete expired begins
+     5m0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  5m15.0035s finished
+SymbolScreeningRetentionJob: a stop during the first round lets it finish
+       0s delete expired begins
+  1m30.007s delete expired ends
+  1m30.007s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  1m30.007s finished
+SymbolScreeningRetentionJob: a stop during a later round lets it finish and takes no waiting tick
+       0s delete expired begins
+       0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     1m0s delete expired begins
+  2m30.007s delete expired ends
+  2m30.007s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  2m30.007s finished
+SymbolScreeningRetentionJob: a done context cuts the round off
+       0s delete expired begins
+       0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     1m0s delete expired begins
+  1m10.0035s delete expired is cut off
+  1m10.0035s logs "expired symbol screening data could not be cleared: context canceled"
+  1m10.0035s finished
+SymbolScreeningRetentionJob: a done context between rounds ends the job
+       0s delete expired begins
+       0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     1m0s delete expired begins
+     1m0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  1m30.0035s finished
+SymbolScreeningRetentionJob: a stop and then a done context cut the last round off
+       0s delete expired begins
+       0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     1m0s delete expired begins
+  1m15.0035s delete expired is cut off
+  1m15.0035s logs "expired symbol screening data could not be cleared: context canceled"
+  1m15.0035s finished
+SymbolScreeningRetentionJob: the first two rounds fail
+       0s delete expired begins
+       0s logs "expired symbol screening data could not be cleared: the source is down"
+     1m0s delete expired begins
+     1m0s logs "expired symbol screening data could not be cleared: the source is down"
+     2m0s delete expired begins
+     2m0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     3m0s delete expired begins
+     3m0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     4m0s delete expired begins
+     4m0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  4m0.0035s finished
+SymbolScreeningRetentionJob: off duty at first, between and at the end
+     2m0s delete expired begins
+     2m0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     3m0s delete expired begins
+     3m0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+     5m0s delete expired begins
+     5m0s logs "cleared 1 expired symbol screening run(s) and 5 market data row(s)"
+  6m30.0035s finished
+SymbolScreeningRunWorkerJob: quick rounds
+       0s claim a run begins
+       0s logs "symbol screening worker started a run"
+     1m0s claim a run begins
+     1m0s logs "symbol screening worker started a run"
+     2m0s claim a run begins
+     2m0s logs "symbol screening worker started a run"
+     3m0s claim a run begins
+     3m0s logs "symbol screening worker started a run"
+  3m30.0035s stop runner
+  3m30.0035s finished
+SymbolScreeningRunWorkerJob: every round takes a second
+       0s claim a run begins
+   1.007s claim a run ends
+   1.007s logs "symbol screening worker started a run"
+  1m1.007s claim a run begins
+  1m2.014s claim a run ends
+  1m2.014s logs "symbol screening worker started a run"
+  2m1.007s claim a run begins
+  2m2.014s claim a run ends
+  2m2.014s logs "symbol screening worker started a run"
+  3m1.007s claim a run begins
+  3m2.014s claim a run ends
+  3m2.014s logs "symbol screening worker started a run"
+  3m30.0035s stop runner
+  3m30.0035s finished
+SymbolScreeningRunWorkerJob: the first round outlasts two intervals
+       0s claim a run begins
+  2m10.007s claim a run ends
+  2m10.007s logs "symbol screening worker started a run"
+  3m10.007s claim a run begins
+  3m10.007s logs "symbol screening worker started a run"
+  4m10.007s claim a run begins
+  4m10.007s logs "symbol screening worker started a run"
+  5m10.007s claim a run begins
+  5m10.007s logs "symbol screening worker started a run"
+  6m0.0035s stop runner
+  6m0.0035s finished
+SymbolScreeningRunWorkerJob: the second round outlasts an interval
+       0s claim a run begins
+       0s logs "symbol screening worker started a run"
+     1m0s claim a run begins
+  2m30.007s claim a run ends
+  2m30.007s logs "symbol screening worker started a run"
+  2m30.007s claim a run begins
+  2m30.007s logs "symbol screening worker started a run"
+     3m0s claim a run begins
+     3m0s logs "symbol screening worker started a run"
+     4m0s claim a run begins
+     4m0s logs "symbol screening worker started a run"
+     5m0s claim a run begins
+     5m0s logs "symbol screening worker started a run"
+  5m15.0035s stop runner
+  5m15.0035s finished
+SymbolScreeningRunWorkerJob: a stop during the first round lets it finish
+       0s claim a run begins
+  1m30.007s claim a run ends
+  1m30.007s logs "symbol screening worker started a run"
+  1m30.007s stop runner
+  1m30.007s finished
+SymbolScreeningRunWorkerJob: a stop during a later round lets it finish and takes no waiting tick
+       0s claim a run begins
+       0s logs "symbol screening worker started a run"
+     1m0s claim a run begins
+  2m30.007s claim a run ends
+  2m30.007s logs "symbol screening worker started a run"
+  2m30.007s stop runner
+  2m30.007s finished
+SymbolScreeningRunWorkerJob: a done context cuts the round off
+       0s claim a run begins
+       0s logs "symbol screening worker started a run"
+     1m0s claim a run begins
+  1m10.0035s claim a run is cut off
+  1m10.0035s logs "symbol screening runs could not be claimed this round: context canceled"
+  1m10.0035s logs "symbol screening worker started a run"
+  1m10.0035s stop runner
+  1m10.0035s finished
+SymbolScreeningRunWorkerJob: a done context between rounds ends the job
+       0s claim a run begins
+       0s logs "symbol screening worker started a run"
+     1m0s claim a run begins
+     1m0s logs "symbol screening worker started a run"
+  1m30.0035s stop runner
+  1m30.0035s finished
+SymbolScreeningRunWorkerJob: a stop and then a done context cut the last round off
+       0s claim a run begins
+       0s logs "symbol screening worker started a run"
+     1m0s claim a run begins
+  1m15.0035s claim a run is cut off
+  1m15.0035s logs "symbol screening runs could not be claimed this round: context canceled"
+  1m15.0035s logs "symbol screening worker started a run"
+  1m15.0035s stop runner
+  1m15.0035s finished
+SymbolScreeningRunWorkerJob: the first two rounds fail
+       0s claim a run begins
+       0s logs "symbol screening runs could not be claimed this round: the source is down"
+       0s logs "symbol screening worker started a run"
+     1m0s claim a run begins
+     1m0s logs "symbol screening runs could not be claimed this round: the source is down"
+     1m0s logs "symbol screening worker started a run"
+     2m0s claim a run begins
+     2m0s logs "symbol screening worker started a run"
+     3m0s claim a run begins
+     3m0s logs "symbol screening worker started a run"
+     4m0s claim a run begins
+     4m0s logs "symbol screening worker started a run"
+  4m0.0035s stop runner
+  4m0.0035s finished
+SymbolScreeningRunWorkerJob: off duty at first, between and at the end
+       0s stop runner
+     1m0s stop runner
+     2m0s claim a run begins
+     2m0s logs "symbol screening worker started a run"
+     3m0s claim a run begins
+     3m0s logs "symbol screening worker started a run"
+     4m0s stop runner
+     5m0s claim a run begins
+     5m0s logs "symbol screening worker started a run"
+     6m0s stop runner
+  6m30.0035s stop runner
+  6m30.0035s finished
