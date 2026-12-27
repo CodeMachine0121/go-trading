@@ -46,7 +46,7 @@ packages:
       all: true
   github.com/CodeMachine0121/go-trading/internal/kcandlesummary:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/livefollow:
     config:
       all: false
