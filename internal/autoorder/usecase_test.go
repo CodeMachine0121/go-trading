@@ -185,9 +185,9 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 		}).AnyTimes()
 
 	messages := []pendingmessage.PendingMessage{}
-	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
-	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, message pendingmessage.PendingMessage) error {
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
+	pendingMessageRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, message pendingmessage.PendingMessage) error {
 			assert.True(t, isInsideTransaction(executionContext), "the result is queued outside the settling transaction")
 			if failures.enqueue != nil {
 				return failures.enqueue
@@ -195,7 +195,7 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 			messages = append(messages, message)
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 
 	transactionRepository := autoorder.NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).

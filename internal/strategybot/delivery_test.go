@@ -81,8 +81,8 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	secretSealProxy.EXPECT().Unseal(mock.Anything).Return("the-token", nil).Maybe()
 	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(t)
 	// 啟停會寫一則待送通知；這些測試只關心路由與狀態碼，故一律放行。
-	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(mockController)
-	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
+	pendingMessageRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).Return(nil).Maybe()
 
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).

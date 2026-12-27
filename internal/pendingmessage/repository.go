@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=pendingmessage -self_package=github.com/CodeMachine0121/go-trading/internal/pendingmessage -mock_names=IPendingMessageRepository=MockPendingMessageRepository,IStrategyBotHalter=MockStrategyBotHalter,ISentSignalForgetter=MockSentSignalForgetter
-
 // IPendingMessageRepository holds messages waiting to be sent; every write after Enqueue is guarded by who holds the message, so two replicas can never both settle one.
 type IPendingMessageRepository interface {
 	// Enqueue takes part in a surrounding transaction; a second message for the same watched symbol's round is silently dropped.

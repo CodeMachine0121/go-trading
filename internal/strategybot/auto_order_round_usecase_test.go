@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -333,8 +334,8 @@ func TestStrategyBotRoundBookingUseCaseRecordRoundFailsWhenItsAutoOrderCannotBeQ
 	strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(controller)
 	strategyBotRunRecordRepository.EXPECT().Append(gomock.Any(), gomock.Any()).Return(52, nil)
-	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
-	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(nil)
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
+	pendingMessageRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).Return(nil).Once()
 	queueFailure := errors.New("the database went away")
 	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(controller)
 	contractAutoOrderRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(queueFailure)

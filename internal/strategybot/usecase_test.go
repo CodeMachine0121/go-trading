@@ -75,9 +75,9 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 	announcements := &[]string{}
 	queuedAnnouncements := &[]pendingmessage.PendingMessage{}
 	enqueueFailure := error(nil)
-	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
-	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, pendingMessage pendingmessage.PendingMessage) error {
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
+	pendingMessageRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, pendingMessage pendingmessage.PendingMessage) error {
 			if enqueueFailure != nil {
 				return enqueueFailure
 			}
@@ -85,7 +85,7 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 			*queuedAnnouncements = append(*queuedAnnouncements, pendingMessage)
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(t)
 
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)

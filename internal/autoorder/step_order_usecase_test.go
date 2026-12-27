@@ -220,11 +220,11 @@ func (journal *journalledExecution) useCase() *ContractAutoOrderUseCase {
 		DoAndReturn(func(writeContext context.Context, _ uint, kinds []string) error {
 			return journal.store(writeContext, "switch off", fmt.Sprintf("%q", kinds))
 		}).AnyTimes()
-	messages := pendingmessage.NewMockPendingMessageRepository(controller)
-	messages.EXPECT().Enqueue(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(writeContext context.Context, message pendingmessage.PendingMessage) error {
+	messages := pendingmessage.NewMockPendingMessageRepository(journal.t)
+	messages.EXPECT().Enqueue(mock.Anything, mock.Anything).
+		RunAndReturn(func(writeContext context.Context, message pendingmessage.PendingMessage) error {
 			return journal.store(writeContext, "queue message", "at "+message.CreatedAt.Format(time.TimeOnly))
-		}).AnyTimes()
+		}).Maybe()
 	transactions := NewMockTransactionRepository(controller)
 	transactions.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(writeContext context.Context, work func(context.Context) error) error {
@@ -807,8 +807,8 @@ func TestAutoOrdersAreCarriedOutSideBySideUpToTheLimit(t *testing.T) {
 		keys := binancetradingkey.NewMockBinanceTradingKeyRepository(t)
 		keys.EXPECT().FindOneByUser(mock.Anything, mock.Anything).
 			Return(binancetradingkey.BinanceTradingKey{}, binancetradingkey.ErrBinanceTradingKeyNotConfigured).Times(3)
-		messages := pendingmessage.NewMockPendingMessageRepository(controller)
-		messages.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(nil).Times(3)
+		messages := pendingmessage.NewMockPendingMessageRepository(t)
+		messages.EXPECT().Enqueue(mock.Anything, mock.Anything).Return(nil).Times(3)
 		transactions := NewMockTransactionRepository(controller)
 		transactions.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(writeContext context.Context, work func(context.Context) error) error { return work(writeContext) }).Times(3)

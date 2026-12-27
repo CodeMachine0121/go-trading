@@ -161,9 +161,9 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	queue := newRoundMessageQueue(t)
-	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
-	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, pendingMessage pendingmessage.PendingMessage) error {
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
+	pendingMessageRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).
+		RunAndReturn(func(executionContext context.Context, pendingMessage pendingmessage.PendingMessage) error {
 			assert.True(t, isInsideTransaction(executionContext), "a round's message is queued outside its transaction")
 			if enqueueFailure != nil {
 				return enqueueFailure
@@ -171,7 +171,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 			queue.add(pendingMessage)
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 	// Booking a round in is one transaction; the mock runs it inline, so the real rollback is a storage test.
 	transactionRepository := strategybot.NewMockTransactionRepository(controller)
 	bookedOnACancelledContext := false

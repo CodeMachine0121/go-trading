@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
@@ -55,44 +54,43 @@ func (journal *journalledDispatch) asked(step string, details string) error {
 
 // dispatch looks at the queue once and reports how many arrived and what was logged, without the time in front.
 func (journal *journalledDispatch) dispatch() (int, string) {
-	controller := gomock.NewController(journal.t)
-	queue := NewMockPendingMessageRepository(controller)
-	queue.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, cutoff time.Time) error {
+	queue := NewMockPendingMessageRepository(journal.t)
+	queue.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, cutoff time.Time) error {
 			return journal.asked("trim", cutoff.Format(time.DateTime))
-		})
-	queue.EXPECT().FindDispatchCandidates(gomock.Any(), gomock.Any(), 500).
-		DoAndReturn(func(_ context.Context, moment time.Time, _ int) ([]PendingMessage, error) {
+		}).Once()
+	queue.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, 500).
+		RunAndReturn(func(_ context.Context, moment time.Time, _ int) ([]PendingMessage, error) {
 			return []PendingMessage{journal.message}, journal.asked("look", moment.Format(time.TimeOnly))
-		})
-	queue.EXPECT().Claim(gomock.Any(), uint(41), "replica-a", gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ uint, _ string, moment time.Time, until time.Time) (bool, error) {
+		}).Once()
+	queue.EXPECT().Claim(mock.Anything, uint(41), "replica-a", mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ uint, _ string, moment time.Time, until time.Time) (bool, error) {
 			claimError := journal.asked("claim", moment.Format(time.TimeOnly)+" to "+until.Format(time.TimeOnly))
 
 			return claimError == nil, claimError
-		}).AnyTimes()
-	queue.EXPECT().MarkSent(gomock.Any(), uint(41), "replica-a", gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ uint, _ string, settledAt time.Time) error {
+		}).Maybe()
+	queue.EXPECT().MarkSent(mock.Anything, uint(41), "replica-a", mock.Anything).
+		RunAndReturn(func(_ context.Context, _ uint, _ string, settledAt time.Time) error {
 			return journal.asked("mark sent", settledAt.Format(time.TimeOnly))
-		}).AnyTimes()
-	queue.EXPECT().Reschedule(gomock.Any(), uint(41), "replica-a", gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ uint, _ string, attemptCount int, nextAttemptAt time.Time) error {
+		}).Maybe()
+	queue.EXPECT().Reschedule(mock.Anything, uint(41), "replica-a", mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ uint, _ string, attemptCount int, nextAttemptAt time.Time) error {
 			return journal.asked("reschedule", fmt.Sprintf("attempt %d at %s", attemptCount, nextAttemptAt.Format(time.TimeOnly)))
-		}).AnyTimes()
-	queue.EXPECT().Abandon(gomock.Any(), uint(41), "replica-a", gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ uint, _ string, reason PendingMessageAbandonReasonVo, settledAt time.Time) error {
+		}).Maybe()
+	queue.EXPECT().Abandon(mock.Anything, uint(41), "replica-a", mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ uint, _ string, reason PendingMessageAbandonReasonVo, settledAt time.Time) error {
 			return journal.asked("abandon", string(reason)+" at "+settledAt.Format(time.TimeOnly))
-		}).AnyTimes()
-	halter := NewMockStrategyBotHalter(controller)
-	halter.EXPECT().HaltForRefusedMessage(gomock.Any(), uint(3), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ uint, refusal PendingMessageAbandonReasonVo, refusedAt time.Time) error {
+		}).Maybe()
+	halter := NewMockStrategyBotHalter(journal.t)
+	halter.EXPECT().HaltForRefusedMessage(mock.Anything, uint(3), mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ uint, refusal PendingMessageAbandonReasonVo, refusedAt time.Time) error {
 			return journal.asked("halt", string(refusal)+" at "+refusedAt.Format(time.TimeOnly))
-		}).AnyTimes()
-	forgetter := NewMockSentSignalForgetter(controller)
-	forgetter.EXPECT().ForgetSentSignal(gomock.Any(), uint(3), "BTCUSDT", gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ uint, _ string, roundDueAt time.Time) error {
+		}).Maybe()
+	forgetter := NewMockSentSignalForgetter(journal.t)
+	forgetter.EXPECT().ForgetSentSignal(mock.Anything, uint(3), "BTCUSDT", mock.Anything).
+		RunAndReturn(func(_ context.Context, _ uint, _ string, roundDueAt time.Time) error {
 			return journal.asked("forget", roundDueAt.Format(time.TimeOnly))
-		}).AnyTimes()
+		}).Maybe()
 	deliveries := telegramdelivery.NewMockTelegramDeliveryRepository(journal.t)
 	deliveries.EXPECT().FindOneByUser(mock.Anything, uint(7)).
 		Return(telegramdelivery.TelegramDelivery{UserID: 7, SealedBotToken: "sealed", ChatID: "987654"}, nil).Maybe()
@@ -235,10 +233,10 @@ func TestAQueuedMessageIsHandledInOneOrderWhateverComesOfIt(t *testing.T) {
 
 // A trim that fails still counts as this minute's: the next look goes straight to the queue.
 func TestATrimThatFailedIsNotTriedAgainWithinTheMinute(t *testing.T) {
-	queue := NewMockPendingMessageRepository(gomock.NewController(t))
-	gomock.InOrder(
-		queue.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).Return(errJournalStorage),
-		queue.EXPECT().FindDispatchCandidates(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil),
+	queue := NewMockPendingMessageRepository(t)
+	mock.InOrder(
+		queue.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).Return(errJournalStorage).Once(),
+		queue.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once(),
 	)
 	dispatcher := NewPendingMessageUseCase(
 		queue, nil, nil, nil, func() time.Time { return journalLookedAt }, "replica-a", 2*time.Minute, 1)
@@ -253,17 +251,17 @@ func TestATrimThatFailedIsNotTriedAgainWithinTheMinute(t *testing.T) {
 // As many messages as allowed are in hand at once, and the next is taken when a place is free, oldest first.
 func TestMessagesAreSentSideBySideUpToTheLimit(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		queue := NewMockPendingMessageRepository(gomock.NewController(t))
+		queue := NewMockPendingMessageRepository(t)
 		waiting := []PendingMessage{}
 		for id := range uint(5) {
 			waiting = append(waiting, PendingMessage{ID: id + 1, RecipientUserID: id + 1, Status: "ready", ExpiresAt: time.Now().Add(time.Hour)})
 		}
-		queue.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).Return(nil)
-		queue.EXPECT().FindDispatchCandidates(gomock.Any(), gomock.Any(), gomock.Any()).Return(waiting, nil)
+		queue.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).Return(nil).Once()
+		queue.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).Return(waiting, nil).Once()
 		inHand, takenCount := atomic.Int32{}, atomic.Int32{}
 		mayGoOn := make(chan struct{})
-		queue.EXPECT().Claim(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, id uint, _ string, _ time.Time, _ time.Time) (bool, error) {
+		queue.EXPECT().Claim(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, id uint, _ string, _ time.Time, _ time.Time) (bool, error) {
 				inHand.Add(1)
 				takenCount.Add(1)
 				assert.LessOrEqual(t, id, uint(takenCount.Load())+1, "a later message was taken before an earlier one")
@@ -294,11 +292,11 @@ func TestMessagesAreSentSideBySideUpToTheLimit(t *testing.T) {
 }
 
 func TestQueueingWhatABotSaysAboutItself(t *testing.T) {
-	queue := NewMockPendingMessageRepository(gomock.NewController(t))
-	queue.EXPECT().Enqueue(gomock.Any(), PendingMessage{
+	queue := NewMockPendingMessageRepository(t)
+	queue.EXPECT().Enqueue(mock.Anything, PendingMessage{
 		StrategyBotID: 3, RecipientUserID: 7, Kind: "lifecycle", Text: "started", Status: "ready",
 		NextAttemptAt: journalLookedAt, ExpiresAt: journalLookedAt.Add(time.Hour), CreatedAt: journalLookedAt,
-	}).Return(errJournalStorage)
+	}).Return(errJournalStorage).Once()
 	useCase := NewPendingMessageUseCase(queue, nil, nil, nil, func() time.Time { return journalLookedAt }, "replica-a", 2*time.Minute, 1)
 
 	assert.ErrorIs(t, useCase.EnqueueLifecycleMessage(t.Context(),

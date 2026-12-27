@@ -52,7 +52,7 @@ packages:
       all: false
   github.com/CodeMachine0121/go-trading/internal/pendingmessage:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/replica:
     config:
       all: true

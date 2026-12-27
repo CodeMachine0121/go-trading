@@ -516,12 +516,12 @@ func (journal *botJournal) autoOrderQueue(controller *gomock.Controller) *autoor
 	return repository
 }
 
-func (journal *botJournal) messageQueue(controller *gomock.Controller) *pendingmessage.MockPendingMessageRepository {
-	repository := pendingmessage.NewMockPendingMessageRepository(controller)
-	repository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).DoAndReturn(
+func (journal *botJournal) messageQueue() *pendingmessage.MockPendingMessageRepository {
+	repository := pendingmessage.NewMockPendingMessageRepository(journal.t)
+	repository.EXPECT().Enqueue(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, message pendingmessage.PendingMessage) error {
 			return journal.step(executionContext, "queue "+message.Kind+" message", journalJSON(message))
-		}).AnyTimes()
+		}).Maybe()
 
 	return repository
 }
@@ -733,7 +733,7 @@ func (journal *botJournal) opensTheFeature() {
 			return round
 		}).AnyTimes()
 
-	messages := journal.messageQueue(controller)
+	messages := journal.messageQueue()
 	bots, transactions := journal.strategyBots(controller), journal.transactions(controller)
 	runRecords, autoOrders := journal.runRecordBook(controller), journal.autoOrderQueue(controller)
 	access := strategybot.NewStrategyBotAccessUseCase(bots, transactions)

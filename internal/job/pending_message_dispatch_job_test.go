@@ -5,26 +5,25 @@ import (
 	"testing"
 	"time"
 
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 )
 
 func TestPendingMessageDispatchJobLooksAtTheQueueOnStartAndThenEveryInterval(t *testing.T) {
-	mockController := gomock.NewController(t)
 	looks := make(chan string, 64)
-	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(mockController)
-	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	pendingMessageRepository.EXPECT().FindDispatchCandidates(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, time.Time, int) ([]pendingmessage.PendingMessage, error) {
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
+	pendingMessageRepository.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).Return(nil).Maybe()
+	pendingMessageRepository.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, time.Time, int) ([]pendingmessage.PendingMessage, error) {
 			looks <- "look"
 
 			return []pendingmessage.PendingMessage{}, nil
-		}).AnyTimes()
+		}).Maybe()
 	now := func() time.Time { return currentTime }
 	dispatchJob := NewPendingMessageDispatchJob(pendingmessage.NewPendingMessageUseCase(
-		pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(mockController),
-		pendingmessage.NewMockSentSignalForgetter(mockController), nil, now, "replica-a", 2*time.Minute, 8),
+		pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(t),
+		pendingmessage.NewMockSentSignalForgetter(t), nil, now, "replica-a", 2*time.Minute, 8),
 		testInterval)
 	t.Cleanup(dispatchJob.Stop)
 

@@ -44,7 +44,7 @@ type pendingMessageDispatchUnderTest struct {
 
 func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnderTest {
 	controller := gomock.NewController(t)
-	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
 	transactionRepository := strategybot.NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
@@ -57,12 +57,12 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(t)
 	now := func() time.Time { return dispatchNow }
 	trimmedBefore := []time.Time{}
-	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, cutoff time.Time) error {
+	pendingMessageRepository.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, cutoff time.Time) error {
 			trimmedBefore = append(trimmedBefore, cutoff)
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 
 	strategyBotAccessUseCase := strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository)
 
@@ -98,12 +98,12 @@ func aDueRoundMessage() pendingmessage.PendingMessage {
 }
 
 func (underTest pendingMessageDispatchUnderTest) queueHolds(messages ...pendingmessage.PendingMessage) {
-	underTest.pendingMessageRepository.EXPECT().FindDispatchCandidates(gomock.Any(), gomock.Any(), gomock.Any()).Return(messages, nil)
+	underTest.pendingMessageRepository.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).Return(messages, nil).Once()
 }
 
 func (underTest pendingMessageDispatchUnderTest) claimSucceeds() {
 	underTest.pendingMessageRepository.EXPECT().
-		Claim(gomock.Any(), queuedMessageID, dispatchReplica, dispatchNow, dispatchClaimedUntil).Return(true, nil)
+		Claim(mock.Anything, queuedMessageID, dispatchReplica, dispatchNow, dispatchClaimedUntil).Return(true, nil).Once()
 }
 
 func (underTest pendingMessageDispatchUnderTest) recipientHasADeliverySetting() {
@@ -132,8 +132,8 @@ func TestPendingMessageDispatchSendsAQueuedMessageAndMarksItSent(t *testing.T) {
 	underTest.messageDeliveryProxy.EXPECT().
 		Deliver(mock.Anything, telegramdelivery.MessageDeliveryCredentialVo{BotToken: "the-token", ChatID: "987654"}, queuedRoundText).
 		Return(telegramdelivery.DeliveryResultVo{}, nil).Once()
-	underTest.pendingMessageRepository.EXPECT().MarkSent(gomock.Any(), queuedMessageID, dispatchReplica, dispatchNow).
-		Return(nil)
+	underTest.pendingMessageRepository.EXPECT().MarkSent(mock.Anything, queuedMessageID, dispatchReplica, dispatchNow).
+		Return(nil).Once()
 
 	deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
@@ -144,8 +144,8 @@ func TestPendingMessageDispatchSendsAQueuedMessageAndMarksItSent(t *testing.T) {
 func TestPendingMessageDispatchLeavesAMessageAnotherReplicaTook(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds(aDueRoundMessage())
-	underTest.pendingMessageRepository.EXPECT().Claim(gomock.Any(), queuedMessageID, gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(false, nil)
+	underTest.pendingMessageRepository.EXPECT().Claim(mock.Anything, queuedMessageID, mock.Anything, mock.Anything, mock.Anything).
+		Return(false, nil).Once()
 	// No Deliver expectation: the mock fails the test if Telegram is asked.
 
 	deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
@@ -175,7 +175,7 @@ func TestPendingMessageDispatchPutsATemporaryFailureBackToWait(t *testing.T) {
 			underTest.recipientHasADeliverySetting()
 			underTest.telegramAnswers(testCase.deliveryResult)
 			underTest.pendingMessageRepository.EXPECT().
-				Reschedule(gomock.Any(), queuedMessageID, dispatchReplica, 1, testCase.expectedNextAttemptAt).Return(nil)
+				Reschedule(mock.Anything, queuedMessageID, dispatchReplica, 1, testCase.expectedNextAttemptAt).Return(nil).Once()
 
 			_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
@@ -192,8 +192,8 @@ func TestPendingMessageDispatchRetriesWhenThisSideFails(t *testing.T) {
 	underTest.messageDeliveryProxy.EXPECT().Deliver(mock.Anything, mock.Anything, mock.Anything).
 		Return(telegramdelivery.DeliveryResultVo{}, errors.New("the request could not be built")).Once()
 	underTest.pendingMessageRepository.EXPECT().
-		Reschedule(gomock.Any(), queuedMessageID, dispatchReplica, 1, time.Date(2026, 10, 2, 8, 0, 2, 0, time.UTC)).
-		Return(nil)
+		Reschedule(mock.Anything, queuedMessageID, dispatchReplica, 1, time.Date(2026, 10, 2, 8, 0, 2, 0, time.UTC)).
+		Return(nil).Once()
 
 	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
@@ -235,18 +235,24 @@ func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *test
 
 					return aBotThatIs(strategybot.StrategyBotRunning), nil
 				})
-			halted := underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).
+			botIsHalted := false
+			underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).
 				DoAndReturn(func(executionContext context.Context, halted strategybot.StrategyBot) error {
 					assert.True(t, isInsideTransaction(executionContext), "the bot is halted outside its transaction")
 					assert.Equal(t, string(strategybot.StrategyBotStopped), halted.RunState)
 					assert.Equal(t, string(testCase.expectedHaltReason), halted.HaltReason)
+					botIsHalted = true
 
 					return nil
 				})
 			// Given up only once the bot is halted, so a crash in between sends the refusal again rather than losing the halt.
 			underTest.pendingMessageRepository.EXPECT().
-				Abandon(gomock.Any(), queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonReasonVo(testCase.expectedHaltReason), dispatchNow).
-				Return(nil).After(halted)
+				Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonReasonVo(testCase.expectedHaltReason), dispatchNow).
+				RunAndReturn(func(context.Context, uint, string, pendingmessage.PendingMessageAbandonReasonVo, time.Time) error {
+					assert.True(t, botIsHalted, "the message is given up before its bot is halted")
+
+					return nil
+				}).Once()
 
 			deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
@@ -266,8 +272,8 @@ func TestPendingMessageDispatchOnlyAbandonsWhenTheBotIsAlreadyStopped(t *testing
 		Return(aBotThatIs(strategybot.StrategyBotStopped), nil)
 	// No UpdateRunState expectation: a stopped bot is left as it is.
 	underTest.pendingMessageRepository.EXPECT().
-		Abandon(gomock.Any(), queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedCredentialRejected, dispatchNow).
-		Return(nil)
+		Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedCredentialRejected, dispatchNow).
+		Return(nil).Once()
 
 	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
@@ -311,16 +317,23 @@ func TestPendingMessageDispatchGivesUpAMessageThatCameTooLate(t *testing.T) {
 			expired.ExpiresAt = dispatchNow
 			underTest.queueHolds(expired)
 			underTest.claimSucceeds()
-			forgetCall := (*gomock.Call)(nil)
+			signalIsForgotten := false
 			if testCase.expectsForget {
-				forgetCall = underTest.strategyBotRepository.EXPECT().
-					ForgetSentSignal(gomock.Any(), queuedBotID, queuedRoundSymbol, queuedRoundDueAt).Return(nil)
+				underTest.strategyBotRepository.EXPECT().
+					ForgetSentSignal(gomock.Any(), queuedBotID, queuedRoundSymbol, queuedRoundDueAt).
+					DoAndReturn(func(context.Context, uint, string, time.Time) error {
+						signalIsForgotten = true
+
+						return nil
+					})
 			}
-			abandonCall := underTest.pendingMessageRepository.EXPECT().
-				Abandon(gomock.Any(), queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedExpired, dispatchNow).Return(nil)
-			if forgetCall != nil {
-				abandonCall.After(forgetCall)
-			}
+			underTest.pendingMessageRepository.EXPECT().
+				Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedExpired, dispatchNow).
+				RunAndReturn(func(context.Context, uint, string, pendingmessage.PendingMessageAbandonReasonVo, time.Time) error {
+					assert.Equal(t, testCase.expectsForget, signalIsForgotten, "the message is given up before its bot has forgotten")
+
+					return nil
+				}).Once()
 			// No Deliver expectation: a message too late is never sent.
 
 			_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
@@ -340,8 +353,8 @@ func TestPendingMessageDispatchSendsEachPersonsMessagesInOrder(t *testing.T) {
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
 	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{})
-	underTest.pendingMessageRepository.EXPECT().MarkSent(gomock.Any(), queuedMessageID, gomock.Any(), gomock.Any()).
-		Return(nil)
+	underTest.pendingMessageRepository.EXPECT().MarkSent(mock.Anything, queuedMessageID, mock.Anything, mock.Anything).
+		Return(nil).Once()
 	// No expectation for the later message: it waits for a later look at the queue.
 
 	deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
@@ -352,8 +365,8 @@ func TestPendingMessageDispatchSendsEachPersonsMessagesInOrder(t *testing.T) {
 
 func TestPendingMessageDispatchReportsAQueueItCannotRead(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
-	underTest.pendingMessageRepository.EXPECT().FindDispatchCandidates(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, errors.New("the database went away"))
+	underTest.pendingMessageRepository.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, errors.New("the database went away")).Once()
 
 	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
@@ -366,8 +379,8 @@ func TestPendingMessageDispatchCountsAMessageItSentButCouldNotMark(t *testing.T)
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
 	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{})
-	underTest.pendingMessageRepository.EXPECT().MarkSent(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(errors.New("the database went away"))
+	underTest.pendingMessageRepository.EXPECT().MarkSent(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(errors.New("the database went away")).Once()
 
 	deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
@@ -388,13 +401,12 @@ func TestPendingMessageDispatchDropsWhatSettledAWeekAgoOnEveryLook(t *testing.T)
 var errDispatchStorage = errors.New("the database went away")
 
 func TestPendingMessageDispatchReportsATrimItCannotDo(t *testing.T) {
-	controller := gomock.NewController(t)
-	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
-	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).Return(errDispatchStorage)
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
+	pendingMessageRepository.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).Return(errDispatchStorage).Once()
 	now := func() time.Time { return dispatchNow }
 	dispatchUseCase := pendingmessage.NewPendingMessageUseCase(
-		pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(controller),
-		pendingmessage.NewMockSentSignalForgetter(controller), nil, now, dispatchReplica, 2*time.Minute, 8)
+		pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(t),
+		pendingmessage.NewMockSentSignalForgetter(t), nil, now, dispatchReplica, 2*time.Minute, 8)
 
 	_, dispatchError := dispatchUseCase.DispatchPendingMessages(t.Context())
 
@@ -404,8 +416,8 @@ func TestPendingMessageDispatchReportsATrimItCannotDo(t *testing.T) {
 func TestPendingMessageDispatchLeavesAMessageItCouldNotTake(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds(aDueRoundMessage())
-	underTest.pendingMessageRepository.EXPECT().Claim(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(false, errDispatchStorage)
+	underTest.pendingMessageRepository.EXPECT().Claim(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(false, errDispatchStorage).Once()
 	// No Deliver expectation: a message not taken is never sent.
 
 	deliveredCount, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
@@ -443,8 +455,8 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 				underTest.queueHolds(expired)
 				underTest.claimSucceeds()
 				underTest.pendingMessageRepository.EXPECT().
-					Abandon(gomock.Any(), queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedExpired, dispatchNow).
-					Return(errDispatchStorage)
+					Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedExpired, dispatchNow).
+					Return(errDispatchStorage).Once()
 			},
 		},
 		{
@@ -457,8 +469,8 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 				underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
 					Return(aBotThatIs(strategybot.StrategyBotStopped), nil)
 				underTest.pendingMessageRepository.EXPECT().
-					Abandon(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(errDispatchStorage)
+					Abandon(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(errDispatchStorage).Once()
 			},
 		},
 		{
@@ -469,8 +481,8 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 				underTest.recipientHasADeliverySetting()
 				underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureUnreachable})
 				underTest.pendingMessageRepository.EXPECT().
-					Reschedule(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(errDispatchStorage)
+					Reschedule(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(errDispatchStorage).Once()
 			},
 		},
 	}
@@ -497,8 +509,8 @@ func TestPendingMessageDispatchGivesUpARefusedMessageForABotThatIsGone(t *testin
 	underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
 		Return(strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(queuedBotID))
 	underTest.pendingMessageRepository.EXPECT().
-		Abandon(gomock.Any(), queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedDestinationNotFound, dispatchNow).
-		Return(nil)
+		Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedDestinationNotFound, dispatchNow).
+		Return(nil).Once()
 
 	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
 
@@ -509,15 +521,14 @@ func TestPendingMessageDispatchGivesUpARefusedMessageForABotThatIsGone(t *testin
 func sequencedDispatch(
 	t *testing.T, moments ...time.Time,
 ) (*pendingmessage.PendingMessageUseCase, *pendingmessage.MockPendingMessageRepository, *[]time.Time) {
-	controller := gomock.NewController(t)
-	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
 	trimmedBefore := []time.Time{}
-	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, cutoff time.Time) error {
+	pendingMessageRepository.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, cutoff time.Time) error {
 			trimmedBefore = append(trimmedBefore, cutoff)
 
 			return nil
-		}).AnyTimes()
+		}).Maybe()
 	readCount := 0
 	now := func() time.Time {
 		moment := moments[min(readCount, len(moments)-1)]
@@ -527,15 +538,15 @@ func sequencedDispatch(
 	}
 
 	return pendingmessage.NewPendingMessageUseCase(
-			pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(controller),
-			pendingmessage.NewMockSentSignalForgetter(controller), nil, now, dispatchReplica, 2*time.Minute, 8),
+			pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(t),
+			pendingmessage.NewMockSentSignalForgetter(t), nil, now, dispatchReplica, 2*time.Minute, 8),
 		pendingMessageRepository, &trimmedBefore
 }
 
 func TestPendingMessageDispatchTrimsAtMostOnceAMinute(t *testing.T) {
 	dispatchUseCase, pendingMessageRepository, trimmedBefore := sequencedDispatch(t,
 		dispatchNow, dispatchNow.Add(30*time.Second), dispatchNow.Add(time.Minute))
-	pendingMessageRepository.EXPECT().FindDispatchCandidates(gomock.Any(), gomock.Any(), gomock.Any()).
+	pendingMessageRepository.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Times(3)
 
 	for range 3 {
@@ -549,12 +560,12 @@ func TestPendingMessageDispatchTrimsAtMostOnceAMinute(t *testing.T) {
 func TestPendingMessageDispatchTakesEachMessageAtTheMomentItsTurnComes(t *testing.T) {
 	turnCameAt := dispatchNow.Add(3 * time.Minute)
 	dispatchUseCase, pendingMessageRepository, _ := sequencedDispatch(t, dispatchNow, turnCameAt)
-	pendingMessageRepository.EXPECT().FindDispatchCandidates(gomock.Any(), dispatchNow, gomock.Any()).
-		Return([]pendingmessage.PendingMessage{aDueRoundMessage()}, nil)
+	pendingMessageRepository.EXPECT().FindDispatchCandidates(mock.Anything, dispatchNow, mock.Anything).
+		Return([]pendingmessage.PendingMessage{aDueRoundMessage()}, nil).Once()
 	// Claimed until two minutes after its own turn, not after the look at the queue, which is already past.
 	pendingMessageRepository.EXPECT().
-		Claim(gomock.Any(), queuedMessageID, dispatchReplica, turnCameAt, turnCameAt.Add(2*time.Minute)).
-		Return(false, nil)
+		Claim(mock.Anything, queuedMessageID, dispatchReplica, turnCameAt, turnCameAt.Add(2*time.Minute)).
+		Return(false, nil).Once()
 
 	_, dispatchError := dispatchUseCase.DispatchPendingMessages(t.Context())
 

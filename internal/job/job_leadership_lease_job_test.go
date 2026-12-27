@@ -8,7 +8,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
@@ -76,14 +75,13 @@ func TestJobLeadershipLeaseJobSaysWhenTheDutyIsLostOrCannotBeRenewed(t *testing.
 
 func TestPendingMessageDispatchJobSaysWhenTheQueueCannotBeRead(t *testing.T) {
 	recorded := captureRecords(t)
-	mockController := gomock.NewController(t)
-	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(mockController)
-	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).
-		Return(errors.New("storage unavailable")).AnyTimes()
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
+	pendingMessageRepository.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).
+		Return(errors.New("storage unavailable")).Maybe()
 	now := func() time.Time { return currentTime }
 	dispatchJob := NewPendingMessageDispatchJob(pendingmessage.NewPendingMessageUseCase(
-		pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(mockController),
-		pendingmessage.NewMockSentSignalForgetter(mockController), nil, now, "replica-a", 2*time.Minute, 8),
+		pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(t),
+		pendingmessage.NewMockSentSignalForgetter(t), nil, now, "replica-a", 2*time.Minute, 8),
 		time.Hour)
 	t.Cleanup(dispatchJob.Stop)
 
