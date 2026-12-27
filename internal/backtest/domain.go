@@ -274,7 +274,6 @@ func (backtestDomain BacktestDomain) Interval() market.AggregationIntervalDomain
 	return backtestDomain.interval
 }
 
-// Parameters already carry each declared parameter's resolved value.
 // RequireSpotParameters refuses an order flow declaration on a spot replay, whose bars carry no footprint; contract replays never ask.
 func (backtestDomain BacktestDomain) RequireSpotParameters() error {
 	if kindError := backtestDomain.parameters.RequireMarketDataKind(
@@ -285,6 +284,7 @@ func (backtestDomain BacktestDomain) RequireSpotParameters() error {
 	return nil
 }
 
+// Parameters already carry each declared parameter's resolved value.
 func (backtestDomain BacktestDomain) Parameters() strategyscript.StrategyScriptParametersDomain {
 	return backtestDomain.parameters
 }
