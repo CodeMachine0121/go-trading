@@ -2,9 +2,6 @@ package user
 
 import (
 	"context"
-	"errors"
-	"fmt"
-	"sync"
 	"time"
 )
 
@@ -13,36 +10,12 @@ const (
 	userLookupTimeout                = 5 * time.Second
 )
 
-// rememberedUserIdentity holds only non-sensitive account identity fields; password proofs and sign-in lockout counters are never kept in memory.
-type rememberedUserIdentity struct {
-	id          uint
-	email       string
-	isEnabled   bool
-	isAdmin     bool
-	cachedUntil time.Time
-}
-
-// userLookupFlight coalesces concurrent cache misses for one user ID without untyped polymorphism.
-type userLookupFlight struct {
-	done  chan struct{}
-	user  User
-	err   error
-	stale bool
-	// panicMessage is non-empty when the lookup panicked; every waiter re-panics so the caller's own recovery handles it exactly as a direct lookup would.
-	panicMessage string
-}
-
-var errUserLookupPanicked = errors.New("user lookup panicked")
-
 // UserIdentityMemory keeps recently verified, activated users' non-sensitive identity fields in this process for a short TTL and coalesces concurrent misses per user ID.
 // Pending accounts (IsEnabled == false), missing accounts, and errors are never remembered so operator activation takes effect immediately.
 type UserIdentityMemory struct {
 	now        func() time.Time
 	ttl        time.Duration
-	maxEntries int
-	mutex      sync.Mutex
-	entries    map[uint]rememberedUserIdentity
-	flights    map[uint]*userLookupFlight
+	identities *userIdentities
 }
 
 // NewUserIdentityMemory constructs a bounded identity cache; ttl <= 0 disables caching and maxEntries <= 0 defaults to 10000.
@@ -54,11 +27,15 @@ func NewUserIdentityMemory(
 	}
 
 	return &UserIdentityMemory{
-		now:        now,
-		ttl:        ttl,
-		maxEntries: maxEntries,
-		entries:    make(map[uint]rememberedUserIdentity),
-		flights:    make(map[uint]*userLookupFlight),
+		now: now,
+		ttl: ttl,
+		identities: &userIdentities{
+			now:        now,
+			ttl:        ttl,
+			maxEntries: maxEntries,
+			entries:    make(map[uint]rememberedUserIdentity),
+			flights:    make(map[uint]*userLookupFlight),
+		},
 	}
 }
 
@@ -75,9 +52,9 @@ func (memory *UserIdentityMemory) RecallOrFetch(
 		return User{}, contextError
 	}
 
-	cachedUser, found, flight, isLeader := memory.recallOrStartFlight(userID, memory.now())
-	if found {
-		return cachedUser, nil
+	rememberedUser, flight, isLeader := memory.identities.recallOrJoin(userID, memory.now())
+	if flight == nil {
+		return rememberedUser, nil
 	}
 
 	if isLeader {
@@ -85,19 +62,8 @@ func (memory *UserIdentityMemory) RecallOrFetch(
 			context.WithoutCancel(executionContext), userLookupTimeout)
 		go func() {
 			defer releaseFetch()
-			fetchedUser := User{}
-			fetchError := error(nil)
-			panicMessage := ""
-			func() {
-				defer func() {
-					if recovered := recover(); recovered != nil {
-						panicMessage = fmt.Sprint(recovered)
-						fetchError = errUserLookupPanicked
-					}
-				}()
-				fetchedUser, fetchError = fetch(fetchContext)
-			}()
-			memory.finishFlight(userID, flight, fetchedUser, fetchError, panicMessage)
+			flight.lookUp(fetchContext, fetch)
+			memory.identities.land(flight)
 		}()
 	}
 
@@ -119,89 +85,5 @@ func (memory *UserIdentityMemory) Forget(userID uint) {
 		return
 	}
 
-	memory.mutex.Lock()
-	defer memory.mutex.Unlock()
-
-	delete(memory.entries, userID)
-	if flight, exists := memory.flights[userID]; exists {
-		flight.stale = true
-	}
-}
-
-// recallOrStartFlight scopes the mutex to checking the cache and joining or creating the single in-flight lookup so database I/O runs unlocked.
-func (memory *UserIdentityMemory) recallOrStartFlight(
-	userID uint, now time.Time,
-) (User, bool, *userLookupFlight, bool) {
-	memory.mutex.Lock()
-	defer memory.mutex.Unlock()
-
-	if entry, found := memory.entries[userID]; found {
-		if now.Before(entry.cachedUntil) {
-			return User{
-				ID:        entry.id,
-				Email:     entry.email,
-				IsEnabled: entry.isEnabled,
-				IsAdmin:   entry.isAdmin,
-			}, true, nil, false
-		}
-		delete(memory.entries, userID)
-	}
-
-	if flight, inFlight := memory.flights[userID]; inFlight {
-		return User{}, false, flight, false
-	}
-
-	flight := &userLookupFlight{done: make(chan struct{})}
-	memory.flights[userID] = flight
-
-	return User{}, false, flight, true
-}
-
-// finishFlight scopes the mutex to recording an activated identity, removing the completed flight, and waking waiters via defer-released locking.
-func (memory *UserIdentityMemory) finishFlight(
-	userID uint, flight *userLookupFlight, fetchedUser User, fetchError error, panicMessage string,
-) {
-	identity := User{}
-	if fetchError == nil {
-		identity = User{
-			ID:        fetchedUser.ID,
-			Email:     fetchedUser.Email,
-			IsEnabled: fetchedUser.IsEnabled,
-			IsAdmin:   fetchedUser.IsAdmin,
-		}
-	}
-
-	memory.mutex.Lock()
-	defer memory.mutex.Unlock()
-
-	if fetchError == nil && identity.IsEnabled && !flight.stale {
-		now := memory.now()
-		if _, exists := memory.entries[userID]; !exists && len(memory.entries) >= memory.maxEntries {
-			for key, entry := range memory.entries {
-				if !now.Before(entry.cachedUntil) {
-					delete(memory.entries, key)
-				}
-			}
-			for key := range memory.entries {
-				if len(memory.entries) < memory.maxEntries {
-					break
-				}
-				delete(memory.entries, key)
-			}
-		}
-
-		memory.entries[userID] = rememberedUserIdentity{
-			id:          identity.ID,
-			email:       identity.Email,
-			isEnabled:   identity.IsEnabled,
-			isAdmin:     identity.IsAdmin,
-			cachedUntil: now.Add(memory.ttl),
-		}
-	}
-
-	flight.user = identity
-	flight.err = fetchError
-	flight.panicMessage = panicMessage
-	delete(memory.flights, userID)
-	close(flight.done)
+	memory.identities.forget(userID)
 }
