@@ -2,7 +2,6 @@ package replica
 
 import (
 	"context"
-	"sync"
 	"time"
 )
 
@@ -15,10 +14,7 @@ type JobLeadershipService struct {
 	now                          func() time.Time
 	term                         JobLeadershipTermDomain
 	replicaName                  string
-
-	mutex     sync.Mutex
-	held      bool
-	heldUntil time.Time
+	duty                         heldDuty
 }
 
 func NewJobLeadershipService(
@@ -46,60 +42,26 @@ func (jobLeadershipService *JobLeadershipService) Renew(
 		executionContext, jobLeadershipLeaseName, jobLeadershipService.replicaName,
 		acquiredAt, jobLeadershipService.term.ExpiresAt(acquiredAt))
 
-	jobLeadershipService.mutex.Lock()
-	defer jobLeadershipService.mutex.Unlock()
-
 	if acquireError != nil {
-		// Reported as lost only once the last successful renewal has run out.
-		ranOut := jobLeadershipService.held && !acquiredAt.Before(jobLeadershipService.heldUntil)
-		if ranOut {
-			jobLeadershipService.held = false
-		}
-
-		return JobLeadershipChangeDto{Lost: ranOut}, acquireError
+		return jobLeadershipService.duty.EndIfRunOut(acquiredAt), acquireError
 	}
 
-	wasHeld := jobLeadershipService.held
-	jobLeadershipService.held = acquired
-	jobLeadershipService.heldUntil = jobLeadershipService.term.HeldUntil(acquiredAt)
-
-	change := JobLeadershipChangeDto{
-		Gained: !wasHeld && jobLeadershipService.held,
-		Lost:   wasHeld && !jobLeadershipService.held,
-	}
-
-	return change, nil
+	return jobLeadershipService.duty.Renew(acquired, jobLeadershipService.term.HeldUntil(acquiredAt)), nil
 }
 
 // IsLeader reads the clock on every question, held or not, so each question is a moment the answer can be checked against.
 func (jobLeadershipService *JobLeadershipService) IsLeader() bool {
-	now := jobLeadershipService.now()
-
-	jobLeadershipService.mutex.Lock()
-	defer jobLeadershipService.mutex.Unlock()
-
-	return jobLeadershipService.held && now.Before(jobLeadershipService.heldUntil)
+	return jobLeadershipService.duty.IsHeldAt(jobLeadershipService.now())
 }
 
 // Release gives the duty back so the next replica need not wait out the lease, and reports whether there was one to give.
 func (jobLeadershipService *JobLeadershipService) Release(executionContext context.Context) (bool, error) {
-	if !jobLeadershipService.forgetDuty() {
+	if !jobLeadershipService.duty.End() {
 		return false, nil
 	}
 
 	return true, jobLeadershipService.jobLeadershipLeaseRepository.Release(
 		executionContext, jobLeadershipLeaseName, jobLeadershipService.replicaName)
-}
-
-// forgetDuty exists to scope the lock with defer, so the storage write in Release happens after the lock is let go.
-func (jobLeadershipService *JobLeadershipService) forgetDuty() bool {
-	jobLeadershipService.mutex.Lock()
-	defer jobLeadershipService.mutex.Unlock()
-
-	wasHeld := jobLeadershipService.held
-	jobLeadershipService.held = false
-
-	return wasHeld
 }
 
 // JobLeadershipApplication is all a background job needs to know about replicas: whether this one is on duty.
