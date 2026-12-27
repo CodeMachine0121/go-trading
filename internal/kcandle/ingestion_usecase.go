@@ -14,18 +14,14 @@ import (
 // KCandleIngestionService keeps stored K candles current via a startup backfill and a periodic round, both funnelled through one path.
 // The watchlist is read once at the start of each run, so changes apply on the next round and a running round keeps its list.
 type KCandleIngestionService struct {
-	ingester                        KCandleIngester[MarketKCandleVo, KCandle]
-	kCandleHistorySyncRunRepository IKCandleHistorySyncRunRepository
-	tradingSymbolReader             ITradingSymbolReader
-	now                             func() time.Time
-	sleep                           func(time.Duration)
-	marketCatalogDomain             market.MarketCatalogDomain
-	roundCandleCount                int
-	backfillLookback                time.Duration
-	marketClosureLedger             *kCandleIngestionMarketClosureLedger
-	historySyncCapacity             KCandleHistorySyncCapacityDomain
-	// historySyncStartMutex makes counting and recording one step, so two starts cannot both take the last place.
-	historySyncStartMutex sync.Mutex
+	ingester            KCandleIngester[MarketKCandleVo, KCandle]
+	historySyncs        *KCandleHistorySyncs[KCandleHistorySyncRun]
+	tradingSymbolReader ITradingSymbolReader
+	now                 func() time.Time
+	marketCatalogDomain market.MarketCatalogDomain
+	roundCandleCount    int
+	backfillLookback    time.Duration
+	marketClosureLedger *kCandleIngestionMarketClosureLedger
 	// replicaName marks the syncs this replica runs, so only its vanishing marks them interrupted.
 	replicaName string
 }
@@ -44,17 +40,16 @@ func NewKCandleIngestionService(
 	replicaName string,
 ) *KCandleIngestionService {
 	return &KCandleIngestionService{
-		ingester:                        NewKCandleIngester(kCandleRepository, marketDataProxy),
-		kCandleHistorySyncRunRepository: kCandleHistorySyncRunRepository,
-		tradingSymbolReader:             tradingSymbolReader,
-		now:                             now,
-		sleep:                           sleep,
-		marketCatalogDomain:             marketCatalogDomain,
-		roundCandleCount:                roundCandleCount,
-		backfillLookback:                backfillLookback,
-		marketClosureLedger:             newKCandleIngestionMarketClosureLedger(),
-		replicaName:                     replicaName,
-		historySyncCapacity:             NewKCandleHistorySyncCapacityDomain(historySyncMaxConcurrentSyncs),
+		ingester: NewKCandleIngester(kCandleRepository, marketDataProxy),
+		historySyncs: NewKCandleHistorySyncs("k candle history sync", kCandleHistorySyncRunRepository, now, sleep,
+			NewKCandleHistorySyncCapacityDomain(historySyncMaxConcurrentSyncs)),
+		tradingSymbolReader: tradingSymbolReader,
+		now:                 now,
+		marketCatalogDomain: marketCatalogDomain,
+		roundCandleCount:    roundCandleCount,
+		backfillLookback:    backfillLookback,
+		marketClosureLedger: newKCandleIngestionMarketClosureLedger(),
+		replicaName:         replicaName,
 	}
 }
 
@@ -137,73 +132,46 @@ func (kCandleIngestionService *KCandleIngestionService) StartHistorySyncFor(
 	}
 	chunks := ingestionDomain.HistoryChunks(target.Symbol, target.Market.Value(), lookback.Duration())
 
-	syncRun, saveError := kCandleIngestionService.recordRunningHistorySync(
-		executionContext, KCandleHistorySyncRun{
-			Symbol:       registeredSymbol.Symbol,
-			LookbackDays: syncDto.LookbackDays,
-			Status:       string(KCandleHistorySyncRunning),
-			ReplicaName:  kCandleIngestionService.replicaName,
-			TotalChunks:  len(chunks),
-			StartedAt:    ingestionDomain.CurrentTime(),
-		})
-	if saveError != nil {
-		// Without a findable run nothing can observe or sweep the work, so nothing is started.
-		return KCandleHistorySyncRunDto{}, saveError
+	syncRun, startError := kCandleIngestionService.historySyncs.Start(executionContext, KCandleHistorySyncRun{
+		Symbol:       target.Symbol,
+		LookbackDays: syncDto.LookbackDays,
+		Status:       string(KCandleHistorySyncRunning),
+		ReplicaName:  kCandleIngestionService.replicaName,
+		TotalChunks:  len(chunks),
+		StartedAt:    ingestionDomain.CurrentTime(),
+	})
+	if startError != nil {
+		return KCandleHistorySyncRunDto{}, startError
 	}
 
-	go (&kCandleHistorySyncRunner{
-		kCandleIngestionService: kCandleIngestionService,
-		syncRun:                 syncRun,
-		target:                  target,
-		ingestionDomain:         ingestionDomain,
-		chunks:                  chunks,
-	}).run()
+	syncRunDomain := NewKCandleHistorySyncRunDomain(syncRun)
+	go kCandleIngestionService.historySyncs.Carry(syncRunDomain, func(workContext context.Context) error {
+		return kCandleIngestionService.ingester.WalkHistory(workContext, ingestionDomain, target, chunks,
+			func(completedChunks int, symbolReport KCandleSymbolIngestionReportDto) {
+				syncRunDomain.NoteCandles(completedChunks, symbolReport)
+				kCandleIngestionService.historySyncs.SaveProgress(syncRunDomain)
+			})
+	})
 
 	return syncRun.ToDto(), nil
-}
-
-// recordRunningHistorySync holds historySyncStartMutex from the count to the write, so the lock is released on every return.
-func (kCandleIngestionService *KCandleIngestionService) recordRunningHistorySync(
-	executionContext context.Context, syncRun KCandleHistorySyncRun,
-) (KCandleHistorySyncRun, error) {
-	kCandleIngestionService.historySyncStartMutex.Lock()
-	defer kCandleIngestionService.historySyncStartMutex.Unlock()
-
-	runningCount, countError := kCandleIngestionService.kCandleHistorySyncRunRepository.CountRunning(
-		executionContext)
-	if countError != nil {
-		return KCandleHistorySyncRun{}, countError
-	}
-
-	if admitError := kCandleIngestionService.historySyncCapacity.Admit(runningCount); admitError != nil {
-		return KCandleHistorySyncRun{}, admitError
-	}
-
-	return kCandleIngestionService.kCandleHistorySyncRunRepository.Save(executionContext, syncRun)
 }
 
 func (kCandleIngestionService *KCandleIngestionService) GetHistorySyncRun(
 	executionContext context.Context, id uint,
 ) (KCandleHistorySyncRunDto, error) {
-	syncRun, found, findError := kCandleIngestionService.kCandleHistorySyncRunRepository.FindOne(
-		executionContext, id)
+	syncRun, findError := kCandleIngestionService.historySyncs.Get(executionContext, id)
 	if findError != nil {
 		return KCandleHistorySyncRunDto{}, findError
-	}
-	if !found {
-		return KCandleHistorySyncRunDto{}, ErrKCandleHistorySyncRunNotFound
 	}
 
 	return syncRun.ToDto(), nil
 }
 
-// FailInterruptedWork fails runs left running by replicas no longer alive, since a run lives only in the replica that started it.
+// FailInterruptedWork fails the spot runs cut off by a replica that is gone and returns how many.
 func (kCandleIngestionService *KCandleIngestionService) FailInterruptedWork(
 	executionContext context.Context, liveReplicaNames []string,
 ) (int, error) {
-	return kCandleIngestionService.kCandleHistorySyncRunRepository.FailRunningOutside(
-		executionContext, liveReplicaNames, kCandleHistorySyncInterrupted,
-		kCandleIngestionService.now())
+	return kCandleIngestionService.historySyncs.FailInterrupted(executionContext, liveReplicaNames)
 }
 
 // reachSymbolOnDemand validates and finds the symbol for the manual fetches and drops any presumed closure, since a manual request means the source should really be asked.

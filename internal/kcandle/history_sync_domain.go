@@ -27,3 +27,42 @@ func (kCandleHistorySyncCapacityDomain KCandleHistorySyncCapacityDomain) Admit(r
 
 	return nil
 }
+
+// KCandleHistorySyncRunDomain is a spot sync under way: the row it was started with and the progress it has made, so any ending, even a panic, reports what actually happened. It changes in place, hence the pointer.
+type KCandleHistorySyncRunDomain struct {
+	syncRun KCandleHistorySyncRun
+	// fetchFailureReason is only told by the ending, never by a progress write.
+	fetchFailureReason string
+}
+
+func NewKCandleHistorySyncRunDomain(syncRun KCandleHistorySyncRun) *KCandleHistorySyncRunDomain {
+	return &KCandleHistorySyncRunDomain{syncRun: syncRun}
+}
+
+func (syncRunDomain *KCandleHistorySyncRunDomain) ID() uint {
+	return syncRunDomain.syncRun.ID
+}
+
+func (syncRunDomain *KCandleHistorySyncRunDomain) NoteCandles(
+	completedChunks int, symbolReport KCandleSymbolIngestionReportDto,
+) {
+	syncRunDomain.syncRun.CompletedChunks = completedChunks
+	syncRunDomain.syncRun.StoredCount = symbolReport.StoredCount
+	syncRunDomain.syncRun.SkippedCount = symbolReport.SkippedCount
+	syncRunDomain.syncRun.PresumedClosedDayCount = symbolReport.PresumedClosedDayCount
+	syncRunDomain.fetchFailureReason = symbolReport.FetchFailureReason
+}
+
+func (syncRunDomain *KCandleHistorySyncRunDomain) InProgress() KCandleHistorySyncRun {
+	return syncRunDomain.syncRun
+}
+
+func (syncRunDomain *KCandleHistorySyncRunDomain) Ended(ending KCandleHistorySyncEndingVo) KCandleHistorySyncRun {
+	endedRun := syncRunDomain.syncRun
+	endedRun.FetchFailureReason = syncRunDomain.fetchFailureReason
+	endedRun.FailureReason = ending.FailureReason
+	endedRun.FinishedAt = &ending.FinishedAt
+	endedRun.Status = string(ending.Status())
+
+	return endedRun
+}

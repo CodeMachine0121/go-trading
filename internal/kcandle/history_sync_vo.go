@@ -1,5 +1,7 @@
 package kcandle
 
+import "time"
+
 // KCandleHistorySyncRunStatusVo is where one history sync has got to: running, succeeded, or failed.
 type KCandleHistorySyncRunStatusVo string
 
@@ -22,4 +24,18 @@ func NewKCandleHistorySyncRunStatusVo(status string) KCandleHistorySyncRunStatus
 	default:
 		return KCandleHistorySyncFailed
 	}
+}
+
+// KCandleHistorySyncEndingVo is how one history sync ended; an empty failure reason means success, and a source refusal is told on the run itself.
+type KCandleHistorySyncEndingVo struct {
+	FinishedAt    time.Time
+	FailureReason string
+}
+
+func (endingVo KCandleHistorySyncEndingVo) Status() KCandleHistorySyncRunStatusVo {
+	if endingVo.FailureReason != "" {
+		return KCandleHistorySyncFailed
+	}
+
+	return KCandleHistorySyncSucceeded
 }

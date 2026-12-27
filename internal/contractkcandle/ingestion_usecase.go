@@ -15,20 +15,16 @@ import (
 
 // ContractKCandleIngestionService keeps stored contract K candles current, reusing KCandleIngestionDomain's window logic; contracts never close, so there are no holidays or sessions.
 type ContractKCandleIngestionService struct {
-	ingester                                kcandle.KCandleIngester[ContractMarketKCandleVo, KCandleContract]
-	kCandleContractHistorySyncRunRepository IKCandleContractHistorySyncRunRepository
-	contractTradingSymbolReader             IContractTradingSymbolReader
-	now                                     func() time.Time
-	sleep                                   func(time.Duration)
+	ingester                    kcandle.KCandleIngester[ContractMarketKCandleVo, KCandleContract]
+	historySyncs                *kcandle.KCandleHistorySyncs[KCandleContractHistorySyncRun]
+	contractTradingSymbolReader IContractTradingSymbolReader
+	now                         func() time.Time
 	// roundTheClockMarket is borrowed from the catalogue, so a contract takes the spot path with no session or holiday.
 	roundTheClockMarket market.MarketDomain
 	roundCandleCount    int
 	backfillLookback    time.Duration
 	// positionStatisticService fills the position statistics half of each history sync.
 	positionStatisticService *contractmarketdata.ContractPositionStatisticService
-	historySyncCapacity      kcandle.KCandleHistorySyncCapacityDomain
-	// historySyncStartMutex makes counting and recording one step, so two starts cannot both take the last place.
-	historySyncStartMutex sync.Mutex
 	// replicaName marks the syncs this replica runs, so only its vanishing marks them interrupted.
 	replicaName string
 }
@@ -48,17 +44,17 @@ func NewContractKCandleIngestionService(
 	replicaName string,
 ) *ContractKCandleIngestionService {
 	return &ContractKCandleIngestionService{
-		ingester:                                kcandle.NewKCandleIngester(kCandleContractRepository, contractMarketDataProxy),
-		kCandleContractHistorySyncRunRepository: kCandleContractHistorySyncRunRepository,
-		contractTradingSymbolReader:             contractTradingSymbolReader,
-		now:                                     now,
-		sleep:                                   sleep,
-		roundTheClockMarket:                     marketCatalogDomain.MarketOf(string(market.MarketCrypto)),
-		roundCandleCount:                        roundCandleCount,
-		backfillLookback:                        backfillLookback,
-		positionStatisticService:                positionStatisticService,
-		replicaName:                             replicaName,
-		historySyncCapacity:                     kcandle.NewKCandleHistorySyncCapacityDomain(historySyncMaxConcurrentSyncs),
+		ingester: kcandle.NewKCandleIngester(kCandleContractRepository, contractMarketDataProxy),
+		historySyncs: kcandle.NewKCandleHistorySyncs(
+			"contract k candle history sync", kCandleContractHistorySyncRunRepository, now, sleep,
+			kcandle.NewKCandleHistorySyncCapacityDomain(historySyncMaxConcurrentSyncs)),
+		contractTradingSymbolReader: contractTradingSymbolReader,
+		now:                         now,
+		roundTheClockMarket:         marketCatalogDomain.MarketOf(string(market.MarketCrypto)),
+		roundCandleCount:            roundCandleCount,
+		backfillLookback:            backfillLookback,
+		positionStatisticService:    positionStatisticService,
+		replicaName:                 replicaName,
 	}
 }
 
@@ -126,15 +122,17 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) StartHis
 		return KCandleContractHistorySyncRunDto{}, reachError
 	}
 
-	chunks := ingestionDomain.HistoryChunks(
-		registeredSymbol.Symbol, contractKCandleIngestionService.roundTheClockMarket.Value(), lookback.Duration())
+	target := kcandle.KCandleIngestionTargetVo{
+		Symbol: registeredSymbol.Symbol, Market: contractKCandleIngestionService.roundTheClockMarket,
+	}
+	chunks := ingestionDomain.HistoryChunks(target.Symbol, target.Market.Value(), lookback.Duration())
 	// Statistics use the same clock reading and lookback so both histories cover the same stretch.
 	positionStatisticHistory := contractmarketdata.NewContractPositionStatisticHistoryDomain(
 		ingestionDomain.CurrentTime(), lookback.Duration())
 
-	syncRun, saveError := contractKCandleIngestionService.recordRunningHistorySync(
+	syncRun, startError := contractKCandleIngestionService.historySyncs.Start(
 		executionContext, KCandleContractHistorySyncRun{
-			Symbol:                     registeredSymbol.Symbol,
+			Symbol:                     target.Symbol,
 			LookbackDays:               syncDto.LookbackDays,
 			Status:                     string(kcandle.KCandleHistorySyncRunning),
 			ReplicaName:                contractKCandleIngestionService.replicaName,
@@ -142,71 +140,49 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) StartHis
 			StartedAt:                  ingestionDomain.CurrentTime(),
 			PositionStatisticTotalDays: len(positionStatisticHistory.Days()),
 		})
-	if saveError != nil {
-		// Do not start work that no one could find or a restart could sweep.
-		return KCandleContractHistorySyncRunDto{}, saveError
+	if startError != nil {
+		return KCandleContractHistorySyncRunDto{}, startError
 	}
 
-	go (&contractKCandleHistorySyncRunner{
-		contractKCandleIngestionService: contractKCandleIngestionService,
-		syncRun:                         syncRun,
-		target: kcandle.KCandleIngestionTargetVo{
-			Symbol: registeredSymbol.Symbol, Market: contractKCandleIngestionService.roundTheClockMarket,
-		},
-		ingestionDomain:          ingestionDomain,
-		chunks:                   chunks,
-		positionStatisticHistory: positionStatisticHistory,
-		positionStatisticProgress: contractmarketdata.ContractPositionStatisticSyncProgressDto{
-			TotalDays: len(positionStatisticHistory.Days()),
-		},
-	}).run()
+	syncRunDomain := NewKCandleContractHistorySyncRunDomain(syncRun)
+	go contractKCandleIngestionService.historySyncs.Carry(syncRunDomain, func(workContext context.Context) error {
+		walkError := contractKCandleIngestionService.ingester.WalkHistory(workContext, ingestionDomain, target, chunks,
+			func(completedChunks int, symbolReport kcandle.KCandleSymbolIngestionReportDto) {
+				syncRunDomain.NoteCandles(completedChunks, symbolReport)
+				contractKCandleIngestionService.historySyncs.SaveProgress(syncRunDomain)
+			})
+		if walkError != nil {
+			return walkError
+		}
+
+		// The candle source refusing does not skip the statistics, which come from a different source.
+		return contractKCandleIngestionService.positionStatisticService.SyncHistory(
+			workContext, target.Symbol, positionStatisticHistory,
+			func(progress contractmarketdata.ContractPositionStatisticSyncProgressDto) {
+				syncRunDomain.NotePositionStatistics(progress)
+				contractKCandleIngestionService.historySyncs.SaveProgress(syncRunDomain)
+			})
+	})
 
 	return syncRun.ToDto(), nil
-}
-
-// recordRunningHistorySync holds historySyncStartMutex from the count to the write, so the lock is released on every return.
-func (contractKCandleIngestionService *ContractKCandleIngestionService) recordRunningHistorySync(
-	executionContext context.Context, syncRun KCandleContractHistorySyncRun,
-) (KCandleContractHistorySyncRun, error) {
-	contractKCandleIngestionService.historySyncStartMutex.Lock()
-	defer contractKCandleIngestionService.historySyncStartMutex.Unlock()
-
-	runningCount, countError := contractKCandleIngestionService.kCandleContractHistorySyncRunRepository.
-		CountRunning(executionContext)
-	if countError != nil {
-		return KCandleContractHistorySyncRun{}, countError
-	}
-
-	if admitError := contractKCandleIngestionService.historySyncCapacity.Admit(runningCount); admitError != nil {
-		return KCandleContractHistorySyncRun{}, admitError
-	}
-
-	return contractKCandleIngestionService.kCandleContractHistorySyncRunRepository.Save(
-		executionContext, syncRun)
 }
 
 func (contractKCandleIngestionService *ContractKCandleIngestionService) GetHistorySyncRun(
 	executionContext context.Context, id uint,
 ) (KCandleContractHistorySyncRunDto, error) {
-	syncRun, found, findError := contractKCandleIngestionService.
-		kCandleContractHistorySyncRunRepository.FindOne(executionContext, id)
+	syncRun, findError := contractKCandleIngestionService.historySyncs.Get(executionContext, id)
 	if findError != nil {
 		return KCandleContractHistorySyncRunDto{}, findError
-	}
-	if !found {
-		return KCandleContractHistorySyncRunDto{}, kcandle.ErrKCandleHistorySyncRunNotFound
 	}
 
 	return syncRun.ToDto(), nil
 }
 
-// FailInterruptedWork fails the contract runs cut off by the last shutdown and returns how many.
+// FailInterruptedWork fails the contract runs cut off by a replica that is gone and returns how many.
 func (contractKCandleIngestionService *ContractKCandleIngestionService) FailInterruptedWork(
 	executionContext context.Context, liveReplicaNames []string,
 ) (int, error) {
-	return contractKCandleIngestionService.kCandleContractHistorySyncRunRepository.FailRunningOutside(
-		executionContext, liveReplicaNames, contractKCandleHistorySyncInterrupted,
-		contractKCandleIngestionService.now())
+	return contractKCandleIngestionService.historySyncs.FailInterrupted(executionContext, liveReplicaNames)
 }
 
 // reachSymbolOnDemand validates the name, settles the rules and finds the registration for the on-demand fetches.

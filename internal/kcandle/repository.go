@@ -8,7 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=kcandle -self_package=github.com/CodeMachine0121/go-trading/internal/kcandle -mock_names=IKCandleRepository=MockKCandleRepository,IKCandleSummaryDayRepository=MockKCandleSummaryDayRepository,IKCandleHistorySyncRunRepository=MockKCandleHistorySyncRunRepository,IMarketDataProxy=MockMarketDataProxy,ITradingSymbolReader=MockTradingSymbolReader,ITradingSymbolRegistrar=MockTradingSymbolRegistrar -exclude_interfaces=IOpenedCandle,ISummaryDay,ISummarizedCandleRepository,ISummaryDayRepository,IReportedKCandle,IReportedKCandleSource,IIngestedCandleRepository
+//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=kcandle -self_package=github.com/CodeMachine0121/go-trading/internal/kcandle -mock_names=IKCandleRepository=MockKCandleRepository,IKCandleSummaryDayRepository=MockKCandleSummaryDayRepository,IKCandleHistorySyncRunRepository=MockKCandleHistorySyncRunRepository,IMarketDataProxy=MockMarketDataProxy,ITradingSymbolReader=MockTradingSymbolReader,ITradingSymbolRegistrar=MockTradingSymbolRegistrar -exclude_interfaces=IOpenedCandle,ISummaryDay,ISummarizedCandleRepository,ISummaryDayRepository,IReportedKCandle,IReportedKCandleSource,IIngestedCandleRepository,IHistorySyncRunDomain,IHistorySyncRunRepository
 
 // IKCandleRepository stores K candles; Save overwrites any candle with the same symbol and open time.
 type IKCandleRepository interface {
@@ -122,6 +122,24 @@ type IKCandleHistorySyncRunRepository interface {
 	// CountRunning is the source of truth for the concurrency limit, since runs live only as rows.
 	CountRunning(executionContext context.Context) (int, error)
 	// FailRunningOutside marks running runs failed whose replica is not among liveReplicaNames, since that replica is gone and so is the fetching.
+	FailRunningOutside(
+		executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time,
+	) (int, error)
+}
+
+// IHistorySyncRunDomain is one market's history sync under way, told as the row that market keeps of it.
+type IHistorySyncRunDomain[Run any] interface {
+	ID() uint
+	// InProgress is the row with the progress made so far.
+	InProgress() Run
+	Ended(ending KCandleHistorySyncEndingVo) Run
+}
+
+// IHistorySyncRunRepository is a market's history sync runs, under the promises of IKCandleHistorySyncRunRepository.
+type IHistorySyncRunRepository[Run any] interface {
+	Save(executionContext context.Context, syncRun Run) (Run, error)
+	FindOne(executionContext context.Context, id uint) (Run, bool, error)
+	CountRunning(executionContext context.Context) (int, error)
 	FailRunningOutside(
 		executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time,
 	) (int, error)
