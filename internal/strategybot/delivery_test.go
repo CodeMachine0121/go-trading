@@ -16,7 +16,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
@@ -55,7 +54,6 @@ type strategyBotRouterUnderTest struct {
 
 func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 
 	strategyBotRepository := NewMockStrategyBotRepository(t)
 	strategyBotRunRecordRepository := NewMockStrategyBotRunRecordRepository(t)
@@ -93,8 +91,8 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 
 	// 兩邊共用同一組 service，因為一台機器人只有一份狀態。
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController)
-	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
+	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
+	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
 	outstandingEntry := false
 	contractAutoOrderRepository := autoordertest.NotInvolved(t)
 	contractAutoOrderRepository.EXPECT().ExistsOutstandingEntry(mock.Anything, mock.Anything).
@@ -155,8 +153,8 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 				now, marketCatalog, 1000, nil),
 			indicator.NewContractIndicatorCalculationUseCase(
 				contractkcandle.NewMockKCandleContractRepository(t), contractkcandle.NewMockKCandleContractSummaryDayRepository(t),
-				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
-				contractmarketdata.NewMockContractPositionStatisticRepository(mockController),
+				contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
+				contractmarketdata.NewMockContractPositionStatisticRepository(t),
 				indicator.NewMockContractIndicatorScriptProxy(t), contractorderflowtest.NoOrderFlow(t),
 				now, marketCatalog, 1000, nil),
 			kcandle.NewKCandleUseCase(

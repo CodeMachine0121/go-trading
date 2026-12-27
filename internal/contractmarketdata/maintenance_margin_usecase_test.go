@@ -1,6 +1,7 @@
 package contractmarketdata
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -9,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -35,10 +35,9 @@ type marginTierUseCaseUnderTest struct {
 func newMarginTierUseCaseUnderTest(t *testing.T) marginTierUseCaseUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
-	tierRepository := NewMockContractMaintenanceMarginTierRepository(mockController)
+	tierRepository := NewMockContractMaintenanceMarginTierRepository(t)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-	tierProxy := NewMockContractMaintenanceMarginTierProxy(mockController)
+	tierProxy := NewMockContractMaintenanceMarginTierProxy(t)
 	now := func() time.Time { return ladderConfirmedAt }
 
 	return marginTierUseCaseUnderTest{
@@ -59,17 +58,17 @@ func (underTest marginTierUseCaseUnderTest) registered(symbols ...string) {
 
 func TestMaintenanceMarginRefreshReplacesTheLadderOfEveryRegisteredContractReported(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
-	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(
+	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(
 		[]ContractMaintenanceMarginLadderVo{
 			{Symbol: "BTCUSDT", Tiers: []ContractMaintenanceMarginTierVo{
 				ladderTier(1, "0", "50000", "0.004"), ladderTier(2, "50000", "250000", "0.005")}},
 			{Symbol: "ETHUSDT", Tiers: []ContractMaintenanceMarginTierVo{ladderTier(1, "0", "10000", "0.0065")}},
 			{Symbol: "1000PEPEUSDT", Tiers: []ContractMaintenanceMarginTierVo{ladderTier(1, "0", "5000", "0.01")}},
-		}, nil)
+		}, nil).Once()
 	// OMGUSDT is registered but not reported: it is not named, so it keeps its ladder.
 	underTest.registered("BTCUSDT", "ETHUSDT", "OMGUSDT")
-	underTest.tierRepository.EXPECT().ReplaceLadders(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ any, laddersBySymbol map[string][]ContractMaintenanceMarginTier) error {
+	underTest.tierRepository.EXPECT().ReplaceLadders(mock.Anything, mock.Anything).RunAndReturn(
+		func(_ context.Context, laddersBySymbol map[string][]ContractMaintenanceMarginTier) error {
 			require.Len(t, laddersBySymbol, 2)
 			require.Len(t, laddersBySymbol["BTCUSDT"], 2)
 			assert.Equal(t, 2, laddersBySymbol["BTCUSDT"][1].Tier)
@@ -79,7 +78,7 @@ func TestMaintenanceMarginRefreshReplacesTheLadderOfEveryRegisteredContractRepor
 			assert.NotContains(t, laddersBySymbol, "1000PEPEUSDT")
 
 			return nil
-		})
+		}).Once()
 
 	refreshReport, refreshError := underTest.useCase.RefreshLadders(t.Context())
 
@@ -90,20 +89,20 @@ func TestMaintenanceMarginRefreshReplacesTheLadderOfEveryRegisteredContractRepor
 
 func TestMaintenanceMarginRefreshKeepsOnlyTheContractWhoseLadderCannotBeOne(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
-	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(
+	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(
 		[]ContractMaintenanceMarginLadderVo{
 			{Symbol: "BTCUSDT", Tiers: []ContractMaintenanceMarginTierVo{
 				ladderTier(1, "0", "50000", "0.004"), ladderTier(2, "40000", "250000", "0.005")}},
 			{Symbol: "ETHUSDT", Tiers: []ContractMaintenanceMarginTierVo{ladderTier(1, "0", "10000", "0.0065")}},
-		}, nil)
+		}, nil).Once()
 	underTest.registered("BTCUSDT", "ETHUSDT")
-	underTest.tierRepository.EXPECT().ReplaceLadders(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ any, laddersBySymbol map[string][]ContractMaintenanceMarginTier) error {
+	underTest.tierRepository.EXPECT().ReplaceLadders(mock.Anything, mock.Anything).RunAndReturn(
+		func(_ context.Context, laddersBySymbol map[string][]ContractMaintenanceMarginTier) error {
 			assert.NotContains(t, laddersBySymbol, "BTCUSDT")
 			assert.Contains(t, laddersBySymbol, "ETHUSDT")
 
 			return nil
-		})
+		}).Once()
 
 	refreshReport, refreshError := underTest.useCase.RefreshLadders(t.Context())
 
@@ -116,9 +115,9 @@ func TestMaintenanceMarginRefreshKeepsOnlyTheContractWhoseLadderCannotBeOne(t *t
 
 func TestMaintenanceMarginRefreshWritesNothingWhenNoRegisteredContractIsReported(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
-	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(
+	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(
 		[]ContractMaintenanceMarginLadderVo{{Symbol: "ETHUSDT", Tiers: []ContractMaintenanceMarginTierVo{
-			ladderTier(1, "0", "10000", "0.0065")}}}, nil)
+			ladderTier(1, "0", "10000", "0.0065")}}}, nil).Once()
 	underTest.registered("BTCUSDT")
 
 	refreshReport, refreshError := underTest.useCase.RefreshLadders(t.Context())
@@ -134,27 +133,27 @@ func TestMaintenanceMarginRefreshChangesNothingWhenItCannotFinish(t *testing.T) 
 		expectedError error
 	}{
 		{name: "沒有帳戶金鑰", arrange: func(underTest marginTierUseCaseUnderTest) {
-			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-				Return(nil, ErrContractAccountCredentialsMissing)
+			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+				Return(nil, ErrContractAccountCredentialsMissing).Once()
 		}, expectedError: ErrContractAccountCredentialsMissing},
 		{name: "金鑰被拒", arrange: func(underTest marginTierUseCaseUnderTest) {
-			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-				Return(nil, ErrContractAccountCredentialsRefused)
+			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+				Return(nil, ErrContractAccountCredentialsRefused).Once()
 		}, expectedError: ErrContractAccountCredentialsRefused},
 		{name: "來源不答話", arrange: func(underTest marginTierUseCaseUnderTest) {
-			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-				Return(nil, errors.New("venue unreachable"))
+			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+				Return(nil, errors.New("venue unreachable")).Once()
 		}, expectedError: tradingsymbol.ErrMarketDataSourceUnavailable},
 		{name: "讀不到認得哪些合約", arrange: func(underTest marginTierUseCaseUnderTest) {
-			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(nil, nil)
+			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(nil, nil).Once()
 			underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return(nil, errStorageUnreachable).Once()
 		}, expectedError: errStorageUnreachable},
 		{name: "存不進去", arrange: func(underTest marginTierUseCaseUnderTest) {
-			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(
+			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(
 				[]ContractMaintenanceMarginLadderVo{{Symbol: "BTCUSDT", Tiers: []ContractMaintenanceMarginTierVo{
-					ladderTier(1, "0", "50000", "0.004")}}}, nil)
+					ladderTier(1, "0", "50000", "0.004")}}}, nil).Once()
 			underTest.registered("BTCUSDT")
-			underTest.tierRepository.EXPECT().ReplaceLadders(gomock.Any(), gomock.Any()).Return(errStorageUnreachable)
+			underTest.tierRepository.EXPECT().ReplaceLadders(mock.Anything, mock.Anything).Return(errStorageUnreachable).Once()
 		}, expectedError: errStorageUnreachable},
 	}
 
@@ -173,11 +172,11 @@ func TestMaintenanceMarginRefreshChangesNothingWhenItCannotFinish(t *testing.T) 
 
 func TestMaintenanceMarginTiersReadBack(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
-	underTest.tierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
+	underTest.tierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		[]ContractMaintenanceMarginTier{
 			{Symbol: "BTCUSDT", Tier: 1, NotionalCap: decimal.RequireFromString("50000"), ConfirmedAt: ladderConfirmedAt},
 			{Symbol: "BTCUSDT", Tier: 2, NotionalCap: decimal.RequireFromString("250000"), ConfirmedAt: ladderConfirmedAt},
-		}, nil)
+		}, nil).Once()
 
 	tiers, findError := underTest.useCase.GetTiers(t.Context(), " btcusdt ")
 
@@ -199,7 +198,7 @@ func TestMaintenanceMarginTiersRefuseAQueryWithoutAContract(t *testing.T) {
 
 func TestMaintenanceMarginTiersPassAStorageFailureOn(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
-	underTest.tierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(nil, errStorageUnreachable)
+	underTest.tierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(nil, errStorageUnreachable).Once()
 
 	_, findError := underTest.useCase.GetTiers(t.Context(), "BTCUSDT")
 

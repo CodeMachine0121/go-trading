@@ -11,7 +11,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -33,20 +32,19 @@ type contractWatchlistRouterUnderTest struct {
 
 func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 	candleRepository := contractkcandle.NewMockKCandleContractRepository(t)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(t)
 	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(t)
-	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
-	fundingRateProxy := contractmarketdata.NewMockContractFundingRateProxy(mockController)
-	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
-	statisticProxy := contractmarketdata.NewMockContractPositionStatisticProxy(mockController)
-	tierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController)
+	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	fundingRateProxy := contractmarketdata.NewMockContractFundingRateProxy(t)
+	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
+	statisticProxy := contractmarketdata.NewMockContractPositionStatisticProxy(t)
+	tierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(t)
 	now := func() time.Time { return time.Date(2026, 8, 29, 12, 0, 0, 0, time.UTC) }
 	positionStatisticUseCase := contractmarketdata.NewContractPositionStatisticUseCase(
 		statisticRepository, symbolRepository, statisticProxy,
-		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
+		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(t), now, 1000)
 	ingestionUseCase := contractkcandle.NewContractKCandleIngestionUseCase(
 		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(t), symbolRepository,
 		marketDataProxy, now, testsupport.NeverSleeps(t),
@@ -63,21 +61,21 @@ func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUn
 				settlementRepository, symbolRepository, fundingRateProxy, now, 1000),
 			positionStatisticUseCase,
 			contractmarketdata.NewContractMaintenanceMarginTierUseCase(
-				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController), symbolRepository,
+				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t), symbolRepository,
 				tierProxy, now)))
-	tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-		Return(nil, contractmarketdata.ErrContractAccountCredentialsMissing).AnyTimes()
+	tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+		Return(nil, contractmarketdata.ErrContractAccountCredentialsMissing).Maybe()
 	// Joining the watchlist also catches up funding rates and position statistics; these tests leave both empty.
-	settlementRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	settlementRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
-	statisticRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractPositionStatistic{}, false, nil).AnyTimes()
-	statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
+	settlementRepository.EXPECT().FindLatest(mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
+	fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
+	settlementRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Maybe()
+	statisticRepository.EXPECT().FindLatest(mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractPositionStatistic{}, false, nil).Maybe()
+	statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
+	statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Maybe()
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()

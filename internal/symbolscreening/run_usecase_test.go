@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -366,7 +365,7 @@ func TestSymbolScreeningReusesMarketDataStillKept(t *testing.T) {
 				FindInRange(mock.Anything, "LINKUSDT", settlementStart, screeningPeriodEnd).Return(keptSettlements, nil).Once()
 			if !testCase.expectedFetchAfter.IsZero() {
 				underTest.fundingRateProxy.EXPECT().
-					FetchFundingRateSettlements(gomock.Any(), "LINKUSDT", testCase.expectedFetchAfter).Return(nil, nil)
+					FetchFundingRateSettlements(mock.Anything, "LINKUSDT", testCase.expectedFetchAfter).Return(nil, nil).Once()
 				underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Once()
 			}
 

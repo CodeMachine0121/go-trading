@@ -581,23 +581,23 @@ func (book *tradeBook) contractMarket(controller *gomock.Controller, deps *trade
 			return book.contractCandles, failure
 		}).Maybe()
 	kCandles.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
-	settlements := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
-	settlements.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).DoAndReturn(
+	settlements := contractmarketdata.NewMockContractFundingRateSettlementRepository(book.t)
+	settlements.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, windows []kcandle.SymbolTimeWindowVo) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 			return book.settlements, book.step("read settlements", "in %s", written(windows))
-		}).AnyTimes()
-	settlements.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	settlements.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	tiers := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
-	tiers.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	settlements.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	settlements.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
+	tiers := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(book.t)
+	tiers.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) ([]contractmarketdata.ContractMaintenanceMarginTier, error) {
 			return book.tiers, book.step("read margin tiers", "of %s", symbol)
-		}).AnyTimes()
-	statistics := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
-	statistics.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	statistics.EXPECT().FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	statistics.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+		}).Maybe()
+	statistics := contractmarketdata.NewMockContractPositionStatisticRepository(book.t)
+	statistics.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	statistics.EXPECT().FindStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	statistics.EXPECT().FindAtTimes(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	scripts := indicator.NewMockContractIndicatorScriptProxy(book.t)
 	scripts.EXPECT().ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain, candles []contractkcandle.ContractKCandleVo,

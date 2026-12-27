@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -53,8 +52,8 @@ func TestStrategyBotRouterCreatesAContractBotAndAnswersWithItsKind(t *testing.T)
 		}, nil).Once()
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
-	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(nil, nil)
+	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(nil, nil).Once()
 	fixture.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
 			assert.Equal(t, string(market.MarketDataKindContractKCandle), bot.MarketDataKind)
@@ -87,8 +86,8 @@ func TestStrategyBotRouterRefusesAContractBotWatchingAnUnfollowedContract(t *tes
 		}, nil).Once()
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Once()
-	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(nil, nil)
+	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(nil, nil).Once()
 
 	response := fixture.send(http.MethodPost, "/strategy-bots", aContractStrategyBotBody)
 
@@ -162,8 +161,8 @@ func (fixture strategyBotRouterUnderTest) expectTheContractBotCanBeSaved() {
 		}, nil).Maybe()
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Maybe()
-	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(nil, nil).AnyTimes()
+	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(nil, nil).Maybe()
 }
 
 func TestStrategyBotRouterCarriesTheDirectionAndNotificationsBothWays(t *testing.T) {

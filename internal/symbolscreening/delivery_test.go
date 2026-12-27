@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -33,7 +32,6 @@ type screeningRouterUnderTest struct {
 
 func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 	now := func() time.Time { return time.Date(2026, 10, 19, 10, 0, 0, 0, time.UTC) }
 	transactionRepository := NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
@@ -54,7 +52,7 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 		NewMockSymbolScreeningKCandleRepository(t),
 		NewMockSymbolScreeningFundingRateSettlementRepository(t),
 		contractkcandle.NewMockContractMarketDataProxy(t), tradingsymbol.NewMockContractSymbolLookupProxy(t),
-		contractmarketdata.NewMockContractFundingRateProxy(mockController), contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController),
+		contractmarketdata.NewMockContractFundingRateProxy(t), contractmarketdata.NewMockContractMaintenanceMarginTierProxy(t),
 		now)
 	profileUseCase := NewSymbolScreeningProfileUseCase(underTest.profileRepository, underTest.runRepository,
 		strategyscript.NewStrategyScriptAccessUseCase(underTest.strategyScriptRepo,

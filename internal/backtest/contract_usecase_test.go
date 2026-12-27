@@ -48,24 +48,23 @@ type contractBacktestUnderTest struct {
 // newContractBacktestUnderTest mocks only storage, the script runner and the clock; funding,
 // positioning and ladder are empty unless a test says otherwise.
 func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
-	controller := gomock.NewController(t)
 	now := func() time.Time { return backtestNow }
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
-	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
-	contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
-	contractFundingRateSettlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
-	contractPositionStatisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]contractmarketdata.ContractPositionStatistic{}, nil).AnyTimes()
+	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	contractFundingRateSettlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
+	contractFundingRateSettlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
+	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
+	contractPositionStatisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]contractmarketdata.ContractPositionStatistic{}, nil).Maybe()
 	contractTradingSymbolReader := NewMockContractTradingSymbolReader(t)
-	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
-	contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
+	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
+	contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).Maybe()
 	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(t)
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
@@ -495,10 +494,10 @@ func newContractBacktestUseCaseWarmingUp(
 	controller := gomock.NewController(t)
 	boundaries := contractBacktestUseCaseMocks{
 		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(t),
-		settlementRepository:         contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
-		statisticRepository:          contractmarketdata.NewMockContractPositionStatisticRepository(controller),
+		settlementRepository:         contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
+		statisticRepository:          contractmarketdata.NewMockContractPositionStatisticRepository(t),
 		tradingSymbolReader:          NewMockContractTradingSymbolReader(t),
-		tierRepository:               contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
+		tierRepository:               contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t),
 		contractIndicatorScriptProxy: indicator.NewMockContractIndicatorScriptProxy(t),
 		tradeHistoryProxy:            contractorderflow.NewMockContractTradeHistoryProxy(controller),
 	}
@@ -513,8 +512,8 @@ func newContractBacktestUseCaseWarmingUp(
 			FundingIntervalHours:   &fundingIntervalHours,
 			SpecificationUpdatedAt: &confirmedAt,
 		}, true, nil).Maybe()
-	boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
+	boundaries.tierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).Maybe()
 
 	kCandleContracts := make([]contractkcandle.KCandleContract, 0, 2)
 	for hour := range 2 {
@@ -527,12 +526,12 @@ func newContractBacktestUseCaseWarmingUp(
 	}
 	boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(kCandleContracts, nil).Maybe()
-	boundaries.settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
-	boundaries.settlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	boundaries.statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]contractmarketdata.ContractPositionStatistic{}, nil).AnyTimes()
+	boundaries.settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
+	boundaries.settlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
+	boundaries.statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]contractmarketdata.ContractPositionStatistic{}, nil).Maybe()
 	boundaries.contractIndicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return([]map[string]indicator.IndicatorValueVo{
@@ -590,24 +589,24 @@ func contractBacktestUseCaseFailures() []contractBacktestUseCaseFailure {
 				Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageUnavailable).Once()
 		}},
 		{name: "the ladder cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-				Return(nil, errStorageUnavailable)
+			boundaries.tierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+				Return(nil, errStorageUnavailable).Once()
 		}},
 		{name: "the contract K candles cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.kCandleContractRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
 				Return(nil, errStorageUnavailable).Once()
 		}},
 		{name: "the settlements cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(nil, errStorageUnavailable)
+			boundaries.settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, errStorageUnavailable).Once()
 		}},
 		{name: "the settlement before the stretch cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.settlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(contractmarketdata.ContractFundingRateSettlement{}, false, errStorageUnavailable)
+			boundaries.settlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
+				Return(contractmarketdata.ContractFundingRateSettlement{}, false, errStorageUnavailable).Once()
 		}},
 		{name: "the position statistics cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(nil, errStorageUnavailable)
+			boundaries.statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, errStorageUnavailable).Once()
 		}},
 		{name: "the script fails", failWith: func(boundaries contractBacktestUseCaseMocks) {
 			boundaries.contractIndicatorScriptProxy.EXPECT().
@@ -685,11 +684,11 @@ func TestContractBacktestUseCaseRefusals(t *testing.T) {
 
 	t.Run("the funding in force before the stretch is lined up for the script but never paid", func(t *testing.T) {
 		contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.settlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
+			boundaries.settlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
 				Return(contractmarketdata.ContractFundingRateSettlement{
 					Symbol: "BTCUSDT", SettlementTime: contractBacktestUseCaseStart.Add(-8 * time.Hour),
 					FundingRate: decimal.RequireFromString("0.01"),
-				}, true, nil)
+				}, true, nil).Once()
 		})
 
 		resultDto, err := contractBacktestUseCase.RunContractBacktest(context.Background(), contractBacktestUseCaseRequest(), nil)

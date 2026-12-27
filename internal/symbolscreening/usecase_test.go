@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
@@ -64,7 +63,6 @@ type symbolScreeningUnderTest struct {
 }
 
 func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symbolScreeningUnderTest {
-	controller := gomock.NewController(t)
 	now := func() time.Time { return screeningMoment }
 	sleep := func(time.Duration) {}
 	transactionRepository := NewMockTransactionRepository(t)
@@ -82,8 +80,8 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		strategyScriptRepo:   strategyscript.NewMockStrategyScriptRepository(t),
 		marketDataProxy:      contractkcandle.NewMockContractMarketDataProxy(t),
 		symbolLookupProxy:    tradingsymbol.NewMockContractSymbolLookupProxy(t),
-		fundingRateProxy:     contractmarketdata.NewMockContractFundingRateProxy(controller),
-		marginTierProxy:      contractmarketdata.NewMockContractMaintenanceMarginTierProxy(controller),
+		fundingRateProxy:     contractmarketdata.NewMockContractFundingRateProxy(t),
+		marginTierProxy:      contractmarketdata.NewMockContractMaintenanceMarginTierProxy(t),
 		contractScriptProxy:  indicator.NewMockContractIndicatorScriptProxy(t),
 		savedCandidatesMutex: &sync.Mutex{},
 		savedCandidates:      map[string]SymbolScreeningCandidate{},
@@ -94,9 +92,9 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 	}
 
 	contractBacktestUseCase := backtest.NewContractBacktestUseCase(
-		contractkcandle.NewMockKCandleContractRepository(t), contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
-		contractmarketdata.NewMockContractPositionStatisticRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(t),
-		contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller), underTest.contractScriptProxy,
+		contractkcandle.NewMockKCandleContractRepository(t), contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
+		contractmarketdata.NewMockContractPositionStatisticRepository(t), tradingsymbol.NewMockContractTradingSymbolRepository(t),
+		contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t), underTest.contractScriptProxy,
 		contractorderflowtest.NoOrderFlow(t), now, 50000, 0)
 	marketDataUseCase := NewSymbolScreeningMarketDataUseCase(
 		underTest.kCandleRepository, underTest.settlementRepository, underTest.marketDataProxy,
@@ -164,8 +162,8 @@ func screeningCandidates(symbols ...string) []SymbolScreeningCandidate {
 func (underTest symbolScreeningUnderTest) claimsTheRun(run SymbolScreeningRun, symbols ...string) {
 	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(run, true, nil).Once()
 	underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
-	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-		Return(nil, nil).AnyTimes()
+	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+		Return(nil, nil).Maybe()
 	underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).
 		Return(screeningCandidates(symbols...), nil).Once()
 	underTest.candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).
@@ -237,8 +235,8 @@ func (underTest symbolScreeningUnderTest) isTrading(symbol string, dailyChange f
 	underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, symbol, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
 	underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
-	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), symbol, gomock.Any()).
-		Return(nil, nil).AnyTimes()
+	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, symbol, mock.Anything).
+		Return(nil, nil).Maybe()
 	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.MatchedBy(
 		func(window kcandle.AggregatedKCandleFetchWindowVo) bool { return window.Symbol == symbol })).
 		RunAndReturn(func(_ context.Context, window kcandle.AggregatedKCandleFetchWindowVo) ([]contractkcandle.ContractMarketKCandleVo, error) {
@@ -533,8 +531,8 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(aQueuedRun(), true, nil).Once()
 		underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
-		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-			Return(nil, contractmarketdata.ErrContractAccountCredentialsMissing)
+		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+			Return(nil, contractmarketdata.ErrContractAccountCredentialsMissing).Once()
 		underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).Return(nil, errStorageUnavailable).Once()
 		underTest.candidateRepository.EXPECT().CancelUnfinished(mock.Anything, screeningRunID).Return(nil).Once()
 		underTest.runWritesSucceed()
@@ -550,7 +548,7 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(aQueuedRun(), true, nil).Once()
 		underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
-		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(nil, nil)
+		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(nil, nil).Once()
 		underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).Return(nil, errStorageUnavailable).Once()
 		refused := make(chan struct{})
 		underTest.runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).
@@ -568,7 +566,7 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(aQueuedRun(), true, nil).Once()
 		underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
-		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(nil, errors.New("rate limited"))
+		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(nil, errors.New("rate limited")).Once()
 		underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).
 			Return(screeningCandidates("LINKUSDT"), nil).Once()
 		underTest.candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(errStorageUnavailable).Once()
@@ -585,8 +583,8 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(aQueuedRun(), true, nil).Once()
 		underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
-		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-			Return([]contractmarketdata.ContractMaintenanceMarginLadderVo{{Symbol: "FOOUSDT"}}, nil)
+		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+			Return([]contractmarketdata.ContractMaintenanceMarginLadderVo{{Symbol: "FOOUSDT"}}, nil).Once()
 		underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).
 			Return(screeningCandidates("FOOUSDT"), nil).Once()
 		mock.InOrder(
@@ -633,12 +631,12 @@ func (underTest symbolScreeningUnderTest) prepares(
 	underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
 	underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, symbol, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
-	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), symbol, gomock.Any()).
+	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, symbol, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlementVo{
 			{Symbol: symbol, SettlementTime: screeningPeriodEnd.Add(-200 * screeningDay), FundingRate: decimal.RequireFromString("0.0001")},
 			{Symbol: symbol, SettlementTime: screeningPeriodEnd.Add(-8 * time.Hour), FundingRate: decimal.Zero},
 			{Symbol: symbol, SettlementTime: screeningPeriodEnd.Add(8 * time.Hour), FundingRate: decimal.Zero},
-		}, settlementError).AnyTimes()
+		}, settlementError).Maybe()
 	underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
 }
 
@@ -922,7 +920,7 @@ func TestSymbolScreeningMarketDataStorageFailures(t *testing.T) {
 			underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Once()
 			underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).
 				Return(nil, nil).Once()
-			underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), "LINKUSDT", gomock.Any()).Return(nil, nil)
+			underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, "LINKUSDT", mock.Anything).Return(nil, nil).Once()
 			underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(errStorageUnavailable).Once()
 		}},
 	}
@@ -988,11 +986,11 @@ func TestSymbolScreeningRefusesALeverageTheContractsLadderDoesNotAllow(t *testin
 	run.Snapshot.Leverage = decimal.NewFromInt(50)
 	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(run, true, nil).Once()
 	underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
-	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
+	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
 		Return([]contractmarketdata.ContractMaintenanceMarginLadderVo{{Symbol: "LINKUSDT", Tiers: []contractmarketdata.ContractMaintenanceMarginTierVo{{
 			Tier: 1, NotionalCap: decimal.NewFromInt(5_000_000), MaintenanceMarginRate: decimal.RequireFromString("0.01"),
 			MaximumLeverage: 20,
-		}}}}, nil)
+		}}}}, nil).Once()
 	underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).Return(screeningCandidates("LINKUSDT"), nil).Once()
 	underTest.candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, candidate SymbolScreeningCandidate) error {
@@ -1048,7 +1046,7 @@ func TestSymbolScreeningRunWhoseVerdictsCannotBeWrittenAtTheEnd(t *testing.T) {
 			run.CandidateCount = 1
 			underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(run, true, nil).Once()
 			underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
-			underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(nil, nil)
+			underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(nil, nil).Once()
 			underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).Return(screeningCandidates("FOOUSDT"), nil).Once()
 			finalWriteTried := make(chan struct{})
 			mock.InOrder(

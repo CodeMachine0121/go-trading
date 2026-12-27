@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
@@ -44,7 +43,6 @@ type contractTradeRouterUnderTest struct {
 
 func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
 	now := func() time.Time { return tradeRouterNow }
 	fixture := contractTradeRouterUnderTest{
 		contractTradeRecordRepository:  NewMockContractTradeRecordRepository(t),
@@ -59,10 +57,10 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 		Return(tradingsymbol.ContractTradingSymbol{}, true, nil).Maybe()
 	contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).
 		Return([]tradingsymbol.ContractTradingSymbol{}, nil).Maybe()
-	maintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController)
-	maintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
-	fundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+	maintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
+	maintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	fundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
 	kCandleContractRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	kCandleContractRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -93,7 +91,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 				strategyscript.NewMockPublishedStrategyScriptRepository(t))),
 			backtest.NewContractBacktestUseCase(
 				kCandleContractRepository, fundingRateSettlementRepository,
-				contractmarketdata.NewMockContractPositionStatisticRepository(mockController), contractTradingSymbolRepository,
+				contractmarketdata.NewMockContractPositionStatisticRepository(t), contractTradingSymbolRepository,
 				maintenanceMarginTierRepository, indicator.NewMockContractIndicatorScriptProxy(t), contractorderflowtest.NoOrderFlow(t),
 				now, 1000, 0), time.Minute),
 	)

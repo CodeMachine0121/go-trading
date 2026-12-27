@@ -31,7 +31,7 @@ packages:
       all: true
   github.com/CodeMachine0121/go-trading/internal/contractmarketdata:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/contractorderflow:
     config:
       all: false

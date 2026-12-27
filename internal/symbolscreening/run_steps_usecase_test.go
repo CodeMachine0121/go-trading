@@ -12,7 +12,6 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -25,11 +24,11 @@ func (underTest symbolScreeningUnderTest) writesDownEveryStep(run SymbolScreenin
 	steps := &[]string{}
 	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(run, true, nil).Once()
 	underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
-	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-		DoAndReturn(func(context.Context) ([]contractmarketdata.ContractMaintenanceMarginLadderVo, error) {
+	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+		RunAndReturn(func(context.Context) ([]contractmarketdata.ContractMaintenanceMarginLadderVo, error) {
 			*steps = append(*steps, "read the margin ladders")
 			return nil, nil
-		})
+		}).Once()
 	underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).
 		RunAndReturn(func(context.Context, uint) ([]SymbolScreeningCandidate, error) {
 			*steps = append(*steps, "read the candidates")
@@ -81,7 +80,7 @@ func TestSymbolScreeningRunReplaysWithoutTheMarginLaddersItCannotRead(t *testing
 	underTest := newSymbolScreeningUnderTest(t, 0)
 	run := aQueuedRun()
 	run.CandidateCount = 1
-	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(nil, errors.New("account locked"))
+	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(nil, errors.New("account locked")).Once()
 	underTest.claimsTheRun(run, "LINKUSDT")
 	underTest.runWritesSucceed()
 	underTest.isTrading("LINKUSDT", 0.01)
@@ -178,7 +177,7 @@ func TestSymbolScreeningFetchesOnlyTheCandlesItIsMissing(t *testing.T) {
 				return len(items) == len(allBars)-testCase.expectedFetchFrom
 			})).Return(nil).Once()
 			underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).Return(nil, nil).Once()
-			underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), "LINKUSDT", gomock.Any()).Return(nil, nil)
+			underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, "LINKUSDT", mock.Anything).Return(nil, nil).Once()
 			underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.MatchedBy(func(items []SymbolScreeningFundingRateSettlement) bool { return len(items) == 0 })).Return(nil).Once()
 
 			underTest.startsScreening(t)
@@ -213,12 +212,12 @@ func TestSymbolScreeningKeepsWhatItFetchedWithTheMomentItWasFetched(t *testing.T
 			return nil
 		}).Once()
 	underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).Return(nil, nil).Once()
-	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), "LINKUSDT", gomock.Any()).
+	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, "LINKUSDT", mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlementVo{
 			{Symbol: "LINKUSDT", SettlementTime: settledEarly, FundingRate: decimal.RequireFromString("0.0001")},
 			{Symbol: "LINKUSDT", SettlementTime: settledLast, FundingRate: decimal.Zero},
 			{Symbol: "LINKUSDT", SettlementTime: screeningPeriodEnd, FundingRate: decimal.Zero},
-		}, nil)
+		}, nil).Once()
 	underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, []SymbolScreeningFundingRateSettlement{
 		{Symbol: "LINKUSDT", SettlementTime: settledEarly, FundingRate: decimal.RequireFromString("0.0001"), FetchedAt: screeningMoment},
 		{Symbol: "LINKUSDT", SettlementTime: settledLast, FundingRate: decimal.Zero, FetchedAt: screeningMoment},
@@ -289,7 +288,7 @@ func TestSymbolScreeningFetchesOnlyTheSettlementsItIsMissing(t *testing.T) {
 				Return(testCase.kept, nil).Once()
 			if testCase.isAskedFor {
 				underTest.fundingRateProxy.EXPECT().
-					FetchFundingRateSettlements(gomock.Any(), "LINKUSDT", testCase.expectedAskedFrom).Return(nil, nil)
+					FetchFundingRateSettlements(mock.Anything, "LINKUSDT", testCase.expectedAskedFrom).Return(nil, nil).Once()
 				underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.MatchedBy(func(items []SymbolScreeningFundingRateSettlement) bool { return len(items) == 0 })).Return(nil).Once()
 			}
 

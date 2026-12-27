@@ -8,7 +8,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -30,7 +29,6 @@ type screeningJobsUnderTest struct {
 // newScreeningJobsUnderTest holds one queued run whose only candidate makes the venue wait until the run is cut off.
 func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 	t.Helper()
-	controller := gomock.NewController(t)
 	now := func() time.Time { return currentTime }
 	transactionRepository := symbolscreening.NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
@@ -57,8 +55,8 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 			<-executionContext.Done()
 			return tradingsymbol.ContractSymbolListingVo{}, executionContext.Err()
 		}).Maybe()
-	marginTierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(controller)
-	marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(nil, nil).AnyTimes()
+	marginTierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(t)
+	marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(nil, nil).Maybe()
 	underTest.runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, run symbolscreening.SymbolScreeningRun) (bool, error) {
 			if run.Status != "running" {
@@ -69,7 +67,7 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 
 	marketDataService := symbolscreening.NewSymbolScreeningMarketDataUseCase(
 		underTest.kCandleRepository, underTest.settlementRepository, contractkcandle.NewMockContractMarketDataProxy(t),
-		symbolLookupProxy, contractmarketdata.NewMockContractFundingRateProxy(controller), marginTierProxy, now)
+		symbolLookupProxy, contractmarketdata.NewMockContractFundingRateProxy(t), marginTierProxy, now)
 	underTest.runs = symbolscreening.NewSymbolScreeningRunUseCase(
 		underTest.runRepository, candidateRepository, transactionRepository, now, testsupport.NeverSleeps(t),
 		symbolscreening.NewSymbolScreeningProfileUseCase(symbolscreening.NewMockSymbolScreeningProfileRepository(t),

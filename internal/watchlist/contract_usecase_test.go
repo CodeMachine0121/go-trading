@@ -1,6 +1,7 @@
 package watchlist
 
 import (
+	"context"
 	"errors"
 	"log"
 	"testing"
@@ -10,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -42,21 +42,20 @@ type contractWatchlistUnderTest struct {
 func newContractWatchlistUnderTest(t *testing.T) contractWatchlistUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
 	candleRepository := contractkcandle.NewMockKCandleContractRepository(t)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(t)
 	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(t)
-	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
-	fundingRateProxy := contractmarketdata.NewMockContractFundingRateProxy(mockController)
-	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
-	statisticProxy := contractmarketdata.NewMockContractPositionStatisticProxy(mockController)
-	tierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController)
-	tierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController)
+	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	fundingRateProxy := contractmarketdata.NewMockContractFundingRateProxy(t)
+	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
+	statisticProxy := contractmarketdata.NewMockContractPositionStatisticProxy(t)
+	tierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
+	tierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(t)
 	now := func() time.Time { return contractWatchlistAt(9, 7) }
 	positionStatisticUseCase := contractmarketdata.NewContractPositionStatisticUseCase(
 		statisticRepository, symbolRepository, statisticProxy,
-		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
+		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(t), now, 1000)
 	ingestionUseCase := contractkcandle.NewContractKCandleIngestionUseCase(
 		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(t), symbolRepository,
 		marketDataProxy, now, testsupport.NeverSleeps(t),
@@ -90,8 +89,8 @@ func newContractWatchlistUnderTest(t *testing.T) contractWatchlistUnderTest {
 // withoutAnAccount configures no account key, so the maintenance margin ladder is never asked
 // about.
 func (underTest contractWatchlistUnderTest) withoutAnAccount() contractWatchlistUnderTest {
-	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-		Return(nil, contractmarketdata.ErrContractAccountCredentialsMissing).AnyTimes()
+	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+		Return(nil, contractmarketdata.ErrContractAccountCredentialsMissing).Maybe()
 
 	return underTest
 }
@@ -112,18 +111,18 @@ func TestContractApplicationCatchesAContractUpTheMomentItIsAdded(t *testing.T) {
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
 	// Its whole funding rate history, from its first settlement.
-	underTest.settlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil)
-	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), "BTCUSDT", time.Time{}).
-		Return([]contractmarketdata.ContractFundingRateSettlementVo{}, nil).Times(1)
-	underTest.settlementRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil)
+	underTest.settlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Once()
+	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, "BTCUSDT", time.Time{}).
+		Return([]contractmarketdata.ContractFundingRateSettlementVo{}, nil).Once()
+	underTest.settlementRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Once()
 	// And its last thirty days of position statistics.
-	underTest.statisticRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-		Return(contractmarketdata.ContractPositionStatistic{}, false, nil)
+	underTest.statisticRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+		Return(contractmarketdata.ContractPositionStatistic{}, false, nil).Once()
 	underTest.statisticProxy.EXPECT().FetchPositionStatistics(
-		gomock.Any(), "BTCUSDT", contractWatchlistAt(9, 5).Add(-30*24*time.Hour).Add(10*time.Minute), contractWatchlistAt(9, 5)).
-		Return([]contractmarketdata.ContractPositionStatisticVo{}, nil).Times(1)
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil)
+		mock.Anything, "BTCUSDT", contractWatchlistAt(9, 5).Add(-30*24*time.Hour).Add(10*time.Minute), contractWatchlistAt(9, 5)).
+		Return([]contractmarketdata.ContractPositionStatisticVo{}, nil).Once()
+	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Once()
 
 	addError := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "BTCUSDT")
 
@@ -204,14 +203,14 @@ func TestContractApplicationSaysWhichSeriesCouldNotBeCaughtUpWhenAContractIsAdde
 		Return([]contractkcandle.KCandleContract{}, nil).Once()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
-	underTest.settlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil)
-	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, errors.New("funding venue unreachable"))
-	underTest.statisticRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-		Return(contractmarketdata.ContractPositionStatistic{}, false, nil)
-	underTest.statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, errors.New("statistics venue unreachable"))
+	underTest.settlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Once()
+	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, errors.New("funding venue unreachable")).Once()
+	underTest.statisticRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+		Return(contractmarketdata.ContractPositionStatistic{}, false, nil).Once()
+	underTest.statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, errors.New("statistics venue unreachable")).Once()
 
 	addError := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "BTCUSDT")
 
@@ -234,15 +233,15 @@ func (underTest contractWatchlistUnderTest) addingBitcoinCatchesTheOtherSeriesUp
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
 	underTest.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).Return([]contractkcandle.KCandleContract{}, nil).Once()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
-	underTest.settlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil)
-	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
-	underTest.settlementRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil)
-	underTest.statisticRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-		Return(contractmarketdata.ContractPositionStatistic{}, false, nil)
-	underTest.statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil)
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil)
+	underTest.settlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Once()
+	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
+	underTest.settlementRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Once()
+	underTest.statisticRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+		Return(contractmarketdata.ContractPositionStatistic{}, false, nil).Once()
+	underTest.statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Once()
+	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Once()
 }
 
 func recordedWhile(t *testing.T, act func()) string {
@@ -266,20 +265,20 @@ func recordedWhile(t *testing.T, act func()) string {
 func TestContractApplicationFetchesTheMaintenanceMarginLadderWhenAContractIsAddedWithAnAccount(t *testing.T) {
 	underTest := newContractWatchlistUnderTest(t)
 	underTest.addingBitcoinCatchesTheOtherSeriesUp()
-	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(
+	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(
 		[]contractmarketdata.ContractMaintenanceMarginLadderVo{{Symbol: "BTCUSDT", Tiers: []contractmarketdata.ContractMaintenanceMarginTierVo{{
 			Tier: 1, NotionalFloor: decimal.Zero, NotionalCap: decimal.RequireFromString("50000"),
 			MaintenanceMarginRate: decimal.RequireFromString("0.004"), MaximumLeverage: 125,
-		}}}}, nil)
+		}}}}, nil).Once()
 	underTest.symbolRepository.EXPECT().FindAll(mock.Anything).
 		Return([]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Once()
-	underTest.tierRepository.EXPECT().ReplaceLadders(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ any, laddersBySymbol map[string][]contractmarketdata.ContractMaintenanceMarginTier) error {
+	underTest.tierRepository.EXPECT().ReplaceLadders(mock.Anything, mock.Anything).RunAndReturn(
+		func(_ context.Context, laddersBySymbol map[string][]contractmarketdata.ContractMaintenanceMarginTier) error {
 			require.Len(t, laddersBySymbol["BTCUSDT"], 1)
 			assert.Equal(t, 125, laddersBySymbol["BTCUSDT"][0].MaximumLeverage)
 
 			return nil
-		})
+		}).Once()
 
 	addError := underTest.watchlistUseCase.AddToWatchlist(t.Context(), "BTCUSDT")
 
@@ -304,12 +303,12 @@ func TestContractApplicationSaysWhenTheLadderCouldNotBeFetchedOrWasKept(t *testi
 		recorded string
 	}{
 		{name: "金鑰被拒", arrange: func(underTest contractWatchlistUnderTest) {
-			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-				Return(nil, contractmarketdata.ErrContractAccountCredentialsRefused)
+			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+				Return(nil, contractmarketdata.ErrContractAccountCredentialsRefused).Once()
 		}, recorded: "BTCUSDT was added but its maintenance margin ladder could not be fetched"},
 		{name: "分級說不通", arrange: func(underTest contractWatchlistUnderTest) {
-			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-				Return([]contractmarketdata.ContractMaintenanceMarginLadderVo{{Symbol: "BTCUSDT"}}, nil)
+			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+				Return([]contractmarketdata.ContractMaintenanceMarginLadderVo{{Symbol: "BTCUSDT"}}, nil).Once()
 			underTest.symbolRepository.EXPECT().FindAll(mock.Anything).
 				Return([]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil).Once()
 		}, recorded: "the maintenance margin ladder of BTCUSDT was kept as it was: contract maintenance margin tier validation failed: 至少要有一級"},
@@ -333,16 +332,15 @@ func TestContractApplicationSaysWhenTheLadderCouldNotBeFetchedOrWasKept(t *testi
 func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	// Once off the watchlist neither round asks about it, yet its stored data stays readable; the
 	// proxies carry no expectations, so any venue call fails.
-	mockController := gomock.NewController(t)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
-	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
+	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
 	now := func() time.Time { return time.Date(2026, 9, 23, 10, 0, 0, 0, time.UTC) }
 	fundingRateUseCase := contractmarketdata.NewContractFundingRateUseCase(settlementRepository, symbolRepository,
-		contractmarketdata.NewMockContractFundingRateProxy(mockController), now, 1000)
+		contractmarketdata.NewMockContractFundingRateProxy(t), now, 1000)
 	positionStatisticUseCase := contractmarketdata.NewContractPositionStatisticUseCase(statisticRepository, symbolRepository,
-		contractmarketdata.NewMockContractPositionStatisticProxy(mockController),
-		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
+		contractmarketdata.NewMockContractPositionStatisticProxy(t),
+		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(t), now, 1000)
 	watchlistUseCase := NewContractWatchlistUseCase(
 		tradingsymbol.NewContractTradingSymbolUseCase(symbolRepository,
 			contractkcandle.NewMockKCandleContractRepository(t),
@@ -355,12 +353,12 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	// What the watchlist holds once BTCUSDT has left it.
 	symbolRepository.EXPECT().FindWatched(mock.Anything).Return([]tradingsymbol.ContractTradingSymbol{}, nil).Times(2)
 	settledAt := time.Date(2026, 9, 23, 8, 0, 0, 0, time.UTC)
-	settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(
+	settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(
 		[]contractmarketdata.ContractFundingRateSettlement{
 			{Symbol: "BTCUSDT", SettlementTime: settledAt, FundingRate: decimal.RequireFromString("0.0001")},
-		}, nil)
-	statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(
-		[]contractmarketdata.ContractPositionStatistic{{Symbol: "BTCUSDT", StatisticTime: settledAt}}, nil)
+		}, nil).Once()
+	statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(
+		[]contractmarketdata.ContractPositionStatistic{{Symbol: "BTCUSDT", StatisticTime: settledAt}}, nil).Once()
 
 	removeError := watchlistUseCase.RemoveFromWatchlist(t.Context(), "BTCUSDT")
 	fundingRateReport, fundingRateError := fundingRateUseCase.RunRound(t.Context())

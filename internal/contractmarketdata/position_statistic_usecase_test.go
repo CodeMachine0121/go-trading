@@ -1,6 +1,7 @@
 package contractmarketdata
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -9,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -50,16 +50,15 @@ type positionStatisticUseCaseUnderTest struct {
 func newPositionStatisticUseCaseUnderTest(t *testing.T) positionStatisticUseCaseUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
-	statisticRepository := NewMockContractPositionStatisticRepository(mockController)
+	statisticRepository := NewMockContractPositionStatisticRepository(t)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-	statisticProxy := NewMockContractPositionStatisticProxy(mockController)
+	statisticProxy := NewMockContractPositionStatisticProxy(t)
 	now := func() time.Time { return statisticRoundTime }
 
 	return positionStatisticUseCaseUnderTest{
 		useCase: NewContractPositionStatisticUseCase(
 			statisticRepository, symbolRepository, statisticProxy,
-			NewMockContractPositionStatisticArchiveProxy(mockController), now, 3),
+			NewMockContractPositionStatisticArchiveProxy(t), now, 3),
 		statisticRepository: statisticRepository,
 		symbolRepository:    symbolRepository,
 		statisticProxy:      statisticProxy,
@@ -75,8 +74,8 @@ func (underTest positionStatisticUseCaseUnderTest) watching(symbols ...string) {
 }
 
 func (underTest positionStatisticUseCaseUnderTest) latestHeld(symbol string, statisticTime time.Time) {
-	underTest.statisticRepository.EXPECT().FindLatest(gomock.Any(), symbol).Return(
-		ContractPositionStatistic{Symbol: symbol, StatisticTime: statisticTime}, true, nil)
+	underTest.statisticRepository.EXPECT().FindLatest(mock.Anything, symbol).Return(
+		ContractPositionStatistic{Symbol: symbol, StatisticTime: statisticTime}, true, nil).Once()
 }
 
 func TestPositionStatisticRoundAsksFromAnHourBehindTheLastHeldStatisticToNow(t *testing.T) {
@@ -84,9 +83,11 @@ func TestPositionStatisticRoundAsksFromAnHourBehindTheLastHeldStatisticToNow(t *
 	underTest.watching("BTCUSDT")
 	underTest.latestHeld("BTCUSDT", statisticMoment(9, 5))
 	underTest.statisticProxy.EXPECT().FetchPositionStatistics(
-		gomock.Any(), "BTCUSDT", statisticMoment(8, 10), statisticMoment(10, 0)).
-		Return([]ContractPositionStatisticVo{venueStatistic("BTCUSDT", statisticMoment(9, 10))}, nil)
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil)
+		mock.Anything, "BTCUSDT", statisticMoment(8, 10), statisticMoment(10, 0)).
+		Return([]ContractPositionStatisticVo{venueStatistic("BTCUSDT", statisticMoment(9, 10))}, nil).Once()
+	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.MatchedBy(func(contractPositionStatistics []ContractPositionStatistic) bool {
+		return len(contractPositionStatistics) == 1
+	})).Return(1, nil).Once()
 
 	report, roundError := underTest.useCase.RunRound(t.Context())
 
@@ -99,12 +100,14 @@ func TestPositionStatisticRoundAsksFromAnHourBehindTheLastHeldStatisticToNow(t *
 func TestPositionStatisticRoundStartsThirtyDaysBackForAContractNeverRecorded(t *testing.T) {
 	underTest := newPositionStatisticUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT")
-	underTest.statisticRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-		Return(ContractPositionStatistic{}, false, nil)
+	underTest.statisticRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+		Return(ContractPositionStatistic{}, false, nil).Once()
 	underTest.statisticProxy.EXPECT().FetchPositionStatistics(
-		gomock.Any(), "BTCUSDT", time.Date(2026, 8, 24, 10, 10, 0, 0, time.UTC), statisticMoment(10, 0)).
-		Return(nil, nil)
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(0)).Return(0, nil)
+		mock.Anything, "BTCUSDT", time.Date(2026, 8, 24, 10, 10, 0, 0, time.UTC), statisticMoment(10, 0)).
+		Return(nil, nil).Once()
+	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.MatchedBy(func(contractPositionStatistics []ContractPositionStatistic) bool {
+		return len(contractPositionStatistics) == 0
+	})).Return(0, nil).Once()
 
 	report, roundError := underTest.useCase.RunRound(t.Context())
 
@@ -132,9 +135,11 @@ func TestPositionStatisticRoundSkipsTheMomentMissingASplitAndStoresTheRest(t *te
 	underTest.latestHeld("BTCUSDT", statisticMoment(9, 0))
 	withoutTopTraderSplit := venueStatistic("BTCUSDT", statisticMoment(9, 5))
 	withoutTopTraderSplit.TopTraderPositionLongShare = decimal.NullDecimal{}
-	underTest.statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]ContractPositionStatisticVo{withoutTopTraderSplit, venueStatistic("BTCUSDT", statisticMoment(9, 10))}, nil)
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil)
+	underTest.statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return([]ContractPositionStatisticVo{withoutTopTraderSplit, venueStatistic("BTCUSDT", statisticMoment(9, 10))}, nil).Once()
+	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.MatchedBy(func(contractPositionStatistics []ContractPositionStatistic) bool {
+		return len(contractPositionStatistics) == 1
+	})).Return(1, nil).Once()
 
 	report, roundError := underTest.useCase.RunRound(t.Context())
 
@@ -151,11 +156,13 @@ func TestPositionStatisticRoundLeavesOneContractsFailureToItself(t *testing.T) {
 	underTest.watching("BTCUSDT", "ETHUSDT")
 	underTest.latestHeld("BTCUSDT", statisticMoment(9, 55))
 	underTest.latestHeld("ETHUSDT", statisticMoment(9, 55))
-	underTest.statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
-		Return(nil, errors.New("venue unreachable"))
-	underTest.statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), "ETHUSDT", gomock.Any(), gomock.Any()).
-		Return([]ContractPositionStatisticVo{venueStatistic("ETHUSDT", statisticMoment(10, 0))}, nil)
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil)
+	underTest.statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
+		Return(nil, errors.New("venue unreachable")).Once()
+	underTest.statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, "ETHUSDT", mock.Anything, mock.Anything).
+		Return([]ContractPositionStatisticVo{venueStatistic("ETHUSDT", statisticMoment(10, 0))}, nil).Once()
+	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.MatchedBy(func(contractPositionStatistics []ContractPositionStatistic) bool {
+		return len(contractPositionStatistics) == 1
+	})).Return(1, nil).Once()
 
 	report, roundError := underTest.useCase.RunRound(t.Context())
 
@@ -172,15 +179,15 @@ func TestPositionStatisticRoundReportsStorageFailingForThatContract(t *testing.T
 		arrange func(underTest positionStatisticUseCaseUnderTest)
 	}{
 		{name: "讀不到上一次存到哪", arrange: func(underTest positionStatisticUseCaseUnderTest) {
-			underTest.statisticRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-				Return(ContractPositionStatistic{}, false, errors.New("storage unreachable"))
+			underTest.statisticRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+				Return(ContractPositionStatistic{}, false, errors.New("storage unreachable")).Once()
 		}},
 		{name: "存不進去", arrange: func(underTest positionStatisticUseCaseUnderTest) {
 			underTest.latestHeld("BTCUSDT", statisticMoment(9, 55))
-			underTest.statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return([]ContractPositionStatisticVo{venueStatistic("BTCUSDT", statisticMoment(10, 0))}, nil)
-			underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).
-				Return(0, errors.New("storage unreachable"))
+			underTest.statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return([]ContractPositionStatisticVo{venueStatistic("BTCUSDT", statisticMoment(10, 0))}, nil).Once()
+			underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).
+				Return(0, errors.New("storage unreachable")).Once()
 		}},
 	}
 
@@ -229,9 +236,11 @@ func TestPositionStatisticRoundForOneContract(t *testing.T) {
 			underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 				Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT"}, true, nil).Once()
 			underTest.latestHeld("BTCUSDT", statisticMoment(9, 55))
-			underTest.statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
-				Return([]ContractPositionStatisticVo{venueStatistic("BTCUSDT", statisticMoment(10, 0))}, nil)
-			underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil)
+			underTest.statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
+				Return([]ContractPositionStatisticVo{venueStatistic("BTCUSDT", statisticMoment(10, 0))}, nil).Once()
+			underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.MatchedBy(func(contractPositionStatistics []ContractPositionStatistic) bool {
+				return len(contractPositionStatistics) == 1
+			})).Return(1, nil).Once()
 		}, expectedStored: 1},
 		{name: "沒有代號", symbol: "", arrange: func(positionStatisticUseCaseUnderTest) {},
 			expectedError: tradingsymbol.ErrTradingSymbolNamed},
@@ -296,8 +305,8 @@ func TestPositionStatisticsReadBack(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newPositionStatisticUseCaseUnderTest(t)
 			if testCase.queryDto.Symbol != "" {
-				underTest.statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), 4).
-					Return(testCase.held, testCase.heldError)
+				underTest.statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, 4).
+					Return(testCase.held, testCase.heldError).Once()
 			}
 
 			statistics, findError := underTest.useCase.GetStatisticsInRange(t.Context(), testCase.queryDto)
@@ -322,19 +331,19 @@ func TestPositionStatisticRoundAsksAgainAboutAMomentSkippedBehindOnesThatWereSto
 	underTest.watching("BTCUSDT")
 	underTest.latestHeld("BTCUSDT", statisticMoment(9, 10))
 	underTest.statisticProxy.EXPECT().FetchPositionStatistics(
-		gomock.Any(), "BTCUSDT", statisticMoment(8, 15), statisticMoment(10, 0)).
+		mock.Anything, "BTCUSDT", statisticMoment(8, 15), statisticMoment(10, 0)).
 		Return([]ContractPositionStatisticVo{
 			venueStatistic("BTCUSDT", statisticMoment(9, 5)),
 			venueStatistic("BTCUSDT", statisticMoment(9, 10)),
-		}, nil)
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ any, statistics []ContractPositionStatistic) (int, error) {
+		}, nil).Once()
+	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).RunAndReturn(
+		func(_ context.Context, statistics []ContractPositionStatistic) (int, error) {
 			require.Len(t, statistics, 2)
 			assert.Equal(t, statisticMoment(9, 5), statistics[0].StatisticTime)
 
 			// 09:10 is already held and left as it was; 09:05 is the one stored.
 			return 1, nil
-		})
+		}).Once()
 
 	report, roundError := underTest.useCase.RunRound(t.Context())
 
@@ -371,22 +380,23 @@ func TestContractPositionStatisticUseCaseRecordsContractsThroughToStorage(t *tes
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			mockController := gomock.NewController(t)
-			statisticRepository := NewMockContractPositionStatisticRepository(mockController)
+			statisticRepository := NewMockContractPositionStatisticRepository(t)
 			symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-			statisticProxy := NewMockContractPositionStatisticProxy(mockController)
+			statisticProxy := NewMockContractPositionStatisticProxy(t)
 			now := func() time.Time { return roundTime }
 			watched := tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}
 			symbolRepository.EXPECT().FindWatched(mock.Anything).Return([]tradingsymbol.ContractTradingSymbol{watched}, nil).Maybe()
 			symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(watched, true, nil).Maybe()
-			statisticRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-				Return(ContractPositionStatistic{}, false, nil)
-			statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
-				Return([]ContractPositionStatisticVo{statistic}, nil)
-			statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil)
+			statisticRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+				Return(ContractPositionStatistic{}, false, nil).Once()
+			statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
+				Return([]ContractPositionStatisticVo{statistic}, nil).Once()
+			statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.MatchedBy(func(contractPositionStatistics []ContractPositionStatistic) bool {
+				return len(contractPositionStatistics) == 1
+			})).Return(1, nil).Once()
 			statisticUseCase := NewContractPositionStatisticUseCase(
 				statisticRepository, symbolRepository, statisticProxy,
-				NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
+				NewMockContractPositionStatisticArchiveProxy(t), now, 1000)
 
 			storedCount, actError := testCase.act(statisticUseCase)
 
@@ -454,28 +464,29 @@ func TestAStatisticHistorySyncWalksTheArchiveDayByDay(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			mockController := gomock.NewController(t)
-			statistics := NewMockContractPositionStatisticRepository(mockController)
-			archive := NewMockContractPositionStatisticArchiveProxy(mockController)
-			expectedCalls := []any{}
+			statistics := NewMockContractPositionStatisticRepository(t)
+			archive := NewMockContractPositionStatisticArchiveProxy(t)
+			expectedCalls := []*mock.Call{}
 			for dayIndex, day := range testCase.days {
 				dayStart := time.Date(2026, 9, 21+dayIndex, 0, 0, 0, 0, time.UTC)
 				expectedCalls = append(expectedCalls, statistics.EXPECT().CountInRange(
-					gomock.Any(), "BTCUSDT", dayStart, dayStart.Add(23*time.Hour+55*time.Minute)).Return(day.held, day.countError))
+					mock.Anything, "BTCUSDT", dayStart, dayStart.Add(23*time.Hour+55*time.Minute)).Return(day.held, day.countError).Once())
 				if day.countError != nil || day.held == 288 {
 					continue
 				}
 				expectedCalls = append(expectedCalls, archive.EXPECT().FetchDailyPositionStatistics(
-					gomock.Any(), "BTCUSDT", dayStart).Return(day.statistics, day.found, day.fetchError))
+					mock.Anything, "BTCUSDT", dayStart).Return(day.statistics, day.found, day.fetchError).Once())
 				if day.found {
-					expectedCalls = append(expectedCalls, statistics.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).
-						Return(1, day.saveError))
+					expectedCalls = append(expectedCalls, statistics.EXPECT().SaveAllIfAbsent(
+						mock.Anything, mock.MatchedBy(func(contractPositionStatistics []ContractPositionStatistic) bool {
+							return len(contractPositionStatistics) == 1
+						})).Return(1, day.saveError).Once())
 				}
 			}
-			gomock.InOrder(expectedCalls...)
+			mock.InOrder(expectedCalls...)
 			useCase := NewContractPositionStatisticUseCase(statistics,
 				tradingsymbol.NewMockContractTradingSymbolRepository(t),
-				NewMockContractPositionStatisticProxy(mockController), archive,
+				NewMockContractPositionStatisticProxy(t), archive,
 				func() time.Time { return statisticRoundTime }, 3)
 			recorded := []ContractPositionStatisticSyncProgressDto{}
 

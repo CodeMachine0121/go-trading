@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -116,15 +115,15 @@ func (underTest contractIngestionUnderTest) candlesAlreadyWhole() {
 
 func (underTest contractIngestionUnderTest) holdingStatistics(day time.Time, heldCount int) {
 	underTest.statisticRepository.EXPECT().
-		CountInRange(gomock.Any(), "BTCUSDT", day, day.Add(23*time.Hour+55*time.Minute)).
-		Return(heldCount, nil).AnyTimes()
+		CountInRange(mock.Anything, "BTCUSDT", day, day.Add(23*time.Hour+55*time.Minute)).
+		Return(heldCount, nil).Maybe()
 }
 
 func (underTest contractIngestionUnderTest) archiveAnswers(
 	day time.Time, statistics []contractmarketdata.ContractPositionStatisticArchiveVo, found bool, fetchError error,
-) *gomock.Call {
-	return underTest.archiveProxy.EXPECT().
-		FetchDailyPositionStatistics(gomock.Any(), "BTCUSDT", day).Return(statistics, found, fetchError)
+) {
+	underTest.archiveProxy.EXPECT().
+		FetchDailyPositionStatistics(mock.Anything, "BTCUSDT", day).Return(statistics, found, fetchError).Once()
 }
 
 func (underTest contractIngestionUnderTest) startSyncing(t *testing.T, lookbackDays int) KCandleContractHistorySyncRunDto {
@@ -175,12 +174,12 @@ func TestContractHistorySyncFillsADayOfStatisticsInFromTheArchive(t *testing.T) 
 	underTest.archiveAnswers(statisticDayOne, archivedWholeDay(statisticDayOne), true, nil)
 	underTest.archiveAnswers(statisticDayTwo, nil, false, nil)
 	savedStatistics := make([]contractmarketdata.ContractPositionStatistic, 0)
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, statistics []contractmarketdata.ContractPositionStatistic) (int, error) {
+	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, statistics []contractmarketdata.ContractPositionStatistic) (int, error) {
 			savedStatistics = append(savedStatistics, statistics...)
 
 			return len(statistics), nil
-		})
+		}).Once()
 
 	underTest.startSyncing(t, 1)
 
@@ -205,8 +204,7 @@ func TestContractHistorySyncDoesNotAskTheArchiveAboutADayItHoldsWhole(t *testing
 	runWrites := underTest.keepsEveryContractSyncRunWrite()
 	underTest.holdingStatistics(statisticDayOne, 288)
 	underTest.holdingStatistics(statisticDayTwo, 0)
-	underTest.archiveAnswers(statisticDayOne, nil, false, nil).Times(0)
-	underTest.archiveAnswers(statisticDayTwo, nil, false, nil).Times(1)
+	underTest.archiveAnswers(statisticDayTwo, nil, false, nil)
 
 	underTest.startSyncing(t, 1)
 
@@ -222,9 +220,11 @@ func TestContractHistorySyncStoresOnlyTheStatisticsADayIsMissing(t *testing.T) {
 	runWrites := underTest.keepsEveryContractSyncRunWrite()
 	underTest.holdingStatistics(statisticDayOne, 287)
 	underTest.holdingStatistics(statisticDayTwo, 288)
-	underTest.archiveAnswers(statisticDayOne, archivedWholeDay(statisticDayOne), true, nil).Times(1)
+	underTest.archiveAnswers(statisticDayOne, archivedWholeDay(statisticDayOne), true, nil)
 	// Storage keeps what it already holds and says how many it added: the one missing.
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(288)).Return(1, nil)
+	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.MatchedBy(func(contractPositionStatistics []contractmarketdata.ContractPositionStatistic) bool {
+		return len(contractPositionStatistics) == 288
+	})).Return(1, nil).Once()
 
 	underTest.startSyncing(t, 1)
 
@@ -250,7 +250,9 @@ func TestContractHistorySyncSkipsTheArchivedStatisticsThatBreakARule(t *testing.
 	underTest.archiveAnswers(statisticDayOne, []contractmarketdata.ContractPositionStatisticArchiveVo{
 		archivedAt(statisticDayOne), negativeRatio, missingTopTrader, negativeOpenInterest, offTheGrid,
 	}, true, nil)
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil)
+	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.MatchedBy(func(contractPositionStatistics []contractmarketdata.ContractPositionStatistic) bool {
+		return len(contractPositionStatistics) == 1
+	})).Return(1, nil).Once()
 
 	underTest.startSyncing(t, 1)
 
@@ -267,8 +269,8 @@ func TestContractHistorySyncPassesTheDaysTheArchiveHasNoFileFor(t *testing.T) {
 	runWrites := underTest.keepsEveryContractSyncRunWrite()
 	underTest.holdingStatistics(statisticDayOne, 0)
 	underTest.holdingStatistics(statisticDayTwo, 0)
-	underTest.archiveAnswers(statisticDayOne, nil, false, nil).Times(1)
-	underTest.archiveAnswers(statisticDayTwo, nil, false, nil).Times(1)
+	underTest.archiveAnswers(statisticDayOne, nil, false, nil)
+	underTest.archiveAnswers(statisticDayTwo, nil, false, nil)
 
 	underTest.startSyncing(t, 1)
 
@@ -294,8 +296,6 @@ func TestContractHistorySyncStopsTheStatisticsWhenTheArchiveRefusesWithoutFailin
 	underTest.archiveAnswers(days[0], nil, false, nil)
 	underTest.archiveAnswers(days[1], nil, false, nil)
 	underTest.archiveAnswers(days[2], nil, false, errArchiveUnreadable)
-	underTest.archiveAnswers(days[3], nil, false, nil).Times(0)
-	underTest.archiveAnswers(days[4], nil, false, nil).Times(0)
 
 	underTest.startSyncing(t, 4)
 
@@ -318,8 +318,8 @@ func TestContractHistorySyncStillFillsTheStatisticsInWhenTheCandleSourceRefuses(
 		Return(nil, errSourceUnreachable).Maybe()
 	underTest.holdingStatistics(statisticDayOne, 0)
 	underTest.holdingStatistics(statisticDayTwo, 0)
-	underTest.archiveAnswers(statisticDayOne, nil, false, nil).Times(1)
-	underTest.archiveAnswers(statisticDayTwo, nil, false, nil).Times(1)
+	underTest.archiveAnswers(statisticDayOne, nil, false, nil)
+	underTest.archiveAnswers(statisticDayTwo, nil, false, nil)
 
 	underTest.startSyncing(t, 1)
 
@@ -359,12 +359,12 @@ func TestContractHistorySyncFailsTheRunWhenStatisticStorageBreaks(t *testing.T) 
 		{name: "存不進去", arrange: func(underTest contractIngestionUnderTest) {
 			underTest.holdingStatistics(statisticDayOne, 0)
 			underTest.archiveAnswers(statisticDayOne, archivedWholeDay(statisticDayOne), true, nil)
-			underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).
-				Return(0, errStatisticsBroken)
+			underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).
+				Return(0, errStatisticsBroken).Once()
 		}},
 		{name: "讀不到自己存了幾筆", arrange: func(underTest contractIngestionUnderTest) {
 			underTest.statisticRepository.EXPECT().
-				CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(0, errStatisticsBroken)
+				CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(0, errStatisticsBroken).Once()
 		}},
 	}
 
@@ -391,8 +391,6 @@ func TestContractHistorySyncDoesNotReachTheStatisticsWhenTheCandlesBrokeTheSyste
 	runWrites := underTest.keepsEveryContractSyncRunWrite()
 	underTest.kCandleContractRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(0, errStatisticsBroken).Once()
-	underTest.archiveProxy.EXPECT().
-		FetchDailyPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 
 	underTest.startSyncing(t, 1)
 
@@ -416,8 +414,10 @@ func TestContractHistorySyncWalksTheStatisticsOnlyOnceTheCandlesAreDone(t *testi
 
 		return nil, false, nil
 	}
-	underTest.archiveAnswers(statisticDayOne, nil, false, nil).DoAndReturn(askedArchive)
-	underTest.archiveAnswers(statisticDayTwo, nil, false, nil).DoAndReturn(askedArchive)
+	underTest.archiveProxy.EXPECT().FetchDailyPositionStatistics(mock.Anything, "BTCUSDT", statisticDayOne).
+		RunAndReturn(askedArchive).Once()
+	underTest.archiveProxy.EXPECT().FetchDailyPositionStatistics(mock.Anything, "BTCUSDT", statisticDayTwo).
+		RunAndReturn(askedArchive).Once()
 
 	underTest.startSyncing(t, 1)
 
@@ -433,9 +433,9 @@ func TestContractHistorySyncWritesHowManyDaysAreBehindItBeforeAskingAboutTheNext
 	underTest.holdingStatistics(statisticDayOne, 0)
 	underTest.holdingStatistics(statisticDayTwo, 0)
 	underTest.archiveAnswers(statisticDayOne, archivedWholeDay(statisticDayOne), true, nil)
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(288, nil)
+	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(288, nil).Once()
 	progressWhenAskingAboutDayTwo := contractmarketdata.ContractPositionStatisticSyncProgressDto{}
-	underTest.archiveAnswers(statisticDayTwo, nil, false, nil).DoAndReturn(
+	underTest.archiveProxy.EXPECT().FetchDailyPositionStatistics(mock.Anything, "BTCUSDT", statisticDayTwo).RunAndReturn(
 		func(_ context.Context, _ string, _ time.Time) ([]contractmarketdata.ContractPositionStatisticArchiveVo, bool, error) {
 			latest := runWrites.latest()
 			progressWhenAskingAboutDayTwo = contractmarketdata.ContractPositionStatisticSyncProgressDto{
@@ -444,7 +444,7 @@ func TestContractHistorySyncWritesHowManyDaysAreBehindItBeforeAskingAboutTheNext
 			}
 
 			return nil, false, nil
-		})
+		}).Once()
 
 	underTest.startSyncing(t, 1)
 
@@ -455,8 +455,6 @@ func TestContractHistorySyncWritesHowManyDaysAreBehindItBeforeAskingAboutTheNext
 
 func TestContractHistorySyncRefusingALookbackAsksTheArchiveNothing(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
-	underTest.archiveProxy.EXPECT().
-		FetchDailyPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 
 	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: contractHistoryCeilingDays + 1},
@@ -506,9 +504,6 @@ func TestContractHistorySyncStoresNothingWhenEveryDayIsAlreadyWhole(t *testing.T
 	runWrites := underTest.keepsEveryContractSyncRunWrite()
 	underTest.holdingStatistics(statisticDayOne, 288)
 	underTest.holdingStatistics(statisticDayTwo, 288)
-	underTest.archiveProxy.EXPECT().
-		FetchDailyPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Times(0)
 
 	underTest.startSyncing(t, 1)
 
@@ -527,15 +522,15 @@ func TestContractHistorySyncStoresEachDayOnItsOwnBeforeReadingTheNext(t *testing
 	underTest.holdingStatistics(statisticDayTwo, 0)
 	events := make([]string, 0, 4)
 	for _, day := range []time.Time{statisticDayOne, statisticDayTwo} {
-		underTest.archiveAnswers(day, nil, false, nil).DoAndReturn(
+		underTest.archiveProxy.EXPECT().FetchDailyPositionStatistics(mock.Anything, "BTCUSDT", day).RunAndReturn(
 			func(_ context.Context, _ string, askedDay time.Time) ([]contractmarketdata.ContractPositionStatisticArchiveVo, bool, error) {
 				events = append(events, "read "+askedDay.Format("01-02"))
 
 				return archivedWholeDay(askedDay), true, nil
-			})
+			}).Once()
 	}
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, statistics []contractmarketdata.ContractPositionStatistic) (int, error) {
+	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, statistics []contractmarketdata.ContractPositionStatistic) (int, error) {
 			events = append(events, "store "+statistics[0].StatisticTime.Format("01-02"))
 
 			return len(statistics), nil

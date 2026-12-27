@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -109,10 +108,10 @@ func newContractIngestionUnderTestCounting(
 
 	underTest := newContractHistorySyncUnderTestCounting(t, currentTime, countRunning)
 	underTest.archiveProxy.EXPECT().
-		FetchDailyPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, false, nil).AnyTimes()
+		FetchDailyPositionStatistics(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, false, nil).Maybe()
 	underTest.statisticRepository.EXPECT().
-		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
+		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(0, nil).Maybe()
 
 	return underTest
 }
@@ -138,14 +137,13 @@ func newContractHistorySyncUnderTestCounting(
 ) contractIngestionUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
 	kCandleContractRepository := NewMockKCandleContractRepository(t)
 	syncRunRepository := NewMockKCandleContractHistorySyncRunRepository(t)
 	syncRunRepository.EXPECT().CountRunning(mock.Anything).RunAndReturn(countRunning).Maybe()
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	marketDataProxy := NewMockContractMarketDataProxy(t)
-	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
-	archiveProxy := contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController)
+	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
+	archiveProxy := contractmarketdata.NewMockContractPositionStatisticArchiveProxy(t)
 	now := func() time.Time { return currentTime }
 	waits := &[]time.Duration{}
 	sleep := func(wait time.Duration) { *waits = append(*waits, wait) }
@@ -158,7 +156,7 @@ func newContractHistorySyncUnderTestCounting(
 			roundCandleCount, lookback,
 			contractmarketdata.NewContractPositionStatisticUseCase(
 				statisticRepository, symbolRepository,
-				contractmarketdata.NewMockContractPositionStatisticProxy(mockController),
+				contractmarketdata.NewMockContractPositionStatisticProxy(t),
 				archiveProxy, now, 1000), 2, "replica-under-test"),
 		kCandleContractRepository: kCandleContractRepository,
 		syncRunRepository:         syncRunRepository,

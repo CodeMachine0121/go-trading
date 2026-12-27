@@ -10,21 +10,20 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func fundingRateRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractFundingRateSettlementRepository) {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
-	settlementRepository := NewMockContractFundingRateSettlementRepository(mockController)
+	settlementRepository := NewMockContractFundingRateSettlementRepository(t)
 	now := func() time.Time { return at(12, 0) }
 	settlementHandler := NewContractFundingRateSettlementHandler(
 		NewContractFundingRateUseCase(
 			settlementRepository,
 			tradingsymbol.NewMockContractTradingSymbolRepository(t),
-			NewMockContractFundingRateProxy(mockController),
+			NewMockContractFundingRateProxy(t),
 			now, queryMaxResults))
 
 	engine := gin.New()
@@ -43,12 +42,12 @@ func askFor(engine *gin.Engine, target string) *httptest.ResponseRecorder {
 func TestContractFundingRateSettlementResponses(t *testing.T) {
 	t.Run("reads a range earliest first", func(t *testing.T) {
 		engine, settlementRepository := fundingRateRouterUnderTest(t)
-		settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(
+		settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(
 			[]ContractFundingRateSettlement{
 				{Symbol: "BTCUSDT", SettlementTime: at(0, 0), FundingRate: decimal.RequireFromString("0.0001")},
 				{Symbol: "BTCUSDT", SettlementTime: at(8, 0), FundingRate: decimal.RequireFromString("-0.00003"),
 					MarkPrice: decimal.NewNullDecimal(decimal.RequireFromString("87000"))},
-			}, nil)
+			}, nil).Once()
 
 		recorder := askFor(engine,
 			"/contract-funding-rate-settlements?symbol=BTCUSDT&startTime=2026-08-29T00:00:00Z&endTime=2026-08-29T08:00:00Z")
@@ -62,8 +61,8 @@ func TestContractFundingRateSettlementResponses(t *testing.T) {
 
 	t.Run("answers an empty stretch with an empty list", func(t *testing.T) {
 		engine, settlementRepository := fundingRateRouterUnderTest(t)
-		settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]ContractFundingRateSettlement{}, nil)
+		settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			Return([]ContractFundingRateSettlement{}, nil).Once()
 
 		recorder := askFor(engine,
 			"/contract-funding-rate-settlements?symbol=BTCUSDT&startTime=2026-08-29T00:00:00Z&endTime=2026-08-29T08:00:00Z")
@@ -98,8 +97,8 @@ func TestContractFundingRateSettlementResponses(t *testing.T) {
 
 	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
 		engine, settlementRepository := fundingRateRouterUnderTest(t)
-		settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, errors.New("storage unreachable"))
+		settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			Return(nil, errors.New("storage unreachable")).Once()
 
 		recorder := askFor(engine,
 			"/contract-funding-rate-settlements?symbol=BTCUSDT&startTime=2026-08-29T00:00:00Z&endTime=2026-08-29T08:00:00Z")

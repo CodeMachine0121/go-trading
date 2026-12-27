@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -727,12 +726,12 @@ func TestParameterSweepUseCaseEndsWithNoMatrixWhenStopped(t *testing.T) {
 
 func withBitcoinLeverageCappedAt(maximumLeverage int) func(contractBacktestUseCaseMocks) {
 	return func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
+		boundaries.tierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 			Return([]contractmarketdata.ContractMaintenanceMarginTier{{
 				Symbol: "BTCUSDT", Tier: 1, NotionalFloor: decimal.Zero, NotionalCap: decimal.RequireFromString("1000000"),
 				MaintenanceMarginRate: decimal.RequireFromString("0.004"), MaximumLeverage: maximumLeverage,
 				ConfirmedAt: contractBacktestUseCaseStart,
-			}}, nil).AnyTimes()
+			}}, nil).Maybe()
 	}
 }
 
@@ -835,8 +834,8 @@ func TestParameterSweepUseCasePassesOnAFailureToReadTheVenueRules(t *testing.T) 
 		t.Run(testCase.kind, func(t *testing.T) {
 			fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold,
 				func(boundaries contractBacktestUseCaseMocks) {
-					boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-						Return(nil, errStorageUnavailable)
+					boundaries.tierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+						Return(nil, errStorageUnavailable).Once()
 				})
 
 			err := fixture.sweepUseCase.ValidateSweep(t.Context(), testCase.kind, testCase.request,

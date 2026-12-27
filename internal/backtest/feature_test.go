@@ -23,7 +23,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -200,7 +199,6 @@ func wholeFeatureStrategies() map[uint]tradingstrategy.TradingStrategy {
 func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	controller := gomock.NewController(t)
 	fixture := &wholeFeatureUnderTest{engine: gin.New(), ended: make(chan struct{})}
 	storageOf := func(symbol string) error {
 		if symbol == wholeFeatureStorageBreaksOn {
@@ -289,8 +287,8 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 				LiquidationFeeRate:    decimal.NewNullDecimal(decimal.RequireFromString("0.005")),
 				FundingIntervalHours:  &fundingIntervalHours, SpecificationUpdatedAt: &confirmedAt}, true, storageOf(symbol)
 		}).Maybe()
-	tiers := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
-	tiers.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
+	tiers := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
+	tiers.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) ([]contractmarketdata.ContractMaintenanceMarginTier, error) {
 			fixture.hear("read ladder %s", symbol)
 
@@ -300,7 +298,7 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 				{Symbol: symbol, Tier: 2, NotionalFloor: decimal.NewFromInt(50000), NotionalCap: decimal.NewFromInt(9000000),
 					MaintenanceMarginRate: decimal.RequireFromString("0.01"), MaintenanceAmount: decimal.NewFromInt(300), MaximumLeverage: 20},
 			}, nil
-		}).AnyTimes()
+		}).Maybe()
 	contractKCandles := contractkcandle.NewMockKCandleContractRepository(t)
 	contractKCandles.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.KCandleContract, error) {
@@ -324,8 +322,8 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 		return contractmarketdata.ContractFundingRateSettlement{Symbol: symbol, SettlementTime: settlementTime,
 			FundingRate: decimal.New(int64(settlementTime.YearDay()%5-1), -4), MarkPrice: decimal.NewNullDecimal(decimal.NewFromInt(100))}
 	}
-	settlements := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
-	settlements.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	settlements := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	settlements.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 			fixture.hear("read settlements %s", wholeFeatureStretch(query, limit))
 			found := []contractmarketdata.ContractFundingRateSettlement{}
@@ -336,21 +334,21 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 			}
 
 			return found, nil
-		}).AnyTimes()
-	settlements.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	settlements.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string, cutoff time.Time) (contractmarketdata.ContractFundingRateSettlement, bool, error) {
 			fixture.hear("read settlement before %s %s", symbol, cutoff.UTC().Format(time.RFC3339Nano))
 
 			return settlementAt(symbol, cutoff.UTC().Add(-time.Nanosecond).Truncate(8*time.Hour)), true, nil
-		}).AnyTimes()
-	statistics := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
-	statistics.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	statistics := contractmarketdata.NewMockContractPositionStatisticRepository(t)
+	statistics.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractmarketdata.ContractPositionStatistic, error) {
 			fixture.hear("read statistics %s", wholeFeatureStretch(query, limit))
 
 			return []contractmarketdata.ContractPositionStatistic{{Symbol: query.Symbol(), StatisticTime: query.StartTime(),
 				OpenInterest: decimal.NewFromInt(70), AccountLongShare: decimal.RequireFromString("0.6")}}, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	spotScripts := indicator.NewMockIndicatorScriptProxy(t)
 	spotScripts.EXPECT().ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).

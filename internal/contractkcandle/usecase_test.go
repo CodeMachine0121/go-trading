@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -442,24 +441,23 @@ type contractApplicationsUnderTest struct {
 func newContractApplicationsUnderTest(t *testing.T) contractApplicationsUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
 	candleRepository := NewMockKCandleContractRepository(t)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	syncRunRepository := NewMockKCandleContractHistorySyncRunRepository(t)
 	marketDataProxy := NewMockContractMarketDataProxy(t)
-	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
+	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
 	now := func() time.Time { return contractAt(9, 7) }
 
 	// A history sync also fills position statistics; the archive is empty because these tests are
 	// about candles.
-	archiveProxy := contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController)
-	archiveProxy.EXPECT().FetchDailyPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, false, nil).AnyTimes()
-	statisticRepository.EXPECT().CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(0, nil).AnyTimes()
+	archiveProxy := contractmarketdata.NewMockContractPositionStatisticArchiveProxy(t)
+	archiveProxy.EXPECT().FetchDailyPositionStatistics(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, false, nil).Maybe()
+	statisticRepository.EXPECT().CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(0, nil).Maybe()
 	positionStatisticUseCase := contractmarketdata.NewContractPositionStatisticUseCase(
 		statisticRepository, symbolRepository,
-		contractmarketdata.NewMockContractPositionStatisticProxy(mockController), archiveProxy, now, queryMaxResults)
+		contractmarketdata.NewMockContractPositionStatisticProxy(t), archiveProxy, now, queryMaxResults)
 	ingestionUseCase := NewContractKCandleIngestionUseCase(
 		candleRepository, syncRunRepository, symbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),

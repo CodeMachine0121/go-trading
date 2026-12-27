@@ -9,22 +9,21 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func positionStatisticRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractPositionStatisticRepository) {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
-	statisticRepository := NewMockContractPositionStatisticRepository(mockController)
+	statisticRepository := NewMockContractPositionStatisticRepository(t)
 	now := func() time.Time { return at(12, 0) }
 	statisticHandler := NewContractPositionStatisticHandler(
 		NewContractPositionStatisticUseCase(
 			statisticRepository,
 			tradingsymbol.NewMockContractTradingSymbolRepository(t),
-			NewMockContractPositionStatisticProxy(mockController),
-			NewMockContractPositionStatisticArchiveProxy(mockController),
+			NewMockContractPositionStatisticProxy(t),
+			NewMockContractPositionStatisticArchiveProxy(t),
 			now, queryMaxResults))
 
 	engine := gin.New()
@@ -38,14 +37,14 @@ func TestContractPositionStatisticResponses(t *testing.T) {
 
 	t.Run("reads a range earliest first", func(t *testing.T) {
 		engine, statisticRepository := positionStatisticRouterUnderTest(t)
-		statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(
+		statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(
 			[]ContractPositionStatistic{{
 				Symbol: "BTCUSDT", StatisticTime: at(9, 0),
 				OpenInterest: decimal.RequireFromString("106479.865"), OpenInterestValue: decimal.RequireFromString("9262820059.48"),
 				AccountLongShare: decimal.RequireFromString("0.47"), AccountShortShare: decimal.RequireFromString("0.53"),
 				AccountLongShortRatio: decimal.RequireFromString("0.89"), TopTraderPositionLongShare: decimal.RequireFromString("0.6688"),
 				TopTraderPositionShortShare: decimal.RequireFromString("0.3312"), TopTraderPositionLongShortRatio: decimal.RequireFromString("2.0189"),
-			}}, nil)
+			}}, nil).Once()
 
 		recorder := askFor(engine, "/contract-position-statistics?symbol=BTCUSDT"+aStretch)
 
@@ -59,8 +58,8 @@ func TestContractPositionStatisticResponses(t *testing.T) {
 
 	t.Run("answers an empty stretch with an empty list", func(t *testing.T) {
 		engine, statisticRepository := positionStatisticRouterUnderTest(t)
-		statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]ContractPositionStatistic{}, nil)
+		statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			Return([]ContractPositionStatistic{}, nil).Once()
 
 		recorder := askFor(engine, "/contract-position-statistics?symbol=BTCUSDT"+aStretch)
 
@@ -91,8 +90,8 @@ func TestContractPositionStatisticResponses(t *testing.T) {
 
 	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
 		engine, statisticRepository := positionStatisticRouterUnderTest(t)
-		statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, errors.New("storage unreachable"))
+		statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			Return(nil, errors.New("storage unreachable")).Once()
 
 		recorder := askFor(engine, "/contract-position-statistics?symbol=BTCUSDT"+aStretch)
 

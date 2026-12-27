@@ -252,20 +252,20 @@ func (underTest strategyBotRunUnderTest) expectTheVenue(
 ) {
 	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(specification, specification.Symbol != "", nil).Once()
-	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tiers, nil)
+	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tiers, nil).Once()
 
 	if latestFundingRate == "" {
-		underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-			Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil)
+		underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+			Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Once()
 
 		return
 	}
 
-	underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
+	underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
 		Return(contractmarketdata.ContractFundingRateSettlement{
 			Symbol: "BTCUSDT", FundingRate: decimal.RequireFromString(latestFundingRate),
-		}, true, nil)
+		}, true, nil).Once()
 }
 
 // A contract whose newest candle cannot be read gives no proof its market is still
@@ -598,10 +598,10 @@ func TestStrategyBotRoundUseCaseStillSuggestsWhenTheVenueCannotBeRead(t *testing
 	storageFailure := errors.New("the database went away")
 	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{}, false, storageFailure).Once()
-	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(nil, storageFailure)
-	underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, storageFailure)
+	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(nil, storageFailure).Once()
+	underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, storageFailure).Once()
 
 	dueBot := aDueContractBot("")
 	dueBot.PositionPlanCapital = decimal.NewFromInt(1000)

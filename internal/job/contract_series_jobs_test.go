@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
@@ -62,21 +61,20 @@ func newFundingRateJobUnderTest(
 	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, venueError error, watchlistError error) seriesJobUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
 	rounds := make(chan string, 256)
-	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
-	fundingRateProxy := contractmarketdata.NewMockContractFundingRateProxy(mockController)
+	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	fundingRateProxy := contractmarketdata.NewMockContractFundingRateProxy(t)
 	now := func() time.Time { return currentTime }
-	settlementRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
+	settlementRepository.EXPECT().FindLatest(mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
 	// One refused settlement guarantees something to log.
-	fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), gomock.Any(), gomock.Any()).Return(
+	fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, mock.Anything, mock.Anything).Return(
 		[]contractmarketdata.ContractFundingRateSettlementVo{{
 			Symbol: "BTCUSDT", SettlementTime: currentTime.Add(-time.Hour),
 			FundingRate: decimal.RequireFromString("0.0001"),
 			MarkPrice:   decimal.NewNullDecimal(decimal.Zero),
-		}}, venueError).AnyTimes()
-	settlementRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
+		}}, venueError).Maybe()
+	settlementRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Maybe()
 
 	fundingRateJob := NewContractFundingRateIngestionJob(
 		contractmarketdata.NewContractFundingRateUseCase(
@@ -92,21 +90,20 @@ func newPositionStatisticJobUnderTest(
 	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, venueError error) seriesJobUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
 	rounds := make(chan string, 256)
-	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
-	statisticProxy := contractmarketdata.NewMockContractPositionStatisticProxy(mockController)
+	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
+	statisticProxy := contractmarketdata.NewMockContractPositionStatisticProxy(t)
 	now := func() time.Time { return currentTime }
-	statisticRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractPositionStatistic{}, false, nil).AnyTimes()
-	statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, venueError).AnyTimes()
-	statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
+	statisticRepository.EXPECT().FindLatest(mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractPositionStatistic{}, false, nil).Maybe()
+	statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, venueError).Maybe()
+	statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Maybe()
 
 	positionStatisticJob := NewContractPositionStatisticIngestionJob(
 		contractmarketdata.NewContractPositionStatisticUseCase(
 			statisticRepository, watchlistSignalling(t, rounds, nil),
-			statisticProxy, contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000),
+			statisticProxy, contractmarketdata.NewMockContractPositionStatisticArchiveProxy(t), now, 1000),
 		jobLeadershipUseCase, testInterval)
 	t.Cleanup(positionStatisticJob.Stop)
 
@@ -248,7 +245,6 @@ func TestTheSeriesJobsWriteDownWhatWentWrongWithoutStopping(t *testing.T) {
 func fundingRateJobWithASlowRound(t *testing.T) (startableJob, chan string, chan struct{}) {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
 	rounds := make(chan string, 256)
 	release := make(chan struct{})
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
@@ -263,8 +259,8 @@ func fundingRateJobWithASlowRound(t *testing.T) (startableJob, chan string, chan
 
 	fundingRateJob := NewContractFundingRateIngestionJob(
 		contractmarketdata.NewContractFundingRateUseCase(
-			contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), symbolRepository,
-			contractmarketdata.NewMockContractFundingRateProxy(mockController), now, 1000),
+			contractmarketdata.NewMockContractFundingRateSettlementRepository(t), symbolRepository,
+			contractmarketdata.NewMockContractFundingRateProxy(t), now, 1000),
 		onDuty(t), testInterval)
 
 	return fundingRateJob, rounds, release
@@ -309,21 +305,20 @@ func newMarginTierRefreshJobUnderTest(
 	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, fetchError error, ladders []contractmarketdata.ContractMaintenanceMarginLadderVo) seriesJobUnderTest {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
 	rounds := make(chan string, 256)
-	tierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController)
-	tierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController)
+	tierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(t)
+	tierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
 	now := func() time.Time { return currentTime }
-	tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).DoAndReturn(
+	tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).RunAndReturn(
 		func(context.Context) ([]contractmarketdata.ContractMaintenanceMarginLadderVo, error) {
 			rounds <- "round"
 
 			return ladders, fetchError
-		}).AnyTimes()
+		}).Maybe()
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	symbolRepository.EXPECT().FindAll(mock.Anything).
 		Return([]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil).Maybe()
-	tierRepository.EXPECT().ReplaceLadders(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	tierRepository.EXPECT().ReplaceLadders(mock.Anything, mock.Anything).Return(nil).Maybe()
 
 	refreshJob := NewContractMaintenanceMarginTierRefreshJob(
 		contractmarketdata.NewContractMaintenanceMarginTierUseCase(

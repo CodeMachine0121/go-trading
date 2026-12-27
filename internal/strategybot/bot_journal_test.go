@@ -648,12 +648,12 @@ func (journal *botJournal) contractMarket(
 
 			return []contractkcandle.KCandleContract{candleAt(symbol, openTime)}, nil
 		}).Maybe()
-	fundingRates.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	fundingRates.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	statistics := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
-	statistics.EXPECT().FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	statistics.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+	fundingRates.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	fundingRates.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
+	statistics := contractmarketdata.NewMockContractPositionStatisticRepository(journal.t)
+	statistics.EXPECT().FindStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	statistics.EXPECT().FindAtTimes(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	scripts := indicator.NewMockContractIndicatorScriptProxy(journal.t)
 	scripts.EXPECT().Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
@@ -680,15 +680,15 @@ func (journal *botJournal) opensTheFeature() {
 
 			return contract, isRegistered, journal.failures["read contract of "+symbol]
 		}).Maybe()
-	marginTiers := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
-	marginTiers.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
+	marginTiers := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(journal.t)
+	marginTiers.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) ([]contractmarketdata.ContractMaintenanceMarginTier, error) {
 			journal.writeAside(symbol, "read margin tiers")
 
 			return journal.tiers[symbol], journal.failures["read margin tiers of "+symbol]
-		}).AnyTimes()
-	fundingRates := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
-	fundingRates.EXPECT().FindLatest(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	fundingRates := contractmarketdata.NewMockContractFundingRateSettlementRepository(journal.t)
+	fundingRates.EXPECT().FindLatest(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (contractmarketdata.ContractFundingRateSettlement, bool, error) {
 			journal.writeAside(symbol, "read funding rate")
 			rate, isSettled := journal.fundingRates[symbol]
@@ -698,7 +698,7 @@ func (journal *botJournal) opensTheFeature() {
 
 			return contractmarketdata.ContractFundingRateSettlement{Symbol: symbol, FundingRate: decimal.RequireFromString(rate)},
 				true, journal.failures["read funding rate of "+symbol]
-		}).AnyTimes()
+		}).Maybe()
 	deliveries := telegramdelivery.NewMockTelegramDeliveryRepository(journal.t)
 	deliveries.EXPECT().FindOneByUser(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, userID uint) (telegramdelivery.TelegramDelivery, error) {

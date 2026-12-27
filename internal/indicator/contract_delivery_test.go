@@ -53,16 +53,16 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 
 	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
 	kCandleContractSummaryDayRepository := contractkcandle.NewMockKCandleContractSummaryDayRepository(t)
-	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
-	contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	contractFundingRateSettlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
-	contractPositionStatisticRepository.EXPECT().FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	contractPositionStatisticRepository.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
+	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	contractFundingRateSettlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
+	contractFundingRateSettlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
+	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
+	contractPositionStatisticRepository.EXPECT().FindStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
+	contractPositionStatisticRepository.EXPECT().FindAtTimes(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
 	contractIndicatorScriptProxy := NewMockContractIndicatorScriptProxy(t)
 	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(mockController)
 

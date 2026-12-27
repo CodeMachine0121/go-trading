@@ -8,7 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -16,12 +16,11 @@ import (
 
 func marginTierRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractMaintenanceMarginTierRepository) {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
-	tierRepository := NewMockContractMaintenanceMarginTierRepository(mockController)
+	tierRepository := NewMockContractMaintenanceMarginTierRepository(t)
 	tierHandler := NewContractMaintenanceMarginTierHandler(
 		NewContractMaintenanceMarginTierUseCase(
 			tierRepository, tradingsymbol.NewMockContractTradingSymbolRepository(t),
-			NewMockContractMaintenanceMarginTierProxy(mockController), testsupport.NeverReadsTime(t)))
+			NewMockContractMaintenanceMarginTierProxy(t), testsupport.NeverReadsTime(t)))
 
 	engine := gin.New()
 	engine.GET("/contract-maintenance-margin-tiers", tierHandler.GetTiers)
@@ -32,12 +31,12 @@ func marginTierRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractMaintena
 func TestContractMaintenanceMarginTierResponses(t *testing.T) {
 	t.Run("reads a ladder first tier first", func(t *testing.T) {
 		engine, tierRepository := marginTierRouterUnderTest(t)
-		tierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
+		tierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 			[]ContractMaintenanceMarginTier{{
 				Symbol: "BTCUSDT", Tier: 1, NotionalFloor: decimal.Zero, NotionalCap: decimal.RequireFromString("50000"),
 				MaintenanceMarginRate: decimal.RequireFromString("0.004"), MaintenanceAmount: decimal.Zero,
 				MaximumLeverage: 125, ConfirmedAt: at(8, 0),
-			}}, nil)
+			}}, nil).Once()
 
 		recorder := askFor(engine, "/contract-maintenance-margin-tiers?symbol=BTCUSDT")
 
@@ -49,7 +48,7 @@ func TestContractMaintenanceMarginTierResponses(t *testing.T) {
 
 	t.Run("answers a contract never fetched with an empty list", func(t *testing.T) {
 		engine, tierRepository := marginTierRouterUnderTest(t)
-		tierRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").Return([]ContractMaintenanceMarginTier{}, nil)
+		tierRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").Return([]ContractMaintenanceMarginTier{}, nil).Once()
 
 		recorder := askFor(engine, "/contract-maintenance-margin-tiers?symbol=ETHUSDT")
 
@@ -68,7 +67,7 @@ func TestContractMaintenanceMarginTierResponses(t *testing.T) {
 
 	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
 		engine, tierRepository := marginTierRouterUnderTest(t)
-		tierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(nil, errors.New("storage unreachable"))
+		tierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(nil, errors.New("storage unreachable")).Once()
 
 		recorder := askFor(engine, "/contract-maintenance-margin-tiers?symbol=BTCUSDT")
 

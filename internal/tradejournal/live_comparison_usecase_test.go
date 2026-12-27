@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
@@ -41,7 +40,6 @@ func newLiveComparisonUnderTest(t *testing.T) liveComparisonUnderTest {
 }
 
 func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) liveComparisonUnderTest {
-	controller := gomock.NewController(t)
 	now := func() time.Time { return comparisonStart.Add(30 * 24 * time.Hour) }
 	fixture := liveComparisonUnderTest{
 		contractTradeRecordRepository:   NewMockContractTradeRecordRepository(t),
@@ -51,22 +49,22 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 		kCandleContractRepository:       contractkcandle.NewMockKCandleContractRepository(t),
 		contractIndicatorScriptProxy:    indicator.NewMockContractIndicatorScriptProxy(t),
 	}
-	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
-	fundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
-	fundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
-		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
+	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	fundingRateSettlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
+	fundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).
+		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
 	// The journal's live figures read every traded contract at once; only the replay reads one by name.
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).
 		RunAndReturn(registeredContracts).Maybe()
-	fundingRateSettlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	positionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
-	positionStatisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]contractmarketdata.ContractPositionStatistic{}, nil).AnyTimes()
-	maintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
-	maintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
+	fundingRateSettlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
+	positionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
+	positionStatisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]contractmarketdata.ContractPositionStatistic{}, nil).Maybe()
+	maintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
+	maintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).Maybe()
 	tradeJournalSettingRepository := NewMockTradeJournalSettingRepository(t)
 	tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, comparisonViewerID).
 		Return(TradeJournalSetting{TakerFeeRate: percentage("0.05")}, true, nil).Maybe()
@@ -297,7 +295,6 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 	})
 
 	t.Run("fee rates that cannot be read stop the comparison", func(t *testing.T) {
-		controller := gomock.NewController(t)
 		recordRepository := NewMockContractTradeRecordRepository(t)
 		recordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
 		settingRepository := NewMockTradeJournalSettingRepository(t)
@@ -308,8 +305,8 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 			Settings:                       settingRepository,
 			TradingStrategies:              tradingstrategy.NewMockTradingStrategyRepository(t),
 			ContractTradingSymbols:         tradingsymbol.NewMockContractTradingSymbolRepository(t),
-			ContractMaintenanceMarginTiers: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
-			ContractFundingRateSettlements: contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
+			ContractMaintenanceMarginTiers: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t),
+			ContractFundingRateSettlements: contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
 			ContractKCandles:               contractkcandle.NewMockKCandleContractRepository(t),
 			Now:                            testsupport.NeverReadsTime(t),
 		})

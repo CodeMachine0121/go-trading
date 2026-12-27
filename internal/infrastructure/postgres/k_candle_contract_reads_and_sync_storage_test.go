@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -67,7 +66,6 @@ func TestContractHistorySyncAgainstStorage(t *testing.T) {
 	candles, runs := NewKCandleContractRepository(database), NewKCandleContractHistorySyncRunRepository(database)
 	symbols := NewContractTradingSymbolRepository(database)
 	require.NoError(t, symbols.RegisterAll(t.Context(), []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}))
-	controller := gomock.NewController(t)
 	venue := contractkcandle.NewMockContractMarketDataProxy(t)
 	held := contractCandleAt("BTCUSDT", at(9, 0), "150")
 	_, saveError := candles.Save(t.Context(), held)
@@ -87,7 +85,7 @@ func TestContractHistorySyncAgainstStorage(t *testing.T) {
 		}).Times(2)
 	statistics := contractmarketdata.NewContractPositionStatisticUseCase(
 		NewContractPositionStatisticRepository(database), symbols,
-		contractmarketdata.NewMockContractPositionStatisticProxy(controller), archiveWithoutStatistics(controller),
+		contractmarketdata.NewMockContractPositionStatisticProxy(t), archiveWithoutStatistics(t),
 		func() time.Time { return at(12, 0) }, 1000)
 	ingestion := contractkcandle.NewContractKCandleIngestionUseCase(candles, runs, symbols, venue,
 		func() time.Time { return at(12, 0) }, func(time.Duration) {},
@@ -133,12 +131,12 @@ func reportedContractCandleAt(openTime time.Time, highPrice string) contractkcan
 		PremiumIndexLow: reportedFigure, PremiumIndexClose: reportedFigure}
 }
 
-func archiveWithoutStatistics(
-	controller *gomock.Controller,
-) *contractmarketdata.MockContractPositionStatisticArchiveProxy {
-	archive := contractmarketdata.NewMockContractPositionStatisticArchiveProxy(controller)
-	archive.EXPECT().FetchDailyPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, false, nil).AnyTimes()
+func archiveWithoutStatistics(t *testing.T) *contractmarketdata.MockContractPositionStatisticArchiveProxy {
+	t.Helper()
+
+	archive := contractmarketdata.NewMockContractPositionStatisticArchiveProxy(t)
+	archive.EXPECT().FetchDailyPositionStatistics(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, false, nil).Maybe()
 
 	return archive
 }

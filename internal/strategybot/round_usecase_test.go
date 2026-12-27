@@ -245,20 +245,20 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	// 只有合約機器人會讀到；資金費率與持倉統計與這些測試無關。
 	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
 	kCandleContractSummaryDayRepository := contractkcandle.NewMockKCandleContractSummaryDayRepository(t)
-	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
-	contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	contractFundingRateSettlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
-	contractPositionStatisticRepository.EXPECT().FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	contractPositionStatisticRepository.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
+	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	contractFundingRateSettlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
+	contractFundingRateSettlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
+	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
+	contractPositionStatisticRepository.EXPECT().FindStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
+	contractPositionStatisticRepository.EXPECT().FindAtTimes(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
 	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(t)
 	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(controller)
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
+	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	queuedAutoOrders := []autoorder.ContractAutoOrder{}
 	autoOrderEnqueueFailure := error(nil)
@@ -1637,10 +1637,10 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 
 			return specification, true, nil
 		}).Maybe()
-	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
+	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
+	underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
 }
 
 func TestAMultiSymbolContractBotQueuesOneAutoOrderPerSymbol(t *testing.T) {

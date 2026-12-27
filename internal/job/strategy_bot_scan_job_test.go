@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -51,8 +50,6 @@ func newStrategyBotScanJobUnderTest(
 func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBotScanJob {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
-
 	now := func() time.Time { return scanNow }
 
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
@@ -91,8 +88,8 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 				1000, nil),
 			indicator.NewContractIndicatorCalculationUseCase(
 				contractkcandle.NewMockKCandleContractRepository(t), contractkcandle.NewMockKCandleContractSummaryDayRepository(t),
-				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
-				contractmarketdata.NewMockContractPositionStatisticRepository(mockController),
+				contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
+				contractmarketdata.NewMockContractPositionStatisticRepository(t),
 				indicator.NewMockContractIndicatorScriptProxy(t), contractorderflowtest.NoOrderFlow(t), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
@@ -106,8 +103,8 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			tradingsymbol.NewMockContractTradingSymbolRepository(t),
-			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
-			contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
+			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t),
+			contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
 			tradejournal.NewTradeJournalLinkUseCase(
 				user.NewMockOpaqueIdentifierProxy(t), nil, nil, "https://app.example.com"),
 			now,

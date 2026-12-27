@@ -91,11 +91,10 @@ type contractCalculationUnderTest struct {
 }
 
 func newContractCalculationUnderTest(t *testing.T) contractCalculationUnderTest {
-	controller := gomock.NewController(t)
 	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
 	kCandleContractSummaryDayRepository := contractkcandle.NewMockKCandleContractSummaryDayRepository(t)
-	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
-	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
+	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
 	contractIndicatorScriptProxy := NewMockContractIndicatorScriptProxy(t)
 	now := func() time.Time { return contractCalculationNow }
 
@@ -181,8 +180,8 @@ func (fixture contractCalculationUnderTest) holdContractCandles(kCandleContracts
 // holdStatistics stubs the statistic times inside a stretch and the statistics stamped at the times asked for.
 func (fixture contractCalculationUnderTest) holdStatistics(statistics []contractmarketdata.ContractPositionStatistic) {
 	fixture.contractPositionStatisticRepository.EXPECT().
-		FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]time.Time, error) {
+		FindStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]time.Time, error) {
 			statisticTimes := []time.Time{}
 			for _, statistic := range statistics {
 				if !statistic.StatisticTime.Before(query.StartTime()) && !statistic.StatisticTime.After(query.EndTime()) {
@@ -190,10 +189,10 @@ func (fixture contractCalculationUnderTest) holdStatistics(statistics []contract
 				}
 			}
 			return statisticTimes, nil
-		}).AnyTimes()
+		}).Maybe()
 	fixture.contractPositionStatisticRepository.EXPECT().
-		FindAtTimes(gomock.Any(), "BTCUSDT", gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, statisticTimes []time.Time) ([]contractmarketdata.ContractPositionStatistic, error) {
+		FindAtTimes(mock.Anything, "BTCUSDT", mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, statisticTimes []time.Time) ([]contractmarketdata.ContractPositionStatistic, error) {
 			found := []contractmarketdata.ContractPositionStatistic{}
 			for _, statistic := range statistics {
 				if slices.ContainsFunc(statisticTimes, statistic.StatisticTime.Equal) {
@@ -201,14 +200,14 @@ func (fixture contractCalculationUnderTest) holdStatistics(statistics []contract
 				}
 			}
 			return found, nil
-		}).AnyTimes()
+		}).Maybe()
 }
 
 // holdSettlements stubs the range read with the settlements inside the stretch and the lead-in read with the latest one before the cut-off.
 func (fixture contractCalculationUnderTest) holdSettlements(settlements []contractmarketdata.ContractFundingRateSettlement) {
 	fixture.contractFundingRateSettlementRepository.EXPECT().
-		FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractmarketdata.ContractFundingRateSettlement, error) {
+		FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 			inside := []contractmarketdata.ContractFundingRateSettlement{}
 			for _, settlement := range settlements {
 				if !settlement.SettlementTime.Before(query.StartTime()) && !settlement.SettlementTime.After(query.EndTime()) {
@@ -216,10 +215,10 @@ func (fixture contractCalculationUnderTest) holdSettlements(settlements []contra
 				}
 			}
 			return inside, nil
-		}).AnyTimes()
+		}).Maybe()
 	fixture.contractFundingRateSettlementRepository.EXPECT().
-		FindLatestBefore(gomock.Any(), "BTCUSDT", gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time) (contractmarketdata.ContractFundingRateSettlement, bool, error) {
+		FindLatestBefore(mock.Anything, "BTCUSDT", mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, cutoffTime time.Time) (contractmarketdata.ContractFundingRateSettlement, bool, error) {
 			latest, found := contractmarketdata.ContractFundingRateSettlement{}, false
 			for _, settlement := range settlements {
 				if settlement.SettlementTime.Before(cutoffTime) && (!found || settlement.SettlementTime.After(latest.SettlementTime)) {
@@ -227,7 +226,7 @@ func (fixture contractCalculationUnderTest) holdSettlements(settlements []contra
 				}
 			}
 			return latest, found, nil
-		}).AnyTimes()
+		}).Maybe()
 }
 
 func barOpeningAt(t *testing.T, bars []contractkcandle.ContractKCandleVo, openTime time.Time) contractkcandle.ContractKCandleVo {
@@ -530,27 +529,27 @@ func TestContractCalculationReadsFundingAndPositioningOverTheStretchTheBarsCover
 	fixture := newContractCalculationUnderTest(t)
 	fixture.holdContractCandles(oneCandleAtEachHour(10, 11))
 	fixture.contractFundingRateSettlementRepository.EXPECT().
-		FindInRange(gomock.Any(), gomock.Any(), 3).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractmarketdata.ContractFundingRateSettlement, error) {
+		FindInRange(mock.Anything, mock.Anything, 3).
+		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 			// From the first bar's open to the last bar's close; the rate already in force is read separately.
 			assert.Equal(t, onTheDay(10, 0), query.StartTime())
 			assert.Equal(t, onTheDay(12, 0), query.EndTime())
 			assert.Equal(t, "BTCUSDT", query.Symbol())
 			return nil, nil
-		})
+		}).Once()
 	fixture.contractFundingRateSettlementRepository.EXPECT().
-		FindLatestBefore(gomock.Any(), "BTCUSDT", onTheDay(10, 0)).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil)
+		FindLatestBefore(mock.Anything, "BTCUSDT", onTheDay(10, 0)).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Once()
 	fixture.contractPositionStatisticRepository.EXPECT().
-		FindStatisticTimesInRange(gomock.Any(), gomock.Any(), 26).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]time.Time, error) {
+		FindStatisticTimesInRange(mock.Anything, mock.Anything, 26).
+		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]time.Time, error) {
 			assert.Equal(t, onTheDay(9, 55), query.StartTime())
 			assert.Equal(t, onTheDay(12, 0), query.EndTime())
 			return []time.Time{onTheDay(9, 55), onTheDay(10, 30), onTheDay(10, 55), onTheDay(11, 55), onTheDay(12, 0)}, nil
-		})
+		}).Once()
 	fixture.contractPositionStatisticRepository.EXPECT().
-		FindAtTimes(gomock.Any(), "BTCUSDT", []time.Time{onTheDay(10, 55), onTheDay(11, 55)}).
-		Return(nil, nil)
+		FindAtTimes(mock.Anything, "BTCUSDT", []time.Time{onTheDay(10, 55), onTheDay(11, 55)}).
+		Return(nil, nil).Once()
 	fixture.contractIndicatorScriptProxy.EXPECT().
 		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(map[string]IndicatorValueVo{}, nil).Once()
@@ -705,7 +704,7 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 		fixture := newContractCalculationUnderTest(t)
 		fixture.holdContractCandles(oneCandleAtEachHour(9))
 		fixture.contractFundingRateSettlementRepository.EXPECT().
-			FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, storageDown)
+			FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, storageDown).Once()
 		fixture.holdSettlements(nil)
 		fixture.holdStatistics(nil)
 
@@ -718,10 +717,10 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 		fixture := newContractCalculationUnderTest(t)
 		fixture.holdContractCandles(oneCandleAtEachHour(9))
 		fixture.contractFundingRateSettlementRepository.EXPECT().
-			FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
+			FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
 		fixture.contractFundingRateSettlementRepository.EXPECT().
-			FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(contractmarketdata.ContractFundingRateSettlement{}, false, storageDown)
+			FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
+			Return(contractmarketdata.ContractFundingRateSettlement{}, false, storageDown).Once()
 		fixture.holdStatistics(nil)
 
 		_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
@@ -734,7 +733,7 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 		fixture.holdContractCandles(oneCandleAtEachHour(9))
 		fixture.holdSettlements(nil)
 		fixture.contractPositionStatisticRepository.EXPECT().
-			FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, storageDown)
+			FindStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, storageDown).Once()
 
 		_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
 
@@ -746,9 +745,9 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 		fixture.holdContractCandles(oneCandleAtEachHour(9))
 		fixture.holdSettlements(nil)
 		fixture.contractPositionStatisticRepository.EXPECT().
-			FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return([]time.Time{onTheDay(9, 55)}, nil)
+			FindStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).Return([]time.Time{onTheDay(9, 55)}, nil).Once()
 		fixture.contractPositionStatisticRepository.EXPECT().
-			FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, storageDown)
+			FindAtTimes(mock.Anything, mock.Anything, mock.Anything).Return(nil, storageDown).Once()
 
 		_, err := fixture.contractIndicatorCalculationUseCase.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
 
@@ -975,7 +974,6 @@ type contractIndicatorUnderTest struct {
 
 // newContractIndicatorUnderTest mocks only storage, the clock and the two script runners.
 func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
-	controller := gomock.NewController(t)
 	now := func() time.Time { return indicatorNow }
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
@@ -1002,16 +1000,16 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 	indicatorScriptProxy := NewMockIndicatorScriptProxy(t)
 
 	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(t)
-	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
-	contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	contractFundingRateSettlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
-	contractPositionStatisticRepository.EXPECT().FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	contractPositionStatisticRepository.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
+	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	contractFundingRateSettlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
+	contractFundingRateSettlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
+	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
+	contractPositionStatisticRepository.EXPECT().FindStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
+	contractPositionStatisticRepository.EXPECT().FindAtTimes(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
 	contractIndicatorScriptProxy := NewMockContractIndicatorScriptProxy(t)
 
 	return contractIndicatorUnderTest{
@@ -1164,13 +1162,13 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 		return *fixture.now
 	}
 
-	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
-	settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	settlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
-	statisticRepository.EXPECT().FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	statisticRepository.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	settlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
+	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
+	statisticRepository.EXPECT().FindStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	statisticRepository.EXPECT().FindAtTimes(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	fixture.contractIndicatorScriptProxy.EXPECT().
 		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,

@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -50,8 +49,8 @@ func (underTest strategyBotUseCaseUnderTest) expectTheContract(
 ) {
 	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: isWatched}, true, nil).Once()
-	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(tiers, nil)
+	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tiers, nil).Once()
 }
 
 // aLadderAllowing is a ladder whose smallest tier allows that much leverage.
@@ -337,8 +336,8 @@ func TestStrategyBotUseCaseReportsAContractSideItCouldNotRead(t *testing.T) {
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 					Return(tradingsymbol.ContractTradingSymbol{IsWatched: true}, true, nil).Once()
-				underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-					Return(nil, errors.New("the database went away"))
+				underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+					Return(nil, errors.New("the database went away")).Once()
 			},
 		},
 	}
