@@ -1,6 +1,7 @@
 package backtest
 
 import (
+	"cmp"
 	"context"
 	"time"
 
@@ -242,9 +243,7 @@ func (backtestService *BacktestService) replayScript(
 	replayContext, stopReplaying := allowance.Bound(executionContext)
 	defer stopReplaying()
 
-	if requestDto.DefaultWarmupBarCount == 0 {
-		requestDto.DefaultWarmupBarCount = backtestService.defaultWarmupBarCount
-	}
+	requestDto.DefaultWarmupBarCount = cmp.Or(requestDto.DefaultWarmupBarCount, backtestService.defaultWarmupBarCount)
 	backtestDomain, validationError := NewBacktestDomain(
 		requestDto, backtestService.maxCandleCount, backtestService.now())
 	if validationError != nil {
@@ -297,9 +296,7 @@ func (backtestService *BacktestService) replayTradingStrategy(
 	replayContext, stopReplaying := allowance.Bound(executionContext)
 	defer stopReplaying()
 
-	if requestDto.DefaultWarmupBarCount == 0 {
-		requestDto.DefaultWarmupBarCount = backtestService.defaultWarmupBarCount
-	}
+	requestDto.DefaultWarmupBarCount = cmp.Or(requestDto.DefaultWarmupBarCount, backtestService.defaultWarmupBarCount)
 	tradingStrategyBacktestDomain, validationError := NewTradingStrategyBacktestDomain(
 		requestDto, backtestService.maxCandleCount, backtestService.now())
 	if validationError != nil {

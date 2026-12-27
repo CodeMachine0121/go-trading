@@ -293,12 +293,17 @@ func (backtestRequest BacktestRequest) ToSubmissionDto() BacktestSubmissionDto {
 }
 
 func (backtestRequest BacktestRequest) ToRequestDto() BacktestRequestDto {
+	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(backtestRequest.ParameterValues))
+	for _, valueRequest := range backtestRequest.ParameterValues {
+		parameterValueDtos = append(parameterValueDtos, valueRequest.ToValueDto())
+	}
+
 	return BacktestRequestDto{
 		Symbol:               backtestRequest.Symbol,
 		AggregationInterval:  backtestRequest.AggregationInterval,
 		StartTime:            backtestRequest.StartTime,
 		EndTime:              backtestRequest.EndTime,
-		ParameterValues:      backtestRequest.parameterValueDtos(),
+		ParameterValues:      parameterValueDtos,
 		InitialCapital:       backtestRequest.InitialCapital.ToDecimal(),
 		PositionSizingMode:   backtestRequest.PositionSizingMode,
 		PositionSizingValue:  backtestRequest.PositionSizingValue.ToDecimal(),
@@ -316,13 +321,4 @@ func (backtestRequest BacktestRequest) ToRequestDto() BacktestRequestDto {
 		ValidationStartTime: backtestRequest.ValidationStartTime,
 		Execution:           backtestRequest.ToExecutionDto(),
 	}
-}
-
-func (backtestRequest BacktestRequest) parameterValueDtos() []strategyscript.StrategyScriptParameterValueDto {
-	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(backtestRequest.ParameterValues))
-	for _, valueRequest := range backtestRequest.ParameterValues {
-		parameterValueDtos = append(parameterValueDtos, valueRequest.ToValueDto())
-	}
-
-	return parameterValueDtos
 }

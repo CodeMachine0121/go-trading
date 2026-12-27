@@ -1,6 +1,7 @@
 package backtest
 
 import (
+	"cmp"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -52,21 +53,22 @@ func (requestDto ContractTradingStrategyBacktestRequestDto) ToContractBacktestRe
 	paceAggregationInterval string,
 ) ContractBacktestRequestDto {
 	return ContractBacktestRequestDto{
-		Symbol:                requestDto.Symbol,
-		AggregationInterval:   paceAggregationInterval,
-		StartTime:             requestDto.StartTime,
-		EndTime:               requestDto.EndTime,
-		InitialCapital:        requestDto.InitialCapital,
-		PositionSizingMode:    requestDto.PositionSizingMode,
-		PositionSizingValue:   requestDto.PositionSizingValue,
-		StopLossPercentage:    requestDto.StopLossPercentage,
-		TakeProfitPercentage:  requestDto.TakeProfitPercentage,
-		EntryCostPercentage:   requestDto.EntryCostPercentage,
-		ExitCostPercentage:    requestDto.ExitCostPercentage,
-		FillTiming:            requestDto.FillTiming,
-		ValidationStartTime:   requestDto.ValidationStartTime,
-		Leverage:              requestDto.Leverage,
-		TradingMode:           requestDto.tradingMode(),
+		Symbol:               requestDto.Symbol,
+		AggregationInterval:  paceAggregationInterval,
+		StartTime:            requestDto.StartTime,
+		EndTime:              requestDto.EndTime,
+		InitialCapital:       requestDto.InitialCapital,
+		PositionSizingMode:   requestDto.PositionSizingMode,
+		PositionSizingValue:  requestDto.PositionSizingValue,
+		StopLossPercentage:   requestDto.StopLossPercentage,
+		TakeProfitPercentage: requestDto.TakeProfitPercentage,
+		EntryCostPercentage:  requestDto.EntryCostPercentage,
+		ExitCostPercentage:   requestDto.ExitCostPercentage,
+		FillTiming:           requestDto.FillTiming,
+		ValidationStartTime:  requestDto.ValidationStartTime,
+		Leverage:             requestDto.Leverage,
+		// A replay queued before the upgrade stored its mode under the legacy key.
+		TradingMode:           cmp.Or(requestDto.TradingMode, requestDto.LegacyTradingStrategyTradingMode),
 		SlippagePercentage:    requestDto.SlippagePercentage,
 		MaintenanceMarginRate: requestDto.MaintenanceMarginRate,
 		TimeAllowance:         requestDto.TimeAllowance,
@@ -74,24 +76,6 @@ func (requestDto ContractTradingStrategyBacktestRequestDto) ToContractBacktestRe
 		Execution:             requestDto.Execution,
 		Portfolio:             requestDto.Portfolio,
 	}
-}
-
-// WarmingUpByDefault fills in the server's default warm-up when the request names none, so judging a replay and running it read the same stretch.
-func (requestDto ContractTradingStrategyBacktestRequestDto) WarmingUpByDefault(defaultWarmupBarCount int) ContractTradingStrategyBacktestRequestDto {
-	if requestDto.DefaultWarmupBarCount == 0 {
-		requestDto.DefaultWarmupBarCount = defaultWarmupBarCount
-	}
-
-	return requestDto
-}
-
-// tradingMode falls back to the key a replay queued before the upgrade stored its mode under.
-func (requestDto ContractTradingStrategyBacktestRequestDto) tradingMode() string {
-	if requestDto.TradingMode == "" {
-		return requestDto.LegacyTradingStrategyTradingMode
-	}
-
-	return requestDto.TradingMode
 }
 
 // TradingStrategyBacktestRequestDto has no interval because each signal source carries its own.

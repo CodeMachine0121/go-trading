@@ -1,6 +1,7 @@
 package backtest
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"time"
@@ -70,7 +71,8 @@ func (contractBacktestService *ContractBacktestService) ValidateContractBacktest
 		return -1, rulesError
 	}
 	for requestIndex, requestDto := range requestDtos {
-		requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
+		requestDto.DefaultWarmupBarCount = cmp.Or(
+			requestDto.DefaultWarmupBarCount, contractBacktestService.defaultWarmupBarCount)
 		if _, validationError := NewContractBacktestDomain(requestDto, tradingRules,
 			contractBacktestService.maxCandleCount, contractBacktestService.now()); validationError != nil {
 			return requestIndex, validationError
@@ -97,7 +99,8 @@ func (contractBacktestService *ContractBacktestService) ValidateContractTradingS
 		return -1, rulesError
 	}
 	for requestIndex, requestDto := range requestDtos {
-		requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
+		requestDto.DefaultWarmupBarCount = cmp.Or(
+			requestDto.DefaultWarmupBarCount, contractBacktestService.defaultWarmupBarCount)
 		if _, validationError := NewContractTradingStrategyBacktestDomain(requestDto, tradingRules,
 			contractBacktestService.maxCandleCount, contractBacktestService.now()); validationError != nil {
 			return requestIndex, validationError
@@ -122,7 +125,8 @@ func (contractBacktestService *ContractBacktestService) RunContractBacktest(
 		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, rulesError)
 	}
 
-	requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
+	requestDto.DefaultWarmupBarCount = cmp.Or(
+		requestDto.DefaultWarmupBarCount, contractBacktestService.defaultWarmupBarCount)
 	contractBacktestDomain, validationError := NewContractBacktestDomain(
 		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.now())
 	if validationError != nil {
@@ -155,7 +159,8 @@ func (contractBacktestService *ContractBacktestService) RunContractBacktestOn(
 		return ContractBacktestResultDto{}, rulesError
 	}
 
-	requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
+	requestDto.DefaultWarmupBarCount = cmp.Or(
+		requestDto.DefaultWarmupBarCount, contractBacktestService.defaultWarmupBarCount)
 	contractBacktestDomain, validationError := NewContractBacktestDomain(
 		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.now())
 	if validationError != nil {
@@ -230,7 +235,8 @@ func (contractBacktestService *ContractBacktestService) RunContractTradingStrate
 		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, rulesError)
 	}
 
-	requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
+	requestDto.DefaultWarmupBarCount = cmp.Or(
+		requestDto.DefaultWarmupBarCount, contractBacktestService.defaultWarmupBarCount)
 	strategyBacktestDomain, validationError := NewContractTradingStrategyBacktestDomain(
 		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.now())
 	if validationError != nil {
