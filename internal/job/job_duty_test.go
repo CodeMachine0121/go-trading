@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
@@ -23,14 +23,13 @@ type switchableDuty struct {
 func newDuty(t *testing.T, onDuty bool) switchableDuty {
 	t.Helper()
 
-	mockController := gomock.NewController(t)
 	held := &atomic.Bool{}
 	held.Store(onDuty)
-	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(mockController)
-	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
+	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
 			return held.Load(), nil
-		}).AnyTimes()
+		}).Maybe()
 	clockReads := make(chan struct{}, 1024)
 	now := func() time.Time {
 		select {

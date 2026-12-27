@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=replica -self_package=github.com/CodeMachine0121/go-trading/internal/replica -mock_names=IJobLeadershipLeaseRepository=MockJobLeadershipLeaseRepository,IReplicaHeartbeatRepository=MockReplicaHeartbeatRepository,IInterruptedWorkFailer=MockInterruptedWorkFailer
-
 // IJobLeadershipLeaseRepository decides who is on duty in one conditional write, so two replicas can never both believe they won.
 type IJobLeadershipLeaseRepository interface {
 	// Acquire takes or extends the lease to expiresAt when nobody holds it, it has expired at now, or holderName already holds it; false means someone else does.

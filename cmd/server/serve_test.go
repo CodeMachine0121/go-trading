@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -177,18 +178,18 @@ func TestServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody(t *testing.T)
 func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *testing.T) {
 	mockController := gomock.NewController(t)
 	events := make(chan string, 8)
-	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(mockController)
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
 	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
-	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), "replica-a", gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
+	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, "replica-a", mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
 			events <- "acquired"
 			return true, nil
-		})
-	leaseRepository.EXPECT().Release(gomock.Any(), gomock.Any(), "replica-a").
-		DoAndReturn(func(context.Context, string, string) error {
+		}).Once()
+	leaseRepository.EXPECT().Release(mock.Anything, mock.Anything, "replica-a").
+		RunAndReturn(func(context.Context, string, string) error {
 			events <- "released"
 			return nil
-		})
+		}).Once()
 	backgroundJob := job.NewMockBackgroundJob(mockController)
 	roundEnded := make(chan struct{})
 	backgroundJob.EXPECT().Start(gomock.Any()).Do(func(executionContext context.Context) {
@@ -247,13 +248,12 @@ func nextEvent(t *testing.T, events <-chan string) string {
 }
 
 func TestServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.T) {
-	mockController := gomock.NewController(t)
-	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(mockController)
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
 	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
 	// Taken once so there is a duty to give back, then the storage fails both ways.
-	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(true, nil)
-	leaseRepository.EXPECT().Release(gomock.Any(), gomock.Any(), gomock.Any()).Return(errors.New("storage unavailable"))
+	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(true, nil).Once()
+	leaseRepository.EXPECT().Release(mock.Anything, mock.Anything, mock.Anything).Return(errors.New("storage unavailable")).Once()
 	jobLeadership := replica.NewJobLeadershipUseCase(
 		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
 
@@ -280,11 +280,10 @@ func TestServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.
 }
 
 func TestServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
-	mockController := gomock.NewController(t)
-	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(mockController)
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
 	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
-	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(false, errors.New("storage unavailable"))
+	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(false, errors.New("storage unavailable")).Once()
 	// No Release expectation: a replica that never held the duty has nothing to give back.
 	jobLeadership := replica.NewJobLeadershipUseCase(
 		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
@@ -313,10 +312,10 @@ func TestServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
 
 func TestServeKeepsTheDutyWhenARoundWillNotEnd(t *testing.T) {
 	mockController := gomock.NewController(t)
-	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(mockController)
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
 	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
-	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(true, nil)
+	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(true, nil).Once()
 	// No Release expectation: a round still running keeps the duty until the lease runs out.
 	backgroundJob := job.NewMockBackgroundJob(mockController)
 	backgroundJob.EXPECT().Start(gomock.Any())

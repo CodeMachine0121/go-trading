@@ -55,7 +55,7 @@ packages:
       all: false
   github.com/CodeMachine0121/go-trading/internal/replica:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/requestadmission:
     config:
       all: true

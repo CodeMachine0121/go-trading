@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -53,14 +54,14 @@ func TestServeStartsAndStopsEverythingInOrder(t *testing.T) {
 
 			mockController := gomock.NewController(t)
 			events := make(chan string, 16)
-			leases := replica.NewMockJobLeadershipLeaseRepository(mockController)
-			leases.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				DoAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
+			leases := replica.NewMockJobLeadershipLeaseRepository(t)
+			leases.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				RunAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
 					events <- "duty taken"
 					return true, nil
-				})
-			leases.EXPECT().Release(gomock.Any(), gomock.Any(), gomock.Any()).
-				DoAndReturn(func(context.Context, string, string) error { events <- "duty given back"; return nil })
+				}).Once()
+			leases.EXPECT().Release(mock.Anything, mock.Anything, mock.Anything).
+				RunAndReturn(func(context.Context, string, string) error { events <- "duty given back"; return nil }).Once()
 			roundEnded := make(chan struct{})
 			backgroundJob := job.NewMockBackgroundJob(mockController)
 			backgroundJob.EXPECT().Start(gomock.Any()).Do(func(executionContext context.Context) {

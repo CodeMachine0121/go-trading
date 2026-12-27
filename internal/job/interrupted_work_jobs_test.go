@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
@@ -31,14 +32,14 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 	controller := gomock.NewController(t)
 	beats := make(chan string, 64)
 	sweeps := make(chan string, 64)
-	heartbeatRepository := replica.NewMockReplicaHeartbeatRepository(controller)
-	heartbeatRepository.EXPECT().Beat(gomock.Any(), "replica-a", gomock.Any()).
-		DoAndReturn(func(context.Context, string, time.Time) error {
+	heartbeatRepository := replica.NewMockReplicaHeartbeatRepository(t)
+	heartbeatRepository.EXPECT().Beat(mock.Anything, "replica-a", mock.Anything).
+		RunAndReturn(func(context.Context, string, time.Time) error {
 			beats <- "beat"
 
 			return nil
-		}).AnyTimes()
-	heartbeatRepository.EXPECT().FindSeenSince(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+		}).Maybe()
+	heartbeatRepository.EXPECT().FindSeenSince(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	conversationRepository := assistant.NewMockConversationRepository(controller)
 	conversationRepository.EXPECT().FailRunningTurnsOutside(gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, []string, string) (int, error) {

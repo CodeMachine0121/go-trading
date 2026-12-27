@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 const leadershipReplicaName = "go-trading-7d9f-abcde"
@@ -33,8 +33,7 @@ type movableClock struct {
 }
 
 func newJobLeadershipUseCaseUnderTest(t *testing.T) jobLeadershipUseCaseUnderTest {
-	mockController := gomock.NewController(t)
-	jobLeadershipLeaseRepository := NewMockJobLeadershipLeaseRepository(mockController)
+	jobLeadershipLeaseRepository := NewMockJobLeadershipLeaseRepository(t)
 	clock := &movableClock{now: renewedAt}
 
 	return jobLeadershipUseCaseUnderTest{
@@ -61,8 +60,8 @@ func TestJobLeadershipUseCaseTrustsTheDutyUntilJustBeforeTheLeaseEnds(t *testing
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newJobLeadershipUseCaseUnderTest(t)
 			underTest.jobLeadershipLeaseRepository.EXPECT().
-				Acquire(gomock.Any(), gomock.Any(), leadershipReplicaName, renewedAt, leaseStoredUntil).
-				Return(true, nil)
+				Acquire(mock.Anything, mock.Anything, leadershipReplicaName, renewedAt, leaseStoredUntil).
+				Return(true, nil).Once()
 
 			_, renewError := underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 			require.NoError(t, renewError)
@@ -109,13 +108,13 @@ func TestJobLeadershipUseCaseRenewal(t *testing.T) {
 			underTest := newJobLeadershipUseCaseUnderTest(t)
 			if testCase.previouslyHeld {
 				underTest.jobLeadershipLeaseRepository.EXPECT().
-					Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(true, nil)
+					Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(true, nil).Once()
 				_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 			}
 			underTest.jobLeadershipLeaseRepository.EXPECT().
-				Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(testCase.acquired, testCase.acquireError)
+				Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(testCase.acquired, testCase.acquireError).Once()
 
 			change, renewError := underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 
@@ -129,10 +128,10 @@ func TestJobLeadershipUseCaseRenewal(t *testing.T) {
 func TestJobLeadershipUseCaseReleaseGivesTheDutyBack(t *testing.T) {
 	underTest := newJobLeadershipUseCaseUnderTest(t)
 	underTest.jobLeadershipLeaseRepository.EXPECT().
-		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(true, nil)
+		Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(true, nil).Once()
 	_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 	underTest.jobLeadershipLeaseRepository.EXPECT().
-		Release(gomock.Any(), gomock.Any(), leadershipReplicaName).Return(nil)
+		Release(mock.Anything, mock.Anything, leadershipReplicaName).Return(nil).Once()
 
 	released, releaseError := underTest.jobLeadershipUseCase.ReleaseLeadership(t.Context())
 
@@ -154,11 +153,11 @@ func TestJobLeadershipUseCaseReleaseDoesNothingWhenNeverOnDuty(t *testing.T) {
 func TestJobLeadershipUseCaseAFailedRenewalAfterTheCutoffReportsTheLoss(t *testing.T) {
 	underTest := newJobLeadershipUseCaseUnderTest(t)
 	underTest.jobLeadershipLeaseRepository.EXPECT().
-		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAt, gomock.Any()).Return(true, nil)
+		Acquire(mock.Anything, mock.Anything, mock.Anything, renewedAt, mock.Anything).Return(true, nil).Once()
 	_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 	underTest.clock.now = renewedAtPlus26s
 	underTest.jobLeadershipLeaseRepository.EXPECT().
-		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAtPlus26s, gomock.Any()).Return(false, errLeaseStorage)
+		Acquire(mock.Anything, mock.Anything, mock.Anything, renewedAtPlus26s, mock.Anything).Return(false, errLeaseStorage).Once()
 
 	change, renewError := underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 
@@ -170,11 +169,11 @@ func TestJobLeadershipUseCaseAFailedRenewalAfterTheCutoffReportsTheLoss(t *testi
 func TestJobLeadershipUseCaseAFailedRenewalNeverExtendsTheDuty(t *testing.T) {
 	underTest := newJobLeadershipUseCaseUnderTest(t)
 	underTest.jobLeadershipLeaseRepository.EXPECT().
-		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAt, gomock.Any()).Return(true, nil)
+		Acquire(mock.Anything, mock.Anything, mock.Anything, renewedAt, mock.Anything).Return(true, nil).Once()
 	_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 	underTest.clock.now = renewedAtPlus24s
 	underTest.jobLeadershipLeaseRepository.EXPECT().
-		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAtPlus24s, gomock.Any()).Return(false, errLeaseStorage)
+		Acquire(mock.Anything, mock.Anything, mock.Anything, renewedAtPlus24s, mock.Anything).Return(false, errLeaseStorage).Once()
 	_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 
 	underTest.clock.now = renewedAtPlus26s
@@ -186,16 +185,16 @@ func TestJobLeadershipUseCaseAFailedRenewalNeverExtendsTheDuty(t *testing.T) {
 func TestJobLeadershipUseCaseWinningTheDutyBackAfterItRanOutIsAGain(t *testing.T) {
 	underTest := newJobLeadershipUseCaseUnderTest(t)
 	underTest.jobLeadershipLeaseRepository.EXPECT().
-		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAt, gomock.Any()).Return(true, nil)
+		Acquire(mock.Anything, mock.Anything, mock.Anything, renewedAt, mock.Anything).Return(true, nil).Once()
 	_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 	underTest.clock.now = renewedAtPlus26s
 	underTest.jobLeadershipLeaseRepository.EXPECT().
-		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAtPlus26s, gomock.Any()).Return(false, errLeaseStorage)
+		Acquire(mock.Anything, mock.Anything, mock.Anything, renewedAtPlus26s, mock.Anything).Return(false, errLeaseStorage).Once()
 	_, _ = underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 	wonBackAt := renewedAtPlus26s.Add(10 * time.Second)
 	underTest.clock.now = wonBackAt
 	underTest.jobLeadershipLeaseRepository.EXPECT().
-		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), wonBackAt, gomock.Any()).Return(true, nil)
+		Acquire(mock.Anything, mock.Anything, mock.Anything, wonBackAt, mock.Anything).Return(true, nil).Once()
 
 	change, renewError := underTest.jobLeadershipUseCase.RenewLeadership(t.Context())
 

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
@@ -14,15 +15,14 @@ import (
 )
 
 func TestJobLeadershipLeaseJobRenewsOnStartAndNeverReleasesOnStop(t *testing.T) {
-	mockController := gomock.NewController(t)
-	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(mockController)
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
 	now := func() time.Time { return currentTime }
 	renewals := make(chan string, 8)
-	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), "replica-a", gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
+	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, "replica-a", mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
 			renewals <- "renewed"
 			return true, nil
-		}).AnyTimes()
+		}).Maybe()
 	// No Release expectation: stopping the job must leave giving the duty back to the server.
 	leadership := replica.NewJobLeadershipUseCase(
 		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
@@ -55,13 +55,12 @@ func TestJobLeadershipLeaseJobSaysWhenTheDutyIsLostOrCannotBeRenewed(t *testing.
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			recorded := captureRecords(t)
-			mockController := gomock.NewController(t)
-			leaseRepository := replica.NewMockJobLeadershipLeaseRepository(mockController)
+			leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
 			now := func() time.Time { return currentTime }
 			firstRenewal := leaseRepository.EXPECT().
-				Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(true, nil)
-			leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(false, testCase.acquireError).After(firstRenewal).AnyTimes()
+				Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(true, nil).Once()
+			leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(false, testCase.acquireError).NotBefore(firstRenewal).Maybe()
 			leaseJob := NewJobLeadershipLeaseJob(replica.NewJobLeadershipUseCase(leaseRepository, now,
 				replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"),
 				testInterval)
