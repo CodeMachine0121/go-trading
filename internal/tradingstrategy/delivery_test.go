@@ -423,3 +423,12 @@ func TestTradingStrategyRouterRefusesAnotherKindOfMarketWordForWord(t *testing.T
 		`{"message": "trading strategy validation failed: 行情種類建立後不得更換——這份交易策略吃的是 K 線；要吃合約行情請另建一份"}`,
 		response.Body.String())
 }
+
+func TestTradingStrategyRouterRefusesARewriteItCannotRead(t *testing.T) {
+	fixture := newTradingStrategyRouterUnderTest(t)
+
+	response := fixture.send(http.MethodPut, "/trading-strategies/11", "{")
+
+	assert.Equal(t, http.StatusBadRequest, response.Code)
+	assert.JSONEq(t, `{"message":"unexpected EOF"}`, response.Body.String())
+}

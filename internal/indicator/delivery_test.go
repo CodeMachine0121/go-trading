@@ -471,3 +471,51 @@ func TestCalculateIndicatorTurnsAwayARequestCarryingNoProof(t *testing.T) {
 
 	assert.Equal(t, http.StatusUnauthorized, recorder.Code)
 }
+
+// Values travel with the request and settle the knobs of the caller's own script for this run alone.
+func TestCalculateIndicatorRunsTheCallersOwnScriptWithTheValuesItCarries(t *testing.T) {
+	fixture := newIndicatorRouterUnderTest(t)
+	fixture.expectTwoUsableCandles()
+	fixture.indicatorScriptProxy.EXPECT().
+		Execute(gomock.Any(), "my own words", gomock.Any(), gomock.Len(2), gomock.Any()).
+		DoAndReturn(func(
+			_ context.Context, _ string, resultType strategyscript.IndicatorResultTypeDomain, _ []kcandle.KCandleVo,
+			parameters strategyscript.StrategyScriptParametersDomain,
+		) (map[string]IndicatorValueVo, error) {
+			assert.Equal(t, strategyscript.IndicatorResultTypeVo("float"), resultType.Value())
+			assert.Equal(t, []strategyscript.StrategyScriptParameterDto{
+				{Name: "倍數", Kind: "number", DefaultValue: 5}, {Name: "偏移", Kind: "number", DefaultValue: 2},
+			}, parameters.ToDtos())
+
+			return map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil
+		})
+
+	recorder := fixture.post(`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","script":"my own words",
+		"resultType":"float","parameters":[{"name":"倍數","kind":"number","defaultValue":3},
+		{"name":"偏移","kind":"number","defaultValue":2}],"parameterValues":[{"name":"倍數","value":5}]}`)
+
+	assert.Equal(t, http.StatusOK, recorder.Code)
+}
+
+func TestCalculateIndicatorRefusesKnobsTheCallerDeclaredOrSetWrongly(t *testing.T) {
+	testCases := []struct {
+		name            string
+		knobs           string
+		expectedMessage string
+	}{
+		{name: "a declaration", knobs: `"parameters":[{"name":" ","kind":"number"}]`,
+			expectedMessage: "indicator calculation validation failed: strategy script parameter validation failed: 參數名稱不得為空白"},
+		{name: "a value", knobs: `"parameterValues":[{"name":"倍數","value":5}]`,
+			expectedMessage: `indicator calculation validation failed: strategy script parameter validation failed: \"倍數\" 不是這支策略腳本的參數`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			recorder := newIndicatorRouterUnderTest(t).post(
+				`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","script":"my own words","resultType":"float",` + testCase.knobs + `}`)
+
+			assert.Equal(t, http.StatusBadRequest, recorder.Code)
+			assert.JSONEq(t, `{"message":"`+testCase.expectedMessage+`"}`, recorder.Body.String())
+		})
+	}
+}

@@ -803,3 +803,78 @@ func TestTradingStrategyApplicationInspectRewriteRefuses(t *testing.T) {
 		})
 	}
 }
+
+// Each of these fails at a later step than the ownership check, so everything before it has already been asked.
+func TestTradingStrategyApplicationStopsAtTheStepThatFails(t *testing.T) {
+	storageFailure := errors.New("the database went away")
+	writeDto := aTradingStrategyWrite()
+	writeDto.ID = tradingStrategyID
+	rewrite := func(underTest tradingStrategyApplicationUnderTest) error {
+		_, updateError := underTest.tradingStrategyApplication.UpdateTradingStrategy(t.Context(), tradingStrategyOwnerID, writeDto)
+		return updateError
+	}
+	inspect := func(underTest tradingStrategyApplicationUnderTest) error {
+		_, inspectError := underTest.tradingStrategyApplication.InspectTradingStrategyRewrite(t.Context(), tradingStrategyOwnerID, writeDto)
+		return inspectError
+	}
+	readsOnceThenFails := func(underTest tradingStrategyApplicationUnderTest) {
+		gomock.InOrder(
+			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).Return(storedTradingStrategy(), nil),
+			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
+				Return(tradingstrategy.TradingStrategy{}, storageFailure),
+		)
+	}
+	readsTheScript := func(underTest tradingStrategyApplicationUnderTest) {
+		underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(9)).Return(aScriptOwnedByTheCaller(9), nil)
+	}
+	testCases := []struct {
+		name    string
+		arrange func(underTest tradingStrategyApplicationUnderTest)
+		act     func(underTest tradingStrategyApplicationUnderTest) error
+	}{
+		{name: "creating one that cannot be stored", arrange: func(underTest tradingStrategyApplicationUnderTest) {
+			readsTheScript(underTest)
+			underTest.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
+				Return(tradingstrategy.TradingStrategy{}, storageFailure)
+		}, act: func(underTest tradingStrategyApplicationUnderTest) error {
+			_, createError := underTest.tradingStrategyApplication.CreateTradingStrategy(t.Context(), tradingStrategyOwnerID, writeDto)
+			return createError
+		}},
+		{name: "rewriting one that goes missing after the bots were asked", act: rewrite,
+			arrange: func(underTest tradingStrategyApplicationUnderTest) {
+				readsOnceThenFails(underTest)
+				underTest.expectFollowingBots()
+				readsTheScript(underTest)
+			}},
+		{name: "rewriting one that cannot be stored", act: rewrite, arrange: func(underTest tradingStrategyApplicationUnderTest) {
+			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
+				Return(storedTradingStrategy(), nil).Times(2)
+			underTest.expectFollowingBots()
+			readsTheScript(underTest)
+			underTest.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
+				Return(tradingstrategy.TradingStrategy{}, storageFailure)
+		}},
+		{name: "inspecting one whose bots cannot be read", act: inspect, arrange: func(underTest tradingStrategyApplicationUnderTest) {
+			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
+				Return(storedTradingStrategy(), nil).Times(2)
+			readsTheScript(underTest)
+			underTest.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), tradingStrategyID).Return(nil, storageFailure)
+		}},
+		{name: "deleting one that goes missing after the bots were asked",
+			arrange: func(underTest tradingStrategyApplicationUnderTest) {
+				readsOnceThenFails(underTest)
+				underTest.expectFollowingBots()
+			}, act: func(underTest tradingStrategyApplicationUnderTest) error {
+				return underTest.tradingStrategyApplication.DeleteTradingStrategy(t.Context(), tradingStrategyOwnerID, tradingStrategyID)
+			}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			underTest := newTradingStrategyApplicationUnderTest(t)
+			testCase.arrange(underTest)
+
+			assert.ErrorIs(t, testCase.act(underTest), storageFailure)
+		})
+	}
+}

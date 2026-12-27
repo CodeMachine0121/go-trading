@@ -412,3 +412,49 @@ func TestParametersWithoutAnOrderFlowPriceStepAskForNoOrderFlow(t *testing.T) {
 
 	assert.False(t, declaresOrderFlow)
 }
+
+// Where several rules are broken at once, the first in this order is the one the author reads.
+func TestDeclaringAParameterReportsTheFirstRuleItBreaks(t *testing.T) {
+	tooLong := strings.Repeat("長", 65)
+	testCases := []struct {
+		name            string
+		declared        []StrategyScriptParameterWriteDto
+		expectedMessage string
+	}{
+		{name: "a blank name before an unknown kind", declared: []StrategyScriptParameterWriteDto{{Name: " ", Kind: "date"}},
+			expectedMessage: "strategy script parameter validation failed: 參數名稱不得為空白"},
+		{name: "a name that is too long before an unknown kind", declared: []StrategyScriptParameterWriteDto{{Name: tooLong, Kind: "date"}},
+			expectedMessage: `strategy script parameter validation failed: 參數名稱 "` + tooLong + `" 超過 64 個字`},
+		{name: "a value its kind does not take before a repeated name",
+			declared:        []StrategyScriptParameterWriteDto{numberParameter("期數", 1), lookbackCountParameter("期數", 0.5)},
+			expectedMessage: `strategy script parameter validation failed: 參數 "期數" 是回看根數，必須是大於零的整數，收到 0.5`},
+		{name: "a repeated name before a second order flow price step",
+			declared:        []StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("寬", 1), orderFlowPriceStepParameter(" 寬 ", 2)},
+			expectedMessage: `strategy script parameter validation failed: 參數名稱 "寬" 重複了，同一支策略腳本內不得重複`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, refusal := NewStrategyScriptParametersDomain(testCase.declared)
+
+			assert.EqualError(t, refusal, testCase.expectedMessage)
+		})
+	}
+}
+
+func TestApplyingReadsTheSuppliedValuesBeforeItJudgesThem(t *testing.T) {
+	parameters := parametersOf(t, lookbackCountParameter("期數", 20), booleanParameter("開", 0))
+
+	_, undeclared := parameters.Applying([]StrategyScriptParameterValueDto{{Name: "期數", Value: 0}, {Name: " 沒有 ", Value: 1}})
+	_, unusable := parameters.Applying([]StrategyScriptParameterValueDto{{Name: "期數", Value: 0}})
+	applied, applyError := parameters.Applying([]StrategyScriptParameterValueDto{
+		{Name: "期數", Value: 0}, {Name: " 期數 ", Value: 30}, {Name: "開", Value: -3}})
+
+	assert.EqualError(t, undeclared, `strategy script parameter validation failed: " 沒有 " 不是這支策略腳本的參數`)
+	assert.EqualError(t, unusable, `strategy script parameter validation failed: 參數 "期數" 是回看根數，必須是大於零的整數，收到 0`)
+	require.NoError(t, applyError)
+	assert.Equal(t, []StrategyScriptParameterDto{
+		{Name: "期數", Kind: "lookbackCount", DefaultValue: 30}, {Name: "開", Kind: "boolean", DefaultValue: 1},
+	}, applied.ToDtos(), "the last value given to a name wins")
+	assert.Equal(t, 20, parameters.MaximumLookbackCount(), "the declaration itself is left as it was")
+}

@@ -1341,3 +1341,90 @@ func TestStrategyScriptApplicationRefusesASwitchThatSaysNoUsage(t *testing.T) {
 	require.ErrorIs(t, switchError, strategyscript.ErrStrategyScriptValidation)
 	assert.Contains(t, switchError.Error(), "切換用途時必須說要切成 chart 或 calculation")
 }
+
+// What a bot depends on has to be the viewer's own script, and for a signal source one that computes.
+func TestResolvingAScriptABotDependsOn(t *testing.T) {
+	storageFailure := errors.New("storage unreachable")
+	published := aStrangersStrategyScript(7)
+	published.Publication = &strategyscript.PublishedStrategyScript{StrategyScriptID: 7}
+	unreadable := aStoredScriptUsedAs(7, "somewhere")
+	testCases := []struct {
+		name               string
+		stored             strategyscript.StrategyScript
+		findError          error
+		expectedOwnedError error
+		expectedError      error
+	}{
+		{name: "the viewer's own calculation script", stored: aStoredScriptUsedAs(7, "calculation")},
+		{name: "a script stored before usage existed", stored: aStoredScriptUsedAs(7, "")},
+		{name: "the viewer's own chart script", stored: aStoredScriptUsedAs(7, "chart"),
+			expectedError: strategyscript.ErrStrategyScriptUsageNotCalculation},
+		{name: "a usage nobody knows", stored: unreadable, expectedError: strategyscript.ErrStrategyScriptValidation},
+		{name: "a stranger's published script", stored: published,
+			expectedOwnedError: strategyscript.ErrStrategyScriptNotYours, expectedError: strategyscript.ErrStrategyScriptNotYours},
+		{name: "a stranger's private script", stored: aStrangersStrategyScript(7),
+			expectedOwnedError: strategyscript.ErrStrategyScriptNotFound, expectedError: strategyscript.ErrStrategyScriptNotFound},
+		{name: "storage that cannot answer", findError: storageFailure,
+			expectedOwnedError: storageFailure, expectedError: storageFailure},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newStrategyScriptApplicationUnderTest(t)
+			// Once for each question: neither reads the marketplace, which would fail the test.
+			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
+				Return(testCase.stored, testCase.findError).Times(2)
+
+			_, ownedError := fixture.strategyScriptService.ResolveOwnedStrategyScript(t.Context(), strategyScriptOwnerID, 7)
+			resolved, resolveError := fixture.strategyScriptService.ResolveOwnedCalculationScript(
+				t.Context(), strategyScriptOwnerID, 7)
+
+			assert.ErrorIs(t, ownedError, testCase.expectedOwnedError)
+			assert.ErrorIs(t, resolveError, testCase.expectedError)
+			if testCase.expectedError == nil {
+				assert.Equal(t, testCase.stored.Script, resolved.Script)
+				assert.True(t, resolved.AuthoredByViewer)
+			}
+		})
+	}
+}
+
+func TestStrategyScriptApplicationReportsAScriptThatCannotBeReadOrRewritten(t *testing.T) {
+	storageFailure := errors.New("storage unreachable")
+	writeDto := aStrategyScriptWrite()
+	writeDto.ID = 7
+
+	t.Run("the script goes missing between the ownership check and the rewrite", func(t *testing.T) {
+		fixture := newStrategyScriptApplicationUnderTest(t)
+		gomock.InOrder(
+			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "均線"), nil),
+			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(strategyscript.StrategyScript{}, storageFailure),
+		)
+
+		_, updateError := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+
+		assert.ErrorIs(t, updateError, storageFailure)
+	})
+
+	t.Run("the rewrite cannot be stored", func(t *testing.T) {
+		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture.expectStoredForRewrite(aStoredStrategyScript(7, "均線"), nil)
+		fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).Return(strategyscript.StrategyScript{}, storageFailure)
+
+		_, updateError := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+
+		assert.ErrorIs(t, updateError, storageFailure)
+	})
+
+	t.Run("an inspected rewrite that breaks a rule asks nothing of the bots", func(t *testing.T) {
+		fixture := newStrategyScriptApplicationUnderTest(t)
+		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "均線"), nil)
+		*fixture.botLookupError = errBotLookupUnreachable
+		nameless := writeDto
+		nameless.Name = " "
+
+		_, inspectError := fixture.strategyScriptApplication.InspectStrategyScriptRewrite(t.Context(), nameless)
+
+		assert.ErrorIs(t, inspectError, strategyscript.ErrStrategyScriptValidation)
+	})
+}

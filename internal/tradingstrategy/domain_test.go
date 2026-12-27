@@ -553,3 +553,53 @@ func TestATradingStrategyOfAnUnknownKindIsRefused(t *testing.T) {
 		require.ErrorIs(t, retainError, ErrTradingStrategyValidation)
 	})
 }
+
+// Where a signal source breaks several rules at once, the first in this order is the one the owner reads.
+func TestASignalSourceReportsTheFirstRuleItBreaks(t *testing.T) {
+	breaksEverythingAfter := func(settle func(source *TradingStrategySignalSourceWriteDto)) TradingStrategySignalSourceWriteDto {
+		source := TradingStrategySignalSourceWriteDto{
+			AggregationInterval: "7m", DeclaredResultType: "picture", DeclaredUsage: "somewhere",
+			ParameterValues: []strategyscript.StrategyScriptParameterValueDto{{Name: " 倍數 "}},
+		}
+		settle(&source)
+
+		return source
+	}
+	named := func(source *TradingStrategySignalSourceWriteDto) { source.Label = " A " }
+	withScript := func(source *TradingStrategySignalSourceWriteDto) { named(source); source.StrategyScriptID = 1 }
+	withInterval := func(source *TradingStrategySignalSourceWriteDto) {
+		withScript(source)
+		source.AggregationInterval = "1h"
+	}
+	withResultType := func(source *TradingStrategySignalSourceWriteDto) {
+		withInterval(source)
+		source.DeclaredResultType = string(strategyscript.IndicatorResultTypeSignal)
+	}
+	withUsage := func(source *TradingStrategySignalSourceWriteDto) {
+		withResultType(source)
+		source.DeclaredUsage = "calculation"
+	}
+	testCases := []struct {
+		name             string
+		settle           func(source *TradingStrategySignalSourceWriteDto)
+		expectedFragment string
+	}{
+		{name: "no label", settle: func(*TradingStrategySignalSourceWriteDto) {}, expectedFragment: "每一個信號來源都要有一個代號"},
+		{name: "no script", settle: named, expectedFragment: `信號來源 "A" 必須指名一支策略腳本`},
+		{name: "an unknown interval", settle: withScript, expectedFragment: `信號來源 "A" 的彙總刻度不對：`},
+		{name: "an unknown kind of value", settle: withInterval, expectedFragment: `信號來源 "A" 指名的那支策略腳本的指標值種類不對：`},
+		{name: "an unknown usage", settle: withResultType, expectedFragment: `信號來源 "A" 指名的那支策略腳本的用途不對：`},
+		{name: "a knob the script does not have", settle: withUsage,
+			expectedFragment: `信號來源 "A" 給了參數 " 倍數 " 的值，但它指名的那支策略腳本沒有宣告這個名字`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, refusal := NewTradingStrategySignalSourcesDomain(
+				[]TradingStrategySignalSourceWriteDto{breaksEverythingAfter(testCase.settle)})
+
+			require.ErrorIs(t, refusal, ErrTradingStrategyValidation)
+			assert.Contains(t, refusal.Error(), testCase.expectedFragment)
+		})
+	}
+}
