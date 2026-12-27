@@ -20,8 +20,9 @@ const strategyBotRecordTimeout = 15 * time.Second
 
 // StrategyBotRunApplication is the only thing that runs due rounds.
 type StrategyBotRunApplication struct {
-	strategyBotService *StrategyBotService
-	roundPlayer        roundPlayer
+	accessUseCase  *StrategyBotAccessUseCase
+	bookingUseCase *StrategyBotRoundBookingUseCase
+	roundPlayer    roundPlayer
 	// replicaName is who this replica's round claims say is running the bot.
 	replicaName         string
 	maxConcurrentRounds int
@@ -29,7 +30,8 @@ type StrategyBotRunApplication struct {
 }
 
 func NewStrategyBotRunApplication(
-	strategyBotService *StrategyBotService,
+	accessUseCase *StrategyBotAccessUseCase,
+	bookingUseCase *StrategyBotRoundBookingUseCase,
 	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
 	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase,
 	spotIndicatorCalculationUseCase *indicator.SpotIndicatorCalculationUseCase,
@@ -47,7 +49,8 @@ func NewStrategyBotRunApplication(
 	orderFlowPreparationAllowance time.Duration,
 ) *StrategyBotRunApplication {
 	return &StrategyBotRunApplication{
-		strategyBotService:  strategyBotService,
+		accessUseCase:       accessUseCase,
+		bookingUseCase:      bookingUseCase,
 		replicaName:         replicaName,
 		maxConcurrentRounds: maxConcurrentRounds,
 		roundTimeout:        roundTimeout,
@@ -81,7 +84,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) RunDueRounds(
 	executionContext context.Context,
 ) (int, error) {
 	// Claimed rather than just read, so no other replica runs these bots until this one is done with them.
-	dueBots, claimError := strategyBotRunApplication.strategyBotService.ClaimDueStrategyBots(
+	dueBots, claimError := strategyBotRunApplication.bookingUseCase.ClaimDueStrategyBots(
 		executionContext, strategyBotRunApplication.maxConcurrentRounds,
 		strategyBotRunApplication.replicaName, strategyBotRunApplication.roundClaimDuration())
 	if claimError != nil {
@@ -130,14 +133,14 @@ func (strategyBotRunApplication *StrategyBotRunApplication) RunRoundNow(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
 	// Read as this person so somebody else's bot answers "not found".
-	botDto, findError := strategyBotRunApplication.strategyBotService.accessUseCase.GetStrategyBot(
+	botDto, findError := strategyBotRunApplication.accessUseCase.GetStrategyBot(
 		executionContext, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, findError
 	}
 
 	// Shares the scan's claim so a hand-pressed and a scheduled round are never in flight together, on any replica.
-	if claimError := strategyBotRunApplication.strategyBotService.ClaimStrategyBot(
+	if claimError := strategyBotRunApplication.bookingUseCase.ClaimStrategyBot(
 		executionContext, id, strategyBotRunApplication.replicaName,
 		strategyBotRunApplication.roundClaimDuration()); claimError != nil {
 		return StrategyBotDto{}, claimError
@@ -149,7 +152,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) RunRoundNow(
 
 	strategyBotRunApplication.runOneRound(executionContext, roundContext, botDto)
 
-	return strategyBotRunApplication.strategyBotService.accessUseCase.GetStrategyBot(
+	return strategyBotRunApplication.accessUseCase.GetStrategyBot(
 		executionContext, viewerID, id)
 }
 
@@ -167,7 +170,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) runOneRound(
 	defer endRecord()
 
 	// The round's message and any halt notice are queued in the same write, so nothing is said here.
-	_, _, recordError := strategyBotRunApplication.strategyBotService.RecordRound(
+	_, recordError := strategyBotRunApplication.bookingUseCase.RecordRound(
 		recordContext, botDto.ID, botDto.NextRunAt, strategyBotRunApplication.replicaName, outcomeDto)
 	if recordError == nil {
 		return
@@ -175,7 +178,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) runOneRound(
 	log.Printf("strategy bot %d: could not record its round: %v", botDto.ID, recordError)
 
 	// The release rolled back with the booking; freed on its own so the bot is not kept from every replica until the claim runs out.
-	if releaseError := strategyBotRunApplication.strategyBotService.ReleaseStrategyBotClaim(
+	if releaseError := strategyBotRunApplication.bookingUseCase.ReleaseStrategyBotClaim(
 		recordContext, botDto.ID, strategyBotRunApplication.replicaName); releaseError != nil {
 		log.Printf("strategy bot %d: could not free its claim: %v", botDto.ID, releaseError)
 	}

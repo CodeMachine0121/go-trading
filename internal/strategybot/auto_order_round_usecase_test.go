@@ -345,18 +345,10 @@ func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *tes
 		})
 	now := func() time.Time { return dueAt.Add(time.Second) }
 
-	strategyBotService := strategybot.NewStrategyBotService(
-		strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository),
-		strategyBotRepository,
-		strategyBotRunRecordRepository,
-		nil,
-		nil,
-		pendingMessageRepository,
-		contractAutoOrderRepository,
-		transactionRepository,
-		now)
+	bookingUseCase := strategybot.NewStrategyBotRoundBookingUseCase(
+		strategyBotRepository, strategyBotRunRecordRepository, pendingMessageRepository, contractAutoOrderRepository, transactionRepository, now)
 
-	_, applied, recordError := strategyBotService.RecordRound(t.Context(), 3, dueAt, "replica-a",
+	applied, recordError := bookingUseCase.RecordRound(t.Context(), 3, dueAt, "replica-a",
 		strategybot.StrategyBotRoundOutcomeDto{WatchedSymbolOutcomes: []strategybot.StrategyBotWatchedSymbolRoundOutcomeDto{{
 			Symbol: "BTCUSDT", Kind: "concluded", Verdict: string(position.SignalBuy), SentSignal: string(position.SignalBuy),
 			HasMessage: true, HasAutoOrderIntent: true,

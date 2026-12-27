@@ -743,13 +743,13 @@ func (journal *botJournal) opensTheFeature() {
 		runRecords,
 		contractSymbols,
 		marginTiers,
-		messages,
 		autoOrders,
 		transactions,
 		journal.now)
 
 	deps := strategybot.Deps{
-		Service: service,
+		Access: access, Service: service,
+		Bots: bots, RunRecords: runRecords, MessageQueue: messages, AutoOrders: autoOrders, Transactions: transactions,
 		Scripts: journal.scriptStorage(controller), Strategies: journal.strategies(controller), JournalLinks: journalLinks,
 		TelegramDelivery:       telegramdelivery.NewTelegramDeliveryUseCase(deliveries, nil, nil),
 		TradingKeys:            binancetradingkey.NewBinanceTradingKeyUseCase(tradingKeys, nil, nil),

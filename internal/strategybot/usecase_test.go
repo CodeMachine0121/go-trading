@@ -131,7 +131,6 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 				strategyBotRunRecordRepository,
 				contractTradingSymbolRepository,
 				contractMaintenanceMarginTierRepository,
-				nil,
 				contractAutoOrderRepository,
 				transactionRepository,
 				now),

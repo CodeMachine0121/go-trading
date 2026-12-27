@@ -543,6 +543,11 @@ func (strategyBotRunStateDomain StrategyBotRunStateDomain) IsRunning() bool {
 	return StrategyBotRunStateVo(strategyBotRunStateDomain.bot.RunState) == StrategyBotRunning
 }
 
+// IsDueAt tells whether the round due at that moment is still the bot's own: a stop-and-restart during the round moves the due time, and writing the round back would silently undo the restart.
+func (strategyBotRunStateDomain StrategyBotRunStateDomain) IsDueAt(dueAt time.Time) bool {
+	return strategyBotRunStateDomain.bot.NextRunAt.UTC().Equal(dueAt.UTC())
+}
+
 // RequireEditable refuses editing a running bot so every round uses a well-defined version.
 func (strategyBotRunStateDomain StrategyBotRunStateDomain) RequireEditable() error {
 	if !strategyBotRunStateDomain.IsRunning() {

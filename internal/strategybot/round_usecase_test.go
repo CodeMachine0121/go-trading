@@ -277,16 +277,9 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 
 	return strategyBotRunUnderTest{
 		strategyBotRunApplication: strategybot.NewStrategyBotRunApplication(
-			strategybot.NewStrategyBotService(
-				strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository),
-				strategyBotRepository,
-				strategyBotRunRecordRepository,
-				contractTradingSymbolRepository,
-				contractMaintenanceMarginTierRepository,
-				pendingMessageRepository,
-				contractAutoOrderRepository,
-				transactionRepository,
-				now),
+			strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository),
+			strategybot.NewStrategyBotRoundBookingUseCase(
+				strategyBotRepository, strategyBotRunRecordRepository, pendingMessageRepository, contractAutoOrderRepository, transactionRepository, now),
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 			indicator.NewSpotIndicatorCalculationUseCase(

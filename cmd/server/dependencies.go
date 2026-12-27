@@ -310,7 +310,6 @@ func registerFeatures(
 		stored.strategyBotRunRecord,
 		stored.contractTradingSymbol,
 		stored.contractMaintenanceMarginTier,
-		stored.pendingMessage,
 		stored.contractAutoOrder,
 		stored.transaction,
 		currentTime)
@@ -422,7 +421,13 @@ func registerFeatures(
 		RequiresSignIn:                 requiresSignIn,
 	})
 	bots := strategybot.Register(engine, strategybot.Deps{
+		Access:                         strategyBotAccessUseCase,
 		Service:                        strategyBotService,
+		Bots:                           stored.strategyBot,
+		RunRecords:                     stored.strategyBotRunRecord,
+		MessageQueue:                   stored.pendingMessage,
+		AutoOrders:                     stored.contractAutoOrder,
+		Transactions:                   stored.transaction,
 		Scripts:                        scripts.Access,
 		Strategies:                     tradingStrategyUseCase,
 		JournalLinks:                   tradeJournalLinkService,

@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -27,9 +28,17 @@ import (
 
 // Deps is what the strategy bot feature needs of the rest of the program.
 type Deps struct {
+	// Access is built before the features: lower ones ask it whether a bot still uses what they keep.
+	Access     *StrategyBotAccessUseCase
 	Service    *StrategyBotService
-	Scripts    *strategyscript.StrategyScriptAccessUseCase
-	Strategies *tradingstrategy.TradingStrategyUseCase
+	Bots       IStrategyBotRepository
+	RunRecords IStrategyBotRunRecordRepository
+	// MessageQueue and AutoOrders take what a round says and orders, in the round's own transaction.
+	MessageQueue pendingmessage.IPendingMessageRepository
+	AutoOrders   autoorder.IContractAutoOrderRepository
+	Transactions ITransactionRepository
+	Scripts      *strategyscript.StrategyScriptAccessUseCase
+	Strategies   *tradingstrategy.TradingStrategyUseCase
 	// JournalLinks invites a round's reader to record the trade it suggests.
 	JournalLinks IJournalLinkOfferer
 
@@ -81,7 +90,9 @@ type Feature struct {
 // Register builds the feature once and registers its routes.
 func Register(router gin.IRouter, deps Deps) Feature {
 	feature := Feature{Rounds: NewStrategyBotRunApplication(
-		deps.Service,
+		deps.Access,
+		NewStrategyBotRoundBookingUseCase(
+			deps.Bots, deps.RunRecords, deps.MessageQueue, deps.AutoOrders, deps.Transactions, deps.Now),
 		deps.Strategies,
 		deps.Scripts,
 		indicator.NewSpotIndicatorCalculationUseCase(deps.KCandles, deps.KCandleSummaryDays, deps.TradingSymbols,

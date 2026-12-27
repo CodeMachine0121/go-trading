@@ -25,8 +25,7 @@ type StrategyBotService struct {
 	strategyBotRunRecordRepository          IStrategyBotRunRecordRepository
 	contractTradingSymbolReader             IContractTradingSymbolReader
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
-	pendingMessageRepository                pendingmessage.IPendingMessageRepository
-	// contractAutoOrderRepository queues a round's auto order in the round's own transaction and reads results back beside the round.
+	// contractAutoOrderRepository reads auto orders' results back beside their rounds.
 	contractAutoOrderRepository autoorder.IContractAutoOrderRepository
 	transactionRepository       ITransactionRepository
 	now                         func() time.Time
@@ -38,7 +37,6 @@ func NewStrategyBotService(
 	strategyBotRunRecordRepository IStrategyBotRunRecordRepository,
 	contractTradingSymbolReader IContractTradingSymbolReader,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
-	pendingMessageRepository pendingmessage.IPendingMessageRepository,
 	contractAutoOrderRepository autoorder.IContractAutoOrderRepository,
 	transactionRepository ITransactionRepository,
 	now func() time.Time,
@@ -49,7 +47,6 @@ func NewStrategyBotService(
 		strategyBotRunRecordRepository:          strategyBotRunRecordRepository,
 		contractTradingSymbolReader:             contractTradingSymbolReader,
 		contractMaintenanceMarginTierRepository: contractMaintenanceMarginTierRepository,
-		pendingMessageRepository:                pendingMessageRepository,
 		contractAutoOrderRepository:             contractAutoOrderRepository,
 		transactionRepository:                   transactionRepository,
 		now:                                     now,
@@ -336,177 +333,6 @@ func (strategyBotService *StrategyBotService) DisableAutoOrder(
 	storedBot.AutoOrderEnabled = false
 
 	return storedBot.ToDto(), nil
-}
-
-// ClaimDueStrategyBots claims for this replica up to limit running bots whose next round has come, oldest first, with no viewer since the clock asked; another replica's live claim keeps a bot out.
-func (strategyBotService *StrategyBotService) ClaimDueStrategyBots(
-	executionContext context.Context, limit int, claimant string, claimDuration time.Duration,
-) ([]StrategyBotDto, error) {
-	now := strategyBotService.now()
-
-	bots, claimError := strategyBotService.strategyBotRepository.ClaimDue(
-		executionContext, now, limit, claimant, now.Add(claimDuration))
-	if claimError != nil {
-		return nil, claimError
-	}
-
-	botDtos := make([]StrategyBotDto, 0, len(bots))
-	for _, bot := range bots {
-		botDtos = append(botDtos, bot.ToDto())
-	}
-
-	return botDtos, nil
-}
-
-// ReleaseStrategyBotClaim frees claimant's claim on a bot whose round could not be booked in.
-func (strategyBotService *StrategyBotService) ReleaseStrategyBotClaim(
-	executionContext context.Context, id uint, claimant string,
-) error {
-	return strategyBotService.strategyBotRepository.ReleaseRoundClaim(executionContext, id, claimant)
-}
-
-// ClaimStrategyBot claims one bot for a round asked for by hand; a bot some replica is already running refuses.
-func (strategyBotService *StrategyBotService) ClaimStrategyBot(
-	executionContext context.Context, id uint, claimant string, claimDuration time.Duration,
-) error {
-	now := strategyBotService.now()
-
-	claimed, claimError := strategyBotService.strategyBotRepository.ClaimOne(
-		executionContext, id, claimant, now, now.Add(claimDuration))
-	if claimError != nil {
-		return claimError
-	}
-	if !claimed {
-		return StrategyBotAlreadyRunningARound()
-	}
-
-	return nil
-}
-
-// RecordRound applies a whole round's outcome through one method, so no exit can forget to reschedule the bot and leave it due forever.
-// The bot's and its watched symbols' new state, each symbol's history, what the round has to say and the release of claimant's claim land in one transaction, so an owner is never told of a round the bot did not keep, nor kept in the dark about one it did, and no round lands on half its symbols.
-// It reports whether the outcome was applied; a bot that moved on meanwhile is left untouched.
-func (strategyBotService *StrategyBotService) RecordRound(
-	executionContext context.Context, id uint, dueAt time.Time, claimant string,
-	outcomeDto StrategyBotRoundOutcomeDto,
-) (StrategyBotDto, bool, error) {
-	roundOutcome := NewStrategyBotRoundOutcomeDomain(outcomeDto)
-	endedBotDto := StrategyBotDto{}
-	applied := false
-
-	transactionError := strategyBotService.transactionRepository.Atomically(executionContext,
-		func(transactionContext context.Context) error {
-			// Locked so a halt from a failed send cannot interleave with this write.
-			storedBot, findError := strategyBotService.strategyBotRepository.FindOneLocked(transactionContext, id)
-			if findError != nil {
-				return findError
-			}
-
-			// dueAt is the token: a stop-and-restart during the round moves NextRunAt, and writing the round back would silently undo the restart.
-			if !storedBot.NextRunAt.UTC().Equal(dueAt.UTC()) {
-				endedBotDto = storedBot.ToDto()
-
-				return strategyBotService.strategyBotRepository.ReleaseRoundClaim(transactionContext, id, claimant)
-			}
-
-			ranAt := strategyBotService.now()
-			endedBot, botHaltReason := roundOutcome.ApplyTo(NewStrategyBotRunStateDomain(storedBot), dueAt, ranAt)
-
-			if updateError := strategyBotService.strategyBotRepository.UpdateRunState(
-				transactionContext, endedBot); updateError != nil {
-				return updateError
-			}
-
-			for _, watchedSymbolOutcomeDto := range outcomeDto.WatchedSymbolOutcomes {
-				// A symbol dropped from the bot while the round ran has nowhere to land.
-				if _, isWatched := storedBot.WatchedSymbol(watchedSymbolOutcomeDto.Symbol); !isWatched {
-					continue
-				}
-
-				watchedSymbolOutcome := NewStrategyBotWatchedSymbolRoundOutcomeDomain(watchedSymbolOutcomeDto)
-				runNumber, appendError := strategyBotService.strategyBotRunRecordRepository.Append(
-					transactionContext, StrategyBotRunRecordWriteDto{
-						StrategyBotID: id,
-						Symbol:        watchedSymbolOutcomeDto.Symbol,
-						RanAt:         ranAt,
-						Result:        string(watchedSymbolOutcome.RecordedResult()),
-						// Taken from the outcome because the bot's settings may have changed since the round was decided.
-						PositionPlan:          watchedSymbolOutcomeDto.PositionPlan,
-						HasPositionPlan:       watchedSymbolOutcomeDto.HasPositionPlan,
-						ReferencePrice:        watchedSymbolOutcomeDto.ReferencePrice,
-						JournalLinkIdentifier: watchedSymbolOutcomeDto.JournalLinkIdentifier,
-					})
-				if appendError != nil {
-					return appendError
-				}
-
-				if watchedSymbolOutcomeDto.HasMessage {
-					round := watchedSymbolOutcomeDto.Round
-					round.RunNumber = runNumber
-
-					if enqueueError := strategyBotService.pendingMessageRepository.Enqueue(transactionContext,
-						pendingmessage.NewRoundPendingMessageDomain(pendingmessage.RoundMessageDto{
-							StrategyBotID: id, RecipientUserID: storedBot.OwnerID, Symbol: watchedSymbolOutcomeDto.Symbol, RoundDueAt: dueAt,
-							Signal:          watchedSymbolOutcome.MessageSignal(),
-							Text:            NewStrategyBotMessageDomain(round).Text(),
-							TriggerInterval: time.Duration(storedBot.TriggerIntervalMinutes) * time.Minute,
-						}, ranAt).ToEntity()); enqueueError != nil {
-						return enqueueError
-					}
-				}
-
-				// Judged on the locked row, not the round's snapshot: a bot stopped, or switched off, while the round ran sends nothing.
-				// Only a round that decided a new contract signal carries an intent, whether or not its message is wanted.
-				if watchedSymbolOutcomeDto.HasAutoOrderIntent &&
-					storedBot.AutoOrderEnabled && storedBot.RunState == string(StrategyBotRunning) {
-					if enqueueError := strategyBotService.contractAutoOrderRepository.Enqueue(transactionContext,
-						autoorder.NewQueuedContractAutoOrderDomain(
-							storedBot.ToAutoOrderBotVo(watchedSymbolOutcomeDto.Symbol), dueAt, runNumber,
-							watchedSymbolOutcomeDto.AutoOrderIntent, ranAt,
-						).ToEntity()); enqueueError != nil {
-						return enqueueError
-					}
-				}
-
-				// A symbol's own halt is told only while the other symbols carry on: a halted bot says it once for all, and a stopped bot has nothing carrying on.
-				if watchedSymbolOutcome.HaltsTheWatchedSymbol() && botHaltReason == StrategyBotHaltNone &&
-					storedBot.RunState == string(StrategyBotRunning) {
-					if enqueueError := strategyBotService.pendingMessageRepository.Enqueue(transactionContext,
-						pendingmessage.NewLifecyclePendingMessageDomain(
-							id, storedBot.OwnerID,
-							NewStrategyBotLifecycleMessageDomain(
-								storedBot.Name, storedBot.MarketDataKind, []string{watchedSymbolOutcomeDto.Symbol},
-								watchedSymbolOutcome.HaltReason()).WatchedSymbolHaltedText(),
-							ranAt,
-						).ToEntity()); enqueueError != nil {
-						return enqueueError
-					}
-				}
-			}
-
-			// Said only when this round is what stopped the bot.
-			if botHaltReason != StrategyBotHaltNone {
-				if enqueueError := strategyBotService.pendingMessageRepository.Enqueue(transactionContext,
-					pendingmessage.NewLifecyclePendingMessageDomain(
-						id, storedBot.OwnerID,
-						NewStrategyBotLifecycleMessageDomain(
-							endedBot.Name, endedBot.MarketDataKind, endedBot.Symbols(), botHaltReason).StoppedText(),
-						ranAt,
-					).ToEntity()); enqueueError != nil {
-					return enqueueError
-				}
-			}
-
-			endedBotDto = endedBot.ToDto()
-			applied = true
-
-			return strategyBotService.strategyBotRepository.ReleaseRoundClaim(transactionContext, id, claimant)
-		})
-	if transactionError != nil {
-		return StrategyBotDto{}, false, transactionError
-	}
-
-	return endedBotDto, applied, nil
 }
 
 // WriteStartedMessage and WriteStoppedMessage write the bot's lifecycle messages, a domain decision the sending layer cannot make itself.
