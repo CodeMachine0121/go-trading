@@ -57,7 +57,7 @@ func newSpotTradeJournalApplicationUnderTest(t *testing.T) spotTradeJournalAppli
 
 	fixture.application = NewSpotTradeJournalApplication(
 		NewSpotTradeJournalService(
-			fixture.spotTradeRecordRepository, fixture.tradeTagRepository, fixture.tradingStrategyRepository,
+			fixture.spotTradeRecordRepository, fixture.tradeTagRepository, NewFollowedStrategyUseCase(fixture.tradingStrategyRepository),
 			fixture.tradingSymbolRepository, fixture.kCandleRepository, now),
 		NewTradeJournalLinkService(user.NewMockOpaqueIdentifierProxy(mockController),
 			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"))
@@ -495,7 +495,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{followed, deleted}).
 			Return([]tradingstrategy.TradingStrategy{{ID: followed, Name: "台積電波段"}}, nil)
 
-		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, SpotTradeListQueryDto{
+		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{
 			Status: "open", Symbol: "2330", Market: "taiwanStock", Period: "7d", Limit: 500})
 
 		require.NoError(t, err)
@@ -516,7 +516,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{followed}).
 			Return(nil, errStorageDown)
 
-		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, SpotTradeListQueryDto{})
+		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
 
 		require.NoError(t, err)
 		assert.False(t, page.Trades[0].TradingStrategyDeleted)
@@ -527,11 +527,11 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(nil, int64(0), errStorageDown)
 
-		_, statusError := fixture.application.ListTrades(context.Background(), journalOwnerID, SpotTradeListQueryDto{Status: "planned"})
-		_, marketError := fixture.application.ListTrades(context.Background(), journalOwnerID, SpotTradeListQueryDto{Market: "futures"})
-		_, symbolError := fixture.application.ListTrades(context.Background(), journalOwnerID, SpotTradeListQueryDto{Symbol: "BTC\x00USDT"})
-		_, periodError := fixture.application.ListTrades(context.Background(), journalOwnerID, SpotTradeListQueryDto{Period: "1y"})
-		_, readError := fixture.application.ListTrades(context.Background(), journalOwnerID, SpotTradeListQueryDto{})
+		_, statusError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Status: "planned"})
+		_, marketError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Market: "futures"})
+		_, symbolError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Symbol: "BTC\x00USDT"})
+		_, periodError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Period: "1y"})
+		_, readError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
 
 		require.ErrorIs(t, statusError, ErrSpotTradeValidation)
 		assert.Contains(t, statusError.Error(), "狀態只有 open、closed 與 reviewed")
@@ -739,7 +739,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 
 		comparisonApplication := NewSpotTradeLiveComparisonApplication(
 			NewSpotTradeJournalService(spotTradeRecordRepository, NewMockTradeTagRepository(controller),
-				tradingStrategyRepository, tradingsymbol.NewMockTradingSymbolRepository(controller), kCandleRepository, now),
+				NewFollowedStrategyUseCase(tradingStrategyRepository), tradingsymbol.NewMockTradingSymbolRepository(controller), kCandleRepository, now),
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 			backtest.NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
 			backtest.NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), journalQueryMaxResults, 0),
@@ -939,7 +939,7 @@ func TestSpotTradeJournalApplicationReadsLatestPricesOncePerPage(t *testing.T) {
 			fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, gomock.Any()).
 				Return(testCase.records, int64(len(testCase.records)), nil)
 
-			page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, SpotTradeListQueryDto{})
+			page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
 
 			require.NoError(t, err)
 			testCase.verify(t, page)

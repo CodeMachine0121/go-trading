@@ -86,3 +86,13 @@ type TradeDistributionBarDto struct {
 	Label string `json:"label"`
 	Count int    `json:"count"`
 }
+
+type TradeListQueryDto struct {
+	Status string
+	Symbol string
+	// Market narrows the spot journal only.
+	Market string
+	// Period narrows by when the first entry was made; blank means no narrowing.
+	Period string
+	Limit  int
+}

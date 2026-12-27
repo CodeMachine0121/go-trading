@@ -181,12 +181,3 @@ type SpotTradeFillWriteDto struct {
 	// Fee left null is zero; spot has no fee rates.
 	Fee decimal.NullDecimal
 }
-
-type SpotTradeListQueryDto struct {
-	Status string
-	Symbol string
-	Market string
-	// Period narrows by first buy time; blank means no narrowing.
-	Period string
-	Limit  int
-}

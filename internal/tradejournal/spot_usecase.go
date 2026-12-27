@@ -3,7 +3,6 @@ package tradejournal
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -12,16 +11,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
-const (
-	spotTradeListDefaultLimit = 20
-	spotTradeListMaximumLimit = 200
-)
-
 // SpotTradeJournalService is the application layer's only entry point for the spot trade journal; every trade answers not found to anyone but its owner.
 type SpotTradeJournalService struct {
 	spotTradeRecordRepository ISpotTradeRecordRepository
 	tradeTagRepository        ITradeTagRepository
-	tradingStrategyRepository tradingstrategy.ITradingStrategyRepository
+	followedStrategyUseCase   *FollowedStrategyUseCase
 	tradingSymbolReader       ITradingSymbolReader
 	kCandleRepository         kcandle.IKCandleRepository
 	now                       func() time.Time
@@ -30,7 +24,7 @@ type SpotTradeJournalService struct {
 func NewSpotTradeJournalService(
 	spotTradeRecordRepository ISpotTradeRecordRepository,
 	tradeTagRepository ITradeTagRepository,
-	tradingStrategyRepository tradingstrategy.ITradingStrategyRepository,
+	followedStrategyUseCase *FollowedStrategyUseCase,
 	tradingSymbolReader ITradingSymbolReader,
 	kCandleRepository kcandle.IKCandleRepository,
 	now func() time.Time,
@@ -38,7 +32,7 @@ func NewSpotTradeJournalService(
 	return &SpotTradeJournalService{
 		spotTradeRecordRepository: spotTradeRecordRepository,
 		tradeTagRepository:        tradeTagRepository,
-		tradingStrategyRepository: tradingStrategyRepository,
+		followedStrategyUseCase:   followedStrategyUseCase,
 		tradingSymbolReader:       tradingSymbolReader,
 		kCandleRepository:         kCandleRepository,
 		now:                       now,
@@ -66,17 +60,12 @@ func (journalService *SpotTradeJournalService) RecordTrade(
 	}
 
 	if writeDto.TradingStrategyID != nil {
-		// Reading only the viewer's strategies answers not found for a missing or foreign one in the same call.
-		tradingStrategies, strategyFindError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
-			executionContext, viewerID, []uint{*writeDto.TradingStrategyID})
-		if strategyFindError != nil {
-			return SpotTradeRecordDto{}, strategyFindError
+		readsContracts, strategyError := journalService.followedStrategyUseCase.ReadsContracts(
+			executionContext, viewerID, *writeDto.TradingStrategyID)
+		if strategyError != nil {
+			return SpotTradeRecordDto{}, strategyError
 		}
-		if len(tradingStrategies) == 0 {
-			return SpotTradeRecordDto{}, tradingstrategy.TradingStrategyNotFound(*writeDto.TradingStrategyID)
-		}
-		marketDataKind, _ := market.NewMarketDataKindDomain(tradingStrategies[0].MarketDataKind)
-		if marketDataKind.IsContract() {
+		if readsContracts {
 			return SpotTradeRecordDto{}, fmt.Errorf("%w: 只能指名 K 線（現貨）交易策略", ErrSpotTradeValidation)
 		}
 	}
@@ -236,43 +225,12 @@ func (journalService *SpotTradeJournalService) GetTrade(
 
 // ListTrades works out each trade's money figures but not its excursions, which only the detail needs.
 func (journalService *SpotTradeJournalService) ListTrades(
-	executionContext context.Context, viewerID uint, queryDto SpotTradeListQueryDto,
+	executionContext context.Context, viewerID uint, queryDto TradeListQueryDto,
 ) (SpotTradeRecordPageDto, error) {
-	filter := TradeListFilterVo{Status: queryDto.Status, Limit: queryDto.Limit}
-
-	switch TradeStatusVo(queryDto.Status) {
-	case "", TradeStatusOpen, TradeStatusClosed, TradeStatusReviewed:
-	default:
-		return SpotTradeRecordPageDto{}, fmt.Errorf("%w: 狀態只有 open、closed 與 reviewed", ErrSpotTradeValidation)
+	filter, queryError := NewTradeListQueryDomain(queryDto, ErrSpotTradeValidation).Filter(journalService.now)
+	if queryError != nil {
+		return SpotTradeRecordPageDto{}, queryError
 	}
-
-	switch market.MarketVo(queryDto.Market) {
-	case "", market.MarketCrypto, market.MarketTaiwanStock:
-		filter.Market = queryDto.Market
-	default:
-		return SpotTradeRecordPageDto{}, fmt.Errorf("%w: 市場只有 crypto 與 taiwanStock", ErrSpotTradeValidation)
-	}
-
-	if strings.TrimSpace(queryDto.Symbol) != "" {
-		spotSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(queryDto.Symbol))
-		if symbolError != nil {
-			return SpotTradeRecordPageDto{}, fmt.Errorf("%w: %w", ErrSpotTradeValidation, symbolError)
-		}
-		filter.Symbol = spotSymbol.Value()
-	}
-
-	if queryDto.Period != "" {
-		periodDomain, periodError := NewTradeStatisticsPeriodDomain(queryDto.Period, ErrSpotTradeValidation)
-		if periodError != nil {
-			return SpotTradeRecordPageDto{}, periodError
-		}
-		filter.OpenedSince = periodDomain.Since(journalService.now())
-	}
-
-	if filter.Limit <= 0 {
-		filter.Limit = spotTradeListDefaultLimit
-	}
-	filter.Limit = min(filter.Limit, spotTradeListMaximumLimit)
 
 	records, totalCount, findError := journalService.spotTradeRecordRepository.FindPageByOwner(
 		executionContext, viewerID, filter)
@@ -280,20 +238,11 @@ func (journalService *SpotTradeJournalService) ListTrades(
 		return SpotTradeRecordPageDto{}, findError
 	}
 
-	followedStrategyIDs := []uint{}
+	tradingStrategyIDs := make([]*uint, 0, len(records))
 	for _, record := range records {
-		if record.TradingStrategyID != nil && !slices.Contains(followedStrategyIDs, *record.TradingStrategyID) {
-			followedStrategyIDs = append(followedStrategyIDs, *record.TradingStrategyID)
-		}
+		tradingStrategyIDs = append(tradingStrategyIDs, record.TradingStrategyID)
 	}
-
-	// A page following no strategy has no names to read; unreadable names mark nothing deleted, so no trade is wrongly shown as orphaned.
-	tradingStrategyNames := tradingstrategy.NewTradingStrategyNamesDomain(nil, true)
-	if len(followedStrategyIDs) > 0 {
-		tradingStrategies, strategiesFindError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
-			executionContext, viewerID, followedStrategyIDs)
-		tradingStrategyNames = tradingstrategy.NewTradingStrategyNamesDomain(tradingStrategies, strategiesFindError == nil)
-	}
+	tradingStrategyNames := journalService.followedStrategyUseCase.NamesOf(executionContext, viewerID, tradingStrategyIDs)
 
 	return SpotTradeRecordPageDto{
 		Trades:     journalService.summariesOf(executionContext, records, tradingStrategyNames),
@@ -458,13 +407,8 @@ func (journalService *SpotTradeJournalService) detailOf(
 	recordDto := recordDomain.ToDto()
 	recordDto.Outcome = NewSpotTradeOutcomeDomain(recordDomain, facts).Outcome()
 
-	if record.TradingStrategyID != nil {
-		followedStrategies, findError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
-			executionContext, record.OwnerID, []uint{*record.TradingStrategyID})
-		recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = tradingstrategy.NewTradingStrategyNamesDomain(
-			followedStrategies, findError == nil,
-		).Describe(record.TradingStrategyID)
-	}
+	recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = journalService.followedStrategyUseCase.NamesOf(
+		executionContext, record.OwnerID, []*uint{record.TradingStrategyID}).Describe(record.TradingStrategyID)
 
 	return recordDto
 }
@@ -602,7 +546,7 @@ func (journalApplication *SpotTradeJournalApplication) GetTrade(
 }
 
 func (journalApplication *SpotTradeJournalApplication) ListTrades(
-	executionContext context.Context, viewerID uint, queryDto SpotTradeListQueryDto,
+	executionContext context.Context, viewerID uint, queryDto TradeListQueryDto,
 ) (SpotTradeRecordPageDto, error) {
 	return journalApplication.spotTradeJournalService.ListTrades(executionContext, viewerID, queryDto)
 }

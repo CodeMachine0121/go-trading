@@ -52,7 +52,7 @@ func (recordHandler *SpotTradeRecordHandler) ListTrades(ginContext *gin.Context)
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 
 	pageDto, err := recordHandler.spotTradeJournalApplication.ListTrades(
-		ginContext.Request.Context(), user.CurrentUserID(ginContext), SpotTradeListQueryDto{
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), TradeListQueryDto{
 			Status: ginContext.Query("status"),
 			Symbol: ginContext.Query("symbol"),
 			Market: ginContext.Query("market"),

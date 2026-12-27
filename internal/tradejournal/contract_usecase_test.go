@@ -55,7 +55,7 @@ func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJour
 
 	fixture.journalService = NewContractTradeJournalService(
 		fixture.contractTradeRecordRepository, fixture.tradeTagRepository, fixture.tradeJournalSettingRepository,
-		fixture.tradingStrategyRepository, fixture.contractTradingSymbolRepository,
+		NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), fixture.contractTradingSymbolRepository,
 		fixture.contractMaintenanceMarginTierRepository, fixture.contractFundingRateSettlementRepository,
 		fixture.kCandleContractRepository, now)
 	fixture.application = NewContractTradeJournalApplication(fixture.journalService,
@@ -652,7 +652,7 @@ func TestContractTradeJournalApplicationListTrades(t *testing.T) {
 			Return([]tradingstrategy.TradingStrategy{{ID: 12, Name: "BTC 趨勢跟隨"}}, nil)
 
 		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID,
-			ContractTradeListQueryDto{Status: "open", Symbol: "btcusdt", Period: "7d"})
+			TradeListQueryDto{Status: "open", Symbol: "btcusdt", Period: "7d"})
 
 		require.NoError(t, err)
 		assert.Equal(t, int64(2), page.TotalCount)
@@ -672,7 +672,7 @@ func TestContractTradeJournalApplicationListTrades(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12}).
 			Return(nil, errStorageDown)
 
-		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{Limit: 500})
+		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Limit: 500})
 
 		require.NoError(t, err)
 		assert.False(t, page.Trades[0].TradingStrategyDeleted)
@@ -682,10 +682,10 @@ func TestContractTradeJournalApplicationListTrades(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, int64(0), errStorageDown)
 
-		_, statusError := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{Status: "planned"})
-		_, symbolError := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{Symbol: "BTC\x00USDT"})
-		_, periodError := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{Period: "1y"})
-		_, readError := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{})
+		_, statusError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Status: "planned"})
+		_, symbolError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Symbol: "BTC\x00USDT"})
+		_, periodError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Period: "1y"})
+		_, readError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
 
 		require.ErrorIs(t, statusError, ErrContractTradeValidation)
 		assert.Contains(t, statusError.Error(), "狀態只有 open、closed 與 reviewed")
@@ -716,7 +716,7 @@ func TestContractTradeJournalApplicationGivesEachTradeOnlyItsOwnSettlements(t *t
 	fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, gomock.Any()).
 		Return([]ContractTradeRecord{later, earlier, stillOpen}, int64(3), nil)
 
-	page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{})
+	page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
 
 	require.NoError(t, err)
 	require.Len(t, page.Trades, 3)
@@ -1021,7 +1021,7 @@ func TestContractTradeJournalApplicationReadsMarketFactsOncePerPage(t *testing.T
 			fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, gomock.Any()).
 				Return(testCase.records, int64(len(testCase.records)), nil)
 
-			page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{})
+			page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
 
 			require.NoError(t, err)
 			testCase.verify(t, page)

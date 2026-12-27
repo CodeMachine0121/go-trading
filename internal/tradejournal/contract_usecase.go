@@ -18,17 +18,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-const (
-	contractTradeListDefaultLimit = 20
-	contractTradeListMaximumLimit = 200
-)
-
 // ContractTradeJournalService is the application layer's only entry point for the contract trade journal; every trade answers not found to anyone but its owner.
 type ContractTradeJournalService struct {
 	contractTradeRecordRepository           IContractTradeRecordRepository
 	tradeTagRepository                      ITradeTagRepository
 	tradeJournalSettingRepository           ITradeJournalSettingRepository
-	tradingStrategyRepository               tradingstrategy.ITradingStrategyRepository
+	followedStrategyUseCase                 *FollowedStrategyUseCase
 	contractTradingSymbolReader             IContractTradingSymbolReader
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
@@ -40,7 +35,7 @@ func NewContractTradeJournalService(
 	contractTradeRecordRepository IContractTradeRecordRepository,
 	tradeTagRepository ITradeTagRepository,
 	tradeJournalSettingRepository ITradeJournalSettingRepository,
-	tradingStrategyRepository tradingstrategy.ITradingStrategyRepository,
+	followedStrategyUseCase *FollowedStrategyUseCase,
 	contractTradingSymbolReader IContractTradingSymbolReader,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
@@ -51,7 +46,7 @@ func NewContractTradeJournalService(
 		contractTradeRecordRepository:           contractTradeRecordRepository,
 		tradeTagRepository:                      tradeTagRepository,
 		tradeJournalSettingRepository:           tradeJournalSettingRepository,
-		tradingStrategyRepository:               tradingStrategyRepository,
+		followedStrategyUseCase:                 followedStrategyUseCase,
 		contractTradingSymbolReader:             contractTradingSymbolReader,
 		contractMaintenanceMarginTierRepository: contractMaintenanceMarginTierRepository,
 		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
@@ -81,17 +76,12 @@ func (journalService *ContractTradeJournalService) RecordTrade(
 	}
 
 	if writeDto.TradingStrategyID != nil {
-		// Reading only the viewer's strategies answers not found for a missing or foreign one in the same call.
-		tradingStrategies, strategyFindError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
-			executionContext, viewerID, []uint{*writeDto.TradingStrategyID})
-		if strategyFindError != nil {
-			return ContractTradeRecordDto{}, strategyFindError
+		readsContracts, strategyError := journalService.followedStrategyUseCase.ReadsContracts(
+			executionContext, viewerID, *writeDto.TradingStrategyID)
+		if strategyError != nil {
+			return ContractTradeRecordDto{}, strategyError
 		}
-		if len(tradingStrategies) == 0 {
-			return ContractTradeRecordDto{}, tradingstrategy.TradingStrategyNotFound(*writeDto.TradingStrategyID)
-		}
-		marketDataKind, _ := market.NewMarketDataKindDomain(tradingStrategies[0].MarketDataKind)
-		if !marketDataKind.IsContract() {
+		if !readsContracts {
 			return ContractTradeRecordDto{}, fmt.Errorf("%w: 只能指名合約交易策略", ErrContractTradeValidation)
 		}
 	}
@@ -261,37 +251,12 @@ func (journalService *ContractTradeJournalService) GetTrade(
 
 // ListTrades works out each trade's money figures but not its excursions or liquidation price, which only the detail needs.
 func (journalService *ContractTradeJournalService) ListTrades(
-	executionContext context.Context, viewerID uint, queryDto ContractTradeListQueryDto,
+	executionContext context.Context, viewerID uint, queryDto TradeListQueryDto,
 ) (ContractTradeRecordPageDto, error) {
-	filter := TradeListFilterVo{Status: queryDto.Status, Limit: queryDto.Limit}
-
-	switch TradeStatusVo(queryDto.Status) {
-	case "", TradeStatusOpen, TradeStatusClosed, TradeStatusReviewed:
-	default:
-		return ContractTradeRecordPageDto{}, fmt.Errorf(
-			"%w: 狀態只有 open、closed 與 reviewed", ErrContractTradeValidation)
+	filter, queryError := NewTradeListQueryDomain(queryDto, ErrContractTradeValidation).Filter(journalService.now)
+	if queryError != nil {
+		return ContractTradeRecordPageDto{}, queryError
 	}
-
-	if strings.TrimSpace(queryDto.Symbol) != "" {
-		contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(queryDto.Symbol))
-		if symbolError != nil {
-			return ContractTradeRecordPageDto{}, fmt.Errorf("%w: %w", ErrContractTradeValidation, symbolError)
-		}
-		filter.Symbol = contractSymbol.Value()
-	}
-
-	if queryDto.Period != "" {
-		periodDomain, periodError := NewTradeStatisticsPeriodDomain(queryDto.Period, ErrContractTradeValidation)
-		if periodError != nil {
-			return ContractTradeRecordPageDto{}, periodError
-		}
-		filter.OpenedSince = periodDomain.Since(journalService.now())
-	}
-
-	if filter.Limit <= 0 {
-		filter.Limit = contractTradeListDefaultLimit
-	}
-	filter.Limit = min(filter.Limit, contractTradeListMaximumLimit)
 
 	records, totalCount, findError := journalService.contractTradeRecordRepository.FindPageByOwner(
 		executionContext, viewerID, filter)
@@ -299,20 +264,11 @@ func (journalService *ContractTradeJournalService) ListTrades(
 		return ContractTradeRecordPageDto{}, findError
 	}
 
-	followedStrategyIDs := []uint{}
+	tradingStrategyIDs := make([]*uint, 0, len(records))
 	for _, record := range records {
-		if record.TradingStrategyID != nil && !slices.Contains(followedStrategyIDs, *record.TradingStrategyID) {
-			followedStrategyIDs = append(followedStrategyIDs, *record.TradingStrategyID)
-		}
+		tradingStrategyIDs = append(tradingStrategyIDs, record.TradingStrategyID)
 	}
-
-	// A page following no strategy has no names to read; unreadable names mark nothing deleted, so no trade is wrongly shown as orphaned.
-	tradingStrategyNames := tradingstrategy.NewTradingStrategyNamesDomain(nil, true)
-	if len(followedStrategyIDs) > 0 {
-		tradingStrategies, strategiesFindError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
-			executionContext, viewerID, followedStrategyIDs)
-		tradingStrategyNames = tradingstrategy.NewTradingStrategyNamesDomain(tradingStrategies, strategiesFindError == nil)
-	}
+	tradingStrategyNames := journalService.followedStrategyUseCase.NamesOf(executionContext, viewerID, tradingStrategyIDs)
 
 	return ContractTradeRecordPageDto{
 		Trades:     journalService.summariesOf(executionContext, records, tradingStrategyNames),
@@ -496,13 +452,8 @@ func (journalService *ContractTradeJournalService) detailOf(
 	recordDto := recordDomain.ToDto()
 	recordDto.Outcome = outcomeDomain.Outcome()
 
-	if record.TradingStrategyID != nil {
-		followedStrategies, findError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
-			executionContext, record.OwnerID, []uint{*record.TradingStrategyID})
-		recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = tradingstrategy.NewTradingStrategyNamesDomain(
-			followedStrategies, findError == nil,
-		).Describe(record.TradingStrategyID)
-	}
+	recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = journalService.followedStrategyUseCase.NamesOf(
+		executionContext, record.OwnerID, []*uint{record.TradingStrategyID}).Describe(record.TradingStrategyID)
 
 	return recordDto
 }
@@ -722,7 +673,7 @@ func (journalApplication *ContractTradeJournalApplication) GetTrade(
 }
 
 func (journalApplication *ContractTradeJournalApplication) ListTrades(
-	executionContext context.Context, viewerID uint, queryDto ContractTradeListQueryDto,
+	executionContext context.Context, viewerID uint, queryDto TradeListQueryDto,
 ) (ContractTradeRecordPageDto, error) {
 	return journalApplication.contractTradeJournalService.ListTrades(executionContext, viewerID, queryDto)
 }

@@ -45,11 +45,13 @@ type Deps struct {
 
 // Register builds the feature once and registers its routes.
 func Register(router gin.IRouter, deps Deps) {
+	followedStrategyUseCase := NewFollowedStrategyUseCase(deps.TradingStrategies)
+
 	contractTradeJournalService := NewContractTradeJournalService(
 		deps.ContractTradeRecords,
 		deps.TradeTags,
 		deps.Settings,
-		deps.TradingStrategies,
+		followedStrategyUseCase,
 		deps.ContractTradingSymbols,
 		deps.ContractMaintenanceMarginTiers,
 		deps.ContractFundingRateSettlements,
@@ -83,7 +85,7 @@ func Register(router gin.IRouter, deps Deps) {
 	spotTradeJournalService := NewSpotTradeJournalService(
 		deps.SpotTradeRecords,
 		deps.TradeTags,
-		deps.TradingStrategies,
+		followedStrategyUseCase,
 		deps.TradingSymbols,
 		deps.KCandles,
 		deps.Now,

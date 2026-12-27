@@ -76,7 +76,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 	fixture.application = NewContractTradeLiveComparisonApplication(
 		NewContractTradeJournalService(
 			fixture.contractTradeRecordRepository, NewMockTradeTagRepository(controller),
-			tradeJournalSettingRepository, fixture.tradingStrategyRepository, fixture.contractTradingSymbolRepository,
+			tradeJournalSettingRepository, NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), fixture.contractTradingSymbolRepository,
 			maintenanceMarginTierRepository, fundingRateSettlementRepository, fixture.kCandleContractRepository,
 			now),
 		tradingstrategy.NewTradingStrategyUseCase(fixture.tradingStrategyRepository, nil, nil),
@@ -297,7 +297,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		settingRepository.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).Return(TradeJournalSetting{}, false, errStorageDown)
 		journalService := NewContractTradeJournalService(
 			recordRepository, NewMockTradeTagRepository(controller), settingRepository,
-			tradingstrategy.NewMockTradingStrategyRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
+			NewFollowedStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(controller)), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 			contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), contractkcandle.NewMockKCandleContractRepository(controller),
 			testsupport.NeverReadsTime(t))

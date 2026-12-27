@@ -206,11 +206,3 @@ type ContractTradeFillWriteDto struct {
 	// Fee left null is worked out from the person's fee rate.
 	Fee decimal.NullDecimal
 }
-
-type ContractTradeListQueryDto struct {
-	Status string
-	Symbol string
-	// Period narrows by first entry time; blank means no narrowing.
-	Period string
-	Limit  int
-}
