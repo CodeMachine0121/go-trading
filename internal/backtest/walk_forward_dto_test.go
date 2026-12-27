@@ -17,26 +17,27 @@ func TestBacktestRunRequestReplaysOnlyAStretch(t *testing.T) {
 	sweep := &ParameterSweepDto{Axes: []ParameterSweepAxisDto{{Field: "leverage"}}}
 	testCases := []struct {
 		name    string
+		kind    BacktestRunKindVo
 		request BacktestRunRequestDto
 		stretch func(BacktestRunRequestDto) (time.Time, time.Time, time.Time)
 	}{
-		{name: "a spot script", request: BacktestRunRequestDto{SpotScript: &BacktestRequestDto{
+		{name: "a spot script", kind: BacktestRunSpotScript, request: BacktestRunRequestDto{SpotScript: &BacktestRequestDto{
 			StartTime: submittedStart, EndTime: submittedEnd, ValidationStartTime: validationStart, Symbol: "BTCUSDT"}},
 			stretch: func(request BacktestRunRequestDto) (time.Time, time.Time, time.Time) {
 				return request.SpotScript.StartTime, request.SpotScript.EndTime, request.SpotScript.ValidationStartTime
 			}},
-		{name: "a contract script", request: BacktestRunRequestDto{ContractScript: &ContractBacktestRequestDto{
+		{name: "a contract script", kind: BacktestRunContractScript, request: BacktestRunRequestDto{ContractScript: &ContractBacktestRequestDto{
 			StartTime: submittedStart, EndTime: submittedEnd, ValidationStartTime: validationStart, Symbol: "BTCUSDT"}},
 			stretch: func(request BacktestRunRequestDto) (time.Time, time.Time, time.Time) {
 				return request.ContractScript.StartTime, request.ContractScript.EndTime, request.ContractScript.ValidationStartTime
 			}},
-		{name: "a spot trading strategy", request: BacktestRunRequestDto{SpotTradingStrategy: &TradingStrategyBacktestRequestDto{
+		{name: "a spot trading strategy", kind: BacktestRunSpotTradingStrategy, request: BacktestRunRequestDto{SpotTradingStrategy: &TradingStrategyBacktestRequestDto{
 			StartTime: submittedStart, EndTime: submittedEnd, ValidationStartTime: validationStart, Symbol: "BTCUSDT"}},
 			stretch: func(request BacktestRunRequestDto) (time.Time, time.Time, time.Time) {
 				return request.SpotTradingStrategy.StartTime, request.SpotTradingStrategy.EndTime,
 					request.SpotTradingStrategy.ValidationStartTime
 			}},
-		{name: "a contract trading strategy", request: BacktestRunRequestDto{
+		{name: "a contract trading strategy", kind: BacktestRunContractTradingStrategy, request: BacktestRunRequestDto{
 			ContractTradingStrategy: &ContractTradingStrategyBacktestRequestDto{
 				StartTime: submittedStart, EndTime: submittedEnd, ValidationStartTime: validationStart, Symbol: "BTCUSDT"}},
 			stretch: func(request BacktestRunRequestDto) (time.Time, time.Time, time.Time) {
@@ -49,7 +50,10 @@ func TestBacktestRunRequestReplaysOnlyAStretch(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			testCase.request.ParameterSweep = sweep
 
-			stretched := testCase.request.WithinStretch(stretchStart, stretchEnd)
+			requestParts, isOfKind := NewBacktestRequestPartsDomain(testCase.kind, testCase.request)
+			require.True(t, isOfKind)
+
+			stretched := requestParts.WithinStretch(stretchStart, stretchEnd)
 
 			startTime, endTime, splitAt := testCase.stretch(stretched)
 			assert.Equal(t, stretchStart, startTime)

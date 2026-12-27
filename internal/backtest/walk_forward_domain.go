@@ -31,6 +31,7 @@ var walkForwardSelectionMetrics = []WalkForwardSelectionMetricVo{
 type WalkForwardValidationDomain struct {
 	kind            BacktestRunKindVo
 	request         BacktestRunRequestDto
+	requestParts    BacktestRequestPartsDomain
 	validation      WalkForwardValidationDto
 	selectionMetric WalkForwardSelectionMetricVo
 	windows         []WalkForwardWindowVo
@@ -68,31 +69,18 @@ func NewWalkForwardValidationDomain(
 			ErrWalkForwardValidationInvalid, validation.SelectionMetric, strings.Join(selectable, "、"))
 	}
 
-	var startTime, endTime, validationStartTime time.Time
-	switch {
-	case kind == BacktestRunSpotScript && request.SpotScript != nil:
-		startTime, endTime = request.SpotScript.StartTime, request.SpotScript.EndTime
-		validationStartTime = request.SpotScript.ValidationStartTime
-	case kind == BacktestRunContractScript && request.ContractScript != nil:
-		startTime, endTime = request.ContractScript.StartTime, request.ContractScript.EndTime
-		validationStartTime = request.ContractScript.ValidationStartTime
-	case kind == BacktestRunSpotTradingStrategy && request.SpotTradingStrategy != nil:
-		startTime, endTime = request.SpotTradingStrategy.StartTime, request.SpotTradingStrategy.EndTime
-		validationStartTime = request.SpotTradingStrategy.ValidationStartTime
-	case kind == BacktestRunContractTradingStrategy && request.ContractTradingStrategy != nil:
-		startTime, endTime = request.ContractTradingStrategy.StartTime, request.ContractTradingStrategy.EndTime
-		validationStartTime = request.ContractTradingStrategy.ValidationStartTime
-	default:
+	requestParts, isOfKind := NewBacktestRequestPartsDomain(kind, request)
+	if !isOfKind {
 		return WalkForwardValidationDomain{}, fmt.Errorf("%w: 滾動驗證沒有帶要驗證的回測要求", ErrWalkForwardValidationInvalid)
 	}
-	if !validationStartTime.IsZero() {
+	if !requestParts.ValidationStartTime().IsZero() {
 		return WalkForwardValidationDomain{}, fmt.Errorf("%w: 滾動驗證會自己切調參段與驗證段，不能再指定驗證起點",
 			ErrWalkForwardValidationInvalid)
 	}
 
 	// Both ends are whole UTC days, so a window never starts or stops inside a day.
-	firstDay := startTime.UTC().Truncate(walkForwardDay)
-	lastDay := effectiveEndTime(endTime, cutAt).UTC().Truncate(walkForwardDay)
+	firstDay := requestParts.StartTime().UTC().Truncate(walkForwardDay)
+	lastDay := effectiveEndTime(requestParts.EndTime(), cutAt).UTC().Truncate(walkForwardDay)
 	stretchDays := int(lastDay.Sub(firstDay)/walkForwardDay) + 1
 	windowCount := 0
 	// Compared without adding the two lengths, so no length overflows the sum.
@@ -131,7 +119,8 @@ func NewWalkForwardValidationDomain(
 	}
 
 	return WalkForwardValidationDomain{
-		kind: kind, request: request, validation: validation, selectionMetric: selectionMetric, windows: windows,
+		kind: kind, request: request, requestParts: requestParts,
+		validation: validation, selectionMetric: selectionMetric, windows: windows,
 	}, nil
 }
 
@@ -153,7 +142,7 @@ func (walkForwardValidationDomain WalkForwardValidationDomain) TuningSweepReques
 ) ParameterSweepRequestDto {
 	return ParameterSweepRequestDto{
 		Kind: string(walkForwardValidationDomain.kind),
-		Request: walkForwardValidationDomain.request.WithinStretch(
+		Request: walkForwardValidationDomain.requestParts.WithinStretch(
 			window.TuningStartTime, window.TuningEndTime.Add(time.Nanosecond)),
 		Sweep: *walkForwardValidationDomain.request.ParameterSweep,
 	}
@@ -172,7 +161,7 @@ func (walkForwardValidationDomain WalkForwardValidationDomain) ValidationSweepRe
 
 	return ParameterSweepRequestDto{
 		Kind: string(walkForwardValidationDomain.kind),
-		Request: walkForwardValidationDomain.request.WithinStretch(
+		Request: walkForwardValidationDomain.requestParts.WithinStretch(
 			window.ValidationStartTime, window.ValidationEndTime.Add(time.Nanosecond)),
 		Sweep: ParameterSweepDto{Axes: axes},
 	}

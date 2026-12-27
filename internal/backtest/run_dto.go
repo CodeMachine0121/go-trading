@@ -153,31 +153,6 @@ func (requestDto BacktestRunRequestDto) SpotExecution() BacktestExecutionDto {
 	return BacktestExecutionDto{}
 }
 
-// WithinStretch is a copy whose request replays only startTime to endTime, unsplit, sharing nothing the caller could see change.
-func (requestDto BacktestRunRequestDto) WithinStretch(startTime time.Time, endTime time.Time) BacktestRunRequestDto {
-	stretched := requestDto
-	switch {
-	case requestDto.SpotScript != nil:
-		spotRequest := *requestDto.SpotScript
-		spotRequest.StartTime, spotRequest.EndTime, spotRequest.ValidationStartTime = startTime, endTime, time.Time{}
-		stretched.SpotScript = &spotRequest
-	case requestDto.ContractScript != nil:
-		contractRequest := *requestDto.ContractScript
-		contractRequest.StartTime, contractRequest.EndTime, contractRequest.ValidationStartTime = startTime, endTime, time.Time{}
-		stretched.ContractScript = &contractRequest
-	case requestDto.SpotTradingStrategy != nil:
-		strategyRequest := *requestDto.SpotTradingStrategy
-		strategyRequest.StartTime, strategyRequest.EndTime, strategyRequest.ValidationStartTime = startTime, endTime, time.Time{}
-		stretched.SpotTradingStrategy = &strategyRequest
-	case requestDto.ContractTradingStrategy != nil:
-		strategyRequest := *requestDto.ContractTradingStrategy
-		strategyRequest.StartTime, strategyRequest.EndTime, strategyRequest.ValidationStartTime = startTime, endTime, time.Time{}
-		stretched.ContractTradingStrategy = &strategyRequest
-	}
-
-	return stretched
-}
-
 type BacktestRunSubmissionDto struct {
 	Kind              string
 	Request           BacktestRunRequestDto
