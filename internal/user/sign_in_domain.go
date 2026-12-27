@@ -87,7 +87,8 @@ func (signInLockoutDomain SignInLockoutDomain) Refusal() error {
 // AfterFailure counts from zero again after an expired lock, so someone who sat out a lock gets the full threshold back rather than one attempt.
 func (signInLockoutDomain SignInLockoutDomain) AfterFailure() SignInLockoutStateVo {
 	failedSignInCount := signInLockoutDomain.user.FailedSignInCount + 1
-	if signInLockoutDomain.lockServed() {
+	// A served lock is more than "not locked": a never-locked account's streak must keep climbing.
+	if signInLockoutDomain.user.LockedUntil != nil && !signInLockoutDomain.locked() {
 		failedSignInCount = 1
 	}
 
@@ -115,11 +116,6 @@ func (signInLockoutDomain SignInLockoutDomain) locked() bool {
 	}
 
 	return signInLockoutDomain.now.Before(*signInLockoutDomain.user.LockedUntil)
-}
-
-// lockServed is deliberately not "not locked": a never-locked account's streak must keep climbing.
-func (signInLockoutDomain SignInLockoutDomain) lockServed() bool {
-	return signInLockoutDomain.user.LockedUntil != nil && !signInLockoutDomain.locked()
 }
 
 // passwordMinimumLength counts characters, not bytes.
