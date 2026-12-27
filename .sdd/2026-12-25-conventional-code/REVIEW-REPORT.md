@@ -3775,3 +3775,201 @@ None noted in this diff.
 ### Next
 
 Wave 24 (`strategybot`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `52114188144`; `backendanswers -check` 23/23 green on `667586a5`). Ready to proceed to Wave 25 (`tradejournal`).
+
+## Wave 25 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `d3a75b4a..69fb3c20`, the first included: 13 commits.
+- **What changed shape:** `tradejournal`. Every orchestration in it is called `UseCase`.
+- **Rows of the commit table in DESIGN that belong to this feature:** B5 was done before (`66b581cf`); nothing was left to do.
+- **No behaviour change was needed**, so nothing was asked of the lead.
+
+### Commits
+
+| Commit | What was reshaped | Why behaviour is the same |
+|---|---|---|
+| `d3a75b4a` | Tests only: both journals from outside, through their routes | No production line |
+| `7ada4c3c` | Plan, note, source and review have one shape for spot and contract (`TradePlanDto`, `TradeNoteDto`, `TradeSourceDto`, `TradeReviewDto` and their written forms) | Same JSON keys in the same order; the golden holds the bodies |
+| `78388f08` | `TradeTagsDomain` replaces and sorts a trade's tags | Same order of ids, same refusals |
+| `d1684bf8` | `TradeRulesDomain` and `TradeFillsDomain`: the rules on fills, plans, notes and reviews | Checks run in the old order. The words that differ between the journals are in `TradeRulesWordingVo` |
+| `01d709a9` | `TradeOutcomeDomain`, `ContractTradeLiquidationDomain`: profit, R, excursion, slippage | Every decimal and float operation is in the old order |
+| `e081bf27` | `TradeResultsDomain`, `TradeDistributionDomain` and the tallies: the statistics | Sums still run over the trades in the old order |
+| `7eb22ea3` | The entity becomes a domain model through `record.ToDomain()`; `HoldingEnd(now)`; one `TradeStatusVo` | The stored status texts are the same three |
+| `e176feb4` | `TradeListQueryDomain`, `FollowedStrategyUseCase` | Same refusals, same reads |
+| `34ea12dd` | Reading what the market said is apart from keeping trades | Same reads in the same order |
+| `41733fa6` | One object per journal works out a new trade; storing it stays in the use case | Same reads, then the same write |
+| `2fcc00d6` | Service and application become `UseCase` | Names only |
+| `e7102edc` | Long domain files split by duty | `declarationdiff`: 0 differ, of 11,025 names |
+| `69fb3c20` | `UL-MAP.md`, 「遷移狀態」 | No code |
+
+### Old and new against each other
+
+A throw-away test (not committed) fills journals with random trades and writes down every outcome and statistic as exact text. It ran on the old production code (`d3a75b4a`) and on the new.
+
+| Run | Books | Lines compared | Result |
+|---|---|---|---|
+| arm64 | 20,000 | 855,371 | no difference |
+| amd64 | 6,000 | 256,461 | no difference |
+| arm64, funding settlements over the whole holding | 10,000 | 683,363 | no difference |
+| amd64, the same | 2,800 | 119,491 | no difference |
+
+- **That it can fail:** four faults were put in one at a time: another comparison at the holding window, the request for extremes left out, a name reported as found when it was not, and an average worked
+  out as `total * (1/n)`. All four were seen, in each of 4 runs.
+- **A fifth change was not seen:** `!Before` in place of `After` for a settlement exactly at the end of the holding. The answer is the same for both.
+- **What it does not cover:** storage is a stand-in. The repositories changed only in the name of a type.
+
+### Characterization tests added
+
+`TestTheJournalsReadWriteAndAnswerTheSameWay`, golden `testdata/journal_feature.golden.txt`. Coverage of the package is 97.0 %. Not reached: the message for an open trade without an id, answers for an empty
+ledger that cannot be stored, and `TableName`. Other tests hold the link to the journal.
+
+### `singleuse`
+
+Baseline 76 → 75; the target was 82. `tradejournal` holds none any more. Gone: `SpotTradeJournalService.holdingEndOf`. **No lock-framing exception was used.**
+
+### Left as they are
+
+| Functions | Why |
+|---|---|
+| The constructors that open a trade, `Open` | One list of checks. Its order decides which refusal is answered |
+| `ToDto` of the entities | A field to a line |
+| `CompareWithBacktest` and `Compose` for spot and contract | They look alike but call different replays with different figures |
+| The check of a plan against the direction | Spot has no direction; one shared form would need a flag |
+
+### For the reviewer
+
+1. **Please read `01d709a9` and `e081bf27` first**: the numbers.
+2. Seen and left alone: an open contract trade with leverage 0 divides by zero. The API refuses to store one.
+3. `cmd/server/dependencies.go` (Sensitive) changes in names only.
+
+## Wave 26 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `a42105fe..49636d0a`, the first included: 17 commits, then this document.
+- **What changed shape:** `job`, `config`, `assistant`, `cmd/server`, `cmd/migrate`; one method was added to `replica`. The suffix migration is finished: no `Service` or `Application` type is left.
+- **`internal/infrastructure/claude` was not touched**, so prompts, limits and the handling of the key are as they were.
+- **No behaviour change was needed**, so nothing was asked of the lead.
+
+### Commits
+
+| Commit | What was reshaped | Why behaviour is the same |
+|---|---|---|
+| `a42105fe` | Tests only: when all 18 jobs run, stop and log | No production line |
+| `64b44189` | Four jobs with a loop of their own run on `repeatingRound`; `kCandleIngestionRound` is shared by spot and contract | See "Jobs" |
+| `def830ec` | `newRepeatingRoundOnDuty` asks about the duty for 8 jobs; `workerRound` lets go of running work for 2 | See "Jobs" |
+| `5bc563dc` | Tests only: what every environment variable does | No production line |
+| `7bbd0acd` | `application_config.go` split; every part of the settings reads itself | See "Settings" |
+| `0a61940f` | Tests only: every assistant tool, conversation and decision, through the routes | No production line |
+| `623d7858` | One decode and one way to write an answer for all tools | See "Assistant tools" |
+| `ba6346d9` | `AssistantCandleStretchDomain`; the arguments turn themselves into a request | Same checks in the same order |
+| `3ebe7acb` | `OwnedConversationUseCase`, `assistantCapabilities`; `assistantAnswerWriter` holds the loop | Same reads, writes, log lines and limits; the golden holds what the assistant is sent |
+| `dc4d01ad` | One table maps refusals to statuses for both handlers | Same statuses and bodies |
+| `1904d390` | Service and application become `UseCase` | Names only |
+| `5e288b5a` | Tests only: the order everything starts and stops in | No production line |
+| `62842f0f` | `InterruptedWorkDto.Counts()` | Same log lines in the same order |
+| `0f3eabae` | `servedProgram` and `backgroundWork`; `backgroundJobs` belongs to the registered features | `5e288b5a` holds the order of start and shutdown |
+| `66fba98b` | `cmd/migrate` reports registered symbols in one place | Old and new program against two fresh databases, run twice: same output |
+| `35a10b60` | The assistant's long files split by duty | `declarationdiff`: 0 differ, of 11,086 names |
+| `49636d0a` | `UL-MAP.md`, README, rules: the suffix row of 「遷移狀態」 is gone | No code |
+
+### Jobs
+
+Every job runs a round at once on start, never two at a time, and looks again at "stop" and at the done context before a round. `Stop` lets a running round finish. The first interval counts from the **end** of
+the first round, except for the bot scan, where it always counted from the **start**; `newRepeatingRoundFromStart` keeps that.
+
+| Job | Loop before | Loop now | Asks about the duty | Finished |
+|---|---|---|---|---|
+| `KCandleIngestionJob` | its own | `repeatingRound` | each round; off duty it remembers to backfill | round ended |
+| `ContractKCandleIngestionJob` | its own | `repeatingRound` | the same | round ended |
+| `LiveFollowRosterJob` | its own | `repeatingRound`, at the shorter of the two intervals as before | each round; off duty it relays | round ended |
+| `StrategyBotScanJob` | its own, counted from the start | `newRepeatingRoundFromStart` | no | round ended |
+| `KCandleSummaryJob` | `repeatingRound` | `newRepeatingRoundOnDuty` | each round, skips off duty | round ended |
+| `ContractFundingRateIngestionJob` | `repeatingRound` | `newRepeatingRoundOnDuty` | the same | round ended |
+| `ContractPositionStatisticIngestionJob` | `repeatingRound` | `newRepeatingRoundOnDuty` | the same | round ended |
+| `ContractMaintenanceMarginTierRefreshJob` | `repeatingRound` | `newRepeatingRoundOnDuty` | the same | round ended |
+| `ContractTradingSpecificationRefreshJob` | `repeatingRound` | `newRepeatingRoundOnDuty` | the same | round ended |
+| `BacktestRunRetentionJob` | `repeatingRound` | `newRepeatingRoundOnDuty` | the same | round ended |
+| `SymbolScreeningRetentionJob` | `repeatingRound` | `newRepeatingRoundOnDuty` | the same | round ended |
+| `InterruptedWorkSweepJob` | `repeatingRound` | `newRepeatingRoundOnDuty` | the same | round ended |
+| `BacktestRunWorkerJob` | `repeatingRound` and a goroutine | `workerRound` | no | round ended, then `StopRunners` returned |
+| `SymbolScreeningRunWorkerJob` | `repeatingRound` and a goroutine | `workerRound` | each round; off duty it stops the runner | round ended, then `StopRunner` returned |
+| `ContractAutoOrderExecutionJob`, `PendingMessageDispatchJob`, `JobLeadershipLeaseJob`, `ReplicaHeartbeatJob` | `repeatingRound` | unchanged | no | round ended |
+
+The proof is `TestEveryJobKeepsItsSchedule`: every job on a clock of its own (`testing/synctest`) through 11 kinds of day: quick and slow rounds, a long first or second round, a stop in the middle of a round, a done context,
+failures, and the duty won and lost. The golden was written on the old loops and did not change.
+
+### Settings
+
+- `TestEverySettingIsReadAsWrittenDown`: 153 variables with 25 values each, and 10 combinations that contradict each other. The golden (5,674 lines) holds the settings and every refusal in its order.
+- Throw-away: 20,000 random environments on old and new gave the same 164,526,723 bytes. A `<` changed to `<=` was seen.
+
+### Assistant tools
+
+`decodedArguments` reads what a tool is sent; `strictlyDecodedArguments` also refuses unknown fields and trailing text. Only the two rewrites did that before, and only they do it now. The names of the argument structs are
+shown in error texts, so none was renamed.
+
+A throw-away test sent random text to the real feature behind its routes, on the old production code (`0a61940f`) and on the new (`49636d0a`):
+
+- **200,000 tool calls and 20,000 decisions on a proposed rewrite, 466,148 lines: no difference.** All 16 tools; the text is a good one with pieces cut out, added, doubled or replaced.
+- In a sample of 2,000 calls, 984 were refused as not legal JSON, 116 named an unknown field, 86 a moment that cannot be read, 35 had text after the end, and 571 were answered.
+- **That it can fail:** six faults were put in one at a time, and all were seen: trailing text accepted, unknown fields accepted, type names not kept, one candle too few, an end time read when none was given,
+  and another status for a proposal that was already decided.
+
+### Characterization tests added
+
+| Test | Golden | Coverage of the package |
+|---|---|---|
+| `TestEveryJobKeepsItsSchedule` | `job/testdata/job_schedule.golden.txt` | all 18 jobs |
+| `TestEverySettingIsReadAsWrittenDown` | `config/tests/testdata/every_setting.golden.txt` | 97.4 % |
+| `TestTheAssistantFeatureAsWrittenDown` | `assistant/testdata/assistant_feature.golden.txt` | 97.6 % |
+| `TestServeStartsAndStopsEverythingInOrder` | in the test | start, shutdown, and a server that cannot listen |
+
+Each was green on the old code first.
+
+### `singleuse`
+
+Baseline 75 → 50; the target was 50. Gone, by name:
+
+- `cmd/server`: `backgroundJobsFor`, `jobLeadershipUseCaseFor`, `releaseLeadership`, `serve`
+- `internal/assistant`: `AssistantConversationHandler.readID`, `AssistantConversationService.{recentMessagesOf, runAssistantQueries, runAssistantQuery, start}`, `AssistantPendingRevisionHandler.respondWithError`,
+  `IndicatorCalculationAssistantQuery.requestFor`, `mostRecentClosedTrades`
+- `internal/config`: `boolWithDefault`, `hostnameOrRandomName`, `loadAsWritten`, `loadTaiwanStockConfig`, `marketRules`, `nonNegativeIntWithDefault`, `nonNegativeSecondsWithDefault`, `timeZoneWithDefault`
+- `internal/job`: `ContractKCandleIngestionJob.run`, `KCandleIngestionJob.run`, `LiveFollowRosterJob.run`, `StrategyBotScanJob.run`, `repeatingRound.run`
+
+**No lock-framing exception was used.** The 3 entries of `internal/infrastructure/claude` belong to wave 27.
+
+### Left as they are
+
+| What | Why |
+|---|---|
+| `NewAssistantConversationUseCase` with 9 parameters | Injected dependencies and settings, which do not count |
+| `ConfirmPendingRevision` | A sequence of checks. Their order decides the refusal |
+| `RecordCreatedSubject` beside `RecordCreation` | One returns the error, the other logs it; a test asserts each |
+| Argument structs that look alike (parameter values; the two candle tools) | Their names appear in error texts |
+| `main` | Setup, one thing after the other |
+| `internal/config/tests` | An older folder; moving it belongs to the test waves |
+
+### For the reviewer
+
+1. **Please read `64b44189`, `623d7858` and `0f3eabae` first.**
+2. Sensitive: in `cmd/server/dependencies.go` `registerFeatures` now builds the job leadership itself and hands it back; before, `main` built it. It is still one object, built from the same repository, name and settings.
+   The other changes there are names.
+3. Four tests in `cmd/server` were renamed with the function they call, and one gets the leadership from `registerFeatures`. Their expectations are the same.
+
+## Waves 25 and 26 — checks
+
+- **The whole gate, one commit at a time,** in a clone on an arm64 Mac: the 24 commits `d3a75b4a..1904d390` and the last one, `49636d0a`. That is build, vet, lint, `singleuse`, all mocks generated again without a
+  difference, all tests with `-race`, storage on a PostgreSQL (495 passed, 0 skipped) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- **A shorter gate, as the parallel phase allows,** for the five commits between them (`5e288b5a`, `62842f0f`, `0f3eabae`, `66fba98b`, `35a10b60`): build, vet, `singleuse`, and the tests with `-race` of the packages each one
+  touches. `cmd/migrate` has no tests; see the comparison of the two programs above.
+- **One red run, not caused by the code:** the first full gate of `5e288b5a` failed twice. Lint refused to start beside the lint of another agent. Five migration tests met PostgreSQL's limit of 1,600 columns, because the same
+  database had been used for every run and its tables keep the place of each dropped column. From then on every gate got new databases; storage passed on `49636d0a`.
+- Unit tests and subtests passed: 9,233 before the waves, 9,376 after wave 25, 9,580 after wave 26.
+- Test functions (`go test -list . ./...`): 3,290 → 3,295: 5 new, none dropped, 45 renamed with what they test.
+- The tests of `tradejournal`, `assistant`, `job` and `cmd/server` ran 5 times with `-race` on the final code: green. Built for amd64, those of the same packages and of `config` are green.
+- Goldens, `testdata/`, `test/`, `postman/`, `go.mod`, `go.sum` and `.github/`: **no line that was there before changed.** Four goldens are new. In the mocks one comment changed, the command that made
+  `tradejournal/repository_mock.go`.
+- Assertions and mock expectations: every removed line of the older tests has an equal added one once the renamed types are taken out. No expected value was edited.
+- Imports: `tradejournal` also imports `maps`, `assistant` also `slices`. No package of ours was added anywhere.
+- `go-trading-mcp` (`c45ff0f`): `backendanswers -check` on `49636d0a`: all 23 answers equal the recorded ones.
+- `singleuse` baseline: 76 → 75 → 50. The one agreed exception is still `cmd/server.registerFeatures`.
