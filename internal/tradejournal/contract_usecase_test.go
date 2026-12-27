@@ -106,7 +106,7 @@ func journalFill(id uint, kind ContractTradeFillKindVo, filledAt time.Time, pric
 func aStoredOpenTrade() ContractTradeRecord {
 	return ContractTradeRecord{
 		ID: 27, OwnerID: journalOwnerID, Symbol: "BTCUSDT", Direction: "long", Leverage: decimal.NewFromInt(10),
-		Status: string(ContractTradeStatusOpen), OpenedAt: journalEntryAt,
+		Status: string(TradeStatusOpen), OpenedAt: journalEntryAt,
 		Fills: []ContractTradeFill{journalFill(1, ContractTradeFillKindEntry, journalEntryAt, "97905", "0.051")},
 	}
 }
@@ -114,7 +114,7 @@ func aStoredOpenTrade() ContractTradeRecord {
 func aStoredClosedTrade() ContractTradeRecord {
 	record := aStoredOpenTrade()
 	closedAt := journalEntryAt.Add(26 * time.Hour)
-	record.Status = string(ContractTradeStatusClosed)
+	record.Status = string(TradeStatusClosed)
 	record.ClosedAt = &closedAt
 	record.Fills = append(record.Fills, journalFill(2, ContractTradeFillKindExit, closedAt, "100420", "0.051"))
 

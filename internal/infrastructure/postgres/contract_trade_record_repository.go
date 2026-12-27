@@ -25,7 +25,7 @@ var contractTradeFillColumns = []string{
 	"contract_trade_record_id", "kind", "filled_at", "price", "quantity", "liquidity", "fee", "fee_rate_missing",
 }
 
-var closedContractTradeStatuses = []any{string(tradejournal.ContractTradeStatusClosed), string(tradejournal.ContractTradeStatusReviewed)}
+var closedContractTradeStatuses = []any{string(tradejournal.TradeStatusClosed), string(tradejournal.TradeStatusReviewed)}
 
 type ContractTradeRecordRepository struct {
 	database *gorm.DB
@@ -282,7 +282,7 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) FindOpenByOw
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Eq{Column: "direction", Value: direction}).
-		Where(clause.Eq{Column: "status", Value: string(tradejournal.ContractTradeStatusOpen)}).
+		Where(clause.Eq{Column: "status", Value: string(tradejournal.TradeStatusOpen)}).
 		Limit(1).
 		Find(&records)
 	if result.Error != nil {

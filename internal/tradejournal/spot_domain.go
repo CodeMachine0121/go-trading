@@ -34,10 +34,6 @@ type SpotTradeRecordDomain struct {
 	record SpotTradeRecord
 }
 
-func NewSpotTradeRecordDomain(record SpotTradeRecord) SpotTradeRecordDomain {
-	return SpotTradeRecordDomain{record: record}
-}
-
 // NewOpeningSpotTradeRecordDomain opens a trade from its first buy; the symbol and its market arrive already confirmed.
 func NewOpeningSpotTradeRecordDomain(
 	ownerID uint, symbol string, market string, writeDto SpotTradeRecordWriteDto,
@@ -60,7 +56,7 @@ func NewOpeningSpotTradeRecordDomain(
 			OwnerID:           ownerID,
 			Symbol:            symbol,
 			Market:            string(NewSpotTradeMarketDomain(market).Market()),
-			Status:            string(SpotTradeStatusOpen),
+			Status:            string(TradeStatusOpen),
 			TradingStrategyID: writeDto.TradingStrategyID,
 		},
 	}
@@ -88,7 +84,7 @@ func (recordDomain SpotTradeRecordDomain) MarketDomain() SpotTradeMarketDomain {
 }
 
 func (recordDomain SpotTradeRecordDomain) IsOpen() bool {
-	return recordDomain.record.Status == string(SpotTradeStatusOpen)
+	return recordDomain.record.Status == string(TradeStatusOpen)
 }
 
 // WithSource copies the bot round's suggestion onto the trade, since the bot forgets old rounds.
@@ -187,7 +183,7 @@ func (recordDomain *SpotTradeRecordDomain) settle(fills []SpotTradeFill, now tim
 
 	if ledger.IsFlat() {
 		closedAt := ledger.LastFillAt()
-		recordDomain.record.Status = string(SpotTradeStatusClosed)
+		recordDomain.record.Status = string(TradeStatusClosed)
 		recordDomain.record.ClosedAt = &closedAt
 	}
 
@@ -267,7 +263,7 @@ func (recordDomain *SpotTradeRecordDomain) WriteReview(
 	recordDomain.record.ReviewNextTime = strings.TrimSpace(reviewDto.NextTime)
 	recordDomain.record.ExecutionScore = &executionScore
 	recordDomain.record.ReviewedAt = &reviewedAt
-	recordDomain.record.Status = string(SpotTradeStatusReviewed)
+	recordDomain.record.Status = string(TradeStatusReviewed)
 
 	return nil
 }
@@ -286,8 +282,32 @@ func (recordDomain *SpotTradeRecordDomain) replaceTagsOfKind(kind TradeTagKindVo
 	return nil
 }
 
+// HoldingEnd is when the trade closed; the clock is only read while it is still held.
+func (recordDomain SpotTradeRecordDomain) HoldingEnd(now func() time.Time) time.Time {
+	if recordDomain.record.ClosedAt != nil {
+		return recordDomain.record.ClosedAt.UTC()
+	}
+
+	return now().UTC()
+}
+
 func (recordDomain SpotTradeRecordDomain) ToEntity() SpotTradeRecord {
 	return recordDomain.record
+}
+
+// ToDto adds the figures the fills alone decide; the outcome needs the market and is left blank.
+func (recordDomain SpotTradeRecordDomain) ToDto() SpotTradeRecordDto {
+	ledger := recordDomain.Ledger()
+	recordDto := recordDomain.record.ToDto()
+	recordDto.Currency = recordDomain.MarketDomain().Currency()
+	recordDto.AverageBuyPrice = ledger.AverageEntryPrice()
+	recordDto.BoughtQuantity = ledger.EnteredQuantity()
+	recordDto.Holding = ledger.Position()
+	if averageSellPrice, hasSold := ledger.AverageExitPrice(); hasSold {
+		recordDto.AverageSellPrice = decimal.NewNullDecimal(averageSellPrice)
+	}
+
+	return recordDto
 }
 
 func (recordDomain SpotTradeRecordDomain) fills() TradeFillsDomain[SpotTradeFill] {
@@ -485,7 +505,7 @@ func (prefillDomain SpotTradePrefillDomain) Prefill(openTrade SpotTradeRecord, h
 		openTradeID := openTrade.ID
 		prefillDto.Mode = spotTradePrefillModeAddSellFill
 		prefillDto.TargetTradeID = &openTradeID
-		prefillDto.Quantity = decimal.NewNullDecimal(NewSpotTradeRecordDomain(openTrade).Ledger().Position())
+		prefillDto.Quantity = decimal.NewNullDecimal(openTrade.ToDomain().Ledger().Position())
 
 		return prefillDto
 	}

@@ -170,10 +170,10 @@ func TestSpotTradeRecordDomainBuysAndSells(t *testing.T) {
 	})
 
 	t.Run("a mistyped buy is corrected while held and a spare one removed", func(t *testing.T) {
-		recordDomain := NewSpotTradeRecordDomain(SpotTradeRecord{
+		recordDomain := SpotTradeRecord{
 			ID: 5, Market: "taiwanStock", Status: "open",
 			Fills: []SpotTradeFill{spotBuy(1, spotBoughtAt, "1005", "1000"), spotBuy(2, spotBoughtAt, "1060", "100")},
-		})
+		}.ToDomain()
 
 		require.NoError(t, recordDomain.AmendFill(1, spotBuy(0, spotBoughtAt, "1050", "1000"), ledgerNow))
 		require.NoError(t, recordDomain.RemoveFill(2, ledgerNow))
@@ -408,15 +408,15 @@ func TestSpotTradeRecordDomainAddsSeveralFillsTogether(t *testing.T) {
 		fills          []SpotTradeFill
 		expectedError  error
 		expectedFills  int
-		expectedStatus SpotTradeStatusVo
+		expectedStatus TradeStatusVo
 	}{
 		{
 			name: "no fills are refused", fills: []SpotTradeFill{},
-			expectedError: ErrSpotTradeValidation, expectedFills: 1, expectedStatus: SpotTradeStatusOpen,
+			expectedError: ErrSpotTradeValidation, expectedFills: 1, expectedStatus: TradeStatusOpen,
 		},
 		{
 			name: "more than a hundred fills are refused", fills: manyBuys(101),
-			expectedError: ErrSpotTradeValidation, expectedFills: 1, expectedStatus: SpotTradeStatusOpen,
+			expectedError: ErrSpotTradeValidation, expectedFills: 1, expectedStatus: TradeStatusOpen,
 		},
 		{
 			name: "a buy then a sell of everything closes the trade",
@@ -424,7 +424,7 @@ func TestSpotTradeRecordDomainAddsSeveralFillsTogether(t *testing.T) {
 				spotBuy(0, spotBoughtAt.Add(time.Minute), "1060", "400"),
 				spotSell(0, spotBoughtAt.Add(time.Hour), "1120", "1000"),
 			},
-			expectedFills: 3, expectedStatus: SpotTradeStatusClosed,
+			expectedFills: 3, expectedStatus: TradeStatusClosed,
 		},
 		{
 			name: "a sell beyond the holding refuses the whole batch and changes nothing",
@@ -432,14 +432,14 @@ func TestSpotTradeRecordDomainAddsSeveralFillsTogether(t *testing.T) {
 				spotBuy(0, spotBoughtAt.Add(time.Minute), "1060", "400"),
 				spotSell(0, spotBoughtAt.Add(time.Hour), "1120", "1001"),
 			},
-			expectedError: ErrSpotTradeValidation, expectedFills: 1, expectedStatus: SpotTradeStatusOpen,
+			expectedError: ErrSpotTradeValidation, expectedFills: 1, expectedStatus: TradeStatusOpen,
 		},
 		{
 			name: "a fractional Taiwan share anywhere in the batch refuses it", fills: []SpotTradeFill{
 				spotBuy(0, spotBoughtAt.Add(time.Minute), "1060", "400"),
 				spotBuy(0, spotBoughtAt.Add(2*time.Minute), "1060", "0.5"),
 			},
-			expectedError: ErrSpotTradeValidation, expectedFills: 1, expectedStatus: SpotTradeStatusOpen,
+			expectedError: ErrSpotTradeValidation, expectedFills: 1, expectedStatus: TradeStatusOpen,
 		},
 	}
 
@@ -470,9 +470,9 @@ func TestSpotTradeRecordDomainAddsSeveralFillsTogether(t *testing.T) {
 }
 
 func spotRecordOf(status string, plannedStopLossPrice decimal.NullDecimal, fills ...SpotTradeFill) SpotTradeRecordDomain {
-	return NewSpotTradeRecordDomain(SpotTradeRecord{
+	return SpotTradeRecord{
 		Market: "taiwanStock", Status: status, PlannedStopLossPrice: plannedStopLossPrice, Fills: fills,
-	})
+	}.ToDomain()
 }
 
 func TestSpotTradeOutcomeDomain(t *testing.T) {
@@ -590,7 +590,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 			Fills: []SpotTradeFill{spotBuy(1, spotBoughtAt, "1005", "1000")},
 		}
 
-		outcome := NewSpotTradeOutcomeDomain(NewSpotTradeRecordDomain(record), TradePriceFactsVo{}).Outcome()
+		outcome := NewSpotTradeOutcomeDomain(record.ToDomain(), TradePriceFactsVo{}).Outcome()
 
 		require.NotNil(t, outcome.EntrySlippagePercentage)
 		assert.InDelta(t, 0.5, *outcome.EntrySlippagePercentage, 0.0001)

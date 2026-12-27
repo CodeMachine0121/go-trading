@@ -104,7 +104,7 @@ func aLinkedClosedTrade(id uint, symbol string, direction string, entry string, 
 
 	return ContractTradeRecord{
 		ID: id, OwnerID: comparisonViewerID, Symbol: symbol, Direction: direction, Leverage: decimal.NewFromInt(leverage),
-		Status: string(ContractTradeStatusClosed), OpenedAt: openedAt, ClosedAt: &closedAt,
+		Status: string(TradeStatusClosed), OpenedAt: openedAt, ClosedAt: &closedAt,
 		TradingStrategyID: &tradingStrategyID,
 		Fills: []ContractTradeFill{
 			journalFill(id*10+1, ContractTradeFillKindEntry, openedAt, entry, "1"),

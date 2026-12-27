@@ -240,8 +240,8 @@ func (journalService *SpotTradeJournalService) ListTrades(
 ) (SpotTradeRecordPageDto, error) {
 	filter := TradeListFilterVo{Status: queryDto.Status, Limit: queryDto.Limit}
 
-	switch SpotTradeStatusVo(queryDto.Status) {
-	case "", SpotTradeStatusOpen, SpotTradeStatusClosed, SpotTradeStatusReviewed:
+	switch TradeStatusVo(queryDto.Status) {
+	case "", TradeStatusOpen, TradeStatusClosed, TradeStatusReviewed:
 	default:
 		return SpotTradeRecordPageDto{}, fmt.Errorf("%w: 狀態只有 open、closed 與 reviewed", ErrSpotTradeValidation)
 	}
@@ -385,7 +385,7 @@ func (journalService *SpotTradeJournalService) changeTrade(
 		return SpotTradeRecordDto{}, findError
 	}
 
-	recordDomain := NewSpotTradeRecordDomain(record)
+	recordDomain := record.ToDomain()
 	if changeError := change(&recordDomain, journalService.now()); changeError != nil {
 		return SpotTradeRecordDto{}, changeError
 	}
@@ -444,18 +444,18 @@ func (journalService *SpotTradeJournalService) ownedTags(
 func (journalService *SpotTradeJournalService) detailOf(
 	executionContext context.Context, record SpotTradeRecord,
 ) SpotTradeRecordDto {
-	recordDomain := NewSpotTradeRecordDomain(record)
+	recordDomain := record.ToDomain()
 	facts := journalService.latestPricesOf(executionContext, []SpotTradeRecord{record})[record.Symbol]
 
 	extremes, extremesError := journalService.kCandleRepository.FindPriceExtremesInRange(
 		executionContext, record.Symbol, recordDomain.Ledger().FirstEntryAt().Truncate(time.Minute),
-		journalService.holdingEndOf(record))
+		record.ToDomain().HoldingEnd(journalService.now))
 	facts.ExtremesRequested = true
 	if extremesError == nil {
 		facts.PriceExtremes = extremes
 	}
 
-	recordDto := journalService.withLedgerFigures(record.ToDto(), recordDomain)
+	recordDto := recordDomain.ToDto()
 	recordDto.Outcome = NewSpotTradeOutcomeDomain(recordDomain, facts).Outcome()
 
 	if record.TradingStrategyID != nil {
@@ -476,8 +476,8 @@ func (journalService *SpotTradeJournalService) summariesOf(
 
 	summaries := make([]SpotTradeRecordDto, 0, len(records))
 	for _, record := range records {
-		recordDomain := NewSpotTradeRecordDomain(record)
-		recordDto := journalService.withLedgerFigures(record.ToDto(), recordDomain)
+		recordDomain := record.ToDomain()
+		recordDto := recordDomain.ToDto()
 		recordDto.Outcome = NewSpotTradeOutcomeDomain(recordDomain, latestPrices[record.Symbol]).Outcome()
 
 		recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = tradingStrategyNames.Describe(record.TradingStrategyID)
@@ -488,22 +488,6 @@ func (journalService *SpotTradeJournalService) summariesOf(
 	return summaries
 }
 
-func (journalService *SpotTradeJournalService) withLedgerFigures(
-	recordDto SpotTradeRecordDto, recordDomain SpotTradeRecordDomain,
-) SpotTradeRecordDto {
-	ledger := recordDomain.Ledger()
-	recordDto.Currency = recordDomain.MarketDomain().Currency()
-	recordDto.AverageBuyPrice = ledger.AverageEntryPrice()
-	recordDto.BoughtQuantity = ledger.EnteredQuantity()
-	recordDto.Holding = ledger.Position()
-	if averageSellPrice, hasSold := ledger.AverageExitPrice(); hasSold {
-		recordDto.AverageSellPrice.Decimal = averageSellPrice
-		recordDto.AverageSellPrice.Valid = true
-	}
-
-	return recordDto
-}
-
 // latestPricesOf reads every held symbol's latest price in one call; a failed read leaves each held symbol without one, never at zero.
 func (journalService *SpotTradeJournalService) latestPricesOf(
 	executionContext context.Context, records []SpotTradeRecord,
@@ -511,7 +495,7 @@ func (journalService *SpotTradeJournalService) latestPricesOf(
 	factsBySymbol := map[string]TradePriceFactsVo{}
 	heldSymbols := []string{}
 	for _, record := range records {
-		if _, isHeld := factsBySymbol[record.Symbol]; isHeld || record.Status != string(SpotTradeStatusOpen) {
+		if _, isHeld := factsBySymbol[record.Symbol]; isHeld || record.Status != string(TradeStatusOpen) {
 			continue
 		}
 		factsBySymbol[record.Symbol] = TradePriceFactsVo{}
@@ -530,15 +514,6 @@ func (journalService *SpotTradeJournalService) latestPricesOf(
 	}
 
 	return factsBySymbol
-}
-
-// holdingEndOf is when the trade closed, or now while it is still held.
-func (journalService *SpotTradeJournalService) holdingEndOf(record SpotTradeRecord) time.Time {
-	if record.ClosedAt != nil {
-		return record.ClosedAt.UTC()
-	}
-
-	return journalService.now().UTC()
 }
 
 type SpotTradeJournalApplication struct {

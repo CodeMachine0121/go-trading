@@ -265,8 +265,8 @@ func (journalService *ContractTradeJournalService) ListTrades(
 ) (ContractTradeRecordPageDto, error) {
 	filter := TradeListFilterVo{Status: queryDto.Status, Limit: queryDto.Limit}
 
-	switch ContractTradeStatusVo(queryDto.Status) {
-	case "", ContractTradeStatusOpen, ContractTradeStatusClosed, ContractTradeStatusReviewed:
+	switch TradeStatusVo(queryDto.Status) {
+	case "", TradeStatusOpen, TradeStatusClosed, TradeStatusReviewed:
 	default:
 		return ContractTradeRecordPageDto{}, fmt.Errorf(
 			"%w: 狀態只有 open、closed 與 reviewed", ErrContractTradeValidation)
@@ -414,7 +414,7 @@ func (journalService *ContractTradeJournalService) changeTrade(
 		return ContractTradeRecordDto{}, settingError
 	}
 
-	recordDomain := NewContractTradeRecordDomain(record)
+	recordDomain := record.ToDomain()
 	if changeError := change(&recordDomain, setting, journalService.now()); changeError != nil {
 		return ContractTradeRecordDto{}, changeError
 	}
@@ -469,11 +469,11 @@ func (journalService *ContractTradeJournalService) ownedTags(
 func (journalService *ContractTradeJournalService) detailOf(
 	executionContext context.Context, record ContractTradeRecord,
 ) ContractTradeRecordDto {
-	recordDomain := NewContractTradeRecordDomain(record)
+	recordDomain := record.ToDomain()
 	contractSymbols, symbolsError := journalService.contractSymbolsOf(executionContext, []string{record.Symbol})
 	facts := journalService.marketFactsOf(executionContext, []ContractTradeRecord{record}, contractSymbols)[record.ID]
 
-	holdingEnd := journalService.holdingEndOf(record)
+	holdingEnd := record.ToDomain().HoldingEnd(journalService.now)
 	extremes, extremesError := journalService.kCandleContractRepository.FindPriceExtremesInRange(
 		executionContext, record.Symbol, recordDomain.Ledger().FirstEntryAt().Truncate(time.Minute), holdingEnd)
 	facts.ExtremesRequested = true
@@ -493,7 +493,7 @@ func (journalService *ContractTradeJournalService) detailOf(
 			tradingRules, symbolsError == nil && tierError == nil && rulesError == nil)
 	}
 
-	recordDto := journalService.withLedgerFigures(record.ToDto(), recordDomain)
+	recordDto := recordDomain.ToDto()
 	recordDto.Outcome = outcomeDomain.Outcome()
 
 	if record.TradingStrategyID != nil {
@@ -522,8 +522,8 @@ func (journalService *ContractTradeJournalService) summariesOf(
 
 	summaries := make([]ContractTradeRecordDto, 0, len(records))
 	for _, record := range records {
-		recordDomain := NewContractTradeRecordDomain(record)
-		recordDto := journalService.withLedgerFigures(record.ToDto(), recordDomain)
+		recordDomain := record.ToDomain()
+		recordDto := recordDomain.ToDto()
 		recordDto.Outcome = NewContractTradeOutcomeDomain(recordDomain, factsByRecord[record.ID]).Outcome()
 
 		recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = tradingStrategyNames.Describe(record.TradingStrategyID)
@@ -532,21 +532,6 @@ func (journalService *ContractTradeJournalService) summariesOf(
 	}
 
 	return summaries
-}
-
-func (journalService *ContractTradeJournalService) withLedgerFigures(
-	recordDto ContractTradeRecordDto, recordDomain ContractTradeRecordDomain,
-) ContractTradeRecordDto {
-	ledger := recordDomain.Ledger()
-	recordDto.AverageEntryPrice = ledger.AverageEntryPrice()
-	recordDto.EnteredQuantity = ledger.EnteredQuantity()
-	recordDto.Position = ledger.Position()
-	if averageExitPrice, hasExited := ledger.AverageExitPrice(); hasExited {
-		recordDto.AverageExitPrice.Decimal = averageExitPrice
-		recordDto.AverageExitPrice.Valid = true
-	}
-
-	return recordDto
 }
 
 // contractSymbolsOf reads every named contract in one call, keyed by symbol; an unregistered symbol is simply absent.
@@ -587,17 +572,17 @@ func (journalService *ContractTradeJournalService) marketFactsOf(
 	for _, symbol := range symbols {
 		symbolRecords := recordsBySymbol[symbol]
 		window := kcandle.SymbolTimeWindowVo{
-			Symbol: symbol, StartTime: symbolRecords[0].OpenedAt, EndTime: journalService.holdingEndOf(symbolRecords[0]),
+			Symbol: symbol, StartTime: symbolRecords[0].OpenedAt, EndTime: symbolRecords[0].ToDomain().HoldingEnd(journalService.now),
 		}
 		hasOpenTrade := false
 		for _, record := range symbolRecords {
 			if record.OpenedAt.Before(window.StartTime) {
 				window.StartTime = record.OpenedAt
 			}
-			if holdingEnd := journalService.holdingEndOf(record); holdingEnd.After(window.EndTime) {
+			if holdingEnd := record.ToDomain().HoldingEnd(journalService.now); holdingEnd.After(window.EndTime) {
 				window.EndTime = holdingEnd
 			}
-			hasOpenTrade = hasOpenTrade || record.Status == string(ContractTradeStatusOpen)
+			hasOpenTrade = hasOpenTrade || record.Status == string(TradeStatusOpen)
 		}
 		windows = append(windows, window)
 		if hasOpenTrade {
@@ -635,7 +620,7 @@ func (journalService *ContractTradeJournalService) marketFactsOf(
 		// A contract missing from the list, or a list that could not be read, leaves the schedule unknown.
 		schedule := contractmarketdata.NewFundingSettlementScheduleDomain(contractSymbols[symbol])
 		for _, record := range recordsBySymbol[symbol] {
-			holdingEnd := journalService.holdingEndOf(record)
+			holdingEnd := record.ToDomain().HoldingEnd(journalService.now)
 			facts := latestPricesBySymbol[symbol]
 			facts.FundingSettlementDue = schedule.IsDueBetween(record.OpenedAt, holdingEnd)
 			for _, settlement := range settlementsBySymbol[symbol] {
@@ -649,15 +634,6 @@ func (journalService *ContractTradeJournalService) marketFactsOf(
 	}
 
 	return factsByRecord
-}
-
-// holdingEndOf is when the trade closed, or now while it is still held.
-func (journalService *ContractTradeJournalService) holdingEndOf(record ContractTradeRecord) time.Time {
-	if record.ClosedAt != nil {
-		return record.ClosedAt.UTC()
-	}
-
-	return journalService.now().UTC()
 }
 
 type ContractTradeJournalApplication struct {

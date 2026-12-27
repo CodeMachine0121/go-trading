@@ -875,7 +875,7 @@ func TestSpotTradeJournalApplicationReadsLatestPricesOncePerPage(t *testing.T) {
 		record := aHeldTaiwanTrade()
 		record.ID = id
 		record.Symbol = symbol
-		record.Status = string(SpotTradeStatusClosed)
+		record.Status = string(TradeStatusClosed)
 		record.ClosedAt = &soldAt
 		record.Fills = append(record.Fills, spotFillAt(2, SpotTradeFillKindSell, soldAt, "1100", "1000"))
 

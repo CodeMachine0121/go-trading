@@ -62,7 +62,7 @@ func TestNewOpeningContractTradeRecordDomain(t *testing.T) {
 
 		entity := recordDomain.ToEntity()
 		assert.Equal(t, uint(7), entity.OwnerID)
-		assert.Equal(t, string(ContractTradeStatusOpen), entity.Status)
+		assert.Equal(t, string(TradeStatusOpen), entity.Status)
 		assert.True(t, entity.OpenedAt.Equal(tradeOpenedAt))
 		assert.Equal(t, "做多", recordDomain.DirectionInWords())
 		assert.True(t, recordDomain.IsOpen())
@@ -174,7 +174,7 @@ func TestContractTradeRecordDomainClosesWhenFlat(t *testing.T) {
 	recordDomain := closedTrade(t)
 
 	entity := recordDomain.ToEntity()
-	assert.Equal(t, string(ContractTradeStatusClosed), entity.Status)
+	assert.Equal(t, string(TradeStatusClosed), entity.Status)
 	require.NotNil(t, entity.ClosedAt)
 	assert.True(t, entity.ClosedAt.Equal(tradeOpenedAt.Add(time.Hour)))
 	assert.False(t, recordDomain.IsOpen())
@@ -272,7 +272,7 @@ func TestContractTradeRecordDomainChangesAnOpenTrade(t *testing.T) {
 		require.NoError(t, err)
 		entity := recordDomain.ToEntity()
 		entity.Fills = append(entity.Fills, exitFill(2, tradeOpenedAt.Add(time.Hour), "99000", "0.020"))
-		reopened := NewContractTradeRecordDomain(entity)
+		reopened := entity.ToDomain()
 
 		require.NoError(t, reopened.RemoveFill(2, ledgerNow))
 		assert.Equal(t, "0.05", reopened.Ledger().Position().String())
@@ -318,7 +318,7 @@ func TestContractTradeRecordDomainReviews(t *testing.T) {
 
 		require.NoError(t, err)
 		entity := recordDomain.ToEntity()
-		assert.Equal(t, string(ContractTradeStatusReviewed), entity.Status)
+		assert.Equal(t, string(TradeStatusReviewed), entity.Status)
 		assert.Equal(t, 4, *entity.ExecutionScore)
 		assert.ElementsMatch(t, []TradeTag{setupTag, mistakeTag}, entity.Tags)
 	})
@@ -331,7 +331,7 @@ func TestContractTradeRecordDomainReviews(t *testing.T) {
 		err := recordDomain.WriteReview(TradeReviewWriteDto{ExecutionScore: 3}, nil, ledgerNow)
 
 		require.NoError(t, err)
-		assert.Equal(t, string(ContractTradeStatusReviewed), recordDomain.ToEntity().Status)
+		assert.Equal(t, string(TradeStatusReviewed), recordDomain.ToEntity().Status)
 		assert.Equal(t, 3, *recordDomain.ToEntity().ExecutionScore)
 	})
 
@@ -400,8 +400,8 @@ func TestContractTradeRecordDomainNamesPositionsAsTheVenueDoes(t *testing.T) {
 	t.Run("a fee zero only for want of a rate is remembered", func(t *testing.T) {
 		unpriced := entryFill(1, tradeOpenedAt, "97905", "0.030")
 		unpriced.FeeRateMissing = true
-		recordDomain := NewContractTradeRecordDomain(ContractTradeRecord{
-			Status: "open", Fills: []ContractTradeFill{unpriced}})
+		recordDomain := ContractTradeRecord{
+			Status: "open", Fills: []ContractTradeFill{unpriced}}.ToDomain()
 
 		assert.True(t, recordDomain.FeeRateMissing())
 		assert.False(t, openingTrade(t, "long", "97905").FeeRateMissing())
@@ -479,19 +479,19 @@ func TestContractTradeRecordDomainAddsSeveralFillsTogether(t *testing.T) {
 		fills          []ContractTradeFill
 		expectedError  error
 		expectedFills  int
-		expectedStatus ContractTradeStatusVo
+		expectedStatus TradeStatusVo
 	}{
 		{
 			name:          "no fills are refused",
 			fills:         []ContractTradeFill{},
 			expectedError: ErrContractTradeValidation,
-			expectedFills: 1, expectedStatus: ContractTradeStatusOpen,
+			expectedFills: 1, expectedStatus: TradeStatusOpen,
 		},
 		{
 			name:          "more than a hundred fills are refused",
 			fills:         manyFills(101),
 			expectedError: ErrContractTradeValidation,
-			expectedFills: 1, expectedStatus: ContractTradeStatusOpen,
+			expectedFills: 1, expectedStatus: TradeStatusOpen,
 		},
 		{
 			name: "an entry then an exit to zero closes the trade",
@@ -499,7 +499,7 @@ func TestContractTradeRecordDomainAddsSeveralFillsTogether(t *testing.T) {
 				entryFill(0, tradeOpenedAt.Add(time.Minute), "98000", "0.010"),
 				exitFill(0, tradeOpenedAt.Add(time.Hour), "99000", "0.040"),
 			},
-			expectedFills: 3, expectedStatus: ContractTradeStatusClosed,
+			expectedFills: 3, expectedStatus: TradeStatusClosed,
 		},
 		{
 			name: "an exit beyond the position refuses the whole batch and changes nothing",
@@ -508,12 +508,12 @@ func TestContractTradeRecordDomainAddsSeveralFillsTogether(t *testing.T) {
 				exitFill(0, tradeOpenedAt.Add(time.Hour), "99000", "0.050"),
 			},
 			expectedError: ErrContractTradeValidation,
-			expectedFills: 1, expectedStatus: ContractTradeStatusOpen,
+			expectedFills: 1, expectedStatus: TradeStatusOpen,
 		},
 		{
 			name:          "a hundred fills are accepted",
 			fills:         manyFills(100),
-			expectedFills: 101, expectedStatus: ContractTradeStatusOpen,
+			expectedFills: 101, expectedStatus: TradeStatusOpen,
 		},
 	}
 
@@ -554,7 +554,7 @@ func theBitcoinLong() ContractTradeRecord {
 	closingFill.Fee = decimal.RequireFromString("2.56")
 
 	return ContractTradeRecord{
-		ID: 27, Direction: "long", Leverage: decimal.NewFromInt(10), Status: string(ContractTradeStatusClosed),
+		ID: 27, Direction: "long", Leverage: decimal.NewFromInt(10), Status: string(TradeStatusClosed),
 		PlannedStopLossPrice: price("96380"), OpenedAt: tradeOpenedAt, ClosedAt: &closedAt,
 		Fills: []ContractTradeFill{firstFill, secondFill, closingFill},
 	}
@@ -574,7 +574,7 @@ func threeSettlements(fundingRate string, markPrice string) []FundingSettlementV
 }
 
 func journalOutcomeOf(record ContractTradeRecord, facts ContractTradeMarketFactsVo) ContractTradeOutcomeDomain {
-	return NewContractTradeOutcomeDomain(NewContractTradeRecordDomain(record), facts)
+	return NewContractTradeOutcomeDomain(record.ToDomain(), facts)
 }
 
 func TestContractTradeOutcomeDomainMoney(t *testing.T) {
@@ -609,7 +609,7 @@ func TestContractTradeOutcomeDomainMoney(t *testing.T) {
 	t.Run("a short's risk runs up to its stop", func(t *testing.T) {
 		closedAt := tradeOpenedAt.Add(time.Hour)
 		record := ContractTradeRecord{
-			Direction: "short", Leverage: decimal.NewFromInt(5), Status: string(ContractTradeStatusClosed),
+			Direction: "short", Leverage: decimal.NewFromInt(5), Status: string(TradeStatusClosed),
 			PlannedStopLossPrice: price("3550"), ClosedAt: &closedAt,
 			Fills: []ContractTradeFill{
 				entryFill(1, tradeOpenedAt, "3500", "1"), exitFill(2, closedAt, "3450", "1"),
@@ -732,7 +732,7 @@ func TestContractTradeOutcomeDomainExcursions(t *testing.T) {
 
 func openBitcoinLong() ContractTradeRecord {
 	return ContractTradeRecord{
-		ID: 31, Direction: "long", Leverage: decimal.NewFromInt(10), Status: string(ContractTradeStatusOpen),
+		ID: 31, Direction: "long", Leverage: decimal.NewFromInt(10), Status: string(TradeStatusOpen),
 		OpenedAt: tradeOpenedAt,
 		Fills: []ContractTradeFill{
 			entryFill(1, tradeOpenedAt, "97905", "0.030"),
@@ -832,7 +832,7 @@ func TestContractTradeOutcomeDomainEntrySlippage(t *testing.T) {
 
 	t.Run("a short filled below the reference slipped", func(t *testing.T) {
 		record := ContractTradeRecord{
-			Direction: "short", Leverage: decimal.NewFromInt(5), Status: string(ContractTradeStatusOpen),
+			Direction: "short", Leverage: decimal.NewFromInt(5), Status: string(TradeStatusOpen),
 			SourceReferencePrice: price("3500"),
 			Fills:                []ContractTradeFill{entryFill(1, tradeOpenedAt, "3493", "1")},
 		}
@@ -864,7 +864,7 @@ func TestContractTradeOutcomeDomainPositionSize(t *testing.T) {
 	t.Run("at one times leverage the margin is the notional", func(t *testing.T) {
 		closedAt := tradeOpenedAt.Add(time.Hour)
 		record := ContractTradeRecord{
-			Direction: "long", Leverage: decimal.NewFromInt(1), Status: string(ContractTradeStatusClosed),
+			Direction: "long", Leverage: decimal.NewFromInt(1), Status: string(TradeStatusClosed),
 			ClosedAt: &closedAt,
 			Fills: []ContractTradeFill{
 				entryFill(1, tradeOpenedAt, "84780.9", "0.0013"), exitFill(2, closedAt, "84510.4", "0.0013"),
@@ -881,7 +881,7 @@ func TestContractTradeOutcomeDomainPositionSize(t *testing.T) {
 
 	t.Run("a held trade has a size but no return on margin yet", func(t *testing.T) {
 		record := ContractTradeRecord{
-			Direction: "long", Leverage: decimal.NewFromInt(5), Status: string(ContractTradeStatusOpen),
+			Direction: "long", Leverage: decimal.NewFromInt(5), Status: string(TradeStatusOpen),
 			Fills: []ContractTradeFill{entryFill(1, tradeOpenedAt, "100", "2")},
 		}
 
@@ -895,7 +895,7 @@ func TestContractTradeOutcomeDomainPositionSize(t *testing.T) {
 
 	t.Run("a reviewed trade has a return on margin like any finished one", func(t *testing.T) {
 		record := theBitcoinLong()
-		record.Status = string(ContractTradeStatusReviewed)
+		record.Status = string(TradeStatusReviewed)
 
 		outcome := journalOutcomeOf(record, ContractTradeMarketFactsVo{
 			FundingSettlements: threeSettlements("0.0001", "99020"), FundingSettlementDue: true,
@@ -916,7 +916,7 @@ func TestContractTradeOutcomeDomainPositionSize(t *testing.T) {
 
 	t.Run("a margin that does not divide evenly is rounded like the averages", func(t *testing.T) {
 		record := ContractTradeRecord{
-			Direction: "long", Leverage: decimal.NewFromInt(3), Status: string(ContractTradeStatusOpen),
+			Direction: "long", Leverage: decimal.NewFromInt(3), Status: string(TradeStatusOpen),
 			Fills: []ContractTradeFill{entryFill(1, tradeOpenedAt, "1000", "1")},
 		}
 
@@ -948,7 +948,7 @@ func TestContractTradeOutcomeDomainImplausibleFees(t *testing.T) {
 			fill := entryFill(7, tradeOpenedAt, testCase.price, testCase.quantity)
 			fill.Fee = decimal.RequireFromString(testCase.fee)
 			record := ContractTradeRecord{
-				Direction: "long", Leverage: decimal.NewFromInt(2), Status: string(ContractTradeStatusOpen),
+				Direction: "long", Leverage: decimal.NewFromInt(2), Status: string(TradeStatusOpen),
 				Fills: []ContractTradeFill{fill},
 			}
 
@@ -971,7 +971,7 @@ func TestContractTradeOutcomeDomainImplausibleFees(t *testing.T) {
 		closing := exitFill(3, closedAt, "84510.4", "2")
 		closing.Fee = decimal.RequireFromString("0.05")
 		record := ContractTradeRecord{
-			Direction: "long", Leverage: decimal.NewFromInt(2), Status: string(ContractTradeStatusClosed),
+			Direction: "long", Leverage: decimal.NewFromInt(2), Status: string(TradeStatusClosed),
 			ClosedAt: &closedAt, Fills: []ContractTradeFill{closing, addition, opening},
 		}
 

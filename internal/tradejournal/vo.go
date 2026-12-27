@@ -17,6 +17,15 @@ const (
 	TradeFillLiquidityTaker TradeFillLiquidityVo = "taker"
 )
 
+// TradeStatusVo has no planned state: a trade of either journal exists only once its first entry does.
+type TradeStatusVo string
+
+const (
+	TradeStatusOpen     TradeStatusVo = "open"
+	TradeStatusClosed   TradeStatusVo = "closed"
+	TradeStatusReviewed TradeStatusVo = "reviewed"
+)
+
 // TradeLedgerFillVo is one fill as any journal's ledger reads it; Kind is always entry or exit, whatever the journal calls it.
 type TradeLedgerFillVo struct {
 	ID       uint

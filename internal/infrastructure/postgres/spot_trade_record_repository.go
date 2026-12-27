@@ -25,7 +25,7 @@ var spotTradeFillColumns = []string{
 	"spot_trade_record_id", "kind", "filled_at", "price", "quantity", "fee",
 }
 
-var closedSpotTradeStatuses = []any{string(tradejournal.SpotTradeStatusClosed), string(tradejournal.SpotTradeStatusReviewed)}
+var closedSpotTradeStatuses = []any{string(tradejournal.TradeStatusClosed), string(tradejournal.TradeStatusReviewed)}
 
 type SpotTradeRecordRepository struct {
 	database *gorm.DB
@@ -284,7 +284,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindOpenByOwnerSymbo
 	result := spotTradeRecordRepository.preloadFills(spotTradeRecordRepository.notDeleted(executionContext)).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
-		Where(clause.Eq{Column: "status", Value: string(tradejournal.SpotTradeStatusOpen)}).
+		Where(clause.Eq{Column: "status", Value: string(tradejournal.TradeStatusOpen)}).
 		Limit(1).
 		Find(&records)
 	if result.Error != nil {

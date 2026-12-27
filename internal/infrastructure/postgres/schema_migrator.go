@@ -309,7 +309,7 @@ func (schemaMigrator *SchemaMigrator) createPartialIndexes() error {
 	createdOpenTradeIndex := schemaMigrator.database.Exec(
 		fmt.Sprintf(
 			"CREATE UNIQUE INDEX IF NOT EXISTS ? ON ? (owner_id, symbol, direction) WHERE status = '%s' AND is_deleted = false",
-			tradejournal.ContractTradeStatusOpen),
+			tradejournal.TradeStatusOpen),
 		clause.Column{Name: ContractTradeOneOpenPerSymbolDirectionIndex},
 		clause.Table{Name: tradejournal.ContractTradeRecord{}.TableName()},
 	)
@@ -321,7 +321,7 @@ func (schemaMigrator *SchemaMigrator) createPartialIndexes() error {
 	createdOpenHoldingIndex := schemaMigrator.database.Exec(
 		fmt.Sprintf(
 			"CREATE UNIQUE INDEX IF NOT EXISTS ? ON ? (owner_id, symbol) WHERE status = '%s' AND is_deleted = false",
-			tradejournal.SpotTradeStatusOpen),
+			tradejournal.TradeStatusOpen),
 		clause.Column{Name: SpotTradeOneOpenPerSymbolIndex},
 		clause.Table{Name: tradejournal.SpotTradeRecord{}.TableName()},
 	)

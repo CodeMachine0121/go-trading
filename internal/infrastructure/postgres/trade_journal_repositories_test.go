@@ -26,7 +26,7 @@ func aJournalFill(kind tradejournal.ContractTradeFillKindVo, filledAt time.Time,
 func anOpenTrade(ownerID uint, symbol string, direction string, openedAt time.Time) tradejournal.ContractTradeRecord {
 	return tradejournal.ContractTradeRecord{
 		OwnerID: ownerID, Symbol: symbol, Direction: direction, Leverage: decimal.NewFromInt(10),
-		Status: string(tradejournal.ContractTradeStatusOpen), OpenedAt: openedAt,
+		Status: string(tradejournal.TradeStatusOpen), OpenedAt: openedAt,
 		Fills: []tradejournal.ContractTradeFill{aJournalFill(tradejournal.ContractTradeFillKindEntry, openedAt, "97905", "0.030")},
 	}
 }
@@ -77,7 +77,7 @@ func TestContractTradeRecordRepositorySaveKeepsSurvivingFillIdentifiers(t *testi
 
 	closedAt := journalOpenedAt.Add(time.Hour)
 	created.Fills = append(created.Fills, aJournalFill(tradejournal.ContractTradeFillKindExit, closedAt, "99000", "0.030"))
-	created.Status = string(tradejournal.ContractTradeStatusClosed)
+	created.Status = string(tradejournal.TradeStatusClosed)
 	created.ClosedAt = &closedAt
 	created.Notes = append(created.Notes, tradejournal.ContractTradeNote{Content: "打錯了", CreatedAt: closedAt})
 	saved, saveError := repository.Save(t.Context(), created)
@@ -85,11 +85,11 @@ func TestContractTradeRecordRepositorySaveKeepsSurvivingFillIdentifiers(t *testi
 
 	require.Len(t, saved.Fills, 2)
 	assert.Equal(t, firstFillID, saved.Fills[0].ID)
-	assert.Equal(t, string(tradejournal.ContractTradeStatusClosed), saved.Status)
+	assert.Equal(t, string(tradejournal.TradeStatusClosed), saved.Status)
 	require.Len(t, saved.Notes, 1)
 
 	saved.Fills = saved.Fills[:1]
-	saved.Status = string(tradejournal.ContractTradeStatusOpen)
+	saved.Status = string(tradejournal.TradeStatusOpen)
 	saved.ClosedAt = nil
 	resaved, resaveError := repository.Save(t.Context(), saved)
 	require.NoError(t, resaveError)
@@ -136,13 +136,13 @@ func TestContractTradeRecordRepositoryFindsClosedTrades(t *testing.T) {
 	owner := aDeliveryOwner(t, database, "james@example.com")
 	repository := NewContractTradeRecordRepository(database)
 	tradingStrategyID := uint(12)
-	for dayOffset, status := range []tradejournal.ContractTradeStatusVo{
-		tradejournal.ContractTradeStatusClosed, tradejournal.ContractTradeStatusReviewed, tradejournal.ContractTradeStatusOpen,
+	for dayOffset, status := range []tradejournal.TradeStatusVo{
+		tradejournal.TradeStatusClosed, tradejournal.TradeStatusReviewed, tradejournal.TradeStatusOpen,
 	} {
 		trade := anOpenTrade(owner.ID, "BTCUSDT", "long", journalOpenedAt.AddDate(0, 0, dayOffset))
 		trade.Status = string(status)
 		trade.TradingStrategyID = &tradingStrategyID
-		if status != tradejournal.ContractTradeStatusOpen {
+		if status != tradejournal.TradeStatusOpen {
 			closedAt := journalOpenedAt.AddDate(0, 0, dayOffset).Add(time.Hour)
 			trade.ClosedAt = &closedAt
 		}
@@ -160,7 +160,7 @@ func TestContractTradeRecordRepositoryFindsClosedTrades(t *testing.T) {
 	require.NoError(t, strategyError)
 	assert.Len(t, allClosed, 2)
 	require.Len(t, recentClosed, 1)
-	assert.Equal(t, string(tradejournal.ContractTradeStatusReviewed), recentClosed[0].Status)
+	assert.Equal(t, string(tradejournal.TradeStatusReviewed), recentClosed[0].Status)
 	assert.Len(t, strategyClosed, 2)
 }
 
@@ -185,7 +185,7 @@ var journalDeletedAt = time.Date(2026, 9, 28, 9, 30, 0, 0, time.UTC)
 
 func aClosedTrade(ownerID uint, tradingStrategyID uint, closedAt time.Time) tradejournal.ContractTradeRecord {
 	trade := anOpenTrade(ownerID, "BTCUSDT", "long", closedAt.Add(-time.Hour))
-	trade.Status = string(tradejournal.ContractTradeStatusClosed)
+	trade.Status = string(tradejournal.TradeStatusClosed)
 	trade.TradingStrategyID = &tradingStrategyID
 	trade.ClosedAt = &closedAt
 
@@ -239,7 +239,7 @@ func TestContractTradeRecordRepositoryReadsOnlyTradesNotDeleted(t *testing.T) {
 	_, findError := repository.FindOne(t.Context(), deletedOpen.ID)
 	page, totalCount, pageError := repository.FindPageByOwner(t.Context(), owner.ID, tradejournal.TradeListFilterVo{Limit: 20})
 	openPage, openCount, openPageError := repository.FindPageByOwner(t.Context(), owner.ID,
-		tradejournal.TradeListFilterVo{Status: string(tradejournal.ContractTradeStatusOpen), Limit: 20})
+		tradejournal.TradeListFilterVo{Status: string(tradejournal.TradeStatusOpen), Limit: 20})
 	allClosed, closedError := repository.FindClosedByOwner(t.Context(), owner.ID, nil)
 	strategyClosed, strategyError := repository.FindClosedByOwnerAndTradingStrategy(t.Context(), owner.ID, tradingStrategyID)
 	_, hasOpenTrade, openError := repository.FindOpenByOwnerSymbolDirection(t.Context(), owner.ID, "BTCUSDT", "long")
@@ -762,7 +762,7 @@ func TestContractTradeRecordRepositoryLoadsOnlyTheChildrenEachReadUses(t *testin
 			trade.Notes = []tradejournal.ContractTradeNote{{Content: "照計畫進場", CreatedAt: journalOpenedAt}}
 			if testCase.closed {
 				closedAt := journalOpenedAt.Add(time.Hour)
-				trade.Status = string(tradejournal.ContractTradeStatusClosed)
+				trade.Status = string(tradejournal.TradeStatusClosed)
 				trade.ClosedAt = &closedAt
 				trade.Fills = append(trade.Fills, aJournalFill(tradejournal.ContractTradeFillKindExit, closedAt, "99000", trade.Fills[0].Quantity.String()))
 			}

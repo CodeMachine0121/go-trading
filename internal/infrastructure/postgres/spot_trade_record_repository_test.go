@@ -21,7 +21,7 @@ func aSpotFill(kind tradejournal.SpotTradeFillKindVo, filledAt time.Time, price 
 
 func anOpenSpotTrade(ownerID uint, symbol string, market string, openedAt time.Time) tradejournal.SpotTradeRecord {
 	return tradejournal.SpotTradeRecord{
-		OwnerID: ownerID, Symbol: symbol, Market: market, Status: string(tradejournal.SpotTradeStatusOpen), OpenedAt: openedAt,
+		OwnerID: ownerID, Symbol: symbol, Market: market, Status: string(tradejournal.TradeStatusOpen), OpenedAt: openedAt,
 		Fills: []tradejournal.SpotTradeFill{aSpotFill(tradejournal.SpotTradeFillKindBuy, openedAt, "1050", "1000")},
 	}
 }
@@ -75,7 +75,7 @@ func TestSpotTradeRecordRepositorySaveKeepsSurvivingFillIdentifiers(t *testing.T
 
 	closedAt := journalOpenedAt.Add(time.Hour)
 	created.Fills = append(created.Fills, aSpotFill(tradejournal.SpotTradeFillKindSell, closedAt, "1120", "1000"))
-	created.Status = string(tradejournal.SpotTradeStatusClosed)
+	created.Status = string(tradejournal.TradeStatusClosed)
 	created.ClosedAt = &closedAt
 	created.Notes = append(created.Notes, tradejournal.SpotTradeNote{Content: "打錯了", CreatedAt: closedAt})
 	saved, saveError := repository.Save(t.Context(), created)
@@ -85,7 +85,7 @@ func TestSpotTradeRecordRepositorySaveKeepsSurvivingFillIdentifiers(t *testing.T
 	require.Len(t, saved.Notes, 1)
 
 	saved.Fills = saved.Fills[:1]
-	saved.Status = string(tradejournal.SpotTradeStatusOpen)
+	saved.Status = string(tradejournal.TradeStatusOpen)
 	saved.ClosedAt = nil
 	resaved, resaveError := repository.Save(t.Context(), saved)
 	require.NoError(t, resaveError)
@@ -104,7 +104,7 @@ func TestSpotTradeRecordRepositoryListsAndFindsTrades(t *testing.T) {
 	taiwanTrade := anOpenSpotTrade(owner.ID, "2330", "taiwanStock", journalOpenedAt)
 	closedAt := journalOpenedAt.Add(48 * time.Hour)
 	taiwanTrade.Fills = append(taiwanTrade.Fills, aSpotFill(tradejournal.SpotTradeFillKindSell, closedAt, "1120", "1000"))
-	taiwanTrade.Status = string(tradejournal.SpotTradeStatusClosed)
+	taiwanTrade.Status = string(tradejournal.TradeStatusClosed)
 	taiwanTrade.ClosedAt = &closedAt
 	taiwanTrade.TradingStrategyID = &tradingStrategyID
 	_, taiwanError := repository.Create(t.Context(), taiwanTrade)
@@ -157,7 +157,7 @@ func TestSpotTradeRecordRepositoryListsAndFindsTrades(t *testing.T) {
 
 func aClosedSpotTrade(ownerID uint, tradingStrategyID uint, closedAt time.Time) tradejournal.SpotTradeRecord {
 	trade := anOpenSpotTrade(ownerID, "2330", "taiwanStock", closedAt.Add(-time.Hour))
-	trade.Status = string(tradejournal.SpotTradeStatusClosed)
+	trade.Status = string(tradejournal.TradeStatusClosed)
 	trade.TradingStrategyID = &tradingStrategyID
 	trade.ClosedAt = &closedAt
 
@@ -211,7 +211,7 @@ func TestSpotTradeRecordRepositoryReadsOnlyTradesNotDeleted(t *testing.T) {
 	_, findError := repository.FindOne(t.Context(), deletedOpen.ID)
 	page, totalCount, pageError := repository.FindPageByOwner(t.Context(), owner.ID, tradejournal.TradeListFilterVo{Limit: 20})
 	openPage, openCount, openPageError := repository.FindPageByOwner(t.Context(), owner.ID,
-		tradejournal.TradeListFilterVo{Status: string(tradejournal.SpotTradeStatusOpen), Limit: 20})
+		tradejournal.TradeListFilterVo{Status: string(tradejournal.TradeStatusOpen), Limit: 20})
 	allClosed, closedError := repository.FindClosedByOwner(t.Context(), owner.ID, nil)
 	strategyClosed, strategyError := repository.FindClosedByOwnerAndTradingStrategy(t.Context(), owner.ID, tradingStrategyID)
 	_, hasOpenTrade, openError := repository.FindOpenByOwnerSymbol(t.Context(), owner.ID, "2330")
@@ -552,7 +552,7 @@ func TestSpotTradeRecordRepositoryLoadsOnlyTheChildrenEachReadUses(t *testing.T)
 			trade.Notes = []tradejournal.SpotTradeNote{{Content: "照計畫進場", CreatedAt: journalOpenedAt}}
 			if testCase.closed {
 				closedAt := journalOpenedAt.Add(time.Hour)
-				trade.Status = string(tradejournal.SpotTradeStatusClosed)
+				trade.Status = string(tradejournal.TradeStatusClosed)
 				trade.ClosedAt = &closedAt
 				trade.Fills = append(trade.Fills, aSpotFill(tradejournal.SpotTradeFillKindSell, closedAt, "99000", trade.Fills[0].Quantity.String()))
 			}

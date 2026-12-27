@@ -58,6 +58,10 @@ func (contractTradeRecord ContractTradeRecord) TableName() string {
 	return "ContractTradeRecords"
 }
 
+func (contractTradeRecord ContractTradeRecord) ToDomain() ContractTradeRecordDomain {
+	return ContractTradeRecordDomain{record: contractTradeRecord}
+}
+
 // ToDto leaves the figures worked out from fills and market data to the domain.
 func (contractTradeRecord ContractTradeRecord) ToDto() ContractTradeRecordDto {
 	fillDtos := make([]ContractTradeFillDto, 0, len(contractTradeRecord.Fills))
@@ -83,7 +87,7 @@ func (contractTradeRecord ContractTradeRecord) ToDto() ContractTradeRecordDto {
 			PlannedTakeProfitPrice: contractTradeRecord.PlannedTakeProfitPrice,
 			EntryReason:            contractTradeRecord.EntryReason,
 			Confidence:             contractTradeRecord.Confidence,
-			Locked:                 contractTradeRecord.Status != string(ContractTradeStatusOpen),
+			Locked:                 contractTradeRecord.Status != string(TradeStatusOpen),
 		},
 		Fills:             fillDtos,
 		Notes:             noteDtos,

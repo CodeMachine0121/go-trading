@@ -57,6 +57,10 @@ func (spotTradeRecord SpotTradeRecord) TableName() string {
 	return "SpotTradeRecords"
 }
 
+func (spotTradeRecord SpotTradeRecord) ToDomain() SpotTradeRecordDomain {
+	return SpotTradeRecordDomain{record: spotTradeRecord}
+}
+
 // ToDto leaves the currency and the figures worked out from fills and market data to the domain.
 func (spotTradeRecord SpotTradeRecord) ToDto() SpotTradeRecordDto {
 	fillDtos := make([]SpotTradeFillDto, 0, len(spotTradeRecord.Fills))
@@ -81,7 +85,7 @@ func (spotTradeRecord SpotTradeRecord) ToDto() SpotTradeRecordDto {
 			PlannedTakeProfitPrice: spotTradeRecord.PlannedTakeProfitPrice,
 			EntryReason:            spotTradeRecord.EntryReason,
 			Confidence:             spotTradeRecord.Confidence,
-			Locked:                 spotTradeRecord.Status != string(SpotTradeStatusOpen),
+			Locked:                 spotTradeRecord.Status != string(TradeStatusOpen),
 		},
 		Fills:             fillDtos,
 		Notes:             noteDtos,

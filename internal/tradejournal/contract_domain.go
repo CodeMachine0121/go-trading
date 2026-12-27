@@ -37,10 +37,6 @@ type ContractTradeRecordDomain struct {
 	record ContractTradeRecord
 }
 
-func NewContractTradeRecordDomain(record ContractTradeRecord) ContractTradeRecordDomain {
-	return ContractTradeRecordDomain{record: record}
-}
-
 // NewOpeningContractTradeRecordDomain opens a trade from its first entry fill; the symbol arrives already confirmed as a known contract.
 func NewOpeningContractTradeRecordDomain(
 	ownerID uint, symbol string, writeDto ContractTradeRecordWriteDto,
@@ -76,7 +72,7 @@ func NewOpeningContractTradeRecordDomain(
 			Symbol:            symbol,
 			Direction:         string(direction),
 			Leverage:          leverage,
-			Status:            string(ContractTradeStatusOpen),
+			Status:            string(TradeStatusOpen),
 			TradingStrategyID: writeDto.TradingStrategyID,
 		},
 	}
@@ -128,7 +124,7 @@ func (recordDomain ContractTradeRecordDomain) FeeRateMissing() bool {
 }
 
 func (recordDomain ContractTradeRecordDomain) IsOpen() bool {
-	return recordDomain.record.Status == string(ContractTradeStatusOpen)
+	return recordDomain.record.Status == string(TradeStatusOpen)
 }
 
 // WithSource copies the bot round's suggestion onto the trade, since the bot forgets old rounds.
@@ -226,7 +222,7 @@ func (recordDomain *ContractTradeRecordDomain) settle(fills []ContractTradeFill,
 
 	if ledger.IsFlat() {
 		closedAt := ledger.LastFillAt()
-		recordDomain.record.Status = string(ContractTradeStatusClosed)
+		recordDomain.record.Status = string(TradeStatusClosed)
 		recordDomain.record.ClosedAt = &closedAt
 	}
 
@@ -320,7 +316,7 @@ func (recordDomain *ContractTradeRecordDomain) WriteReview(
 	recordDomain.record.ReviewNextTime = strings.TrimSpace(reviewDto.NextTime)
 	recordDomain.record.ExecutionScore = &executionScore
 	recordDomain.record.ReviewedAt = &reviewedAt
-	recordDomain.record.Status = string(ContractTradeStatusReviewed)
+	recordDomain.record.Status = string(TradeStatusReviewed)
 
 	return nil
 }
@@ -339,8 +335,31 @@ func (recordDomain *ContractTradeRecordDomain) replaceTagsOfKind(kind TradeTagKi
 	return nil
 }
 
+// HoldingEnd is when the trade closed; the clock is only read while it is still held.
+func (recordDomain ContractTradeRecordDomain) HoldingEnd(now func() time.Time) time.Time {
+	if recordDomain.record.ClosedAt != nil {
+		return recordDomain.record.ClosedAt.UTC()
+	}
+
+	return now().UTC()
+}
+
 func (recordDomain ContractTradeRecordDomain) ToEntity() ContractTradeRecord {
 	return recordDomain.record
+}
+
+// ToDto adds the figures the fills alone decide; the outcome needs the market and is left blank.
+func (recordDomain ContractTradeRecordDomain) ToDto() ContractTradeRecordDto {
+	ledger := recordDomain.Ledger()
+	recordDto := recordDomain.record.ToDto()
+	recordDto.AverageEntryPrice = ledger.AverageEntryPrice()
+	recordDto.EnteredQuantity = ledger.EnteredQuantity()
+	recordDto.Position = ledger.Position()
+	if averageExitPrice, hasExited := ledger.AverageExitPrice(); hasExited {
+		recordDto.AverageExitPrice = decimal.NewNullDecimal(averageExitPrice)
+	}
+
+	return recordDto
 }
 
 func (recordDomain ContractTradeRecordDomain) fills() TradeFillsDomain[ContractTradeFill] {
