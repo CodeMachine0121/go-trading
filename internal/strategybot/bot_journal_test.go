@@ -709,8 +709,8 @@ func (journal *botJournal) opensTheFeature() {
 
 			return telegramdelivery.TelegramDelivery{UserID: userID}, failure
 		}).Maybe()
-	tradingKeys := binancetradingkey.NewMockBinanceTradingKeyRepository(controller)
-	tradingKeys.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).DoAndReturn(
+	tradingKeys := binancetradingkey.NewMockBinanceTradingKeyRepository(journal.t)
+	tradingKeys.EXPECT().FindOneByUser(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, userID uint) (binancetradingkey.BinanceTradingKey, error) {
 			if failure := journal.step(executionContext, "read trading key", fmt.Sprint(userID)); failure != nil {
 				return binancetradingkey.BinanceTradingKey{}, failure
@@ -720,7 +720,7 @@ func (journal *botJournal) opensTheFeature() {
 			}
 
 			return *journal.tradingKey, nil
-		}).AnyTimes()
+		}).Maybe()
 	journalLinks := strategybot.NewMockJournalLinkOfferer(controller)
 	journalLinks.EXPECT().OfferJournalLink(gomock.Any()).DoAndReturn(
 		func(round strategybot.StrategyBotRoundDto) strategybot.StrategyBotRoundDto {

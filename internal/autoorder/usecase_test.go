@@ -8,6 +8,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -157,9 +158,9 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 		UserID: autoOrderOwnerID, SealedApiKey: "sealed-api", SealedSecretKey: "sealed-secret",
 		ContractTradingEnabled: true,
 	}
-	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(controller)
-	binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), autoOrderOwnerID).
-		DoAndReturn(func(context.Context, uint) (binancetradingkey.BinanceTradingKey, error) {
+	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(t)
+	binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, autoOrderOwnerID).
+		RunAndReturn(func(context.Context, uint) (binancetradingkey.BinanceTradingKey, error) {
 			if failures.findKey != nil {
 				return binancetradingkey.BinanceTradingKey{}, failures.findKey
 			}
@@ -168,13 +169,13 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 			}
 
 			return *key, nil
-		}).AnyTimes()
+		}).Maybe()
 	unsealFailure := error(nil)
-	secretSealProxy := binancetradingkey.NewMockSecretSealProxy(controller)
-	secretSealProxy.EXPECT().Unseal("sealed-api").DoAndReturn(func(string) (string, error) {
+	secretSealProxy := binancetradingkey.NewMockSecretSealProxy(t)
+	secretSealProxy.EXPECT().Unseal("sealed-api").RunAndReturn(func(string) (string, error) {
 		return "the-api-key", unsealFailure
-	}).AnyTimes()
-	secretSealProxy.EXPECT().Unseal("sealed-secret").Return("the-secret-key", nil).AnyTimes()
+	}).Maybe()
+	secretSealProxy.EXPECT().Unseal("sealed-secret").Return("the-secret-key", nil).Maybe()
 
 	tickSize := decimal.NewNullDecimal(decimal.RequireFromString("0.1"))
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
@@ -203,7 +204,7 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 		}).AnyTimes()
 
 	contractOrderProxy := autoorder.NewMockContractOrderProxy(controller)
-	verificationProxy := binancetradingkey.NewMockTradingKeyVerificationProxy(controller)
+	verificationProxy := binancetradingkey.NewMockTradingKeyVerificationProxy(t)
 
 	return autoOrderExecutionUnderTest{
 		executionUseCase: autoorder.NewContractAutoOrderUseCase(
@@ -805,8 +806,8 @@ func TestAKeyTheVenueRejectsSwitchesOffEveryAutoOrder(t *testing.T) {
 	underTest.accountIsOneWay()
 	underTest.leverageIsSet()
 	underTest.entryOrderAnswers(autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureKeyRejected})
-	underTest.verificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), theCredential).
-		Return(binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected}, nil)
+	underTest.verificationProxy.EXPECT().VerifyTradingKey(mock.Anything, theCredential).
+		Return(binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected}, nil).Once()
 
 	underTest.execute(t)
 
@@ -824,8 +825,8 @@ func TestAKeyWithoutContractTradingSwitchesOffOnlyContractBots(t *testing.T) {
 	underTest.accountIsOneWay()
 	underTest.leverageIsSet()
 	underTest.entryOrderAnswers(autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureKeyRejected})
-	underTest.verificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), theCredential).
-		Return(binancetradingkey.TradingKeyVerificationVo{SpotTradingEnabled: true}, nil)
+	underTest.verificationProxy.EXPECT().VerifyTradingKey(mock.Anything, theCredential).
+		Return(binancetradingkey.TradingKeyVerificationVo{SpotTradingEnabled: true}, nil).Once()
 
 	underTest.execute(t)
 
@@ -841,8 +842,8 @@ func TestARejectionAGoodKeyContradictsSwitchesNothingOff(t *testing.T) {
 	underTest.leverageIsSet()
 	underTest.entryOrderAnswers(autoorder.ContractOrderCallVo{
 		Failure: autoorder.ContractOrderFailureKeyRejected, ExchangeMessage: "Invalid API-key, IP, or permissions for action."})
-	underTest.verificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), theCredential).
-		Return(binancetradingkey.TradingKeyVerificationVo{SpotTradingEnabled: true, ContractTradingEnabled: true}, nil)
+	underTest.verificationProxy.EXPECT().VerifyTradingKey(mock.Anything, theCredential).
+		Return(binancetradingkey.TradingKeyVerificationVo{SpotTradingEnabled: true, ContractTradingEnabled: true}, nil).Once()
 
 	underTest.execute(t)
 

@@ -2,8 +2,6 @@ package binancetradingkey
 
 import "context"
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=binancetradingkey -self_package=github.com/CodeMachine0121/go-trading/internal/binancetradingkey -mock_names=IBinanceTradingKeyRepository=MockBinanceTradingKeyRepository,ISecretSealProxy=MockSecretSealProxy,ITradingKeyVerificationProxy=MockTradingKeyVerificationProxy
-
 // IBinanceTradingKeyRepository keys every method by user; both writes also switch auto order off in the same transaction, so no bot is ever left on without a key covering it.
 type IBinanceTradingKeyRepository interface {
 	// FindOneByUser returns ErrBinanceTradingKeyNotConfigured when none is stored.

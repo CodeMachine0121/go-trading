@@ -7,6 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -396,8 +397,8 @@ func TestAWorkingEntryOrderWhoseKeyIsGoneIsHandedToTheOwner(t *testing.T) {
 		{name: "金鑰被拒", withdraw: func(underTest autoOrderExecutionUnderTest) {
 			underTest.contractOrderProxy.EXPECT().FindOrder(gomock.Any(), theCredential, "BTCUSDT", openClientOrderID).
 				Return(autoorder.ContractOrderStateVo{}, autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureKeyRejected})
-			underTest.verificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), theCredential).
-				Return(binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected}, nil)
+			underTest.verificationProxy.EXPECT().VerifyTradingKey(mock.Anything, theCredential).
+				Return(binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected}, nil).Once()
 		}, expectedReason: "幣安不接受你的交易金鑰，已關掉你所有機器人的自動下單，請重存金鑰；進場單可能還掛在幣安上，請自己到幣安撤單"},
 	}
 

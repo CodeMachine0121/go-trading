@@ -66,12 +66,12 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 	strategyBotRunRecordRepository.EXPECT().Append(gomock.Any(), gomock.Any()).Return(1, nil).AnyTimes()
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(t)
-	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(controller)
+	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(t)
 	now := func() time.Time { return time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC) }
 
 	// 啟動與停止會寫一則待送通知；寄送是郵差的事，這裡一則都不該直接送出。
-	secretSealProxy := binancetradingkey.NewMockSecretSealProxy(controller)
-	secretSealProxy.EXPECT().Unseal(gomock.Any()).Return("the-token", nil).AnyTimes()
+	secretSealProxy := binancetradingkey.NewMockSecretSealProxy(t)
+	secretSealProxy.EXPECT().Unseal(mock.Anything).Return("the-token", nil).Maybe()
 	announcements := &[]string{}
 	queuedAnnouncements := &[]pendingmessage.PendingMessage{}
 	enqueueFailure := error(nil)
@@ -137,7 +137,7 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 			telegramDeliveryUseCase,
 			binancetradingkey.NewBinanceTradingKeyUseCase(
 				binanceTradingKeyRepository, secretSealProxy,
-				binancetradingkey.NewMockTradingKeyVerificationProxy(controller)),
+				binancetradingkey.NewMockTradingKeyVerificationProxy(t)),
 			pendingmessage.NewPendingMessageUseCase(
 				pendingMessageRepository, nil, nil, telegramDeliveryUseCase, now,
 				"replica-under-test", 2*time.Minute, 8),

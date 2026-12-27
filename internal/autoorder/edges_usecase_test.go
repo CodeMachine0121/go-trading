@@ -8,6 +8,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -281,8 +282,8 @@ func TestARejectedKeyThatCannotBeAskedAboutAgainWaits(t *testing.T) {
 			underTest.accountIsOneWay()
 			underTest.leverageIsSet()
 			underTest.entryOrderAnswers(autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureKeyRejected})
-			underTest.verificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), theCredential).
-				Return(testCase.verification, testCase.verifyError)
+			underTest.verificationProxy.EXPECT().VerifyTradingKey(mock.Anything, theCredential).
+				Return(testCase.verification, testCase.verifyError).Once()
 
 			underTest.execute(t)
 
@@ -427,8 +428,8 @@ func TestAnAutoOrderWhoseSwitchesCannotBeTurnedOffIsNotSettled(t *testing.T) {
 	underTest.accountIsOneWay()
 	underTest.leverageIsSet()
 	underTest.entryOrderAnswers(autoorder.ContractOrderCallVo{Failure: autoorder.ContractOrderFailureKeyRejected})
-	underTest.verificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), theCredential).
-		Return(binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected}, nil)
+	underTest.verificationProxy.EXPECT().VerifyTradingKey(mock.Anything, theCredential).
+		Return(binancetradingkey.TradingKeyVerificationVo{FailureReason: binancetradingkey.TradingKeyVerificationFailureKeyRejected}, nil).Once()
 	underTest.failures.switchOff = errStorageWentAway
 
 	settledCount, executeError := underTest.executionUseCase.ExecuteDueAutoOrders(t.Context())

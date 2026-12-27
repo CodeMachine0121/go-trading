@@ -14,6 +14,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -193,20 +194,20 @@ func (journal *journalledExecution) useCase() *ContractAutoOrderUseCase {
 			return tradingsymbol.ContractTradingSymbol{TickSize: decimal.NewNullDecimal(decimal.RequireFromString("0.1"))},
 				true, journal.failures["read tick size"]
 		}).AnyTimes()
-	keys := binancetradingkey.NewMockBinanceTradingKeyRepository(controller)
-	keys.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
-		DoAndReturn(func(context.Context, uint) (binancetradingkey.BinanceTradingKey, error) {
+	keys := binancetradingkey.NewMockBinanceTradingKeyRepository(journal.t)
+	keys.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+		RunAndReturn(func(context.Context, uint) (binancetradingkey.BinanceTradingKey, error) {
 			journal.write("read key")
 
 			return binancetradingkey.BinanceTradingKey{
 				SealedApiKey: "sealed-api", SealedSecretKey: "sealed-secret", ContractTradingEnabled: true,
 			}, journal.failures["read key"]
-		}).AnyTimes()
-	seals := binancetradingkey.NewMockSecretSealProxy(controller)
-	seals.EXPECT().Unseal("sealed-api").Return("the-api-key", nil).AnyTimes()
-	seals.EXPECT().Unseal("sealed-secret").DoAndReturn(func(string) (string, error) {
+		}).Maybe()
+	seals := binancetradingkey.NewMockSecretSealProxy(journal.t)
+	seals.EXPECT().Unseal("sealed-api").Return("the-api-key", nil).Maybe()
+	seals.EXPECT().Unseal("sealed-secret").RunAndReturn(func(string) (string, error) {
 		return "the-secret-key", journal.failures["unseal"]
-	}).AnyTimes()
+	}).Maybe()
 
 	positions := NewMockStrategyBotPositionRecorder(controller)
 	positions.EXPECT().UpdateAutoOrderPosition(gomock.Any(), journalBotID, "BTCUSDT", gomock.Any()).
@@ -235,13 +236,13 @@ func (journal *journalledExecution) useCase() *ContractAutoOrderUseCase {
 			return workError
 		}).AnyTimes()
 
-	keyChecks := binancetradingkey.NewMockTradingKeyVerificationProxy(controller)
-	keyChecks.EXPECT().VerifyTradingKey(gomock.Any(), journalCredential).
-		DoAndReturn(func(context.Context, binancetradingkey.TradingKeyCredentialVo) (binancetradingkey.TradingKeyVerificationVo, error) {
+	keyChecks := binancetradingkey.NewMockTradingKeyVerificationProxy(journal.t)
+	keyChecks.EXPECT().VerifyTradingKey(mock.Anything, journalCredential).
+		RunAndReturn(func(context.Context, binancetradingkey.TradingKeyCredentialVo) (binancetradingkey.TradingKeyVerificationVo, error) {
 			journal.write("venue: verify key")
 
 			return journal.verification, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return NewContractAutoOrderUseCase(
 		orders, bots, positions, switches, keys, symbols, messages, transactions, seals, journal.contractOrderProxy(controller), keyChecks,
@@ -803,8 +804,8 @@ func TestAutoOrdersAreCarriedOutSideBySideUpToTheLimit(t *testing.T) {
 		bots.EXPECT().ReadAutoOrderBot(gomock.Any(), gomock.Any(), gomock.Any()).Return(AutoOrderBotVo{}, nil).Times(3)
 		symbols := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
 		symbols.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Times(3)
-		keys := binancetradingkey.NewMockBinanceTradingKeyRepository(controller)
-		keys.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).
+		keys := binancetradingkey.NewMockBinanceTradingKeyRepository(t)
+		keys.EXPECT().FindOneByUser(mock.Anything, mock.Anything).
 			Return(binancetradingkey.BinanceTradingKey{}, binancetradingkey.ErrBinanceTradingKeyNotConfigured).Times(3)
 		messages := pendingmessage.NewMockPendingMessageRepository(controller)
 		messages.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(nil).Times(3)

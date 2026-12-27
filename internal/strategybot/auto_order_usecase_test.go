@@ -8,6 +8,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -27,17 +28,17 @@ func storedBotOfKind(runState strategybot.StrategyBotRunStateVo, marketDataKind 
 }
 
 func (underTest strategyBotUseCaseUnderTest) theOwnerHasATradingKeyFor(spot bool, contract bool) {
-	underTest.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), strategyBotOwnerID).
+	underTest.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, strategyBotOwnerID).
 		Return(binancetradingkey.BinanceTradingKey{
 			UserID: strategyBotOwnerID, ApiKeyTail: "a1b2",
 			SpotTradingEnabled: spot, ContractTradingEnabled: contract,
 			UpdatedAt: autoOrderKeyConfiguredAt,
-		}, nil).AnyTimes()
+		}, nil).Maybe()
 }
 
 func (underTest strategyBotUseCaseUnderTest) theOwnerHasNoTradingKey() {
-	underTest.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).
-		Return(binancetradingkey.BinanceTradingKey{}, binancetradingkey.ErrBinanceTradingKeyNotConfigured).AnyTimes()
+	underTest.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, mock.Anything).
+		Return(binancetradingkey.BinanceTradingKey{}, binancetradingkey.ErrBinanceTradingKeyNotConfigured).Maybe()
 }
 
 func TestStrategyBotUseCaseEnableAutoOrder(t *testing.T) {
@@ -121,10 +122,10 @@ func TestStrategyBotUseCaseEnableAutoOrder(t *testing.T) {
 
 	t.Run("a stranger's bot is not found", func(t *testing.T) {
 		underTest := newStrategyBotUseCaseUnderTest(t)
-		underTest.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), strategyBotStrangerID).
+		underTest.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, strategyBotStrangerID).
 			Return(binancetradingkey.BinanceTradingKey{
 				UserID: strategyBotStrangerID, SpotTradingEnabled: true, UpdatedAt: autoOrderKeyConfiguredAt,
-			}, nil)
+			}, nil).Once()
 		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 			Return(storedBot(strategybot.StrategyBotStopped), nil)
 
@@ -152,8 +153,8 @@ func TestStrategyBotUseCaseEnableAutoOrder(t *testing.T) {
 	t.Run("a key that cannot be read is reported, not read as missing", func(t *testing.T) {
 		underTest := newStrategyBotUseCaseUnderTest(t)
 		storageFailure := errors.New("the database went away")
-		underTest.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), strategyBotOwnerID).
-			Return(binancetradingkey.BinanceTradingKey{}, storageFailure)
+		underTest.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, strategyBotOwnerID).
+			Return(binancetradingkey.BinanceTradingKey{}, storageFailure).Once()
 
 		_, err := underTest.strategyBotUseCase.EnableAutoOrder(
 			context.Background(), strategyBotOwnerID, strategyBotID)

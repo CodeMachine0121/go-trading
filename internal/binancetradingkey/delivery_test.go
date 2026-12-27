@@ -11,8 +11,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -27,10 +27,9 @@ type binanceTradingKeyRouterUnderTest struct {
 
 func newBinanceTradingKeyRouterUnderTest(t *testing.T) binanceTradingKeyRouterUnderTest {
 	gin.SetMode(gin.TestMode)
-	mockController := gomock.NewController(t)
-	binanceTradingKeyRepository := NewMockBinanceTradingKeyRepository(mockController)
-	secretSealProxy := NewMockSecretSealProxy(mockController)
-	tradingKeyVerificationProxy := NewMockTradingKeyVerificationProxy(mockController)
+	binanceTradingKeyRepository := NewMockBinanceTradingKeyRepository(t)
+	secretSealProxy := NewMockSecretSealProxy(t)
+	tradingKeyVerificationProxy := NewMockTradingKeyVerificationProxy(t)
 
 	binanceTradingKeyHandler := NewBinanceTradingKeyHandler(
 		NewBinanceTradingKeyUseCase(
@@ -67,8 +66,8 @@ func (fixture binanceTradingKeyRouterUnderTest) send(
 }
 
 func (fixture binanceTradingKeyRouterUnderTest) expectSealing() {
-	fixture.secretSealProxy.EXPECT().Seal(gomock.Any()).
-		DoAndReturn(func(plaintext string) (string, error) { return "sealed-" + plaintext, nil }).AnyTimes()
+	fixture.secretSealProxy.EXPECT().Seal(mock.Anything).
+		RunAndReturn(func(plaintext string) (string, error) { return "sealed-" + plaintext, nil }).Maybe()
 }
 
 const aTradingKeyBody = `{"apiKey":"the-api-key-a1b2","secretKey":"the-secret-key"}`
@@ -84,8 +83,8 @@ func aStoredBinanceTradingKeyFor(userID uint) BinanceTradingKey {
 func TestBinanceTradingKeyRouterReads(t *testing.T) {
 	t.Run("the owner reads the tail, markets and time but no sealed string", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-			Return(aStoredBinanceTradingKeyFor(testsupport.SignedInViewerID), nil)
+		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+			Return(aStoredBinanceTradingKeyFor(testsupport.SignedInViewerID), nil).Once()
 
 		response := fixture.send(http.MethodGet, "/users/me/binance-trading-key", "", true)
 
@@ -97,8 +96,8 @@ func TestBinanceTradingKeyRouterReads(t *testing.T) {
 
 	t.Run("the status carries no part of the key", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-			Return(aStoredBinanceTradingKeyFor(testsupport.SignedInViewerID), nil)
+		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+			Return(aStoredBinanceTradingKeyFor(testsupport.SignedInViewerID), nil).Once()
 
 		response := fixture.send(http.MethodGet, "/users/me/binance-trading-key/status", "", true)
 
@@ -110,8 +109,8 @@ func TestBinanceTradingKeyRouterReads(t *testing.T) {
 
 	t.Run("never having stored one answers 200 saying so", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-			Return(BinanceTradingKey{}, ErrBinanceTradingKeyNotConfigured)
+		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+			Return(BinanceTradingKey{}, ErrBinanceTradingKeyNotConfigured).Once()
 
 		response := fixture.send(http.MethodGet, "/users/me/binance-trading-key", "", true)
 
@@ -122,7 +121,7 @@ func TestBinanceTradingKeyRouterReads(t *testing.T) {
 
 	t.Run("storage failing is the system's problem on both reads", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
+		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
 			Return(BinanceTradingKey{}, errors.New("the database is not there")).Times(2)
 
 		assert.Equal(t, http.StatusBadGateway,
@@ -145,12 +144,12 @@ func TestBinanceTradingKeyRouterSaveTradingKey(t *testing.T) {
 	t.Run("an accepted key answers with its tail and never the secret key", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
 		fixture.expectSealing()
-		fixture.tradingKeyVerificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), gomock.Any()).
-			Return(TradingKeyVerificationVo{SpotTradingEnabled: true, ContractTradingEnabled: true}, nil)
-		fixture.binanceTradingKeyRepository.EXPECT().Replace(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, binanceTradingKey BinanceTradingKey, _ []string) (BinanceTradingKey, error) {
+		fixture.tradingKeyVerificationProxy.EXPECT().VerifyTradingKey(mock.Anything, mock.Anything).
+			Return(TradingKeyVerificationVo{SpotTradingEnabled: true, ContractTradingEnabled: true}, nil).Once()
+		fixture.binanceTradingKeyRepository.EXPECT().Replace(mock.Anything, mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, binanceTradingKey BinanceTradingKey, _ []string) (BinanceTradingKey, error) {
 				return binanceTradingKey, nil
-			})
+			}).Once()
 
 		response := fixture.send(http.MethodPut, "/users/me/binance-trading-key", aTradingKeyBody, true)
 
@@ -181,7 +180,7 @@ func TestBinanceTradingKeyRouterSaveTradingKey(t *testing.T) {
 
 	t.Run("a missing sealing key is the system's problem", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
-		fixture.secretSealProxy.EXPECT().Seal(gomock.Any()).Return("", domainerror.ErrSecretSealUnavailable).AnyTimes()
+		fixture.secretSealProxy.EXPECT().Seal(mock.Anything).Return("", domainerror.ErrSecretSealUnavailable).Maybe()
 
 		response := fixture.send(http.MethodPut, "/users/me/binance-trading-key", aTradingKeyBody, true)
 
@@ -206,8 +205,8 @@ func TestBinanceTradingKeyRouterSaveTradingKey(t *testing.T) {
 			t.Run(testCase.name, func(t *testing.T) {
 				fixture := newBinanceTradingKeyRouterUnderTest(t)
 				fixture.expectSealing()
-				fixture.tradingKeyVerificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), gomock.Any()).
-					Return(testCase.verification, nil)
+				fixture.tradingKeyVerificationProxy.EXPECT().VerifyTradingKey(mock.Anything, mock.Anything).
+					Return(testCase.verification, nil).Once()
 
 				response := fixture.send(http.MethodPut, "/users/me/binance-trading-key", aTradingKeyBody, true)
 
@@ -230,7 +229,7 @@ func TestBinanceTradingKeyRouterSaveTradingKey(t *testing.T) {
 func TestBinanceTradingKeyRouterRemoveTradingKey(t *testing.T) {
 	t.Run("removing answers 204 whether or not a key existed", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().DeleteByUser(gomock.Any(), testsupport.SignedInViewerID).Return(nil)
+		fixture.binanceTradingKeyRepository.EXPECT().DeleteByUser(mock.Anything, testsupport.SignedInViewerID).Return(nil).Once()
 
 		response := fixture.send(http.MethodDelete, "/users/me/binance-trading-key", "", true)
 
@@ -239,8 +238,8 @@ func TestBinanceTradingKeyRouterRemoveTradingKey(t *testing.T) {
 
 	t.Run("a store failure is the system's problem", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().DeleteByUser(gomock.Any(), testsupport.SignedInViewerID).
-			Return(errors.New("the database is not there"))
+		fixture.binanceTradingKeyRepository.EXPECT().DeleteByUser(mock.Anything, testsupport.SignedInViewerID).
+			Return(errors.New("the database is not there")).Once()
 
 		response := fixture.send(http.MethodDelete, "/users/me/binance-trading-key", "", true)
 
