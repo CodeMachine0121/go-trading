@@ -391,3 +391,112 @@ func TestWatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 
 	assert.Equal(t, http.StatusNotFound, recorder.Code)
 }
+
+// refusingRecorder stands in for a viewer whose connection goes while an event is being written.
+type refusingRecorder struct {
+	*streamRecorder
+	writesLeft atomic.Int64
+}
+
+func (recorder *refusingRecorder) Write(body []byte) (int, error) {
+	if recorder.writesLeft.Add(-1) < 0 {
+		return 0, errors.New("connection gone")
+	}
+
+	return recorder.streamRecorder.Write(body)
+}
+
+func TestAnEventThatCannotBeWrittenWholeEndsTheStream(t *testing.T) {
+	const event = `{"symbol":"BTCUSDT","status":"forming"`
+	testCases := []struct {
+		name           string
+		writesAccepted int64
+		expectedStart  string
+	}{
+		{name: "gone before the event", writesAccepted: 0, expectedStart: ""},
+		{name: "gone before its body", writesAccepted: 1, expectedStart: "data: "},
+		{name: "gone before its end", writesAccepted: 2, expectedStart: "data: " + event},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			router := newFollowRouterUnderTest(t, nil)
+			router.liveKCandles <- LiveKCandleVo{
+				Symbol: "BTCUSDT", OpenTime: followingOpenTime, Close: decimal.RequireFromString("118"),
+			}
+			recorder := &refusingRecorder{streamRecorder: newStreamRecorder()}
+			recorder.writesLeft.Store(testCase.writesAccepted)
+			requestContext, endTheRequest := context.WithCancel(context.Background())
+			t.Cleanup(endTheRequest)
+
+			served := make(chan struct{})
+			go func() {
+				router.engine.ServeHTTP(recorder, httptest.NewRequest(
+					http.MethodGet, "/k-candles/live?symbol=BTCUSDT", nil).WithContext(requestContext))
+				close(served)
+			}()
+
+			select {
+			case <-served:
+			case <-time.After(2 * time.Second):
+				t.Fatal("事件寫不出去，串流卻沒有結束")
+			}
+			assert.True(t, strings.HasPrefix(recorder.written(), testCase.expectedStart))
+			assert.Equal(t, testCase.expectedStart == "", recorder.written() == "")
+			assert.NotContains(t, recorder.written(), "\n\n")
+		})
+	}
+}
+
+// This update is not one of a follow's, so nothing encoded it before the stream did.
+func TestAViewerWithoutAPlaceIsToldInOneEventAndTheStreamStaysOpen(t *testing.T) {
+	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
+	testBed.watching("2330", "2317", "2454")
+	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.GET("/k-candles/live",
+		NewKCandleFollowHandler(NewKCandleFollowApplication(testBed.service), nil).WatchKCandles)
+	requestContext, endTheRequest := context.WithCancel(context.Background())
+	t.Cleanup(endTheRequest)
+	recorder := newStreamRecorder()
+	served := make(chan struct{})
+	go func() {
+		engine.ServeHTTP(recorder, httptest.NewRequest(
+			http.MethodGet, "/k-candles/live?symbol=2454", nil).WithContext(requestContext))
+		close(served)
+	}()
+
+	require.Eventually(t, func() bool { return strings.HasSuffix(recorder.written(), "\n\n") },
+		2*time.Second, 5*time.Millisecond)
+	select {
+	case <-served:
+		t.Fatal("沒有名額的人還在看，串流卻收掉了")
+	case <-time.After(50 * time.Millisecond):
+	}
+	endTheRequest()
+	<-served
+
+	assert.Equal(t, `data: {"symbol":"2454","status":"unavailable","kCandle":{"symbol":"",`+
+		`"openTime":"0001-01-01T00:00:00Z","open":"0","high":"0","low":"0","close":"0","volume":"0",`+
+		`"quoteVolume":null,"takerBuyBaseVolume":null,"takerBuyQuoteVolume":null}}`+"\n\n", recorder.written())
+}
+
+func TestStoppingTheFeatureEndsBothKindsOfFollow(t *testing.T) {
+	spot := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) { return newLiveFeed().kCandles, nil })
+	contract, _ := oneContractFeed(t)
+	spotUpdates, spotError := spot.service.WatchKCandles(t.Context(), "BTCUSDT")
+	require.NoError(t, spotError)
+	contractUpdates, contractError := contract.service.WatchKCandleContracts(t.Context(), "BTCUSDT")
+	require.NoError(t, contractError)
+
+	Feature{
+		Spot:     NewKCandleFollowApplication(spot.service),
+		Contract: NewKCandleContractFollowApplication(contract.service),
+	}.Stop()
+
+	_, isSpotOpen := <-spotUpdates
+	_, isContractOpen := <-contractUpdates
+	assert.False(t, isSpotOpen)
+	assert.False(t, isContractOpen)
+}

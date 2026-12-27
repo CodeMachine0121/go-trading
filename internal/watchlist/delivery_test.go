@@ -2,6 +2,7 @@ package watchlist
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -131,4 +132,71 @@ func TestAnActivatedUserAddsASymbolToTheWatchlist(t *testing.T) {
 	fixture.engine.ServeHTTP(recorder, request)
 
 	assert.Equal(t, http.StatusNoContent, recorder.Code)
+}
+
+func TestAWatchlistChangeThatFailsSaysWhoseFaultItIs(t *testing.T) {
+	testCases := []struct {
+		name            string
+		method          string
+		target          string
+		body            string
+		expect          func(watchlistRouterUnderTest)
+		expectedStatus  int
+		expectedMessage string
+	}{
+		{
+			name: "a body that is no JSON", method: http.MethodPost, target: "/watchlist", body: `{`,
+			expectedStatus: http.StatusBadRequest, expectedMessage: "unexpected EOF",
+		},
+		{
+			name: "a field of the wrong kind", method: http.MethodPost, target: "/watchlist", body: `{"symbol":1}`,
+			expectedStatus:  http.StatusBadRequest,
+			expectedMessage: "json: cannot unmarshal number into Go struct field WatchlistEntryRequest.symbol of type string",
+		},
+		{
+			name: "a code the market does not list", method: http.MethodPost, target: "/watchlist",
+			body: `{"symbol":"NOSUCH","market":"crypto"}`,
+			expect: func(fixture watchlistRouterUnderTest) {
+				fixture.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), market.MarketCrypto, "NOSUCH").
+					Return(tradingsymbol.SymbolListingVo{}, nil)
+			},
+			expectedStatus:  http.StatusBadRequest,
+			expectedMessage: "trading symbol not found in market: NOSUCH 在 crypto 找不到這個代號",
+		},
+		{
+			name: "a market that cannot be reached", method: http.MethodPost, target: "/watchlist",
+			body: `{"symbol":"ETHUSDT","market":"crypto"}`,
+			expect: func(fixture watchlistRouterUnderTest) {
+				fixture.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), market.MarketCrypto, "ETHUSDT").
+					Return(tradingsymbol.SymbolListingVo{}, errors.New("market unreachable"))
+			},
+			expectedStatus:  http.StatusBadGateway,
+			expectedMessage: "market data source unavailable: market unreachable",
+		},
+		{
+			name: "removing while the watchlist cannot be read", method: http.MethodDelete, target: "/watchlist/ETHUSDT",
+			expect: func(fixture watchlistRouterUnderTest) {
+				fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").
+					Return(tradingsymbol.TradingSymbol{}, false, errors.New("database unreachable"))
+			},
+			expectedStatus: http.StatusBadGateway, expectedMessage: "database unreachable",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newWatchlistRouterUnderTest(t)
+			if testCase.expect != nil {
+				testCase.expect(fixture)
+			}
+			request := httptest.NewRequest(testCase.method, testCase.target, strings.NewReader(testCase.body))
+			request.Header.Set("Authorization", testsupport.SignedInProof)
+			recorder := httptest.NewRecorder()
+
+			fixture.engine.ServeHTTP(recorder, request)
+
+			assert.Equal(t, testCase.expectedStatus, recorder.Code)
+			assert.Equal(t, `{"message":"`+testCase.expectedMessage+`"}`, recorder.Body.String())
+		})
+	}
 }

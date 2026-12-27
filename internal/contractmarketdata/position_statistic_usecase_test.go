@@ -395,3 +395,96 @@ func TestContractPositionStatisticApplicationRecordsContractsThroughToStorage(t 
 		})
 	}
 }
+
+// Each case syncs 21 to 23 September; a day already holding 288 statistics is complete.
+func TestAStatisticHistorySyncWalksTheArchiveDayByDay(t *testing.T) {
+	errDatabase := errors.New("database unreachable")
+	archived := func(statisticTime time.Time, openInterest decimal.NullDecimal) ContractPositionStatisticArchiveVo {
+		return ContractPositionStatisticArchiveVo{
+			Symbol: "BTCUSDT", StatisticTime: statisticTime, OpenInterest: openInterest, OpenInterestValue: present("8700000"),
+			AccountLongShortRatio: present("1"), TopTraderPositionLongShortRatio: present("1"),
+		}
+	}
+	type archiveDay struct {
+		held       int
+		countError error
+		statistics []ContractPositionStatisticArchiveVo
+		found      bool
+		fetchError error
+		saveError  error
+	}
+	progress := func(completedDays int, storedCount int, skippedCount int, failure string) ContractPositionStatisticSyncProgressDto {
+		return ContractPositionStatisticSyncProgressDto{TotalDays: 3, CompletedDays: completedDays,
+			StoredCount: storedCount, SkippedCount: skippedCount, FetchFailureReason: failure}
+	}
+	usable := []ContractPositionStatisticArchiveVo{archived(statisticMoment(0, 0).AddDate(0, 0, -1), present("100"))}
+
+	testCases := []struct {
+		name             string
+		days             []archiveDay
+		expectedProgress []ContractPositionStatisticSyncProgressDto
+		expectedError    error
+	}{
+		{
+			name: "complete days and missing files are passed over, broken statistics skipped",
+			days: []archiveDay{{held: 288}, {found: true, statistics: append(usable,
+				archived(statisticMoment(0, 5).AddDate(0, 0, -1), decimal.NullDecimal{}))}, {held: 287}},
+			expectedProgress: []ContractPositionStatisticSyncProgressDto{
+				progress(0, 0, 0, ""), progress(1, 0, 0, ""), progress(2, 1, 1, ""), progress(3, 1, 1, "")},
+		},
+		{
+			name: "a refusing archive ends the walk without failing the sync",
+			days: []archiveDay{{found: true, statistics: usable}, {fetchError: errors.New("archive refused")}},
+			expectedProgress: []ContractPositionStatisticSyncProgressDto{
+				progress(0, 0, 0, ""), progress(1, 1, 0, ""), progress(1, 1, 0, "archive refused")},
+		},
+		{
+			name:             "a day that cannot be counted fails the sync",
+			days:             []archiveDay{{countError: errDatabase}},
+			expectedProgress: []ContractPositionStatisticSyncProgressDto{progress(0, 0, 0, "")},
+			expectedError:    errDatabase,
+		},
+		{
+			name:             "a day that cannot be stored fails the sync",
+			days:             []archiveDay{{found: true, statistics: usable, saveError: errDatabase}},
+			expectedProgress: []ContractPositionStatisticSyncProgressDto{progress(0, 0, 0, "")},
+			expectedError:    errDatabase,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			mockController := gomock.NewController(t)
+			statistics := NewMockContractPositionStatisticRepository(mockController)
+			archive := NewMockContractPositionStatisticArchiveProxy(mockController)
+			expectedCalls := []any{}
+			for dayIndex, day := range testCase.days {
+				dayStart := time.Date(2026, 9, 21+dayIndex, 0, 0, 0, 0, time.UTC)
+				expectedCalls = append(expectedCalls, statistics.EXPECT().CountInRange(
+					gomock.Any(), "BTCUSDT", dayStart, dayStart.Add(23*time.Hour+55*time.Minute)).Return(day.held, day.countError))
+				if day.countError != nil || day.held == 288 {
+					continue
+				}
+				expectedCalls = append(expectedCalls, archive.EXPECT().FetchDailyPositionStatistics(
+					gomock.Any(), "BTCUSDT", dayStart).Return(day.statistics, day.found, day.fetchError))
+				if day.found {
+					expectedCalls = append(expectedCalls, statistics.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).
+						Return(1, day.saveError))
+				}
+			}
+			gomock.InOrder(expectedCalls...)
+			service := NewContractPositionStatisticService(statistics,
+				tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
+				NewMockContractPositionStatisticProxy(mockController), archive,
+				func() time.Time { return statisticRoundTime }, 3)
+			recorded := []ContractPositionStatisticSyncProgressDto{}
+
+			syncError := service.SyncHistory(t.Context(), "BTCUSDT",
+				NewContractPositionStatisticHistoryDomain(statisticRoundTime, 48*time.Hour),
+				func(progress ContractPositionStatisticSyncProgressDto) { recorded = append(recorded, progress) })
+
+			require.ErrorIs(t, syncError, testCase.expectedError)
+			assert.Equal(t, testCase.expectedProgress, recorded)
+		})
+	}
+}
