@@ -222,6 +222,22 @@ func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) openAuthoriz
 	return authorizationRequest, nil
 }
 
+// IssueConnectorTokens is the one door to a connector's tokens, whichever grant it offers.
+func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) IssueConnectorTokens(
+	executionContext context.Context, grantDto ConnectorTokenGrantDto,
+) (ConnectorTokensDto, error) {
+	switch grantDto.GrantType {
+	case "":
+		return ConnectorTokensDto{}, ErrConnectorTokenRequestInvalid
+	case connectorAuthorizationCodeGrant:
+		return connectorAuthorizationUseCase.ExchangeAuthorizationCode(executionContext, grantDto.ToCodeExchangeDto())
+	case connectorRefreshTokenGrant:
+		return connectorAuthorizationUseCase.RenewConnectorSession(executionContext, grantDto.ToRenewalDto())
+	default:
+		return ConnectorTokensDto{}, ErrConnectorGrantTypeUnsupported
+	}
+}
+
 // ExchangeAuthorizationCode opens a new session chain for the code's user; a replayed code means it leaked, so the chain it produced is torn down.
 func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) ExchangeAuthorizationCode(
 	executionContext context.Context, exchangeDto ConnectorAuthorizationCodeExchangeDto,

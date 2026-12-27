@@ -115,6 +115,8 @@ var ErrConnectorResourceInvalid = errors.New("對象服務（resource）必須�
 
 var ErrConnectorTokenRequestInvalid = errors.New("換授權的請求缺少必要資料或格式不合格")
 
+var ErrConnectorGrantTypeUnsupported = errors.New("只支援 authorization_code 與 refresh_token")
+
 // ErrConnectorGrantInvalid covers every refused code alike so nothing about the code is revealed.
 var ErrConnectorGrantInvalid = errors.New("授權碼無效")
 

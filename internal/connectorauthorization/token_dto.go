@@ -1,5 +1,33 @@
 package connectorauthorization
 
+import "github.com/CodeMachine0121/go-trading/internal/user"
+
+// ConnectorTokenGrantDto is what a connector offers in return for tokens; which fields matter depends on the grant type.
+type ConnectorTokenGrantDto struct {
+	GrantType        string
+	Code             string
+	RedirectUri      string
+	ClientIdentifier string
+	CodeVerifier     string
+	RefreshToken     string
+}
+
+func (connectorTokenGrantDto ConnectorTokenGrantDto) ToCodeExchangeDto() ConnectorAuthorizationCodeExchangeDto {
+	return ConnectorAuthorizationCodeExchangeDto{
+		Code:             connectorTokenGrantDto.Code,
+		RedirectUri:      connectorTokenGrantDto.RedirectUri,
+		ClientIdentifier: connectorTokenGrantDto.ClientIdentifier,
+		CodeVerifier:     connectorTokenGrantDto.CodeVerifier,
+	}
+}
+
+func (connectorTokenGrantDto ConnectorTokenGrantDto) ToRenewalDto() user.SessionRenewalDto {
+	return user.SessionRenewalDto{
+		RefreshToken:              connectorTokenGrantDto.RefreshToken,
+		ConnectorClientIdentifier: connectorTokenGrantDto.ClientIdentifier,
+	}
+}
+
 // ConnectorTokensDto is the OAuth token response, hence snake_case.
 type ConnectorTokensDto struct {
 	AccessToken      string `json:"access_token"`

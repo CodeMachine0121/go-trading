@@ -196,35 +196,19 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) IssueConnect
 
 	var tokenRequest ConnectorTokenRequest
 
-	if bindError := ginContext.ShouldBind(&tokenRequest); bindError != nil || tokenRequest.GrantType == "" {
+	if bindError := ginContext.ShouldBind(&tokenRequest); bindError != nil {
 		connectorAuthorizationHandler.respondWithProtocolError(ginContext, ErrConnectorTokenRequestInvalid)
 		return
 	}
 
-	executionContext := ginContext.Request.Context()
-	switch tokenRequest.GrantType {
-	case "authorization_code":
-		tokensDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
-			ExchangeAuthorizationCode(executionContext, tokenRequest.ToCodeExchangeDto())
-		if err != nil {
-			connectorAuthorizationHandler.respondWithProtocolError(ginContext, err)
-			return
-		}
-		ginContext.JSON(http.StatusOK, tokensDto)
-	case "refresh_token":
-		tokensDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
-			RenewConnectorSession(executionContext, tokenRequest.ToRenewalDto())
-		if err != nil {
-			connectorAuthorizationHandler.respondWithProtocolError(ginContext, err)
-			return
-		}
-		ginContext.JSON(http.StatusOK, tokensDto)
-	default:
-		ginContext.JSON(http.StatusBadRequest, gin.H{
-			"error":             "unsupported_grant_type",
-			"error_description": "只支援 authorization_code 與 refresh_token",
-		})
+	tokensDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
+		IssueConnectorTokens(ginContext.Request.Context(), tokenRequest.ToGrantDto())
+	if err != nil {
+		connectorAuthorizationHandler.respondWithProtocolError(ginContext, err)
+		return
 	}
+
+	ginContext.JSON(http.StatusOK, tokensDto)
 }
 
 func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) IntrospectAccessToken(
@@ -261,6 +245,8 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) respondWithP
 	case errors.Is(err, ErrConnectorRedirectUriNotRegistered),
 		errors.Is(err, ErrConnectorTokenRequestInvalid):
 		code = "invalid_request"
+	case errors.Is(err, ErrConnectorGrantTypeUnsupported):
+		code = "unsupported_grant_type"
 	case errors.Is(err, ErrConnectorGrantInvalid),
 		errors.Is(err, user.ErrAuthenticationRequired):
 		code = "invalid_grant"
