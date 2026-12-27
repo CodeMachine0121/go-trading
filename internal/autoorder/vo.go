@@ -30,3 +30,15 @@ type AutoOrderSwitchOffVo struct {
 	IsNeeded        bool
 	MarketDataKinds []string
 }
+
+// ContractAutoOrderStepVo is what an auto order does next.
+type ContractAutoOrderStepVo string
+
+const (
+	ContractAutoOrderStepClose ContractAutoOrderStepVo = "close"
+	ContractAutoOrderStepOpen  ContractAutoOrderStepVo = "open"
+	// ContractAutoOrderStepFollowEntry waits on an entry order already at the venue until it fills or is withdrawn.
+	ContractAutoOrderStepFollowEntry ContractAutoOrderStepVo = "followEntry"
+	ContractAutoOrderStepProtect     ContractAutoOrderStepVo = "protect"
+	ContractAutoOrderStepSettle      ContractAutoOrderStepVo = "settle"
+)
