@@ -1,0 +1,94 @@
+=== yesterday and today
+GET /historical/2330?from=2026-06-30&sort=asc&timeframe=1&to=2026-06-30 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Api-Key: the-key
+
+GET /intraday/2330?sort=asc&timeframe=1 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Api-Key: the-key
+
+nothing 200 {"symbol":"x","data":[]}
+    -> [] | <nil>
+two candles 200 {"data":[{"date":"2026-07-01T09:00:00+08:00","open":1,"high":2.50,"low":0.5,"close":1.5,"volume":10},{"date":"2026-07-01T09:01:00+08:00","open":1,"high":2,"low":0.5,"close":1.7,"volume":11}]}
+    -> [{Symbol:2330 OpenTime:2026-07-01 01:00:00 +0000 UTC Open:1 High:2.5 Low:0.5 Close:1.5 Volume:10 QuoteVolume:{Decimal:0 Valid:false} TakerBuyBaseVolume:{Decimal:0 Valid:false} TakerBuyQuoteVolume:{Decimal:0 Valid:false}} {Symbol:2330 OpenTime:2026-07-01 01:00:00 +0000 UTC Open:1 High:2.5 Low:0.5 Close:1.5 Volume:10 QuoteVolume:{Decimal:0 Valid:false} TakerBuyBaseVolume:{Decimal:0 Valid:false} TakerBuyQuoteVolume:{Decimal:0 Valid:false}}] | <nil>
+GET /historical/2330?from=2026-06-30&sort=asc&timeframe=1&to=2026-06-30 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Api-Key: the-key
+
+candles followed by more 200 {"data":[{"date":"2026-07-01T09:00:00+08:00","open":1,"high":2.50,"low":0.5,"close":1.5,"volume":10},{"date":"2026-07-01T09:01:00+08:00","open":1,"high":2,"low":0.5,"close":1.7,"volume":11}]} {"more":1}
+    -> [] | read market source answer for 2330: trailing content after the answer
+candles cut short 200 {"data":[{"date":"2026-07-01T09:00:00+08:00","open":1,"high":2.50,"low":0.5,"close":1.5,"volume":10},{"date":"2026-07-01T09:01:00+08:00","open":1,"high":2,"low":0.5,"close":1.7,"volume":11}]}
+    -> [] | read market source answer for 2330: trailing content after the answer
+half a candle cut short 200 {"data":[{"date"
+    -> [] | read market source answer for 2330: unexpected EOF
+a candle with an unreadable date 200 {"data":[{"date":"yesterday","open":1}]}
+    -> [] | read open time from market source for 2330: parsing time "yesterday" as "2006-01-02T15:04:05Z07:00": cannot parse "yesterday" as "2006"
+not json 200 <html>
+    -> [] | read market source answer for 2330: invalid character '<' looking for beginning of value
+empty 200 
+    -> [] | read market source answer for 2330: EOF
+created 201 {"data":[]}
+    -> [] | market source answered 201 for 2330
+key refused 401 
+    -> [] | market source answered 401 for 2330
+not found 404 {"statusCode":404}
+    -> [] | market data not held by source: market source answered 404 for 2330 on 2026-06-30
+too many requests 429 
+    -> [] | market source answered 429 for 2330
+broken 500 oops
+    -> [] | market source answered 500 for 2330
+hangs up 0 
+    -> [] | reach market source for 2330: Get "http://venue/historical/2330?from=2026-06-30&sort=asc&timeframe=1&to=2026-06-30": EOF
+=== live follow
+GET /candles/23%2F30?timeframe=1 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Api-Key: the-key
+
+GET /candles/0050?timeframe=1 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Api-Key: the-key
+
+nothing 200 {"symbol":"x","data":[]}
+    -> following, room for 16
+two candles 200 {"data":[{"date":"2026-07-01T09:00:00+08:00","open":1,"high":2.50,"low":0.5,"close":1.5,"volume":10},{"date":"2026-07-01T09:01:00+08:00","open":1,"high":2,"low":0.5,"close":1.7,"volume":11}]}
+    -> following, room for 16
+GET /candles/23%2F30?timeframe=1 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Api-Key: the-key
+
+candles followed by more 200 {"data":[{"date":"2026-07-01T09:00:00+08:00","open":1,"high":2.50,"low":0.5,"close":1.5,"volume":10},{"date":"2026-07-01T09:01:00+08:00","open":1,"high":2,"low":0.5,"close":1.7,"volume":11}]} {"more":1}
+    -> read market source answer for 23/30: trailing content after the answer
+candles cut short 200 {"data":[{"date":"2026-07-01T09:00:00+08:00","open":1,"high":2.50,"low":0.5,"close":1.5,"volume":10},{"date":"2026-07-01T09:01:00+08:00","open":1,"high":2,"low":0.5,"close":1.7,"volume":11}]}
+    -> read market source answer for 23/30: trailing content after the answer
+half a candle cut short 200 {"data":[{"date"
+    -> read market source answer for 23/30: unexpected EOF
+a candle with an unreadable date 200 {"data":[{"date":"yesterday","open":1}]}
+    -> read open time from market source for 23/30: parsing time "yesterday" as "2006-01-02T15:04:05Z07:00": cannot parse "yesterday" as "2006"
+not json 200 <html>
+    -> read market source answer for 23/30: invalid character '<' looking for beginning of value
+empty 200 
+    -> read market source answer for 23/30: EOF
+created 201 {"data":[]}
+    -> market source answered 201 for 23/30
+key refused 401 
+    -> market source answered 401 for 23/30
+not found 404 {"statusCode":404}
+    -> market source answered 404 for 23/30
+too many requests 429 
+    -> market source answered 429 for 23/30
+broken 500 oops
+    -> market source answered 500 for 23/30
+hangs up 0 
+    -> reach market source for 23/30: Get "http://venue/candles/23%2F30?timeframe=1": EOF

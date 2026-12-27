@@ -1,0 +1,850 @@
+=== spot k candles
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+nothing 200 []
+    -> [] | <nil>
+nothing, null 200 null
+    -> [] | <nil>
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000160000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+two rows, one before and one after the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1790000100000,"1.5","2","0.5","1.7","11",1790000159999,"16",8,"5","7","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [{Symbol:BTC USDT&x OpenTime:2026-09-21 14:14:00 +0000 UTC Open:1 High:2 Low:0.5 Close:1.5 Volume:10 QuoteVolume:{Decimal:15 Valid:true} TakerBuyBaseVolume:{Decimal:4 Valid:true} TakerBuyQuoteVolume:{Decimal:6 Valid:true}} {Symbol:BTC USDT&x OpenTime:2026-09-21 14:15:00 +0000 UTC Open:1.5 High:2 Low:0.5 Close:1.7 Volume:11 QuoteVolume:{Decimal:16 Valid:true} TakerBuyBaseVolume:{Decimal:5 Valid:true} TakerBuyQuoteVolume:{Decimal:7 Valid:true}}] | <nil>
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+rows outside the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [] | <nil>
+a row outside the window that is too short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1789999980000,"1"]]
+    -> [] | k candle from market source has 2 fields, expected at least 11
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000100000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+a row without a trade count 200 [[1790000040000,"1","2","0.5","1.5","10",0,"15","x","4","6","0"]]
+    -> [{Symbol:BTC USDT&x OpenTime:2026-09-21 14:14:00 +0000 UTC Open:1 High:2 Low:0.5 Close:1.5 Volume:10 QuoteVolume:{Decimal:15 Valid:true} TakerBuyBaseVolume:{Decimal:4 Valid:true} TakerBuyQuoteVolume:{Decimal:6 Valid:true}}] | <nil>
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+a row with an unreadable open time 200 [["x","1","2","0.5","1.5","10",0,"15",7,"4","6","0"]]
+    -> [] | read open time from market source: json: cannot unmarshal string into Go value of type int64
+a row with an unreadable price 200 [[1790000040000,"1","2","0.5","cheap","10",0,"15",7,"4","6","0"]]
+    -> [] | read figure at position 4 from market source: can't convert cheap to decimal: exponent is not numeric
+rows followed by more 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]] {"code":-1}
+    -> [] | read market source answer for BTC USDT&x: trailing content after the answer
+rows cut short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]]
+    -> [] | read market source answer for BTC USDT&x: trailing content after the answer
+half a row cut short 200 [[1790000040000,"1"
+    -> [] | read market source answer for BTC USDT&x: unexpected EOF
+settlements 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [] | read market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+settlements followed by more 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}] more
+    -> [] | read market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+settlements cut short 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [] | read market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+settlement with an unreadable rate 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"x"}]
+    -> [] | read market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+settlement with an unreadable mark price 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"1","markPrice":"x"}]
+    -> [] | read market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+catalogue 200 {"symbols":[{"symbol":"BTCUSDT","status":"TRADING","contractType":"PERPETUAL"}]}
+    -> [] | read market source answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceKLine
+catalogue followed by more 200 {"symbols":[]} more
+    -> [] | read market source answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceKLine
+catalogue cut short 200 {"symbols":[]}
+    -> [] | read market source answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceKLine
+trades 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [] | read market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+trades followed by more 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}] more
+    -> [] | read market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+trades cut short 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [] | read market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+trade with an unreadable price 200 [{"a":1,"p":"x","q":"2","f":3,"l":5,"T":1790000100000}]
+    -> [] | read market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+not json 200 <html>
+    -> [] | read market source answer for BTC USDT&x: invalid character '<' looking for beginning of value
+empty 200 
+    -> [] | read market source answer for BTC USDT&x: EOF
+a list of the wrong things 200 [1]
+    -> [] | read market source answer for BTC USDT&x: json: cannot unmarshal number into .0 of type marketdata.binanceKLine
+created 201 []
+    -> [] | market source answered 201 for BTC USDT&x
+refused 400 {"code":-1121,"msg":"Invalid symbol."}
+    -> [] | market source answered 400 for BTC USDT&x
+not found 404 
+    -> [] | market source answered 404 for BTC USDT&x
+too many requests 429 []
+    -> [] | market source answered 429 for BTC USDT&x
+broken 500 oops
+    -> [] | market source answered 500 for BTC USDT&x
+hangs up 0 
+    -> [] | reach market source for BTC USDT&x: Get "http://venue/klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x": EOF
+=== contract k candles
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+nothing 200 []
+    -> [] | <nil>
+nothing, null 200 null
+    -> [] | <nil>
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000160000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /mark?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /mark?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000160000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /index?endTime=1790000160000&interval=1m&limit=1000&pair=BTC+USDT%26x&startTime=1790000040000 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /index?endTime=1790000160000&interval=1m&limit=1000&pair=BTC+USDT%26x&startTime=1790000160000 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /premium?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /premium?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000160000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+two rows, one before and one after the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1790000100000,"1.5","2","0.5","1.7","11",1790000159999,"16",8,"5","7","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [{Symbol:BTC USDT&x OpenTime:2026-09-21 14:14:00 +0000 UTC Open:1 High:2 Low:0.5 Close:1.5 Volume:10 QuoteVolume:15 TakerBuyBaseVolume:4 TakerBuyQuoteVolume:6 TradeCount:7 MarkOpen:{Decimal:1 Valid:true} MarkHigh:{Decimal:2 Valid:true} MarkLow:{Decimal:0.5 Valid:true} MarkClose:{Decimal:1.5 Valid:true} IndexOpen:{Decimal:1 Valid:true} IndexHigh:{Decimal:2 Valid:true} IndexLow:{Decimal:0.5 Valid:true} IndexClose:{Decimal:1.5 Valid:true} PremiumIndexOpen:{Decimal:1 Valid:true} PremiumIndexHigh:{Decimal:2 Valid:true} PremiumIndexLow:{Decimal:0.5 Valid:true} PremiumIndexClose:{Decimal:1.5 Valid:true}} {Symbol:BTC USDT&x OpenTime:2026-09-21 14:15:00 +0000 UTC Open:1.5 High:2 Low:0.5 Close:1.7 Volume:11 QuoteVolume:16 TakerBuyBaseVolume:5 TakerBuyQuoteVolume:7 TradeCount:8 MarkOpen:{Decimal:1.5 Valid:true} MarkHigh:{Decimal:2 Valid:true} MarkLow:{Decimal:0.5 Valid:true} MarkClose:{Decimal:1.7 Valid:true} IndexOpen:{Decimal:1.5 Valid:true} IndexHigh:{Decimal:2 Valid:true} IndexLow:{Decimal:0.5 Valid:true} IndexClose:{Decimal:1.7 Valid:true} PremiumIndexOpen:{Decimal:1.5 Valid:true} PremiumIndexHigh:{Decimal:2 Valid:true} PremiumIndexLow:{Decimal:0.5 Valid:true} PremiumIndexClose:{Decimal:1.7 Valid:true}}] | <nil>
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+rows outside the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [] | <nil>
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000100000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /mark?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /mark?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000100000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /index?endTime=1790000160000&interval=1m&limit=1000&pair=BTC+USDT%26x&startTime=1790000040000 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /index?endTime=1790000160000&interval=1m&limit=1000&pair=BTC+USDT%26x&startTime=1790000100000 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /premium?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /premium?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000100000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+a row outside the window that is too short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1789999980000,"1"]]
+    -> [{Symbol:BTC USDT&x OpenTime:2026-09-21 14:14:00 +0000 UTC Open:1 High:2 Low:0.5 Close:1.5 Volume:10 QuoteVolume:15 TakerBuyBaseVolume:4 TakerBuyQuoteVolume:6 TradeCount:7 MarkOpen:{Decimal:1 Valid:true} MarkHigh:{Decimal:2 Valid:true} MarkLow:{Decimal:0.5 Valid:true} MarkClose:{Decimal:1.5 Valid:true} IndexOpen:{Decimal:1 Valid:true} IndexHigh:{Decimal:2 Valid:true} IndexLow:{Decimal:0.5 Valid:true} IndexClose:{Decimal:1.5 Valid:true} PremiumIndexOpen:{Decimal:1 Valid:true} PremiumIndexHigh:{Decimal:2 Valid:true} PremiumIndexLow:{Decimal:0.5 Valid:true} PremiumIndexClose:{Decimal:1.5 Valid:true}}] | <nil>
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000100000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+a row without a trade count 200 [[1790000040000,"1","2","0.5","1.5","10",0,"15","x","4","6","0"]]
+    -> [] | read trade count from market source: json: cannot unmarshal string into Go value of type int64
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+a row with an unreadable open time 200 [["x","1","2","0.5","1.5","10",0,"15",7,"4","6","0"]]
+    -> [] | read open time from market source: json: cannot unmarshal string into Go value of type int64
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000100000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+a row with an unreadable price 200 [[1790000040000,"1","2","0.5","cheap","10",0,"15",7,"4","6","0"]]
+    -> [] | read figure at position 4 from market source: can't convert cheap to decimal: exponent is not numeric
+GET /klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+rows followed by more 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]] {"code":-1}
+    -> [] | read contract market source answer for BTC USDT&x: trailing content after the answer
+rows cut short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]]
+    -> [] | read contract market source answer for BTC USDT&x: trailing content after the answer
+half a row cut short 200 [[1790000040000,"1"
+    -> [] | read contract market source answer for BTC USDT&x: unexpected EOF
+settlements 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+settlements followed by more 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}] more
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+settlements cut short 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+settlement with an unreadable rate 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"x"}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+settlement with an unreadable mark price 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"1","markPrice":"x"}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+catalogue 200 {"symbols":[{"symbol":"BTCUSDT","status":"TRADING","contractType":"PERPETUAL"}]}
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceKLine
+catalogue followed by more 200 {"symbols":[]} more
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceKLine
+catalogue cut short 200 {"symbols":[]}
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceKLine
+trades 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+trades followed by more 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}] more
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+trades cut short 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+trade with an unreadable price 200 [{"a":1,"p":"x","q":"2","f":3,"l":5,"T":1790000100000}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+not json 200 <html>
+    -> [] | read contract market source answer for BTC USDT&x: invalid character '<' looking for beginning of value
+empty 200 
+    -> [] | read contract market source answer for BTC USDT&x: EOF
+a list of the wrong things 200 [1]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal number into .0 of type marketdata.binanceKLine
+created 201 []
+    -> [] | contract market source answered 201 for BTC USDT&x
+refused 400 {"code":-1121,"msg":"Invalid symbol."}
+    -> [] | contract market source answered 400 for BTC USDT&x
+not found 404 
+    -> [] | contract market source answered 404 for BTC USDT&x
+too many requests 429 []
+    -> [] | contract market source answered 429 for BTC USDT&x
+broken 500 oops
+    -> [] | contract market source answered 500 for BTC USDT&x
+hangs up 0 
+    -> [] | reach contract market source for BTC USDT&x: Get "http://venue/klines?endTime=1790000160000&interval=1m&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x": EOF
+=== aggregated contract k candles
+GET /klines?endTime=1790010840000&interval=1h&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+nothing 200 []
+    -> [] | <nil>
+nothing, null 200 null
+    -> [] | <nil>
+GET /klines?endTime=1790010840000&interval=1h&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /klines?endTime=1790010840000&interval=1h&limit=1000&startTime=1790003700000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /mark?endTime=1790010840000&interval=1h&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /mark?endTime=1790010840000&interval=1h&limit=1000&startTime=1790003700000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+two rows, one before and one after the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1790000100000,"1.5","2","0.5","1.7","11",1790000159999,"16",8,"5","7","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [{Symbol:BTC USDT&x OpenTime:2026-09-21 14:14:00 +0000 UTC Open:1 High:2 Low:0.5 Close:1.5 Volume:10 QuoteVolume:15 TakerBuyBaseVolume:4 TakerBuyQuoteVolume:6 TradeCount:7 MarkOpen:{Decimal:1 Valid:true} MarkHigh:{Decimal:2 Valid:true} MarkLow:{Decimal:0.5 Valid:true} MarkClose:{Decimal:1.5 Valid:true} IndexOpen:{Decimal:0 Valid:false} IndexHigh:{Decimal:0 Valid:false} IndexLow:{Decimal:0 Valid:false} IndexClose:{Decimal:0 Valid:false} PremiumIndexOpen:{Decimal:0 Valid:false} PremiumIndexHigh:{Decimal:0 Valid:false} PremiumIndexLow:{Decimal:0 Valid:false} PremiumIndexClose:{Decimal:0 Valid:false}} {Symbol:BTC USDT&x OpenTime:2026-09-21 14:15:00 +0000 UTC Open:1.5 High:2 Low:0.5 Close:1.7 Volume:11 QuoteVolume:16 TakerBuyBaseVolume:5 TakerBuyQuoteVolume:7 TradeCount:8 MarkOpen:{Decimal:1.5 Valid:true} MarkHigh:{Decimal:2 Valid:true} MarkLow:{Decimal:0.5 Valid:true} MarkClose:{Decimal:1.7 Valid:true} IndexOpen:{Decimal:0 Valid:false} IndexHigh:{Decimal:0 Valid:false} IndexLow:{Decimal:0 Valid:false} IndexClose:{Decimal:0 Valid:false} PremiumIndexOpen:{Decimal:0 Valid:false} PremiumIndexHigh:{Decimal:0 Valid:false} PremiumIndexLow:{Decimal:0 Valid:false} PremiumIndexClose:{Decimal:0 Valid:false}}] | <nil>
+GET /klines?endTime=1790010840000&interval=1h&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+rows outside the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [] | <nil>
+GET /klines?endTime=1790010840000&interval=1h&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /klines?endTime=1790010840000&interval=1h&limit=1000&startTime=1790003640000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /mark?endTime=1790010840000&interval=1h&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /mark?endTime=1790010840000&interval=1h&limit=1000&startTime=1790003640000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+a row outside the window that is too short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1789999980000,"1"]]
+    -> [{Symbol:BTC USDT&x OpenTime:2026-09-21 14:14:00 +0000 UTC Open:1 High:2 Low:0.5 Close:1.5 Volume:10 QuoteVolume:15 TakerBuyBaseVolume:4 TakerBuyQuoteVolume:6 TradeCount:7 MarkOpen:{Decimal:1 Valid:true} MarkHigh:{Decimal:2 Valid:true} MarkLow:{Decimal:0.5 Valid:true} MarkClose:{Decimal:1.5 Valid:true} IndexOpen:{Decimal:0 Valid:false} IndexHigh:{Decimal:0 Valid:false} IndexLow:{Decimal:0 Valid:false} IndexClose:{Decimal:0 Valid:false} PremiumIndexOpen:{Decimal:0 Valid:false} PremiumIndexHigh:{Decimal:0 Valid:false} PremiumIndexLow:{Decimal:0 Valid:false} PremiumIndexClose:{Decimal:0 Valid:false}}] | <nil>
+a row without a trade count 200 [[1790000040000,"1","2","0.5","1.5","10",0,"15","x","4","6","0"]]
+    -> [] | read trade count from market source: json: cannot unmarshal string into Go value of type int64
+GET /klines?endTime=1790010840000&interval=1h&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+a row with an unreadable open time 200 [["x","1","2","0.5","1.5","10",0,"15",7,"4","6","0"]]
+    -> [] | read open time from market source: json: cannot unmarshal string into Go value of type int64
+GET /klines?endTime=1790010840000&interval=1h&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /klines?endTime=1790010840000&interval=1h&limit=1000&startTime=1790003640000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /mark?endTime=1790010840000&interval=1h&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /mark?endTime=1790010840000&interval=1h&limit=1000&startTime=1790003640000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+a row with an unreadable price 200 [[1790000040000,"1","2","0.5","cheap","10",0,"15",7,"4","6","0"]]
+    -> [] | read figure at position 4 from market source: can't convert cheap to decimal: exponent is not numeric
+GET /klines?endTime=1790010840000&interval=1h&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+rows followed by more 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]] {"code":-1}
+    -> [] | read contract market source answer for BTC USDT&x: trailing content after the answer
+rows cut short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]]
+    -> [] | read contract market source answer for BTC USDT&x: trailing content after the answer
+half a row cut short 200 [[1790000040000,"1"
+    -> [] | read contract market source answer for BTC USDT&x: unexpected EOF
+settlements 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+settlements followed by more 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}] more
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+settlements cut short 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+settlement with an unreadable rate 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"x"}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+settlement with an unreadable mark price 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"1","markPrice":"x"}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+catalogue 200 {"symbols":[{"symbol":"BTCUSDT","status":"TRADING","contractType":"PERPETUAL"}]}
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceKLine
+catalogue followed by more 200 {"symbols":[]} more
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceKLine
+catalogue cut short 200 {"symbols":[]}
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceKLine
+trades 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+trades followed by more 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}] more
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+trades cut short 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+trade with an unreadable price 200 [{"a":1,"p":"x","q":"2","f":3,"l":5,"T":1790000100000}]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal object into .0 of type marketdata.binanceKLine
+not json 200 <html>
+    -> [] | read contract market source answer for BTC USDT&x: invalid character '<' looking for beginning of value
+empty 200 
+    -> [] | read contract market source answer for BTC USDT&x: EOF
+a list of the wrong things 200 [1]
+    -> [] | read contract market source answer for BTC USDT&x: json: cannot unmarshal number into .0 of type marketdata.binanceKLine
+created 201 []
+    -> [] | contract market source answered 201 for BTC USDT&x
+refused 400 {"code":-1121,"msg":"Invalid symbol."}
+    -> [] | contract market source answered 400 for BTC USDT&x
+not found 404 
+    -> [] | contract market source answered 404 for BTC USDT&x
+too many requests 429 []
+    -> [] | contract market source answered 429 for BTC USDT&x
+broken 500 oops
+    -> [] | contract market source answered 500 for BTC USDT&x
+hangs up 0 
+    -> [] | reach contract market source for BTC USDT&x: Get "http://venue/klines?endTime=1790010840000&interval=1h&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x": EOF
+=== funding rate settlements from the start
+GET /funding?limit=1000&startTime=1546300800000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+nothing 200 []
+    -> [] | <nil>
+nothing, null 200 null
+    -> [] | <nil>
+two rows, one before and one after the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1790000100000,"1.5","2","0.5","1.7","11",1790000159999,"16",8,"5","7","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+rows outside the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+a row outside the window that is too short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1789999980000,"1"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+a row without a trade count 200 [[1790000040000,"1","2","0.5","1.5","10",0,"15","x","4","6","0"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+a row with an unreadable open time 200 [["x","1","2","0.5","1.5","10",0,"15",7,"4","6","0"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+a row with an unreadable price 200 [[1790000040000,"1","2","0.5","cheap","10",0,"15",7,"4","6","0"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+rows followed by more 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]] {"code":-1}
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+rows cut short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+half a row cut short 200 [[1790000040000,"1"
+    -> [] | read contract funding rate answer for BTC USDT&x: unexpected EOF
+settlements 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [{Symbol:BTC USDT&x SettlementTime:2026-09-21 14:15:00 +0000 UTC FundingRate:0.0001 MarkPrice:{Decimal:0 Valid:false}}] | <nil>
+settlements followed by more 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}] more
+    -> [{Symbol:BTC USDT&x SettlementTime:2026-09-21 14:15:00 +0000 UTC FundingRate:0.0001 MarkPrice:{Decimal:0 Valid:false}}] | <nil>
+settlements cut short 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [{Symbol:BTC USDT&x SettlementTime:2026-09-21 14:15:00 +0000 UTC FundingRate:0.0001 MarkPrice:{Decimal:0 Valid:false}}] | <nil>
+settlement with an unreadable rate 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"x"}]
+    -> [] | read funding rate for BTC USDT&x: can't convert x to decimal
+settlement with an unreadable mark price 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"1","markPrice":"x"}]
+    -> [] | read settlement mark price for BTC USDT&x: can't convert x to decimal
+catalogue 200 {"symbols":[{"symbol":"BTCUSDT","status":"TRADING","contractType":"PERPETUAL"}]}
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceFundingRateSettlement
+catalogue followed by more 200 {"symbols":[]} more
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceFundingRateSettlement
+catalogue cut short 200 {"symbols":[]}
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceFundingRateSettlement
+trades 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [] | read funding rate for BTC USDT&x: can't convert  to decimal
+trades followed by more 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}] more
+    -> [] | read funding rate for BTC USDT&x: can't convert  to decimal
+trades cut short 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [] | read funding rate for BTC USDT&x: can't convert  to decimal
+trade with an unreadable price 200 [{"a":1,"p":"x","q":"2","f":3,"l":5,"T":1790000100000}]
+    -> [] | read funding rate for BTC USDT&x: can't convert  to decimal
+not json 200 <html>
+    -> [] | read contract funding rate answer for BTC USDT&x: invalid character '<' looking for beginning of value
+empty 200 
+    -> [] | read contract funding rate answer for BTC USDT&x: EOF
+a list of the wrong things 200 [1]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal number into .0 of type marketdata.binanceFundingRateSettlement
+created 201 []
+    -> [] | contract funding rate source answered 201 for BTC USDT&x
+refused 400 {"code":-1121,"msg":"Invalid symbol."}
+    -> [] | contract funding rate source answered 400 for BTC USDT&x
+not found 404 
+    -> [] | contract funding rate source answered 404 for BTC USDT&x
+too many requests 429 []
+    -> [] | contract funding rate source answered 429 for BTC USDT&x
+broken 500 oops
+    -> [] | contract funding rate source answered 500 for BTC USDT&x
+hangs up 0 
+    -> [] | reach contract funding rate source for BTC USDT&x: Get "http://venue/funding?limit=1000&startTime=1546300800000&symbol=BTC+USDT%26x": EOF
+=== funding rate settlements after a moment
+GET /funding?limit=1000&startTime=1790000040001&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+nothing 200 []
+    -> [] | <nil>
+nothing, null 200 null
+    -> [] | <nil>
+two rows, one before and one after the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1790000100000,"1.5","2","0.5","1.7","11",1790000159999,"16",8,"5","7","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+rows outside the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+a row outside the window that is too short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1789999980000,"1"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+a row without a trade count 200 [[1790000040000,"1","2","0.5","1.5","10",0,"15","x","4","6","0"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+a row with an unreadable open time 200 [["x","1","2","0.5","1.5","10",0,"15",7,"4","6","0"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+a row with an unreadable price 200 [[1790000040000,"1","2","0.5","cheap","10",0,"15",7,"4","6","0"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+rows followed by more 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]] {"code":-1}
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+rows cut short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.binanceFundingRateSettlement
+half a row cut short 200 [[1790000040000,"1"
+    -> [] | read contract funding rate answer for BTC USDT&x: unexpected EOF
+settlements 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [{Symbol:BTC USDT&x SettlementTime:2026-09-21 14:15:00 +0000 UTC FundingRate:0.0001 MarkPrice:{Decimal:0 Valid:false}}] | <nil>
+settlements followed by more 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}] more
+    -> [{Symbol:BTC USDT&x SettlementTime:2026-09-21 14:15:00 +0000 UTC FundingRate:0.0001 MarkPrice:{Decimal:0 Valid:false}}] | <nil>
+settlements cut short 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [{Symbol:BTC USDT&x SettlementTime:2026-09-21 14:15:00 +0000 UTC FundingRate:0.0001 MarkPrice:{Decimal:0 Valid:false}}] | <nil>
+settlement with an unreadable rate 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"x"}]
+    -> [] | read funding rate for BTC USDT&x: can't convert x to decimal
+settlement with an unreadable mark price 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"1","markPrice":"x"}]
+    -> [] | read settlement mark price for BTC USDT&x: can't convert x to decimal
+catalogue 200 {"symbols":[{"symbol":"BTCUSDT","status":"TRADING","contractType":"PERPETUAL"}]}
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceFundingRateSettlement
+catalogue followed by more 200 {"symbols":[]} more
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceFundingRateSettlement
+catalogue cut short 200 {"symbols":[]}
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.binanceFundingRateSettlement
+trades 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [] | read funding rate for BTC USDT&x: can't convert  to decimal
+trades followed by more 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}] more
+    -> [] | read funding rate for BTC USDT&x: can't convert  to decimal
+trades cut short 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [] | read funding rate for BTC USDT&x: can't convert  to decimal
+trade with an unreadable price 200 [{"a":1,"p":"x","q":"2","f":3,"l":5,"T":1790000100000}]
+    -> [] | read funding rate for BTC USDT&x: can't convert  to decimal
+not json 200 <html>
+    -> [] | read contract funding rate answer for BTC USDT&x: invalid character '<' looking for beginning of value
+empty 200 
+    -> [] | read contract funding rate answer for BTC USDT&x: EOF
+a list of the wrong things 200 [1]
+    -> [] | read contract funding rate answer for BTC USDT&x: json: cannot unmarshal number into .0 of type marketdata.binanceFundingRateSettlement
+created 201 []
+    -> [] | contract funding rate source answered 201 for BTC USDT&x
+refused 400 {"code":-1121,"msg":"Invalid symbol."}
+    -> [] | contract funding rate source answered 400 for BTC USDT&x
+not found 404 
+    -> [] | contract funding rate source answered 404 for BTC USDT&x
+too many requests 429 []
+    -> [] | contract funding rate source answered 429 for BTC USDT&x
+broken 500 oops
+    -> [] | contract funding rate source answered 500 for BTC USDT&x
+hangs up 0 
+    -> [] | reach contract funding rate source for BTC USDT&x: Get "http://venue/funding?limit=1000&startTime=1790000040001&symbol=BTC+USDT%26x": EOF
+=== look up a contract
+GET /info HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+nothing 200 []
+    -> false false  | read contract market source answer for BTCUSDT: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+nothing, null 200 null
+    -> false false  | <nil>
+two rows, one before and one after the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1790000100000,"1.5","2","0.5","1.7","11",1790000159999,"16",8,"5","7","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> false false  | read contract market source answer for BTCUSDT: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+rows outside the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> false false  | read contract market source answer for BTCUSDT: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+a row outside the window that is too short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1789999980000,"1"]]
+    -> false false  | read contract market source answer for BTCUSDT: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+a row without a trade count 200 [[1790000040000,"1","2","0.5","1.5","10",0,"15","x","4","6","0"]]
+    -> false false  | read contract market source answer for BTCUSDT: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+a row with an unreadable open time 200 [["x","1","2","0.5","1.5","10",0,"15",7,"4","6","0"]]
+    -> false false  | read contract market source answer for BTCUSDT: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+a row with an unreadable price 200 [[1790000040000,"1","2","0.5","cheap","10",0,"15",7,"4","6","0"]]
+    -> false false  | read contract market source answer for BTCUSDT: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+rows followed by more 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]] {"code":-1}
+    -> false false  | read contract market source answer for BTCUSDT: invalid character '{' after top-level value
+rows cut short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]]
+    -> false false  | read contract market source answer for BTCUSDT: unexpected EOF
+half a row cut short 200 [[1790000040000,"1"
+    -> false false  | read contract market source answer for BTCUSDT: unexpected EOF
+settlements 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> false false  | read contract market source answer for BTCUSDT: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+settlements followed by more 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}] more
+    -> false false  | read contract market source answer for BTCUSDT: invalid character 'm' after top-level value
+settlements cut short 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> false false  | read contract market source answer for BTCUSDT: unexpected EOF
+settlement with an unreadable rate 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"x"}]
+    -> false false  | read contract market source answer for BTCUSDT: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+settlement with an unreadable mark price 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"1","markPrice":"x"}]
+    -> false false  | read contract market source answer for BTCUSDT: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+GET /info HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /funding-info HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+catalogue 200 {"symbols":[{"symbol":"BTCUSDT","status":"TRADING","contractType":"PERPETUAL"}]}
+    -> true true  | <nil>
+GET /info HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+catalogue followed by more 200 {"symbols":[]} more
+    -> false false  | read contract market source answer for BTCUSDT: invalid character 'm' after top-level value
+catalogue cut short 200 {"symbols":[]}
+    -> false false  | read contract market source answer for BTCUSDT: unexpected EOF
+trades 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> false false  | read contract market source answer for BTCUSDT: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+trades followed by more 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}] more
+    -> false false  | read contract market source answer for BTCUSDT: invalid character 'm' after top-level value
+trades cut short 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> false false  | read contract market source answer for BTCUSDT: unexpected EOF
+trade with an unreadable price 200 [{"a":1,"p":"x","q":"2","f":3,"l":5,"T":1790000100000}]
+    -> false false  | read contract market source answer for BTCUSDT: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+not json 200 <html>
+    -> false false  | read contract market source answer for BTCUSDT: invalid character '<' looking for beginning of value
+empty 200 
+    -> false false  | read contract market source answer for BTCUSDT: unexpected end of JSON input
+a list of the wrong things 200 [1]
+    -> false false  | read contract market source answer for BTCUSDT: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+created 201 []
+    -> false false  | contract market source answered 201 for BTCUSDT
+refused 400 {"code":-1121,"msg":"Invalid symbol."}
+    -> false false  | contract market source answered 400 for BTCUSDT
+not found 404 
+    -> false false  | contract market source answered 404 for BTCUSDT
+too many requests 429 []
+    -> false false  | contract market source answered 429 for BTCUSDT
+broken 500 oops
+    -> false false  | contract market source answered 500 for BTCUSDT
+hangs up 0 
+    -> false false  | reach contract market source for BTCUSDT: Get "http://venue/info": EOF
+=== trading specifications
+GET /info HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+nothing 200 []
+    -> [] | read contract market source answer for every contract: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+GET /info HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /funding-info HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+nothing, null 200 null
+    -> [] | <nil>
+GET /info HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+two rows, one before and one after the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1790000100000,"1.5","2","0.5","1.7","11",1790000159999,"16",8,"5","7","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [] | read contract market source answer for every contract: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+rows outside the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [] | read contract market source answer for every contract: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+a row outside the window that is too short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1789999980000,"1"]]
+    -> [] | read contract market source answer for every contract: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+a row without a trade count 200 [[1790000040000,"1","2","0.5","1.5","10",0,"15","x","4","6","0"]]
+    -> [] | read contract market source answer for every contract: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+a row with an unreadable open time 200 [["x","1","2","0.5","1.5","10",0,"15",7,"4","6","0"]]
+    -> [] | read contract market source answer for every contract: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+a row with an unreadable price 200 [[1790000040000,"1","2","0.5","cheap","10",0,"15",7,"4","6","0"]]
+    -> [] | read contract market source answer for every contract: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+rows followed by more 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]] {"code":-1}
+    -> [] | read contract market source answer for every contract: invalid character '{' after top-level value
+rows cut short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]]
+    -> [] | read contract market source answer for every contract: unexpected EOF
+half a row cut short 200 [[1790000040000,"1"
+    -> [] | read contract market source answer for every contract: unexpected EOF
+settlements 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [] | read contract market source answer for every contract: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+settlements followed by more 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}] more
+    -> [] | read contract market source answer for every contract: invalid character 'm' after top-level value
+settlements cut short 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [] | read contract market source answer for every contract: unexpected EOF
+settlement with an unreadable rate 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"x"}]
+    -> [] | read contract market source answer for every contract: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+settlement with an unreadable mark price 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"1","markPrice":"x"}]
+    -> [] | read contract market source answer for every contract: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+GET /info HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /funding-info HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+catalogue 200 {"symbols":[{"symbol":"BTCUSDT","status":"TRADING","contractType":"PERPETUAL"}]}
+    -> [] | read contract funding interval answer for every contract: json: cannot unmarshal object into Go value of type []marketdata.binanceFundingInterval
+GET /info HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+catalogue followed by more 200 {"symbols":[]} more
+    -> [] | read contract market source answer for every contract: invalid character 'm' after top-level value
+catalogue cut short 200 {"symbols":[]}
+    -> [] | read contract market source answer for every contract: unexpected EOF
+trades 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [] | read contract market source answer for every contract: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+trades followed by more 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}] more
+    -> [] | read contract market source answer for every contract: invalid character 'm' after top-level value
+trades cut short 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [] | read contract market source answer for every contract: unexpected EOF
+trade with an unreadable price 200 [{"a":1,"p":"x","q":"2","f":3,"l":5,"T":1790000100000}]
+    -> [] | read contract market source answer for every contract: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+not json 200 <html>
+    -> [] | read contract market source answer for every contract: invalid character '<' looking for beginning of value
+empty 200 
+    -> [] | read contract market source answer for every contract: unexpected end of JSON input
+a list of the wrong things 200 [1]
+    -> [] | read contract market source answer for every contract: json: cannot unmarshal array into Go value of type marketdata.binanceContractExchangeInfo
+created 201 []
+    -> [] | contract market source answered 201 for every contract
+refused 400 {"code":-1121,"msg":"Invalid symbol."}
+    -> [] | contract market source answered 400 for every contract
+not found 404 
+    -> [] | contract market source answered 404 for every contract
+too many requests 429 []
+    -> [] | contract market source answered 429 for every contract
+broken 500 oops
+    -> [] | contract market source answered 500 for every contract
+hangs up 0 
+    -> [] | reach contract market source for every contract: Get "http://venue/info": EOF
+=== live trades
+GET /trades?endTime=1790003639999&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /trades?endTime=1790005439999&limit=1000&startTime=1790003640000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+nothing 200 []
+    -> [] | <nil>
+nothing, null 200 null
+    -> [] | <nil>
+GET /trades?endTime=1790003639999&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+two rows, one before and one after the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1790000100000,"1.5","2","0.5","1.7","11",1790000159999,"16",8,"5","7","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [] | read live trades for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.liveAggregatedTrade
+rows outside the window 200 [[1789999980000,"1","1","1","1","1",0,"1",1,"1","1","0"],[1890000100000,"1","1","1","1","1",0,"1",1,"1","1","0"]]
+    -> [] | read live trades for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.liveAggregatedTrade
+a row outside the window that is too short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"],[1789999980000,"1"]]
+    -> [] | read live trades for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.liveAggregatedTrade
+a row without a trade count 200 [[1790000040000,"1","2","0.5","1.5","10",0,"15","x","4","6","0"]]
+    -> [] | read live trades for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.liveAggregatedTrade
+a row with an unreadable open time 200 [["x","1","2","0.5","1.5","10",0,"15",7,"4","6","0"]]
+    -> [] | read live trades for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.liveAggregatedTrade
+a row with an unreadable price 200 [[1790000040000,"1","2","0.5","cheap","10",0,"15",7,"4","6","0"]]
+    -> [] | read live trades for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.liveAggregatedTrade
+rows followed by more 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]] {"code":-1}
+    -> [] | read live trades for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.liveAggregatedTrade
+rows cut short 200 [[1790000040000,"1","2","0.5","1.5","10",1790000099999,"15",7,"4","6","0"]]
+    -> [] | read live trades for BTC USDT&x: json: cannot unmarshal array into .0 of type marketdata.liveAggregatedTrade
+half a row cut short 200 [[1790000040000,"1"
+    -> [] | read live trades for BTC USDT&x: unexpected EOF
+settlements 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [] | read live trades for BTC USDT&x: price "": can't convert  to decimal
+settlements followed by more 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}] more
+    -> [] | read live trades for BTC USDT&x: price "": can't convert  to decimal
+settlements cut short 200 [{"symbol":"BTCUSDT","fundingTime":1790000100000,"fundingRate":"0.0001","markPrice":""}]
+    -> [] | read live trades for BTC USDT&x: price "": can't convert  to decimal
+settlement with an unreadable rate 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"x"}]
+    -> [] | read live trades for BTC USDT&x: price "": can't convert  to decimal
+settlement with an unreadable mark price 200 [{"symbol":"BTCUSDT","fundingTime":1,"fundingRate":"1","markPrice":"x"}]
+    -> [] | read live trades for BTC USDT&x: price "": can't convert  to decimal
+catalogue 200 {"symbols":[{"symbol":"BTCUSDT","status":"TRADING","contractType":"PERPETUAL"}]}
+    -> [] | read live trades for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.liveAggregatedTrade
+catalogue followed by more 200 {"symbols":[]} more
+    -> [] | read live trades for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.liveAggregatedTrade
+catalogue cut short 200 {"symbols":[]}
+    -> [] | read live trades for BTC USDT&x: json: cannot unmarshal object into Go value of type []marketdata.liveAggregatedTrade
+GET /trades?endTime=1790003639999&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+GET /trades?endTime=1790005439999&limit=1000&startTime=1790003640000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+trades 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [{Price:10.5 Quantity:2 TradeCount:3 TradeTime:2026-09-21 14:15:00 +0000 UTC BuyerIsTaker:false} {Price:10.5 Quantity:2 TradeCount:3 TradeTime:2026-09-21 14:15:00 +0000 UTC BuyerIsTaker:false}] | <nil>
+trades followed by more 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}] more
+    -> [{Price:10.5 Quantity:2 TradeCount:3 TradeTime:2026-09-21 14:15:00 +0000 UTC BuyerIsTaker:false} {Price:10.5 Quantity:2 TradeCount:3 TradeTime:2026-09-21 14:15:00 +0000 UTC BuyerIsTaker:false}] | <nil>
+trades cut short 200 [{"a":1,"p":"10.5","q":"2","f":3,"l":5,"T":1790000100000,"m":true}]
+    -> [{Price:10.5 Quantity:2 TradeCount:3 TradeTime:2026-09-21 14:15:00 +0000 UTC BuyerIsTaker:false} {Price:10.5 Quantity:2 TradeCount:3 TradeTime:2026-09-21 14:15:00 +0000 UTC BuyerIsTaker:false}] | <nil>
+GET /trades?endTime=1790003639999&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+
+trade with an unreadable price 200 [{"a":1,"p":"x","q":"2","f":3,"l":5,"T":1790000100000}]
+    -> [] | read live trades for BTC USDT&x: price "x": can't convert x to decimal
+not json 200 <html>
+    -> [] | read live trades for BTC USDT&x: invalid character '<' looking for beginning of value
+empty 200 
+    -> [] | read live trades for BTC USDT&x: EOF
+a list of the wrong things 200 [1]
+    -> [] | read live trades for BTC USDT&x: json: cannot unmarshal number into .0 of type marketdata.liveAggregatedTrade
+created 201 []
+    -> [] | live trades answered 201 for BTC USDT&x
+refused 400 {"code":-1121,"msg":"Invalid symbol."}
+    -> [] | live trades answered 400 for BTC USDT&x
+not found 404 
+    -> [] | live trades answered 404 for BTC USDT&x
+too many requests 429 []
+    -> [] | live trades answered 429 for BTC USDT&x
+broken 500 oops
+    -> [] | live trades answered 500 for BTC USDT&x
+hangs up 0 
+    -> [] | reach live trades for BTC USDT&x: Get "http://venue/trades?endTime=1790003639999&limit=1000&startTime=1790000040000&symbol=BTC+USDT%26x": EOF

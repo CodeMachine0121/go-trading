@@ -1,0 +1,2846 @@
+=== read position mode
+GET /fapi/v1/positionSide/dual?recvWindow=5000&timestamp=1790841600000&signature=2509185d95f0f8973e8f0cc2dd6a55ec8f9d16e4c34f6de16491fea9b52e9337 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> false | {Failure: ExchangeMessage:}
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> false | {Failure: ExchangeMessage:}
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> false | {Failure: ExchangeMessage:}
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> false | {Failure: ExchangeMessage:}
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> false | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> false | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+hedge mode 200 {"dualSidePosition":true}
+    -> true | {Failure: ExchangeMessage:}
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> false | {Failure: ExchangeMessage:}
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> false | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+ladder followed by more 200 [] trailing
+    -> false | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+unreadable success 200 <html>
+    -> false | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+empty success 200 
+    -> false | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> false | {Failure:otherRefusal ExchangeMessage:}
+hangs up 0 
+    -> false | {Failure:uncertain ExchangeMessage:連不上幣安}
+unreadable refusal 400 <html>nope</html>
+    -> false | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> false | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+empty object 400 {}
+    -> false | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 401 <html>nope</html>
+    -> false | {Failure:keyRejected ExchangeMessage:}
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> false | {Failure:keyRejected ExchangeMessage:}
+empty object 401 {}
+    -> false | {Failure:keyRejected ExchangeMessage:}
+unreadable refusal 403 <html>nope</html>
+    -> false | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> false | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+empty object 403 {}
+    -> false | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 404 <html>nope</html>
+    -> false | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> false | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+empty object 404 {}
+    -> false | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 418 <html>nope</html>
+    -> false | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> false | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 418 {}
+    -> false | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 429 <html>nope</html>
+    -> false | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> false | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 429 {}
+    -> false | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 500 <html>nope</html>
+    -> false | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> false | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 500 {}
+    -> false | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 503 <html>nope</html>
+    -> false | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> false | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 503 {}
+    -> false | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> false | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> false | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> false | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> false | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> false | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> false | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> false | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> false | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> false | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> false | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> false | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> false | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> false | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> false | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> false | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> false | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> false | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> false | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> false | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> false | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> false | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> false | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> false | {Failure:keyRejected ExchangeMessage:the venue's words}
+=== read position
+GET /fapi/v3/positionRisk?recvWindow=5000&symbol=BTCUSDT&timestamp=1790841600000&signature=6fee084ebc06da26a0333ceecb6266d2a25486402f188fd0819230e7a6707131 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> {LongQuantity:0.002 ShortQuantity:0.003} | {Failure: ExchangeMessage:}
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的倉位}
+hedge mode 200 {"dualSidePosition":true}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的倉位}
+ladder followed by more 200 [] trailing
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+unreadable success 200 <html>
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+empty success 200 
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:otherRefusal ExchangeMessage:}
+hangs up 0 
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:連不上幣安}
+unreadable refusal 400 <html>nope</html>
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+empty object 400 {}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 401 <html>nope</html>
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:}
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:}
+empty object 401 {}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:}
+unreadable refusal 403 <html>nope</html>
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+empty object 403 {}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 404 <html>nope</html>
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+empty object 404 {}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 418 <html>nope</html>
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 418 {}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 429 <html>nope</html>
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 429 {}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 500 <html>nope</html>
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 500 {}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 503 <html>nope</html>
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 503 {}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> {LongQuantity:0 ShortQuantity:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+=== prepare isolated leverage
+POST /fapi/v1/marginType?marginType=ISOLATED&recvWindow=5000&symbol=BTCUSDT&timestamp=1790841600000&signature=479a8bbe7e1cb30c6363371e6c93efdcaf4b2af7b9595648f4905435820661f7 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+Content-Length: 0
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+POST /fapi/v1/leverage?leverage=3&recvWindow=5000&symbol=BTCUSDT&timestamp=1790841600000&signature=12402b7b62be2f08d3f2731ee912b37ae4b8b0bbdc9ca527dbc0fc47ac80a24b HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+Content-Length: 0
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> {Failure: ExchangeMessage:}
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> {Failure: ExchangeMessage:}
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> {Failure: ExchangeMessage:}
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> {Failure: ExchangeMessage:}
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> {Failure: ExchangeMessage:}
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> {Failure: ExchangeMessage:}
+hedge mode 200 {"dualSidePosition":true}
+    -> {Failure: ExchangeMessage:}
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> {Failure: ExchangeMessage:}
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> {Failure: ExchangeMessage:}
+ladder followed by more 200 [] trailing
+    -> {Failure: ExchangeMessage:}
+unreadable success 200 <html>
+    -> {Failure: ExchangeMessage:}
+empty success 200 
+    -> {Failure: ExchangeMessage:}
+POST /fapi/v1/marginType?marginType=ISOLATED&recvWindow=5000&symbol=BTCUSDT&timestamp=1790841600000&signature=479a8bbe7e1cb30c6363371e6c93efdcaf4b2af7b9595648f4905435820661f7 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+Content-Length: 0
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> {Failure:otherRefusal ExchangeMessage:}
+hangs up 0 
+    -> {Failure:uncertain ExchangeMessage:連不上幣安}
+unreadable refusal 400 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 400}
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 400}
+empty object 400 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 401 <html>nope</html>
+    -> {Failure:keyRejected ExchangeMessage:}
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> {Failure:keyRejected ExchangeMessage:}
+empty object 401 {}
+    -> {Failure:keyRejected ExchangeMessage:}
+unreadable refusal 403 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 403}
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 403}
+empty object 403 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 404 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 404}
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 404}
+empty object 404 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 418 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 418 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 429 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 429 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 500 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 500 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 503 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 503 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+POST /fapi/v1/marginType?marginType=ISOLATED&recvWindow=5000&symbol=BTCUSDT&timestamp=1790841600000&signature=479a8bbe7e1cb30c6363371e6c93efdcaf4b2af7b9595648f4905435820661f7 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+Content-Length: 0
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+POST /fapi/v1/leverage?leverage=3&recvWindow=5000&symbol=BTCUSDT&timestamp=1790841600000&signature=12402b7b62be2f08d3f2731ee912b37ae4b8b0bbdc9ca527dbc0fc47ac80a24b HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+Content-Length: 0
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+POST /fapi/v1/marginType?marginType=ISOLATED&recvWindow=5000&symbol=BTCUSDT&timestamp=1790841600000&signature=479a8bbe7e1cb30c6363371e6c93efdcaf4b2af7b9595648f4905435820661f7 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+Content-Length: 0
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+=== place market order
+POST /fapi/v1/order?newClientOrderId=gt-ao-41-open&newOrderRespType=RESULT&quantity=0.002&recvWindow=5000&side=BUY&symbol=BTCUSDT&timestamp=1790841600000&type=MARKET&signature=316c2717927d1246d4caa8ea935e79fab49dc4092fb07ea81b94c0f7ecc9261c HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+Content-Length: 0
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> {ExecutedQuantity:0.002 AveragePrice:85000} | {Failure: ExchangeMessage:}
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安還在處理這一筆}
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:幣安沒有成交這一筆（EXPIRED）}
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+hedge mode 200 {"dualSidePosition":true}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+ladder followed by more 200 [] trailing
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+unreadable success 200 <html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+empty success 200 
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+hangs up 0 
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:連不上幣安}
+unreadable refusal 400 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+empty object 400 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 401 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+empty object 401 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+unreadable refusal 403 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+empty object 403 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 404 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+empty object 404 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 418 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 418 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 429 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 429 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 500 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 500 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 503 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 503 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+=== place reduce-only market order
+POST /fapi/v1/order?newClientOrderId=gt-ao-41-open&newOrderRespType=RESULT&quantity=0.002&recvWindow=5000&reduceOnly=true&side=SELL&symbol=BTCUSDT&timestamp=1790841600000&type=MARKET&signature=fa9f0e6f149fbda61bd6c2bcb7cfee2a9ad10313628c5cb2ecf90b7daed3a926 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+Content-Length: 0
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> {ExecutedQuantity:0.002 AveragePrice:85000} | {Failure: ExchangeMessage:}
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安還在處理這一筆}
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:幣安沒有成交這一筆（EXPIRED）}
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+hedge mode 200 {"dualSidePosition":true}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+ladder followed by more 200 [] trailing
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+unreadable success 200 <html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+empty success 200 
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+hangs up 0 
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:連不上幣安}
+unreadable refusal 400 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+empty object 400 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 401 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+empty object 401 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+unreadable refusal 403 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+empty object 403 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 404 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+empty object 404 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 418 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 418 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 429 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 429 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 500 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 500 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 503 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 503 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+=== find market order
+GET /fapi/v1/order?origClientOrderId=gt-ao-41-open&recvWindow=5000&symbol=BTCUSDT&timestamp=1790841600000&signature=31adc7caddbeadfa6e4d2e39c289bccf15d18522cd69ef70a2241db17fc1043e HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> {ExecutedQuantity:0.002 AveragePrice:85000} | {Failure: ExchangeMessage:}
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安還在處理這一筆}
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:幣安沒有成交這一筆（EXPIRED）}
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+hedge mode 200 {"dualSidePosition":true}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+ladder followed by more 200 [] trailing
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+unreadable success 200 <html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+empty success 200 
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+hangs up 0 
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:連不上幣安}
+unreadable refusal 400 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+empty object 400 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 401 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+empty object 401 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+unreadable refusal 403 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+empty object 403 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 404 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+empty object 404 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 418 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 418 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 429 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 429 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 500 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 500 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 503 <html>nope</html>
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 503 {}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> {ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+=== place limit order
+POST /fapi/v1/order?newClientOrderId=gt-ao-41-open&newOrderRespType=RESULT&price=84238.1&quantity=0.002&recvWindow=5000&side=BUY&symbol=BTCUSDT&timeInForce=GTC&timestamp=1790841600000&type=LIMIT&signature=7129317e005c772294021e44172d982a8ccf9f4f26e1ed9f3325b7367200d76f HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+Content-Length: 0
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> {ExchangeOrderID:283194212 Progress:filled ExecutedQuantity:0.002 AveragePrice:85000} | {Failure: ExchangeMessage:}
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> {ExchangeOrderID:7 Progress:working ExecutedQuantity:0 AveragePrice:0} | {Failure: ExchangeMessage:}
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> {ExchangeOrderID:7 Progress:ended ExecutedQuantity:0 AveragePrice:0} | {Failure: ExchangeMessage:}
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+hedge mode 200 {"dualSidePosition":true}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+ladder followed by more 200 [] trailing
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+unreadable success 200 <html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+empty success 200 
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+hangs up 0 
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:連不上幣安}
+unreadable refusal 400 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+empty object 400 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 401 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+empty object 401 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+unreadable refusal 403 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+empty object 403 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 404 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+empty object 404 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 418 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 418 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 429 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 429 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 500 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 500 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 503 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 503 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+=== find order with odd characters
+GET /fapi/v1/order?origClientOrderId=gt-ao%2B41%2Fopen%3D1&recvWindow=5000&symbol=%E5%B9%A3%E5%AE%89+USDT%26side%3DSELL&timestamp=1790841600000&signature=4833628215bd0ef196da9c655291435a034a5339b3cc0ca9dd66ea5856829821 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> {ExchangeOrderID:283194212 Progress:filled ExecutedQuantity:0.002 AveragePrice:85000} | {Failure: ExchangeMessage:}
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> {ExchangeOrderID:7 Progress:working ExecutedQuantity:0 AveragePrice:0} | {Failure: ExchangeMessage:}
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> {ExchangeOrderID:7 Progress:ended ExecutedQuantity:0 AveragePrice:0} | {Failure: ExchangeMessage:}
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+hedge mode 200 {"dualSidePosition":true}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+ladder followed by more 200 [] trailing
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+unreadable success 200 <html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+empty success 200 
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+hangs up 0 
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:連不上幣安}
+unreadable refusal 400 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+empty object 400 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 401 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+empty object 401 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+unreadable refusal 403 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+empty object 403 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 404 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+empty object 404 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 418 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 418 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 429 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 429 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 500 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 500 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 503 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 503 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+=== cancel order
+DELETE /fapi/v1/order?origClientOrderId=gt-ao-41-open&recvWindow=5000&symbol=BTCUSDT&timestamp=1790841600000&signature=31adc7caddbeadfa6e4d2e39c289bccf15d18522cd69ef70a2241db17fc1043e HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> {ExchangeOrderID:283194212 Progress:filled ExecutedQuantity:0.002 AveragePrice:85000} | {Failure: ExchangeMessage:}
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> {ExchangeOrderID:7 Progress:working ExecutedQuantity:0 AveragePrice:0} | {Failure: ExchangeMessage:}
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> {ExchangeOrderID:7 Progress:ended ExecutedQuantity:0 AveragePrice:0} | {Failure: ExchangeMessage:}
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+hedge mode 200 {"dualSidePosition":true}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安回覆的成交}
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+ladder followed by more 200 [] trailing
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+unreadable success 200 <html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+empty success 200 
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:看不懂幣安的回覆}
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+hangs up 0 
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:連不上幣安}
+unreadable refusal 400 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 400}
+empty object 400 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 401 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+empty object 401 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:}
+unreadable refusal 403 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 403}
+empty object 403 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 404 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:HTTP 404}
+empty object 404 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 418 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 418 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 429 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 429 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 500 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 500 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 503 <html>nope</html>
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 503 {}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> {ExchangeOrderID: Progress: ExecutedQuantity:0 AveragePrice:0} | {Failure:keyRejected ExchangeMessage:the venue's words}
+=== place stop loss
+POST /fapi/v1/algoOrder?algoType=CONDITIONAL&clientAlgoId=gt-ao-41-sl&quantity=0.002&recvWindow=5000&reduceOnly=true&side=SELL&symbol=BTCUSDT&timestamp=1790841600000&triggerPrice=83725.1&type=STOP_MARKET&workingType=MARK_PRICE&signature=7ff5e008d63c8c07e97550041e496691f25d54fcf860b64873b3f80feecb0909 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+Content-Length: 0
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> {Failure: ExchangeMessage:}
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> {Failure: ExchangeMessage:}
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> {Failure: ExchangeMessage:}
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> {Failure: ExchangeMessage:}
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> {Failure: ExchangeMessage:}
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> {Failure: ExchangeMessage:}
+hedge mode 200 {"dualSidePosition":true}
+    -> {Failure: ExchangeMessage:}
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> {Failure: ExchangeMessage:}
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> {Failure: ExchangeMessage:}
+ladder followed by more 200 [] trailing
+    -> {Failure: ExchangeMessage:}
+unreadable success 200 <html>
+    -> {Failure: ExchangeMessage:}
+empty success 200 
+    -> {Failure: ExchangeMessage:}
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> {Failure:otherRefusal ExchangeMessage:}
+hangs up 0 
+    -> {Failure:uncertain ExchangeMessage:連不上幣安}
+unreadable refusal 400 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 400}
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 400}
+empty object 400 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 401 <html>nope</html>
+    -> {Failure:keyRejected ExchangeMessage:}
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> {Failure:keyRejected ExchangeMessage:}
+empty object 401 {}
+    -> {Failure:keyRejected ExchangeMessage:}
+unreadable refusal 403 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 403}
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 403}
+empty object 403 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 404 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 404}
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 404}
+empty object 404 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 418 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 418 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 429 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 429 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 500 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 500 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 503 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 503 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+=== place take profit
+POST /fapi/v1/algoOrder?algoType=CONDITIONAL&clientAlgoId=gt-ao-41-tp&quantity=0.002&recvWindow=5000&reduceOnly=true&side=SELL&symbol=BTCUSDT&timestamp=1790841600000&triggerPrice=83725.1&type=TAKE_PROFIT_MARKET&workingType=MARK_PRICE&signature=e94b4f525eae858e61c5af69d6a78cbae055a3a3a93ea29b59e649eaeb735895 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+Content-Length: 0
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> {Failure: ExchangeMessage:}
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> {Failure: ExchangeMessage:}
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> {Failure: ExchangeMessage:}
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> {Failure: ExchangeMessage:}
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> {Failure: ExchangeMessage:}
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> {Failure: ExchangeMessage:}
+hedge mode 200 {"dualSidePosition":true}
+    -> {Failure: ExchangeMessage:}
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> {Failure: ExchangeMessage:}
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> {Failure: ExchangeMessage:}
+ladder followed by more 200 [] trailing
+    -> {Failure: ExchangeMessage:}
+unreadable success 200 <html>
+    -> {Failure: ExchangeMessage:}
+empty success 200 
+    -> {Failure: ExchangeMessage:}
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> {Failure:otherRefusal ExchangeMessage:}
+hangs up 0 
+    -> {Failure:uncertain ExchangeMessage:連不上幣安}
+unreadable refusal 400 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 400}
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 400}
+empty object 400 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 401 <html>nope</html>
+    -> {Failure:keyRejected ExchangeMessage:}
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> {Failure:keyRejected ExchangeMessage:}
+empty object 401 {}
+    -> {Failure:keyRejected ExchangeMessage:}
+unreadable refusal 403 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 403}
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 403}
+empty object 403 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 404 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 404}
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 404}
+empty object 404 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 418 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 418 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 429 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 429 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 500 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 500 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 503 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 503 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+=== find protective order
+GET /fapi/v1/algoOrder?clientAlgoId=gt-ao-41-sl&recvWindow=5000&symbol=BTCUSDT&timestamp=1790841600000&signature=33798dd280e65bf15c4944efe65f4406a194433c613c2d38752f3823caddeef0 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> {Failure: ExchangeMessage:}
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> {Failure: ExchangeMessage:}
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> {Failure: ExchangeMessage:}
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> {Failure: ExchangeMessage:}
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> {Failure: ExchangeMessage:}
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> {Failure: ExchangeMessage:}
+hedge mode 200 {"dualSidePosition":true}
+    -> {Failure: ExchangeMessage:}
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> {Failure: ExchangeMessage:}
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> {Failure: ExchangeMessage:}
+ladder followed by more 200 [] trailing
+    -> {Failure: ExchangeMessage:}
+unreadable success 200 <html>
+    -> {Failure: ExchangeMessage:}
+empty success 200 
+    -> {Failure: ExchangeMessage:}
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> {Failure:otherRefusal ExchangeMessage:}
+hangs up 0 
+    -> {Failure:uncertain ExchangeMessage:連不上幣安}
+unreadable refusal 400 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 400}
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 400}
+empty object 400 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 401 <html>nope</html>
+    -> {Failure:keyRejected ExchangeMessage:}
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> {Failure:keyRejected ExchangeMessage:}
+empty object 401 {}
+    -> {Failure:keyRejected ExchangeMessage:}
+unreadable refusal 403 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 403}
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 403}
+empty object 403 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 404 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 404}
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 404}
+empty object 404 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 418 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 418 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 429 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 429 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 500 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 500 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 503 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 503 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> {Failure:notFound ExchangeMessage:the venue's words}
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+=== cancel protective order
+DELETE /fapi/v1/algoOrder?clientAlgoId=gt-ao-41-sl&recvWindow=5000&symbol=BTCUSDT&timestamp=1790841600000&signature=33798dd280e65bf15c4944efe65f4406a194433c613c2d38752f3823caddeef0 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: the-api-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> {Failure: ExchangeMessage:}
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> {Failure: ExchangeMessage:}
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> {Failure: ExchangeMessage:}
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> {Failure: ExchangeMessage:}
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> {Failure: ExchangeMessage:}
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> {Failure: ExchangeMessage:}
+hedge mode 200 {"dualSidePosition":true}
+    -> {Failure: ExchangeMessage:}
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> {Failure: ExchangeMessage:}
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> {Failure: ExchangeMessage:}
+ladder followed by more 200 [] trailing
+    -> {Failure: ExchangeMessage:}
+unreadable success 200 <html>
+    -> {Failure: ExchangeMessage:}
+empty success 200 
+    -> {Failure: ExchangeMessage:}
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> {Failure:otherRefusal ExchangeMessage:}
+hangs up 0 
+    -> {Failure:uncertain ExchangeMessage:連不上幣安}
+unreadable refusal 400 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 400}
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 400}
+empty object 400 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 401 <html>nope</html>
+    -> {Failure:keyRejected ExchangeMessage:}
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> {Failure:keyRejected ExchangeMessage:}
+empty object 401 {}
+    -> {Failure:keyRejected ExchangeMessage:}
+unreadable refusal 403 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 403}
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 403}
+empty object 403 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 404 <html>nope</html>
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 404}
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> {Failure:otherRefusal ExchangeMessage:HTTP 404}
+empty object 404 {}
+    -> {Failure:otherRefusal ExchangeMessage:}
+unreadable refusal 418 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 418 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 429 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 429 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 500 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 500 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+unreadable refusal 503 <html>nope</html>
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+empty object 503 {}
+    -> {Failure:uncertain ExchangeMessage:幣安暫時無法處理}
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> {Failure:uncertain ExchangeMessage:the venue's words}
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> {Failure: ExchangeMessage:}
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> {Failure: ExchangeMessage:}
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> {Failure:insufficientBalance ExchangeMessage:the venue's words}
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> {Failure:accountSettingRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> {Failure:venueRefused ExchangeMessage:the venue's words}
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> {Failure:otherRefusal ExchangeMessage:the venue's words}
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> {Failure:keyRejected ExchangeMessage:the venue's words}
+=== verify trading key
+GET /sapi/v1/account/apiRestrictions?recvWindow=5000&timestamp=1790841600000&signature=dc71cec4cf846e0fcef3fdeb51bb0d11a6e7cb939b8766fa44cdae4bdaf521ac HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: another-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> {FailureReason: SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> {FailureReason: SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> {FailureReason: SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> {FailureReason: SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+hedge mode 200 {"dualSidePosition":true}
+    -> {FailureReason: SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> {FailureReason: SpotTradingEnabled:true ContractTradingEnabled:true} | <nil>
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+ladder followed by more 200 [] trailing
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+unreadable success 200 <html>
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+empty success 200 
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+hangs up 0 
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+unreadable refusal 400 <html>nope</html>
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+empty object 400 {}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+unreadable refusal 401 <html>nope</html>
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+empty object 401 {}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+unreadable refusal 403 <html>nope</html>
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+empty object 403 {}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+unreadable refusal 404 <html>nope</html>
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+empty object 404 {}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+unreadable refusal 418 <html>nope</html>
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+empty object 418 {}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+unreadable refusal 429 <html>nope</html>
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+empty object 429 {}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+unreadable refusal 500 <html>nope</html>
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+empty object 500 {}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+unreadable refusal 503 <html>nope</html>
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+empty object 503 {}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> {FailureReason:unreachable SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> {FailureReason:keyRejected SpotTradingEnabled:false ContractTradingEnabled:false} | <nil>
+=== fetch maintenance margin ladders
+GET /fapi/v1/leverageBracket?recvWindow=5000&timestamp=1790150400000&signature=8314271ca94d70f2ced6db1b784a43e59c6f7837a7bad3aa8714586f7ff240f3 HTTP/1.1
+Host: venue
+Accept-Encoding: gzip
+User-Agent: Go-http-client/1.1
+X-Mbx-Apikey: test-account-key
+
+filled order 200 {"orderId":283194212,"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}
+    -> [] | read contract account source answer: json: cannot unmarshal object into Go value of type []marketdata.binanceLeverageBracket
+working order 200 {"orderId":7,"status":"NEW","executedQty":"0","avgPrice":"0.00"}
+    -> [] | read contract account source answer: json: cannot unmarshal object into Go value of type []marketdata.binanceLeverageBracket
+lapsed order 200 {"orderId":7,"status":"EXPIRED","executedQty":"0","avgPrice":"0"}
+    -> [] | read contract account source answer: json: cannot unmarshal object into Go value of type []marketdata.binanceLeverageBracket
+order with unreadable figures 200 {"orderId":7,"status":"NEW","executedQty":"x","avgPrice":"0"}
+    -> [] | read contract account source answer: json: cannot unmarshal object into Go value of type []marketdata.binanceLeverageBracket
+position rows 200 [{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"-0.003","positionSide":"BOTH"}]
+    -> [{Symbol: Tiers:[]} {Symbol: Tiers:[]}] | <nil>
+position row with unreadable figures 200 [{"positionAmt":"lots","positionSide":"BOTH"}]
+    -> [{Symbol: Tiers:[]}] | <nil>
+hedge mode 200 {"dualSidePosition":true}
+    -> [] | read contract account source answer: json: cannot unmarshal object into Go value of type []marketdata.binanceLeverageBracket
+permissions 200 {"enableSpotAndMarginTrading":true,"enableFutures":true}
+    -> [] | read contract account source answer: json: cannot unmarshal object into Go value of type []marketdata.binanceLeverageBracket
+ladder 200 [{"symbol":"BTCUSDT","brackets":[{"bracket":1,"initialLeverage":125,"notionalCap":50000,"notionalFloor":0,"maintMarginRatio":0.004,"cum":0.0}]}]
+    -> [{Symbol:BTCUSDT Tiers:[{Tier:1 NotionalFloor:0 NotionalCap:50000 MaintenanceMarginRate:0.004 MaintenanceAmount:0 MaximumLeverage:125}]}] | <nil>
+ladder followed by more 200 [] trailing
+    -> [] | <nil>
+unreadable success 200 <html>
+    -> [] | read contract account source answer: invalid character '<' looking for beginning of value
+empty success 200 
+    -> [] | read contract account source answer: EOF
+another success status 201 {"orderId":7,"status":"FILLED","executedQty":"1","avgPrice":"1"}
+    -> [] | contract account source answered 201
+hangs up 0 
+    -> [] | reach contract account source: Get "http://venue/fapi/v1/leverageBracket?recvWindow=5000&timestamp=1790150400000&signature=8314271ca94d70f2ced6db1b784a43e59c6f7837a7bad3aa8714586f7ff240f3": EOF
+unreadable refusal 400 <html>nope</html>
+    -> [] | contract account source answered 400
+half readable refusal 400 {"code":"-2015","msg":"words"}
+    -> [] | contract account source answered 400
+empty object 400 {}
+    -> [] | contract account source answered 400
+unreadable refusal 401 <html>nope</html>
+    -> [] | contract account credentials were refused: contract account source answered 401
+half readable refusal 401 {"code":"-2015","msg":"words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+empty object 401 {}
+    -> [] | contract account credentials were refused: contract account source answered 401
+unreadable refusal 403 <html>nope</html>
+    -> [] | contract account credentials were refused: contract account source answered 403
+half readable refusal 403 {"code":"-2015","msg":"words"}
+    -> [] | contract account credentials were refused: contract account source answered 403
+empty object 403 {}
+    -> [] | contract account credentials were refused: contract account source answered 403
+unreadable refusal 404 <html>nope</html>
+    -> [] | contract account source answered 404
+half readable refusal 404 {"code":"-2015","msg":"words"}
+    -> [] | contract account source answered 404
+empty object 404 {}
+    -> [] | contract account source answered 404
+unreadable refusal 418 <html>nope</html>
+    -> [] | contract account source answered 418
+half readable refusal 418 {"code":"-2015","msg":"words"}
+    -> [] | contract account source answered 418
+empty object 418 {}
+    -> [] | contract account source answered 418
+unreadable refusal 429 <html>nope</html>
+    -> [] | contract account source answered 429
+half readable refusal 429 {"code":"-2015","msg":"words"}
+    -> [] | contract account source answered 429
+empty object 429 {}
+    -> [] | contract account source answered 429
+unreadable refusal 500 <html>nope</html>
+    -> [] | contract account source answered 500
+half readable refusal 500 {"code":"-2015","msg":"words"}
+    -> [] | contract account source answered 500
+empty object 500 {}
+    -> [] | contract account source answered 500
+unreadable refusal 503 <html>nope</html>
+    -> [] | contract account source answered 503
+half readable refusal 503 {"code":"-2015","msg":"words"}
+    -> [] | contract account source answered 503
+empty object 503 {}
+    -> [] | contract account source answered 503
+refusal 400 {"code":-1001,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-1001,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-1003,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-1003,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-1007,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-1007,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-1013,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-1013,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-1021,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-1021,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-1022,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-1022,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-1111,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-1111,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-2008,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-2008,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-2011,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-2011,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-2013,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-2013,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-2014,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-2014,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-2015,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-2015,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-2018,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-2018,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-2019,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-2019,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-2020,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-2020,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-4003,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-4003,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-4005,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-4005,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-4028,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-4028,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-4046,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-4046,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-4047,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-4047,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-4048,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-4048,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-4061,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-4061,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-4131,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-4131,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-4161,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-4161,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-4164,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-4164,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
+refusal 400 {"code":-9999,"msg":"the venue's words"}
+    -> [] | contract account source answered 400
+refusal 401 {"code":-9999,"msg":"the venue's words"}
+    -> [] | contract account credentials were refused: contract account source answered 401
