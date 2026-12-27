@@ -25,6 +25,10 @@ func (tradeJournalSetting TradeJournalSetting) TableName() string {
 	return "TradeJournalSettings"
 }
 
+func (tradeJournalSetting TradeJournalSetting) ToDomain() TradeJournalSettingDomain {
+	return TradeJournalSettingDomain{setting: tradeJournalSetting}
+}
+
 func (tradeJournalSetting TradeJournalSetting) ToDto() TradeJournalSettingDto {
 	return TradeJournalSettingDto{
 		MakerFeeRate: tradeJournalSetting.MakerFeeRate,

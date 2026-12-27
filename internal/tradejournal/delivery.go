@@ -46,17 +46,20 @@ type Deps struct {
 // Register builds the feature once and registers its routes.
 func Register(router gin.IRouter, deps Deps) {
 	followedStrategyUseCase := NewFollowedStrategyUseCase(deps.TradingStrategies)
+	ownedTradeTagUseCase := NewOwnedTradeTagUseCase(deps.TradeTags)
 
 	contractTradeJournalService := NewContractTradeJournalService(
-		deps.ContractTradeRecords, deps.TradeTags, deps.Settings, followedStrategyUseCase, deps.ContractTradingSymbols,
+		deps.ContractTradeRecords,
+		NewContractTradeOpeningUseCase(
+			deps.ContractTradingSymbols, followedStrategyUseCase, ownedTradeTagUseCase, deps.Settings, deps.JournalLinks, deps.Now),
 		NewContractTradeFiguresUseCase(
 			deps.ContractTradingSymbols, deps.ContractMaintenanceMarginTiers, deps.ContractKCandles,
 			NewContractTradeMarketFactsUseCase(deps.ContractFundingRateSettlements, deps.ContractKCandles, deps.Now),
 			followedStrategyUseCase, deps.Now),
-		deps.Now,
+		deps.Settings, followedStrategyUseCase, ownedTradeTagUseCase, deps.JournalLinks, deps.Now,
 	)
 	contractTradeRecordHandler := NewContractTradeRecordHandler(
-		NewContractTradeJournalApplication(contractTradeJournalService, deps.JournalLinks),
+		contractTradeJournalService,
 		NewContractTradeLiveComparisonApplication(
 			contractTradeJournalService, deps.Strategies, deps.SignalSources, deps.ContractBacktests,
 			deps.BacktestTimeAllowance),
@@ -80,11 +83,14 @@ func Register(router gin.IRouter, deps Deps) {
 		contractTradeRecordHandler.CompareWithBacktest)
 
 	spotTradeJournalService := NewSpotTradeJournalService(
-		deps.SpotTradeRecords, deps.TradeTags, followedStrategyUseCase, deps.TradingSymbols,
-		NewSpotTradeFiguresUseCase(deps.KCandles, followedStrategyUseCase, deps.Now), deps.Now,
+		deps.SpotTradeRecords,
+		NewSpotTradeOpeningUseCase(
+			deps.TradingSymbols, followedStrategyUseCase, ownedTradeTagUseCase, deps.JournalLinks, deps.Now),
+		NewSpotTradeFiguresUseCase(deps.KCandles, followedStrategyUseCase, deps.Now),
+		deps.TradingSymbols, followedStrategyUseCase, ownedTradeTagUseCase, deps.JournalLinks, deps.Now,
 	)
 	spotTradeRecordHandler := NewSpotTradeRecordHandler(
-		NewSpotTradeJournalApplication(spotTradeJournalService, deps.JournalLinks),
+		spotTradeJournalService,
 		NewSpotTradeLiveComparisonApplication(
 			spotTradeJournalService, deps.Strategies, deps.SignalSources, deps.Backtests,
 			deps.BacktestTimeAllowance),
@@ -108,9 +114,9 @@ func Register(router gin.IRouter, deps Deps) {
 		spotTradeRecordHandler.CompareWithBacktest)
 
 	tradeJournalSettingHandler := NewTradeJournalSettingHandler(
-		NewTradeJournalSettingApplication(NewTradeJournalSettingService(
+		NewTradeJournalSettingService(
 			deps.Settings, deps.TradeTags, deps.ContractTradeRecords, deps.SpotTradeRecords,
-			deps.Now)))
+			deps.Now))
 	router.GET("/users/me/trade-journal-settings", deps.RequiresSignIn, tradeJournalSettingHandler.GetSetting)
 	router.PUT("/users/me/trade-journal-settings", deps.RequiresSignIn, tradeJournalSettingHandler.SaveFeeRates)
 	router.GET("/users/me/trade-tags", deps.RequiresSignIn, tradeJournalSettingHandler.ListTags)

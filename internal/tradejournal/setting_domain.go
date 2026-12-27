@@ -18,10 +18,6 @@ type TradeJournalSettingDomain struct {
 	setting TradeJournalSetting
 }
 
-func NewTradeJournalSettingDomain(setting TradeJournalSetting) TradeJournalSettingDomain {
-	return TradeJournalSettingDomain{setting: setting}
-}
-
 // WithFeeRates refuses a negative rate, which would pay the person for trading.
 func (tradeJournalSettingDomain TradeJournalSettingDomain) WithFeeRates(
 	writeDto TradeJournalSettingWriteDto,
@@ -63,6 +59,16 @@ func (tradeJournalSettingDomain TradeJournalSettingDomain) TakerFeeRate() decima
 
 func (tradeJournalSettingDomain TradeJournalSettingDomain) NeedsDefaultMistakeTags() bool {
 	return tradeJournalSettingDomain.setting.DefaultMistakeTagsSeededAt == nil
+}
+
+// DefaultMistakeTags are the tags a person starts with.
+func (tradeJournalSettingDomain TradeJournalSettingDomain) DefaultMistakeTags(ownerID uint) []TradeTag {
+	defaultTags := make([]TradeTag, 0, len(DefaultMistakeTagNames))
+	for _, name := range DefaultMistakeTagNames {
+		defaultTags = append(defaultTags, TradeTag{OwnerID: ownerID, Kind: string(TradeTagKindMistake), Name: name})
+	}
+
+	return defaultTags
 }
 
 func (tradeJournalSettingDomain TradeJournalSettingDomain) ToEntity(userID uint) TradeJournalSetting {

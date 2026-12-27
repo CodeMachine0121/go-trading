@@ -13,9 +13,9 @@ import (
 )
 
 func feeRatesOf(makerFeeRate string, takerFeeRate string) TradeJournalSettingDomain {
-	return NewTradeJournalSettingDomain(TradeJournalSetting{
+	return TradeJournalSetting{
 		MakerFeeRate: price(makerFeeRate), TakerFeeRate: price(takerFeeRate),
-	})
+	}.ToDomain()
 }
 
 func TestTradeJournalSettingDomainPricesFills(t *testing.T) {
@@ -35,7 +35,7 @@ func TestTradeJournalSettingDomainPricesFills(t *testing.T) {
 	})
 
 	t.Run("no rate set is a zero fee marked as missing", func(t *testing.T) {
-		fee, rateMissing := NewTradeJournalSettingDomain(TradeJournalSetting{}).FeeFor(
+		fee, rateMissing := TradeJournalSetting{}.ToDomain().FeeFor(
 			decimal.RequireFromString("97905"), decimal.RequireFromString("0.030"), TradeFillLiquidityTaker)
 
 		assert.True(t, fee.IsZero())
@@ -70,7 +70,7 @@ func TestTradeJournalSettingDomainPricesFills(t *testing.T) {
 func TestTradeJournalSettingDomainFeeRates(t *testing.T) {
 	t.Run("rates are kept and a rate change never reaches the seeding marker", func(t *testing.T) {
 		seededAt := ledgerNow
-		setting := NewTradeJournalSettingDomain(TradeJournalSetting{DefaultMistakeTagsSeededAt: &seededAt})
+		setting := TradeJournalSetting{DefaultMistakeTagsSeededAt: &seededAt}.ToDomain()
 
 		updated, err := setting.WithFeeRates(TradeJournalSettingWriteDto{
 			MakerFeeRate: price("0.02"), TakerFeeRate: price("0.05")})
@@ -83,7 +83,7 @@ func TestTradeJournalSettingDomainFeeRates(t *testing.T) {
 	})
 
 	t.Run("a negative rate is refused", func(t *testing.T) {
-		_, err := NewTradeJournalSettingDomain(TradeJournalSetting{}).WithFeeRates(
+		_, err := TradeJournalSetting{}.ToDomain().WithFeeRates(
 			TradeJournalSettingWriteDto{TakerFeeRate: price("-0.01")})
 
 		require.ErrorIs(t, err, ErrTradeJournalSettingValidation)
@@ -91,7 +91,7 @@ func TestTradeJournalSettingDomainFeeRates(t *testing.T) {
 	})
 
 	t.Run("a person who never had tags needs the defaults", func(t *testing.T) {
-		assert.True(t, NewTradeJournalSettingDomain(TradeJournalSetting{}).NeedsDefaultMistakeTags())
+		assert.True(t, TradeJournalSetting{}.ToDomain().NeedsDefaultMistakeTags())
 		assert.Equal(t, []string{"追價進場", "移動止損", "提早出場", "部位過大", "報復性交易"}, DefaultMistakeTagNames)
 	})
 }

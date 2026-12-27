@@ -16,16 +16,16 @@ import (
 )
 
 type SpotTradeRecordHandler struct {
-	spotTradeJournalApplication        *SpotTradeJournalApplication
+	spotTradeJournalService            *SpotTradeJournalService
 	spotTradeLiveComparisonApplication *SpotTradeLiveComparisonApplication
 }
 
 func NewSpotTradeRecordHandler(
-	spotTradeJournalApplication *SpotTradeJournalApplication,
+	spotTradeJournalService *SpotTradeJournalService,
 	spotTradeLiveComparisonApplication *SpotTradeLiveComparisonApplication,
 ) *SpotTradeRecordHandler {
 	return &SpotTradeRecordHandler{
-		spotTradeJournalApplication:        spotTradeJournalApplication,
+		spotTradeJournalService:            spotTradeJournalService,
 		spotTradeLiveComparisonApplication: spotTradeLiveComparisonApplication,
 	}
 }
@@ -37,7 +37,7 @@ func (recordHandler *SpotTradeRecordHandler) RecordTrade(ginContext *gin.Context
 		return
 	}
 
-	recordDto, err := recordHandler.spotTradeJournalApplication.RecordTrade(
+	recordDto, err := recordHandler.spotTradeJournalService.RecordTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), recordRequest.ToWriteDto())
 	if err != nil {
 		recordHandler.respondWithError(ginContext, err)
@@ -51,7 +51,7 @@ func (recordHandler *SpotTradeRecordHandler) RecordTrade(ginContext *gin.Context
 func (recordHandler *SpotTradeRecordHandler) ListTrades(ginContext *gin.Context) {
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 
-	pageDto, err := recordHandler.spotTradeJournalApplication.ListTrades(
+	pageDto, err := recordHandler.spotTradeJournalService.ListTrades(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), TradeListQueryDto{
 			Status: ginContext.Query("status"),
 			Symbol: ginContext.Query("symbol"),
@@ -68,7 +68,7 @@ func (recordHandler *SpotTradeRecordHandler) ListTrades(ginContext *gin.Context)
 }
 
 func (recordHandler *SpotTradeRecordHandler) GetStatistics(ginContext *gin.Context) {
-	statisticsDto, err := recordHandler.spotTradeJournalApplication.GetStatistics(
+	statisticsDto, err := recordHandler.spotTradeJournalService.GetStatistics(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), ginContext.Query("period"))
 	if err != nil {
 		recordHandler.respondWithError(ginContext, err)
@@ -80,7 +80,7 @@ func (recordHandler *SpotTradeRecordHandler) GetStatistics(ginContext *gin.Conte
 
 // PrepareJournalLink records nothing; it only reads what the link would fill in.
 func (recordHandler *SpotTradeRecordHandler) PrepareJournalLink(ginContext *gin.Context) {
-	prefillDto, err := recordHandler.spotTradeJournalApplication.PrepareJournalLink(
+	prefillDto, err := recordHandler.spotTradeJournalService.PrepareJournalLink(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), ginContext.Param("identifier"))
 	if err != nil {
 		recordHandler.respondWithError(ginContext, err)
@@ -96,7 +96,7 @@ func (recordHandler *SpotTradeRecordHandler) GetTrade(ginContext *gin.Context) {
 		return
 	}
 
-	recordDto, err := recordHandler.spotTradeJournalApplication.GetTrade(
+	recordDto, err := recordHandler.spotTradeJournalService.GetTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -107,7 +107,7 @@ func (recordHandler *SpotTradeRecordHandler) DeleteTrade(ginContext *gin.Context
 		return
 	}
 
-	if err := recordHandler.spotTradeJournalApplication.DeleteTrade(
+	if err := recordHandler.spotTradeJournalService.DeleteTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		recordHandler.respondWithError(ginContext, err)
 		return
@@ -128,7 +128,7 @@ func (recordHandler *SpotTradeRecordHandler) AddFill(ginContext *gin.Context) {
 		return
 	}
 
-	recordDto, err := recordHandler.spotTradeJournalApplication.AddFill(
+	recordDto, err := recordHandler.spotTradeJournalService.AddFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillRequest.ToWriteDto())
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -145,7 +145,7 @@ func (recordHandler *SpotTradeRecordHandler) AddFills(ginContext *gin.Context) {
 		return
 	}
 
-	recordDto, err := recordHandler.spotTradeJournalApplication.AddFills(
+	recordDto, err := recordHandler.spotTradeJournalService.AddFills(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, batchRequest.ToWriteDtos())
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -166,7 +166,7 @@ func (recordHandler *SpotTradeRecordHandler) AmendFill(ginContext *gin.Context) 
 		return
 	}
 
-	recordDto, err := recordHandler.spotTradeJournalApplication.AmendFill(
+	recordDto, err := recordHandler.spotTradeJournalService.AmendFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillID, fillRequest.ToWriteDto())
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -181,7 +181,7 @@ func (recordHandler *SpotTradeRecordHandler) RemoveFill(ginContext *gin.Context)
 		return
 	}
 
-	recordDto, err := recordHandler.spotTradeJournalApplication.RemoveFill(
+	recordDto, err := recordHandler.spotTradeJournalService.RemoveFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillID)
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -198,7 +198,7 @@ func (recordHandler *SpotTradeRecordHandler) AmendPlan(ginContext *gin.Context) 
 		return
 	}
 
-	recordDto, err := recordHandler.spotTradeJournalApplication.AmendPlan(
+	recordDto, err := recordHandler.spotTradeJournalService.AmendPlan(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, planRequest.ToWriteDto())
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -215,7 +215,7 @@ func (recordHandler *SpotTradeRecordHandler) AddNote(ginContext *gin.Context) {
 		return
 	}
 
-	recordDto, err := recordHandler.spotTradeJournalApplication.AddNote(
+	recordDto, err := recordHandler.spotTradeJournalService.AddNote(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, noteRequest.Content)
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -232,7 +232,7 @@ func (recordHandler *SpotTradeRecordHandler) WriteReview(ginContext *gin.Context
 		return
 	}
 
-	recordDto, err := recordHandler.spotTradeJournalApplication.WriteReview(
+	recordDto, err := recordHandler.spotTradeJournalService.WriteReview(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, reviewRequest.ToWriteDto())
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -249,7 +249,7 @@ func (recordHandler *SpotTradeRecordHandler) AssignSetupTags(ginContext *gin.Con
 		return
 	}
 
-	recordDto, err := recordHandler.spotTradeJournalApplication.AssignSetupTags(
+	recordDto, err := recordHandler.spotTradeJournalService.AssignSetupTags(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, setupTagsRequest.SetupTagIDs)
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }

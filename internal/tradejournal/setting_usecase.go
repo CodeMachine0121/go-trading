@@ -53,7 +53,7 @@ func (tradeJournalSettingService *TradeJournalSettingService) SaveFeeRates(
 		return TradeJournalSettingDto{}, findError
 	}
 
-	updatedSetting, validationError := NewTradeJournalSettingDomain(setting).WithFeeRates(writeDto)
+	updatedSetting, validationError := setting.ToDomain().WithFeeRates(writeDto)
 	if validationError != nil {
 		return TradeJournalSettingDto{}, validationError
 	}
@@ -77,16 +77,9 @@ func (tradeJournalSettingService *TradeJournalSettingService) ListTags(
 		return nil, findError
 	}
 
-	if NewTradeJournalSettingDomain(setting).NeedsDefaultMistakeTags() {
-		defaultTags := make([]TradeTag, 0, len(DefaultMistakeTagNames))
-		for _, name := range DefaultMistakeTagNames {
-			defaultTags = append(defaultTags, TradeTag{
-				OwnerID: ownerID, Kind: string(TradeTagKindMistake), Name: name,
-			})
-		}
-
+	if setting.ToDomain().NeedsDefaultMistakeTags() {
 		if seedError := tradeJournalSettingService.tradeTagRepository.CreateIfAbsent(
-			executionContext, defaultTags); seedError != nil {
+			executionContext, setting.ToDomain().DefaultMistakeTags(ownerID)); seedError != nil {
 			return nil, seedError
 		}
 
@@ -189,50 +182,4 @@ func (tradeJournalSettingService *TradeJournalSettingService) findOwnedTag(
 	}
 
 	return tag, nil
-}
-
-type TradeJournalSettingApplication struct {
-	tradeJournalSettingService *TradeJournalSettingService
-}
-
-func NewTradeJournalSettingApplication(
-	tradeJournalSettingService *TradeJournalSettingService,
-) *TradeJournalSettingApplication {
-	return &TradeJournalSettingApplication{tradeJournalSettingService: tradeJournalSettingService}
-}
-
-func (tradeJournalSettingApplication *TradeJournalSettingApplication) GetSetting(
-	executionContext context.Context, userID uint,
-) (TradeJournalSettingDto, error) {
-	return tradeJournalSettingApplication.tradeJournalSettingService.GetSetting(executionContext, userID)
-}
-
-func (tradeJournalSettingApplication *TradeJournalSettingApplication) SaveFeeRates(
-	executionContext context.Context, userID uint, writeDto TradeJournalSettingWriteDto,
-) (TradeJournalSettingDto, error) {
-	return tradeJournalSettingApplication.tradeJournalSettingService.SaveFeeRates(executionContext, userID, writeDto)
-}
-
-func (tradeJournalSettingApplication *TradeJournalSettingApplication) ListTags(
-	executionContext context.Context, ownerID uint,
-) ([]TradeTagDto, error) {
-	return tradeJournalSettingApplication.tradeJournalSettingService.ListTags(executionContext, ownerID)
-}
-
-func (tradeJournalSettingApplication *TradeJournalSettingApplication) CreateTag(
-	executionContext context.Context, ownerID uint, writeDto TradeTagWriteDto,
-) (TradeTagDto, error) {
-	return tradeJournalSettingApplication.tradeJournalSettingService.CreateTag(executionContext, ownerID, writeDto)
-}
-
-func (tradeJournalSettingApplication *TradeJournalSettingApplication) RenameTag(
-	executionContext context.Context, ownerID uint, id uint, name string,
-) (TradeTagDto, error) {
-	return tradeJournalSettingApplication.tradeJournalSettingService.RenameTag(executionContext, ownerID, id, name)
-}
-
-func (tradeJournalSettingApplication *TradeJournalSettingApplication) DeleteTag(
-	executionContext context.Context, ownerID uint, id uint,
-) error {
-	return tradeJournalSettingApplication.tradeJournalSettingService.DeleteTag(executionContext, ownerID, id)
 }

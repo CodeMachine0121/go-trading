@@ -30,8 +30,8 @@ const journalQueryMaxResults = 1000
 
 var journalBuyAt = time.Date(2026, 9, 24, 1, 5, 0, 0, time.UTC)
 
-type spotTradeJournalApplicationUnderTest struct {
-	application                    *SpotTradeJournalApplication
+type spotTradeJournalUseCaseUnderTest struct {
+	useCase                        *SpotTradeJournalService
 	spotTradeRecordRepository      *MockSpotTradeRecordRepository
 	tradeTagRepository             *MockTradeTagRepository
 	tradingStrategyRepository      *tradingstrategy.MockTradingStrategyRepository
@@ -41,9 +41,9 @@ type spotTradeJournalApplicationUnderTest struct {
 	strategyBotRunRecordRepository *strategybot.MockStrategyBotRunRecordRepository
 }
 
-func newSpotTradeJournalApplicationUnderTest(t *testing.T) spotTradeJournalApplicationUnderTest {
+func newSpotTradeJournalUseCaseUnderTest(t *testing.T) spotTradeJournalUseCaseUnderTest {
 	mockController := gomock.NewController(t)
-	fixture := spotTradeJournalApplicationUnderTest{
+	fixture := spotTradeJournalUseCaseUnderTest{
 		spotTradeRecordRepository:      NewMockSpotTradeRecordRepository(mockController),
 		tradeTagRepository:             NewMockTradeTagRepository(mockController),
 		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(mockController),
@@ -55,32 +55,34 @@ func newSpotTradeJournalApplicationUnderTest(t *testing.T) spotTradeJournalAppli
 	now := func() time.Time { return journalMoment }
 	fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Len(0)).Return(nil, nil).AnyTimes()
 
-	fixture.application = NewSpotTradeJournalApplication(
-		NewSpotTradeJournalService(
-			fixture.spotTradeRecordRepository, fixture.tradeTagRepository,
-			NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), fixture.tradingSymbolRepository,
-			NewSpotTradeFiguresUseCase(fixture.kCandleRepository, NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), now), now,
-		),
-		NewTradeJournalLinkService(user.NewMockOpaqueIdentifierProxy(mockController),
-			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"))
+	fixture.useCase = spotTradeJournalOver(Deps{
+		SpotTradeRecords:  fixture.spotTradeRecordRepository,
+		TradeTags:         fixture.tradeTagRepository,
+		TradingStrategies: fixture.tradingStrategyRepository,
+		TradingSymbols:    fixture.tradingSymbolRepository,
+		KCandles:          fixture.kCandleRepository,
+		JournalLinks: NewTradeJournalLinkService(user.NewMockOpaqueIdentifierProxy(mockController),
+			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"),
+		Now: now,
+	})
 
 	return fixture
 }
 
 // quietMarket answers every spot market read with nothing, so a test only arranges the reads it is about.
-func (fixture spotTradeJournalApplicationUnderTest) quietMarket() {
+func (fixture spotTradeJournalUseCaseUnderTest) quietMarket() {
 	fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(kcandle.PriceExtremesVo{}, nil).AnyTimes()
 }
 
-func (fixture spotTradeJournalApplicationUnderTest) knowsSymbol(symbol string, market string) {
+func (fixture spotTradeJournalUseCaseUnderTest) knowsSymbol(symbol string, market string) {
 	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), symbol).
 		Return(tradingsymbol.TradingSymbol{Symbol: symbol, Market: market}, true, nil).AnyTimes()
 }
 
 // createsWhatItIsGiven hands back the trade as stored, with identifiers filled in.
-func (fixture spotTradeJournalApplicationUnderTest) createsWhatItIsGiven() {
+func (fixture spotTradeJournalUseCaseUnderTest) createsWhatItIsGiven() {
 	fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(SpotTradeRecord{}, false, nil).AnyTimes()
 	fixture.spotTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(
@@ -94,7 +96,7 @@ func (fixture spotTradeJournalApplicationUnderTest) createsWhatItIsGiven() {
 }
 
 // savesWhatItIsGiven hands back the trade as saved.
-func (fixture spotTradeJournalApplicationUnderTest) savesWhatItIsGiven() {
+func (fixture spotTradeJournalUseCaseUnderTest) savesWhatItIsGiven() {
 	fixture.spotTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, record SpotTradeRecord) (SpotTradeRecord, error) {
 			return record, nil
@@ -123,14 +125,14 @@ func aTaiwanBuy(price string, quantity string) SpotTradeFillWriteDto {
 	}
 }
 
-func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
+func TestSpotTradeJournalUseCaseRecordTrade(t *testing.T) {
 	t.Run("a Taiwan stock buy is recorded as a holding counted in New Taiwan dollars", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.createsWhatItIsGiven()
 
-		trade, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		trade, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: " 2330 ", FirstBuyFill: aTaiwanBuy("1050", "1000")})
 
 		require.NoError(t, err)
@@ -146,12 +148,12 @@ func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
 	})
 
 	t.Run("a crypto buy with no time is recorded now and counted in USDT", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.knowsSymbol("BTCUSDT", "crypto")
 		fixture.createsWhatItIsGiven()
 
-		trade, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		trade, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "btcusdt", FirstBuyFill: SpotTradeFillWriteDto{
 				Price: decimal.RequireFromString("97900"), Quantity: decimal.RequireFromString("0.05")}})
 
@@ -161,12 +163,12 @@ func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
 	})
 
 	t.Run("a symbol already held points at the trade to add to", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), journalOwnerID, "2330").
 			Return(aHeldTaiwanTrade(), true, nil)
 
-		_, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		_, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000")})
 
 		openHolding, isOpenHolding := errors.AsType[SpotTradeOpenHoldingExistsError](err)
@@ -176,19 +178,19 @@ func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
 	})
 
 	t.Run("an unknown symbol, a leverage and part of a share are refused", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ABCXYZ").
 			Return(tradingsymbol.TradingSymbol{}, false, nil)
 
-		_, unknownError := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		_, unknownError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "ABCXYZ", FirstBuyFill: aTaiwanBuy("1", "1")})
-		_, leverageError := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		_, leverageError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"),
 			Leverage: decimal.NewNullDecimal(decimal.NewFromInt(10))})
-		_, shareError := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		_, shareError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000.5")})
-		_, blankError := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		_, blankError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "  ", FirstBuyFill: aTaiwanBuy("1050", "1000")})
 
 		require.ErrorIs(t, unknownError, ErrSpotTradeValidation)
@@ -201,7 +203,7 @@ func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
 	})
 
 	t.Run("only the person's own spot trading strategy can be named", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.createsWhatItIsGiven()
@@ -214,11 +216,11 @@ func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{strangers}).
 			Return([]tradingstrategy.TradingStrategy{}, nil)
 
-		trade, ownError := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		trade, ownError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"), TradingStrategyID: &ownSpot})
-		_, contractError := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		_, contractError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"), TradingStrategyID: &ownContract})
-		_, strangerError := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		_, strangerError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"), TradingStrategyID: &strangers})
 
 		require.NoError(t, ownError)
@@ -229,41 +231,41 @@ func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
 	})
 
 	t.Run("a strategy that cannot be read stops the recording", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
 		unreadable := uint(14)
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{unreadable}).
 			Return(nil, errStorageDown)
 
-		_, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		_, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"), TradingStrategyID: &unreadable})
 
 		require.ErrorIs(t, err, errStorageDown)
 	})
 
 	t.Run("somebody else's setup tag is not found", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), []uint{9}).
 			Return([]TradeTag{{ID: 9, OwnerID: journalOwnerID + 1, Kind: "setup", Name: "突破"}}, nil)
 
-		_, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		_, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"), SetupTagIDs: []uint{9}})
 
 		require.ErrorIs(t, err, ErrTradeTagNotFound)
 	})
 
 	t.Run("storage failures come back as they are", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "0050").Return(tradingsymbol.TradingSymbol{}, false, errStorageDown)
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), journalOwnerID, "2330").
 			Return(SpotTradeRecord{}, false, errStorageDown).Times(1)
 
-		_, symbolError := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		_, symbolError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "0050", FirstBuyFill: aTaiwanBuy("1", "1")})
-		_, openError := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		_, openError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000")})
 
 		require.ErrorIs(t, symbolError, errStorageDown)
@@ -271,16 +273,16 @@ func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
 	})
 }
 
-func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
+func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
 	t.Run("selling everything closes the trade with its return", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.savesWhatItIsGiven()
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldTaiwanTrade(), nil)
 		soldAt := journalBuyAt.Add(26 * time.Hour)
 		fee := decimal.NewNullDecimal(decimal.RequireFromString("2100"))
 
-		trade, err := fixture.application.AddFill(context.Background(), journalOwnerID, 5, SpotTradeFillWriteDto{
+		trade, err := fixture.useCase.AddFill(context.Background(), journalOwnerID, 5, SpotTradeFillWriteDto{
 			Kind: "sell", FilledAt: &soldAt, Price: decimal.RequireFromString("1120"),
 			Quantity: decimal.RequireFromString("1000"), Fee: fee})
 
@@ -294,11 +296,11 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 	})
 
 	t.Run("selling more than is held is refused", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldTaiwanTrade(), nil)
 		soldAt := journalBuyAt.Add(time.Hour)
 
-		_, err := fixture.application.AddFill(context.Background(), journalOwnerID, 5, SpotTradeFillWriteDto{
+		_, err := fixture.useCase.AddFill(context.Background(), journalOwnerID, 5, SpotTradeFillWriteDto{
 			Kind: "sell", FilledAt: &soldAt, Price: decimal.RequireFromString("1120"), Quantity: decimal.RequireFromString("1200")})
 
 		require.ErrorIs(t, err, ErrSpotTradeValidation)
@@ -306,16 +308,16 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 	})
 
 	t.Run("a buy is corrected and a spare buy removed while held", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.savesWhatItIsGiven()
 		held := aHeldTaiwanTrade()
 		held.Fills = append(held.Fills, spotFillAt(2, SpotTradeFillKindBuy, journalBuyAt, "1060", "100"))
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(held, nil).Times(2)
 
-		amended, amendError := fixture.application.AmendFill(context.Background(), journalOwnerID, 5, 1, SpotTradeFillWriteDto{
+		amended, amendError := fixture.useCase.AmendFill(context.Background(), journalOwnerID, 5, 1, SpotTradeFillWriteDto{
 			Kind: "buy", FilledAt: &journalBuyAt, Price: decimal.RequireFromString("1040"), Quantity: decimal.RequireFromString("1000")})
-		removed, removeError := fixture.application.RemoveFill(context.Background(), journalOwnerID, 5, 2)
+		removed, removeError := fixture.useCase.RemoveFill(context.Background(), journalOwnerID, 5, 2)
 
 		require.NoError(t, amendError)
 		assert.Equal(t, "1100", amended.Holding.String())
@@ -324,7 +326,7 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 	})
 
 	t.Run("the plan, a note, the review and setup tags go through the trade", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.savesWhatItIsGiven()
 		closed := aHeldTaiwanTrade()
@@ -339,12 +341,12 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), []uint{3}).Return([]TradeTag{chasing}, nil)
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), []uint{4}).Return([]TradeTag{breakout}, nil)
 
-		planned, planError := fixture.application.AmendPlan(context.Background(), journalOwnerID, 5, TradePlanWriteDto{
+		planned, planError := fixture.useCase.AmendPlan(context.Background(), journalOwnerID, 5, TradePlanWriteDto{
 			PlannedStopLossPrice: decimal.NewNullDecimal(decimal.RequireFromString("1000"))})
-		noted, noteError := fixture.application.AddNote(context.Background(), journalOwnerID, 5, "盤後補記")
-		reviewed, reviewError := fixture.application.WriteReview(context.Background(), journalOwnerID, 5, TradeReviewWriteDto{
+		noted, noteError := fixture.useCase.AddNote(context.Background(), journalOwnerID, 5, "盤後補記")
+		reviewed, reviewError := fixture.useCase.WriteReview(context.Background(), journalOwnerID, 5, TradeReviewWriteDto{
 			ExecutionScore: 4, MistakeTagIDs: []uint{3}})
-		tagged, tagError := fixture.application.AssignSetupTags(context.Background(), journalOwnerID, 5, []uint{4})
+		tagged, tagError := fixture.useCase.AssignSetupTags(context.Background(), journalOwnerID, 5, []uint{4})
 
 		require.NoError(t, planError)
 		assert.Equal(t, "1000", planned.Plan.PlannedStopLossPrice.Decimal.String())
@@ -358,16 +360,16 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 	})
 
 	t.Run("a closed trade's plan is locked and unreadable tags stop the change", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		closed := aHeldTaiwanTrade()
 		closed.Status = "closed"
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(closed, nil)
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Len(1)).Return(nil, errStorageDown).Times(2)
 
-		_, planError := fixture.application.AmendPlan(context.Background(), journalOwnerID, 5, TradePlanWriteDto{})
-		_, reviewError := fixture.application.WriteReview(context.Background(), journalOwnerID, 5, TradeReviewWriteDto{
+		_, planError := fixture.useCase.AmendPlan(context.Background(), journalOwnerID, 5, TradePlanWriteDto{})
+		_, reviewError := fixture.useCase.WriteReview(context.Background(), journalOwnerID, 5, TradeReviewWriteDto{
 			ExecutionScore: 4, MistakeTagIDs: []uint{3}})
-		_, tagError := fixture.application.AssignSetupTags(context.Background(), journalOwnerID, 5, []uint{4})
+		_, tagError := fixture.useCase.AssignSetupTags(context.Background(), journalOwnerID, 5, []uint{4})
 
 		require.ErrorIs(t, planError, ErrSpotTradeLocked)
 		require.ErrorIs(t, reviewError, errStorageDown)
@@ -375,21 +377,21 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 	})
 
 	t.Run("a deleted spot trade answers not found to every change and is never saved", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(20)).
 			Return(SpotTradeRecord{}, SpotTradeNotFound(20)).AnyTimes()
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 		ctx := context.Background()
 
-		_, addError := fixture.application.AddFill(ctx, journalOwnerID, 20, SpotTradeFillWriteDto{})
-		_, amendError := fixture.application.AmendFill(ctx, journalOwnerID, 20, 1, SpotTradeFillWriteDto{})
-		_, removeError := fixture.application.RemoveFill(ctx, journalOwnerID, 20, 1)
-		_, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 20, TradePlanWriteDto{})
-		_, noteError := fixture.application.AddNote(ctx, journalOwnerID, 20, "事後補記")
-		_, reviewError := fixture.application.WriteReview(ctx, journalOwnerID, 20, TradeReviewWriteDto{})
-		_, tagError := fixture.application.AssignSetupTags(ctx, journalOwnerID, 20, nil)
-		_, getError := fixture.application.GetTrade(ctx, journalOwnerID, 20)
-		deleteError := fixture.application.DeleteTrade(ctx, journalOwnerID, 20)
+		_, addError := fixture.useCase.AddFill(ctx, journalOwnerID, 20, SpotTradeFillWriteDto{})
+		_, amendError := fixture.useCase.AmendFill(ctx, journalOwnerID, 20, 1, SpotTradeFillWriteDto{})
+		_, removeError := fixture.useCase.RemoveFill(ctx, journalOwnerID, 20, 1)
+		_, planError := fixture.useCase.AmendPlan(ctx, journalOwnerID, 20, TradePlanWriteDto{})
+		_, noteError := fixture.useCase.AddNote(ctx, journalOwnerID, 20, "事後補記")
+		_, reviewError := fixture.useCase.WriteReview(ctx, journalOwnerID, 20, TradeReviewWriteDto{})
+		_, tagError := fixture.useCase.AssignSetupTags(ctx, journalOwnerID, 20, nil)
+		_, getError := fixture.useCase.GetTrade(ctx, journalOwnerID, 20)
+		deleteError := fixture.useCase.DeleteTrade(ctx, journalOwnerID, 20)
 
 		for _, err := range []error{addError, amendError, removeError, planError, noteError, reviewError, tagError, getError, deleteError} {
 			require.ErrorIs(t, err, ErrSpotTradeNotFound)
@@ -398,14 +400,14 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 	})
 
 	t.Run("somebody else's trade is not found for any change or delete", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		strangers := aHeldTaiwanTrade()
 		strangers.OwnerID = journalOwnerID + 1
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(strangers, nil).AnyTimes()
 
-		_, getError := fixture.application.GetTrade(context.Background(), journalOwnerID, 5)
-		_, noteError := fixture.application.AddNote(context.Background(), journalOwnerID, 5, "偷看")
-		deleteError := fixture.application.DeleteTrade(context.Background(), journalOwnerID, 5)
+		_, getError := fixture.useCase.GetTrade(context.Background(), journalOwnerID, 5)
+		_, noteError := fixture.useCase.AddNote(context.Background(), journalOwnerID, 5, "偷看")
+		deleteError := fixture.useCase.DeleteTrade(context.Background(), journalOwnerID, 5)
 
 		for _, err := range []error{getError, noteError, deleteError} {
 			require.ErrorIs(t, err, ErrSpotTradeNotFound)
@@ -414,27 +416,27 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 	})
 
 	t.Run("a spot trade deleted by a concurrent request is not found", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldTaiwanTrade(), nil)
 		fixture.spotTradeRecordRepository.EXPECT().MarkDeleted(gomock.Any(), uint(5), gomock.Any()).
 			Return(SpotTradeNotFound(5))
 
-		err := fixture.application.DeleteTrade(context.Background(), journalOwnerID, 5)
+		err := fixture.useCase.DeleteTrade(context.Background(), journalOwnerID, 5)
 
 		require.ErrorIs(t, err, ErrSpotTradeNotFound)
 	})
 
 	t.Run("the owner deletes a trade, and failed reads or saves come back", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldTaiwanTrade(), nil).Times(2)
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(6)).Return(SpotTradeRecord{}, errStorageDown).Times(2)
 		fixture.spotTradeRecordRepository.EXPECT().MarkDeleted(gomock.Any(), uint(5), journalMoment.UTC()).Return(nil)
 		fixture.spotTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(SpotTradeRecord{}, errStorageDown)
 
-		require.NoError(t, fixture.application.DeleteTrade(context.Background(), journalOwnerID, 5))
-		_, saveError := fixture.application.AddNote(context.Background(), journalOwnerID, 5, "盤後補記")
-		_, readError := fixture.application.AddNote(context.Background(), journalOwnerID, 6, "盤後補記")
-		deleteReadError := fixture.application.DeleteTrade(context.Background(), journalOwnerID, 6)
+		require.NoError(t, fixture.useCase.DeleteTrade(context.Background(), journalOwnerID, 5))
+		_, saveError := fixture.useCase.AddNote(context.Background(), journalOwnerID, 5, "盤後補記")
+		_, readError := fixture.useCase.AddNote(context.Background(), journalOwnerID, 6, "盤後補記")
+		deleteReadError := fixture.useCase.DeleteTrade(context.Background(), journalOwnerID, 6)
 
 		require.ErrorIs(t, saveError, errStorageDown)
 		require.ErrorIs(t, readError, errStorageDown)
@@ -442,9 +444,9 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 	})
 }
 
-func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
+func TestSpotTradeJournalUseCaseReadsTrades(t *testing.T) {
 	t.Run("the detail marks a held trade at the latest price and reads the swing while held", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		held := aHeldTaiwanTrade()
 		held.PlannedStopLossPrice = decimal.NewNullDecimal(decimal.RequireFromString("1000"))
 		followed := uint(11)
@@ -458,7 +460,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{followed}).
 			Return([]tradingstrategy.TradingStrategy{}, nil)
 
-		trade, err := fixture.application.GetTrade(context.Background(), journalOwnerID, 5)
+		trade, err := fixture.useCase.GetTrade(context.Background(), journalOwnerID, 5)
 
 		require.NoError(t, err)
 		assert.Equal(t, "30000", trade.Outcome.FloatingProfit.Amount.String())
@@ -468,13 +470,13 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 	})
 
 	t.Run("an unreadable market only leaves its own figures unavailable", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldTaiwanTrade(), nil)
 		fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
 		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(kcandle.PriceExtremesVo{}, errStorageDown)
 
-		trade, err := fixture.application.GetTrade(context.Background(), journalOwnerID, 5)
+		trade, err := fixture.useCase.GetTrade(context.Background(), journalOwnerID, 5)
 
 		require.NoError(t, err)
 		assert.Equal(t, "noLatestPrice", trade.Outcome.FloatingProfit.UnavailableReason)
@@ -482,7 +484,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 	})
 
 	t.Run("the list narrows as asked and names the strategies it can read", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		followed, deleted := uint(11), uint(12)
 		first := aHeldTaiwanTrade()
@@ -497,7 +499,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{followed, deleted}).
 			Return([]tradingstrategy.TradingStrategy{{ID: followed, Name: "台積電波段"}}, nil)
 
-		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{
+		page, err := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{
 			Status: "open", Symbol: "2330", Market: "taiwanStock", Period: "7d", Limit: 500})
 
 		require.NoError(t, err)
@@ -508,7 +510,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 	})
 
 	t.Run("a list without limits takes twenty and unreadable strategy names orphan nothing", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		followed := uint(11)
 		trade := aHeldTaiwanTrade()
@@ -518,22 +520,22 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{followed}).
 			Return(nil, errStorageDown)
 
-		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
+		page, err := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
 
 		require.NoError(t, err)
 		assert.False(t, page.Trades[0].TradingStrategyDeleted)
 	})
 
 	t.Run("an unknown status, market, symbol or period is refused, and a failed read comes back", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(nil, int64(0), errStorageDown)
 
-		_, statusError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Status: "planned"})
-		_, marketError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Market: "futures"})
-		_, symbolError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Symbol: "BTC\x00USDT"})
-		_, periodError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Period: "1y"})
-		_, readError := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
+		_, statusError := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Status: "planned"})
+		_, marketError := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Market: "futures"})
+		_, symbolError := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Symbol: "BTC\x00USDT"})
+		_, periodError := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Period: "1y"})
+		_, readError := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
 
 		require.ErrorIs(t, statusError, ErrSpotTradeValidation)
 		assert.Contains(t, statusError.Error(), "狀態只有 open、closed 與 reviewed")
@@ -546,7 +548,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 	})
 
 	t.Run("statistics are grouped by market over the period asked", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		closed := aHeldTaiwanTrade()
 		closedAt := journalBuyAt.Add(time.Hour)
 		closed.Fills = append(closed.Fills, spotFillAt(2, SpotTradeFillKindSell, closedAt, "1100", "1000"))
@@ -558,9 +560,9 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 		fixture.spotTradeRecordRepository.EXPECT().FindClosedByOwner(gomock.Any(), journalOwnerID, gomock.Nil()).
 			Return(nil, errStorageDown)
 
-		statistics, err := fixture.application.GetStatistics(context.Background(), journalOwnerID, "")
-		_, readError := fixture.application.GetStatistics(context.Background(), journalOwnerID, "all")
-		_, periodError := fixture.application.GetStatistics(context.Background(), journalOwnerID, "1y")
+		statistics, err := fixture.useCase.GetStatistics(context.Background(), journalOwnerID, "")
+		_, readError := fixture.useCase.GetStatistics(context.Background(), journalOwnerID, "all")
+		_, periodError := fixture.useCase.GetStatistics(context.Background(), journalOwnerID, "1y")
 
 		require.NoError(t, err)
 		assert.Equal(t, "30d", statistics.Period)
@@ -585,9 +587,9 @@ func aSpotRound(result string) strategybot.StrategyBotRunRecord {
 	}
 }
 
-func TestSpotTradeJournalApplicationJournalLinks(t *testing.T) {
+func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 	t.Run("a spot buy prefills a new trade and records nothing", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
 			Return(aSpotRound("buy"), true, nil)
@@ -595,7 +597,7 @@ func TestSpotTradeJournalApplicationJournalLinks(t *testing.T) {
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), journalOwnerID, "2330").
 			Return(SpotTradeRecord{}, false, nil)
 
-		prefill, err := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
+		prefill, err := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
 
 		require.NoError(t, err)
 		assert.Equal(t, "newTrade", prefill.Mode)
@@ -605,7 +607,7 @@ func TestSpotTradeJournalApplicationJournalLinks(t *testing.T) {
 	})
 
 	t.Run("a spot exit while holding sells what is held", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
 			Return(aSpotRound("sell"), true, nil)
@@ -613,7 +615,7 @@ func TestSpotTradeJournalApplicationJournalLinks(t *testing.T) {
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), journalOwnerID, "2330").
 			Return(aHeldTaiwanTrade(), true, nil)
 
-		prefill, err := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
+		prefill, err := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
 
 		require.NoError(t, err)
 		assert.Equal(t, "addSellFill", prefill.Mode)
@@ -622,21 +624,21 @@ func TestSpotTradeJournalApplicationJournalLinks(t *testing.T) {
 	})
 
 	t.Run("a contract bot's link does not open in the spot journal", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		contractBot := aSpotBot()
 		contractBot.MarketDataKind = "contractKCandle"
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
 			Return(aSpotRound("buy"), true, nil)
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(contractBot, nil)
 
-		_, err := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
+		_, err := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
 
 		require.ErrorIs(t, err, ErrJournalLinkNotFound)
 		assert.Contains(t, err.Error(), "這條連結屬於合約交易日誌")
 	})
 
 	t.Run("a forgotten round, an unreadable symbol and an unreadable holding come back", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "gone").
 			Return(strategybot.StrategyBotRunRecord{}, false, nil)
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
@@ -647,9 +649,9 @@ func TestSpotTradeJournalApplicationJournalLinks(t *testing.T) {
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), journalOwnerID, "2330").
 			Return(SpotTradeRecord{}, false, errStorageDown)
 
-		_, goneError := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "gone")
-		_, symbolError := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
-		_, holdingError := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
+		_, goneError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "gone")
+		_, symbolError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
+		_, holdingError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
 
 		require.ErrorIs(t, goneError, ErrJournalLinkNotFound)
 		assert.Contains(t, goneError.Error(), "這一輪的建議已不在紀錄中")
@@ -658,7 +660,7 @@ func TestSpotTradeJournalApplicationJournalLinks(t *testing.T) {
 	})
 
 	t.Run("saving from a spot link keeps the round's suggestion and measures the slippage", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.createsWhatItIsGiven()
@@ -666,7 +668,7 @@ func TestSpotTradeJournalApplicationJournalLinks(t *testing.T) {
 			Return(aSpotRound("buy"), true, nil)
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(aSpotBot(), nil)
 
-		trade, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		trade, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "100"), JournalLinkIdentifier: "abc"})
 
 		require.NoError(t, err)
@@ -678,7 +680,7 @@ func TestSpotTradeJournalApplicationJournalLinks(t *testing.T) {
 	})
 
 	t.Run("saving from a contract bot's link records the spot trade without a source", func(t *testing.T) {
-		fixture := newSpotTradeJournalApplicationUnderTest(t)
+		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.createsWhatItIsGiven()
@@ -688,7 +690,7 @@ func TestSpotTradeJournalApplicationJournalLinks(t *testing.T) {
 			Return(aSpotRound("buy"), true, nil)
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(contractBot, nil)
 
-		trade, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+		trade, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "100"), JournalLinkIdentifier: "abc"})
 
 		require.NoError(t, err)
@@ -740,11 +742,14 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 			Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 		comparisonApplication := NewSpotTradeLiveComparisonApplication(
-			NewSpotTradeJournalService(
-				spotTradeRecordRepository, NewMockTradeTagRepository(controller),
-				NewFollowedStrategyUseCase(tradingStrategyRepository), tradingsymbol.NewMockTradingSymbolRepository(controller),
-				NewSpotTradeFiguresUseCase(kCandleRepository, NewFollowedStrategyUseCase(tradingStrategyRepository), now), now,
-			),
+			spotTradeJournalOver(Deps{
+				SpotTradeRecords:  spotTradeRecordRepository,
+				TradeTags:         NewMockTradeTagRepository(controller),
+				TradingStrategies: tradingStrategyRepository,
+				TradingSymbols:    tradingsymbol.NewMockTradingSymbolRepository(controller),
+				KCandles:          kCandleRepository,
+				Now:               now,
+			}),
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 			backtest.NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
 			backtest.NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), journalQueryMaxResults, 0),
@@ -874,7 +879,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 	})
 }
 
-func TestSpotTradeJournalApplicationReadsLatestPricesOncePerPage(t *testing.T) {
+func TestSpotTradeJournalUseCaseReadsLatestPricesOncePerPage(t *testing.T) {
 	soldAt := journalBuyAt.Add(26 * time.Hour)
 	aSoldTrade := func(id uint, symbol string) SpotTradeRecord {
 		record := aHeldTaiwanTrade()
@@ -896,13 +901,13 @@ func TestSpotTradeJournalApplicationReadsLatestPricesOncePerPage(t *testing.T) {
 	testCases := []struct {
 		name    string
 		records []SpotTradeRecord
-		arrange func(fixture spotTradeJournalApplicationUnderTest)
+		arrange func(fixture spotTradeJournalUseCaseUnderTest)
 		verify  func(t *testing.T, page SpotTradeRecordPageDto)
 	}{
 		{
 			name:    "every held symbol is priced in one read",
 			records: []SpotTradeRecord{aHeldTradeOf(5, "2330"), aHeldTradeOf(6, "0050"), aSoldTrade(7, "2317")},
-			arrange: func(fixture spotTradeJournalApplicationUnderTest) {
+			arrange: func(fixture spotTradeJournalUseCaseUnderTest) {
 				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"2330", "0050"}).
 					Return([]kcandle.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil).Times(1)
 			},
@@ -915,7 +920,7 @@ func TestSpotTradeJournalApplicationReadsLatestPricesOncePerPage(t *testing.T) {
 		{
 			name:    "nothing held reads no price and no strategy names",
 			records: []SpotTradeRecord{aSoldTrade(7, "2317")},
-			arrange: func(fixture spotTradeJournalApplicationUnderTest) {
+			arrange: func(fixture spotTradeJournalUseCaseUnderTest) {
 				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Times(0)
 				fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 			},
@@ -927,7 +932,7 @@ func TestSpotTradeJournalApplicationReadsLatestPricesOncePerPage(t *testing.T) {
 		{
 			name:    "an unreadable price is reported missing, not zero",
 			records: []SpotTradeRecord{aHeldTradeOf(5, "2330")},
-			arrange: func(fixture spotTradeJournalApplicationUnderTest) {
+			arrange: func(fixture spotTradeJournalUseCaseUnderTest) {
 				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
 			},
 			verify: func(t *testing.T, page SpotTradeRecordPageDto) {
@@ -939,12 +944,12 @@ func TestSpotTradeJournalApplicationReadsLatestPricesOncePerPage(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			fixture := newSpotTradeJournalApplicationUnderTest(t)
+			fixture := newSpotTradeJournalUseCaseUnderTest(t)
 			testCase.arrange(fixture)
 			fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, gomock.Any()).
 				Return(testCase.records, int64(len(testCase.records)), nil)
 
-			page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
+			page, err := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
 
 			require.NoError(t, err)
 			testCase.verify(t, page)
@@ -952,7 +957,7 @@ func TestSpotTradeJournalApplicationReadsLatestPricesOncePerPage(t *testing.T) {
 	}
 }
 
-func TestSpotTradeJournalApplicationRecordsAndAddsSeveralFillsAtOnce(t *testing.T) {
+func TestSpotTradeJournalUseCaseRecordsAndAddsSeveralFillsAtOnce(t *testing.T) {
 	fillAt := func(offset time.Duration) *time.Time {
 		filledAt := journalBuyAt.Add(offset)
 		return &filledAt
@@ -986,7 +991,7 @@ func TestSpotTradeJournalApplicationRecordsAndAddsSeveralFillsAtOnce(t *testing.
 
 		for _, testCase := range testCases {
 			t.Run(testCase.name, func(t *testing.T) {
-				fixture := newSpotTradeJournalApplicationUnderTest(t)
+				fixture := newSpotTradeJournalUseCaseUnderTest(t)
 				fixture.quietMarket()
 				fixture.knowsSymbol("2330", "taiwanStock")
 				fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -997,7 +1002,7 @@ func TestSpotTradeJournalApplicationRecordsAndAddsSeveralFillsAtOnce(t *testing.
 						return record, nil
 					}).Times(testCase.expectedCreates)
 
-				trade, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
+				trade, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 					Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"), AdditionalFills: testCase.additionalFills})
 
 				if testCase.expectedError != nil {
@@ -1032,7 +1037,7 @@ func TestSpotTradeJournalApplicationRecordsAndAddsSeveralFillsAtOnce(t *testing.
 
 		for _, testCase := range testCases {
 			t.Run(testCase.name, func(t *testing.T) {
-				fixture := newSpotTradeJournalApplicationUnderTest(t)
+				fixture := newSpotTradeJournalUseCaseUnderTest(t)
 				fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldTaiwanTrade(), nil)
 				fixture.spotTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
 					func(_ context.Context, record SpotTradeRecord) (SpotTradeRecord, error) {
@@ -1043,7 +1048,7 @@ func TestSpotTradeJournalApplicationRecordsAndAddsSeveralFillsAtOnce(t *testing.
 					Return(kcandle.PriceExtremesVo{}, nil).Times(testCase.expectedSaves)
 				fixture.quietMarket()
 
-				trade, err := fixture.application.AddFills(context.Background(), journalOwnerID, 5, testCase.fills)
+				trade, err := fixture.useCase.AddFills(context.Background(), journalOwnerID, 5, testCase.fills)
 
 				if testCase.expectedError != nil {
 					require.ErrorIs(t, err, testCase.expectedError)

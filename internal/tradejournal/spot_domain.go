@@ -34,11 +34,11 @@ type SpotTradeRecordDomain struct {
 	record SpotTradeRecord
 }
 
-// NewOpeningSpotTradeRecordDomain opens a trade from its first buy; the symbol and its market arrive already confirmed.
+// NewOpeningSpotTradeRecordDomain opens a trade from its first buy; a further fill that is refused refuses the whole trade.
 func NewOpeningSpotTradeRecordDomain(
-	ownerID uint, symbol string, market string, writeDto SpotTradeRecordWriteDto,
-	firstBuyFill SpotTradeFill, setupTags []TradeTag, now time.Time,
+	openingDto SpotTradeOpeningDto, now time.Time,
 ) (SpotTradeRecordDomain, error) {
+	writeDto, firstBuyFill := openingDto.Trade, openingDto.Fills[0]
 	if writeDto.Leverage.Valid || strings.TrimSpace(writeDto.Direction) != "" {
 		return SpotTradeRecordDomain{}, fmt.Errorf("%w: 現貨只有先買後賣，沒有槓桿", ErrSpotTradeValidation)
 	}
@@ -53,9 +53,9 @@ func NewOpeningSpotTradeRecordDomain(
 
 	recordDomain := SpotTradeRecordDomain{
 		record: SpotTradeRecord{
-			OwnerID:           ownerID,
-			Symbol:            symbol,
-			Market:            string(NewSpotTradeMarketDomain(market).Market()),
+			OwnerID:           openingDto.OwnerID,
+			Symbol:            openingDto.Symbol,
+			Market:            string(NewSpotTradeMarketDomain(openingDto.Market).Market()),
 			Status:            string(TradeStatusOpen),
 			TradingStrategyID: writeDto.TradingStrategyID,
 		},
@@ -68,8 +68,14 @@ func NewOpeningSpotTradeRecordDomain(
 		return SpotTradeRecordDomain{}, planError
 	}
 
-	if tagError := recordDomain.AssignSetupTags(setupTags); tagError != nil {
+	if tagError := recordDomain.AssignSetupTags(openingDto.SetupTags); tagError != nil {
 		return SpotTradeRecordDomain{}, tagError
+	}
+
+	if furtherFills := openingDto.Fills[1:]; len(furtherFills) > 0 {
+		if fillsError := recordDomain.AddFills(furtherFills, now); fillsError != nil {
+			return SpotTradeRecordDomain{}, fillsError
+		}
 	}
 
 	return recordDomain, nil

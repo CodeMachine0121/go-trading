@@ -52,14 +52,8 @@ func (linkService *TradeJournalLinkService) OfferJournalLink(round strategybot.S
 	return round
 }
 
+// FindOwnedRound answers the same not-found for a forgotten round and for somebody else's bot, so links cannot be probed.
 func (linkService *TradeJournalLinkService) FindOwnedRound(
-	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
-) (JournalLinkRoundDto, error) {
-	return linkService.ownedRound(executionContext, viewerID, journalLinkIdentifier)
-}
-
-// ownedRound answers the same not-found for a forgotten round and for somebody else's bot, so links cannot be probed.
-func (linkService *TradeJournalLinkService) ownedRound(
 	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
 ) (JournalLinkRoundDto, error) {
 	runRecord, isRemembered, findError := linkService.strategyBotRunRecordRepository.FindByJournalLinkIdentifier(
@@ -106,7 +100,7 @@ func (linkService *TradeJournalLinkService) FindOwnedRoundIfRemembered(
 		return nil
 	}
 
-	linkRound, linkError := linkService.ownedRound(executionContext, viewerID, journalLinkIdentifier)
+	linkRound, linkError := linkService.FindOwnedRound(executionContext, viewerID, journalLinkIdentifier)
 	if linkError != nil {
 		return nil
 	}

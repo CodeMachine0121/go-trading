@@ -37,11 +37,11 @@ type ContractTradeRecordDomain struct {
 	record ContractTradeRecord
 }
 
-// NewOpeningContractTradeRecordDomain opens a trade from its first entry fill; the symbol arrives already confirmed as a known contract.
+// NewOpeningContractTradeRecordDomain opens a trade from its first entry fill; a further fill that is refused refuses the whole trade.
 func NewOpeningContractTradeRecordDomain(
-	ownerID uint, symbol string, writeDto ContractTradeRecordWriteDto,
-	firstEntryFill ContractTradeFill, setupTags []TradeTag, now time.Time,
+	openingDto ContractTradeOpeningDto, now time.Time,
 ) (ContractTradeRecordDomain, error) {
+	writeDto, firstEntryFill := openingDto.Trade, openingDto.Fills[0]
 	direction := position.PositionDirectionVo(strings.TrimSpace(writeDto.Direction))
 	if direction != position.PositionDirectionLong && direction != position.PositionDirectionShort {
 		return ContractTradeRecordDomain{}, fmt.Errorf(
@@ -68,8 +68,8 @@ func NewOpeningContractTradeRecordDomain(
 
 	recordDomain := ContractTradeRecordDomain{
 		record: ContractTradeRecord{
-			OwnerID:           ownerID,
-			Symbol:            symbol,
+			OwnerID:           openingDto.OwnerID,
+			Symbol:            openingDto.Symbol,
 			Direction:         string(direction),
 			Leverage:          leverage,
 			Status:            string(TradeStatusOpen),
@@ -84,8 +84,14 @@ func NewOpeningContractTradeRecordDomain(
 		return ContractTradeRecordDomain{}, planError
 	}
 
-	if tagError := recordDomain.AssignSetupTags(setupTags); tagError != nil {
+	if tagError := recordDomain.AssignSetupTags(openingDto.SetupTags); tagError != nil {
 		return ContractTradeRecordDomain{}, tagError
+	}
+
+	if furtherFills := openingDto.Fills[1:]; len(furtherFills) > 0 {
+		if fillsError := recordDomain.AddFills(furtherFills, now); fillsError != nil {
+			return ContractTradeRecordDomain{}, fillsError
+		}
 	}
 
 	return recordDomain, nil

@@ -26,7 +26,7 @@ import (
 )
 
 type liveComparisonUnderTest struct {
-	application                     *ContractTradeLiveComparisonApplication
+	useCase                         *ContractTradeLiveComparisonApplication
 	contractTradeRecordRepository   *MockContractTradeRecordRepository
 	tradingStrategyRepository       *tradingstrategy.MockTradingStrategyRepository
 	strategyScriptRepository        *strategyscript.MockStrategyScriptRepository
@@ -73,15 +73,18 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	fixture.application = NewContractTradeLiveComparisonApplication(
-		NewContractTradeJournalService(
-			fixture.contractTradeRecordRepository, NewMockTradeTagRepository(controller), tradeJournalSettingRepository,
-			NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), fixture.contractTradingSymbolRepository,
-			NewContractTradeFiguresUseCase(fixture.contractTradingSymbolRepository, maintenanceMarginTierRepository, fixture.kCandleContractRepository,
-				NewContractTradeMarketFactsUseCase(fundingRateSettlementRepository, fixture.kCandleContractRepository, now),
-				NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), now),
-			now,
-		),
+	fixture.useCase = NewContractTradeLiveComparisonApplication(
+		contractTradeJournalOver(Deps{
+			ContractTradeRecords:           fixture.contractTradeRecordRepository,
+			TradeTags:                      NewMockTradeTagRepository(controller),
+			Settings:                       tradeJournalSettingRepository,
+			TradingStrategies:              fixture.tradingStrategyRepository,
+			ContractTradingSymbols:         fixture.contractTradingSymbolRepository,
+			ContractMaintenanceMarginTiers: maintenanceMarginTierRepository,
+			ContractFundingRateSettlements: fundingRateSettlementRepository,
+			ContractKCandles:               fixture.kCandleContractRepository,
+			Now:                            now,
+		}),
 		tradingstrategy.NewTradingStrategyUseCase(fixture.tradingStrategyRepository, nil, nil),
 		backtest.NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(fixture.strategyScriptRepository, publishedStrategyScriptRepository)),
 		backtest.NewContractBacktestUseCase(
@@ -147,7 +150,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 				return nil, executionContext.Err()
 			})
 
-		comparison, err := fixture.application.CompareWithBacktest(
+		comparison, err := fixture.useCase.CompareWithBacktest(
 			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.NoError(t, err)
@@ -189,7 +192,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 			ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), nil).
 			Return(indicatortest.SignalsSaying(position.SignalSell, position.SignalBuy), nil)
 
-		comparison, err := fixture.application.CompareWithBacktest(
+		comparison, err := fixture.useCase.CompareWithBacktest(
 			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.NoError(t, err)
@@ -231,7 +234,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(comparedContractTradingStrategyID))
 
-		comparison, err := fixture.application.CompareWithBacktest(
+		comparison, err := fixture.useCase.CompareWithBacktest(
 			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.NoError(t, err)
@@ -250,7 +253,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 			Return(aComparedContractTradingStrategy(), nil)
 		fixture.theScriptIsOwned()
 
-		comparison, err := fixture.application.CompareWithBacktest(
+		comparison, err := fixture.useCase.CompareWithBacktest(
 			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.NoError(t, err)
@@ -265,7 +268,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(comparedContractTradingStrategyID))
 
-		_, err := fixture.application.CompareWithBacktest(
+		_, err := fixture.useCase.CompareWithBacktest(
 			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
@@ -283,7 +286,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), comparedContractScriptID).
 			Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(comparedContractScriptID))
 
-		comparison, err := fixture.application.CompareWithBacktest(
+		comparison, err := fixture.useCase.CompareWithBacktest(
 			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.NoError(t, err)
@@ -298,14 +301,17 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		recordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
 		settingRepository := NewMockTradeJournalSettingRepository(controller)
 		settingRepository.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).Return(TradeJournalSetting{}, false, errStorageDown)
-		journalService := NewContractTradeJournalService(
-			recordRepository, NewMockTradeTagRepository(controller), settingRepository,
-			NewFollowedStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(controller)), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
-			NewContractTradeFiguresUseCase(tradingsymbol.NewMockContractTradingSymbolRepository(controller), contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller), contractkcandle.NewMockKCandleContractRepository(controller),
-				NewContractTradeMarketFactsUseCase(contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), contractkcandle.NewMockKCandleContractRepository(controller), testsupport.NeverReadsTime(t)),
-				NewFollowedStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(controller)), testsupport.NeverReadsTime(t)),
-			testsupport.NeverReadsTime(t),
-		)
+		journalService := contractTradeJournalOver(Deps{
+			ContractTradeRecords:           recordRepository,
+			TradeTags:                      NewMockTradeTagRepository(controller),
+			Settings:                       settingRepository,
+			TradingStrategies:              tradingstrategy.NewMockTradingStrategyRepository(controller),
+			ContractTradingSymbols:         tradingsymbol.NewMockContractTradingSymbolRepository(controller),
+			ContractMaintenanceMarginTiers: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
+			ContractFundingRateSettlements: contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
+			ContractKCandles:               contractkcandle.NewMockKCandleContractRepository(controller),
+			Now:                            testsupport.NeverReadsTime(t),
+		})
 
 		_, err := journalService.PlanLiveComparison(context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
@@ -323,8 +329,8 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, errStorageDown)
 
-		_, tradesError := fixture.application.CompareWithBacktest(context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
-		_, strategyError := fixture.application.CompareWithBacktest(context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
+		_, tradesError := fixture.useCase.CompareWithBacktest(context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
+		_, strategyError := fixture.useCase.CompareWithBacktest(context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.ErrorIs(t, tradesError, errStorageDown)
 		require.ErrorIs(t, strategyError, errStorageDown)

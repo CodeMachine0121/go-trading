@@ -30,8 +30,11 @@ func spotSell(id uint, filledAt time.Time, price string, quantity string) SpotTr
 }
 
 func openingSpotTrade(t *testing.T, market string, symbol string, firstBuy SpotTradeFill) SpotTradeRecordDomain {
-	recordDomain, err := NewOpeningSpotTradeRecordDomain(
-		7, symbol, market, SpotTradeRecordWriteDto{}, firstBuy, nil, ledgerNow)
+	recordDomain, err := NewOpeningSpotTradeRecordDomain(SpotTradeOpeningDto{
+		OwnerID: 7, Symbol: symbol, Market: market,
+		Trade: SpotTradeRecordWriteDto{},
+		Fills: []SpotTradeFill{firstBuy},
+	}, ledgerNow)
 	require.NoError(t, err)
 
 	return recordDomain
@@ -106,8 +109,11 @@ func TestNewOpeningSpotTradeRecordDomain(t *testing.T) {
 				setupTags = []TradeTag{{ID: 1, Kind: "mistake", Name: "追價進場"}}
 			}
 
-			_, err := NewOpeningSpotTradeRecordDomain(
-				7, "SYMBOL", testCase.market, testCase.writeDto, testCase.firstFill, setupTags, ledgerNow)
+			_, err := NewOpeningSpotTradeRecordDomain(SpotTradeOpeningDto{
+				OwnerID: 7, Symbol: "SYMBOL", Market: testCase.market,
+				Trade: testCase.writeDto,
+				Fills: []SpotTradeFill{testCase.firstFill}, SetupTags: setupTags,
+			}, ledgerNow)
 
 			require.ErrorIs(t, err, ErrSpotTradeValidation)
 			assert.Contains(t, err.Error(), testCase.expectedMessage)
@@ -308,8 +314,12 @@ func TestSpotTradeRecordDomainPlansReviewsAndTags(t *testing.T) {
 	})
 
 	t.Run("amending the first buy under the planned stop is refused", func(t *testing.T) {
-		recordDomain, err := NewOpeningSpotTradeRecordDomain(7, "2330", "taiwanStock", SpotTradeRecordWriteDto{
-			Plan: TradePlanWriteDto{PlannedStopLossPrice: price("1000")}}, spotBuy(1, spotBoughtAt, "1050", "600"), nil, ledgerNow)
+		recordDomain, err := NewOpeningSpotTradeRecordDomain(SpotTradeOpeningDto{
+			OwnerID: 7, Symbol: "2330", Market: "taiwanStock",
+			Trade: SpotTradeRecordWriteDto{
+				Plan: TradePlanWriteDto{PlannedStopLossPrice: price("1000")}},
+			Fills: []SpotTradeFill{spotBuy(1, spotBoughtAt, "1050", "600")},
+		}, ledgerNow)
 		require.NoError(t, err)
 
 		amendError := recordDomain.AmendFill(1, spotBuy(0, spotBoughtAt, "990", "600"), ledgerNow)

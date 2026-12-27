@@ -16,16 +16,16 @@ import (
 )
 
 type ContractTradeRecordHandler struct {
-	contractTradeJournalApplication        *ContractTradeJournalApplication
+	contractTradeJournalService            *ContractTradeJournalService
 	contractTradeLiveComparisonApplication *ContractTradeLiveComparisonApplication
 }
 
 func NewContractTradeRecordHandler(
-	contractTradeJournalApplication *ContractTradeJournalApplication,
+	contractTradeJournalService *ContractTradeJournalService,
 	contractTradeLiveComparisonApplication *ContractTradeLiveComparisonApplication,
 ) *ContractTradeRecordHandler {
 	return &ContractTradeRecordHandler{
-		contractTradeJournalApplication:        contractTradeJournalApplication,
+		contractTradeJournalService:            contractTradeJournalService,
 		contractTradeLiveComparisonApplication: contractTradeLiveComparisonApplication,
 	}
 }
@@ -37,7 +37,7 @@ func (recordHandler *ContractTradeRecordHandler) RecordTrade(ginContext *gin.Con
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalApplication.RecordTrade(
+	recordDto, err := recordHandler.contractTradeJournalService.RecordTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), recordRequest.ToWriteDto())
 	if err != nil {
 		recordHandler.respondWithError(ginContext, err)
@@ -51,7 +51,7 @@ func (recordHandler *ContractTradeRecordHandler) RecordTrade(ginContext *gin.Con
 func (recordHandler *ContractTradeRecordHandler) ListTrades(ginContext *gin.Context) {
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 
-	pageDto, err := recordHandler.contractTradeJournalApplication.ListTrades(
+	pageDto, err := recordHandler.contractTradeJournalService.ListTrades(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), TradeListQueryDto{
 			Status: ginContext.Query("status"),
 			Symbol: ginContext.Query("symbol"),
@@ -67,7 +67,7 @@ func (recordHandler *ContractTradeRecordHandler) ListTrades(ginContext *gin.Cont
 }
 
 func (recordHandler *ContractTradeRecordHandler) GetStatistics(ginContext *gin.Context) {
-	statisticsDto, err := recordHandler.contractTradeJournalApplication.GetStatistics(
+	statisticsDto, err := recordHandler.contractTradeJournalService.GetStatistics(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), ginContext.Query("period"))
 	if err != nil {
 		recordHandler.respondWithError(ginContext, err)
@@ -79,7 +79,7 @@ func (recordHandler *ContractTradeRecordHandler) GetStatistics(ginContext *gin.C
 
 // PrepareJournalLink records nothing; it only reads what the link would fill in.
 func (recordHandler *ContractTradeRecordHandler) PrepareJournalLink(ginContext *gin.Context) {
-	prefillDto, err := recordHandler.contractTradeJournalApplication.PrepareJournalLink(
+	prefillDto, err := recordHandler.contractTradeJournalService.PrepareJournalLink(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), ginContext.Param("identifier"))
 	if err != nil {
 		recordHandler.respondWithError(ginContext, err)
@@ -95,7 +95,7 @@ func (recordHandler *ContractTradeRecordHandler) GetTrade(ginContext *gin.Contex
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalApplication.GetTrade(
+	recordDto, err := recordHandler.contractTradeJournalService.GetTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -106,7 +106,7 @@ func (recordHandler *ContractTradeRecordHandler) DeleteTrade(ginContext *gin.Con
 		return
 	}
 
-	if err := recordHandler.contractTradeJournalApplication.DeleteTrade(
+	if err := recordHandler.contractTradeJournalService.DeleteTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		recordHandler.respondWithError(ginContext, err)
 		return
@@ -127,7 +127,7 @@ func (recordHandler *ContractTradeRecordHandler) AddFill(ginContext *gin.Context
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalApplication.AddFill(
+	recordDto, err := recordHandler.contractTradeJournalService.AddFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillRequest.ToWriteDto())
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -144,7 +144,7 @@ func (recordHandler *ContractTradeRecordHandler) AddFills(ginContext *gin.Contex
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalApplication.AddFills(
+	recordDto, err := recordHandler.contractTradeJournalService.AddFills(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, batchRequest.ToWriteDtos())
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -165,7 +165,7 @@ func (recordHandler *ContractTradeRecordHandler) AmendFill(ginContext *gin.Conte
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalApplication.AmendFill(
+	recordDto, err := recordHandler.contractTradeJournalService.AmendFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillID, fillRequest.ToWriteDto())
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -180,7 +180,7 @@ func (recordHandler *ContractTradeRecordHandler) RemoveFill(ginContext *gin.Cont
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalApplication.RemoveFill(
+	recordDto, err := recordHandler.contractTradeJournalService.RemoveFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillID)
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -197,7 +197,7 @@ func (recordHandler *ContractTradeRecordHandler) AmendPlan(ginContext *gin.Conte
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalApplication.AmendPlan(
+	recordDto, err := recordHandler.contractTradeJournalService.AmendPlan(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, planRequest.ToWriteDto())
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -214,7 +214,7 @@ func (recordHandler *ContractTradeRecordHandler) AddNote(ginContext *gin.Context
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalApplication.AddNote(
+	recordDto, err := recordHandler.contractTradeJournalService.AddNote(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, noteRequest.Content)
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -231,7 +231,7 @@ func (recordHandler *ContractTradeRecordHandler) WriteReview(ginContext *gin.Con
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalApplication.WriteReview(
+	recordDto, err := recordHandler.contractTradeJournalService.WriteReview(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, reviewRequest.ToWriteDto())
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
@@ -248,7 +248,7 @@ func (recordHandler *ContractTradeRecordHandler) AssignSetupTags(ginContext *gin
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalApplication.AssignSetupTags(
+	recordDto, err := recordHandler.contractTradeJournalService.AssignSetupTags(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, setupTagsRequest.SetupTagIDs)
 	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }

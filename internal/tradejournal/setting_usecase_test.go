@@ -16,15 +16,15 @@ const journalOwnerID = uint(7)
 
 var journalMoment = time.Date(2026, 9, 27, 10, 0, 0, 0, time.UTC)
 
-type tradeJournalSettingApplicationUnderTest struct {
-	application                   *TradeJournalSettingApplication
+type tradeJournalSettingUseCaseUnderTest struct {
+	useCase                       *TradeJournalSettingService
 	tradeJournalSettingRepository *MockTradeJournalSettingRepository
 	tradeTagRepository            *MockTradeTagRepository
 	contractTradeRecordRepository *MockContractTradeRecordRepository
 	spotTradeRecordRepository     *MockSpotTradeRecordRepository
 }
 
-func newTradeJournalSettingApplicationUnderTest(t *testing.T) tradeJournalSettingApplicationUnderTest {
+func newTradeJournalSettingUseCaseUnderTest(t *testing.T) tradeJournalSettingUseCaseUnderTest {
 	mockController := gomock.NewController(t)
 	tradeJournalSettingRepository := NewMockTradeJournalSettingRepository(mockController)
 	tradeTagRepository := NewMockTradeTagRepository(mockController)
@@ -32,10 +32,10 @@ func newTradeJournalSettingApplicationUnderTest(t *testing.T) tradeJournalSettin
 	spotTradeRecordRepository := NewMockSpotTradeRecordRepository(mockController)
 	now := func() time.Time { return journalMoment }
 
-	return tradeJournalSettingApplicationUnderTest{
-		application: NewTradeJournalSettingApplication(NewTradeJournalSettingService(
+	return tradeJournalSettingUseCaseUnderTest{
+		useCase: NewTradeJournalSettingService(
 			tradeJournalSettingRepository, tradeTagRepository, contractTradeRecordRepository, spotTradeRecordRepository,
-			now)),
+			now),
 		tradeJournalSettingRepository: tradeJournalSettingRepository,
 		tradeTagRepository:            tradeTagRepository,
 		contractTradeRecordRepository: contractTradeRecordRepository,
@@ -49,13 +49,13 @@ func percentage(value string) decimal.NullDecimal {
 
 var errStorageDown = errors.New("storage down")
 
-func TestTradeJournalSettingApplicationFeeRates(t *testing.T) {
+func TestTradeJournalSettingUseCaseFeeRates(t *testing.T) {
 	t.Run("a person who never set rates gets none", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
 			Return(TradeJournalSetting{}, false, nil)
 
-		settingDto, err := fixture.application.GetSetting(context.Background(), journalOwnerID)
+		settingDto, err := fixture.useCase.GetSetting(context.Background(), journalOwnerID)
 
 		require.NoError(t, err)
 		assert.False(t, settingDto.MakerFeeRate.Valid)
@@ -63,7 +63,7 @@ func TestTradeJournalSettingApplicationFeeRates(t *testing.T) {
 	})
 
 	t.Run("rates are saved for the person", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
 			Return(TradeJournalSetting{}, false, nil)
 		fixture.tradeJournalSettingRepository.EXPECT().SaveFeeRates(gomock.Any(), TradeJournalSetting{
@@ -72,7 +72,7 @@ func TestTradeJournalSettingApplicationFeeRates(t *testing.T) {
 			return setting, nil
 		})
 
-		settingDto, err := fixture.application.SaveFeeRates(context.Background(), journalOwnerID,
+		settingDto, err := fixture.useCase.SaveFeeRates(context.Background(), journalOwnerID,
 			TradeJournalSettingWriteDto{MakerFeeRate: percentage("0.02"), TakerFeeRate: percentage("0.05")})
 
 		require.NoError(t, err)
@@ -80,11 +80,11 @@ func TestTradeJournalSettingApplicationFeeRates(t *testing.T) {
 	})
 
 	t.Run("a negative rate is refused before anything is written", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
 			Return(TradeJournalSetting{}, false, nil)
 
-		_, err := fixture.application.SaveFeeRates(context.Background(), journalOwnerID,
+		_, err := fixture.useCase.SaveFeeRates(context.Background(), journalOwnerID,
 			TradeJournalSettingWriteDto{TakerFeeRate: percentage("-0.01")})
 
 		require.ErrorIs(t, err, ErrTradeJournalSettingValidation)
@@ -92,33 +92,33 @@ func TestTradeJournalSettingApplicationFeeRates(t *testing.T) {
 	})
 
 	t.Run("storage failures come back as they are", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
 			Return(TradeJournalSetting{}, false, errStorageDown).Times(2)
 
-		_, getError := fixture.application.GetSetting(context.Background(), journalOwnerID)
-		_, saveError := fixture.application.SaveFeeRates(context.Background(), journalOwnerID, TradeJournalSettingWriteDto{})
+		_, getError := fixture.useCase.GetSetting(context.Background(), journalOwnerID)
+		_, saveError := fixture.useCase.SaveFeeRates(context.Background(), journalOwnerID, TradeJournalSettingWriteDto{})
 
 		require.ErrorIs(t, getError, errStorageDown)
 		require.ErrorIs(t, saveError, errStorageDown)
 	})
 
 	t.Run("a failed save comes back as it is", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
 			Return(TradeJournalSetting{}, false, nil)
 		fixture.tradeJournalSettingRepository.EXPECT().SaveFeeRates(gomock.Any(), gomock.Any()).
 			Return(TradeJournalSetting{}, errStorageDown)
 
-		_, err := fixture.application.SaveFeeRates(context.Background(), journalOwnerID, TradeJournalSettingWriteDto{})
+		_, err := fixture.useCase.SaveFeeRates(context.Background(), journalOwnerID, TradeJournalSettingWriteDto{})
 
 		require.ErrorIs(t, err, errStorageDown)
 	})
 }
 
-func TestTradeJournalSettingApplicationListTags(t *testing.T) {
+func TestTradeJournalSettingUseCaseListTags(t *testing.T) {
 	t.Run("the first listing hands out the five default mistake tags", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
 			Return(TradeJournalSetting{}, false, nil)
 		seeded := []TradeTag{}
@@ -131,7 +131,7 @@ func TestTradeJournalSettingApplicationListTags(t *testing.T) {
 		fixture.tradeTagRepository.EXPECT().FindAllByOwner(gomock.Any(), journalOwnerID).
 			DoAndReturn(func(context.Context, uint) ([]TradeTag, error) { return seeded, nil })
 
-		tagDtos, err := fixture.application.ListTags(context.Background(), journalOwnerID)
+		tagDtos, err := fixture.useCase.ListTags(context.Background(), journalOwnerID)
 
 		require.NoError(t, err)
 		names := []string{}
@@ -143,13 +143,13 @@ func TestTradeJournalSettingApplicationListTags(t *testing.T) {
 	})
 
 	t.Run("deleted defaults do not come back", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		seededAt := journalMoment.Add(-time.Hour)
 		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
 			Return(TradeJournalSetting{DefaultMistakeTagsSeededAt: &seededAt}, true, nil)
 		fixture.tradeTagRepository.EXPECT().FindAllByOwner(gomock.Any(), journalOwnerID).Return([]TradeTag{}, nil)
 
-		tagDtos, err := fixture.application.ListTags(context.Background(), journalOwnerID)
+		tagDtos, err := fixture.useCase.ListTags(context.Background(), journalOwnerID)
 
 		require.NoError(t, err)
 		assert.Empty(t, tagDtos)
@@ -157,34 +157,34 @@ func TestTradeJournalSettingApplicationListTags(t *testing.T) {
 
 	t.Run("each failure along the way comes back", func(t *testing.T) {
 		seededAt := journalMoment
-		for name, arrange := range map[string]func(fixture tradeJournalSettingApplicationUnderTest){
-			"reading the setting": func(fixture tradeJournalSettingApplicationUnderTest) {
+		for name, arrange := range map[string]func(fixture tradeJournalSettingUseCaseUnderTest){
+			"reading the setting": func(fixture tradeJournalSettingUseCaseUnderTest) {
 				fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
 					Return(TradeJournalSetting{}, false, errStorageDown)
 			},
-			"seeding": func(fixture tradeJournalSettingApplicationUnderTest) {
+			"seeding": func(fixture tradeJournalSettingUseCaseUnderTest) {
 				fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
 					Return(TradeJournalSetting{}, false, nil)
 				fixture.tradeTagRepository.EXPECT().CreateIfAbsent(gomock.Any(), gomock.Any()).Return(errStorageDown)
 			},
-			"marking": func(fixture tradeJournalSettingApplicationUnderTest) {
+			"marking": func(fixture tradeJournalSettingUseCaseUnderTest) {
 				fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
 					Return(TradeJournalSetting{}, false, nil)
 				fixture.tradeTagRepository.EXPECT().CreateIfAbsent(gomock.Any(), gomock.Any()).Return(nil)
 				fixture.tradeJournalSettingRepository.EXPECT().MarkDefaultMistakeTagsSeeded(
 					gomock.Any(), journalOwnerID, journalMoment).Return(errStorageDown)
 			},
-			"listing": func(fixture tradeJournalSettingApplicationUnderTest) {
+			"listing": func(fixture tradeJournalSettingUseCaseUnderTest) {
 				fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
 					Return(TradeJournalSetting{DefaultMistakeTagsSeededAt: &seededAt}, true, nil)
 				fixture.tradeTagRepository.EXPECT().FindAllByOwner(gomock.Any(), journalOwnerID).Return(nil, errStorageDown)
 			},
 		} {
 			t.Run(name, func(t *testing.T) {
-				fixture := newTradeJournalSettingApplicationUnderTest(t)
+				fixture := newTradeJournalSettingUseCaseUnderTest(t)
 				arrange(fixture)
 
-				_, err := fixture.application.ListTags(context.Background(), journalOwnerID)
+				_, err := fixture.useCase.ListTags(context.Background(), journalOwnerID)
 
 				require.ErrorIs(t, err, errStorageDown)
 			})
@@ -192,17 +192,17 @@ func TestTradeJournalSettingApplicationListTags(t *testing.T) {
 	})
 }
 
-func TestTradeJournalSettingApplicationTags(t *testing.T) {
+func TestTradeJournalSettingUseCaseTags(t *testing.T) {
 	ownTag := TradeTag{ID: 5, OwnerID: journalOwnerID, Kind: "mistake", Name: "移動止損"}
 	strangersTag := TradeTag{ID: 6, OwnerID: 99, Kind: "setup", Name: "突破"}
 
 	t.Run("a setup tag is created", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeTagRepository.EXPECT().Create(gomock.Any(),
 			TradeTag{OwnerID: journalOwnerID, Kind: "setup", Name: "突破"}).
 			Return(TradeTag{ID: 8, OwnerID: journalOwnerID, Kind: "setup", Name: "突破"}, nil)
 
-		tagDto, err := fixture.application.CreateTag(context.Background(), journalOwnerID,
+		tagDto, err := fixture.useCase.CreateTag(context.Background(), journalOwnerID,
 			TradeTagWriteDto{Kind: "setup", Name: " 突破 "})
 
 		require.NoError(t, err)
@@ -210,13 +210,13 @@ func TestTradeJournalSettingApplicationTags(t *testing.T) {
 	})
 
 	t.Run("a nameless tag or a duplicate is refused", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeTagRepository.EXPECT().Create(gomock.Any(), gomock.Any()).
 			Return(TradeTag{}, ErrTradeTagNameConflict)
 
-		_, blankError := fixture.application.CreateTag(context.Background(), journalOwnerID,
+		_, blankError := fixture.useCase.CreateTag(context.Background(), journalOwnerID,
 			TradeTagWriteDto{Kind: "setup", Name: ""})
-		_, duplicateError := fixture.application.CreateTag(context.Background(), journalOwnerID,
+		_, duplicateError := fixture.useCase.CreateTag(context.Background(), journalOwnerID,
 			TradeTagWriteDto{Kind: "setup", Name: "突破"})
 
 		require.ErrorIs(t, blankError, ErrTradeTagValidation)
@@ -224,27 +224,27 @@ func TestTradeJournalSettingApplicationTags(t *testing.T) {
 	})
 
 	t.Run("a tag is renamed within its kind", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(ownTag, nil)
 		fixture.tradeTagRepository.EXPECT().Rename(gomock.Any(), uint(5), "放寬止損").
 			Return(TradeTag{ID: 5, OwnerID: journalOwnerID, Kind: "mistake", Name: "放寬止損"}, nil)
 
-		tagDto, err := fixture.application.RenameTag(context.Background(), journalOwnerID, 5, "放寬止損")
+		tagDto, err := fixture.useCase.RenameTag(context.Background(), journalOwnerID, 5, "放寬止損")
 
 		require.NoError(t, err)
 		assert.Equal(t, "放寬止損", tagDto.Name)
 	})
 
 	t.Run("renaming refuses a blank name, somebody else's tag and a failed write", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(ownTag, nil).Times(2)
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(6)).Return(strangersTag, nil)
 		fixture.tradeTagRepository.EXPECT().Rename(gomock.Any(), uint(5), "追價進場").
 			Return(TradeTag{}, ErrTradeTagNameConflict)
 
-		_, blankError := fixture.application.RenameTag(context.Background(), journalOwnerID, 5, " ")
-		_, strangerError := fixture.application.RenameTag(context.Background(), journalOwnerID, 6, "回踩")
-		_, conflictError := fixture.application.RenameTag(context.Background(), journalOwnerID, 5, "追價進場")
+		_, blankError := fixture.useCase.RenameTag(context.Background(), journalOwnerID, 5, " ")
+		_, strangerError := fixture.useCase.RenameTag(context.Background(), journalOwnerID, 6, "回踩")
+		_, conflictError := fixture.useCase.RenameTag(context.Background(), journalOwnerID, 5, "追價進場")
 
 		require.ErrorIs(t, blankError, ErrTradeTagValidation)
 		require.ErrorIs(t, strangerError, ErrTradeTagNotFound)
@@ -252,57 +252,57 @@ func TestTradeJournalSettingApplicationTags(t *testing.T) {
 	})
 
 	t.Run("a tag still carried by trades cannot be deleted", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(ownTag, nil)
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), uint(5)).Return(int64(4), nil)
 		fixture.spotTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), uint(5)).Return(int64(0), nil)
 
-		err := fixture.application.DeleteTag(context.Background(), journalOwnerID, 5)
+		err := fixture.useCase.DeleteTag(context.Background(), journalOwnerID, 5)
 
 		require.ErrorIs(t, err, ErrTradeTagInUse)
 		assert.Contains(t, err.Error(), "還有 4 筆交易貼著它，請先從交易上移除或改名")
 	})
 
 	t.Run("a tag carried only by a spot trade cannot be deleted either", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(ownTag, nil)
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), uint(5)).Return(int64(0), nil)
 		fixture.spotTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), uint(5)).Return(int64(1), nil)
 
-		err := fixture.application.DeleteTag(context.Background(), journalOwnerID, 5)
+		err := fixture.useCase.DeleteTag(context.Background(), journalOwnerID, 5)
 
 		require.ErrorIs(t, err, ErrTradeTagInUse)
 		assert.Contains(t, err.Error(), "還有 1 筆交易貼著它")
 	})
 
 	t.Run("a failed spot count stops the delete", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(ownTag, nil)
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), uint(5)).Return(int64(0), nil)
 		fixture.spotTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), uint(5)).Return(int64(0), errStorageDown)
 
-		require.ErrorIs(t, fixture.application.DeleteTag(context.Background(), journalOwnerID, 5), errStorageDown)
+		require.ErrorIs(t, fixture.useCase.DeleteTag(context.Background(), journalOwnerID, 5), errStorageDown)
 	})
 
 	t.Run("an unused tag is deleted", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(ownTag, nil)
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), uint(5)).Return(int64(0), nil)
 		fixture.spotTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), uint(5)).Return(int64(0), nil)
 		fixture.tradeTagRepository.EXPECT().Delete(gomock.Any(), uint(5)).Return(nil)
 
-		require.NoError(t, fixture.application.DeleteTag(context.Background(), journalOwnerID, 5))
+		require.NoError(t, fixture.useCase.DeleteTag(context.Background(), journalOwnerID, 5))
 	})
 
 	t.Run("deleting refuses somebody else's or a missing tag and reports a failed count", func(t *testing.T) {
-		fixture := newTradeJournalSettingApplicationUnderTest(t)
+		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(6)).Return(strangersTag, nil)
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(9)).Return(TradeTag{}, TradeTagNotFound(9))
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(ownTag, nil)
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), uint(5)).Return(int64(0), errStorageDown)
 
-		require.ErrorIs(t, fixture.application.DeleteTag(context.Background(), journalOwnerID, 6), ErrTradeTagNotFound)
-		require.ErrorIs(t, fixture.application.DeleteTag(context.Background(), journalOwnerID, 9), ErrTradeTagNotFound)
-		require.ErrorIs(t, fixture.application.DeleteTag(context.Background(), journalOwnerID, 5), errStorageDown)
+		require.ErrorIs(t, fixture.useCase.DeleteTag(context.Background(), journalOwnerID, 6), ErrTradeTagNotFound)
+		require.ErrorIs(t, fixture.useCase.DeleteTag(context.Background(), journalOwnerID, 9), ErrTradeTagNotFound)
+		require.ErrorIs(t, fixture.useCase.DeleteTag(context.Background(), journalOwnerID, 5), errStorageDown)
 	})
 }

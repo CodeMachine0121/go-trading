@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // ContractTradeLiveComparisonDto sets a strategy's closed live trades beside a replay of the same stretch, one row per symbol.
@@ -59,6 +60,20 @@ type ContractTradeComparisonGroupDto struct {
 	Symbol          string
 	Live            ContractTradeLiveFiguresDto
 	BacktestRequest backtest.ContractTradingStrategyBacktestRequestDto
+}
+
+// RequestFor completes the group's replay with what the strategy decides.
+func (groupDto ContractTradeComparisonGroupDto) RequestFor(
+	tradingStrategyDto tradingstrategy.TradingStrategyDto, signalSources []backtest.ResolvedSignalSourceDto, timeAllowance time.Duration,
+) backtest.ContractTradingStrategyBacktestRequestDto {
+	requestDto := groupDto.BacktestRequest
+	requestDto.SignalSources = signalSources
+	requestDto.BuyCondition = tradingStrategyDto.BuyCondition
+	requestDto.SellCondition = tradingStrategyDto.SellCondition
+	requestDto.TradingStrategyMarketDataKind = tradingStrategyDto.MarketDataKind
+	requestDto.TimeAllowance = timeAllowance
+
+	return requestDto
 }
 
 // ContractTradeBacktestAttemptDto is how one group's replay went; FailureReason is set when it did not run.
@@ -117,6 +132,20 @@ type SpotTradeComparisonGroupDto struct {
 	Market          string
 	Live            SpotTradeLiveFiguresDto
 	BacktestRequest backtest.TradingStrategyBacktestRequestDto
+}
+
+// RequestFor completes the group's replay with what the strategy decides.
+func (groupDto SpotTradeComparisonGroupDto) RequestFor(
+	tradingStrategyDto tradingstrategy.TradingStrategyDto, signalSources []backtest.ResolvedSignalSourceDto, timeAllowance time.Duration,
+) backtest.TradingStrategyBacktestRequestDto {
+	requestDto := groupDto.BacktestRequest
+	requestDto.SignalSources = signalSources
+	requestDto.BuyCondition = tradingStrategyDto.BuyCondition
+	requestDto.SellCondition = tradingStrategyDto.SellCondition
+	requestDto.TradingStrategyMarketDataKind = tradingStrategyDto.MarketDataKind
+	requestDto.TimeAllowance = timeAllowance
+
+	return requestDto
 }
 
 // SpotTradeBacktestAttemptDto is how one group's replay went; FailureReason is set when it did not run.

@@ -198,3 +198,25 @@ func (fillDto SpotTradeFillWriteDto) ToEntity(now time.Time) SpotTradeFill {
 		Fee:      fillDto.Fee.Decimal,
 	}
 }
+
+// SpotTradeOpeningDto is a trade about to be opened; its symbol and market are already confirmed, and its fills start with
+// the first buy.
+type SpotTradeOpeningDto struct {
+	OwnerID   uint
+	Symbol    string
+	Market    string
+	Trade     SpotTradeRecordWriteDto
+	Fills     []SpotTradeFill
+	SetupTags []TradeTag
+}
+
+// Fills are the first buy and whatever followed it, in the order written.
+func (writeDto SpotTradeRecordWriteDto) Fills(now time.Time) []SpotTradeFill {
+	fills := make([]SpotTradeFill, 0, 1+len(writeDto.AdditionalFills))
+	fills = append(fills, writeDto.FirstBuyFill.ToEntity(now))
+	for _, fillDto := range writeDto.AdditionalFills {
+		fills = append(fills, fillDto.ToEntity(now))
+	}
+
+	return fills
+}

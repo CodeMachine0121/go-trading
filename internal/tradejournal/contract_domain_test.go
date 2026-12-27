@@ -40,10 +40,11 @@ func confidenceOf(value int) *int {
 }
 
 func openingTrade(t *testing.T, direction string, firstEntryPrice string) ContractTradeRecordDomain {
-	recordDomain, err := NewOpeningContractTradeRecordDomain(
-		7, "BTCUSDT",
-		ContractTradeRecordWriteDto{Direction: direction, Leverage: decimal.NewFromInt(10)},
-		entryFill(0, tradeOpenedAt, firstEntryPrice, "0.030"), nil, ledgerNow)
+	recordDomain, err := NewOpeningContractTradeRecordDomain(ContractTradeOpeningDto{
+		OwnerID: 7, Symbol: "BTCUSDT",
+		Trade: ContractTradeRecordWriteDto{Direction: direction, Leverage: decimal.NewFromInt(10)},
+		Fills: []ContractTradeFill{entryFill(0, tradeOpenedAt, firstEntryPrice, "0.030")},
+	}, ledgerNow)
 	require.NoError(t, err)
 
 	return recordDomain
@@ -69,9 +70,11 @@ func TestNewOpeningContractTradeRecordDomain(t *testing.T) {
 	})
 
 	t.Run("a blank leverage is one", func(t *testing.T) {
-		recordDomain, err := NewOpeningContractTradeRecordDomain(
-			7, "BTCUSDT", ContractTradeRecordWriteDto{Direction: "short"},
-			entryFill(0, tradeOpenedAt, "100", "1"), nil, ledgerNow)
+		recordDomain, err := NewOpeningContractTradeRecordDomain(ContractTradeOpeningDto{
+			OwnerID: 7, Symbol: "BTCUSDT",
+			Trade: ContractTradeRecordWriteDto{Direction: "short"},
+			Fills: []ContractTradeFill{entryFill(0, tradeOpenedAt, "100", "1")},
+		}, ledgerNow)
 
 		require.NoError(t, err)
 		assert.Equal(t, "1", recordDomain.ToEntity().Leverage.String())
@@ -82,8 +85,11 @@ func TestNewOpeningContractTradeRecordDomain(t *testing.T) {
 		unnamedFill := entryFill(0, tradeOpenedAt, "97905", "0.030")
 		unnamedFill.Kind = ""
 
-		recordDomain, err := NewOpeningContractTradeRecordDomain(
-			7, "BTCUSDT", ContractTradeRecordWriteDto{Direction: "long"}, unnamedFill, nil, ledgerNow)
+		recordDomain, err := NewOpeningContractTradeRecordDomain(ContractTradeOpeningDto{
+			OwnerID: 7, Symbol: "BTCUSDT",
+			Trade: ContractTradeRecordWriteDto{Direction: "long"},
+			Fills: []ContractTradeFill{unnamedFill},
+		}, ledgerNow)
 
 		require.NoError(t, err)
 		assert.Equal(t, "0.03", recordDomain.Ledger().Position().String())
@@ -151,8 +157,11 @@ func TestNewOpeningContractTradeRecordDomain(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, err := NewOpeningContractTradeRecordDomain(
-				7, "BTCUSDT", testCase.writeDto, testCase.firstEntryFill, nil, ledgerNow)
+			_, err := NewOpeningContractTradeRecordDomain(ContractTradeOpeningDto{
+				OwnerID: 7, Symbol: "BTCUSDT",
+				Trade: testCase.writeDto,
+				Fills: []ContractTradeFill{testCase.firstEntryFill},
+			}, ledgerNow)
 
 			require.ErrorIs(t, err, ErrContractTradeValidation)
 			assert.Contains(t, err.Error(), testCase.expectedMessage)
@@ -160,10 +169,11 @@ func TestNewOpeningContractTradeRecordDomain(t *testing.T) {
 	}
 
 	t.Run("a mistake tag cannot be a setup tag", func(t *testing.T) {
-		_, err := NewOpeningContractTradeRecordDomain(
-			7, "BTCUSDT", ContractTradeRecordWriteDto{Direction: "long"},
-			entryFill(0, tradeOpenedAt, "100", "1"),
-			[]TradeTag{{ID: 3, Kind: string(TradeTagKindMistake), Name: "追價進場"}}, ledgerNow)
+		_, err := NewOpeningContractTradeRecordDomain(ContractTradeOpeningDto{
+			OwnerID: 7, Symbol: "BTCUSDT",
+			Trade: ContractTradeRecordWriteDto{Direction: "long"},
+			Fills: []ContractTradeFill{entryFill(0, tradeOpenedAt, "100", "1")}, SetupTags: []TradeTag{{ID: 3, Kind: string(TradeTagKindMistake), Name: "追價進場"}},
+		}, ledgerNow)
 
 		require.ErrorIs(t, err, ErrContractTradeValidation)
 		assert.Contains(t, err.Error(), "標籤「追價進場」不能用在這裡")
@@ -234,10 +244,12 @@ func TestContractTradeRecordDomainChangesAnOpenTrade(t *testing.T) {
 	})
 
 	t.Run("amending the first entry past the stop is refused", func(t *testing.T) {
-		recordDomain, err := NewOpeningContractTradeRecordDomain(
-			7, "BTCUSDT", ContractTradeRecordWriteDto{Direction: "long",
+		recordDomain, err := NewOpeningContractTradeRecordDomain(ContractTradeOpeningDto{
+			OwnerID: 7, Symbol: "BTCUSDT",
+			Trade: ContractTradeRecordWriteDto{Direction: "long",
 				Plan: TradePlanWriteDto{PlannedStopLossPrice: price("96380")}},
-			entryFill(1, tradeOpenedAt, "97905", "0.030"), nil, ledgerNow)
+			Fills: []ContractTradeFill{entryFill(1, tradeOpenedAt, "97905", "0.030")},
+		}, ledgerNow)
 		require.NoError(t, err)
 
 		amendError := recordDomain.AmendFill(1, entryFill(0, tradeOpenedAt, "96000", "0.030"), ledgerNow)
@@ -266,9 +278,11 @@ func TestContractTradeRecordDomainChangesAnOpenTrade(t *testing.T) {
 	})
 
 	t.Run("a removed exit keeps the trade open", func(t *testing.T) {
-		recordDomain, err := NewOpeningContractTradeRecordDomain(
-			7, "BTCUSDT", ContractTradeRecordWriteDto{Direction: "long"},
-			entryFill(1, tradeOpenedAt, "97905", "0.050"), nil, ledgerNow)
+		recordDomain, err := NewOpeningContractTradeRecordDomain(ContractTradeOpeningDto{
+			OwnerID: 7, Symbol: "BTCUSDT",
+			Trade: ContractTradeRecordWriteDto{Direction: "long"},
+			Fills: []ContractTradeFill{entryFill(1, tradeOpenedAt, "97905", "0.050")},
+		}, ledgerNow)
 		require.NoError(t, err)
 		entity := recordDomain.ToEntity()
 		entity.Fills = append(entity.Fills, exitFill(2, tradeOpenedAt.Add(time.Hour), "99000", "0.020"))
@@ -413,8 +427,11 @@ func TestContractTradeRecordDomainNeverSpeaksOfFills(t *testing.T) {
 	future := entryFill(0, ledgerNow.Add(time.Hour), "97950", "0.01")
 	earlyClose := exitFill(0, tradeOpenedAt.Add(-time.Hour), "97950", "0.01")
 	closingFirst := exitFill(0, tradeOpenedAt, "97905", "0.03")
-	_, firstIsCloseError := NewOpeningContractTradeRecordDomain(
-		7, "BTCUSDT", ContractTradeRecordWriteDto{Direction: "long"}, closingFirst, nil, ledgerNow)
+	_, firstIsCloseError := NewOpeningContractTradeRecordDomain(ContractTradeOpeningDto{
+		OwnerID: 7, Symbol: "BTCUSDT",
+		Trade: ContractTradeRecordWriteDto{Direction: "long"},
+		Fills: []ContractTradeFill{closingFirst},
+	}, ledgerNow)
 
 	held := openingTrade(t, "long", "97905")
 	closed := closedTrade(t)

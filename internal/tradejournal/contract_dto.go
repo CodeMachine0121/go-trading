@@ -1,6 +1,7 @@
 package tradejournal
 
 import (
+	"slices"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -205,4 +206,19 @@ type ContractTradeFillWriteDto struct {
 	Liquidity string
 	// Fee left null is worked out from the person's fee rate.
 	Fee decimal.NullDecimal
+}
+
+// ContractTradeOpeningDto is a trade about to be opened; its symbol is already confirmed, and its fills start with the first
+// entry.
+type ContractTradeOpeningDto struct {
+	OwnerID   uint
+	Symbol    string
+	Trade     ContractTradeRecordWriteDto
+	Fills     []ContractTradeFill
+	SetupTags []TradeTag
+}
+
+// Fills are the first entry and whatever followed it, in the order written.
+func (writeDto ContractTradeRecordWriteDto) Fills() []ContractTradeFillWriteDto {
+	return slices.Concat([]ContractTradeFillWriteDto{writeDto.FirstEntryFill}, writeDto.AdditionalFills)
 }

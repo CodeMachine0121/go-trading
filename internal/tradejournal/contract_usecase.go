@@ -3,118 +3,66 @@ package tradejournal
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
-	"github.com/shopspring/decimal"
-
-	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
-// ContractTradeJournalService is the application layer's only entry point for the contract trade journal; every trade answers not found to anyone but its owner.
+// ContractTradeJournalService keeps the contract trade journal; every trade answers not found to anyone but its owner.
 type ContractTradeJournalService struct {
 	contractTradeRecordRepository IContractTradeRecordRepository
-	tradeTagRepository            ITradeTagRepository
+	openingUseCase                *ContractTradeOpeningUseCase
+	figuresUseCase                *ContractTradeFiguresUseCase
 	tradeJournalSettingRepository ITradeJournalSettingRepository
 	followedStrategyUseCase       *FollowedStrategyUseCase
-	contractTradingSymbolReader   IContractTradingSymbolReader
-	figuresUseCase                *ContractTradeFiguresUseCase
+	ownedTradeTagUseCase          *OwnedTradeTagUseCase
+	tradeJournalLinkService       *TradeJournalLinkService
 	now                           func() time.Time
 }
 
 func NewContractTradeJournalService(
 	contractTradeRecordRepository IContractTradeRecordRepository,
-	tradeTagRepository ITradeTagRepository,
+	openingUseCase *ContractTradeOpeningUseCase,
+	figuresUseCase *ContractTradeFiguresUseCase,
 	tradeJournalSettingRepository ITradeJournalSettingRepository,
 	followedStrategyUseCase *FollowedStrategyUseCase,
-	contractTradingSymbolReader IContractTradingSymbolReader,
-	figuresUseCase *ContractTradeFiguresUseCase,
+	ownedTradeTagUseCase *OwnedTradeTagUseCase,
+	tradeJournalLinkService *TradeJournalLinkService,
 	now func() time.Time,
 ) *ContractTradeJournalService {
 	return &ContractTradeJournalService{
 		contractTradeRecordRepository: contractTradeRecordRepository,
-		tradeTagRepository:            tradeTagRepository,
+		openingUseCase:                openingUseCase,
+		figuresUseCase:                figuresUseCase,
 		tradeJournalSettingRepository: tradeJournalSettingRepository,
 		followedStrategyUseCase:       followedStrategyUseCase,
-		contractTradingSymbolReader:   contractTradingSymbolReader,
-		figuresUseCase:                figuresUseCase,
+		ownedTradeTagUseCase:          ownedTradeTagUseCase,
+		tradeJournalLinkService:       tradeJournalLinkService,
 		now:                           now,
 	}
 }
 
-// RecordTrade copies the round a journal link named onto the trade; a round that is missing or belongs to the spot journal simply leaves no source.
+// RecordTrade refuses a second open trade of the same contract and direction.
 func (journalService *ContractTradeJournalService) RecordTrade(
 	executionContext context.Context, viewerID uint, writeDto ContractTradeRecordWriteDto,
-	linkRound *JournalLinkRoundDto,
 ) (ContractTradeRecordDto, error) {
-	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
-	if symbolError != nil {
-		return ContractTradeRecordDto{}, fmt.Errorf("%w: %w", ErrContractTradeValidation, symbolError)
+	recordDomain, openingError := journalService.openingUseCase.Open(executionContext, viewerID, writeDto)
+	if openingError != nil {
+		return ContractTradeRecordDto{}, openingError
 	}
 
-	_, isRegistered, symbolFindError := journalService.contractTradingSymbolReader.FindBySymbol(
-		executionContext, contractSymbol.Value())
-	if symbolFindError != nil {
-		return ContractTradeRecordDto{}, symbolFindError
-	}
-	if !isRegistered {
-		return ContractTradeRecordDto{}, fmt.Errorf(
-			"%w: 找不到這個合約標的 %s", ErrContractTradeValidation, contractSymbol.Value())
-	}
-
-	if writeDto.TradingStrategyID != nil {
-		readsContracts, strategyError := journalService.followedStrategyUseCase.ReadsContracts(
-			executionContext, viewerID, *writeDto.TradingStrategyID)
-		if strategyError != nil {
-			return ContractTradeRecordDto{}, strategyError
-		}
-		if !readsContracts {
-			return ContractTradeRecordDto{}, fmt.Errorf("%w: 只能指名合約交易策略", ErrContractTradeValidation)
-		}
-	}
-
-	setupTags, tagError := journalService.ownedTags(executionContext, viewerID, writeDto.SetupTagIDs)
-	if tagError != nil {
-		return ContractTradeRecordDto{}, tagError
-	}
-
-	setting, settingError := journalService.settingOf(executionContext, viewerID)
-	if settingError != nil {
-		return ContractTradeRecordDto{}, settingError
-	}
-
-	now := journalService.now()
-	recordDomain, validationError := NewOpeningContractTradeRecordDomain(
-		viewerID, contractSymbol.Value(), writeDto, setting.PricedFill(writeDto.FirstEntryFill, now), setupTags, now)
-	if validationError != nil {
-		return ContractTradeRecordDto{}, validationError
-	}
-
-	// The further fills are checked in memory before anything is stored, so a rejected one leaves no trade behind.
-	if len(writeDto.AdditionalFills) > 0 {
-		if fillsError := recordDomain.AddFills(setting.PricedFills(writeDto.AdditionalFills, now), now); fillsError != nil {
-			return ContractTradeRecordDto{}, fillsError
-		}
-	}
-
-	if linkRound != nil && linkRound.IsContract() {
-		recordDomain.WithSource(*linkRound)
-	}
-
-	openTrade, hasOpenTrade, openFindError := journalService.contractTradeRecordRepository.
-		FindOpenByOwnerSymbolDirection(
-			executionContext, viewerID, contractSymbol.Value(), string(recordDomain.Direction()))
+	openedTrade := recordDomain.ToEntity()
+	openTrade, hasOpenTrade, openFindError := journalService.contractTradeRecordRepository.FindOpenByOwnerSymbolDirection(
+		executionContext, viewerID, openedTrade.Symbol, openedTrade.Direction)
 	if openFindError != nil {
 		return ContractTradeRecordDto{}, openFindError
 	}
 	if hasOpenTrade {
 		return ContractTradeRecordDto{}, ContractTradeOpenPositionExists(
-			contractSymbol.Value(), recordDomain.DirectionInWords(), openTrade.ID)
+			openedTrade.Symbol, recordDomain.DirectionInWords(), openTrade.ID)
 	}
 
-	createdRecord, createError := journalService.contractTradeRecordRepository.Create(
-		executionContext, recordDomain.ToEntity())
+	createdRecord, createError := journalService.contractTradeRecordRepository.Create(executionContext, openedTrade)
 	if createError != nil {
 		return ContractTradeRecordDto{}, createError
 	}
@@ -180,7 +128,7 @@ func (journalService *ContractTradeJournalService) AddNote(
 func (journalService *ContractTradeJournalService) WriteReview(
 	executionContext context.Context, viewerID uint, id uint, reviewDto TradeReviewWriteDto,
 ) (ContractTradeRecordDto, error) {
-	mistakeTags, tagError := journalService.ownedTags(executionContext, viewerID, reviewDto.MistakeTagIDs)
+	mistakeTags, tagError := journalService.ownedTradeTagUseCase.ListByIDs(executionContext, viewerID, reviewDto.MistakeTagIDs)
 	if tagError != nil {
 		return ContractTradeRecordDto{}, tagError
 	}
@@ -194,7 +142,7 @@ func (journalService *ContractTradeJournalService) WriteReview(
 func (journalService *ContractTradeJournalService) AssignSetupTags(
 	executionContext context.Context, viewerID uint, id uint, setupTagIDs []uint,
 ) (ContractTradeRecordDto, error) {
-	setupTags, tagError := journalService.ownedTags(executionContext, viewerID, setupTagIDs)
+	setupTags, tagError := journalService.ownedTradeTagUseCase.ListByIDs(executionContext, viewerID, setupTagIDs)
 	if tagError != nil {
 		return ContractTradeRecordDto{}, tagError
 	}
@@ -283,34 +231,24 @@ func (journalService *ContractTradeJournalService) PlanLiveComparison(
 		return ContractTradeComparisonPlanDto{}, findError
 	}
 
-	setting, settingError := journalService.settingOf(executionContext, viewerID)
+	setting, _, settingError := journalService.tradeJournalSettingRepository.FindOneByUser(executionContext, viewerID)
 	if settingError != nil {
 		return ContractTradeComparisonPlanDto{}, settingError
 	}
 
 	closedTrades := journalService.figuresUseCase.SummariesOf(executionContext, records, tradingstrategy.NewTradingStrategyNamesDomain(nil, false))
 
-	return NewContractTradeLiveComparisonDomain(closedTrades, setting.TakerFeeRate()).Plan(), nil
-}
-
-// ComposeLiveComparison lines each group up with how its replay went.
-func (journalService *ContractTradeJournalService) ComposeLiveComparison(
-	groups []ContractTradeComparisonGroupDto, attempts []ContractTradeBacktestAttemptDto,
-) []ContractTradeLiveComparisonRowDto {
-	return NewContractTradeLiveComparisonDomain(nil, decimal.Zero).Compose(groups, attempts)
-}
-
-// ComposeLiveComparisonForDeletedTradingStrategy keeps the live figures of a strategy that no longer exists.
-func (journalService *ContractTradeJournalService) ComposeLiveComparisonForDeletedTradingStrategy(
-	groups []ContractTradeComparisonGroupDto,
-) []ContractTradeLiveComparisonRowDto {
-	return NewContractTradeLiveComparisonDomain(nil, decimal.Zero).ComposeForDeletedTradingStrategy(groups)
+	return NewContractTradeLiveComparisonDomain(closedTrades, setting.ToDomain().TakerFeeRate()).Plan(), nil
 }
 
 // PrepareJournalLink reads what a bot round's link prefills and records nothing.
 func (journalService *ContractTradeJournalService) PrepareJournalLink(
-	executionContext context.Context, viewerID uint, linkRound JournalLinkRoundDto,
+	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
 ) (ContractTradePrefillDto, error) {
+	linkRound, linkError := journalService.tradeJournalLinkService.FindOwnedRound(executionContext, viewerID, journalLinkIdentifier)
+	if linkError != nil {
+		return ContractTradePrefillDto{}, linkError
+	}
 	if !linkRound.IsContract() {
 		return ContractTradePrefillDto{}, fmt.Errorf(
 			"%w: 這條連結屬於現貨交易日誌", ErrJournalLinkNotFound)
@@ -336,13 +274,13 @@ func (journalService *ContractTradeJournalService) changeTrade(
 		return ContractTradeRecordDto{}, findError
 	}
 
-	setting, settingError := journalService.settingOf(executionContext, viewerID)
+	setting, _, settingError := journalService.tradeJournalSettingRepository.FindOneByUser(executionContext, viewerID)
 	if settingError != nil {
 		return ContractTradeRecordDto{}, settingError
 	}
 
 	recordDomain := record.ToDomain()
-	if changeError := change(&recordDomain, setting, journalService.now()); changeError != nil {
+	if changeError := change(&recordDomain, setting.ToDomain(), journalService.now()); changeError != nil {
 		return ContractTradeRecordDto{}, changeError
 	}
 
@@ -367,136 +305,4 @@ func (journalService *ContractTradeJournalService) findOwnedTrade(
 	}
 
 	return record, nil
-}
-
-func (journalService *ContractTradeJournalService) settingOf(
-	executionContext context.Context, viewerID uint,
-) (TradeJournalSettingDomain, error) {
-	setting, _, findError := journalService.tradeJournalSettingRepository.FindOneByUser(executionContext, viewerID)
-	if findError != nil {
-		return TradeJournalSettingDomain{}, findError
-	}
-
-	return NewTradeJournalSettingDomain(setting), nil
-}
-
-// ownedTags answers not found for any tag that is missing or somebody else's; tags are shared by both journals.
-func (journalService *ContractTradeJournalService) ownedTags(
-	executionContext context.Context, viewerID uint, tagIDs []uint,
-) ([]TradeTag, error) {
-	foundTags, findError := journalService.tradeTagRepository.FindByIDs(executionContext, tagIDs)
-	if findError != nil {
-		return nil, findError
-	}
-
-	return NewTradeTagSelectionDomain(foundTags, viewerID).Select(tagIDs)
-}
-
-type ContractTradeJournalApplication struct {
-	contractTradeJournalService *ContractTradeJournalService
-	tradeJournalLinkService     *TradeJournalLinkService
-}
-
-func NewContractTradeJournalApplication(
-	contractTradeJournalService *ContractTradeJournalService,
-	tradeJournalLinkService *TradeJournalLinkService,
-) *ContractTradeJournalApplication {
-	return &ContractTradeJournalApplication{
-		contractTradeJournalService: contractTradeJournalService,
-		tradeJournalLinkService:     tradeJournalLinkService,
-	}
-}
-
-// RecordTrade still records a trade whose link round was forgotten since the page opened, only without its source.
-func (journalApplication *ContractTradeJournalApplication) RecordTrade(
-	executionContext context.Context, viewerID uint, writeDto ContractTradeRecordWriteDto,
-) (ContractTradeRecordDto, error) {
-	linkRound := journalApplication.tradeJournalLinkService.FindOwnedRoundIfRemembered(
-		executionContext, viewerID, writeDto.JournalLinkIdentifier)
-
-	return journalApplication.contractTradeJournalService.RecordTrade(executionContext, viewerID, writeDto, linkRound)
-}
-
-func (journalApplication *ContractTradeJournalApplication) AddFill(
-	executionContext context.Context, viewerID uint, id uint, fillDto ContractTradeFillWriteDto,
-) (ContractTradeRecordDto, error) {
-	return journalApplication.contractTradeJournalService.AddFill(executionContext, viewerID, id, fillDto)
-}
-
-func (journalApplication *ContractTradeJournalApplication) AddFills(
-	executionContext context.Context, viewerID uint, id uint, fillDtos []ContractTradeFillWriteDto,
-) (ContractTradeRecordDto, error) {
-	return journalApplication.contractTradeJournalService.AddFills(executionContext, viewerID, id, fillDtos)
-}
-
-func (journalApplication *ContractTradeJournalApplication) AmendFill(
-	executionContext context.Context, viewerID uint, id uint, fillID uint, fillDto ContractTradeFillWriteDto,
-) (ContractTradeRecordDto, error) {
-	return journalApplication.contractTradeJournalService.AmendFill(executionContext, viewerID, id, fillID, fillDto)
-}
-
-func (journalApplication *ContractTradeJournalApplication) RemoveFill(
-	executionContext context.Context, viewerID uint, id uint, fillID uint,
-) (ContractTradeRecordDto, error) {
-	return journalApplication.contractTradeJournalService.RemoveFill(executionContext, viewerID, id, fillID)
-}
-
-func (journalApplication *ContractTradeJournalApplication) AmendPlan(
-	executionContext context.Context, viewerID uint, id uint, planDto TradePlanWriteDto,
-) (ContractTradeRecordDto, error) {
-	return journalApplication.contractTradeJournalService.AmendPlan(executionContext, viewerID, id, planDto)
-}
-
-func (journalApplication *ContractTradeJournalApplication) AddNote(
-	executionContext context.Context, viewerID uint, id uint, content string,
-) (ContractTradeRecordDto, error) {
-	return journalApplication.contractTradeJournalService.AddNote(executionContext, viewerID, id, content)
-}
-
-func (journalApplication *ContractTradeJournalApplication) WriteReview(
-	executionContext context.Context, viewerID uint, id uint, reviewDto TradeReviewWriteDto,
-) (ContractTradeRecordDto, error) {
-	return journalApplication.contractTradeJournalService.WriteReview(executionContext, viewerID, id, reviewDto)
-}
-
-func (journalApplication *ContractTradeJournalApplication) AssignSetupTags(
-	executionContext context.Context, viewerID uint, id uint, setupTagIDs []uint,
-) (ContractTradeRecordDto, error) {
-	return journalApplication.contractTradeJournalService.AssignSetupTags(executionContext, viewerID, id, setupTagIDs)
-}
-
-func (journalApplication *ContractTradeJournalApplication) DeleteTrade(
-	executionContext context.Context, viewerID uint, id uint,
-) error {
-	return journalApplication.contractTradeJournalService.DeleteTrade(executionContext, viewerID, id)
-}
-
-func (journalApplication *ContractTradeJournalApplication) GetTrade(
-	executionContext context.Context, viewerID uint, id uint,
-) (ContractTradeRecordDto, error) {
-	return journalApplication.contractTradeJournalService.GetTrade(executionContext, viewerID, id)
-}
-
-func (journalApplication *ContractTradeJournalApplication) ListTrades(
-	executionContext context.Context, viewerID uint, queryDto TradeListQueryDto,
-) (ContractTradeRecordPageDto, error) {
-	return journalApplication.contractTradeJournalService.ListTrades(executionContext, viewerID, queryDto)
-}
-
-func (journalApplication *ContractTradeJournalApplication) GetStatistics(
-	executionContext context.Context, viewerID uint, period string,
-) (ContractTradeStatisticsDto, error) {
-	return journalApplication.contractTradeJournalService.GetStatistics(executionContext, viewerID, period)
-}
-
-func (journalApplication *ContractTradeJournalApplication) PrepareJournalLink(
-	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
-) (ContractTradePrefillDto, error) {
-	linkRound, linkError := journalApplication.tradeJournalLinkService.FindOwnedRound(
-		executionContext, viewerID, journalLinkIdentifier)
-	if linkError != nil {
-		return ContractTradePrefillDto{}, linkError
-	}
-
-	return journalApplication.contractTradeJournalService.PrepareJournalLink(executionContext, viewerID, linkRound)
 }

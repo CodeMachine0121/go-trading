@@ -5,6 +5,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -57,8 +59,7 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 	// Live trades still pointing at the strategy prove it was the person's, so a missing one was deleted.
 	if errors.Is(strategyError, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
 		comparisonDto.TradingStrategyDeleted = true
-		comparisonDto.Rows = comparisonApplication.contractTradeJournalService.
-			ComposeLiveComparisonForDeletedTradingStrategy(groups)
+		comparisonDto.Rows = NewContractTradeLiveComparisonDomain(nil, decimal.Zero).ComposeForDeletedTradingStrategy(groups)
 
 		return comparisonDto, nil
 	}
@@ -77,15 +78,8 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 			continue
 		}
 
-		requestDto := group.BacktestRequest
-		requestDto.SignalSources = resolvedSources
-		requestDto.BuyCondition = tradingStrategyDto.BuyCondition
-		requestDto.SellCondition = tradingStrategyDto.SellCondition
-		requestDto.TradingStrategyMarketDataKind = tradingStrategyDto.MarketDataKind
-		requestDto.TimeAllowance = comparisonApplication.onDemandAllowance
-
 		resultDto, replayError := comparisonApplication.contractBacktestUseCase.RunContractTradingStrategyBacktest(
-			executionContext, requestDto, nil)
+			executionContext, group.RequestFor(tradingStrategyDto, resolvedSources, comparisonApplication.onDemandAllowance), nil)
 		if replayError != nil {
 			attempts = append(attempts, ContractTradeBacktestAttemptDto{
 				FailureReason: authorship.AttributeFailure(replayError).Error(),
@@ -95,7 +89,7 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 		attempts = append(attempts, ContractTradeBacktestAttemptDto{Result: resultDto})
 	}
 
-	comparisonDto.Rows = comparisonApplication.contractTradeJournalService.ComposeLiveComparison(groups, attempts)
+	comparisonDto.Rows = NewContractTradeLiveComparisonDomain(nil, decimal.Zero).Compose(groups, attempts)
 
 	return comparisonDto, nil
 }
@@ -148,8 +142,7 @@ func (comparisonApplication *SpotTradeLiveComparisonApplication) CompareWithBack
 	// Live trades still pointing at the strategy prove it was the person's, so a missing one was deleted.
 	if errors.Is(strategyError, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
 		comparisonDto.TradingStrategyDeleted = true
-		comparisonDto.Rows = comparisonApplication.spotTradeJournalService.
-			ComposeLiveComparisonForDeletedTradingStrategy(groups)
+		comparisonDto.Rows = NewSpotTradeLiveComparisonDomain(nil).ComposeForDeletedTradingStrategy(groups)
 
 		return comparisonDto, nil
 	}
@@ -168,15 +161,8 @@ func (comparisonApplication *SpotTradeLiveComparisonApplication) CompareWithBack
 			continue
 		}
 
-		requestDto := group.BacktestRequest
-		requestDto.SignalSources = resolvedSources
-		requestDto.BuyCondition = tradingStrategyDto.BuyCondition
-		requestDto.SellCondition = tradingStrategyDto.SellCondition
-		requestDto.TradingStrategyMarketDataKind = tradingStrategyDto.MarketDataKind
-		requestDto.TimeAllowance = comparisonApplication.onDemandAllowance
-
 		resultDto, replayError := comparisonApplication.backtestUseCase.RunTradingStrategyBacktest(
-			executionContext, requestDto, nil)
+			executionContext, group.RequestFor(tradingStrategyDto, resolvedSources, comparisonApplication.onDemandAllowance), nil)
 		if replayError != nil {
 			attempts = append(attempts, SpotTradeBacktestAttemptDto{
 				FailureReason: authorship.AttributeFailure(replayError).Error(),
@@ -186,7 +172,7 @@ func (comparisonApplication *SpotTradeLiveComparisonApplication) CompareWithBack
 		attempts = append(attempts, SpotTradeBacktestAttemptDto{Result: resultDto})
 	}
 
-	comparisonDto.Rows = comparisonApplication.spotTradeJournalService.ComposeLiveComparison(groups, attempts)
+	comparisonDto.Rows = NewSpotTradeLiveComparisonDomain(nil).Compose(groups, attempts)
 
 	return comparisonDto, nil
 }

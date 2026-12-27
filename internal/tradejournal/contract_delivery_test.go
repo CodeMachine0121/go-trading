@@ -69,18 +69,22 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).
 		Return(TradeJournalSetting{}, false, nil).AnyTimes()
 
-	journalService := NewContractTradeJournalService(
-		fixture.contractTradeRecordRepository, fixture.tradeTagRepository, fixture.tradeJournalSettingRepository,
-		NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), contractTradingSymbolRepository,
-		NewContractTradeFiguresUseCase(contractTradingSymbolRepository, maintenanceMarginTierRepository, kCandleContractRepository,
-			NewContractTradeMarketFactsUseCase(fundingRateSettlementRepository, kCandleContractRepository, now),
-			NewFollowedStrategyUseCase(fixture.tradingStrategyRepository), now),
-		now,
-	)
-	recordHandler := NewContractTradeRecordHandler(
-		NewContractTradeJournalApplication(journalService, NewTradeJournalLinkService(
+	journalService := contractTradeJournalOver(Deps{
+		ContractTradeRecords:           fixture.contractTradeRecordRepository,
+		TradeTags:                      fixture.tradeTagRepository,
+		Settings:                       fixture.tradeJournalSettingRepository,
+		TradingStrategies:              fixture.tradingStrategyRepository,
+		ContractTradingSymbols:         contractTradingSymbolRepository,
+		ContractMaintenanceMarginTiers: maintenanceMarginTierRepository,
+		ContractFundingRateSettlements: fundingRateSettlementRepository,
+		ContractKCandles:               kCandleContractRepository,
+		Now:                            now,
+		JournalLinks: NewTradeJournalLinkService(
 			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
-			fixture.strategyBotRepository, "https://console.example")),
+			fixture.strategyBotRepository, "https://console.example"),
+	})
+	recordHandler := NewContractTradeRecordHandler(
+		journalService,
 		NewContractTradeLiveComparisonApplication(
 			journalService, tradingstrategy.NewTradingStrategyUseCase(fixture.tradingStrategyRepository, nil, nil),
 			backtest.NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(
