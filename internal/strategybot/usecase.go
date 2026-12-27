@@ -624,12 +624,12 @@ func (strategyBotService *StrategyBotService) RecordRound(
 					round.RunNumber = runNumber
 
 					if enqueueError := strategyBotService.pendingMessageRepository.Enqueue(transactionContext,
-						pendingmessage.NewRoundPendingMessageDomain(
-							id, storedBot.OwnerID, watchedSymbolOutcomeDto.Symbol, dueAt,
-							watchedSymbolOutcome.MessageSignal(),
-							NewStrategyBotMessageDomain(round).Text(),
-							time.Duration(storedBot.TriggerIntervalMinutes)*time.Minute, ranAt,
-						).ToEntity()); enqueueError != nil {
+						pendingmessage.NewRoundPendingMessageDomain(pendingmessage.RoundMessageDto{
+							StrategyBotID: id, RecipientUserID: storedBot.OwnerID, Symbol: watchedSymbolOutcomeDto.Symbol, RoundDueAt: dueAt,
+							Signal:          watchedSymbolOutcome.MessageSignal(),
+							Text:            NewStrategyBotMessageDomain(round).Text(),
+							TriggerInterval: time.Duration(storedBot.TriggerIntervalMinutes) * time.Minute,
+						}, ranAt).ToEntity()); enqueueError != nil {
 						return enqueueError
 					}
 				}
@@ -1006,7 +1006,9 @@ func (strategyBotApplication *StrategyBotApplication) announce(
 	executionContext context.Context, botDto StrategyBotDto, message string,
 ) {
 	if enqueueError := strategyBotApplication.pendingMessageUseCase.EnqueueLifecycleMessage(
-		executionContext, botDto.ID, botDto.OwnerID, message); enqueueError != nil {
+		executionContext, pendingmessage.LifecycleMessageDto{
+			StrategyBotID: botDto.ID, RecipientUserID: botDto.OwnerID, Text: message,
+		}); enqueueError != nil {
 		log.Printf("strategy bot %d: could not queue its notification: %v", botDto.ID, enqueueError)
 	}
 }

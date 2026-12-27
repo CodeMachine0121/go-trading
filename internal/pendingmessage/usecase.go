@@ -51,11 +51,12 @@ func NewPendingMessageUseCase(
 
 // EnqueueLifecycleMessage queues what a bot says about itself, such as having started or stopped.
 func (pendingMessageUseCase *PendingMessageUseCase) EnqueueLifecycleMessage(
-	executionContext context.Context, strategyBotID uint, recipientUserID uint, text string,
+	executionContext context.Context, lifecycleMessage LifecycleMessageDto,
 ) error {
 	return pendingMessageUseCase.pendingMessageRepository.Enqueue(executionContext,
 		NewLifecyclePendingMessageDomain(
-			strategyBotID, recipientUserID, text, pendingMessageUseCase.now()).ToEntity())
+			lifecycleMessage.StrategyBotID, lifecycleMessage.RecipientUserID, lifecycleMessage.Text,
+			pendingMessageUseCase.now()).ToEntity())
 }
 
 // DispatchPendingMessages sends each person's oldest due message and reports how many arrived.

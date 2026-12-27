@@ -300,7 +300,8 @@ func TestQueueingWhatABotSaysAboutItself(t *testing.T) {
 	}).Return(errJournalStorage)
 	useCase := NewPendingMessageUseCase(queue, nil, nil, nil, func() time.Time { return journalLookedAt }, "replica-a", 2*time.Minute, 1)
 
-	assert.ErrorIs(t, useCase.EnqueueLifecycleMessage(t.Context(), 3, 7, "started"), errJournalStorage)
+	assert.ErrorIs(t, useCase.EnqueueLifecycleMessage(t.Context(),
+		LifecycleMessageDto{StrategyBotID: 3, RecipientUserID: 7, Text: "started"}), errJournalStorage)
 }
 
 func TestAnAutoOrderMessageIsWorthSendingForAnHour(t *testing.T) {

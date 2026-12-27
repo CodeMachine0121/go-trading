@@ -206,9 +206,10 @@ func TestNewRoundPendingMessageDomainGivesUpAfterTheIntervalButNeverWithinFiveMi
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			queued := NewRoundPendingMessageDomain(
-				3, 7, "ETHUSDT", attemptedAt.Add(-time.Minute), position.SignalBuy, "🔖 Run 52", testCase.triggerInterval,
-				attemptedAt).ToEntity()
+			queued := NewRoundPendingMessageDomain(RoundMessageDto{
+				StrategyBotID: 3, RecipientUserID: 7, Symbol: "ETHUSDT", RoundDueAt: attemptedAt.Add(-time.Minute),
+				Signal: position.SignalBuy, Text: "🔖 Run 52", TriggerInterval: testCase.triggerInterval,
+			}, attemptedAt).ToEntity()
 
 			assert.Equal(t, testCase.expectedExpiresAt, queued.ExpiresAt)
 			assert.Equal(t, "ETHUSDT", queued.Symbol)

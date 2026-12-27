@@ -37,16 +37,13 @@ func NewPendingMessageDomain(message PendingMessage) PendingMessageDomain {
 }
 
 // NewRoundPendingMessageDomain queues one watched symbol's round message, giving up after the bot's own interval but never within five minutes, since a signal speaks about now.
-func NewRoundPendingMessageDomain(
-	strategyBotID uint, recipientUserID uint, symbol string, roundDueAt time.Time, signal position.SignalVo,
-	text string, triggerInterval time.Duration, now time.Time,
-) PendingMessageDomain {
-	deadline := max(triggerInterval, pendingMessageShortestRoundDeadline)
-	roundDueAtUtc := roundDueAt.UTC()
+func NewRoundPendingMessageDomain(round RoundMessageDto, now time.Time) PendingMessageDomain {
+	deadline := max(round.TriggerInterval, pendingMessageShortestRoundDeadline)
+	roundDueAtUtc := round.RoundDueAt.UTC()
 
 	return NewPendingMessageDomain(PendingMessage{
-		StrategyBotID: strategyBotID, RecipientUserID: recipientUserID, Symbol: symbol, RoundDueAt: &roundDueAtUtc,
-		Kind: string(PendingMessageRound), Signal: string(signal), Text: text,
+		StrategyBotID: round.StrategyBotID, RecipientUserID: round.RecipientUserID, Symbol: round.Symbol, RoundDueAt: &roundDueAtUtc,
+		Kind: string(PendingMessageRound), Signal: string(round.Signal), Text: round.Text,
 		Status: string(PendingMessageReady), NextAttemptAt: now.UTC(), ExpiresAt: now.UTC().Add(deadline),
 		CreatedAt: now.UTC(),
 	})
