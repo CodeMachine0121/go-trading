@@ -77,7 +77,6 @@ AC 測試的規則：
 | 整合 / E2E 測試放 `test/` | AC 整合測試放 `test/acceptance/` 並用 build tag 隔離，與單元測試分開執行 |
 | 測試用外部 `<pkg>_test` package（黑箱） | 測試與原始碼**同一個 package**，方便直接取用同目錄的 mock |
 | mock 用 testify/mock | Phase 7 之前用 gomock，由 `mockgen` 產生。之後改 testify/mock，手動建立的必須嵌入 `mock.Mock`、方法內只呼叫 `m.Called(...)` |
-| 不寫 benchmark | 不變。`indicator_calculation_reads_test.go` 現有的一個是待清掉的舊帳，不是範例 |
 
 同 package 只是為了方便取用，**仍然只呼叫公開 method、只驗業務結果**，不碰私有欄位。
 

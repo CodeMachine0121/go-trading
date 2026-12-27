@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"context"
-	"fmt"
 	"math/rand/v2"
 	"testing"
 	"time"
@@ -437,50 +436,4 @@ func TestSpotIndicatorCalculationReadsTheSameCandlesFromSummariesAsFromMinutes(t
 			}
 		})
 	}
-}
-
-// countingReadRows adds every row a query brings back to the counter.
-func countingReadRows(t testing.TB, database *gorm.DB, readRows *int64) {
-	t.Helper()
-	require.NoError(t, database.Callback().Query().After("gorm:query").
-		Register(fmt.Sprintf("count_read_rows_%p", readRows), func(statement *gorm.DB) {
-			*readRows += statement.Statement.RowsAffected
-		}))
-}
-
-// BenchmarkContractIndicatorCalculationReads measures a daily contract calculation over about three months, as a chart asks for it.
-func BenchmarkContractIndicatorCalculationReads(b *testing.B) {
-	database := newTestDatabase(b)
-	random := rand.New(rand.NewPCG(13, 17))
-	historyStart := readsNow.Truncate(24*time.Hour).AddDate(0, 0, -100)
-	seedContractCandles(b, database, "BTCUSDT",
-		seededMinutes(historyStart, readsNow, func(time.Time) bool { return true }, random), random)
-	seedPositioningAndFunding(b, database, "BTCUSDT", historyStart, readsNow, func(time.Time) bool { return true }, random)
-	underTest := newContractReadsUnderTest(b, database, readsNow)
-	readRows := int64(0)
-	countingReadRows(b, database, &readRows)
-	requestDto := readsCase{symbol: "BTCUSDT", interval: "1d",
-		startTime: readsNow.Truncate(24*time.Hour).AddDate(0, 0, -95), endTime: readsNow}.request()
-
-	coldStart := time.Now()
-	_, coldError := underTest.barsFromSummaries(b.Context(), requestDto)
-	require.NoError(b, coldError)
-	b.Logf("summarizing every day on the way, once: %s", time.Since(coldStart))
-
-	b.Run("minutes", func(b *testing.B) {
-		readRows = 0
-		for b.Loop() {
-			_, readError := underTest.barsFromMinutes(b.Context(), requestDto, readsNow)
-			require.NoError(b, readError)
-		}
-		b.ReportMetric(float64(readRows)/float64(b.N), "rows/op")
-	})
-	b.Run("summaries", func(b *testing.B) {
-		readRows = 0
-		for b.Loop() {
-			_, readError := underTest.barsFromSummaries(b.Context(), requestDto)
-			require.NoError(b, readError)
-		}
-		b.ReportMetric(float64(readRows)/float64(b.N), "rows/op")
-	})
 }
