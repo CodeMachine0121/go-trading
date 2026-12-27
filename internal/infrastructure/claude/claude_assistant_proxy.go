@@ -2,7 +2,6 @@ package claude
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"time"
@@ -13,8 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
 )
 
-// assistantSystemPrompt is a constant so it is byte-identical on every request and therefore cacheable.
-// where the bill actually goes.
+// assistantSystemPrompt is a constant so it is byte-identical on every request and therefore cacheable, which is where the bill actually goes.
 const assistantSystemPrompt = `你是一個台灣使用者的加密貨幣行情助理，接在一個交易資料後端上。
 
 規矩：
@@ -68,10 +66,6 @@ positionSizingMode：allIn（預設，全押）；percentage（需給 1–100 �
 使用者提到要放空、要開槓桿、或說他在合約帳戶上操作時，直接告訴他這個系統目前只重演現貨，
 不要替他改成別的設定去湊：湊出來的成績單是照他做不到的操作算的，而他不會發現。`
 
-// queryLimitReachedNote is appended to the last message rather than the system prompt so the cached prefix stays intact.
-const queryLimitReachedNote = "【系統】本次回答的工具查詢次數已用盡，不會再執行任何查詢。" +
-	"請就目前已取得的資料作答，並明白說出你還缺什麼、因此結論到什麼程度為止。"
-
 // ClaudeAssistantProxy makes one Claude call per Reply, returning either an answer or requested tool calls; cost rules live in the domain.
 type ClaudeAssistantProxy struct {
 	client         anthropic.Client
@@ -107,7 +101,8 @@ func (claudeAssistantProxy *ClaudeAssistantProxy) Reply(
 	boundedContext, releaseWait := context.WithTimeout(executionContext, claudeAssistantProxy.requestTimeout)
 	defer releaseWait()
 
-	tools, toolsError := claudeAssistantProxy.toolsFor(request.Declarations)
+	turnRequest := claudeTurnRequest(request)
+	tools, toolsError := turnRequest.toTools()
 	if toolsError != nil {
 		return assistant.AssistantReplyVo{}, toolsError
 	}
@@ -122,118 +117,11 @@ func (claudeAssistantProxy *ClaudeAssistantProxy) Reply(
 		}},
 		OutputConfig: anthropic.OutputConfigParam{Effort: claudeAssistantProxy.effort},
 		Tools:        tools,
-		Messages:     claudeAssistantProxy.messagesFor(request),
+		Messages:     turnRequest.toMessages(),
 	})
 	if replyError != nil {
 		return assistant.AssistantReplyVo{}, fmt.Errorf("ask assistant: %w", replyError)
 	}
 
-	return claudeAssistantProxy.replyOf(message), nil
-}
-
-// toolSchema holds a parsed JSON schema; the loose value type is required by the SDK.
-type toolSchema struct {
-	Properties map[string]any `json:"properties"`
-	Required   []string       `json:"required"`
-}
-
-// toolsFor fails the round trip on an unparseable schema instead of offering a tool the assistant cannot call correctly.
-func (claudeAssistantProxy *ClaudeAssistantProxy) toolsFor(
-	declarations []assistant.AssistantQueryDeclarationVo,
-) ([]anthropic.ToolUnionParam, error) {
-	tools := make([]anthropic.ToolUnionParam, 0, len(declarations))
-	for _, declaration := range declarations {
-		schema := toolSchema{}
-		if unmarshalError := json.Unmarshal([]byte(declaration.ArgumentSchema), &schema); unmarshalError != nil {
-			return nil, fmt.Errorf("read argument schema of %s: %w", declaration.Name, unmarshalError)
-		}
-
-		tool := anthropic.ToolParam{
-			Name:        declaration.Name,
-			Description: anthropic.String(declaration.Description),
-			InputSchema: anthropic.ToolInputSchemaParam{
-				Properties: schema.Properties,
-				Required:   schema.Required,
-			},
-		}
-
-		tools = append(tools, anthropic.ToolUnionParam{OfTool: &tool})
-	}
-
-	return tools, nil
-}
-
-// messagesFor replays each lookup round whole, text and all tool calls in one assistant turn and all results in one reply, so the assistant keeps its reasoning and keeps batching lookups.
-func (claudeAssistantProxy *ClaudeAssistantProxy) messagesFor(
-	request assistant.AssistantTurnRequestVo,
-) []anthropic.MessageParam {
-	messages := make([]anthropic.MessageParam, 0, len(request.Messages)+len(request.Rounds)*2)
-
-	for _, message := range request.Messages {
-		if message.Role == assistant.AssistantMessageRoleAnswer {
-			messages = append(messages, anthropic.NewAssistantMessage(anthropic.NewTextBlock(message.Content)))
-			continue
-		}
-
-		messages = append(messages, anthropic.NewUserMessage(anthropic.NewTextBlock(message.Content)))
-	}
-
-	for _, round := range request.Rounds {
-		assistantBlocks := make([]anthropic.ContentBlockParamUnion, 0, len(round.Exchanges)+1)
-		if round.Narration != "" {
-			assistantBlocks = append(assistantBlocks, anthropic.NewTextBlock(round.Narration))
-		}
-
-		resultBlocks := make([]anthropic.ContentBlockParamUnion, 0, len(round.Exchanges))
-
-		for _, exchange := range round.Exchanges {
-			assistantBlocks = append(assistantBlocks, anthropic.NewToolUseBlock(
-				exchange.Call.CallID,
-				json.RawMessage(exchange.Call.Arguments),
-				exchange.Call.Name,
-			))
-			resultBlocks = append(resultBlocks, anthropic.NewToolResultBlock(
-				exchange.Call.CallID, exchange.Outcome, exchange.Rejected,
-			))
-		}
-
-		messages = append(messages,
-			anthropic.NewAssistantMessage(assistantBlocks...),
-			anthropic.NewUserMessage(resultBlocks...))
-	}
-
-	if request.QueryLimitReached && len(messages) > 0 {
-		lastMessage := &messages[len(messages)-1]
-		lastMessage.Content = append(lastMessage.Content, anthropic.NewTextBlock(queryLimitReachedNote))
-	}
-
-	return messages
-}
-
-// replyOf counts cached tokens in usage too, because the daily allowance caps total consumption.
-func (claudeAssistantProxy *ClaudeAssistantProxy) replyOf(message *anthropic.Message) assistant.AssistantReplyVo {
-	answer := ""
-	queryCalls := make([]assistant.AssistantQueryCallVo, 0)
-
-	for _, block := range message.Content {
-		switch contentBlock := block.AsAny().(type) {
-		case anthropic.TextBlock:
-			answer += contentBlock.Text
-		case anthropic.ToolUseBlock:
-			queryCalls = append(queryCalls, assistant.AssistantQueryCallVo{
-				CallID:    contentBlock.ID,
-				Name:      contentBlock.Name,
-				Arguments: string(contentBlock.Input),
-			})
-		}
-	}
-
-	return assistant.AssistantReplyVo{
-		Answer:     answer,
-		QueryCalls: queryCalls,
-		Usage: int(message.Usage.InputTokens +
-			message.Usage.OutputTokens +
-			message.Usage.CacheCreationInputTokens +
-			message.Usage.CacheReadInputTokens),
-	}
+	return claudeAnswer{message: message}.toAssistantReplyVo(), nil
 }

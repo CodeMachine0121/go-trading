@@ -15,9 +15,6 @@ const baseline = "stood here on 2026-12-25"
 // own; one that is no longer needed fails the check.
 var agreedExceptions = []exceptionVo{
 	{function: "cmd/server.registerFeatures", reason: "the composition root: main calls it once, the tests call it to mount the whole program"},
-	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.messagesFor", reason: baseline},
-	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.replyOf", reason: baseline},
-	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.toolsFor", reason: baseline},
 	{function: "internal/infrastructure/postgres.ConversationRepository.appendFailureOf", reason: baseline},
 	{function: "internal/infrastructure/postgres.KCandleContractHistorySyncRunRepository.writeFailureOf", reason: baseline},
 	{function: "internal/infrastructure/postgres.KCandleHistorySyncRunRepository.writeFailureOf", reason: baseline},
