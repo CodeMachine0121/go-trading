@@ -3054,3 +3054,92 @@ No function nests deeper than three levels. `newKCandleFollowFeed` takes six val
 ### Next
 
 Wave 19 (`tradingsymbol`, `kcandle`, `contractkcandle`, `kcandlesummary`) **PASS** (0 Important, 0 Nit, 0 Pre-existing) and Wave 20 (`contractmarketdata`, `contractorderflow`, `livefollow`, `watchlist`, `chartdrawing`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `52066848359`; `backendanswers -check` 23/23 green on `528920c0`). Ready to proceed to Wave 21.
+
+---
+
+## Wave 21 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `d315f674..5cf4b888`, 17 commits, the first included.
+- **What changed shape:** `strategyscript`, `tradingstrategy`, `indicator`, `symbolscreening`. In all four the use case is called `UseCase`.
+- **Rows of the commit table in DESIGN that belong to these features** were all done in wave 1a: M1 (`8a0ffb11`), M2 (`f6489188`), K4 (`49433dde`),
+  P3 (`6338ecfb`), S1 (`db60364d`), S2 (`128267e4`). Row 21 (B3) is `autoorder` and is not part of this wave.
+- **Script sandbox:** no file under `internal/infrastructure/yaegi/` changed.
+
+| Commit | What was reshaped | Why behaviour is the same |
+|---|---|---|
+| `d315f674` | Tests only, see below | No production line |
+| `a2b116ec` | `StrategyScriptParameterDomain` knows which values its kind takes; the predicates left the entity | Same rules in the same order, same texts |
+| `ce39635d` | Requests and entities turn into their DTOs in one place each | Same fields; an empty list stays a list |
+| `5e8811fd` | `StrategyScriptAccessUseCase` reads and resolves a script for the features that run one | The same two repositories, asked in the same order |
+| `fec5fa0d` | `strategyscript`: services and applications are use cases | Names and one layer of forwarding |
+| `30c18c54` | `tradingstrategy`: the same | Names and one layer of forwarding; the second ownership read before a delete is kept |
+| `bdabaf60` | `indicator`: a contract candle turns itself into a script bar; `timelineDomain` finds the latest record before a moment; `contractAlignmentRecordReader` does the three parallel reads; `respondWithError` is one `switch` in `calculate` | Still strictly before the bar's close; same three reads in one `errgroup`, lead-in still last; the errors are asked in the same order |
+| `c08747ba` | `RunSubjectDto`: the use case, not each entrance, settles whether a run names a script or carries one | Still refused before anything is read, with the same 400 and text; the assistant gives the same error |
+| `4e0512d0` | `indicator`: `Spot…`, `Contract…` and `IndicatorCalculationUseCase` | Names |
+| `64338338` | Tests only | No production line |
+| `01c2ce91` | `Prepare` (120 lines): kept candles and kept settlements say what is missing; one store for each asks the venue | Same calls in the same order; the clock is read once, after the listing; same boundaries |
+| `4bea56f2` | `run` (135 lines): `symbolScreening` judges one symbol and replays the baseline; `writeWhileRunning` is the one write | Still one candidate after another; the stop is asked at the same places, before the symbol's own error; same transaction, 10-second limit and logs |
+| `e062a2bc` | Gaps, rank, figures and the owner check live with their data | Overlap is now held + held − combined, exact in whole nanoseconds; compared with the old double loop on 20,000 random pairs. The first wrong figure is still the one reported |
+| `002a2e4d` | `symbolscreening`: use cases. `SubmitRun` and `DeleteExpired` had logic and moved into `SymbolScreeningRunUseCase` | The profile is still frozen before the list is read; the runs are still deleted before the market data |
+| `82dbf3e2` | Tests only | No production line |
+| `f965f306` | One signal source checks itself; a comparison has its own constructor | Same rules in the same order, same texts |
+| `5cf4b888` | Documents: 「遷移狀態」 | No code |
+
+### Characterization tests added
+
+- `strategyscript`: `TestDeclaringAParameterReportsTheFirstRuleItBreaks`, `TestApplyingReadsTheSuppliedValuesBeforeItJudgesThem`,
+  `TestResolvingAScriptABotDependsOn`, `TestStrategyScriptUseCaseReportsAScriptThatCannotBeReadOrRewritten`.
+- `tradingstrategy`: `TestTradingStrategyUseCaseStopsAtTheStepThatFails`, `TestTradingStrategyRouterRefusesARewriteItCannotRead`,
+  `TestASignalSourceReportsTheFirstRuleItBreaks`, `TestAConditionGroupIsRefusedForTheFirstConditionInsideThatIsWrong`.
+- `indicator`: `TestCalculateIndicatorRunsTheCallersOwnScriptWithTheValuesItCarries`, `TestCalculateIndicatorRefusesKnobsTheCallerDeclaredOrSetWrongly`,
+  `TestCalculateIndicatorRefusesARunThatIsNotExactlyOneThing` (committed with `c08747ba`; run on the code before it: green).
+- `symbolscreening`: `TestSymbolScreeningRunWritesEveryStepInOrder`, `…RunReplaysWithoutTheMarginLaddersItCannotRead`, `…RunAsksOnlyForTheBaselineItNeeds`,
+  `…FetchesOnlyTheCandlesItIsMissing`, `…FetchesOnlyTheSettlementsItIsMissing`, `…KeepsWhatItFetchedWithTheMomentItWasFetched`, `…FailsWhatAVanishedReplicaLeftRunning`.
+
+Each was green on the old code first.
+
+### `singleuse`
+
+Baseline 108 → 97; the target was 104. Gone, by name: `assistant.IndicatorCalculationAssistantQuery.calculate`,
+`indicator.IndicatorCalculationHandler.respondWithError`, `indicator.IndicatorCalculationRequest.parameterValueDtos`,
+`strategyscript.StrategyScriptMarketplaceService.requireOwnership`, `strategyscript.StrategyScriptParametersDomain.declares`,
+`strategyscript.StrategyScriptRequest.parameterWriteDtos`, `strategyscript.StrategyScriptService.isPublished`, `strategyscript.settleStrategyScriptParameter`,
+`tradingstrategy.TradingStrategy.signalSourceDtos`, `tradingstrategy.TradingStrategyRequest.signalSourceWriteDtos`,
+`tradingstrategy.TradingStrategySignalSource.parameterValueDtos`. **None of the four features has an entry left.** No entry was added and
+**no lock-framing exception was used**.
+
+### Functions with more than five things done
+
+No function nests deeper than three levels.
+
+| Functions | Why they stay |
+|---|---|
+| `symbolscreening` `run` | **The longest left**, about 60 lines: read, judge each, compare, rank, end. Half of it is the four ways to stop early |
+| `symbolscreening` `judge`, both `Judge`, both `covering`, `RunClaimedScreening`, `record`, `end` | One order of gates, one read-ask-keep, or one lock each |
+| `symbolscreening` `NewSymbolScreeningProfileDomain`, `NewSymbolScreeningFiguresDomain`, `CompareRecommendation`, `ContributionAgainst`, `Succeeded`, `FailedFor` | One rule or one figure to a line |
+| `indicator` `CalculateIndicator`, `CalculateContractIndicator`, `resolveRunnable`, `NewIndicatorCalculationDomain`, `calculate`, `read` | One calculation or one table of answers, top to bottom |
+| `strategyscript` `NewStrategyScriptDomain`; `tradingstrategy` `NewTradingStrategyDomain`, `preparedRewrite`; `Register` | One order of checks, or one line to a route |
+
+### For the reviewer
+
+1. **Please read `4bea56f2` first** (where a stop is noticed, what is written when), then `01c2ce91` and `bdabaf60`.
+2. `cmd/server/shared_objects_test.go`: the rows "symbol screening" and "symbol screening run service" are now "symbol screening profiles" and
+   "symbol screening runs". The application type no longer exists. Both still expect exactly one.
+3. `symbolscreening.Deps` takes six settings as one `SymbolScreeningRunSettingsDto`; the values in `cmd/server/dependencies.go` are the same six.
+4. The domain models of the screening are still built with `NewXxxDomain(entity)`, not `entity.ToDomain()`.
+
+## Wave 21 — checks
+
+- Every one of the 17 commits passed the whole gate by itself, checked out in a clone, one gate at a time: build, vet (also with the tags), lint,
+  `singleuse`, all mocks generated again without a difference, all tests with `-race`, storage on a PostgreSQL (494 passed, 0 skipped) and acceptance
+  (20 passed; the one that needs Linux skips on macOS and runs in CI, as do the memory-cap proofs).
+- Unit tests and subtests passed: 8,776 at the end of wave 20, 8,824 from `d315f674`, 8,827 from `c08747ba`, 8,836 from `64338338`, 8,837 from `82dbf3e2`.
+  Test functions: 3,264 → 3,282: 18 new, none dropped, the others that differ by name are `…Application…` → `…UseCase…`.
+- The screening tests ran 12 times with `-race`, the job and replica tests that touch it 5 times: green.
+- Goldens, `testdata/`, `test/`, `postman/`, `go.mod`, `go.sum`, `.github/` and `internal/infrastructure/yaegi/`: **no line changed**.
+- Assertions and mock expectations: every removed line was compared with the added ones, with renamed types and receivers taken out. Without a counterpart
+  are the two rows of `shared_objects_test.go` named above and five `require.NoError` on building a `RunSubjectDomain`, which tests no longer build
+  themselves. No expected value was edited.
+- `go-trading-mcp` (`c751ce0`): `backendanswers -check` on `5cf4b888`: all 23 answers equal the recorded ones.
+- `singleuse` baseline: 108 → 97. The one agreed exception is still `cmd/server.registerFeatures`.
