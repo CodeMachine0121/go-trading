@@ -7,8 +7,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=tradejournal -self_package=github.com/CodeMachine0121/go-trading/internal/tradejournal -mock_names=IContractTradeRecordRepository=MockContractTradeRecordRepository,ISpotTradeRecordRepository=MockSpotTradeRecordRepository,ITradeJournalSettingRepository=MockTradeJournalSettingRepository,ITradeTagRepository=MockTradeTagRepository,IContractTradingSymbolReader=MockContractTradingSymbolReader,ITradingSymbolReader=MockTradingSymbolReader -exclude_interfaces=ITradeFill,ITradeResult
-
 // IContractTradeRecordRepository stores a trade together with its fills, notes and tags; every method sees only trades not deleted, and ownership checks are the domain's job.
 type IContractTradeRecordRepository interface {
 	// Create reports a second open trade for the same owner, symbol and direction as ErrContractTradeOpenPositionExists, decided by the database.

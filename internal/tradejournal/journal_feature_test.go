@@ -221,8 +221,8 @@ func inOrder[Trade any](trades map[uint]Trade, keeps func(trade Trade) bool) []T
 	return kept
 }
 
-func (book *tradeBook) spotRecords(controller *gomock.Controller) *tradejournal.MockSpotTradeRecordRepository {
-	repository := tradejournal.NewMockSpotTradeRecordRepository(controller)
+func (book *tradeBook) spotRecords() *tradejournal.MockSpotTradeRecordRepository {
+	repository := tradejournal.NewMockSpotTradeRecordRepository(book.t)
 	calls := repository.EXPECT()
 	keep := func(record tradejournal.SpotTradeRecord) tradejournal.SpotTradeRecord {
 		record.Fills, record.Notes = slices.Clone(record.Fills), slices.Clone(record.Notes)
@@ -238,7 +238,7 @@ func (book *tradeBook) spotRecords(controller *gomock.Controller) *tradejournal.
 
 		return record
 	}
-	calls.Create(gomock.Any(), gomock.Any()).DoAndReturn(
+	calls.Create(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, record tradejournal.SpotTradeRecord) (tradejournal.SpotTradeRecord, error) {
 			if failure := book.step("create spot trade", "%s", written(record)); failure != nil {
 				return tradejournal.SpotTradeRecord{}, failure
@@ -246,16 +246,16 @@ func (book *tradeBook) spotRecords(controller *gomock.Controller) *tradejournal.
 			record.ID = 50
 
 			return keep(record), nil
-		}).AnyTimes()
-	calls.Save(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, record tradejournal.SpotTradeRecord) (tradejournal.SpotTradeRecord, error) {
 			if failure := book.step("save spot trade", "%s", written(record)); failure != nil {
 				return tradejournal.SpotTradeRecord{}, failure
 			}
 
 			return keep(record), nil
-		}).AnyTimes()
-	calls.FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindOne(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (tradejournal.SpotTradeRecord, error) {
 			failure := book.step("read spot trade", "%d", id)
 			record, isKept := book.spotTrades[id]
@@ -264,23 +264,23 @@ func (book *tradeBook) spotRecords(controller *gomock.Controller) *tradejournal.
 			}
 
 			return record, failure
-		}).AnyTimes()
-	calls.FindPageByOwner(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindPageByOwner(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, filter tradejournal.TradeListFilterVo) ([]tradejournal.SpotTradeRecord, int64, error) {
 			failure := book.step("read a page of spot trades", "of %d, %s", ownerID, written(filter))
 
 			return inOrder(book.spotTrades, func(tradejournal.SpotTradeRecord) bool { return true }), book.tradeCount, failure
-		}).AnyTimes()
+		}).Maybe()
 	closed := func(record tradejournal.SpotTradeRecord) bool { return record.ClosedAt != nil }
-	calls.FindClosedByOwner(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	calls.FindClosedByOwner(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, closedSince *time.Time) ([]tradejournal.SpotTradeRecord, error) {
 			return inOrder(book.spotTrades, closed), book.step("read closed spot trades", "of %d since %s", ownerID, written(closedSince))
-		}).AnyTimes()
-	calls.FindClosedByOwnerAndTradingStrategy(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, strategyID uint) ([]tradejournal.SpotTradeRecord, error) {
 			return inOrder(book.spotTrades, closed), book.step("read closed spot trades following", "of %d, strategy %d", ownerID, strategyID)
-		}).AnyTimes()
-	calls.FindOpenByOwnerSymbol(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindOpenByOwnerSymbol(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, symbol string) (tradejournal.SpotTradeRecord, bool, error) {
 			failure := book.step("read open spot trade", "of %d on %s", ownerID, symbol)
 			open := inOrder(book.spotTrades, func(record tradejournal.SpotTradeRecord) bool {
@@ -291,20 +291,20 @@ func (book *tradeBook) spotRecords(controller *gomock.Controller) *tradejournal.
 			}
 
 			return open[0], true, nil
-		}).AnyTimes()
-	calls.MarkDeleted(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.MarkDeleted(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint, deletedAt time.Time) error {
 			return book.step("delete spot trade", "%d at %s", id, written(deletedAt))
-		}).AnyTimes()
-	calls.CountByTag(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, tagID uint) (int64, error) {
+		}).Maybe()
+	calls.CountByTag(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, tagID uint) (int64, error) {
 		return book.carriedBySpot, book.step("count spot trades with tag", "%d", tagID)
-	}).AnyTimes()
+	}).Maybe()
 
 	return repository
 }
 
-func (book *tradeBook) contractRecords(controller *gomock.Controller) *tradejournal.MockContractTradeRecordRepository {
-	repository := tradejournal.NewMockContractTradeRecordRepository(controller)
+func (book *tradeBook) contractRecords() *tradejournal.MockContractTradeRecordRepository {
+	repository := tradejournal.NewMockContractTradeRecordRepository(book.t)
 	calls := repository.EXPECT()
 	keep := func(record tradejournal.ContractTradeRecord) tradejournal.ContractTradeRecord {
 		record.Fills, record.Notes = slices.Clone(record.Fills), slices.Clone(record.Notes)
@@ -320,7 +320,7 @@ func (book *tradeBook) contractRecords(controller *gomock.Controller) *tradejour
 
 		return record
 	}
-	calls.Create(gomock.Any(), gomock.Any()).DoAndReturn(
+	calls.Create(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, record tradejournal.ContractTradeRecord) (tradejournal.ContractTradeRecord, error) {
 			if failure := book.step("create contract trade", "%s", written(record)); failure != nil {
 				return tradejournal.ContractTradeRecord{}, failure
@@ -328,16 +328,16 @@ func (book *tradeBook) contractRecords(controller *gomock.Controller) *tradejour
 			record.ID = 50
 
 			return keep(record), nil
-		}).AnyTimes()
-	calls.Save(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, record tradejournal.ContractTradeRecord) (tradejournal.ContractTradeRecord, error) {
 			if failure := book.step("save contract trade", "%s", written(record)); failure != nil {
 				return tradejournal.ContractTradeRecord{}, failure
 			}
 
 			return keep(record), nil
-		}).AnyTimes()
-	calls.FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindOne(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (tradejournal.ContractTradeRecord, error) {
 			failure := book.step("read contract trade", "%d", id)
 			record, isKept := book.contractTrades[id]
@@ -346,25 +346,25 @@ func (book *tradeBook) contractRecords(controller *gomock.Controller) *tradejour
 			}
 
 			return record, failure
-		}).AnyTimes()
-	calls.FindPageByOwner(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindPageByOwner(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, filter tradejournal.TradeListFilterVo) ([]tradejournal.ContractTradeRecord, int64, error) {
 			failure := book.step("read a page of contract trades", "of %d, %s", ownerID, written(filter))
 
 			return inOrder(book.contractTrades, func(tradejournal.ContractTradeRecord) bool { return true }), book.tradeCount, failure
-		}).AnyTimes()
+		}).Maybe()
 	closed := func(record tradejournal.ContractTradeRecord) bool { return record.ClosedAt != nil }
-	calls.FindClosedByOwner(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	calls.FindClosedByOwner(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, closedSince *time.Time) ([]tradejournal.ContractTradeRecord, error) {
 			return inOrder(book.contractTrades, closed),
 				book.step("read closed contract trades", "of %d since %s", ownerID, written(closedSince))
-		}).AnyTimes()
-	calls.FindClosedByOwnerAndTradingStrategy(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, strategyID uint) ([]tradejournal.ContractTradeRecord, error) {
 			return inOrder(book.contractTrades, closed),
 				book.step("read closed contract trades following", "of %d, strategy %d", ownerID, strategyID)
-		}).AnyTimes()
-	calls.FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, symbol string, direction string) (tradejournal.ContractTradeRecord, bool, error) {
 			failure := book.step("read open contract trade", "of %d on %s, %s", ownerID, symbol, direction)
 			open := inOrder(book.contractTrades, func(record tradejournal.ContractTradeRecord) bool {
@@ -375,31 +375,31 @@ func (book *tradeBook) contractRecords(controller *gomock.Controller) *tradejour
 			}
 
 			return open[0], true, nil
-		}).AnyTimes()
-	calls.MarkDeleted(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.MarkDeleted(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint, deletedAt time.Time) error {
 			return book.step("delete contract trade", "%d at %s", id, written(deletedAt))
-		}).AnyTimes()
-	calls.CountByTag(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, tagID uint) (int64, error) {
+		}).Maybe()
+	calls.CountByTag(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, tagID uint) (int64, error) {
 		return book.carriedByContract, book.step("count contract trades with tag", "%d", tagID)
-	}).AnyTimes()
+	}).Maybe()
 
 	return repository
 }
 
-func (book *tradeBook) tradeTags(controller *gomock.Controller) *tradejournal.MockTradeTagRepository {
-	repository := tradejournal.NewMockTradeTagRepository(controller)
+func (book *tradeBook) tradeTags() *tradejournal.MockTradeTagRepository {
+	repository := tradejournal.NewMockTradeTagRepository(book.t)
 	calls := repository.EXPECT()
-	calls.FindByIDs(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, ids []uint) ([]tradejournal.TradeTag, error) {
+	calls.FindByIDs(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, ids []uint) ([]tradejournal.TradeTag, error) {
 		found := inOrder(book.tags, func(tag tradejournal.TradeTag) bool { return slices.Contains(ids, tag.ID) })
 
 		return found, book.step("read tags", "%v", ids)
-	}).AnyTimes()
-	calls.FindAllByOwner(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, ownerID uint) ([]tradejournal.TradeTag, error) {
+	}).Maybe()
+	calls.FindAllByOwner(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, ownerID uint) ([]tradejournal.TradeTag, error) {
 		return inOrder(book.tags, func(tag tradejournal.TradeTag) bool { return tag.OwnerID == ownerID }),
 			book.step("list tags", "of %d", ownerID)
-	}).AnyTimes()
-	calls.FindOne(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uint) (tradejournal.TradeTag, error) {
+	}).Maybe()
+	calls.FindOne(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, id uint) (tradejournal.TradeTag, error) {
 		failure := book.step("read tag", "%d", id)
 		tag, isKept := book.tags[id]
 		if failure == nil && !isKept {
@@ -407,45 +407,45 @@ func (book *tradeBook) tradeTags(controller *gomock.Controller) *tradejournal.Mo
 		}
 
 		return tag, failure
-	}).AnyTimes()
-	calls.Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, tag tradejournal.TradeTag) (tradejournal.TradeTag, error) {
+	}).Maybe()
+	calls.Create(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, tag tradejournal.TradeTag) (tradejournal.TradeTag, error) {
 		failure := book.step("create tag", "%s", written(tag))
 		tag.ID = 60
 
 		return tag, failure
-	}).AnyTimes()
-	calls.CreateIfAbsent(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, tags []tradejournal.TradeTag) error {
+	}).Maybe()
+	calls.CreateIfAbsent(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, tags []tradejournal.TradeTag) error {
 		return book.step("create tags if absent", "%s", written(tags))
-	}).AnyTimes()
-	calls.Rename(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	}).Maybe()
+	calls.Rename(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint, name string) (tradejournal.TradeTag, error) {
 			tag := book.tags[id]
 			tag.Name = name
 
 			return tag, book.step("rename tag", "%d to %s", id, name)
-		}).AnyTimes()
-	calls.Delete(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uint) error {
+		}).Maybe()
+	calls.Delete(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, id uint) error {
 		return book.step("delete tag", "%d", id)
-	}).AnyTimes()
+	}).Maybe()
 
 	return repository
 }
 
-func (book *tradeBook) settings(controller *gomock.Controller) *tradejournal.MockTradeJournalSettingRepository {
-	repository := tradejournal.NewMockTradeJournalSettingRepository(controller)
+func (book *tradeBook) settings() *tradejournal.MockTradeJournalSettingRepository {
+	repository := tradejournal.NewMockTradeJournalSettingRepository(book.t)
 	calls := repository.EXPECT()
-	calls.FindOneByUser(gomock.Any(), gomock.Any()).DoAndReturn(
+	calls.FindOneByUser(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, userID uint) (tradejournal.TradeJournalSetting, bool, error) {
 			return book.setting, true, book.step("read journal setting", "of %d", userID)
-		}).AnyTimes()
-	calls.SaveFeeRates(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.SaveFeeRates(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, setting tradejournal.TradeJournalSetting) (tradejournal.TradeJournalSetting, error) {
 			return setting, book.step("save fee rates", "%s", written(setting))
-		}).AnyTimes()
-	calls.MarkDefaultMistakeTagsSeeded(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.MarkDefaultMistakeTagsSeeded(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, userID uint, seededAt time.Time) error {
 			return book.step("mark default tags handed out", "to %d at %s", userID, written(seededAt))
-		}).AnyTimes()
+		}).Maybe()
 
 	return repository
 }
@@ -656,8 +656,8 @@ func (book *tradeBook) opens() {
 	strategies := book.strategyBook()
 
 	deps := tradejournal.Deps{
-		ContractTradeRecords: book.contractRecords(controller), SpotTradeRecords: book.spotRecords(controller),
-		TradeTags: book.tradeTags(controller), Settings: book.settings(controller), JournalLinks: book.journalLinks(controller),
+		ContractTradeRecords: book.contractRecords(), SpotTradeRecords: book.spotRecords(),
+		TradeTags: book.tradeTags(), Settings: book.settings(), JournalLinks: book.journalLinks(controller),
 		TradingStrategies: strategies, Strategies: tradingstrategy.NewTradingStrategyUseCase(strategies, nil, nil),
 		SignalSources: backtest.NewBacktestSignalSourceUseCase(
 			strategyscript.NewStrategyScriptAccessUseCase(scripts, published)),

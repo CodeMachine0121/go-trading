@@ -73,7 +73,7 @@ packages:
       all: true
   github.com/CodeMachine0121/go-trading/internal/tradejournal:
     config:
-      all: false
+      all: true
   github.com/CodeMachine0121/go-trading/internal/tradingstrategy:
     config:
       all: true
