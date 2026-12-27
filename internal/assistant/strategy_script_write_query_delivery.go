@@ -1,0 +1,208 @@
+package assistant
+
+import (
+	"context"
+
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+)
+
+// StrategyScriptCreateAssistantQuery lets the assistant save a new algorithm; deleting is
+// deliberately not offered, since a mistaken delete loses work that cannot be recovered.
+type StrategyScriptCreateAssistantQuery struct {
+	strategyScriptUseCase    *strategyscript.StrategyScriptUseCase
+	assistantRevisionUseCase *AssistantRevisionUseCase
+}
+
+func NewStrategyScriptCreateAssistantQuery(
+	strategyScriptUseCase *strategyscript.StrategyScriptUseCase,
+	assistantRevisionUseCase *AssistantRevisionUseCase,
+) *StrategyScriptCreateAssistantQuery {
+	return &StrategyScriptCreateAssistantQuery{
+		strategyScriptUseCase:    strategyScriptUseCase,
+		assistantRevisionUseCase: assistantRevisionUseCase,
+	}
+}
+
+func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Name() string {
+	return "create_strategy_script"
+}
+
+func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Description() string {
+	return "存下一支新的策略腳本（名稱＋指標算式＋指標值種類＋參數）。" +
+		"名稱不得與既有策略腳本重複。存起來不代表跑起來——算式對不對要等真的拿去算才知道。"
+}
+
+func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) ArgumentSchema() string {
+	return `{"type":"object","properties":{` + strategyScriptWriteArgumentSchema +
+		`},"required":["name","script"],"additionalProperties":false}`
+}
+
+func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Run(
+	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
+) (string, error) {
+	writeArguments, argumentsError := decodedArguments[strategyScriptWriteAssistantArguments](arguments)
+	if argumentsError != nil {
+		return "", argumentsError
+	}
+
+	strategyScriptDto, createError := strategyScriptCreateAssistantQuery.strategyScriptUseCase.CreateStrategyScript(
+		executionContext, writeArguments.ToWriteDto(0, origin.ViewerID))
+	if createError != nil {
+		return "", createError
+	}
+
+	strategyScriptCreateAssistantQuery.assistantRevisionUseCase.RecordCreation(
+		executionContext, origin, AssistantRevisionSubjectStrategyScript, strategyScriptDto.ID)
+
+	return renderedOutcome("strategy script", strategyScriptDto)
+}
+
+// StrategyScriptUpdateAssistantQuery lets the assistant rewrite a saved algorithm; a rewrite replaces every field,
+// so the assistant is told to read the script first, and a script the person already had is only proposed.
+type StrategyScriptUpdateAssistantQuery struct {
+	assistantRevisionUseCase *AssistantRevisionUseCase
+}
+
+func NewStrategyScriptUpdateAssistantQuery(
+	assistantRevisionUseCase *AssistantRevisionUseCase,
+) *StrategyScriptUpdateAssistantQuery {
+	return &StrategyScriptUpdateAssistantQuery{assistantRevisionUseCase: assistantRevisionUseCase}
+}
+
+func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) Name() string {
+	return "update_strategy_script"
+}
+
+func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) Description() string {
+	return "改寫一支既有策略腳本，包含它的參數——新增、改名、改種類、改預設值、移除某個參數都在這裡做。" +
+		"這是整包覆蓋：沒送的欄位與沒列進 parameters 的參數都會被清掉，" +
+		"所以請先用 get_strategy_script 讀回來，改你要改的，其餘（含每個要保留的參數）原樣送回。改回自己原本的名稱不算重複。" +
+		"**這段對話裡你自己剛建立、而且沒有任何機器人用到的**策略腳本會直接改好；" +
+		"其餘的（使用者本來就有的、別段對話建立的、有機器人在用的）只會變成一筆「等使用者確認的修改」，" +
+		"在使用者按下確認之前一個字都不會變——回傳會明講 pending，這時候要告訴使用者請他確認，不要說已經改好。" +
+		"確認時如果有執行中的機器人在用這支腳本，確認會被擋下，使用者得先停掉它們。"
+}
+
+func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) ArgumentSchema() string {
+	return `{"type":"object","properties":{` +
+		`"strategyScriptId":{"type":"integer","description":"要改寫的策略腳本識別碼"},` +
+		strategyScriptWriteArgumentSchema +
+		`},"required":["strategyScriptId","name","script"],"additionalProperties":false}`
+}
+
+func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) Run(
+	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
+) (string, error) {
+	return strategyScriptUpdateAssistantQuery.assistantRevisionUseCase.Revise(
+		executionContext, origin, AssistantRevisionSubjectStrategyScript, arguments)
+}
+
+// StrategyScriptRevisionApplier reads a rewrite in the shape update_strategy_script takes and carries it out
+// through the same rewrite a person makes.
+type StrategyScriptRevisionApplier struct {
+	strategyScriptUseCase *strategyscript.StrategyScriptUseCase
+}
+
+func NewStrategyScriptRevisionApplier(
+	strategyScriptUseCase *strategyscript.StrategyScriptUseCase,
+) *StrategyScriptRevisionApplier {
+	return &StrategyScriptRevisionApplier{strategyScriptUseCase: strategyScriptUseCase}
+}
+
+func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) SubjectKind() AssistantRevisionSubjectKindVo {
+	return AssistantRevisionSubjectStrategyScript
+}
+
+func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) Inspect(
+	executionContext context.Context, viewerID uint, content string,
+) (strategyscript.RewriteTargetDto, error) {
+	writeDto, readError := strategyScriptRevisionApplier.writeDtoOf(viewerID, content)
+	if readError != nil {
+		return strategyscript.RewriteTargetDto{}, readError
+	}
+
+	return strategyScriptRevisionApplier.strategyScriptUseCase.InspectStrategyScriptRewrite(
+		executionContext, writeDto)
+}
+
+func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) Apply(
+	executionContext context.Context, viewerID uint, content string,
+) (string, error) {
+	writeDto, readError := strategyScriptRevisionApplier.writeDtoOf(viewerID, content)
+	if readError != nil {
+		return "", readError
+	}
+
+	strategyScriptDto, updateError := strategyScriptRevisionApplier.strategyScriptUseCase.UpdateStrategyScript(
+		executionContext, writeDto)
+	if updateError != nil {
+		return "", updateError
+	}
+
+	return renderedOutcome("strategy script", strategyScriptDto)
+}
+
+func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) writeDtoOf(
+	viewerID uint, content string,
+) (strategyscript.StrategyScriptWriteDto, error) {
+	writeArguments, argumentsError := strictlyDecodedArguments[strategyScriptWriteAssistantArguments](content)
+	if argumentsError != nil {
+		return strategyscript.StrategyScriptWriteDto{}, argumentsError
+	}
+
+	return writeArguments.ToWriteDto(writeArguments.StrategyScriptID, viewerID), nil
+}
+
+type strategyScriptParameterAssistantArgument struct {
+	Name         string  `json:"name"`
+	Kind         string  `json:"kind"`
+	DefaultValue float64 `json:"defaultValue"`
+}
+
+// strategyScriptWriteAssistantArguments serves both save and rewrite, since a rewrite replaces
+// every field; a zero identifier means the script is new.
+type strategyScriptWriteAssistantArguments struct {
+	StrategyScriptID uint                                       `json:"strategyScriptId"`
+	Name             string                                     `json:"name"`
+	Description      string                                     `json:"description"`
+	Script           string                                     `json:"script"`
+	ResultType       string                                     `json:"resultType"`
+	Parameters       []strategyScriptParameterAssistantArgument `json:"parameters"`
+}
+
+// ToWriteDto takes the identity and owner from the calling capability, never from the assistant,
+// which always acts for whoever asked it.
+func (strategyScriptWriteAssistantArguments strategyScriptWriteAssistantArguments) ToWriteDto(id uint, ownerID uint) strategyscript.StrategyScriptWriteDto {
+	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(strategyScriptWriteAssistantArguments.Parameters))
+	for _, parameter := range strategyScriptWriteAssistantArguments.Parameters {
+		parameterWriteDtos = append(parameterWriteDtos, strategyscript.StrategyScriptParameterWriteDto{
+			Name:         parameter.Name,
+			Kind:         parameter.Kind,
+			DefaultValue: parameter.DefaultValue,
+		})
+	}
+
+	return strategyscript.StrategyScriptWriteDto{
+		ID:          id,
+		OwnerID:     ownerID,
+		Name:        strategyScriptWriteAssistantArguments.Name,
+		Description: strategyScriptWriteAssistantArguments.Description,
+		Script:      strategyScriptWriteAssistantArguments.Script,
+		ResultType:  strategyScriptWriteAssistantArguments.ResultType,
+		Parameters:  parameterWriteDtos,
+	}
+}
+
+// strategyScriptWriteArgumentSchema is shared by both writing capabilities, which differ only in
+// whether the identifier is required.
+const strategyScriptWriteArgumentSchema = `` +
+	`"description":{"type":"string","description":"這支策略腳本在做什麼，發佈到市集時別人只看得到這一段"},` +
+	`"name":{"type":"string","description":"策略腳本名稱，不得空白、不得與既有策略腳本重複，上限 128 字"},` +
+	`"script":{"type":"string","description":"指標算式（Go 函式本文），不得空白"},` +
+	`"resultType":{"type":"string","enum":["float","floatList","bool","boolList","signal"],` +
+	`"description":"指標值種類，未給視為 float。要給交易策略當信號來源的腳本一律用 signal"},` +
+	`"parameters":{"type":"array","description":"這支策略腳本自己的參數","items":{"type":"object","properties":{` +
+	`"name":{"type":"string"},` +
+	`"kind":{"type":"string","enum":["lookbackCount","number","boolean"],"description":"lookbackCount 是要看過去幾根，number 是任意數字，boolean 是是非"},` +
+	`"defaultValue":{"type":"number"}` +
+	`},"required":["name","kind"],"additionalProperties":false}}`
