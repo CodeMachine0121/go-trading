@@ -9,7 +9,7 @@
 - 每個 feature 的規格與設計：`.sdd/{yyyy-MM-dd}-{feature-slug}/`
 - 審查政策與敏感路徑：[.sdd/REVIEW.md](.sdd/REVIEW.md)
 
-> **程式碼已經是 Package-by-Feature。** 還沒整理完的幾項（舊的 `Service` / `Application` 後綴、gomock…）列在架構檔的
+> **程式碼已經是 Package-by-Feature。** 還沒整理完的幾項（gomock、`singleuse` 的舊帳…）列在架構檔的
 > [「遷移狀態」](.claude/rules/architecture/go-package-by-feature.md#遷移狀態)，動手前先看。
 
 ## 動工前必讀

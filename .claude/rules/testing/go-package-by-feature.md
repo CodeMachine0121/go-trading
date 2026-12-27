@@ -5,8 +5,7 @@
 
 ## 測試重心
 
-- **重兵部署在 `UseCase` 層**：正常流程（happy path）與邊界錯誤（edge cases）都要測。還沒整理成 `UseCase` 的 feature，
-  對應的是 Application 與 Service 的測試。
+- **重兵部署在 `UseCase` 層**：正常流程（happy path）與邊界錯誤（edge cases）都要測。
 - **Domain Model（`domain.go`）直接單元測試**：不需要 mock，給輸入、驗結果。
 - 顆粒度是**元件級（component-level）**：
   - 對外依賴（`Repository` / `Proxy`）→ **mock**，模擬各種回應與錯誤。

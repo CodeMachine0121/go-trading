@@ -13,14 +13,13 @@
 
 | 還不一樣的 | 現在 | 目標 |
 | :--- | :--- | :--- |
-| 角色後綴 | 多數 feature 仍是 `Service`、`Application`；`Handler` 已經改好，`user`、`requestadmission`、`connectorauthorization`、`telegramdelivery`、`binancetradingkey`、`replica`、`tradingsymbol`、`kcandle`、`contractkcandle`、`kcandlesummary`、`contractmarketdata`、`contractorderflow`、`livefollow`、`watchlist`、`chartdrawing`、`strategyscript`、`tradingstrategy`、`indicator`、`symbolscreening`、`pendingmessage`、`autoorder`、`backtest`、`strategybot`、`tradejournal` 已經是 `UseCase` | 兩者合併成 `UseCase` |
 | mock | gomock，同資料夾的 `repository_mock.go` | testify/mock（Phase 7） |
 | 一個 function 最多五件事、`private` 門檻 | 舊帳列在 `tools/singleuse/exceptions.go` 的 baseline，只准變少 | 清空 |
 | feature 之間 import 彼此的 entity 與 domain model | 既有的幾十對還在 | 只 import DTO、VO 與哨兵錯誤（見差異表） |
 
 整理期間的規則：
 
-- 新寫與改到的程式碼照目標寫，但同一個檔案裡不混用兩種後綴：還沒整理的 feature 照它現在的後綴。沒碰到的舊程式碼不順手改。
+- 新寫與改到的程式碼照目標寫。沒碰到的舊程式碼不順手改。
 - 新的程式碼不要再增加跨 feature 的 entity 或 domain model import。
 - `cmd/server/import_levels_test.go` 讀每個 feature 的 import，對照下面「誰可以 import 誰」的層級；往上、同級或指向外圍的資料夾都會失敗，
   沒列進層級表的資料夾也會。放在 `<feature>_test` package 的測試也照查：它需要的較高 feature，逐一登記在該檔的
