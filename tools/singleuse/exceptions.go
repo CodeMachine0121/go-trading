@@ -46,7 +46,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/config.nonNegativeIntWithDefault", reason: baseline},
 	{function: "internal/config.nonNegativeSecondsWithDefault", reason: baseline},
 	{function: "internal/config.timeZoneWithDefault", reason: baseline},
-	{function: "internal/contractorderflow.ContractOrderFlowService.gatherDay", reason: baseline},
 	{function: "internal/indicator.IndicatorCalculationHandler.respondWithError", reason: baseline},
 	{function: "internal/indicator.IndicatorCalculationRequest.parameterValueDtos", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.messagesFor", reason: baseline},
