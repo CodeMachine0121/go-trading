@@ -20,6 +20,20 @@ type MarketKCandleVo struct {
 	TakerBuyQuoteVolume decimal.NullDecimal
 }
 
+func (marketKCandleVo MarketKCandleVo) OpenedAt() time.Time {
+	return marketKCandleVo.OpenTime
+}
+
+// ToStoredCandle applies the ordinary K candle rules, so a fetched candle is held to what a hand-saved one is.
+func (marketKCandleVo MarketKCandleVo) ToStoredCandle(currentTime time.Time) (KCandle, error) {
+	kCandleDomain, validationError := NewKCandleDomain(marketKCandleVo.ToWriteDto(), currentTime)
+	if validationError != nil {
+		return KCandle{}, validationError
+	}
+
+	return kCandleDomain.ToEntity(), nil
+}
+
 // ToWriteDto converts the candle for validation and storage; all rules are applied downstream.
 func (marketKCandleVo MarketKCandleVo) ToWriteDto() KCandleWriteDto {
 	return KCandleWriteDto{

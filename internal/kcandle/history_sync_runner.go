@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var ErrKCandleHistorySyncRunNotFound = errors.New("k candle history sync run not found")
@@ -27,10 +26,10 @@ const (
 type kCandleHistorySyncRunner struct {
 	kCandleIngestionService *KCandleIngestionService
 	// syncRun is persisted before the walk starts so the run is findable while in progress.
-	syncRun          KCandleHistorySyncRun
-	registeredSymbol tradingsymbol.TradingSymbol
-	ingestionDomain  KCandleIngestionDomain
-	chunks           []market.KCandleFetchWindowVo
+	syncRun         KCandleHistorySyncRun
+	target          KCandleIngestionTargetVo
+	ingestionDomain KCandleIngestionDomain
+	chunks          []market.KCandleFetchWindowVo
 	// completedChunks and symbolReport track real progress so any ending, even a panic, reports what actually happened.
 	completedChunks int
 	symbolReport    KCandleSymbolIngestionReportDto
@@ -53,10 +52,10 @@ func (kCandleHistorySyncRunner *kCandleHistorySyncRunner) run() {
 		kCandleHistorySyncRunner.recordEnding(executionContext, "k candle history sync broke down")
 	}()
 
-	syncError := kCandleHistorySyncRunner.kCandleIngestionService.syncSymbolHistory(
+	syncError := kCandleHistorySyncRunner.kCandleIngestionService.ingester.WalkHistory(
 		executionContext,
-		kCandleHistorySyncRunner.registeredSymbol,
 		kCandleHistorySyncRunner.ingestionDomain,
+		kCandleHistorySyncRunner.target,
 		kCandleHistorySyncRunner.chunks,
 		kCandleHistorySyncRunner.recordProgress,
 	)

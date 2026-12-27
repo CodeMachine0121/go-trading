@@ -37,17 +37,15 @@ func NewKCandleIngestionDomain(
 			"%w: 回補上限必須大於零", ErrKCandleIngestionValidation)
 	}
 
+	// The coarsest bucket is read off the interval set so it cannot drift when a coarser interval is added.
+	coarsestBucketSpan := time.Duration(
+		market.NewCoarsestAggregationIntervalDomain().SourceCandleCount(1)) * market.KCandleInterval
+
 	return KCandleIngestionDomain{
 		currentTime:      currentTime.UTC(),
 		roundCandleCount: roundCandleCount,
-		backfillLookback: max(backfillLookback, coarsestBucketSpan()),
+		backfillLookback: max(backfillLookback, coarsestBucketSpan),
 	}, nil
-}
-
-// coarsestBucketSpan is read off the interval set so it cannot drift when a coarser interval is added.
-func coarsestBucketSpan() time.Duration {
-	return time.Duration(
-		market.NewCoarsestAggregationIntervalDomain().SourceCandleCount(1)) * market.KCandleInterval
 }
 
 // CurrentTime is exposed so fetched candles are judged "in the future" against the same moment the window was built from.
@@ -133,20 +131,9 @@ func (kCandleIngestionDomain KCandleIngestionDomain) HistoryChunks(
 	return chunks
 }
 
-// SelectClosed drops any candle whose interval has not finished, however the source reported it.
-func (kCandleIngestionDomain KCandleIngestionDomain) SelectClosed(
-	marketKCandles []MarketKCandleVo,
-) []MarketKCandleVo {
-	latestClosedOpenTime := kCandleIngestionDomain.LatestClosedOpenTime()
-
-	closedKCandles := make([]MarketKCandleVo, 0, len(marketKCandles))
-	for _, marketKCandle := range marketKCandles {
-		if !marketKCandle.OpenTime.UTC().After(latestClosedOpenTime) {
-			closedKCandles = append(closedKCandles, marketKCandle)
-		}
-	}
-
-	return closedKCandles
+// HasClosed is false for a candle whose interval has not finished, however the source reported it.
+func (kCandleIngestionDomain KCandleIngestionDomain) HasClosed(openTime time.Time) bool {
+	return !openTime.After(kCandleIngestionDomain.LatestClosedOpenTime())
 }
 
 // RoundCoverage is the time one scheduled round asks about, needed to judge whether an empty answer means anything.

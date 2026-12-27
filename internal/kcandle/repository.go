@@ -8,7 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=kcandle -self_package=github.com/CodeMachine0121/go-trading/internal/kcandle -mock_names=IKCandleRepository=MockKCandleRepository,IKCandleSummaryDayRepository=MockKCandleSummaryDayRepository,IKCandleHistorySyncRunRepository=MockKCandleHistorySyncRunRepository,IMarketDataProxy=MockMarketDataProxy,ITradingSymbolReader=MockTradingSymbolReader,ITradingSymbolRegistrar=MockTradingSymbolRegistrar -exclude_interfaces=IOpenedCandle,ISummaryDay,ISummarizedCandleRepository,ISummaryDayRepository
+//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=kcandle -self_package=github.com/CodeMachine0121/go-trading/internal/kcandle -mock_names=IKCandleRepository=MockKCandleRepository,IKCandleSummaryDayRepository=MockKCandleSummaryDayRepository,IKCandleHistorySyncRunRepository=MockKCandleHistorySyncRunRepository,IMarketDataProxy=MockMarketDataProxy,ITradingSymbolReader=MockTradingSymbolReader,ITradingSymbolRegistrar=MockTradingSymbolRegistrar -exclude_interfaces=IOpenedCandle,ISummaryDay,ISummarizedCandleRepository,ISummaryDayRepository,IReportedKCandle,IReportedKCandleSource,IIngestedCandleRepository
 
 // IKCandleRepository stores K candles; Save overwrites any candle with the same symbol and open time.
 type IKCandleRepository interface {
@@ -86,6 +86,29 @@ type ISummaryDayRepository[SummaryDay any] interface {
 		endTime time.Time,
 	) ([]SummaryDay, error)
 	SaveSummarized(executionContext context.Context, summaryDay SummaryDay) (bool, error)
+}
+
+// IReportedKCandle is a K candle as some market's source reported it, turned into that market's stored candle.
+type IReportedKCandle[Candle IOpenedCandle] interface {
+	OpenedAt() time.Time
+	// ToStoredCandle refuses a candle that breaks its market's rules as of currentTime.
+	ToStoredCandle(currentTime time.Time) (Candle, error)
+}
+
+// IReportedKCandleSource fetches one window of a market's K candles as its source reports them.
+type IReportedKCandleSource[Reported any] interface {
+	FetchKCandles(executionContext context.Context, window market.KCandleFetchWindowVo) ([]Reported, error)
+}
+
+// IIngestedCandleRepository is the part of a market's K candle storage that fetching needs, under the promises of
+// IKCandleRepository.
+type IIngestedCandleRepository[Candle IOpenedCandle] interface {
+	Save(executionContext context.Context, candle Candle) (Candle, error)
+	SaveAllIfAbsent(executionContext context.Context, candles []Candle) (int, error)
+	CountInRange(
+		executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
+	) (int, error)
+	FindLatest(executionContext context.Context, symbol string, limit int) ([]Candle, error)
 }
 
 // IKCandleHistorySyncRunRepository persists runs before fetching and updates them as they go, since syncs outlive the request that started them.

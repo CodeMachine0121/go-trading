@@ -41,3 +41,9 @@ type SummarizedCandleVo[Candle IOpenedCandle] struct {
 	Interval market.AggregationIntervalVo
 	Candle   Candle
 }
+
+// KCandleIngestionTargetVo is one symbol to fetch K candles for, with the market whose sessions bound the fetching.
+type KCandleIngestionTargetVo struct {
+	Symbol string
+	Market market.MarketDomain
+}

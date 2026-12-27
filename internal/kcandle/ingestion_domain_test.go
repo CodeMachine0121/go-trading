@@ -1,6 +1,7 @@
 package kcandle
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -333,25 +334,25 @@ func TestALookbackOfNoDistanceAtAllIsRefused(t *testing.T) {
 	}
 }
 
-func TestSelectClosedDropsTheCandleStillRunning(t *testing.T) {
+func TestACandleStillRunningHasNotClosed(t *testing.T) {
 	reported := []MarketKCandleVo{
 		{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 5, 0)},
 		{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 6, 0)},
 		{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 7, 0)},
 	}
 
-	closed := ingestionDomain(t, ingestionAt(9, 7, 20), 5).SelectClosed(reported)
+	closed := closedAmong(ingestionDomain(t, ingestionAt(9, 7, 20), 5), reported)
 
 	assert.Equal(t, []time.Time{ingestionAt(9, 5, 0), ingestionAt(9, 6, 0)}, openTimesOf(closed))
 }
 
-func TestSelectClosedKeepsEveryCandleWhenAllHaveFinished(t *testing.T) {
+func TestEveryFinishedCandleHasClosed(t *testing.T) {
 	reported := []MarketKCandleVo{
 		{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 5, 0)},
 		{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 6, 0)},
 	}
 
-	closed := ingestionDomain(t, ingestionAt(9, 7, 20), 5).SelectClosed(reported)
+	closed := closedAmong(ingestionDomain(t, ingestionAt(9, 7, 20), 5), reported)
 
 	assert.Equal(t, []time.Time{ingestionAt(9, 5, 0), ingestionAt(9, 6, 0)}, openTimesOf(closed))
 }
@@ -419,6 +420,12 @@ func TestMarketKCandleVoCarriesEveryFigureIntoTheWriteShape(t *testing.T) {
 	assert.Equal(t, "1200", writeDto.QuoteVolume.Decimal.String())
 	assert.Equal(t, "5", writeDto.TakerBuyBaseVolume.Decimal.String())
 	assert.Equal(t, "600", writeDto.TakerBuyQuoteVolume.Decimal.String())
+}
+
+func closedAmong(ingestionDomain KCandleIngestionDomain, marketKCandles []MarketKCandleVo) []MarketKCandleVo {
+	return slices.DeleteFunc(marketKCandles, func(marketKCandle MarketKCandleVo) bool {
+		return !ingestionDomain.HasClosed(marketKCandle.OpenedAt())
+	})
 }
 
 func openTimesOf(marketKCandles []MarketKCandleVo) []time.Time {

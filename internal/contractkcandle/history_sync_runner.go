@@ -9,7 +9,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // contractKCandleHistorySyncInterrupted is the failure reason for a run cut off by a restart.
@@ -26,7 +25,7 @@ const (
 type contractKCandleHistorySyncRunner struct {
 	contractKCandleIngestionService *ContractKCandleIngestionService
 	syncRun                         KCandleContractHistorySyncRun
-	registeredSymbol                tradingsymbol.ContractTradingSymbol
+	target                          kcandle.KCandleIngestionTargetVo
 	ingestionDomain                 kcandle.KCandleIngestionDomain
 	chunks                          []market.KCandleFetchWindowVo
 	// completedChunks and symbolReport track actual progress so even an unplanned ending (e.g. a panic) reports it.
@@ -55,10 +54,10 @@ func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) run() 
 			executionContext, "contract k candle history sync broke down")
 	}()
 
-	syncError := contractKCandleHistorySyncRunner.contractKCandleIngestionService.syncSymbolHistory(
+	syncError := contractKCandleHistorySyncRunner.contractKCandleIngestionService.ingester.WalkHistory(
 		executionContext,
-		contractKCandleHistorySyncRunner.registeredSymbol,
 		contractKCandleHistorySyncRunner.ingestionDomain,
+		contractKCandleHistorySyncRunner.target,
 		contractKCandleHistorySyncRunner.chunks,
 		contractKCandleHistorySyncRunner.recordProgress,
 	)
@@ -72,7 +71,7 @@ func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) run() 
 	statisticError := contractKCandleHistorySyncRunner.contractKCandleIngestionService.
 		positionStatisticService.SyncHistory(
 		executionContext,
-		contractKCandleHistorySyncRunner.registeredSymbol.Symbol,
+		contractKCandleHistorySyncRunner.target.Symbol,
 		contractKCandleHistorySyncRunner.positionStatisticHistory,
 		contractKCandleHistorySyncRunner.recordPositionStatisticProgress,
 	)
