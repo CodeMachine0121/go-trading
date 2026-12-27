@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 type ContractTradeRecordDto struct {
@@ -30,6 +32,20 @@ type ContractTradeRecordDto struct {
 	EnteredQuantity        decimal.Decimal         `json:"enteredQuantity"`
 	Position               decimal.Decimal         `json:"position"`
 	Outcome                ContractTradeOutcomeDto `json:"outcome"`
+}
+
+// ToTradeResultVo is only for a closed trade that already carries its outcome.
+func (recordDto ContractTradeRecordDto) ToTradeResultVo() TradeResultVo {
+	return TradeResultVo{
+		Symbol:                  recordDto.Symbol,
+		OpenedAt:                recordDto.OpenedAt,
+		ClosedAt:                *recordDto.ClosedAt,
+		NetProfit:               recordDto.Outcome.NetProfit,
+		RMultiple:               recordDto.Outcome.RMultiple,
+		EntrySlippagePercentage: recordDto.Outcome.EntrySlippagePercentage,
+		Direction:               position.PositionDirectionVo(recordDto.Direction),
+		FollowsTradingStrategy:  recordDto.TradingStrategyID != nil,
+	}
 }
 
 type ContractTradeFillDto struct {
@@ -135,7 +151,7 @@ type ContractTradeStatisticsDto struct {
 	ProfitFactor                   *float64                           `json:"profitFactor"`
 	RExcludedCount                 int                                `json:"rExcludedCount"`
 	CumulativeR                    []ContractTradeCumulativeRPointDto `json:"cumulativeR"`
-	RDistribution                  []ContractTradeRBucketDto          `json:"rDistribution"`
+	RDistribution                  []TradeDistributionBarDto          `json:"rDistribution"`
 	MistakeCosts                   []ContractTradeMistakeCostDto      `json:"mistakeCosts"`
 	WithTradingStrategy            ContractTradeGroupStatisticsDto    `json:"withTradingStrategy"`
 	SelfJudged                     ContractTradeGroupStatisticsDto    `json:"selfJudged"`
@@ -150,11 +166,6 @@ type ContractTradeCumulativeRPointDto struct {
 	ClosedAt            time.Time `json:"closedAt"`
 	RMultiple           float64   `json:"rMultiple"`
 	CumulativeRMultiple float64   `json:"cumulativeRMultiple"`
-}
-
-type ContractTradeRBucketDto struct {
-	Label string `json:"label"`
-	Count int    `json:"count"`
 }
 
 type ContractTradeMistakeCostDto struct {

@@ -80,3 +80,9 @@ type TradeReviewWriteDto struct {
 	ExecutionScore int
 	MistakeTagIDs  []uint
 }
+
+// TradeDistributionBarDto is how many trades fell into one bar of a distribution.
+type TradeDistributionBarDto struct {
+	Label string `json:"label"`
+	Count int    `json:"count"`
+}

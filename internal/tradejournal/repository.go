@@ -7,7 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=tradejournal -self_package=github.com/CodeMachine0121/go-trading/internal/tradejournal -mock_names=IContractTradeRecordRepository=MockContractTradeRecordRepository,ISpotTradeRecordRepository=MockSpotTradeRecordRepository,ITradeJournalSettingRepository=MockTradeJournalSettingRepository,ITradeTagRepository=MockTradeTagRepository,IContractTradingSymbolReader=MockContractTradingSymbolReader,ITradingSymbolReader=MockTradingSymbolReader -exclude_interfaces=ITradeFill
+//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=tradejournal -self_package=github.com/CodeMachine0121/go-trading/internal/tradejournal -mock_names=IContractTradeRecordRepository=MockContractTradeRecordRepository,ISpotTradeRecordRepository=MockSpotTradeRecordRepository,ITradeJournalSettingRepository=MockTradeJournalSettingRepository,ITradeTagRepository=MockTradeTagRepository,IContractTradingSymbolReader=MockContractTradingSymbolReader,ITradingSymbolReader=MockTradingSymbolReader -exclude_interfaces=ITradeFill,ITradeResult
 
 // IContractTradeRecordRepository stores a trade together with its fills, notes and tags; every method sees only trades not deleted, and ownership checks are the domain's job.
 type IContractTradeRecordRepository interface {
@@ -72,6 +72,11 @@ type ISpotTradeRecordRepository interface {
 // ITradeFill is a recorded fill of either journal, handed over as the ledger reads it.
 type ITradeFill interface {
 	ToTradeLedgerFillVo() TradeLedgerFillVo
+}
+
+// ITradeResult is a closed trade of either journal, handed over as summing up trades reads it.
+type ITradeResult interface {
+	ToTradeResultVo() TradeResultVo
 }
 
 // ITradeJournalSettingRepository keys every method by user, since each person has at most one setting.

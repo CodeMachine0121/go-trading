@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 type SpotTradeRecordDto struct {
@@ -30,6 +32,21 @@ type SpotTradeRecordDto struct {
 	BoughtQuantity         decimal.Decimal     `json:"boughtQuantity"`
 	Holding                decimal.Decimal     `json:"holding"`
 	Outcome                SpotTradeOutcomeDto `json:"outcome"`
+}
+
+// ToTradeResultVo is only for a closed trade that already carries its outcome.
+func (recordDto SpotTradeRecordDto) ToTradeResultVo() TradeResultVo {
+	return TradeResultVo{
+		Symbol:                  recordDto.Symbol,
+		OpenedAt:                recordDto.OpenedAt,
+		ClosedAt:                *recordDto.ClosedAt,
+		NetProfit:               recordDto.Outcome.NetProfit,
+		RMultiple:               recordDto.Outcome.RMultiple,
+		ReturnRate:              recordDto.Outcome.ReturnRate,
+		EntrySlippagePercentage: recordDto.Outcome.EntrySlippagePercentage,
+		Direction:               position.PositionDirectionLong,
+		FollowsTradingStrategy:  recordDto.TradingStrategyID != nil,
+	}
 }
 
 type SpotTradeFillDto struct {
@@ -111,7 +128,7 @@ type SpotTradeMarketStatisticsDto struct {
 	AverageRMultiple               *float64                            `json:"averageRMultiple"`
 	RTradeCount                    int                                 `json:"rTradeCount"`
 	CumulativeProfit               []SpotTradeCumulativeProfitPointDto `json:"cumulativeProfit"`
-	ReturnDistribution             []SpotTradeReturnBucketDto          `json:"returnDistribution"`
+	ReturnDistribution             []TradeDistributionBarDto           `json:"returnDistribution"`
 	MistakeCosts                   []SpotTradeMistakeCostDto           `json:"mistakeCosts"`
 	WithTradingStrategy            SpotTradeGroupStatisticsDto         `json:"withTradingStrategy"`
 	SelfJudged                     SpotTradeGroupStatisticsDto         `json:"selfJudged"`
@@ -124,11 +141,6 @@ type SpotTradeCumulativeProfitPointDto struct {
 	ClosedAt            time.Time       `json:"closedAt"`
 	NetProfit           decimal.Decimal `json:"netProfit"`
 	CumulativeNetProfit decimal.Decimal `json:"cumulativeNetProfit"`
-}
-
-type SpotTradeReturnBucketDto struct {
-	Label string `json:"label"`
-	Count int    `json:"count"`
 }
 
 type SpotTradeMistakeCostDto struct {

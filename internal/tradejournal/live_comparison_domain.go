@@ -26,37 +26,17 @@ func NewContractTradeLiveComparisonDomain(
 
 // Plan replays each symbol from its first entry to its last exit at the leverage of its latest trade, all in and paying the taker rate both ways.
 func (comparisonDomain ContractTradeLiveComparisonDomain) Plan() ContractTradeComparisonPlanDto {
-	tradesBySymbol := map[string][]ContractTradeRecordDto{}
-	symbols := []string{}
-	for _, trade := range comparisonDomain.closedTrades {
-		if _, isGrouped := tradesBySymbol[trade.Symbol]; !isGrouped {
-			symbols = append(symbols, trade.Symbol)
-		}
-		tradesBySymbol[trade.Symbol] = append(tradesBySymbol[trade.Symbol], trade)
-	}
-	slices.Sort(symbols)
+	resultsBySymbol := NewTradeResultsDomain(comparisonDomain.closedTrades).BySymbol()
+	groups := make([]ContractTradeComparisonGroupDto, 0, len(resultsBySymbol))
+	for _, results := range resultsBySymbol {
+		trades, tally := results.Trades(), results.Tally()
+		startTime, endTime := results.HoldingStretch()
+		latestTrade := slices.MaxFunc(trades, func(earlier, later ContractTradeRecordDto) int {
+			return earlier.ClosedAt.Compare(*later.ClosedAt)
+		})
 
-	groups := make([]ContractTradeComparisonGroupDto, 0, len(symbols))
-	for _, symbol := range symbols {
-		trades := tradesBySymbol[symbol]
-		startTime := trades[0].OpenedAt
-		endTime := *trades[0].ClosedAt
-		latestTrade := trades[0]
-		for _, trade := range trades {
-			if trade.OpenedAt.Before(startTime) {
-				startTime = trade.OpenedAt
-			}
-			if trade.ClosedAt.After(endTime) {
-				endTime = *trade.ClosedAt
-			}
-			if trade.ClosedAt.After(*latestTrade.ClosedAt) {
-				latestTrade = trade
-			}
-		}
-
-		tally := NewContractTradeResultsDomain(trades).Tally()
 		groups = append(groups, ContractTradeComparisonGroupDto{
-			Symbol: symbol,
+			Symbol: trades[0].Symbol,
 			Live: ContractTradeLiveFiguresDto{
 				ContractTradeComparisonFiguresDto: ContractTradeComparisonFiguresDto{
 					ClosedTradeCount: tally.TradeCount(),
@@ -68,7 +48,7 @@ func (comparisonDomain ContractTradeLiveComparisonDomain) Plan() ContractTradeCo
 				EntrySlippageTradeCount:        tally.EntrySlippageTradeCount(),
 			},
 			BacktestRequest: backtest.ContractTradingStrategyBacktestRequestDto{
-				Symbol:              symbol,
+				Symbol:              trades[0].Symbol,
 				StartTime:           startTime,
 				EndTime:             endTime,
 				InitialCapital:      liveComparisonInitialCapital,
@@ -84,7 +64,7 @@ func (comparisonDomain ContractTradeLiveComparisonDomain) Plan() ContractTradeCo
 		})
 	}
 
-	allTrades := NewContractTradeResultsDomain(comparisonDomain.closedTrades).Tally()
+	allTrades := NewTradeResultsDomain(comparisonDomain.closedTrades).Tally()
 
 	return ContractTradeComparisonPlanDto{
 		Groups:                         groups,
@@ -151,33 +131,14 @@ func NewSpotTradeLiveComparisonDomain(closedTrades []SpotTradeRecordDto) SpotTra
 
 // Plan replays each symbol from its first buy to its last sell, all in and without costs, since spot keeps no fee rates.
 func (comparisonDomain SpotTradeLiveComparisonDomain) Plan() SpotTradeComparisonPlanDto {
-	tradesBySymbol := map[string][]SpotTradeRecordDto{}
-	symbols := []string{}
-	for _, trade := range comparisonDomain.closedTrades {
-		if _, isGrouped := tradesBySymbol[trade.Symbol]; !isGrouped {
-			symbols = append(symbols, trade.Symbol)
-		}
-		tradesBySymbol[trade.Symbol] = append(tradesBySymbol[trade.Symbol], trade)
-	}
-	slices.Sort(symbols)
+	resultsBySymbol := NewTradeResultsDomain(comparisonDomain.closedTrades).BySymbol()
+	groups := make([]SpotTradeComparisonGroupDto, 0, len(resultsBySymbol))
+	for _, results := range resultsBySymbol {
+		trades, tally := results.Trades(), results.Tally()
+		startTime, endTime := results.HoldingStretch()
 
-	groups := make([]SpotTradeComparisonGroupDto, 0, len(symbols))
-	for _, symbol := range symbols {
-		trades := tradesBySymbol[symbol]
-		startTime := trades[0].OpenedAt
-		endTime := *trades[0].ClosedAt
-		for _, trade := range trades {
-			if trade.OpenedAt.Before(startTime) {
-				startTime = trade.OpenedAt
-			}
-			if trade.ClosedAt.After(endTime) {
-				endTime = *trade.ClosedAt
-			}
-		}
-
-		tally := NewSpotTradeResultsDomain(trades).Tally()
 		groups = append(groups, SpotTradeComparisonGroupDto{
-			Symbol: symbol,
+			Symbol: trades[0].Symbol,
 			Market: trades[0].Market,
 			Live: SpotTradeLiveFiguresDto{
 				SpotTradeComparisonFiguresDto: SpotTradeComparisonFiguresDto{
@@ -188,7 +149,7 @@ func (comparisonDomain SpotTradeLiveComparisonDomain) Plan() SpotTradeComparison
 				EntrySlippageTradeCount:        tally.EntrySlippageTradeCount(),
 			},
 			BacktestRequest: backtest.TradingStrategyBacktestRequestDto{
-				Symbol:             symbol,
+				Symbol:             trades[0].Symbol,
 				StartTime:          startTime,
 				EndTime:            endTime,
 				InitialCapital:     liveComparisonInitialCapital,
@@ -197,7 +158,7 @@ func (comparisonDomain SpotTradeLiveComparisonDomain) Plan() SpotTradeComparison
 		})
 	}
 
-	allTrades := NewSpotTradeResultsDomain(comparisonDomain.closedTrades).Tally()
+	allTrades := NewTradeResultsDomain(comparisonDomain.closedTrades).Tally()
 
 	return SpotTradeComparisonPlanDto{
 		Groups:                         groups,

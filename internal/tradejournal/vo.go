@@ -69,12 +69,27 @@ type TradeListFilterVo struct {
 	Limit       int
 }
 
-// TradeResultVo is what tallying wins needs from a closed trade of either journal.
+// TradeResultVo is what summing up closed trades needs from one trade of either journal.
 type TradeResultVo struct {
+	Symbol                  string
+	OpenedAt                time.Time
+	ClosedAt                time.Time
 	NetProfit               decimal.Decimal
 	RMultiple               *float64
 	ReturnRate              *float64
 	EntrySlippagePercentage *float64
 	Direction               position.PositionDirectionVo
 	FollowsTradingStrategy  bool
+}
+
+// IsWin is the one place a closed trade of either journal counts as a win: net profit above zero, as a replay's summary counts it.
+func (resultVo TradeResultVo) IsWin() bool {
+	return resultVo.NetProfit.IsPositive()
+}
+
+// TradeDistributionBarVo takes the figures above its lower bound, up to and including its upper one; the first and last bars of a distribution are open-ended.
+type TradeDistributionBarVo struct {
+	Label string
+	Above float64
+	UpTo  float64
 }
