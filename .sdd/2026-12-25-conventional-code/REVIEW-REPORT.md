@@ -4387,3 +4387,66 @@ On `46fa5cda`, on top of `77cbbb24` (the suites ran on `aad30de9`; the one commi
 | Tests listed by `go test -list` | 3,302 before and after |
 
 - Before the rebase the four packages ran 10 times with `-race`: green. Each commit builds, vets and passes the `-race` tests of the packages it touches, but the storage tests ran on the tip only.
+
+## Wave 34 — implementer
+
+- **Date:** 2026-12-27
+- **Part 1, range:** `a002b99b..befcccdf`, the first included: 7 commits, then this document. Part 2, which drops gomock, waits for wave 31.
+- **What changed:** mocks are written by mockery (testify) for `assistant` and `job`. The job tests that slept run on a fake clock, the benchmark and the speed comparison are gone, and the
+  tests of `config` left their `tests/` folder.
+- **No production line changed** apart from the `go:generate` line of two `repository.go`. No expected value changed.
+
+### Features
+
+| Commit | Feature | `EXPECT()` before | after | `Times(0)` removed |
+|---|---|---:|---:|---:|
+| `a002b99b` | `assistant` | 270 | 269 | 1 |
+| `d9a3bb58` | `job` | 108 | 108 | 0 |
+
+- Counted are all `EXPECT()` in the folder, also those of mocks of other features.
+- **Lines in other packages** changed only where they use these mocks: `replica` and `job` for `assistant`, `cmd/server` for `job`. Their counts stay 46, 108 and 21.
+- **Infrastructure and `cmd` have no mocks of their own.** What is left of gomock there, and in `testsupport`, are mocks of the features of wave 31; those lines change with them.
+- A type-aware script (not committed) did the conversion and stopped at what it does not know. By hand: the one `Times(0)`, and helpers that were handed a controller and now get `t`.
+  gomock's `Do` on a method without results is `Run`.
+- Eight callbacks in `conversation_usecase_test.go` took `any` for the context; `RunAndReturn` is typed, so they take `context.Context` now.
+
+### Proof that a wrong call still fails
+
+Faults were put in one at a time with `go test -overlay`; nothing was committed. Every one failed at least one test.
+
+| Feature | One call dropped | One call added | Two calls swapped |
+|---|---|---|---|
+| `assistant` | a refused rewrite is not handed back: 5 tests fail; the ending of an answer is not stored: the package runs into its time limit | a proposal is saved twice: 7; the conversations are read twice: 6; the assistant is asked before the place is reserved: 19 | the claim and the hand-back: 1; the two replies: 1 |
+| `replica`, on a mock of `assistant` | the answers are not swept: 3 | — | — |
+| `job` | a job is not started; a job is not stopped: caught | started twice: 1; stopped twice: 1 | no order is expected on its own mocks, before or now |
+| `cmd/server`, on a mock of `job` | the jobs are not stopped: 4 | — | the live follows end before the jobs stop: 1 |
+
+- The swaps of `assistant` were made in the expectations; all other faults in production code.
+
+### Follow-up commits
+
+| Commit | What |
+|---|---|
+| `cd37e7a8` | The 8 job tests that slept, and the one that timed the first round, run in a `testing/synctest` bubble with the same assertions. A job that ignores its stop fails them; so does one that runs a round for a tick that was waiting when it was stopped |
+| `a3bf90a6` | `BenchmarkContractIndicatorCalculationReads`, its row counter and its row in the testing rule are gone |
+| `083b1b50` | `TestContractExecuteForEachCandleKeepsEachRunAsCheapOnALongReplay` no longer compares the time and is called `TestContractExecuteForEachCandleAnswersEveryCandleOfALongReplay`. The other elapsed-time assertions check giving up or not waiting, which the rules allow |
+| `edf43603` | The 11 test files and the golden of `config` move out of `tests/`, the last such folder; a pure move |
+| `befcccdf` | They join `package config`; no import closes a circle |
+
+- `assistant`, `job`, infrastructure and `cmd` have no test in an external package. `replica/interrupted_work_usecase_test.go` stays in one: it builds the real use cases of `assistant`,
+  `backtest` and other higher features.
+- **Not done:** `TestType_Behaviour` names and merging tests of the same method. DESIGN asks for a reviewed list first, and there is none.
+
+### Checks of part 1
+
+On `befcccdf`, on top of `4d5ca0b6`:
+
+| Check | Result |
+|---|---|
+| `go build`, `go vet` (also with the tags `acceptance` and `livecheck`), `golangci-lint`, `singleuse` | clean |
+| `make mock` | no difference (run on `083b1b50`; the two commits after it touch only the tests of `config`) |
+| `go test -race ./...` with storage, on a PostgreSQL of its own | 44 packages pass, no race. Skipped: the same four compartment tests as in wave 33, which need Linux or no race detector |
+| Acceptance | 20 pass; `TestAServiceThatCannotFindItsOwnBinaryRefusesToStart` skips on macOS and runs in CI |
+| `go test -list . ./cmd/... ./internal/...` | 3,298 → 3,297: the benchmark is gone, one test has a new name |
+
+- `assistant` and `replica` also ran 12 times and `job` 3 times with `-race`: green. That was before the rebase onto wave 33.
