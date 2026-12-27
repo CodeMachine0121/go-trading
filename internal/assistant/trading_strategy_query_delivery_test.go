@@ -454,7 +454,7 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 		tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
 		backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
 		backtest.NewBacktestService(
-			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, onDemandAllowance)
+			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, onDemandAllowance)
 
 	return tradingStrategyBacktestAssistantQueryUnderTest{
 		backtestAssistantQuery: NewTradingStrategyBacktestAssistantQuery(

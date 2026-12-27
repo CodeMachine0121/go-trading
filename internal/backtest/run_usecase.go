@@ -143,11 +143,35 @@ func NewBacktestRunService(
 	}
 }
 
-// ValidateComposition refuses a request whose parts cannot be replayed together, before any of them is judged on its own.
-func (backtestRunService *BacktestRunService) ValidateComposition(request BacktestRunRequestDto) error {
-	_, compositionError := NewBacktestRunCompositionDomain(request)
+// ValidateRequest judges everything a run would replay before it is queued: first whether its parts can be replayed together, so a clash is named as a clash, then each part.
+func (backtestRunService *BacktestRunService) ValidateRequest(
+	executionContext context.Context, kind BacktestRunKindVo, request BacktestRunRequestDto,
+) error {
+	if _, compositionError := NewBacktestRunCompositionDomain(request); compositionError != nil {
+		return compositionError
+	}
 
-	return compositionError
+	if request.Portfolio != nil {
+		if portfolioError := backtestRunService.portfolioService.ValidatePortfolioBacktest(
+			executionContext, request); portfolioError != nil {
+			return portfolioError
+		}
+	} else if _, validationError := backtestRunService.anyKindReplay.ValidateAll(
+		executionContext, kind, []BacktestRunRequestDto{request}); validationError != nil {
+		return validationError
+	}
+
+	if request.ParameterSweep != nil {
+		if sweepError := backtestRunService.parameterSweepService.ValidateSweep(
+			executionContext, string(kind), request, *request.ParameterSweep); sweepError != nil {
+			return sweepError
+		}
+	}
+	if request.WalkForwardValidation != nil {
+		return backtestRunService.walkForwardValidationService.ValidateWalkForwardValidation(string(kind), request)
+	}
+
+	return nil
 }
 
 func (backtestRunService *BacktestRunService) Submit(

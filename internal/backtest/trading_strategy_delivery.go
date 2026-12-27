@@ -44,13 +44,7 @@ func (controller *TradingStrategyBacktestHandler) SubmitTradingStrategyBacktest(
 	}
 
 	runDto, err := controller.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(
-		ginContext.Request.Context(),
-		user.CurrentUserID(ginContext),
-		tradingStrategyID,
-		request.ToRequestDto(),
-		request.ParameterSweep.ToDto(),
-		request.WalkForwardValidation.ToDto(),
-		request.Portfolio.ToDto())
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), request.ToSubmissionDto(tradingStrategyID))
 	if err != nil {
 		controller.respondWithError(ginContext, err)
 		return
@@ -75,12 +69,7 @@ func (controller *TradingStrategyBacktestHandler) SubmitContractTradingStrategyB
 	}
 
 	runDto, err := controller.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
-		ginContext.Request.Context(),
-		user.CurrentUserID(ginContext),
-		tradingStrategyID,
-		request.ToRequestDto(),
-		request.ParameterSweep.ToDto(),
-		request.WalkForwardValidation.ToDto())
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), request.ToSubmissionDto(tradingStrategyID))
 	if err != nil {
 		controller.respondWithError(ginContext, err)
 		return
@@ -165,6 +154,17 @@ type ContractTradingStrategyBacktestRequest struct {
 	BacktestExecutionRequest
 }
 
+func (request ContractTradingStrategyBacktestRequest) ToSubmissionDto(
+	tradingStrategyID uint,
+) ContractTradingStrategyBacktestSubmissionDto {
+	return ContractTradingStrategyBacktestSubmissionDto{
+		TradingStrategyID:     tradingStrategyID,
+		Request:               request.ToRequestDto(),
+		ParameterSweep:        request.ParameterSweep.ToDto(),
+		WalkForwardValidation: request.WalkForwardValidation.ToDto(),
+	}
+}
+
 func (request ContractTradingStrategyBacktestRequest) ToRequestDto() ContractTradingStrategyBacktestRequestDto {
 	return ContractTradingStrategyBacktestRequestDto{
 		Symbol:                request.Symbol,
@@ -223,6 +223,18 @@ type TradingStrategyBacktestRequest struct {
 }
 
 // ToRequestDto omits signal sources, conditions and trading mode, which come from the strategy named by the path.
+func (request TradingStrategyBacktestRequest) ToSubmissionDto(
+	tradingStrategyID uint,
+) TradingStrategyBacktestSubmissionDto {
+	return TradingStrategyBacktestSubmissionDto{
+		TradingStrategyID:     tradingStrategyID,
+		Request:               request.ToRequestDto(),
+		ParameterSweep:        request.ParameterSweep.ToDto(),
+		WalkForwardValidation: request.WalkForwardValidation.ToDto(),
+		Portfolio:             request.Portfolio.ToDto(),
+	}
+}
+
 func (request TradingStrategyBacktestRequest) ToRequestDto() TradingStrategyBacktestRequestDto {
 	return TradingStrategyBacktestRequestDto{
 		Symbol:               request.Symbol,

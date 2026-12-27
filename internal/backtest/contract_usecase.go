@@ -53,50 +53,19 @@ func NewContractBacktestService(
 	}
 }
 
-// ValidateContractBacktest judges a request exactly as a replay would, venue rules included, before reading any bar.
-func (contractBacktestService *ContractBacktestService) ValidateContractBacktest(
-	executionContext context.Context, requestDto ContractBacktestRequestDto,
-) error {
-	// Refused before the venue rules are read, since a portfolio may name no symbol to read them for.
-	if _, spotOnlyRefusal := NewContractReplayExecutionDomain(
-		requestDto.Execution, requestDto.Portfolio); spotOnlyRefusal != nil {
-		return spotOnlyRefusal
-	}
-	tradingRules, rulesError := contractBacktestService.readTradingRules(executionContext, requestDto.Symbol)
-	if rulesError != nil {
-		return rulesError
-	}
-	requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
-	_, validationError := NewContractBacktestDomain(
-		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.now())
-
-	return validationError
-}
-
-func (contractBacktestService *ContractBacktestService) ValidateContractTradingStrategyBacktest(
-	executionContext context.Context, requestDto ContractTradingStrategyBacktestRequestDto,
-) error {
-	// Refused before the venue rules are read, since a portfolio may name no symbol to read them for.
-	if _, spotOnlyRefusal := NewContractReplayExecutionDomain(
-		requestDto.Execution, requestDto.Portfolio); spotOnlyRefusal != nil {
-		return spotOnlyRefusal
-	}
-	tradingRules, rulesError := contractBacktestService.readTradingRules(executionContext, requestDto.Symbol)
-	if rulesError != nil {
-		return rulesError
-	}
-	requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
-	_, validationError := NewContractTradingStrategyBacktestDomain(
-		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.now())
-
-	return validationError
-}
-
-// ValidateContractBacktests judges each request exactly as ValidateContractBacktest would, reading symbol's venue rules once for all of them, so each request must name that symbol; it answers the index of the first request refused, or -1 when the rules themselves cannot be read.
+// ValidateContractBacktests judges one or more requests for the same symbol exactly as a replay would, venue rules included, before reading any bar; it answers the index of the first request refused, or -1 when none was or the venue rules cannot be read.
 func (contractBacktestService *ContractBacktestService) ValidateContractBacktests(
-	executionContext context.Context, symbol string, requestDtos []ContractBacktestRequestDto,
+	executionContext context.Context, requestDtos []ContractBacktestRequestDto,
 ) (int, error) {
-	tradingRules, rulesError := contractBacktestService.readTradingRules(executionContext, symbol)
+	// Refused before the venue rules are read, since a portfolio may name no symbol to read them for.
+	for requestIndex, requestDto := range requestDtos {
+		if _, spotOnlyRefusal := NewContractReplayExecutionDomain(
+			requestDto.Execution, requestDto.Portfolio); spotOnlyRefusal != nil {
+			return requestIndex, spotOnlyRefusal
+		}
+	}
+
+	tradingRules, rulesError := contractBacktestService.readTradingRules(executionContext, requestDtos[0].Symbol)
 	if rulesError != nil {
 		return -1, rulesError
 	}
@@ -111,11 +80,19 @@ func (contractBacktestService *ContractBacktestService) ValidateContractBacktest
 	return -1, nil
 }
 
-// ValidateContractTradingStrategyBacktests judges each request exactly as ValidateContractTradingStrategyBacktest would, reading symbol's venue rules once for all of them, so each request must name that symbol; it answers the index of the first request refused, or -1 when the rules themselves cannot be read.
+// ValidateContractTradingStrategyBacktests is ValidateContractBacktests for trading strategies.
 func (contractBacktestService *ContractBacktestService) ValidateContractTradingStrategyBacktests(
-	executionContext context.Context, symbol string, requestDtos []ContractTradingStrategyBacktestRequestDto,
+	executionContext context.Context, requestDtos []ContractTradingStrategyBacktestRequestDto,
 ) (int, error) {
-	tradingRules, rulesError := contractBacktestService.readTradingRules(executionContext, symbol)
+	// Refused before the venue rules are read, since a portfolio may name no symbol to read them for.
+	for requestIndex, requestDto := range requestDtos {
+		if _, spotOnlyRefusal := NewContractReplayExecutionDomain(
+			requestDto.Execution, requestDto.Portfolio); spotOnlyRefusal != nil {
+			return requestIndex, spotOnlyRefusal
+		}
+	}
+
+	tradingRules, rulesError := contractBacktestService.readTradingRules(executionContext, requestDtos[0].Symbol)
 	if rulesError != nil {
 		return -1, rulesError
 	}

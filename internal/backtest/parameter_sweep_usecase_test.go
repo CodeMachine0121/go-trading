@@ -65,13 +65,9 @@ func sweeping(axes ...ParameterSweepAxisDto) *ParameterSweepDto {
 }
 
 // carryingALookback runs an unsaved algorithm that declares the look-back 均線週期.
-func carryingALookback(t *testing.T) strategyscript.RunSubjectDomain {
-	t.Helper()
-	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(0, "the script", "",
-		[]strategyscript.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 10}})
-	require.NoError(t, subjectError)
-
-	return runSubjectDomain
+func carryingALookback() strategyscript.RunSubjectDto {
+	return strategyscript.RunSubjectDto{Script: "the script",
+		Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 10}}}
 }
 
 func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
@@ -79,10 +75,12 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
-			backtestRequestDto(), sweeping(
+		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+			RunSubject: carryingALookback(), Request: backtestRequestDto(),
+			ParameterSweep: sweeping(
 				sweepingRange("strategyScriptParameter", "均線週期", 10, 30, 10),
-				sweepingValues("stopLossPercentage", 1, 2)), nil, nil)
+				sweepingValues("stopLossPercentage", 1, 2)),
+		})
 
 		require.NoError(t, err)
 		assert.Equal(t, "queued", runDto.Status)
@@ -102,10 +100,12 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		// Two runs already active; the whole sweep is saved as exactly one more.
 		saved := fixture.runQueue.acceptsOneRun(backtestRunOwnerActiveLimit - 1)
 
-		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
-			backtestRequestDto(), sweeping(
+		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+			RunSubject: carryingALookback(), Request: backtestRequestDto(),
+			ParameterSweep: sweeping(
 				sweepingRange("strategyScriptParameter", "均線週期", 1, 10, 1),
-				sweepingRange("stopLossPercentage", "", 1, 10, 1)), nil, nil)
+				sweepingRange("stopLossPercentage", "", 1, 10, 1)),
+		})
 
 		require.NoError(t, err)
 		assert.Equal(t, 100, runDto.ParameterSweep.CellCount)
@@ -117,8 +117,10 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.runQueue.refusesAtTheLimit()
 
-		_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
-			backtestRequestDto(), sweeping(sweepingValues("stopLossPercentage", 1, 2)), nil, nil)
+		_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+			RunSubject: carryingALookback(), Request: backtestRequestDto(),
+			ParameterSweep: sweeping(sweepingValues("stopLossPercentage", 1, 2)),
+		})
 
 		ownerActiveLimit, limitReached := BacktestRunOwnerLimit(err)
 		require.True(t, limitReached)
@@ -148,8 +150,10 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 			fixture := newContractBacktestUnderTest(t)
 			fixture.runQueue.queuesNothing()
 
-			_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
-				refusal.requestDto(), refusal.sweep, nil, nil)
+			_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+				RunSubject: carryingALookback(), Request: refusal.requestDto(),
+				ParameterSweep: refusal.sweep,
+			})
 
 			require.ErrorIs(t, err, ErrParameterSweepInvalid)
 			for _, expectedReason := range refusal.expectedReasons {
@@ -164,8 +168,10 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		requestDto := backtestRequestDto()
 		requestDto.EndTime = requestDto.StartTime.Add(-4 * time.Hour)
 
-		_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
-			requestDto, sweeping(sweepingRange("stopLossPercentage", "", 30, 10, 1)), nil, nil)
+		_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, BacktestSubmissionDto{
+			RunSubject: carryingALookback(), Request: requestDto,
+			ParameterSweep: sweeping(sweepingRange("stopLossPercentage", "", 30, 10, 1)),
+		})
 
 		fieldName, namesField := BacktestFieldName(err)
 		require.True(t, namesField)
@@ -183,9 +189,10 @@ func TestSubmitContractBacktestWithAParameterSweep(t *testing.T) {
 			fixture.expectTheSymbolIsSpecified()
 		}
 
-		runDto, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID,
-			namingStrategyScript(t, contractReplayScriptID), contractBacktestRequestDto(),
-			sweeping(sweepingValues("leverage", 2, 3, 5)), nil)
+		runDto, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
+			RunSubject: namingStrategyScript(contractReplayScriptID), Request: contractBacktestRequestDto(),
+			ParameterSweep: sweeping(sweepingValues("leverage", 2, 3, 5)),
+		})
 
 		require.NoError(t, err)
 		require.NotNil(t, runDto.ParameterSweep)
@@ -198,9 +205,10 @@ func TestSubmitContractBacktestWithAParameterSweep(t *testing.T) {
 		fixture.runQueue.queuesNothing()
 		fixture.expectTheSymbolIsSpecified()
 
-		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID,
-			namingStrategyScript(t, contractReplayScriptID), contractBacktestRequestDto(),
-			sweeping(sweepingValues("leverage", 2, 2)), nil)
+		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
+			RunSubject: namingStrategyScript(contractReplayScriptID), Request: contractBacktestRequestDto(),
+			ParameterSweep: sweeping(sweepingValues("leverage", 2, 2)),
+		})
 
 		require.ErrorIs(t, err, ErrParameterSweepInvalid)
 		assert.Contains(t, err.Error(), "重複")
@@ -224,8 +232,10 @@ func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testin
 		fixture.expectTheSymbolIsSpecified()
 		fixture.expectTheSymbolIsSpecified()
 
-		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID,
-			namingStrategyScript(t, contractReplayScriptID), stakingNinetyPercent(), leverageAgainstEntryCost(), nil)
+		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
+			RunSubject: namingStrategyScript(contractReplayScriptID), Request: stakingNinetyPercent(),
+			ParameterSweep: leverageAgainstEntryCost(),
+		})
 
 		require.ErrorIs(t, err, ErrParameterSweepInvalid)
 		assert.Contains(t, err.Error(), "槓桿 20 × 進場成本率 1 這一格 不合法")
@@ -238,8 +248,10 @@ func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testin
 		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 			Return(tradingsymbol.ContractTradingSymbol{}, false, errSymbolsUnreadable)
 
-		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID,
-			namingStrategyScript(t, contractReplayScriptID), stakingNinetyPercent(), leverageAgainstEntryCost(), nil)
+		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID, ContractBacktestSubmissionDto{
+			RunSubject: namingStrategyScript(contractReplayScriptID), Request: stakingNinetyPercent(),
+			ParameterSweep: leverageAgainstEntryCost(),
+		})
 
 		require.ErrorIs(t, err, errSymbolsUnreadable)
 		assert.NotErrorIs(t, err, ErrParameterSweepInvalid)
@@ -262,9 +274,10 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 		fixture.expectTheSymbolIsSpecified()
 		fixture.expectTheSymbolIsSpecified()
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
-			t.Context(), backtestViewerID, contractReplayTradingStrategyID, stakingNinetyPercent,
-			leverageAgainstEntryCost(), nil)
+		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+			TradingStrategyID: contractReplayTradingStrategyID, Request: stakingNinetyPercent,
+			ParameterSweep: leverageAgainstEntryCost(),
+		})
 
 		require.ErrorIs(t, err, ErrParameterSweepInvalid)
 		assert.Contains(t, err.Error(), "槓桿 20 × 進場成本率 1 這一格 不合法")
@@ -279,9 +292,10 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 			Return(tradingsymbol.ContractTradingSymbol{}, false, errSymbolsUnreadable)
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
-			t.Context(), backtestViewerID, contractReplayTradingStrategyID, stakingNinetyPercent,
-			leverageAgainstEntryCost(), nil)
+		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+			TradingStrategyID: contractReplayTradingStrategyID, Request: stakingNinetyPercent,
+			ParameterSweep: leverageAgainstEntryCost(),
+		})
 
 		require.ErrorIs(t, err, errSymbolsUnreadable)
 		assert.NotErrorIs(t, err, ErrParameterSweepInvalid)
@@ -298,9 +312,10 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 		}
 		fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
-			t.Context(), backtestViewerID, contractReplayTradingStrategyID, contractTradingStrategyBacktestRequestDto(),
-			sweeping(sweepingValues("stopLossPercentage", 1, 2)), nil)
+		runDto, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
+			ParameterSweep: sweeping(sweepingValues("stopLossPercentage", 1, 2)),
+		})
 
 		require.NoError(t, err)
 		assert.Equal(t, 2, runDto.ParameterSweep.CellCount)
@@ -313,9 +328,10 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 		fixture.expectTheSymbolIsSpecified()
 		fixture.runQueue.queuesNothing()
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
-			t.Context(), backtestViewerID, contractReplayTradingStrategyID, contractTradingStrategyBacktestRequestDto(),
-			sweeping(sweepingRange("strategyScriptParameter", "均線週期", 10, 20, 10)), nil)
+		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
+			ParameterSweep: sweeping(sweepingRange("strategyScriptParameter", "均線週期", 10, 20, 10)),
+		})
 
 		require.ErrorIs(t, err, ErrParameterSweepInvalid)
 		assert.Contains(t, err.Error(), "要指明是哪一個信號來源")
@@ -327,9 +343,10 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNotFound)
 		fixture.runQueue.queuesNothing()
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
-			t.Context(), backtestViewerID, contractReplayTradingStrategyID, contractTradingStrategyBacktestRequestDto(),
-			sweeping(sweepingValues("stopLossPercentage", 1, 2)), nil)
+		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
+			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
+			ParameterSweep: sweeping(sweepingValues("stopLossPercentage", 1, 2)),
+		})
 
 		require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 	})
@@ -343,9 +360,10 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 			Return(spotTradingStrategy, nil)
 		fixture.runQueue.acceptsOneRun(0)
 
-		runDto, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(
-			t.Context(), backtestViewerID, contractReplayTradingStrategyID, tradingStrategyBacktestRequestDto(),
-			sweeping(sweepingValues("takeProfitPercentage", 3, 5, 8)), nil, nil)
+		runDto, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
+			TradingStrategyID: contractReplayTradingStrategyID, Request: tradingStrategyBacktestRequestDto(),
+			ParameterSweep: sweeping(sweepingValues("takeProfitPercentage", 3, 5, 8)),
+		})
 
 		require.NoError(t, err)
 		assert.Equal(t, 3, runDto.ParameterSweep.CellCount)
@@ -357,9 +375,10 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 			Return(spotTradingStrategy, nil)
 		fixture.runQueue.queuesNothing()
 
-		_, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(
-			t.Context(), backtestViewerID, contractReplayTradingStrategyID, tradingStrategyBacktestRequestDto(),
-			sweeping(sweepingValues("leverage", 2, 3)), nil, nil)
+		_, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
+			TradingStrategyID: contractReplayTradingStrategyID, Request: tradingStrategyBacktestRequestDto(),
+			ParameterSweep: sweeping(sweepingValues("leverage", 2, 3)),
+		})
 
 		require.ErrorIs(t, err, ErrParameterSweepInvalid)
 		assert.Contains(t, err.Error(), "現貨回測不能掃槓桿")

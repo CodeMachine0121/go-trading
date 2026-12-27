@@ -44,8 +44,7 @@ func (anyKindReplay anyKindReplay) ValidateAll(
 			contractRequests = append(contractRequests, *request.ContractScript)
 		}
 
-		return anyKindReplay.contractBacktestService.ValidateContractBacktests(
-			executionContext, contractRequests[0].Symbol, contractRequests)
+		return anyKindReplay.contractBacktestService.ValidateContractBacktests(executionContext, contractRequests)
 	case BacktestRunContractTradingStrategy:
 		contractRequests := make([]ContractTradingStrategyBacktestRequestDto, 0, len(requests))
 		for _, request := range requests {
@@ -53,7 +52,7 @@ func (anyKindReplay anyKindReplay) ValidateAll(
 		}
 
 		return anyKindReplay.contractBacktestService.ValidateContractTradingStrategyBacktests(
-			executionContext, contractRequests[0].Symbol, contractRequests)
+			executionContext, contractRequests)
 	}
 
 	return -1, nil

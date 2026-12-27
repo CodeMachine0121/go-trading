@@ -18,6 +18,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
 
 type backtestRunRouterUnderTest struct {
@@ -514,12 +515,15 @@ func newRouterBacktestRuns(
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
 		}).AnyTimes()
+	parameterSweepService := NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
 
 	return routerBacktestRuns{
 		backtestRunService: NewBacktestRunService(
 			runRepository, resultRepository, transactionRepository, now, sleep,
-			backtestService, contractBacktestService, nil,
-			nil, nil, NewBacktestRunAdmissionDomain(routerBacktestRunOwnerActiveLimit),
+			backtestService, contractBacktestService, parameterSweepService,
+			NewBacktestWalkForwardValidationService(parameterSweepService, now, 100),
+			NewBacktestPortfolioService(backtestService, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog()),
+			NewBacktestRunAdmissionDomain(routerBacktestRunOwnerActiveLimit),
 			"replica-a", 30*time.Minute, 0, 100, time.Minute),
 		runRepository:    runRepository,
 		resultRepository: resultRepository,

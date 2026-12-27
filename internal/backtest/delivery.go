@@ -100,17 +100,15 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	signalSourceService := NewBacktestSignalSourceService(deps.Scripts)
 	feature := Feature{
 		Runs: NewBacktestRunApplication(runService, deps.RunWorkerCount, deps.RunRetention),
-		TradingStrategyBacktest: NewTradingStrategyBacktestApplication(deps.Strategies, signalSourceService,
-			backtestService, contractBacktestService, runService, parameterSweepService, walkForwardValidationService,
-			portfolioService, deps.OnDemandTimeAllowance),
+		TradingStrategyBacktest: NewTradingStrategyBacktestApplication(
+			deps.Strategies, signalSourceService, backtestService, runService, deps.OnDemandTimeAllowance),
 		RunService:          runService,
 		Service:             backtestService,
 		ContractService:     contractBacktestService,
 		SignalSourceService: signalSourceService,
 	}
 
-	backtestHandler := NewBacktestHandler(NewBacktestApplication(deps.Scripts, backtestService, contractBacktestService,
-		runService, parameterSweepService, walkForwardValidationService, portfolioService))
+	backtestHandler := NewBacktestHandler(NewBacktestApplication(deps.Scripts, runService))
 	router.POST("/backtests", deps.RequiresSignIn, backtestHandler.SubmitBacktest)
 	router.POST("/contract-backtests", deps.RequiresSignIn, backtestHandler.SubmitContractBacktest)
 
@@ -144,17 +142,8 @@ func (backtestHandler *BacktestHandler) SubmitBacktest(ginContext *gin.Context) 
 		return
 	}
 
-	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(
-		backtestRequest.StrategyScriptID, backtestRequest.Script, "", backtestRequest.ToParameterWriteDtos())
-	if subjectError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": subjectError.Error()})
-		return
-	}
-
 	runDto, err := backtestHandler.backtestApplication.SubmitBacktest(
-		ginContext.Request.Context(), user.CurrentUserID(ginContext), runSubjectDomain,
-		backtestRequest.ToRequestDto(), backtestRequest.ParameterSweep.ToDto(),
-		backtestRequest.WalkForwardValidation.ToDto(), backtestRequest.Portfolio.ToDto())
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), backtestRequest.ToSubmissionDto())
 	if err != nil {
 		backtestHandler.respondWithError(ginContext, err)
 		return
@@ -171,18 +160,8 @@ func (backtestHandler *BacktestHandler) SubmitContractBacktest(ginContext *gin.C
 		return
 	}
 
-	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(
-		contractBacktestRequest.StrategyScriptID, contractBacktestRequest.Script, "",
-		contractBacktestRequest.ToParameterWriteDtos())
-	if subjectError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": subjectError.Error()})
-		return
-	}
-
 	runDto, err := backtestHandler.backtestApplication.SubmitContractBacktest(
-		ginContext.Request.Context(), user.CurrentUserID(ginContext), runSubjectDomain,
-		contractBacktestRequest.ToRequestDto(), contractBacktestRequest.ParameterSweep.ToDto(),
-		contractBacktestRequest.WalkForwardValidation.ToDto())
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), contractBacktestRequest.ToSubmissionDto())
 	if err != nil {
 		backtestHandler.respondWithError(ginContext, err)
 		return
@@ -217,7 +196,8 @@ func (backtestHandler *BacktestHandler) respondWithError(ginContext *gin.Context
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, strategyscript.ErrStrategyScriptMarketDataKindMismatch) ||
+	if errors.Is(err, strategyscript.ErrRunSubjectAmbiguous) ||
+		errors.Is(err, strategyscript.ErrStrategyScriptMarketDataKindMismatch) ||
 		errors.Is(err, strategyscript.ErrStrategyScriptUsageNotCalculation) ||
 		errors.Is(err, strategyscript.ErrStrategyScriptValidation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
@@ -296,6 +276,20 @@ func (backtestRequest BacktestRequest) ToParameterWriteDtos() []strategyscript.S
 	}
 
 	return parameterWriteDtos
+}
+
+func (backtestRequest BacktestRequest) ToSubmissionDto() BacktestSubmissionDto {
+	return BacktestSubmissionDto{
+		RunSubject: strategyscript.RunSubjectDto{
+			StrategyScriptID: backtestRequest.StrategyScriptID,
+			Script:           backtestRequest.Script,
+			Parameters:       backtestRequest.ToParameterWriteDtos(),
+		},
+		Request:               backtestRequest.ToRequestDto(),
+		ParameterSweep:        backtestRequest.ParameterSweep.ToDto(),
+		WalkForwardValidation: backtestRequest.WalkForwardValidation.ToDto(),
+		Portfolio:             backtestRequest.Portfolio.ToDto(),
+	}
 }
 
 func (backtestRequest BacktestRequest) ToRequestDto() BacktestRequestDto {

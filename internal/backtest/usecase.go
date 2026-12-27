@@ -11,142 +11,80 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
+// BacktestApplication queues replays of strategy scripts.
 type BacktestApplication struct {
 	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase
-	backtestService             *BacktestService
-	contractBacktestService     *ContractBacktestService
 	backtestRunService          *BacktestRunService
-	parameterSweepService       *BacktestParameterSweepService
-	walkForwardService          *BacktestWalkForwardValidationService
-	portfolioService            *BacktestPortfolioService
 }
 
 func NewBacktestApplication(
 	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase,
-	backtestService *BacktestService,
-	contractBacktestService *ContractBacktestService,
 	backtestRunService *BacktestRunService,
-	parameterSweepService *BacktestParameterSweepService,
-	walkForwardService *BacktestWalkForwardValidationService,
-	portfolioService *BacktestPortfolioService,
 ) *BacktestApplication {
 	return &BacktestApplication{
 		strategyScriptAccessUseCase: strategyScriptAccessUseCase,
-		backtestService:             backtestService,
-		contractBacktestService:     contractBacktestService,
 		backtestRunService:          backtestRunService,
-		parameterSweepService:       parameterSweepService,
-		walkForwardService:          walkForwardService,
-		portfolioService:            portfolioService,
 	}
 }
 
-// SubmitBacktest queues a spot replay of the named strategy script or the caller's own algorithm, a sweep over it when one is given, or a walk-forward validation of that sweep; the value kind is ignored because a replay always reads signals.
+// SubmitBacktest queues a spot replay of the named strategy script or the caller's own algorithm; the value kind is ignored because a replay always reads signals.
 func (backtestApplication *BacktestApplication) SubmitBacktest(
-	executionContext context.Context,
-	viewerID uint,
-	runSubjectDomain strategyscript.RunSubjectDomain,
-	requestDto BacktestRequestDto,
-	parameterSweep *ParameterSweepDto,
-	walkForwardValidation *WalkForwardValidationDto,
-	portfolio *BacktestPortfolioDto,
+	executionContext context.Context, viewerID uint, submissionDto BacktestSubmissionDto,
 ) (BacktestRunDto, error) {
+	runSubjectDomain, subjectError := submissionDto.RunSubject.ToDomain()
+	if subjectError != nil {
+		return BacktestRunDto{}, subjectError
+	}
 	runnableStrategyScriptDto, resolveError := backtestApplication.resolveReplayable(
 		executionContext, viewerID, runSubjectDomain, market.MarketDataKindKCandle)
 	if resolveError != nil {
 		return BacktestRunDto{}, resolveError
 	}
 
-	requestDto.Script = runnableStrategyScriptDto.Script
-	requestDto.Parameters = runnableStrategyScriptDto.Parameters
-	if compositionError := backtestApplication.backtestRunService.ValidateComposition(BacktestRunRequestDto{
-		SpotScript:            &requestDto,
-		Portfolio:             portfolio,
-		ParameterSweep:        parameterSweep,
-		WalkForwardValidation: walkForwardValidation,
-	}); compositionError != nil {
-		return BacktestRunDto{}, compositionError
-	}
-	runRequest := BacktestRunRequestDto{SpotScript: &requestDto, Portfolio: portfolio}
-	if portfolio != nil {
-		if portfolioError := backtestApplication.portfolioService.ValidatePortfolioBacktest(
-			executionContext, runRequest); portfolioError != nil {
-			return BacktestRunDto{}, portfolioError
-		}
-	} else if validationError := backtestApplication.backtestService.ValidateBacktest(requestDto); validationError != nil {
-		return BacktestRunDto{}, validationError
-	}
-
-	if parameterSweep != nil {
-		if sweepError := backtestApplication.parameterSweepService.ValidateSweep(
-			executionContext, string(BacktestRunSpotScript), runRequest, *parameterSweep); sweepError != nil {
-			return BacktestRunDto{}, sweepError
-		}
-		runRequest.ParameterSweep = parameterSweep
-	}
-	if walkForwardValidation != nil {
-		runRequest.WalkForwardValidation = walkForwardValidation
-		if walkForwardError := backtestApplication.walkForwardService.ValidateWalkForwardValidation(
-			string(BacktestRunSpotScript), runRequest); walkForwardError != nil {
-			return BacktestRunDto{}, walkForwardError
-		}
-	}
-
-	strategyScriptID, subjectName := backtestApplication.subjectOf(executionContext, viewerID, runSubjectDomain)
-
-	return backtestApplication.backtestRunService.Submit(executionContext, viewerID, BacktestRunSubmissionDto{
-		Kind:             string(BacktestRunSpotScript),
-		Request:          runRequest,
-		StrategyScriptID: strategyScriptID,
-		SubjectName:      subjectName,
-	})
+	return backtestApplication.submit(executionContext, viewerID, runSubjectDomain,
+		BacktestRunSpotScript, submissionDto.ToRunRequestDto(runnableStrategyScriptDto))
 }
 
 func (backtestApplication *BacktestApplication) SubmitContractBacktest(
-	executionContext context.Context,
-	viewerID uint,
-	runSubjectDomain strategyscript.RunSubjectDomain,
-	requestDto ContractBacktestRequestDto,
-	parameterSweep *ParameterSweepDto,
-	walkForwardValidation *WalkForwardValidationDto,
+	executionContext context.Context, viewerID uint, submissionDto ContractBacktestSubmissionDto,
 ) (BacktestRunDto, error) {
+	runSubjectDomain, subjectError := submissionDto.RunSubject.ToDomain()
+	if subjectError != nil {
+		return BacktestRunDto{}, subjectError
+	}
 	runnableStrategyScriptDto, resolveError := backtestApplication.resolveReplayable(
 		executionContext, viewerID, runSubjectDomain, market.MarketDataKindContractKCandle)
 	if resolveError != nil {
 		return BacktestRunDto{}, resolveError
 	}
 
-	requestDto.Script = runnableStrategyScriptDto.Script
-	requestDto.Parameters = runnableStrategyScriptDto.Parameters
-	if validationError := backtestApplication.contractBacktestService.ValidateContractBacktest(
-		executionContext, requestDto); validationError != nil {
+	return backtestApplication.submit(executionContext, viewerID, runSubjectDomain,
+		BacktestRunContractScript, submissionDto.ToRunRequestDto(runnableStrategyScriptDto))
+}
+
+// submit names the run after the script it replays only once the request is accepted; an unsaved algorithm or a script the viewer cannot read by name has no name to give.
+func (backtestApplication *BacktestApplication) submit(
+	executionContext context.Context,
+	viewerID uint,
+	runSubjectDomain strategyscript.RunSubjectDomain,
+	kind BacktestRunKindVo,
+	runRequest BacktestRunRequestDto,
+) (BacktestRunDto, error) {
+	if validationError := backtestApplication.backtestRunService.ValidateRequest(
+		executionContext, kind, runRequest); validationError != nil {
 		return BacktestRunDto{}, validationError
 	}
 
-	runRequest := BacktestRunRequestDto{ContractScript: &requestDto}
-	if parameterSweep != nil {
-		if sweepError := backtestApplication.parameterSweepService.ValidateSweep(
-			executionContext, string(BacktestRunContractScript), runRequest, *parameterSweep); sweepError != nil {
-			return BacktestRunDto{}, sweepError
-		}
-		runRequest.ParameterSweep = parameterSweep
-	}
-	if walkForwardValidation != nil {
-		runRequest.WalkForwardValidation = walkForwardValidation
-		if walkForwardError := backtestApplication.walkForwardService.ValidateWalkForwardValidation(
-			string(BacktestRunContractScript), runRequest); walkForwardError != nil {
-			return BacktestRunDto{}, walkForwardError
+	submission := BacktestRunSubmissionDto{Kind: string(kind), Request: runRequest}
+	if strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID(); namesAStrategyScript {
+		submission.StrategyScriptID = &strategyScriptID
+		if strategyScriptDto, readError := backtestApplication.strategyScriptAccessUseCase.GetStrategyScript(
+			executionContext, viewerID, strategyScriptID); readError == nil {
+			submission.SubjectName = strategyScriptDto.Name
 		}
 	}
 
-	strategyScriptID, subjectName := backtestApplication.subjectOf(executionContext, viewerID, runSubjectDomain)
-
-	return backtestApplication.backtestRunService.Submit(executionContext, viewerID, BacktestRunSubmissionDto{
-		Kind:             string(BacktestRunContractScript),
-		Request:          runRequest,
-		StrategyScriptID: strategyScriptID,
-		SubjectName:      subjectName,
-	})
+	return backtestApplication.backtestRunService.Submit(executionContext, viewerID, submission)
 }
 
 // resolveReplayable returns the written script or the visible named one, refusing a named script built for the other market kind rather than reporting it as malformed.
@@ -185,24 +123,6 @@ func (backtestApplication *BacktestApplication) resolveReplayable(
 	}
 
 	return resolved, nil
-}
-
-// subjectOf names the run after the script it replays; an unsaved algorithm or a script the viewer cannot read by name has no name to give.
-func (backtestApplication *BacktestApplication) subjectOf(
-	executionContext context.Context, viewerID uint, runSubjectDomain strategyscript.RunSubjectDomain,
-) (*uint, string) {
-	strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID()
-	if !namesAStrategyScript {
-		return nil, ""
-	}
-
-	strategyScriptDto, readError := backtestApplication.strategyScriptAccessUseCase.GetStrategyScript(
-		executionContext, viewerID, strategyScriptID)
-	if readError != nil {
-		return &strategyScriptID, ""
-	}
-
-	return &strategyScriptID, strategyScriptDto.Name
 }
 
 // BacktestService is the application layer's only entry point for replaying strategy scripts over past market data; it only sequences the domain steps.

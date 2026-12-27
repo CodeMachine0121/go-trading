@@ -837,10 +837,12 @@ func newQueueingBacktestRunService(
 			return work(executionContext)
 		}).AnyTimes()
 	now := func() time.Time { return backtestNow }
+	parameterSweepService := NewBacktestParameterSweepService(
+		backtestService, contractBacktestService, parameterSweepMaximumCellCount)
 
 	return NewBacktestRunService(
 		queue.runRepository, queue.resultRepository, transactionRepository, now, testsupport.NeverSleeps(t),
-		backtestService, contractBacktestService, nil,
-		nil, nil, NewBacktestRunAdmissionDomain(backtestRunOwnerActiveLimit),
+		backtestService, contractBacktestService, parameterSweepService,
+		NewBacktestWalkForwardValidationService(parameterSweepService, now, parameterSweepMaximumCellCount), nil, NewBacktestRunAdmissionDomain(backtestRunOwnerActiveLimit),
 		"replica-test", 30*time.Minute, 0, 100, time.Minute)
 }

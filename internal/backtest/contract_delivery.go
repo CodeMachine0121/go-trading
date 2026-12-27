@@ -52,6 +52,19 @@ func (request ContractBacktestRequest) ToParameterWriteDtos() []strategyscript.S
 	return parameterWriteDtos
 }
 
+func (request ContractBacktestRequest) ToSubmissionDto() ContractBacktestSubmissionDto {
+	return ContractBacktestSubmissionDto{
+		RunSubject: strategyscript.RunSubjectDto{
+			StrategyScriptID: request.StrategyScriptID,
+			Script:           request.Script,
+			Parameters:       request.ToParameterWriteDtos(),
+		},
+		Request:               request.ToRequestDto(),
+		ParameterSweep:        request.ParameterSweep.ToDto(),
+		WalkForwardValidation: request.WalkForwardValidation.ToDto(),
+	}
+}
+
 func (request ContractBacktestRequest) ToRequestDto() ContractBacktestRequestDto {
 	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(request.ParameterValues))
 	for _, valueRequest := range request.ParameterValues {
