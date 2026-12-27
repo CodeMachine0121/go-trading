@@ -230,8 +230,8 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 
 	t.Run("a contract trading strategy is queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(aContractTradingStrategy("contractKCandle"), nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 		for range 2 {
 			fixture.expectTheSymbolIsSpecified()
 		}
@@ -250,8 +250,8 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 
 	t.Run("a contract trading strategy is refused and nothing queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(aContractTradingStrategy("contractKCandle"), nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 		for range 2 {
 			fixture.expectTheSymbolIsSpecified()
 		}
@@ -269,8 +269,8 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 
 	t.Run("a spot trading strategy is queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(spotTradingStrategy, nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+			Return(spotTradingStrategy, nil).Once()
 		saved := fixture.runQueue.acceptsOneRun(0)
 
 		runDto, err := fixture.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
@@ -287,8 +287,8 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 
 	t.Run("a spot trading strategy is refused and nothing queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(spotTradingStrategy, nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+			Return(spotTradingStrategy, nil).Once()
 		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{

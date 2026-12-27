@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -45,11 +46,11 @@ func aStoredContractStrategyBotRow() StrategyBot {
 
 func TestStrategyBotRouterCreatesAContractBotAndAnswersWithItsKind(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
+	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(9)).
 		Return(tradingstrategy.TradingStrategy{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "合約黃金交叉",
 			MarketDataKind: string(market.MarketDataKindContractKCandle),
-		}, nil)
+		}, nil).Once()
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
 	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
@@ -80,10 +81,10 @@ func TestStrategyBotRouterCreatesAContractBotAndAnswersWithItsKind(t *testing.T)
 
 func TestStrategyBotRouterRefusesAContractBotWatchingAnUnfollowedContract(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
+	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(9)).
 		Return(tradingstrategy.TradingStrategy{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, MarketDataKind: string(market.MarketDataKindContractKCandle),
-		}, nil)
+		}, nil).Once()
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
 	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
@@ -154,11 +155,11 @@ func TestStrategyBotRouterAnswersASpotBotsPlanWithoutLeverage(t *testing.T) {
 
 // expectTheContractBotCanBeSaved answers the contract trading strategy and the followed BTCUSDT a contract bot save reads.
 func (fixture strategyBotRouterUnderTest) expectTheContractBotCanBeSaved() {
-	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
+	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(9)).
 		Return(tradingstrategy.TradingStrategy{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "合約黃金交叉",
 			MarketDataKind: string(market.MarketDataKindContractKCandle),
-		}, nil).AnyTimes()
+		}, nil).Maybe()
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).AnyTimes()
 	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").

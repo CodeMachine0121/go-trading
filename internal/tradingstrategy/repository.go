@@ -2,8 +2,6 @@ package tradingstrategy
 
 import "context"
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=tradingstrategy -self_package=github.com/CodeMachine0121/go-trading/internal/tradingstrategy -mock_names=ITradingStrategyRepository=MockTradingStrategyRepository,IStrategyBotReferenceReader=MockStrategyBotReferenceReader
-
 // ITradingStrategyRepository stores strategies whole; sources and condition nodes never live on their own, so rules are never half-rewritten.
 type ITradingStrategyRepository interface {
 	// Save creates when the identifier is zero and replaces the whole strategy otherwise.

@@ -39,7 +39,7 @@ type tradingStrategyUseCaseUnderTest struct {
 func newTradingStrategyUseCaseUnderTest(t *testing.T) tradingStrategyUseCaseUnderTest {
 	controller := gomock.NewController(t)
 
-	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
@@ -125,15 +125,15 @@ func TestTradingStrategyUseCaseCreateResolvesEveryNamedScriptThroughTheGates(t *
 	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
 		Return(aScriptOwnedByTheCaller(9), nil).Once()
 	underTest.tradingStrategyRepository.EXPECT().
-		Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, tradingStrategy tradingstrategy.TradingStrategy,
 		) (tradingstrategy.TradingStrategy, error) {
 			// The owner is taken from whoever is signed in, never from the body.
 			assert.Equal(t, tradingStrategyOwnerID, tradingStrategy.OwnerID)
 
 			return storedTradingStrategy(), nil
-		})
+		}).Once()
 
 	tradingStrategyDto, createError := underTest.tradingStrategyUseCase.CreateTradingStrategy(
 		context.Background(), tradingStrategyOwnerID, aTradingStrategyWrite())
@@ -184,7 +184,7 @@ func TestTradingStrategyUseCaseCreateRefusesAValueOnAKnobNobodyDeclared(t *testi
 func TestTradingStrategyUseCaseReadsAndListsOnlyThisPersons(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
-	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
+	underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
 		Return(storedTradingStrategy(), nil).Times(2)
 
 	own, readError := underTest.tradingStrategyUseCase.GetTradingStrategy(
@@ -204,8 +204,8 @@ func TestTradingStrategyUseCaseListHandsBackAnEmptyListRatherThanARefusal(t *tes
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
 	underTest.tradingStrategyRepository.EXPECT().
-		FindAllByOwner(gomock.Any(), tradingStrategyOwnerID).
-		Return([]tradingstrategy.TradingStrategy{}, nil)
+		FindAllByOwner(mock.Anything, tradingStrategyOwnerID).
+		Return([]tradingstrategy.TradingStrategy{}, nil).Once()
 
 	tradingStrategyDtos, listError := underTest.tradingStrategyUseCase.ListTradingStrategies(
 		context.Background(), tradingStrategyOwnerID)
@@ -218,8 +218,8 @@ func TestTradingStrategyUseCaseListHandsBackAnEmptyListRatherThanARefusal(t *tes
 func TestTradingStrategyUseCaseUpdateRefusesWhileABotFollowingItIsRunning(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
-	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
-		Return(storedTradingStrategy(), nil)
+	underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
+		Return(storedTradingStrategy(), nil).Once()
 	underTest.expectFollowingBots(
 		aBotFollowingTheRules("幣安盯盤", strategybot.StrategyBotRunning),
 		aBotFollowingTheRules("已停止的", strategybot.StrategyBotStopped))
@@ -240,13 +240,13 @@ func TestTradingStrategyUseCaseUpdateGoesAheadWhenEveryFollowingBotIsStopped(t *
 
 	// Read twice: here to confirm ownership before revealing bots, and again inside the writing
 	// service.
-	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
+	underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
 		Return(storedTradingStrategy(), nil).Times(2)
 	underTest.expectFollowingBots(aBotFollowingTheRules("已停止的", strategybot.StrategyBotStopped))
 	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
 		Return(aScriptOwnedByTheCaller(9), nil).Once()
 	underTest.tradingStrategyRepository.EXPECT().
-		Save(gomock.Any(), gomock.Any()).Return(storedTradingStrategy(), nil)
+		Save(mock.Anything, mock.Anything).Return(storedTradingStrategy(), nil).Once()
 
 	writeDto := aTradingStrategyWrite()
 	writeDto.ID = tradingStrategyID
@@ -271,8 +271,8 @@ func TestTradingStrategyUseCaseDeleteRefusesWhileAnyBotFollowsIt(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newTradingStrategyUseCaseUnderTest(t)
 
-			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
-				Return(storedTradingStrategy(), nil)
+			underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
+				Return(storedTradingStrategy(), nil).Once()
 			underTest.expectFollowingBots(aBotFollowingTheRules("在用它的", testCase.runState))
 
 			deleteError := underTest.tradingStrategyUseCase.DeleteTradingStrategy(
@@ -289,11 +289,11 @@ func TestTradingStrategyUseCaseDeleteRefusesWhileAnyBotFollowsIt(t *testing.T) {
 func TestTradingStrategyUseCaseDeleteGoesAheadWhenNothingFollowsIt(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 
-	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
+	underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
 		Return(storedTradingStrategy(), nil).Times(2)
 	underTest.expectFollowingBots()
 	underTest.tradingStrategyRepository.EXPECT().
-		Delete(gomock.Any(), tradingStrategyID).Return(nil)
+		Delete(mock.Anything, tradingStrategyID).Return(nil).Once()
 
 	deleteError := underTest.tradingStrategyUseCase.DeleteTradingStrategy(
 		context.Background(), tradingStrategyOwnerID, tradingStrategyID)
@@ -329,8 +329,8 @@ func TestTradingStrategyUseCaseRefusesToTouchSomebodyElses(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newTradingStrategyUseCaseUnderTest(t)
-			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
-				Return(storedTradingStrategy(), nil)
+			underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
+				Return(storedTradingStrategy(), nil).Once()
 
 			// Refused before anything is read about who is following it: a stranger
 			// must not learn how many bots somebody else has.
@@ -349,8 +349,8 @@ func TestTradingStrategyUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			name: "listing when the read fails",
 			arrange: func(underTest tradingStrategyUseCaseUnderTest) {
 				underTest.tradingStrategyRepository.EXPECT().
-					FindAllByOwner(gomock.Any(), tradingStrategyOwnerID).
-					Return(nil, errors.New("the database went away"))
+					FindAllByOwner(mock.Anything, tradingStrategyOwnerID).
+					Return(nil, errors.New("the database went away")).Once()
 			},
 			act: func(underTest tradingStrategyUseCaseUnderTest) error {
 				_, listError := underTest.tradingStrategyUseCase.ListTradingStrategies(
@@ -363,7 +363,7 @@ func TestTradingStrategyUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			name: "deleting when the bots cannot be read",
 			arrange: func(underTest tradingStrategyUseCaseUnderTest) {
 				underTest.tradingStrategyRepository.EXPECT().
-					FindOne(gomock.Any(), tradingStrategyID).Return(storedTradingStrategy(), nil)
+					FindOne(mock.Anything, tradingStrategyID).Return(storedTradingStrategy(), nil).Once()
 				underTest.strategyBotRepository.EXPECT().
 					FindAllByTradingStrategy(gomock.Any(), tradingStrategyID).
 					Return(nil, errors.New("the database went away"))
@@ -377,7 +377,7 @@ func TestTradingStrategyUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			name: "rewriting when the bots cannot be read",
 			arrange: func(underTest tradingStrategyUseCaseUnderTest) {
 				underTest.tradingStrategyRepository.EXPECT().
-					FindOne(gomock.Any(), tradingStrategyID).Return(storedTradingStrategy(), nil)
+					FindOne(mock.Anything, tradingStrategyID).Return(storedTradingStrategy(), nil).Once()
 				underTest.strategyBotRepository.EXPECT().
 					FindAllByTradingStrategy(gomock.Any(), tradingStrategyID).
 					Return(nil, errors.New("the database went away"))
@@ -422,8 +422,8 @@ func aMixedCoarsenessTradingStrategy() tradingstrategy.TradingStrategy {
 // unnoticed.
 func TestTradingStrategyUseCaseReadsAMixedOneBackUnchanged(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
-	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
-		Return(aMixedCoarsenessTradingStrategy(), nil)
+	underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
+		Return(aMixedCoarsenessTradingStrategy(), nil).Once()
 
 	tradingStrategyDto, readError := underTest.tradingStrategyUseCase.GetTradingStrategy(
 		context.Background(), tradingStrategyOwnerID, tradingStrategyID)
@@ -436,13 +436,13 @@ func TestTradingStrategyUseCaseReadsAMixedOneBackUnchanged(t *testing.T) {
 
 func TestTradingStrategyUseCaseUpdateAcceptsSourcesOnTheSameInterval(t *testing.T) {
 	underTest := newTradingStrategyUseCaseUnderTest(t)
-	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
+	underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
 		Return(aMixedCoarsenessTradingStrategy(), nil).Times(2)
 	underTest.expectFollowingBots()
 	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
 		Return(aScriptOwnedByTheCaller(9), nil).Maybe()
 	underTest.tradingStrategyRepository.EXPECT().
-		Save(gomock.Any(), gomock.Any()).Return(storedTradingStrategy(), nil)
+		Save(mock.Anything, mock.Anything).Return(storedTradingStrategy(), nil).Once()
 
 	writeDto := aTradingStrategyWrite()
 	writeDto.ID = tradingStrategyID
@@ -479,7 +479,7 @@ func TestTradingStrategyUseCaseBuildsOnlyOnThisPersonsOwnScripts(t *testing.T) {
 			underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).Return(testCase.namedScript, nil).Once()
 			underTest.expectMarketplaceQuestion()
 			if testCase.expectedError == nil {
-				underTest.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(storedTradingStrategy(), nil)
+				underTest.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(storedTradingStrategy(), nil).Once()
 			}
 
 			_, createError := underTest.tradingStrategyUseCase.CreateTradingStrategy(
@@ -501,8 +501,8 @@ func TestTradingStrategyUseCaseRewriteRefusesSomeoneElsesScript(t *testing.T) {
 	strangersPublishedScript := aScriptOwnedByTheCaller(9)
 	strangersPublishedScript.OwnerID = tradingStrategyStrangerID
 	strangersPublishedScript.Publication = &strategyscript.PublishedStrategyScript{StrategyScriptID: 9}
-	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
-		Return(storedTradingStrategy(), nil).AnyTimes()
+	underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
+		Return(storedTradingStrategy(), nil).Maybe()
 	underTest.expectFollowingBots()
 	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).Return(strangersPublishedScript, nil).Once()
 	underTest.expectMarketplaceQuestion()
@@ -543,14 +543,14 @@ func TestTradingStrategyUseCaseCreatesAContractTradingStrategy(t *testing.T) {
 	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
 		Return(aContractScriptOwnedByTheCaller(9), nil).Once()
 	underTest.tradingStrategyRepository.EXPECT().
-		Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+		Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, tradingStrategy tradingstrategy.TradingStrategy,
 		) (tradingstrategy.TradingStrategy, error) {
 			assert.Equal(t, "contractKCandle", tradingStrategy.MarketDataKind)
 
 			return tradingStrategy, nil
-		})
+		}).Once()
 
 	writeDto := aTradingStrategyWrite()
 	writeDto.MarketDataKind = "contractKCandle"
@@ -577,8 +577,8 @@ func TestTradingStrategyUseCaseRefusesATradingModeBeforeAnythingIsWritten(t *tes
 			underTest := newTradingStrategyUseCaseUnderTest(t)
 			storedContractStrategy := storedTradingStrategy()
 			storedContractStrategy.MarketDataKind = "contractKCandle"
-			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
-				Return(storedContractStrategy, nil).AnyTimes()
+			underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
+				Return(storedContractStrategy, nil).Maybe()
 			if testCase.rewrite {
 				underTest.expectFollowingBots()
 			}
@@ -623,19 +623,19 @@ func TestTradingStrategyUseCaseKeepsTheKindOnARewrite(t *testing.T) {
 
 	t.Run("a rewrite saying nothing about the kind keeps it", func(t *testing.T) {
 		underTest := newTradingStrategyUseCaseUnderTest(t)
-		underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
+		underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
 			Return(storedContractStrategy, nil).Times(2)
 		underTest.expectFollowingBots()
 		underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
 			Return(aContractScriptOwnedByTheCaller(9), nil).Once()
-		underTest.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(
+		underTest.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
+			RunAndReturn(func(
 				_ context.Context, tradingStrategy tradingstrategy.TradingStrategy,
 			) (tradingstrategy.TradingStrategy, error) {
 				assert.Equal(t, "contractKCandle", tradingStrategy.MarketDataKind)
 
 				return tradingStrategy, nil
-			})
+			}).Once()
 
 		writeDto := aTradingStrategyWrite()
 		writeDto.ID = tradingStrategyID
@@ -648,7 +648,7 @@ func TestTradingStrategyUseCaseKeepsTheKindOnARewrite(t *testing.T) {
 
 	t.Run("a rewrite naming the other kind is refused", func(t *testing.T) {
 		underTest := newTradingStrategyUseCaseUnderTest(t)
-		underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
+		underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
 			Return(storedTradingStrategy(), nil).Times(2)
 		underTest.expectFollowingBots()
 		underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
@@ -670,7 +670,7 @@ func TestTradingStrategyUseCaseRefusesARewriteOfAStoredStrategyOfAnUnreadableKin
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 	unreadable := storedTradingStrategy()
 	unreadable.MarketDataKind = "option"
-	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
+	underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
 		Return(unreadable, nil).Times(2)
 	underTest.expectFollowingBots()
 	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
@@ -692,7 +692,7 @@ func TestTradingStrategyUseCaseInspectRewriteAnswersWithoutWriting(t *testing.T)
 	underTest := newTradingStrategyUseCaseUnderTest(t)
 	stored := storedTradingStrategy()
 	stored.UpdatedAt = time.Date(2026, 9, 17, 8, 0, 0, 0, time.UTC)
-	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).Return(stored, nil).AnyTimes()
+	underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).Return(stored, nil).Maybe()
 	underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).Return(aScriptOwnedByTheCaller(9), nil).Once()
 	underTest.expectFollowingBots(aBotFollowingTheRules("夜班", strategybot.StrategyBotRunning))
 	writeDto := aTradingStrategyWrite()
@@ -721,15 +721,15 @@ func TestTradingStrategyUseCaseInspectRewriteRefuses(t *testing.T) {
 			arrange: func(underTest tradingStrategyUseCaseUnderTest) {
 				stored := storedTradingStrategy()
 				stored.OwnerID = tradingStrategyOwnerID + 1
-				underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).Return(stored, nil)
+				underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).Return(stored, nil).Once()
 			},
 			expectedError: tradingstrategy.ErrTradingStrategyNotFound,
 		},
 		{
 			name: "a source naming a script it cannot see",
 			arrange: func(underTest tradingStrategyUseCaseUnderTest) {
-				underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
-					Return(storedTradingStrategy(), nil).AnyTimes()
+				underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
+					Return(storedTradingStrategy(), nil).Maybe()
 				underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
 					Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(9)).Once()
 			},
@@ -738,8 +738,8 @@ func TestTradingStrategyUseCaseInspectRewriteRefuses(t *testing.T) {
 		{
 			name: "content the rules refuse",
 			arrange: func(underTest tradingStrategyUseCaseUnderTest) {
-				underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
-					Return(storedTradingStrategy(), nil).AnyTimes()
+				underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
+					Return(storedTradingStrategy(), nil).Maybe()
 				underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).Return(aScriptOwnedByTheCaller(9), nil).Once()
 			},
 			breakIt:       func(writeName *string) { *writeName = "" },
@@ -748,8 +748,8 @@ func TestTradingStrategyUseCaseInspectRewriteRefuses(t *testing.T) {
 		{
 			name: "bots that cannot be read",
 			arrange: func(underTest tradingStrategyUseCaseUnderTest) {
-				underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
-					Return(storedTradingStrategy(), nil).AnyTimes()
+				underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
+					Return(storedTradingStrategy(), nil).Maybe()
 				underTest.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).Return(aScriptOwnedByTheCaller(9), nil).Once()
 				underTest.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), tradingStrategyID).
 					Return(nil, errBotStorageUnreachable)
@@ -790,10 +790,10 @@ func TestTradingStrategyUseCaseStopsAtTheStepThatFails(t *testing.T) {
 		return inspectError
 	}
 	readsOnceThenFails := func(underTest tradingStrategyUseCaseUnderTest) {
-		gomock.InOrder(
-			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).Return(storedTradingStrategy(), nil),
-			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
-				Return(tradingstrategy.TradingStrategy{}, storageFailure),
+		mock.InOrder(
+			underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).Return(storedTradingStrategy(), nil).Once(),
+			underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
+				Return(tradingstrategy.TradingStrategy{}, storageFailure).Once(),
 		)
 	}
 	readsTheScript := func(underTest tradingStrategyUseCaseUnderTest) {
@@ -806,8 +806,8 @@ func TestTradingStrategyUseCaseStopsAtTheStepThatFails(t *testing.T) {
 	}{
 		{name: "creating one that cannot be stored", arrange: func(underTest tradingStrategyUseCaseUnderTest) {
 			readsTheScript(underTest)
-			underTest.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				Return(tradingstrategy.TradingStrategy{}, storageFailure)
+			underTest.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
+				Return(tradingstrategy.TradingStrategy{}, storageFailure).Once()
 		}, act: func(underTest tradingStrategyUseCaseUnderTest) error {
 			_, createError := underTest.tradingStrategyUseCase.CreateTradingStrategy(t.Context(), tradingStrategyOwnerID, writeDto)
 			return createError
@@ -819,15 +819,15 @@ func TestTradingStrategyUseCaseStopsAtTheStepThatFails(t *testing.T) {
 				readsTheScript(underTest)
 			}},
 		{name: "rewriting one that cannot be stored", act: rewrite, arrange: func(underTest tradingStrategyUseCaseUnderTest) {
-			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
+			underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
 				Return(storedTradingStrategy(), nil).Times(2)
 			underTest.expectFollowingBots()
 			readsTheScript(underTest)
-			underTest.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				Return(tradingstrategy.TradingStrategy{}, storageFailure)
+			underTest.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
+				Return(tradingstrategy.TradingStrategy{}, storageFailure).Once()
 		}},
 		{name: "inspecting one whose bots cannot be read", act: inspect, arrange: func(underTest tradingStrategyUseCaseUnderTest) {
-			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
+			underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, tradingStrategyID).
 				Return(storedTradingStrategy(), nil).Times(2)
 			readsTheScript(underTest)
 			underTest.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), tradingStrategyID).Return(nil, storageFailure)

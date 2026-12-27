@@ -486,9 +486,8 @@ func TestTradingStrategyUpdateAssistantQueryOnlyProposesARewriteOfAStrategyThePe
 	// Save on the trading strategy is unstubbed, so writing it would fail the test.
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), assistantTradingStrategyID).
-		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).
-		AnyTimes()
+		FindOne(mock.Anything, assistantTradingStrategyID).
+		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).Maybe()
 	fixture.strategyBotRepository.EXPECT().
 		FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).Return([]strategybot.StrategyBot{}, nil)
 	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
@@ -517,8 +516,8 @@ const aTradingStrategyRewrite = `{
 
 func TestTradingStrategyCreateAssistantQueryRemembersWhatItCreatedInThisConversation(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil)
+	fixture.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).Once()
 
 	_, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, aWellFormedTradingStrategyArgument)
 
@@ -622,8 +621,8 @@ func TestAssistantRevisionAppliersRefuseContentTheyCannotRead(t *testing.T) {
 func TestAssistantRevisionUseCaseConfirmOfATradingStrategyIsRefusedWhileABotRunsIt(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	storedStrategy := aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), assistantTradingStrategyID).
-		Return(storedStrategy, nil).AnyTimes()
+	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, assistantTradingStrategyID).
+		Return(storedStrategy, nil).Maybe()
 	fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).
 		Return([]strategybot.StrategyBot{
 			{ID: 3, Name: "夜班", TradingStrategyID: assistantTradingStrategyID, RunState: "running"},
@@ -856,8 +855,8 @@ func TestAStoredStrategyScriptRevisionIsWrittenAsItWasProposed(t *testing.T) {
 func TestAStoredTradingStrategyRevisionIsWrittenAsItWasProposed(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	storedStrategy := aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), assistantTradingStrategyID).
-		Return(storedStrategy, nil).AnyTimes()
+	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, assistantTradingStrategyID).
+		Return(storedStrategy, nil).Maybe()
 	fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).
 		Return([]strategybot.StrategyBot{}, nil).AnyTimes()
 	proposal := aStoredPendingRevision(
@@ -868,12 +867,12 @@ func TestAStoredTradingStrategyRevisionIsWrittenAsItWasProposed(t *testing.T) {
 	fixture.revision.pendingRevisionRepository.EXPECT().
 		TransitionStatus(gomock.Any(), proposedPendingRevisionID, "pending", "confirmed").Return(true, nil)
 	written := tradingstrategy.TradingStrategy{}
-	fixture.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, tradingStrategy tradingstrategy.TradingStrategy) (tradingstrategy.TradingStrategy, error) {
+	fixture.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, tradingStrategy tradingstrategy.TradingStrategy) (tradingstrategy.TradingStrategy, error) {
 			written = tradingStrategy
 
 			return tradingStrategy, nil
-		})
+		}).Once()
 
 	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)

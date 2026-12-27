@@ -87,7 +87,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
-	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 	backtestUseCase := NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
@@ -319,8 +319,8 @@ func contractTradingStrategyBacktestRequestDto() ContractTradingStrategyBacktest
 func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 	t.Run("a queued contract trading strategy replays by the trading mode it was sent", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(aContractTradingStrategy("contractKCandle"), nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 		fixture.expectTheSymbolIsSpecified()
 		fixture.expectHourlyContractBars("100", "90")
 		fixture.contractIndicatorScriptProxy.EXPECT().
@@ -364,8 +364,8 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 		fixture.runQueue.queuesNothing()
 		switchedRules := aContractTradingStrategy("contractKCandle")
 		switchedRules.SignalSources[0].StrategyScriptID = contractReplayChartScriptID
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(switchedRules, nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+			Return(switchedRules, nil).Once()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
@@ -378,8 +378,8 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 	t.Run("a K candle trading strategy cannot be replayed on a contract account", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.runQueue.queuesNothing()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(aContractTradingStrategy(""), nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+			Return(aContractTradingStrategy(""), nil).Once()
 		fixture.expectTheSymbolIsSpecified()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
@@ -393,8 +393,8 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 	t.Run("a contract trading strategy cannot be replayed on spot", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.runQueue.queuesNothing()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(aContractTradingStrategy("contractKCandle"), nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(context.Background(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: tradingStrategyBacktestRequestDto(),
@@ -438,8 +438,8 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 	t.Run("a contract trading strategy that is not this person's is not found", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.runQueue.queuesNothing()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNotFound)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNotFound).Once()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
 			TradingStrategyID: contractReplayTradingStrategyID, Request: contractTradingStrategyBacktestRequestDto(),
@@ -449,10 +449,9 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 	})
 
 	t.Run("a contract trading strategy naming a script nobody may read is not found", func(t *testing.T) {
-		controller := gomock.NewController(t)
-		tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
-		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(aContractTradingStrategy("contractKCandle"), nil)
+		tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
+		tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 		strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
 			Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()

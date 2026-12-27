@@ -44,7 +44,7 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 	strategyScriptUseCase := strategyscript.NewStrategyScriptUseCase(
 		strategyScriptRepository,
 		strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, nil),
-		tradingstrategy.NewTradingStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(controller), nil, nil),
+		tradingstrategy.NewTradingStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(t), nil, nil),
 		strategyscript.NewMockSymbolScreeningProfileNameReader(t))
 
 	revision := newAssistantRevisionUnderTest(controller, strategyScriptUseCase, nil)

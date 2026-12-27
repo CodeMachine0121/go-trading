@@ -10,6 +10,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -62,7 +63,7 @@ func TestBacktestEndpointsTakeAWalkForwardValidation(t *testing.T) {
 
 	t.Run("a spot trading strategy walk-forward validation it cannot take is a bad request", func(t *testing.T) {
 		fixture := newTradingStrategyBacktestRouterUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).Return(aRoutedTradingStrategy("1h"), nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).Return(aRoutedTradingStrategy("1h"), nil).Once()
 
 		response := fixture.send("/trading-strategies/11/backtests",
 			withSweep(withSweep(overThreeDays(tradingStrategyBacktestBody), stopLossSweep), walkingForwardBy(5)))
@@ -92,8 +93,8 @@ func TestBacktestEndpointsTakeAWalkForwardValidation(t *testing.T) {
 	t.Run("a contract trading strategy walk-forward validation it cannot take is a bad request", func(t *testing.T) {
 		fixture := newContractBacktestRouterUnderTest(t)
 		fixture.expectASpecifiedSymbol()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
-			Return(aContractRouterStrategy(), nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+			Return(aContractRouterStrategy(), nil).Once()
 
 		response := fixture.post(fmt.Sprintf("/trading-strategies/%d/contract-backtests", contractRouterStrategyID),
 			overThreeDays(fmt.Sprintf(contractTradingStrategyBacktestBody, ","+leverageSweep+","+walkingForwardBy(0))))

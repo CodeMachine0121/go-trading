@@ -232,15 +232,15 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 
 	tradingStrategy := aDueTradingStrategy()
 	tradingStrategyFailure := error(nil)
-	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
-	tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), botsTradingStrategyID).
-		DoAndReturn(func(_ context.Context, _ uint) (tradingstrategy.TradingStrategy, error) {
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
+	tradingStrategyRepository.EXPECT().FindOne(mock.Anything, botsTradingStrategyID).
+		RunAndReturn(func(_ context.Context, _ uint) (tradingstrategy.TradingStrategy, error) {
 			if tradingStrategyFailure != nil {
 				return tradingstrategy.TradingStrategy{}, tradingStrategyFailure
 			}
 
 			return tradingStrategy, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	// 只有合約機器人會讀到；資金費率與持倉統計與這些測試無關。
 	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(controller)

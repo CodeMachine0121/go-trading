@@ -87,7 +87,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
-	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 	backtestUseCase := NewBacktestUseCase(
@@ -213,8 +213,8 @@ func TestSubmitContractBacktestEndpoint(t *testing.T) {
 	t.Run("a contract trading strategy is queued under the trading mode it was sent and its name", func(t *testing.T) {
 		fixture := newContractBacktestRouterUnderTest(t)
 		fixture.expectASpecifiedSymbol()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
-			Return(aContractRouterStrategy(), nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+			Return(aContractRouterStrategy(), nil).Once()
 		fixture.runs.expectQueued()
 
 		response := fixture.post("/trading-strategies/11/contract-backtests",
@@ -278,8 +278,8 @@ func TestSubmitContractBacktestEndpointRefusesBeforeQueueing(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newContractBacktestRouterUnderTest(t)
 			fixture.expectASpecifiedSymbol()
-			fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
-				Return(aContractRouterStrategy(), nil).AnyTimes()
+			fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+				Return(aContractRouterStrategy(), nil).Maybe()
 			fixture.runs.ownerHasActive(0)
 
 			response := fixture.post(testCase.path, testCase.body)
@@ -298,8 +298,8 @@ func TestSubmitContractBacktestEndpointRefusesBeforeQueueing(t *testing.T) {
 
 func TestSubmitContractTradingStrategyBacktestEndpointForSomebodyElsesStrategy(t *testing.T) {
 	fixture := newContractBacktestRouterUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
-		Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(contractRouterStrategyID))
+	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+		Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(contractRouterStrategyID)).Once()
 
 	response := fixture.post("/trading-strategies/11/contract-backtests", fmt.Sprintf(contractTradingStrategyBacktestBody, ""))
 
@@ -311,8 +311,8 @@ func TestSubmitContractBacktestEndpointsAtTheOwnerLimit(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			fixture := newContractBacktestRouterUnderTest(t)
 			fixture.expectASpecifiedSymbol()
-			fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
-				Return(aContractRouterStrategy(), nil).AnyTimes()
+			fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+				Return(aContractRouterStrategy(), nil).Maybe()
 			fixture.runs.ownerHasActive(routerBacktestRunOwnerActiveLimit)
 
 			body := fmt.Sprintf(contractBacktestBody, 9, "")

@@ -149,16 +149,16 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 	bots.EXPECT().FindAllByTradingStrategy(gomock.Any(), gomock.Any()).DoAndReturn(botsUsing).AnyTimes()
 	botAccess := strategybot.NewStrategyBotAccessUseCase(bots, nil)
 
-	strategies := tradingstrategy.NewMockTradingStrategyRepository(controller)
-	strategies.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, id uint) (tradingstrategy.TradingStrategy, error) { return deskStrategy(id) }).AnyTimes()
-	strategies.EXPECT().FindAllByOwner(gomock.Any(), gomock.Any()).DoAndReturn(
+	strategies := tradingstrategy.NewMockTradingStrategyRepository(t)
+	strategies.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
+		func(_ context.Context, id uint) (tradingstrategy.TradingStrategy, error) { return deskStrategy(id) }).Maybe()
+	strategies.EXPECT().FindAllByOwner(mock.Anything, mock.Anything).RunAndReturn(
 		func(context.Context, uint) ([]tradingstrategy.TradingStrategy, error) {
 			strategy, _ := deskStrategy(deskViewersID)
 
 			return []tradingstrategy.TradingStrategy{strategy}, nil
-		}).AnyTimes()
-	strategies.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	strategies.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, strategy tradingstrategy.TradingStrategy) (tradingstrategy.TradingStrategy, error) {
 			desk.keep("saves strategy", strategy)
 			if strategy.ID == 0 {
@@ -166,8 +166,8 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 			}
 
 			return strategy, nil
-		}).AnyTimes()
-	strategies.EXPECT().FindNamesByStrategyScript(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+		}).Maybe()
+	strategies.EXPECT().FindNamesByStrategyScript(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	strategyUseCase := tradingstrategy.NewTradingStrategyUseCase(strategies, scriptAccess, botAccess)
 
 	scriptRuns := indicator.NewMockIndicatorScriptProxy(t)

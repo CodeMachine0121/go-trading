@@ -45,7 +45,7 @@ func newStrategyScriptUseCaseUnderTest(t *testing.T) strategyScriptUseCaseUnderT
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
-	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 	screeningProfileRepository := symbolscreening.NewMockSymbolScreeningProfileRepository(controller)
 	botsUsingScript := &[]strategybot.StrategyBot{}
 	botLookupError := new(error)
@@ -1132,7 +1132,7 @@ func (fixture strategyScriptUseCaseUnderTest) expectComputingWith(
 	strategyScriptID uint, tradingStrategyNames []string, screeningProfileNames []string,
 ) {
 	fixture.tradingStrategyRepository.EXPECT().
-		FindNamesByStrategyScript(gomock.Any(), strategyScriptID).Return(tradingStrategyNames, nil).AnyTimes()
+		FindNamesByStrategyScript(mock.Anything, strategyScriptID).Return(tradingStrategyNames, nil).Maybe()
 	fixture.screeningProfileRepository.EXPECT().
 		FindNamesByStrategyScript(gomock.Any(), strategyScriptID).Return(screeningProfileNames, nil).AnyTimes()
 }
@@ -1291,10 +1291,10 @@ func TestStrategyScriptUseCaseReportsAUsageSwitchItCouldNotCarryOut(t *testing.T
 		setUp func(fixture strategyScriptUseCaseUnderTest)
 	}{
 		{name: "the trading strategies could not be read", setUp: func(fixture strategyScriptUseCaseUnderTest) {
-			fixture.tradingStrategyRepository.EXPECT().FindNamesByStrategyScript(gomock.Any(), uint(4)).Return(nil, storageFailure)
+			fixture.tradingStrategyRepository.EXPECT().FindNamesByStrategyScript(mock.Anything, uint(4)).Return(nil, storageFailure).Once()
 		}},
 		{name: "the screening profiles could not be read", setUp: func(fixture strategyScriptUseCaseUnderTest) {
-			fixture.tradingStrategyRepository.EXPECT().FindNamesByStrategyScript(gomock.Any(), uint(4)).Return([]string{}, nil)
+			fixture.tradingStrategyRepository.EXPECT().FindNamesByStrategyScript(mock.Anything, uint(4)).Return([]string{}, nil).Once()
 			fixture.screeningProfileRepository.EXPECT().FindNamesByStrategyScript(gomock.Any(), uint(4)).Return(nil, storageFailure)
 		}},
 		{name: "the usage could not be written", setUp: func(fixture strategyScriptUseCaseUnderTest) {

@@ -42,7 +42,7 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	botsUsingScript := &[]strategybot.StrategyBot{}
-	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 	screeningProfileRepository := symbolscreening.NewMockSymbolScreeningProfileRepository(mockController)
 	strategyScriptHandler := strategyscript.NewStrategyScriptHandler(
 		strategyscript.NewStrategyScriptUseCase(
@@ -604,8 +604,8 @@ func TestStrategyScriptRouterSwitchesUsage(t *testing.T) {
 			fixture := newStrategyScriptRouterUnderTest(t)
 			fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(4)).
 				Return(aStoredScriptOfTheViewer("calculation"), nil).Once()
-			fixture.tradingStrategyRepository.EXPECT().FindNamesByStrategyScript(gomock.Any(), uint(4)).
-				Return(testCase.tradingStrategyNames, nil)
+			fixture.tradingStrategyRepository.EXPECT().FindNamesByStrategyScript(mock.Anything, uint(4)).
+				Return(testCase.tradingStrategyNames, nil).Once()
 			fixture.screeningProfileRepository.EXPECT().FindNamesByStrategyScript(gomock.Any(), uint(4)).
 				Return([]string{}, nil)
 			if testCase.expectedStatus == http.StatusOK {

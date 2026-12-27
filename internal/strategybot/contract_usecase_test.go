@@ -36,11 +36,11 @@ func (underTest strategyBotUseCaseUnderTest) expectTheNamedTradingStrategyIsOfKi
 	marketDataKind market.MarketDataKindVo,
 ) {
 	underTest.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), botsTradingStrategyID).
+		FindOne(mock.Anything, botsTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "合約黃金交叉",
 			MarketDataKind: string(marketDataKind),
-		}, nil)
+		}, nil).Once()
 }
 
 // expectTheContract says how the system stands with BTCUSDT on the contract side:
@@ -438,11 +438,11 @@ func TestStrategyBotUseCaseChecksARewrittenContractBotLikeANewOne(t *testing.T) 
 func TestStrategyBotUseCaseRefusesASpotBotFollowingAContractTradingStrategy(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), botsTradingStrategyID).
+		FindOne(mock.Anything, botsTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "合約黃金交叉",
 			MarketDataKind: "contractKCandle",
-		}, nil)
+		}, nil).Once()
 	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 	_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
@@ -455,10 +455,10 @@ func TestStrategyBotUseCaseRefusesASpotBotFollowingAContractTradingStrategy(t *t
 func TestStrategyBotUseCaseRefusesATradingStrategyOfAnUnreadableKind(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), botsTradingStrategyID).
+		FindOne(mock.Anything, botsTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "壞掉的", MarketDataKind: "option",
-		}, nil)
+		}, nil).Once()
 
 	_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
 		context.Background(), strategyBotOwnerID, aBotWrite())
@@ -727,10 +727,10 @@ func TestStrategyBotUseCaseRefusesToTurnOrSilenceARunningBot(t *testing.T) {
 			underTest := newStrategyBotUseCaseUnderTest(t)
 			running := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
 			running.RunState = string(strategybot.StrategyBotRunning)
-			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), botsTradingStrategyID).
+			underTest.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, botsTradingStrategyID).
 				Return(tradingstrategy.TradingStrategy{
 					ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, MarketDataKind: "contractKCandle",
-				}, nil).AnyTimes()
+				}, nil).Maybe()
 			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(running, nil).AnyTimes()
 			// No Save is stubbed: the refusal lands before anything is written.
 			writeDto := aContractBotRewrite()

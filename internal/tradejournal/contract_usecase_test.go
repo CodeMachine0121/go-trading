@@ -7,6 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -42,7 +43,7 @@ func newContractTradeJournalUseCaseUnderTest(t *testing.T) contractTradeJournalU
 		contractTradeRecordRepository:           NewMockContractTradeRecordRepository(mockController),
 		tradeTagRepository:                      NewMockTradeTagRepository(mockController),
 		tradeJournalSettingRepository:           NewMockTradeJournalSettingRepository(mockController),
-		tradingStrategyRepository:               tradingstrategy.NewMockTradingStrategyRepository(mockController),
+		tradingStrategyRepository:               tradingstrategy.NewMockTradingStrategyRepository(t),
 		contractTradingSymbolRepository:         tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 		contractMaintenanceMarginTierRepository: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
 		contractFundingRateSettlementRepository: contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
@@ -211,7 +212,7 @@ func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 		fixture.quietMarket()
 		fixture.withoutFeeRates()
 		strategy := tradingstrategy.TradingStrategy{ID: 12, OwnerID: journalOwnerID, Name: "BTC 趨勢跟隨", MarketDataKind: "contractKCandle"}
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12}).
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{12}).
 			Return([]tradingstrategy.TradingStrategy{strategy}, nil).Times(2)
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return([]TradeTag{}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -230,13 +231,13 @@ func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 	t.Run("a spot strategy or somebody else's strategy cannot be linked", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{13}).
-			Return([]tradingstrategy.TradingStrategy{{ID: 13, OwnerID: journalOwnerID, MarketDataKind: "kCandle"}}, nil)
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{13}).
+			Return([]tradingstrategy.TradingStrategy{{ID: 13, OwnerID: journalOwnerID, MarketDataKind: "kCandle"}}, nil).Once()
 		// Somebody else's strategy and a missing one both read as absent among the person's own.
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{14}).
-			Return([]tradingstrategy.TradingStrategy{}, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{15}).
-			Return([]tradingstrategy.TradingStrategy{}, nil)
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{14}).
+			Return([]tradingstrategy.TradingStrategy{}, nil).Once()
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{15}).
+			Return([]tradingstrategy.TradingStrategy{}, nil).Once()
 		spotWrite, strangerWrite, missingWrite := aLongWrite(), aLongWrite(), aLongWrite()
 		spotWrite.TradingStrategyID = new(uint(13))
 		strangerWrite.TradingStrategyID = new(uint(14))
@@ -574,8 +575,8 @@ func TestContractTradeJournalUseCaseGetTrade(t *testing.T) {
 		fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), "BTCUSDT", journalEntryAt, journalMoment).
 			Return(kcandle.PriceExtremesVo{HighestPrice: decimal.RequireFromString("100960"), LowestPrice: decimal.RequireFromString("97110"), Has: true}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(stored, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12}).
-			Return([]tradingstrategy.TradingStrategy{}, nil)
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{12}).
+			Return([]tradingstrategy.TradingStrategy{}, nil).Once()
 
 		recordDto, err := fixture.useCase.GetTrade(context.Background(), journalOwnerID, 27)
 
@@ -652,8 +653,8 @@ func TestContractTradeJournalUseCaseListTrades(t *testing.T) {
 		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, TradeListFilterVo{
 			Status: "open", Symbol: "BTCUSDT", OpenedSince: &openedSince, Limit: 20,
 		}).Return([]ContractTradeRecord{linked, orphaned}, int64(2), nil)
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12, 13}).
-			Return([]tradingstrategy.TradingStrategy{{ID: 12, Name: "BTC 趨勢跟隨"}}, nil)
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{12, 13}).
+			Return([]tradingstrategy.TradingStrategy{{ID: 12, Name: "BTC 趨勢跟隨"}}, nil).Once()
 
 		page, err := fixture.useCase.ListTrades(context.Background(), journalOwnerID,
 			TradeListQueryDto{Status: "open", Symbol: "btcusdt", Period: "7d"})
@@ -673,8 +674,8 @@ func TestContractTradeJournalUseCaseListTrades(t *testing.T) {
 		linked.TradingStrategyID = new(uint(12))
 		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, TradeListFilterVo{Limit: 200}).
 			Return([]ContractTradeRecord{linked}, int64(1), nil)
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12}).
-			Return(nil, errStorageDown)
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{12}).
+			Return(nil, errStorageDown).Once()
 
 		page, err := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Limit: 500})
 
@@ -991,7 +992,6 @@ func TestContractTradeJournalUseCaseReadsMarketFactsOncePerPage(t *testing.T) {
 				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
 					Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Times(1)
 				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Times(0)
-				fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 			},
 			verify: func(t *testing.T, page ContractTradeRecordPageDto) {
 				require.Len(t, page.Trades, 1)

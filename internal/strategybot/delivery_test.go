@@ -116,7 +116,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		}).AnyTimes()
 	strategyBotAccessUseCase := NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository)
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
-	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 	tradingStrategyUseCase := tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil)
 	telegramDeliveryUseCase := telegramdelivery.NewTelegramDeliveryUseCase(
 		telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy)
@@ -226,10 +226,10 @@ const aStrategyBotBody = `{
 
 // expectResolvableTradingStrategy lets the viewer use the named trading strategy, the only outside check saving a bot makes.
 func (fixture strategyBotRouterUnderTest) expectResolvableTradingStrategy() {
-	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
+	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(9)).
 		Return(tradingstrategy.TradingStrategy{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "黃金交叉",
-		}, nil).AnyTimes()
+		}, nil).Maybe()
 }
 
 func aStoredStrategyBotRow(runState StrategyBotRunStateVo) StrategyBot {
@@ -1076,10 +1076,10 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 			name: "a contract bot below one times",
 			answer: func(t *testing.T) *httptest.ResponseRecorder {
 				fixture := newStrategyBotRouterUnderTest(t)
-				fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
+				fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(9)).
 					Return(tradingstrategy.TradingStrategy{
 						ID: 9, OwnerID: testsupport.SignedInViewerID, MarketDataKind: string(market.MarketDataKindContractKCandle),
-					}, nil).AnyTimes()
+					}, nil).Maybe()
 
 				return fixture.send(http.MethodPost, "/strategy-bots",
 					strings.Replace(aContractStrategyBotBody, `"leverage": "5"`, `"leverage": "0.5"`, 1))
@@ -1125,10 +1125,10 @@ func TestSharedRuleRefusalsAnswerWithTheAskingFeaturesStatus(t *testing.T) {
 			t.Helper()
 			require.Contains(t, body, replaced)
 			fixture := newStrategyBotRouterUnderTest(t)
-			fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
+			fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(9)).
 				Return(tradingstrategy.TradingStrategy{
 					ID: 9, OwnerID: testsupport.SignedInViewerID, MarketDataKind: string(kind),
-				}, nil).AnyTimes()
+				}, nil).Maybe()
 			response := fixture.send(http.MethodPost, "/strategy-bots", strings.Replace(body, replaced, replacement, 1))
 
 			return response.Code, response.Body.String()

@@ -42,7 +42,7 @@ func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUn
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	now := func() time.Time { return backtestNow }
 
-	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
@@ -151,8 +151,8 @@ func (fixture tradingStrategyBacktestUnderTest) expectSourceSignals(
 func TestTradingStrategyBacktestReplaysTheWholeSetOfRules(t *testing.T) {
 	fixture := newTradingStrategyBacktestUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), replayedTradingStrategyID).
-		Return(aReplayedTradingStrategy("1h", "1h"), nil)
+		FindOne(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h", "1h"), nil).Once()
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]kcandle.KCandle{
 			storedHourlyCandle(0, "100"),
@@ -180,8 +180,8 @@ func TestTradingStrategyBacktestReplaysTheWholeSetOfRules(t *testing.T) {
 func TestTradingStrategyBacktestTakesItsCoarsenessFromTheSources(t *testing.T) {
 	fixture := newTradingStrategyBacktestUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), replayedTradingStrategyID).
-		Return(aReplayedTradingStrategy("1h"), nil)
+		FindOne(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h"), nil).Once()
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]kcandle.KCandle{
 			storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
@@ -199,8 +199,8 @@ func TestTradingStrategyBacktestCountsNoConflictWhenTheTwoTreesCannotBothHold(t 
 	// must be zero.
 	fixture := newTradingStrategyBacktestUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), replayedTradingStrategyID).
-		Return(aReplayedTradingStrategy("1h", "1h"), nil)
+		FindOne(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h", "1h"), nil).Once()
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]kcandle.KCandle{
 			storedHourlyCandle(0, "100"),
@@ -237,8 +237,8 @@ func TestTradingStrategyBacktestTreatsAConflictAsDoingNothingAndSaysHowOften(t *
 	// out.
 	fixture := newTradingStrategyBacktestUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), replayedTradingStrategyID).
-		Return(aConflictingTradingStrategy(), nil)
+		FindOne(mock.Anything, replayedTradingStrategyID).
+		Return(aConflictingTradingStrategy(), nil).Once()
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]kcandle.KCandle{
 			storedHourlyCandle(0, "100"),
@@ -264,7 +264,7 @@ func TestTradingStrategyBacktestRefusesOneThatIsNotThisPersons(t *testing.T) {
 	strangers := aReplayedTradingStrategy("1h")
 	strangers.OwnerID = backtestViewerID + 1
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), replayedTradingStrategyID).Return(strangers, nil)
+		FindOne(mock.Anything, replayedTradingStrategyID).Return(strangers, nil).Once()
 
 	_, err := fixture.run()
 
@@ -302,7 +302,7 @@ func TestTradingStrategyBacktestOfOneSourceMatchesReplayingThatScript(t *testing
 
 	tradingStrategyFixture := newTradingStrategyBacktestUnderTest(t)
 	tradingStrategyFixture.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), replayedTradingStrategyID).Return(tradingStrategy, nil)
+		FindOne(mock.Anything, replayedTradingStrategyID).Return(tradingStrategy, nil).Once()
 	tradingStrategyFixture.kCandleRepository.EXPECT().
 		FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(candles, nil)
 	tradingStrategyFixture.expectSourceSignals(signals)
@@ -320,9 +320,9 @@ func TestTradingStrategyBacktestOfOneSourceMatchesReplayingThatScript(t *testing
 func TestTradingStrategyBacktestAnswersTheSameForOneThatIsNotThere(t *testing.T) {
 	fixture := newTradingStrategyBacktestUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), replayedTradingStrategyID).
+		FindOne(mock.Anything, replayedTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{},
-			tradingstrategy.TradingStrategyNotFound(replayedTradingStrategyID))
+			tradingstrategy.TradingStrategyNotFound(replayedTradingStrategyID)).Once()
 
 	_, err := fixture.run()
 
@@ -337,9 +337,9 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	now := func() time.Time { return backtestNow }
 
-	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
-	tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), replayedTradingStrategyID).
-		Return(aReplayedTradingStrategy("1h"), nil)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
+	tradingStrategyRepository.EXPECT().FindOne(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h"), nil).Once()
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
@@ -366,8 +366,8 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 func TestTradingStrategyBacktestRefusesAStretchWithTooFewCandles(t *testing.T) {
 	fixture := newTradingStrategyBacktestUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), replayedTradingStrategyID).
-		Return(aReplayedTradingStrategy("1h"), nil)
+		FindOne(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h"), nil).Once()
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]kcandle.KCandle{storedHourlyCandle(0, "100")}, nil)
 
@@ -379,8 +379,8 @@ func TestTradingStrategyBacktestRefusesAStretchWithTooFewCandles(t *testing.T) {
 // The assistant waits on this replay, so it runs under the on-demand allowance and nobody listens for progress.
 func TestTradingStrategyBacktestForTheAssistantRunsUnderTheOnDemandAllowance(t *testing.T) {
 	fixture := newTradingStrategyBacktestUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), replayedTradingStrategyID).
-		Return(aReplayedTradingStrategy("1h"), nil)
+	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h"), nil).Once()
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil)
 	calledAt := time.Now()
@@ -406,8 +406,8 @@ func TestTradingStrategyBacktestForTheAssistantRunsUnderTheOnDemandAllowance(t *
 func TestTradingStrategyBacktestHearsACoarserSourceOnlyOnceItsBarHasFinished(t *testing.T) {
 	fixture := newTradingStrategyBacktestUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), replayedTradingStrategyID).
-		Return(aReplayedTradingStrategy("1h", "4h"), nil)
+		FindOne(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h", "4h"), nil).Once()
 
 	hourlyCandles := []kcandle.KCandle{}
 	for hour := range 8 {
@@ -452,8 +452,8 @@ func TestTradingStrategyBacktestHearsACoarserSourceOnlyOnceItsBarHasFinished(t *
 func TestTradingStrategyBacktestDoesNotRunACoarserSourceWithNoFinishedBar(t *testing.T) {
 	fixture := newTradingStrategyBacktestUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), replayedTradingStrategyID).
-		Return(aReplayedTradingStrategy("1h", "4h"), nil)
+		FindOne(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h", "4h"), nil).Once()
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
@@ -507,12 +507,12 @@ func TestTradingStrategyBacktestUseCaseMarksAReplayWithAnyForeignSourceAsForeign
 				ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Return(nil, scriptFailure).Maybe()
 			now := func() time.Time { return backtestNow }
-			tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
+			tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 			tradingStrategy := aReplayedTradingStrategy("1h", "1h")
 			for index := range tradingStrategy.SignalSources {
 				tradingStrategy.SignalSources[index].StrategyScriptID = testCase.sourceScriptIDs[index]
 			}
-			tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), replayedTradingStrategyID).Return(tradingStrategy, nil)
+			tradingStrategyRepository.EXPECT().FindOne(mock.Anything, replayedTradingStrategyID).Return(tradingStrategy, nil).Once()
 			strategyScriptRepository, publishedStrategyScriptRepository :=
 				strategyscripttest.OwnedByViewerExceptSomeoneElses(t, backtestViewerID)
 
@@ -535,10 +535,10 @@ func TestTradingStrategyBacktestUseCaseMarksAReplayWithAnyForeignSourceAsForeign
 func TestTradingStrategyBacktestUseCaseRefusesToReplaySomeoneElsesScript(t *testing.T) {
 	// Nothing about candles or scripts is stubbed: the replay is refused before anything runs.
 	controller := gomock.NewController(t)
-	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 	tradingStrategy := aReplayedTradingStrategy("1h")
 	tradingStrategy.SignalSources[0].StrategyScriptID = strategyscripttest.SomeoneElsesID
-	tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), replayedTradingStrategyID).Return(tradingStrategy, nil)
+	tradingStrategyRepository.EXPECT().FindOne(mock.Anything, replayedTradingStrategyID).Return(tradingStrategy, nil).Once()
 	strategyScriptRepository, publishedStrategyScriptRepository :=
 		strategyscripttest.OwnedByViewerExceptSomeoneElses(t, backtestViewerID)
 	withPublication := strategyscript.NewMockStrategyScriptRepository(t)

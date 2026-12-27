@@ -231,8 +231,8 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 
 			return strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished
 		}).Maybe()
-	strategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
-	strategyRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
+	strategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
+	strategyRepository.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (tradingstrategy.TradingStrategy, error) {
 			fixture.hear("read strategy %d", id)
 			if strategy, isStored := strategies[id]; isStored {
@@ -240,7 +240,7 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 			}
 
 			return tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNotFound
-		}).AnyTimes()
+		}).Maybe()
 
 	tradingSymbols := NewMockTradingSymbolReader(controller)
 	tradingSymbols.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(

@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -48,7 +49,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 	fixture := contractTradeRouterUnderTest{
 		contractTradeRecordRepository:  NewMockContractTradeRecordRepository(mockController),
 		tradeTagRepository:             NewMockTradeTagRepository(mockController),
-		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(mockController),
+		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(t),
 		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(mockController),
 		tradeJournalSettingRepository:  NewMockTradeJournalSettingRepository(mockController),
 		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(mockController),
@@ -292,7 +293,7 @@ func TestContractTradeRouterReads(t *testing.T) {
 	t.Run("a comparison for a strategy that is not the person's answers 404", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(nil, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(12)).Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(12))
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(12)).Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(12)).Once()
 
 		response := fixture.send(http.MethodGet, "/trading-strategies/12/contract-trade-comparison", "")
 		unreadable := fixture.send(http.MethodGet, "/trading-strategies/zero/contract-trade-comparison", "")
@@ -304,8 +305,8 @@ func TestContractTradeRouterReads(t *testing.T) {
 	t.Run("a comparison with nothing closed answers 200", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(nil, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(12)).
-			Return(tradingstrategy.TradingStrategy{ID: 12, OwnerID: testsupport.SignedInViewerID, Name: "BTC 趨勢跟隨", MarketDataKind: "contractKCandle"}, nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(12)).
+			Return(tradingstrategy.TradingStrategy{ID: 12, OwnerID: testsupport.SignedInViewerID, Name: "BTC 趨勢跟隨", MarketDataKind: "contractKCandle"}, nil).Once()
 
 		response := fixture.send(http.MethodGet, "/trading-strategies/12/contract-trade-comparison", "")
 

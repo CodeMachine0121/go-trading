@@ -64,7 +64,7 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 	// 歷史寫入與這些測試無關，一律放行。
 	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(controller)
 	strategyBotRunRecordRepository.EXPECT().Append(gomock.Any(), gomock.Any()).Return(1, nil).AnyTimes()
-	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(t)
 	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(t)
 	now := func() time.Time { return time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC) }
@@ -163,10 +163,10 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 
 func (underTest strategyBotUseCaseUnderTest) expectTheNamedTradingStrategyIsThisPersons() {
 	underTest.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), botsTradingStrategyID).
+		FindOne(mock.Anything, botsTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "黃金交叉",
-		}, nil)
+		}, nil).Once()
 }
 
 func (underTest strategyBotUseCaseUnderTest) announced() []string {
@@ -219,10 +219,10 @@ func TestStrategyBotUseCaseCreateRefusesATradingStrategyThisPersonCannotSee(t *t
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), botsTradingStrategyID).
+		FindOne(mock.Anything, botsTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotStrangerID, Name: "別人的",
-		}, nil)
+		}, nil).Once()
 
 	_, createError := underTest.strategyBotUseCase.CreateStrategyBot(
 		context.Background(), strategyBotOwnerID, aBotWrite())
@@ -594,10 +594,10 @@ func TestStrategyBotUseCaseRewriteRefusesATradingStrategyThisPersonCannotSee(t *
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), botsTradingStrategyID).
+		FindOne(mock.Anything, botsTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotStrangerID, Name: "別人的",
-		}, nil)
+		}, nil).Once()
 
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID

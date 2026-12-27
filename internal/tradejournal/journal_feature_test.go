@@ -450,10 +450,10 @@ func (book *tradeBook) settings(controller *gomock.Controller) *tradejournal.Moc
 	return repository
 }
 
-func (book *tradeBook) strategyBook(controller *gomock.Controller) *tradingstrategy.MockTradingStrategyRepository {
-	repository := tradingstrategy.NewMockTradingStrategyRepository(controller)
+func (book *tradeBook) strategyBook() *tradingstrategy.MockTradingStrategyRepository {
+	repository := tradingstrategy.NewMockTradingStrategyRepository(book.t)
 	calls := repository.EXPECT()
-	calls.FindSummariesByOwnerAndIDs(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	calls.FindSummariesByOwnerAndIDs(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, ids []uint) ([]tradingstrategy.TradingStrategy, error) {
 			failure := book.step("read strategy names", "of %d, %v", ownerID, ids)
 			if failure != nil {
@@ -463,8 +463,8 @@ func (book *tradeBook) strategyBook(controller *gomock.Controller) *tradingstrat
 			return inOrder(book.strategies, func(strategy tradingstrategy.TradingStrategy) bool {
 				return slices.Contains(ids, strategy.ID)
 			}), nil
-		}).AnyTimes()
-	calls.FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
+		}).Maybe()
+	calls.FindOne(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (tradingstrategy.TradingStrategy, error) {
 			failure := book.step("read strategy", "%d", id)
 			strategy, isKept := book.strategies[id]
@@ -473,7 +473,7 @@ func (book *tradeBook) strategyBook(controller *gomock.Controller) *tradingstrat
 			}
 
 			return strategy, failure
-		}).AnyTimes()
+		}).Maybe()
 
 	return repository
 }
@@ -653,7 +653,7 @@ func (book *tradeBook) opens() {
 	published := strategyscript.NewMockPublishedStrategyScriptRepository(book.t)
 	published.EXPECT().FindOne(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
-	strategies := book.strategyBook(controller)
+	strategies := book.strategyBook()
 
 	deps := tradejournal.Deps{
 		ContractTradeRecords: book.contractRecords(controller), SpotTradeRecords: book.spotRecords(controller),

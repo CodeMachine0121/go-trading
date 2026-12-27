@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -42,7 +43,7 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 	fixture := spotTradeRouterUnderTest{
 		spotTradeRecordRepository:      NewMockSpotTradeRecordRepository(mockController),
 		tradeTagRepository:             NewMockTradeTagRepository(mockController),
-		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(mockController),
+		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(t),
 		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(mockController),
 		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(mockController),
 	}
@@ -255,10 +256,10 @@ func TestSpotTradeRouterReads(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), testsupport.SignedInViewerID, gomock.Any()).
 			Return(nil, nil).Times(2)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(41)).
-			Return(tradingstrategy.TradingStrategy{ID: 41, OwnerID: testsupport.SignedInViewerID, Name: "台股均線"}, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(42)).
-			Return(tradingstrategy.TradingStrategy{ID: 42, OwnerID: testsupport.SignedInViewerID + 1}, nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(41)).
+			Return(tradingstrategy.TradingStrategy{ID: 41, OwnerID: testsupport.SignedInViewerID, Name: "台股均線"}, nil).Once()
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(42)).
+			Return(tradingstrategy.TradingStrategy{ID: 42, OwnerID: testsupport.SignedInViewerID + 1}, nil).Once()
 
 		nothingClosed := fixture.send(http.MethodGet, "/trading-strategies/41/spot-trade-comparison", ``)
 		strangers := fixture.send(http.MethodGet, "/trading-strategies/42/spot-trade-comparison", ``)

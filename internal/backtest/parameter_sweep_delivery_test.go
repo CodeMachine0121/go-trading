@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 const stopLossSweep = `"parameterSweep":{"axes":[{"field":"stopLossPercentage","from":"1","to":"3","step":"1"}]}`
@@ -69,7 +69,7 @@ func TestBacktestEndpointsTakeAParameterSweep(t *testing.T) {
 
 	t.Run("a spot trading strategy sweep is queued, and one it cannot take is a bad request", func(t *testing.T) {
 		fixture := newTradingStrategyBacktestRouterUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
 			Return(aRoutedTradingStrategy("1h"), nil).Times(2)
 		fixture.runs.expectQueued()
 
@@ -101,8 +101,8 @@ func TestBacktestEndpointsTakeAParameterSweep(t *testing.T) {
 	t.Run("a contract trading strategy sweep it cannot take is a bad request", func(t *testing.T) {
 		fixture := newContractBacktestRouterUnderTest(t)
 		fixture.expectASpecifiedSymbol()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
-			Return(aContractRouterStrategy(), nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+			Return(aContractRouterStrategy(), nil).Once()
 
 		response := fixture.post(fmt.Sprintf("/trading-strategies/%d/contract-backtests", contractRouterStrategyID),
 			fmt.Sprintf(contractTradingStrategyBacktestBody,
@@ -165,8 +165,8 @@ func TestContractEndpointsJudgeASweepByTheCellsThatWillRun(t *testing.T) {
 			t.Run(route.name+": "+testCase.name, func(t *testing.T) {
 				fixture := newContractBacktestRouterUnderTest(t)
 				fixture.expectASpecifiedSymbol()
-				fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
-					Return(aContractRouterStrategy(), nil).AnyTimes()
+				fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+					Return(aContractRouterStrategy(), nil).Maybe()
 				if testCase.expectedStatus == http.StatusAccepted {
 					fixture.runs.expectQueued()
 				}

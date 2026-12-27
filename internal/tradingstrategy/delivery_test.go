@@ -32,7 +32,7 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 
-	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(mockController)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 
@@ -132,8 +132,8 @@ func TestTradingStrategyRouterCreatesOneAndAnswersWithIt(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 	fixture.expectResolvableStrategyScript()
 
-	fixture.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(
+	fixture.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(
 			_ context.Context, tradingStrategy tradingstrategy.TradingStrategy,
 		) (tradingstrategy.TradingStrategy, error) {
 			// The nesting a person built on screen arrived intact.
@@ -145,7 +145,7 @@ func TestTradingStrategyRouterCreatesOneAndAnswersWithIt(t *testing.T) {
 			assert.Equal(t, testsupport.SignedInViewerID, tradingStrategy.OwnerID)
 
 			return aStoredTradingStrategyRow(), nil
-		})
+		}).Once()
 
 	response := fixture.send(http.MethodPost, "/trading-strategies", aTradingStrategyBody)
 
@@ -159,10 +159,10 @@ func TestTradingStrategyRouterCreatesOneAndAnswersWithIt(t *testing.T) {
 func TestTradingStrategyRouterListsAndReadsThem(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 
-	fixture.tradingStrategyRepository.EXPECT().FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).
-		Return([]tradingstrategy.TradingStrategy{aStoredTradingStrategyRow()}, nil)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
-		Return(aStoredTradingStrategyRow(), nil)
+	fixture.tradingStrategyRepository.EXPECT().FindAllByOwner(mock.Anything, testsupport.SignedInViewerID).
+		Return([]tradingstrategy.TradingStrategy{aStoredTradingStrategyRow()}, nil).Once()
+	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+		Return(aStoredTradingStrategyRow(), nil).Once()
 
 	listResponse := fixture.send(http.MethodGet, "/trading-strategies", "")
 	require.Equal(t, http.StatusOK, listResponse.Code)
@@ -184,14 +184,14 @@ func TestTradingStrategyRouterRewritesAndDeletes(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 	fixture.expectResolvableStrategyScript()
 
-	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
-		Return(aStoredTradingStrategyRow(), nil).AnyTimes()
+	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+		Return(aStoredTradingStrategyRow(), nil).Maybe()
 	fixture.strategyBotRepository.EXPECT().
 		FindAllByTradingStrategy(gomock.Any(), uint(11)).
 		Return([]strategybot.StrategyBot{}, nil).AnyTimes()
-	fixture.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(aStoredTradingStrategyRow(), nil)
-	fixture.tradingStrategyRepository.EXPECT().Delete(gomock.Any(), uint(11)).Return(nil)
+	fixture.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(aStoredTradingStrategyRow(), nil).Once()
+	fixture.tradingStrategyRepository.EXPECT().Delete(mock.Anything, uint(11)).Return(nil).Once()
 
 	rewriteResponse := fixture.send(
 		http.MethodPut, "/trading-strategies/11", aTradingStrategyBody)
@@ -223,8 +223,8 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 			arrange: func(fixture tradingStrategyRouterUnderTest) {
 				strangers := aStoredTradingStrategyRow()
 				strangers.OwnerID = 4242
-				fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
-					Return(strangers, nil)
+				fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+					Return(strangers, nil).Once()
 			},
 			method:         http.MethodGet,
 			target:         "/trading-strategies/11",
@@ -234,8 +234,8 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 			name: "a name this person already uses is a conflict",
 			arrange: func(fixture tradingStrategyRouterUnderTest) {
 				fixture.expectResolvableStrategyScript()
-				fixture.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-					Return(tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNameConflict)
+				fixture.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
+					Return(tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNameConflict).Once()
 			},
 			method:         http.MethodPost,
 			target:         "/trading-strategies",
@@ -245,8 +245,8 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 		{
 			name: "a rewrite while a following bot runs is a conflict",
 			arrange: func(fixture tradingStrategyRouterUnderTest) {
-				fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
-					Return(aStoredTradingStrategyRow(), nil)
+				fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+					Return(aStoredTradingStrategyRow(), nil).Once()
 				fixture.strategyBotRepository.EXPECT().
 					FindAllByTradingStrategy(gomock.Any(), uint(11)).
 					Return([]strategybot.StrategyBot{{
@@ -262,8 +262,8 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 		{
 			name: "a delete while any bot follows it is a conflict",
 			arrange: func(fixture tradingStrategyRouterUnderTest) {
-				fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
-					Return(aStoredTradingStrategyRow(), nil)
+				fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+					Return(aStoredTradingStrategyRow(), nil).Once()
 				fixture.strategyBotRepository.EXPECT().
 					FindAllByTradingStrategy(gomock.Any(), uint(11)).
 					Return([]strategybot.StrategyBot{{
@@ -318,8 +318,8 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 			name: "storage that could not answer is not the caller's fault",
 			arrange: func(fixture tradingStrategyRouterUnderTest) {
 				fixture.tradingStrategyRepository.EXPECT().
-					FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).
-					Return(nil, errors.New("the database went away"))
+					FindAllByOwner(mock.Anything, testsupport.SignedInViewerID).
+					Return(nil, errors.New("the database went away")).Once()
 			},
 			method:         http.MethodGet,
 			target:         "/trading-strategies",
@@ -364,8 +364,8 @@ func TestTradingStrategyRouterAnswersWithoutAMode(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 	fixture.expectResolvableStrategyScript()
 
-	fixture.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(aStoredTradingStrategyRow(), nil)
+	fixture.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		Return(aStoredTradingStrategyRow(), nil).Once()
 
 	response := fixture.send(http.MethodPost, "/trading-strategies", aTradingStrategyBody)
 
@@ -387,7 +387,7 @@ func TestTradingStrategyRouterRefusesATradingMode(t *testing.T) {
 
 			response := fixture.send(http.MethodPost, "/trading-strategies", body)
 
-			// Nothing was stored: gomock has no expectation for Save.
+			// Nothing was stored: the mock expects no Save.
 			require.Equal(t, http.StatusBadRequest, response.Code)
 			assert.Contains(t, response.Body.String(), "交易方向改由機器人在自己身上選")
 		})
@@ -399,8 +399,8 @@ func TestTradingStrategyRouterRefusesATradingMode(t *testing.T) {
 func TestTradingStrategyRouterRefusesAnotherKindOfMarketWordForWord(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 	fixture.expectResolvableStrategyScript()
-	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
-		Return(aStoredTradingStrategyRow(), nil).AnyTimes()
+	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+		Return(aStoredTradingStrategyRow(), nil).Maybe()
 	fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), uint(11)).
 		Return([]strategybot.StrategyBot{}, nil).AnyTimes()
 

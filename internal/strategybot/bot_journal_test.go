@@ -548,7 +548,7 @@ func (journal *botJournal) answerFor(
 	return map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}}, nil
 }
 
-func (journal *botJournal) scriptStorage(controller *gomock.Controller) *strategyscript.StrategyScriptAccessUseCase {
+func (journal *botJournal) scriptStorage() *strategyscript.StrategyScriptAccessUseCase {
 	scripts := strategyscript.NewMockStrategyScriptRepository(journal.t)
 	scripts.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) (strategyscript.StrategyScript, error) {
@@ -566,16 +566,16 @@ func (journal *botJournal) scriptStorage(controller *gomock.Controller) *strateg
 	return strategyscript.NewStrategyScriptAccessUseCase(scripts, strategyscript.NewMockPublishedStrategyScriptRepository(journal.t))
 }
 
-func (journal *botJournal) strategies(controller *gomock.Controller) *tradingstrategy.TradingStrategyUseCase {
-	strategies := tradingstrategy.NewMockTradingStrategyRepository(controller)
-	strategies.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
+func (journal *botJournal) strategies() *tradingstrategy.TradingStrategyUseCase {
+	strategies := tradingstrategy.NewMockTradingStrategyRepository(journal.t)
+	strategies.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) (tradingstrategy.TradingStrategy, error) {
 			if failure := journal.step(executionContext, "read strategy", fmt.Sprint(id)); failure != nil {
 				return tradingstrategy.TradingStrategy{}, failure
 			}
 
 			return journal.strategy, nil
-		}).AnyTimes()
+		}).Maybe()
 
 	return tradingstrategy.NewTradingStrategyUseCase(strategies, nil, nil)
 }
@@ -741,7 +741,7 @@ func (journal *botJournal) opensTheFeature() {
 	deps := strategybot.Deps{
 		Access: access,
 		Bots:   bots, RunRecords: runRecords, MessageQueue: messages, AutoOrders: autoOrders, Transactions: transactions,
-		Scripts: journal.scriptStorage(controller), Strategies: journal.strategies(controller), JournalLinks: journalLinks,
+		Scripts: journal.scriptStorage(), Strategies: journal.strategies(), JournalLinks: journalLinks,
 		TelegramDelivery:       telegramdelivery.NewTelegramDeliveryUseCase(deliveries, nil, nil),
 		TradingKeys:            binancetradingkey.NewBinanceTradingKeyUseCase(tradingKeys, nil, nil),
 		PendingMessages:        pendingmessage.NewPendingMessageUseCase(messages, nil, nil, nil, journal.now, thisReplicaName, time.Minute, 8),

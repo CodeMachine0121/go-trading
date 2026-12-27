@@ -330,7 +330,7 @@ func TestSpotSubmitsQueueAnAccumulatingReplay(t *testing.T) {
 
 	t.Run("a trading strategy", func(t *testing.T) {
 		fixture := newTradingStrategyBacktestRouterUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).Return(aRoutedTradingStrategy("1h"), nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).Return(aRoutedTradingStrategy("1h"), nil).Once()
 		saved := fixture.runs.expectQueued()
 
 		response := fixture.send("/trading-strategies/11/backtests", accumulatingBody(
@@ -370,8 +370,8 @@ func TestSpotSubmitsRefuseWhatAccumulationCannotTake(t *testing.T) {
 
 		t.Run(testCase.name+", on a trading strategy", func(t *testing.T) {
 			fixture := newTradingStrategyBacktestRouterUnderTest(t)
-			fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
-				Return(aRoutedTradingStrategy("1h"), nil).AnyTimes()
+			fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+				Return(aRoutedTradingStrategy("1h"), nil).Maybe()
 
 			response := fixture.send("/trading-strategies/11/backtests",
 				accumulatingBody(tradingStrategyBacktestBody, testCase.settings...))
@@ -393,8 +393,8 @@ func TestContractSubmitsRefuseSpotOnlySettings(t *testing.T) {
 			t.Run(refused.name+", on "+target.name, func(t *testing.T) {
 				fixture := newContractBacktestRouterUnderTest(t)
 				fixture.expectASpecifiedSymbol()
-				fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
-					Return(aContractRouterStrategy(), nil).AnyTimes()
+				fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+					Return(aContractRouterStrategy(), nil).Maybe()
 
 				requireRefusalNaming(t, fixture.post(target.path, target.body), refused.expectedField, "只有現貨回測支援")
 			})
@@ -410,8 +410,8 @@ func TestContractSubmitsRefuseAPortfolioThatNamesNoSymbolOfItsOwn(t *testing.T) 
 	} {
 		t.Run(target.name, func(t *testing.T) {
 			fixture := newContractBacktestRouterUnderTest(t)
-			fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
-				Return(aContractRouterStrategy(), nil).AnyTimes()
+			fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+				Return(aContractRouterStrategy(), nil).Maybe()
 
 			requireRefusalNaming(t, fixture.post(target.path, withoutASymbol(target.body)), "portfolio.symbols", "只有現貨回測支援")
 		})
@@ -438,7 +438,7 @@ func TestSpotSubmitsQueueAPortfolioAsOneRun(t *testing.T) {
 
 	t.Run("a trading strategy", func(t *testing.T) {
 		fixture := newTradingStrategyBacktestRouterUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).Return(aRoutedTradingStrategy("1h"), nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).Return(aRoutedTradingStrategy("1h"), nil).Once()
 		saved := fixture.runs.expectQueued()
 
 		response := fixture.send("/trading-strategies/11/backtests", withoutASymbol(withSweep(tradingStrategyBacktestBody, spreading)))
@@ -473,8 +473,8 @@ func TestSpotSubmitsRefuseAPortfolioThatCannotBeReplayed(t *testing.T) {
 
 		t.Run(testCase.name+", on a trading strategy", func(t *testing.T) {
 			fixture := newTradingStrategyBacktestRouterUnderTest(t)
-			fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
-				Return(aRoutedTradingStrategy("1h"), nil)
+			fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+				Return(aRoutedTradingStrategy("1h"), nil).Once()
 
 			response := fixture.send("/trading-strategies/11/backtests",
 				withSweep(tradingStrategyBacktestBody, strings.Join(testCase.settings, ",")))
