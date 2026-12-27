@@ -221,3 +221,18 @@ func TestTradingStrategyConditionToEntityKeepsTheShapeAndTheOrder(t *testing.T) 
 	assert.Equal(t, string(position.SignalSell), rootNode.Children[1].ExpectedSignal)
 	assert.Equal(t, 1, rootNode.Children[1].Position)
 }
+
+// A group is refused for what is wrong inside it, before its own depth or size is looked at.
+func TestAConditionGroupIsRefusedForTheFirstConditionInsideThatIsWrong(t *testing.T) {
+	_, conditionError := NewTradingStrategyConditionDomain(TradingStrategyConditionDto{
+		Operator: "and",
+		Conditions: []TradingStrategyConditionDto{
+			{SourceLabel: "A", Signal: "buy"},
+			{SourceLabel: "nobody", Signal: "buy"},
+			{SourceLabel: "A", Signal: "maybe"},
+		},
+	}, []string{"A"})
+
+	require.ErrorIs(t, conditionError, ErrTradingStrategyValidation)
+	assert.Contains(t, conditionError.Error(), `條件指到了一個沒有宣告的信號來源 "nobody"`)
+}
