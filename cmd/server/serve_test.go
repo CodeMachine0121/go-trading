@@ -38,13 +38,13 @@ func TestServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
 	go func() {
-		serveFinished <- serve(
-			shutdownSignalled,
-			listeningOnAnyFreePort(),
-			job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}),
-			func() { liveFollowsStopped <- struct{}{} },
-			nil,
-		)
+		serveFinished <- servedProgram{
+			server: listeningOnAnyFreePort(),
+			background: backgroundWork{
+				jobScheduler: job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}),
+			},
+			stopLiveFollows: func() { liveFollowsStopped <- struct{}{} },
+		}.serveUntil(shutdownSignalled)
 	}()
 
 	signalShutdown()
@@ -68,11 +68,17 @@ func TestServeReportsAnAddressItCannotListenOn(t *testing.T) {
 	require.NoError(t, listenError)
 	t.Cleanup(func() { _ = takenListener.Close() })
 
-	serveError := serve(t.Context(), &http.Server{
-		Addr:              takenListener.Addr().String(),
-		Handler:           http.NewServeMux(),
-		ReadHeaderTimeout: readHeaderTimeout,
-	}, job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}), func() {}, nil)
+	serveError := servedProgram{
+		server: &http.Server{
+			Addr:              takenListener.Addr().String(),
+			Handler:           http.NewServeMux(),
+			ReadHeaderTimeout: readHeaderTimeout,
+		},
+		background: backgroundWork{
+			jobScheduler: job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}),
+		},
+		stopLiveFollows: func() {},
+	}.serveUntil(t.Context())
 
 	require.Error(t, serveError)
 	assert.Contains(t, serveError.Error(), takenListener.Addr().String())
@@ -82,13 +88,13 @@ func TestServeWithNoBackgroundJobsStillShutsDown(t *testing.T) {
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
 	go func() {
-		serveFinished <- serve(
-			shutdownSignalled,
-			listeningOnAnyFreePort(),
-			job.NewJobScheduler([]job.IBackgroundJob{}),
-			func() {},
-			nil,
-		)
+		serveFinished <- servedProgram{
+			server: listeningOnAnyFreePort(),
+			background: backgroundWork{
+				jobScheduler: job.NewJobScheduler([]job.IBackgroundJob{}),
+			},
+			stopLiveFollows: func() {},
+		}.serveUntil(shutdownSignalled)
 	}()
 
 	signalShutdown()
@@ -203,8 +209,14 @@ func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
 	go func() {
-		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}), func() {}, jobLeadership)
+		serveFinished <- servedProgram{
+			server: listeningOnAnyFreePort(),
+			background: backgroundWork{
+				jobScheduler:  job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}),
+				jobLeadership: jobLeadership,
+			},
+			stopLiveFollows: func() {},
+		}.serveUntil(shutdownSignalled)
 	}()
 	assert.Equal(t, "acquired", nextEvent(t, events))
 	assert.Equal(t, "started", nextEvent(t, events))
@@ -248,8 +260,14 @@ func TestServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
 	go func() {
-		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewJobScheduler([]job.IBackgroundJob{}), func() {}, jobLeadership)
+		serveFinished <- servedProgram{
+			server: listeningOnAnyFreePort(),
+			background: backgroundWork{
+				jobScheduler:  job.NewJobScheduler([]job.IBackgroundJob{}),
+				jobLeadership: jobLeadership,
+			},
+			stopLiveFollows: func() {},
+		}.serveUntil(shutdownSignalled)
 	}()
 	signalShutdown()
 
@@ -274,8 +292,14 @@ func TestServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
 	go func() {
-		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewJobScheduler([]job.IBackgroundJob{}), func() {}, jobLeadership)
+		serveFinished <- servedProgram{
+			server: listeningOnAnyFreePort(),
+			background: backgroundWork{
+				jobScheduler:  job.NewJobScheduler([]job.IBackgroundJob{}),
+				jobLeadership: jobLeadership,
+			},
+			stopLiveFollows: func() {},
+		}.serveUntil(shutdownSignalled)
 	}()
 	signalShutdown()
 
@@ -304,8 +328,14 @@ func TestServeKeepsTheDutyWhenARoundWillNotEnd(t *testing.T) {
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
 	go func() {
-		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}), func() {}, jobLeadership)
+		serveFinished <- servedProgram{
+			server: listeningOnAnyFreePort(),
+			background: backgroundWork{
+				jobScheduler:  job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}),
+				jobLeadership: jobLeadership,
+			},
+			stopLiveFollows: func() {},
+		}.serveUntil(shutdownSignalled)
 	}()
 	signalShutdown()
 

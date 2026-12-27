@@ -38,8 +38,7 @@ func mountProgram(t *testing.T, engine *gin.Engine) mountedProgram {
 	require.NoError(t, refusal)
 
 	return mountedProgram{
-		backgroundJobs: backgroundJobsFor(
-			applicationConfig, jobLeadershipUseCaseFor(nil, applicationConfig), features),
+		backgroundJobs:  features.backgroundJobs(applicationConfig),
 		liveFollows:     features.follows,
 		backtestRuns:    features.backtests.Runs,
 		screenings:      features.screenings.Runs,

@@ -24,6 +24,7 @@ type repositories struct {
 	contractTradeRecord                  *postgres.ContractTradeRecordRepository
 	contractTradingSymbol                *postgres.ContractTradingSymbolRepository
 	conversation                         *postgres.ConversationRepository
+	jobLeadershipLease                   *postgres.JobLeadershipLeaseRepository
 	kCandle                              *postgres.KCandleRepository
 	kCandleContract                      *postgres.KCandleContractRepository
 	kCandleContractHistorySyncRun        *postgres.KCandleContractHistorySyncRunRepository
@@ -71,6 +72,7 @@ func newRepositories(database *gorm.DB) repositories {
 		contractTradeRecord:                  postgres.NewContractTradeRecordRepository(database),
 		contractTradingSymbol:                postgres.NewContractTradingSymbolRepository(database),
 		conversation:                         postgres.NewConversationRepository(database),
+		jobLeadershipLease:                   postgres.NewJobLeadershipLeaseRepository(database),
 		kCandle:                              postgres.NewKCandleRepository(database),
 		kCandleContract:                      postgres.NewKCandleContractRepository(database),
 		kCandleContractHistorySyncRun:        postgres.NewKCandleContractHistorySyncRunRepository(database),

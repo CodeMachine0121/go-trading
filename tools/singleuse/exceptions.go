@@ -14,11 +14,7 @@ const baseline = "stood here on 2026-12-25"
 // agreedExceptions are the baseline and those the owner agreed to. A new one needs the owner's word and a reason of its
 // own; one that is no longer needed fails the check.
 var agreedExceptions = []exceptionVo{
-	{function: "cmd/server.backgroundJobsFor", reason: baseline},
-	{function: "cmd/server.jobLeadershipUseCaseFor", reason: baseline},
 	{function: "cmd/server.registerFeatures", reason: "the composition root: main calls it once, the tests call it to mount the whole program"},
-	{function: "cmd/server.releaseLeadership", reason: baseline},
-	{function: "cmd/server.serve", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.messagesFor", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.replyOf", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.toolsFor", reason: baseline},

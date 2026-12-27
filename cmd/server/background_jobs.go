@@ -1,20 +1,12 @@
 package main
 
 import (
-	"gorm.io/gorm"
-
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/postgres"
 	"github.com/CodeMachine0121/go-trading/internal/job"
-	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
-// backgroundJobsFor assembles the jobs this replica runs from what the features offer.
-func backgroundJobsFor(
-	applicationConfig config.ApplicationConfig,
-	jobLeadershipUseCase *replica.JobLeadershipUseCase,
-	features registeredFeatures,
-) []job.IBackgroundJob {
+// backgroundJobs assembles the jobs this replica runs from what the features offer.
+func (features registeredFeatures) backgroundJobs(applicationConfig config.ApplicationConfig) []job.IBackgroundJob {
 	// The one job the switch does not turn off: a replica serving requests is alive whether or not it does background work.
 	replicaHeartbeatJob := job.NewReplicaHeartbeatJob(
 		features.interruptedWork, applicationConfig.Replica.HeartbeatInterval)
@@ -23,15 +15,15 @@ func backgroundJobsFor(
 	}
 
 	kCandleIngestionJob := job.NewKCandleIngestionJob(
-		features.candles.Ingestion, jobLeadershipUseCase, job.KCandleIngestionInterval)
+		features.candles.Ingestion, features.jobLeadership, job.KCandleIngestionInterval)
 
 	// Separate from the spot round so one unresponsive venue cannot hold up the other.
 	contractKCandleIngestionJob := job.NewContractKCandleIngestionJob(
-		features.contractCandles.Ingestion, jobLeadershipUseCase, job.KCandleIngestionInterval)
+		features.contractCandles.Ingestion, features.jobLeadership, job.KCandleIngestionInterval)
 
 	// Its own job so a stalled ingestion round cannot delay a market that has just opened.
 	liveFollowRosterJob := job.NewLiveFollowRosterJob(
-		features.follows.Spot, jobLeadershipUseCase, job.LiveFollowRosterInterval,
+		features.follows.Spot, features.jobLeadership, job.LiveFollowRosterInterval,
 		// Half the duty's safety margin, so a replica leaving duty lets go of the places, refresh included,
 		// before the next replica can take the duty and the places.
 		applicationConfig.JobLeadership.SafetyMargin/2)
@@ -50,11 +42,11 @@ func backgroundJobsFor(
 
 	// First, so the duty is being kept fresh before any job asks about it.
 	jobLeadershipLeaseJob := job.NewJobLeadershipLeaseJob(
-		jobLeadershipUseCase, applicationConfig.JobLeadership.RenewInterval)
+		features.jobLeadership, applicationConfig.JobLeadership.RenewInterval)
 
 	// On duty, so what a vanished replica left running is marked failed without waiting for a restart.
 	interruptedWorkSweepJob := job.NewInterruptedWorkSweepJob(
-		features.interruptedWork, jobLeadershipUseCase, job.InterruptedWorkSweepInterval)
+		features.interruptedWork, features.jobLeadership, job.InterruptedWorkSweepInterval)
 
 	// On every replica: each takes queued replays up to its own worker count.
 	backtestRunWorkerJob := job.NewBacktestRunWorkerJob(
@@ -62,14 +54,14 @@ func backgroundJobsFor(
 
 	// On duty, since clearing out ended runs needs doing once.
 	backtestRunRetentionJob := job.NewBacktestRunRetentionJob(
-		features.backtests.Runs, jobLeadershipUseCase, job.BacktestRunRetentionInterval)
+		features.backtests.Runs, features.jobLeadership, job.BacktestRunRetentionInterval)
 
 	// On duty only: one replica screens, so the whole system runs one screening at a time.
 	symbolScreeningRunWorkerJob := job.NewSymbolScreeningRunWorkerJob(
-		features.screenings.Runs, jobLeadershipUseCase, applicationConfig.SymbolScreening.PollInterval)
+		features.screenings.Runs, features.jobLeadership, applicationConfig.SymbolScreening.PollInterval)
 
 	symbolScreeningRetentionJob := job.NewSymbolScreeningRetentionJob(
-		features.screenings.Runs, jobLeadershipUseCase, job.SymbolScreeningRetentionInterval)
+		features.screenings.Runs, features.jobLeadership, job.SymbolScreeningRetentionInterval)
 
 	backgroundJobs := []job.IBackgroundJob{
 		replicaHeartbeatJob, jobLeadershipLeaseJob, interruptedWorkSweepJob,
@@ -80,41 +72,29 @@ func backgroundJobsFor(
 
 	if applicationConfig.KCandleSummaryInterval > 0 {
 		backgroundJobs = append(backgroundJobs, job.NewKCandleSummaryJob(
-			features.summaries, jobLeadershipUseCase, applicationConfig.KCandleSummaryInterval))
+			features.summaries, features.jobLeadership, applicationConfig.KCandleSummaryInterval))
 	}
 
 	// Each contract series is its own job so a slow one cannot hold up the others; each can be switched off alone.
 	contractIngestion := applicationConfig.ContractIngestion
 	if contractIngestion.FundingRateIngestionInterval > 0 {
 		backgroundJobs = append(backgroundJobs, job.NewContractFundingRateIngestionJob(
-			features.contractMarketData.FundingRate, jobLeadershipUseCase, contractIngestion.FundingRateIngestionInterval))
+			features.contractMarketData.FundingRate, features.jobLeadership, contractIngestion.FundingRateIngestionInterval))
 	}
 	if contractIngestion.PositionStatisticIngestionInterval > 0 {
 		backgroundJobs = append(backgroundJobs, job.NewContractPositionStatisticIngestionJob(
-			features.contractMarketData.PositionStatistic, jobLeadershipUseCase, contractIngestion.PositionStatisticIngestionInterval))
+			features.contractMarketData.PositionStatistic, features.jobLeadership, contractIngestion.PositionStatisticIngestionInterval))
 	}
 	if contractIngestion.TradingSpecificationRefreshInterval > 0 {
 		backgroundJobs = append(backgroundJobs, job.NewContractTradingSpecificationRefreshJob(
-			features.symbols.ContractUseCase, jobLeadershipUseCase, contractIngestion.TradingSpecificationRefreshInterval))
+			features.symbols.ContractUseCase, features.jobLeadership, contractIngestion.TradingSpecificationRefreshInterval))
 	}
 
 	// Only with account credentials; without them the round could ask nothing.
 	if contractIngestion.MaintenanceMarginTierRefreshInterval > 0 && contractIngestion.HasAccountCredentials() {
 		backgroundJobs = append(backgroundJobs, job.NewContractMaintenanceMarginTierRefreshJob(
-			features.contractMarketData.MaintenanceMarginTier, jobLeadershipUseCase, contractIngestion.MaintenanceMarginTierRefreshInterval))
+			features.contractMarketData.MaintenanceMarginTier, features.jobLeadership, contractIngestion.MaintenanceMarginTierRefreshInterval))
 	}
 
 	return backgroundJobs
-}
-
-// jobLeadershipUseCaseFor decides which replica runs the once-per-system jobs.
-func jobLeadershipUseCaseFor(
-	database *gorm.DB, applicationConfig config.ApplicationConfig,
-) *replica.JobLeadershipUseCase {
-	return replica.NewJobLeadershipUseCase(
-		postgres.NewJobLeadershipLeaseRepository(database),
-		currentTime,
-		replica.NewJobLeadershipTermDomain(
-			applicationConfig.JobLeadership.LeaseDuration, applicationConfig.JobLeadership.SafetyMargin),
-		applicationConfig.Replica.Name)
 }

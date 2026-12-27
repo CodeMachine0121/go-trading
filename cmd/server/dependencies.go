@@ -57,6 +57,8 @@ type registeredFeatures struct {
 	bots               strategybot.Feature
 	screenings         symbolscreening.Feature
 	interruptedWork    *replica.InterruptedWorkUseCase
+	// jobLeadership decides which replica runs the once-per-system jobs.
+	jobLeadership *replica.JobLeadershipUseCase
 }
 
 // registerFeatures is the composition root: it builds every feature once, from the lowest to the highest, each after the
@@ -540,5 +542,9 @@ func registerFeatures(
 		bots:               bots,
 		screenings:         screenings,
 		interruptedWork:    interruptedWorkUseCase,
+		jobLeadership: replica.NewJobLeadershipUseCase(
+			stored.jobLeadershipLease, currentTime,
+			replica.NewJobLeadershipTermDomain(settings.JobLeadership.LeaseDuration, settings.JobLeadership.SafetyMargin),
+			settings.Replica.Name),
 	}, nil
 }

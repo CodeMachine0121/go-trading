@@ -92,11 +92,15 @@ func TestServeStartsAndStopsEverythingInOrder(t *testing.T) {
 			defer signalShutdown()
 			serveFinished := make(chan error, 1)
 			go func() {
-				serveFinished <- serve(
-					shutdownSignalled, server, job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}),
-					func() { events <- "follows ended"; close(followsEnded) },
-					replica.NewJobLeadershipUseCase(leases, time.Now,
-						replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+				serveFinished <- servedProgram{
+					server: server,
+					background: backgroundWork{
+						jobScheduler: job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}),
+						jobLeadership: replica.NewJobLeadershipUseCase(leases, time.Now,
+							replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"),
+					},
+					stopLiveFollows: func() { events <- "follows ended"; close(followsEnded) },
+				}.serveUntil(shutdownSignalled)
 			}()
 
 			seen := make([]string, 0, len(testCase.expectedEvents))

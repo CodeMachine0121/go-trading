@@ -67,8 +67,7 @@ func main() {
 		context.Background(), os.Interrupt, syscall.SIGTERM)
 
 	// Only a replica that runs background jobs may hold the duty, or it would hold it while doing nothing.
-	jobLeadershipUseCase := jobLeadershipUseCaseFor(database, applicationConfig)
-	dutyHolder := jobLeadershipUseCase
+	dutyHolder := features.jobLeadership
 	if !applicationConfig.BackgroundJobsEnabled {
 		dutyHolder = nil
 		// Bot messages and backtest runs are queued by any replica but handled only by one running background jobs.
@@ -82,14 +81,14 @@ func main() {
 	server.RegisterOnShutdown(features.backtests.Runs.StopWaiting)
 	server.RegisterOnShutdown(features.screenings.Runs.StopWaiting)
 
-	serveError := serve(
-		shutdownSignalled,
-		server,
-		job.NewJobScheduler(
-			backgroundJobsFor(applicationConfig, jobLeadershipUseCase, features)),
-		features.follows.Stop,
-		dutyHolder,
-	)
+	serveError := servedProgram{
+		server: server,
+		background: backgroundWork{
+			jobScheduler:  job.NewJobScheduler(features.backgroundJobs(applicationConfig)),
+			jobLeadership: dutyHolder,
+		},
+		stopLiveFollows: features.follows.Stop,
+	}.serveUntil(shutdownSignalled)
 	stopListeningForSignals()
 	if serveError != nil {
 		log.Fatalf("failed to serve: %v", serveError)
