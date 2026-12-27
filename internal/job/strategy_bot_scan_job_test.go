@@ -99,11 +99,11 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 				indicator.NewMockContractIndicatorScriptProxy(mockController), contractorderflowtest.NoOrderFlow(t), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
-			kcandle.NewKCandleService(
+			kcandle.NewKCandleUseCase(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
-			contractkcandle.NewKCandleContractService(
+			contractkcandle.NewKCandleContractUseCase(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),

@@ -49,7 +49,7 @@ type registeredFeatures struct {
 	candles            kcandle.Feature
 	contractMarketData contractmarketdata.Feature
 	contractCandles    contractkcandle.Feature
-	summaries          *kcandlesummary.KCandleSummaryApplication
+	summaries          *kcandlesummary.KCandleSummaryUseCase
 	follows            livefollow.Feature
 	pendingMessages    *pendingmessage.PendingMessageDispatchApplication
 	autoOrders         *autoorder.ContractAutoOrderExecutionApplication
@@ -251,10 +251,10 @@ func registerFeatures(
 		RequiresSignIn:                requiresSignIn,
 	})
 	watchlist.Register(engine, watchlist.Deps{
-		TradingSymbols:     symbols.Service,
-		KCandleIngestion:   candles.IngestionService,
-		ContractSymbols:    symbols.ContractService,
-		ContractIngestion:  contractCandles.IngestionService,
+		TradingSymbols:     symbols.UseCase,
+		KCandleIngestion:   candles.Ingestion,
+		ContractSymbols:    symbols.ContractUseCase,
+		ContractIngestion:  contractCandles.Ingestion,
 		FundingRates:       contractMarketData.FundingRateService,
 		PositionStatistics: contractMarketData.PositionStatisticService,
 		MarginTiers:        contractMarketData.MaintenanceMarginTierService,
@@ -269,19 +269,19 @@ func registerFeatures(
 	)
 	drawings := chartdrawing.Register(engine, chartdrawing.Deps{
 		Boards:            stored.chartDrawingBoard,
-		KCandles:          candles.Service,
-		ContractKCandles:  contractCandles.Service,
+		KCandles:          candles.UseCase,
+		ContractKCandles:  contractCandles.UseCase,
 		Limits:            settings.ChartDrawingLimits,
 		RequiresSignIn:    requiresSignIn,
 		RequiresWebSignIn: requiresWebSignIn,
 	})
 	// Only a background job fills the summaries in.
-	kCandleSummaryApplication := kcandlesummary.NewKCandleSummaryApplication(kcandlesummary.NewKCandleSummaryService(
+	kCandleSummaryUseCase := kcandlesummary.NewKCandleSummaryUseCase(
 		stored.kCandle, stored.kCandleSummaryDay,
 		stored.kCandleContract, stored.kCandleContractSummaryDay,
 		stored.tradingSymbol, stored.contractTradingSymbol,
 		currentTime, markets,
-		candles.SummaryFlight, contractCandles.SummaryFlight))
+		candles.SummaryFlight, contractCandles.SummaryFlight)
 	follows := livefollow.Register(engine, livefollow.Deps{
 		LiveMarketData: outside.liveMarketData,
 		KCandles:       stored.kCandle,
@@ -433,11 +433,11 @@ func registerFeatures(
 		TradingKeys:                    binanceTradingKeyUseCase,
 		PendingMessages:                pendingMessageService,
 		TradingSymbols:                 stored.tradingSymbol,
-		KCandleService:                 candles.Service,
+		KCandleUseCase:                 candles.UseCase,
 		KCandles:                       stored.kCandle,
 		KCandleSummaryDays:             stored.kCandleSummaryDay,
 		KCandleSummaryFlight:           candles.SummaryFlight,
-		ContractKCandleService:         contractCandles.Service,
+		ContractKCandleUseCase:         contractCandles.UseCase,
 		ContractKCandles:               stored.kCandleContract,
 		ContractKCandleSummaryDays:     stored.kCandleContractSummaryDay,
 		ContractKCandleSummaryFlight:   contractCandles.SummaryFlight,
@@ -505,8 +505,8 @@ func registerFeatures(
 		PendingRevisions:         stored.assistantPendingRevision,
 		CreatedSubjects:          stored.assistantCreatedSubject,
 		Assistant:                outside.assistant,
-		TradingSymbols:           symbols.Application,
-		KCandles:                 candles.Application,
+		TradingSymbols:           symbols.UseCase,
+		KCandles:                 candles.UseCase,
 		Indicators:               indicators.Application,
 		StrategyScripts:          scripts.Application,
 		TradingStrategies:        strategies.Application,
@@ -527,7 +527,7 @@ func registerFeatures(
 		replica.NewReplicaPresenceUseCase(
 			stored.replicaHeartbeat, currentTime,
 			settings.Replica.Name, settings.Replica.HeartbeatInterval),
-		assistants.ConversationService, candles.IngestionService, contractCandles.IngestionService,
+		assistants.ConversationService, candles.Ingestion, contractCandles.Ingestion,
 		backtests.RunService, screenings.RunService)
 
 	return registeredFeatures{
@@ -535,7 +535,7 @@ func registerFeatures(
 		candles:            candles,
 		contractMarketData: contractMarketData,
 		contractCandles:    contractCandles,
-		summaries:          kCandleSummaryApplication,
+		summaries:          kCandleSummaryUseCase,
 		follows:            follows,
 		pendingMessages:    pendingMessageDispatchApplication,
 		autoOrders:         contractAutoOrderExecutionApplication,

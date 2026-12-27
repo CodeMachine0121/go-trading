@@ -14,21 +14,21 @@ const assistantBoardWriteAttempts = 3
 // ChartDrawingService keeps each person's chart drawing boards and gives the assistant a pen that only reaches its own drawings.
 type ChartDrawingService struct {
 	chartDrawingBoardRepository IChartDrawingBoardRepository
-	kCandleService              *kcandle.KCandleService
-	kCandleContractService      *contractkcandle.KCandleContractService
+	kCandleUseCase              *kcandle.KCandleUseCase
+	kCandleContractUseCase      *contractkcandle.KCandleContractUseCase
 	limits                      ChartDrawingLimitsVo
 }
 
 func NewChartDrawingService(
 	chartDrawingBoardRepository IChartDrawingBoardRepository,
-	kCandleService *kcandle.KCandleService,
-	kCandleContractService *contractkcandle.KCandleContractService,
+	kCandleUseCase *kcandle.KCandleUseCase,
+	kCandleContractUseCase *contractkcandle.KCandleContractUseCase,
 	limits ChartDrawingLimitsVo,
 ) *ChartDrawingService {
 	return &ChartDrawingService{
 		chartDrawingBoardRepository: chartDrawingBoardRepository,
-		kCandleService:              kCandleService,
-		kCandleContractService:      kCandleContractService,
+		kCandleUseCase:              kCandleUseCase,
+		kCandleContractUseCase:      kCandleContractUseCase,
 		limits:                      limits,
 	}
 }
@@ -89,7 +89,7 @@ func (chartDrawingService *ChartDrawingService) AddAssistantDrawings(
 	anchorCandles := make([]ChartDrawingAnchorCandleDto, 0)
 	for _, seriesQueryDto := range batch.AnchorCandleQueries() {
 		if batch.Place().IsContract() {
-			seriesDto, seriesError := chartDrawingService.kCandleContractService.GetKCandleContractSeries(
+			seriesDto, seriesError := chartDrawingService.kCandleContractUseCase.GetKCandleContractSeries(
 				executionContext, seriesQueryDto)
 			if seriesError != nil {
 				return AssistantChartDrawingAdditionDto{}, seriesError
@@ -103,7 +103,7 @@ func (chartDrawingService *ChartDrawingService) AddAssistantDrawings(
 			continue
 		}
 
-		seriesDto, seriesError := chartDrawingService.kCandleService.GetKCandleSeries(executionContext, seriesQueryDto)
+		seriesDto, seriesError := chartDrawingService.kCandleUseCase.GetKCandleSeries(executionContext, seriesQueryDto)
 		if seriesError != nil {
 			return AssistantChartDrawingAdditionDto{}, seriesError
 		}

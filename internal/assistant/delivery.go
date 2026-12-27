@@ -22,8 +22,8 @@ type Deps struct {
 	Assistant        IAssistantProxy
 
 	// The assistant reads and writes through the use cases a person does.
-	TradingSymbols           *tradingsymbol.TradingSymbolApplication
-	KCandles                 *kcandle.KCandleApplication
+	TradingSymbols           *tradingsymbol.TradingSymbolUseCase
+	KCandles                 *kcandle.KCandleUseCase
 	Indicators               *indicator.IndicatorCalculationApplication
 	StrategyScripts          *strategyscript.StrategyScriptApplication
 	TradingStrategies        *tradingstrategy.TradingStrategyApplication

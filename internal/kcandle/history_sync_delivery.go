@@ -23,17 +23,17 @@ func (kCandleHistorySyncRequest KCandleHistorySyncRequest) ToSyncDto() KCandleHi
 
 // KCandleHistorySyncHandler fetches a caller-named stretch of one symbol's history, unlike the catch-up whose reach is system-set; the ceiling is an operator setting.
 type KCandleHistorySyncHandler struct {
-	kCandleIngestionApplication *KCandleIngestionApplication
-	lookbackCeilingDays         int
+	kCandleIngestionUseCase *KCandleIngestionUseCase
+	lookbackCeilingDays     int
 }
 
 func NewKCandleHistorySyncHandler(
-	kCandleIngestionApplication *KCandleIngestionApplication,
+	kCandleIngestionUseCase *KCandleIngestionUseCase,
 	lookbackCeilingDays int,
 ) *KCandleHistorySyncHandler {
 	return &KCandleHistorySyncHandler{
-		kCandleIngestionApplication: kCandleIngestionApplication,
-		lookbackCeilingDays:         lookbackCeilingDays,
+		kCandleIngestionUseCase: kCandleIngestionUseCase,
+		lookbackCeilingDays:     lookbackCeilingDays,
 	}
 }
 
@@ -50,7 +50,7 @@ func (kCandleHistorySyncHandler *KCandleHistorySyncHandler) StartSymbolHistorySy
 		return
 	}
 
-	syncRun, syncError := kCandleHistorySyncHandler.kCandleIngestionApplication.StartSymbolHistorySync(
+	syncRun, syncError := kCandleHistorySyncHandler.kCandleIngestionUseCase.StartSymbolHistorySync(
 		ginContext.Request.Context(),
 		historySyncRequest.ToSyncDto(),
 		kCandleHistorySyncHandler.lookbackCeilingDays)
@@ -93,7 +93,7 @@ func (kCandleHistorySyncHandler *KCandleHistorySyncHandler) GetSymbolHistorySync
 		return
 	}
 
-	syncRun, findError := kCandleHistorySyncHandler.kCandleIngestionApplication.GetSymbolHistorySync(
+	syncRun, findError := kCandleHistorySyncHandler.kCandleIngestionUseCase.GetSymbolHistorySync(
 		ginContext.Request.Context(), uint(id))
 	if errors.Is(findError, ErrKCandleHistorySyncRunNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": findError.Error()})

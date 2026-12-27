@@ -9,7 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-type KCandleService struct {
+type KCandleUseCase struct {
 	kCandleRepository      IKCandleRepository
 	summarizedSeriesReader KCandleSummarizedSeriesReader
 	tradingSymbolReader    ITradingSymbolReader
@@ -19,7 +19,7 @@ type KCandleService struct {
 	queryMaxResults        int
 }
 
-func NewKCandleService(
+func NewKCandleUseCase(
 	kCandleRepository IKCandleRepository,
 	kCandleSummaryDayRepository IKCandleSummaryDayRepository,
 	tradingSymbolReader ITradingSymbolReader,
@@ -28,8 +28,8 @@ func NewKCandleService(
 	marketCatalogDomain market.MarketCatalogDomain,
 	queryMaxResults int,
 	summaryFlight *KCandleSummaryFlight[KCandleSummaryDay],
-) *KCandleService {
-	return &KCandleService{
+) *KCandleUseCase {
+	return &KCandleUseCase{
 		kCandleRepository: kCandleRepository,
 		summarizedSeriesReader: NewKCandleSummarizedSeriesReader(
 			kCandleRepository, kCandleSummaryDayRepository, summaryFlight),
@@ -42,21 +42,21 @@ func NewKCandleService(
 }
 
 // SaveKCandle upserts one K candle by trading symbol and open time.
-func (kCandleService *KCandleService) SaveKCandle(
+func (kCandleUseCase *KCandleUseCase) SaveKCandle(
 	executionContext context.Context, writeDto KCandleWriteDto,
 ) (KCandleDto, error) {
-	kCandleDomain, validationError := NewKCandleDomain(writeDto, kCandleService.now())
+	kCandleDomain, validationError := NewKCandleDomain(writeDto, kCandleUseCase.now())
 	if validationError != nil {
 		return KCandleDto{}, validationError
 	}
 
-	savedKCandle, saveError := kCandleService.kCandleRepository.Save(executionContext, kCandleDomain.ToEntity())
+	savedKCandle, saveError := kCandleUseCase.kCandleRepository.Save(executionContext, kCandleDomain.ToEntity())
 	if saveError != nil {
 		return KCandleDto{}, saveError
 	}
 
 	// Register the symbol as unwatched if not already known so hand-saved candles stay discoverable without scanning k_candles.
-	if registerError := kCandleService.tradingSymbolRegistrar.RegisterAll(
+	if registerError := kCandleUseCase.tradingSymbolRegistrar.RegisterAll(
 		executionContext, []tradingsymbol.TradingSymbol{{Symbol: savedKCandle.Symbol}}); registerError != nil {
 		return KCandleDto{}, registerError
 	}
@@ -65,7 +65,7 @@ func (kCandleService *KCandleService) SaveKCandle(
 }
 
 // GetKCandlesInRange returns candles in the range, earliest first, refusing ranges over the configured maximum.
-func (kCandleService *KCandleService) GetKCandlesInRange(
+func (kCandleUseCase *KCandleUseCase) GetKCandlesInRange(
 	executionContext context.Context, queryDto KCandleQueryDto,
 ) ([]KCandleDto, error) {
 	queryDomain, validationError := NewKCandleQueryDomain(queryDto)
@@ -73,16 +73,16 @@ func (kCandleService *KCandleService) GetKCandlesInRange(
 		return nil, validationError
 	}
 
-	kCandles, findError := kCandleService.kCandleRepository.FindInRange(
-		executionContext, queryDomain, kCandleService.queryMaxResults+1)
+	kCandles, findError := kCandleUseCase.kCandleRepository.FindInRange(
+		executionContext, queryDomain, kCandleUseCase.queryMaxResults+1)
 	if findError != nil {
 		return nil, findError
 	}
 
-	if len(kCandles) > kCandleService.queryMaxResults {
+	if len(kCandles) > kCandleUseCase.queryMaxResults {
 		return nil, fmt.Errorf(
 			"%w: 時間區間過大，請縮小區間（單次最多 %d 根）",
-			ErrKCandleValidation, kCandleService.queryMaxResults)
+			ErrKCandleValidation, kCandleUseCase.queryMaxResults)
 	}
 
 	kCandleDtos := make([]KCandleDto, 0, len(kCandles))
@@ -94,11 +94,11 @@ func (kCandleService *KCandleService) GetKCandlesInRange(
 }
 
 // GetKCandleSeries merges the range into one candle per bucket, earliest first, at the requested or finest displayable interval, refusing too many buckets before reading.
-func (kCandleService *KCandleService) GetKCandleSeries(
+func (kCandleUseCase *KCandleUseCase) GetKCandleSeries(
 	executionContext context.Context, seriesQueryDto KCandleSeriesQueryDto,
 ) (KCandleSeriesDto, error) {
 	// The symbol's market sizes the range; an unregistered symbol reads as the round-the-clock market rather than being refused.
-	registeredSymbol, _, findSymbolError := kCandleService.tradingSymbolReader.
+	registeredSymbol, _, findSymbolError := kCandleUseCase.tradingSymbolReader.
 		FindBySymbol(executionContext, seriesQueryDto.Symbol)
 	if findSymbolError != nil {
 		return KCandleSeriesDto{}, findSymbolError
@@ -106,15 +106,15 @@ func (kCandleService *KCandleService) GetKCandleSeries(
 
 	seriesQueryDomain, validationError := NewKCandleSeriesQueryDomain(
 		seriesQueryDto,
-		kCandleService.marketCatalogDomain.MarketOf(registeredSymbol.Market),
-		kCandleService.queryMaxResults,
+		kCandleUseCase.marketCatalogDomain.MarketOf(registeredSymbol.Market),
+		kCandleUseCase.queryMaxResults,
 	)
 	if validationError != nil {
 		return KCandleSeriesDto{}, validationError
 	}
 
-	sourceCandles, readError := kCandleService.summarizedSeriesReader.Read(
-		executionContext, seriesQueryDomain, kCandleService.now())
+	sourceCandles, readError := kCandleUseCase.summarizedSeriesReader.Read(
+		executionContext, seriesQueryDomain, kCandleUseCase.now())
 	if readError != nil {
 		return KCandleSeriesDto{}, readError
 	}
@@ -122,7 +122,7 @@ func (kCandleService *KCandleService) GetKCandleSeries(
 	return seriesQueryDomain.SeriesOf(sourceCandles).ToDto(), nil
 }
 
-func (kCandleService *KCandleService) GetKCandle(
+func (kCandleUseCase *KCandleUseCase) GetKCandle(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) (KCandleDto, error) {
 	// No domain model validates the symbol on this path, so it is checked here to report a bad request instead of a server error.
@@ -131,7 +131,7 @@ func (kCandleService *KCandleService) GetKCandle(
 		return KCandleDto{}, fmt.Errorf("%w: %w", ErrKCandleValidation, symbolError)
 	}
 
-	kCandle, findError := kCandleService.kCandleRepository.FindOne(
+	kCandle, findError := kCandleUseCase.kCandleRepository.FindOne(
 		executionContext, tradingSymbol.Value(), openTime.UTC())
 	if findError != nil {
 		return KCandleDto{}, findError
@@ -141,7 +141,7 @@ func (kCandleService *KCandleService) GetKCandle(
 }
 
 // GetLatestKCandle returns the newest stored candle for the symbol; nothing stored is reported as false rather than an error.
-func (kCandleService *KCandleService) GetLatestKCandle(
+func (kCandleUseCase *KCandleUseCase) GetLatestKCandle(
 	executionContext context.Context, symbol string,
 ) (KCandleDto, bool, error) {
 	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
@@ -150,7 +150,7 @@ func (kCandleService *KCandleService) GetLatestKCandle(
 			"%w: %w", ErrKCandleValidation, symbolError)
 	}
 
-	kCandles, findError := kCandleService.kCandleRepository.FindLatest(
+	kCandles, findError := kCandleUseCase.kCandleRepository.FindLatest(
 		executionContext, tradingSymbol.Value(), 1)
 	if findError != nil {
 		return KCandleDto{}, false, findError
@@ -164,15 +164,15 @@ func (kCandleService *KCandleService) GetLatestKCandle(
 }
 
 // UpdateKCandle replaces the figures of the candle named by the input's symbol and open time.
-func (kCandleService *KCandleService) UpdateKCandle(
+func (kCandleUseCase *KCandleUseCase) UpdateKCandle(
 	executionContext context.Context, writeDto KCandleWriteDto,
 ) (KCandleDto, error) {
-	kCandleDomain, validationError := NewKCandleDomain(writeDto, kCandleService.now())
+	kCandleDomain, validationError := NewKCandleDomain(writeDto, kCandleUseCase.now())
 	if validationError != nil {
 		return KCandleDto{}, validationError
 	}
 
-	updatedKCandle, updateError := kCandleService.kCandleRepository.Update(executionContext, kCandleDomain.ToEntity())
+	updatedKCandle, updateError := kCandleUseCase.kCandleRepository.Update(executionContext, kCandleDomain.ToEntity())
 	if updateError != nil {
 		return KCandleDto{}, updateError
 	}
@@ -180,7 +180,7 @@ func (kCandleService *KCandleService) UpdateKCandle(
 	return updatedKCandle.ToDto(), nil
 }
 
-func (kCandleService *KCandleService) DeleteKCandle(
+func (kCandleUseCase *KCandleUseCase) DeleteKCandle(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) error {
 	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
@@ -188,50 +188,6 @@ func (kCandleService *KCandleService) DeleteKCandle(
 		return fmt.Errorf("%w: %w", ErrKCandleValidation, symbolError)
 	}
 
-	return kCandleService.kCandleRepository.Delete(
+	return kCandleUseCase.kCandleRepository.Delete(
 		executionContext, tradingSymbol.Value(), openTime.UTC())
-}
-
-type KCandleApplication struct {
-	kCandleService *KCandleService
-}
-
-func NewKCandleApplication(kCandleService *KCandleService) *KCandleApplication {
-	return &KCandleApplication{kCandleService: kCandleService}
-}
-
-func (kCandleApplication *KCandleApplication) SaveKCandle(
-	executionContext context.Context, writeDto KCandleWriteDto,
-) (KCandleDto, error) {
-	return kCandleApplication.kCandleService.SaveKCandle(executionContext, writeDto)
-}
-
-func (kCandleApplication *KCandleApplication) GetKCandlesInRange(
-	executionContext context.Context, queryDto KCandleQueryDto,
-) ([]KCandleDto, error) {
-	return kCandleApplication.kCandleService.GetKCandlesInRange(executionContext, queryDto)
-}
-
-func (kCandleApplication *KCandleApplication) GetKCandleSeries(
-	executionContext context.Context, seriesQueryDto KCandleSeriesQueryDto,
-) (KCandleSeriesDto, error) {
-	return kCandleApplication.kCandleService.GetKCandleSeries(executionContext, seriesQueryDto)
-}
-
-func (kCandleApplication *KCandleApplication) GetKCandle(
-	executionContext context.Context, symbol string, openTime time.Time,
-) (KCandleDto, error) {
-	return kCandleApplication.kCandleService.GetKCandle(executionContext, symbol, openTime)
-}
-
-func (kCandleApplication *KCandleApplication) UpdateKCandle(
-	executionContext context.Context, writeDto KCandleWriteDto,
-) (KCandleDto, error) {
-	return kCandleApplication.kCandleService.UpdateKCandle(executionContext, writeDto)
-}
-
-func (kCandleApplication *KCandleApplication) DeleteKCandle(
-	executionContext context.Context, symbol string, openTime time.Time,
-) error {
-	return kCandleApplication.kCandleService.DeleteKCandle(executionContext, symbol, openTime)
 }

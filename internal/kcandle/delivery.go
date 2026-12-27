@@ -39,12 +39,9 @@ type Deps struct {
 
 // Feature is what the K-candle feature offers to the others.
 type Feature struct {
-	Application *KCandleApplication
-	Service     *KCandleService
-	// Ingestion and IngestionService are the ones the routes use: a market presumed closed today has to be so for the
-	// background round too.
-	Ingestion        *KCandleIngestionApplication
-	IngestionService *KCandleIngestionService
+	UseCase *KCandleUseCase
+	// Ingestion is the one the routes use: a market presumed closed today has to be so for the background round too.
+	Ingestion *KCandleIngestionUseCase
 	// SummaryFlight is shared by the chart series, the indicators and the summary round, so that concurrent reads of a
 	// day not merged yet merge it once.
 	SummaryFlight *KCandleSummaryFlight[KCandleSummaryDay]
@@ -53,20 +50,16 @@ type Feature struct {
 // Register builds the feature once and registers its routes.
 func Register(router gin.IRouter, deps Deps) Feature {
 	summaryFlight := NewKCandleSummaryFlight[KCandleSummaryDay]()
-	kCandleService := NewKCandleService(deps.KCandles, deps.SummaryDays, deps.TradingSymbols,
-		deps.TradingSymbolRegistrar, deps.Now, deps.Markets, deps.QueryMaxResults, summaryFlight)
-	ingestionService := NewKCandleIngestionService(deps.KCandles, deps.HistorySyncRuns, deps.TradingSymbols,
-		deps.MarketData, deps.Now, deps.Sleep, deps.Markets, deps.RoundCandleCount, deps.BackfillLookback,
-		deps.HistorySyncMaxConcurrentSyncs, deps.ReplicaName)
 	feature := Feature{
-		Application:      NewKCandleApplication(kCandleService),
-		Service:          kCandleService,
-		Ingestion:        NewKCandleIngestionApplication(ingestionService),
-		IngestionService: ingestionService,
-		SummaryFlight:    summaryFlight,
+		UseCase: NewKCandleUseCase(deps.KCandles, deps.SummaryDays, deps.TradingSymbols,
+			deps.TradingSymbolRegistrar, deps.Now, deps.Markets, deps.QueryMaxResults, summaryFlight),
+		Ingestion: NewKCandleIngestionUseCase(deps.KCandles, deps.HistorySyncRuns, deps.TradingSymbols,
+			deps.MarketData, deps.Now, deps.Sleep, deps.Markets, deps.RoundCandleCount, deps.BackfillLookback,
+			deps.HistorySyncMaxConcurrentSyncs, deps.ReplicaName),
+		SummaryFlight: summaryFlight,
 	}
 
-	kCandleHandler := NewKCandleHandler(feature.Application)
+	kCandleHandler := NewKCandleHandler(feature.UseCase)
 	router.POST("/k-candles", deps.RequiresSignIn, kCandleHandler.CreateKCandle)
 	router.GET("/k-candles", deps.RequiresSignIn, kCandleHandler.GetKCandlesInRange)
 	router.GET("/k-candles/series", deps.RequiresSignIn, kCandleHandler.GetKCandleSeries)
@@ -117,11 +110,11 @@ func (kCandleRequest KCandleRequest) ToWriteDto(symbol string, openTime time.Tim
 }
 
 type KCandleHandler struct {
-	kCandleApplication *KCandleApplication
+	kCandleUseCase *KCandleUseCase
 }
 
-func NewKCandleHandler(kCandleApplication *KCandleApplication) *KCandleHandler {
-	return &KCandleHandler{kCandleApplication: kCandleApplication}
+func NewKCandleHandler(kCandleUseCase *KCandleUseCase) *KCandleHandler {
+	return &KCandleHandler{kCandleUseCase: kCandleUseCase}
 }
 
 // CreateKCandle handles POST /k-candles.
@@ -133,7 +126,7 @@ func (kCandleHandler *KCandleHandler) CreateKCandle(ginContext *gin.Context) {
 		return
 	}
 
-	kCandleDto, err := kCandleHandler.kCandleApplication.SaveKCandle(ginContext.Request.Context(),
+	kCandleDto, err := kCandleHandler.kCandleUseCase.SaveKCandle(ginContext.Request.Context(),
 		kCandleRequest.ToWriteDto(kCandleRequest.Symbol, kCandleRequest.OpenTime))
 	if err != nil {
 		kCandleHandler.respondWithError(ginContext, err)
@@ -156,7 +149,7 @@ func (kCandleHandler *KCandleHandler) GetKCandlesInRange(ginContext *gin.Context
 		return
 	}
 
-	kCandleDtos, err := kCandleHandler.kCandleApplication.GetKCandlesInRange(ginContext.Request.Context(), KCandleQueryDto{
+	kCandleDtos, err := kCandleHandler.kCandleUseCase.GetKCandlesInRange(ginContext.Request.Context(), KCandleQueryDto{
 		Symbol:    ginContext.Query("symbol"),
 		StartTime: startTime,
 		EndTime:   endTime,
@@ -201,7 +194,7 @@ func (kCandleHandler *KCandleHandler) GetKCandleSeries(ginContext *gin.Context) 
 		seriesQueryDto.DisplayableCandleCount = &displayableCandleCount
 	}
 
-	kCandleSeriesDto, err := kCandleHandler.kCandleApplication.GetKCandleSeries(ginContext.Request.Context(), seriesQueryDto)
+	kCandleSeriesDto, err := kCandleHandler.kCandleUseCase.GetKCandleSeries(ginContext.Request.Context(), seriesQueryDto)
 	if err != nil {
 		kCandleHandler.respondWithError(ginContext, err)
 		return
@@ -218,7 +211,7 @@ func (kCandleHandler *KCandleHandler) GetKCandle(ginContext *gin.Context) {
 		return
 	}
 
-	kCandleDto, err := kCandleHandler.kCandleApplication.GetKCandle(ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
+	kCandleDto, err := kCandleHandler.kCandleUseCase.GetKCandle(ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
 	if err != nil {
 		kCandleHandler.respondWithError(ginContext, err)
 		return
@@ -251,7 +244,7 @@ func (kCandleHandler *KCandleHandler) UpdateKCandle(ginContext *gin.Context) {
 		return
 	}
 
-	kCandleDto, err := kCandleHandler.kCandleApplication.UpdateKCandle(ginContext.Request.Context(),
+	kCandleDto, err := kCandleHandler.kCandleUseCase.UpdateKCandle(ginContext.Request.Context(),
 		kCandleRequest.ToWriteDto(symbol, openTime))
 	if err != nil {
 		kCandleHandler.respondWithError(ginContext, err)
@@ -269,7 +262,7 @@ func (kCandleHandler *KCandleHandler) DeleteKCandle(ginContext *gin.Context) {
 		return
 	}
 
-	if err := kCandleHandler.kCandleApplication.DeleteKCandle(ginContext.Request.Context(), ginContext.Param("symbol"), openTime); err != nil {
+	if err := kCandleHandler.kCandleUseCase.DeleteKCandle(ginContext.Request.Context(), ginContext.Param("symbol"), openTime); err != nil {
 		kCandleHandler.respondWithError(ginContext, err)
 		return
 	}

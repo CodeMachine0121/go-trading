@@ -12,7 +12,7 @@ type KCandleSummaryJob struct {
 }
 
 func NewKCandleSummaryJob(
-	kCandleSummaryApplication IKCandleSummaryRunner,
+	kCandleSummaryUseCase IKCandleSummaryRunner,
 	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *KCandleSummaryJob {
@@ -22,7 +22,7 @@ func NewKCandleSummaryJob(
 				return
 			}
 
-			if roundError := kCandleSummaryApplication.RunRound(executionContext); roundError != nil {
+			if roundError := kCandleSummaryUseCase.RunRound(executionContext); roundError != nil {
 				log.Printf("k candle summary round did not finish: %v", roundError)
 			}
 		})}

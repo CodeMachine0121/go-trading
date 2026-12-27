@@ -26,11 +26,10 @@ func newTradingSymbolRouterUnderTest(t *testing.T) tradingSymbolRouterUnderTest 
 	tradingSymbolRepository := NewMockTradingSymbolRepository(mockController)
 
 	tradingSymbolHandler := NewTradingSymbolHandler(
-		NewTradingSymbolApplication(
-			NewTradingSymbolService(
-				tradingSymbolRepository, NewMockKCandleSymbolLister(mockController),
-				NewMockSymbolLookupProxy(mockController), listingNow,
-				cryptoOnlyMarketCatalog())))
+		NewTradingSymbolUseCase(
+			tradingSymbolRepository, NewMockKCandleSymbolLister(mockController),
+			NewMockSymbolLookupProxy(mockController), listingNow,
+			cryptoOnlyMarketCatalog()))
 
 	engine := gin.New()
 	engine.GET("/trading-symbols", tradingSymbolHandler.ListTradingSymbols)

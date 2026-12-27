@@ -9,17 +9,17 @@ import (
 )
 
 type WatchlistApplication struct {
-	tradingSymbolService    *tradingsymbol.TradingSymbolService
-	kCandleIngestionService *kcandle.KCandleIngestionService
+	tradingSymbolUseCase    *tradingsymbol.TradingSymbolUseCase
+	kCandleIngestionUseCase *kcandle.KCandleIngestionUseCase
 }
 
 func NewWatchlistApplication(
-	tradingSymbolService *tradingsymbol.TradingSymbolService,
-	kCandleIngestionService *kcandle.KCandleIngestionService,
+	tradingSymbolUseCase *tradingsymbol.TradingSymbolUseCase,
+	kCandleIngestionUseCase *kcandle.KCandleIngestionUseCase,
 ) *WatchlistApplication {
 	return &WatchlistApplication{
-		tradingSymbolService:    tradingSymbolService,
-		kCandleIngestionService: kCandleIngestionService,
+		tradingSymbolUseCase:    tradingSymbolUseCase,
+		kCandleIngestionUseCase: kCandleIngestionUseCase,
 	}
 }
 
@@ -29,12 +29,12 @@ func NewWatchlistApplication(
 func (watchlistApplication *WatchlistApplication) AddToWatchlist(
 	executionContext context.Context, entryDto tradingsymbol.WatchlistEntryDto,
 ) error {
-	if addError := watchlistApplication.tradingSymbolService.AddToWatchlist(
+	if addError := watchlistApplication.tradingSymbolUseCase.AddToWatchlist(
 		executionContext, entryDto); addError != nil {
 		return addError
 	}
 
-	if _, catchUpError := watchlistApplication.kCandleIngestionService.RunBackfillFor(
+	if _, catchUpError := watchlistApplication.kCandleIngestionUseCase.CatchUpSymbol(
 		executionContext, entryDto.Symbol); catchUpError != nil {
 		log.Printf("watchlist: %s was added but could not be caught up: %v",
 			entryDto.Symbol, catchUpError)
@@ -47,5 +47,5 @@ func (watchlistApplication *WatchlistApplication) AddToWatchlist(
 func (watchlistApplication *WatchlistApplication) RemoveFromWatchlist(
 	executionContext context.Context, symbol string,
 ) error {
-	return watchlistApplication.tradingSymbolService.RemoveFromWatchlist(executionContext, symbol)
+	return watchlistApplication.tradingSymbolUseCase.RemoveFromWatchlist(executionContext, symbol)
 }

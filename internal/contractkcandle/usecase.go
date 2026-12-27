@@ -10,7 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-type KCandleContractService struct {
+type KCandleContractUseCase struct {
 	kCandleContractRepository      IKCandleContractRepository
 	summarizedSeriesReader         KCandleContractSummarizedSeriesReader
 	contractTradingSymbolRegistrar IContractTradingSymbolRegistrar
@@ -20,7 +20,7 @@ type KCandleContractService struct {
 	queryMaxResults     int
 }
 
-func NewKCandleContractService(
+func NewKCandleContractUseCase(
 	kCandleContractRepository IKCandleContractRepository,
 	kCandleContractSummaryDayRepository IKCandleContractSummaryDayRepository,
 	contractTradingSymbolRegistrar IContractTradingSymbolRegistrar,
@@ -28,8 +28,8 @@ func NewKCandleContractService(
 	marketCatalogDomain market.MarketCatalogDomain,
 	queryMaxResults int,
 	summaryFlight *kcandle.KCandleSummaryFlight[KCandleContractSummaryDay],
-) *KCandleContractService {
-	return &KCandleContractService{
+) *KCandleContractUseCase {
+	return &KCandleContractUseCase{
 		kCandleContractRepository: kCandleContractRepository,
 		summarizedSeriesReader: NewKCandleContractSummarizedSeriesReader(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, summaryFlight),
@@ -41,19 +41,19 @@ func NewKCandleContractService(
 }
 
 // GetKCandleContractSeries merges one stretch into a candle per interval bucket, earliest first, using the spot series' interval and size rules.
-func (kCandleContractService *KCandleContractService) GetKCandleContractSeries(
+func (kCandleContractUseCase *KCandleContractUseCase) GetKCandleContractSeries(
 	executionContext context.Context, seriesQueryDto kcandle.KCandleSeriesQueryDto,
 ) (KCandleContractSeriesDto, error) {
 	seriesQueryDomain, validationError := kcandle.NewKCandleSeriesQueryDomain(
-		seriesQueryDto, kCandleContractService.roundTheClockMarket, kCandleContractService.queryMaxResults)
+		seriesQueryDto, kCandleContractUseCase.roundTheClockMarket, kCandleContractUseCase.queryMaxResults)
 	if validationError != nil {
 		// Re-badged so callers recognise the contract validation sentinel.
 		return KCandleContractSeriesDto{}, fmt.Errorf(
 			"%w: %w", ErrKCandleContractValidation, validationError)
 	}
 
-	sourceCandles, readError := kCandleContractService.summarizedSeriesReader.Read(
-		executionContext, seriesQueryDomain, kCandleContractService.now())
+	sourceCandles, readError := kCandleContractUseCase.summarizedSeriesReader.Read(
+		executionContext, seriesQueryDomain, kCandleContractUseCase.now())
 	if readError != nil {
 		return KCandleContractSeriesDto{}, readError
 	}
@@ -63,23 +63,23 @@ func (kCandleContractService *KCandleContractService) GetKCandleContractSeries(
 }
 
 // SaveKCandleContract upserts a candle by symbol and open time without requiring the symbol to be watched, so hand-placed test data needs no watchlist entry.
-func (kCandleContractService *KCandleContractService) SaveKCandleContract(
+func (kCandleContractUseCase *KCandleContractUseCase) SaveKCandleContract(
 	executionContext context.Context, writeDto KCandleContractWriteDto,
 ) (KCandleContractDto, error) {
 	contractDomain, validationError := NewKCandleContractDomain(
-		writeDto, kCandleContractService.now())
+		writeDto, kCandleContractUseCase.now())
 	if validationError != nil {
 		return KCandleContractDto{}, validationError
 	}
 
-	savedCandle, saveError := kCandleContractService.kCandleContractRepository.Save(
+	savedCandle, saveError := kCandleContractUseCase.kCandleContractRepository.Save(
 		executionContext, contractDomain.ToEntity())
 	if saveError != nil {
 		return KCandleContractDto{}, saveError
 	}
 
 	// Register the contract as unwatched if not already known so hand-saved candles stay discoverable without scanning k_candle_contracts.
-	if registerError := kCandleContractService.contractTradingSymbolRegistrar.RegisterAll(
+	if registerError := kCandleContractUseCase.contractTradingSymbolRegistrar.RegisterAll(
 		executionContext, []tradingsymbol.ContractTradingSymbol{{Symbol: savedCandle.Symbol}}); registerError != nil {
 		return KCandleContractDto{}, registerError
 	}
@@ -88,7 +88,7 @@ func (kCandleContractService *KCandleContractService) SaveKCandleContract(
 }
 
 // GetKCandleContractsInRange returns candles in the range, earliest first, refusing ranges over the configured maximum.
-func (kCandleContractService *KCandleContractService) GetKCandleContractsInRange(
+func (kCandleContractUseCase *KCandleContractUseCase) GetKCandleContractsInRange(
 	executionContext context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]KCandleContractDto, error) {
 	queryDomain, validationError := kcandle.NewKCandleQueryDomain(queryDto)
@@ -98,16 +98,16 @@ func (kCandleContractService *KCandleContractService) GetKCandleContractsInRange
 	}
 
 	// Fetching one extra row detects "too many" without a separate count.
-	contractCandles, findError := kCandleContractService.kCandleContractRepository.FindInRange(
-		executionContext, queryDomain, kCandleContractService.queryMaxResults+1)
+	contractCandles, findError := kCandleContractUseCase.kCandleContractRepository.FindInRange(
+		executionContext, queryDomain, kCandleContractUseCase.queryMaxResults+1)
 	if findError != nil {
 		return nil, findError
 	}
 
-	if len(contractCandles) > kCandleContractService.queryMaxResults {
+	if len(contractCandles) > kCandleContractUseCase.queryMaxResults {
 		return nil, fmt.Errorf(
 			"%w: 時間區間過大，請縮小區間（單次最多 %d 根）",
-			ErrKCandleContractValidation, kCandleContractService.queryMaxResults)
+			ErrKCandleContractValidation, kCandleContractUseCase.queryMaxResults)
 	}
 
 	contractCandleDtos := make([]KCandleContractDto, 0, len(contractCandles))
@@ -118,7 +118,7 @@ func (kCandleContractService *KCandleContractService) GetKCandleContractsInRange
 	return contractCandleDtos, nil
 }
 
-func (kCandleContractService *KCandleContractService) GetKCandleContract(
+func (kCandleContractUseCase *KCandleContractUseCase) GetKCandleContract(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) (KCandleContractDto, error) {
 	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
@@ -127,7 +127,7 @@ func (kCandleContractService *KCandleContractService) GetKCandleContract(
 			"%w: %w", ErrKCandleContractValidation, symbolError)
 	}
 
-	contractCandle, findError := kCandleContractService.kCandleContractRepository.FindOne(
+	contractCandle, findError := kCandleContractUseCase.kCandleContractRepository.FindOne(
 		executionContext, tradingSymbol.Value(), openTime.UTC())
 	if findError != nil {
 		return KCandleContractDto{}, findError
@@ -137,7 +137,7 @@ func (kCandleContractService *KCandleContractService) GetKCandleContract(
 }
 
 // GetLatestKCandleContract returns the newest stored candle for the symbol; nothing stored is reported as false rather than an error.
-func (kCandleContractService *KCandleContractService) GetLatestKCandleContract(
+func (kCandleContractUseCase *KCandleContractUseCase) GetLatestKCandleContract(
 	executionContext context.Context, symbol string,
 ) (KCandleContractDto, bool, error) {
 	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
@@ -146,7 +146,7 @@ func (kCandleContractService *KCandleContractService) GetLatestKCandleContract(
 			"%w: %w", ErrKCandleContractValidation, symbolError)
 	}
 
-	contractCandles, findError := kCandleContractService.kCandleContractRepository.FindLatest(
+	contractCandles, findError := kCandleContractUseCase.kCandleContractRepository.FindLatest(
 		executionContext, tradingSymbol.Value(), 1)
 	if findError != nil {
 		return KCandleContractDto{}, false, findError
@@ -160,16 +160,16 @@ func (kCandleContractService *KCandleContractService) GetLatestKCandleContract(
 }
 
 // UpdateKCandleContract replaces the figures of the candle named by the input's symbol and open time.
-func (kCandleContractService *KCandleContractService) UpdateKCandleContract(
+func (kCandleContractUseCase *KCandleContractUseCase) UpdateKCandleContract(
 	executionContext context.Context, writeDto KCandleContractWriteDto,
 ) (KCandleContractDto, error) {
 	contractDomain, validationError := NewKCandleContractDomain(
-		writeDto, kCandleContractService.now())
+		writeDto, kCandleContractUseCase.now())
 	if validationError != nil {
 		return KCandleContractDto{}, validationError
 	}
 
-	updatedCandle, updateError := kCandleContractService.kCandleContractRepository.Update(
+	updatedCandle, updateError := kCandleContractUseCase.kCandleContractRepository.Update(
 		executionContext, contractDomain.ToEntity())
 	if updateError != nil {
 		return KCandleContractDto{}, updateError
@@ -179,7 +179,7 @@ func (kCandleContractService *KCandleContractService) UpdateKCandleContract(
 }
 
 // DeleteKCandleContract removes one contract candle; the spot candle of the same symbol and minute is untouched.
-func (kCandleContractService *KCandleContractService) DeleteKCandleContract(
+func (kCandleContractUseCase *KCandleContractUseCase) DeleteKCandleContract(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) error {
 	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
@@ -187,58 +187,6 @@ func (kCandleContractService *KCandleContractService) DeleteKCandleContract(
 		return fmt.Errorf("%w: %w", ErrKCandleContractValidation, symbolError)
 	}
 
-	return kCandleContractService.kCandleContractRepository.Delete(
+	return kCandleContractUseCase.kCandleContractRepository.Delete(
 		executionContext, tradingSymbol.Value(), openTime.UTC())
-}
-
-type KCandleContractApplication struct {
-	kCandleContractService *KCandleContractService
-}
-
-func NewKCandleContractApplication(
-	kCandleContractService *KCandleContractService,
-) *KCandleContractApplication {
-	return &KCandleContractApplication{kCandleContractService: kCandleContractService}
-}
-
-func (kCandleContractApplication *KCandleContractApplication) SaveKCandleContract(
-	executionContext context.Context, writeDto KCandleContractWriteDto,
-) (KCandleContractDto, error) {
-	return kCandleContractApplication.kCandleContractService.SaveKCandleContract(
-		executionContext, writeDto)
-}
-
-func (kCandleContractApplication *KCandleContractApplication) GetKCandleContractSeries(
-	executionContext context.Context, seriesQueryDto kcandle.KCandleSeriesQueryDto,
-) (KCandleContractSeriesDto, error) {
-	return kCandleContractApplication.kCandleContractService.GetKCandleContractSeries(
-		executionContext, seriesQueryDto)
-}
-
-func (kCandleContractApplication *KCandleContractApplication) GetKCandleContractsInRange(
-	executionContext context.Context, queryDto kcandle.KCandleQueryDto,
-) ([]KCandleContractDto, error) {
-	return kCandleContractApplication.kCandleContractService.GetKCandleContractsInRange(
-		executionContext, queryDto)
-}
-
-func (kCandleContractApplication *KCandleContractApplication) GetKCandleContract(
-	executionContext context.Context, symbol string, openTime time.Time,
-) (KCandleContractDto, error) {
-	return kCandleContractApplication.kCandleContractService.GetKCandleContract(
-		executionContext, symbol, openTime)
-}
-
-func (kCandleContractApplication *KCandleContractApplication) UpdateKCandleContract(
-	executionContext context.Context, writeDto KCandleContractWriteDto,
-) (KCandleContractDto, error) {
-	return kCandleContractApplication.kCandleContractService.UpdateKCandleContract(
-		executionContext, writeDto)
-}
-
-func (kCandleContractApplication *KCandleContractApplication) DeleteKCandleContract(
-	executionContext context.Context, symbol string, openTime time.Time,
-) error {
-	return kCandleContractApplication.kCandleContractService.DeleteKCandleContract(
-		executionContext, symbol, openTime)
 }

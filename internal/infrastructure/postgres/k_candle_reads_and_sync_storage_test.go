@@ -87,21 +87,21 @@ func TestSpotHistorySyncAgainstStorage(t *testing.T) {
 			return []kcandle.MarketKCandleVo{reported(at(9, 0), "120"), reported(at(9, 1), "120"),
 				reported(at(9, 2), "80"), reported(at(12, 0), "120")}, nil
 		})
-	ingestion := kcandle.NewKCandleIngestionService(candles, runs, symbols, venue,
+	ingestion := kcandle.NewKCandleIngestionUseCase(candles, runs, symbols, venue,
 		func() time.Time { return at(12, 0) }, func(time.Duration) {},
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, 2, "replica-under-test")
 
-	started, startError := ingestion.StartHistorySyncFor(
+	started, startError := ingestion.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 1}, 10)
 	require.NoError(t, startError)
 	require.Eventually(t, func() bool {
-		run, findError := ingestion.GetHistorySyncRun(t.Context(), started.ID)
+		run, findError := ingestion.GetSymbolHistorySync(t.Context(), started.ID)
 
 		return findError == nil && run.Status != "running"
 	}, 5*time.Second, 5*time.Millisecond)
 
-	ended, findError := ingestion.GetHistorySyncRun(t.Context(), started.ID)
+	ended, findError := ingestion.GetSymbolHistorySync(t.Context(), started.ID)
 	require.NoError(t, findError)
 	assert.Equal(t, "succeeded", ended.Status)
 	assert.Equal(t, 2, ended.TotalChunks)

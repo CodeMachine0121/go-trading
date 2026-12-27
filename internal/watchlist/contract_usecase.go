@@ -11,23 +11,23 @@ import (
 )
 
 type ContractWatchlistApplication struct {
-	contractTradingSymbolService     *tradingsymbol.ContractTradingSymbolService
-	contractKCandleIngestionService  *contractkcandle.ContractKCandleIngestionService
+	contractTradingSymbolUseCase     *tradingsymbol.ContractTradingSymbolUseCase
+	contractKCandleIngestionUseCase  *contractkcandle.ContractKCandleIngestionUseCase
 	contractFundingRateService       *contractmarketdata.ContractFundingRateService
 	contractPositionStatisticService *contractmarketdata.ContractPositionStatisticService
 	maintenanceMarginTierService     *contractmarketdata.ContractMaintenanceMarginTierService
 }
 
 func NewContractWatchlistApplication(
-	contractTradingSymbolService *tradingsymbol.ContractTradingSymbolService,
-	contractKCandleIngestionService *contractkcandle.ContractKCandleIngestionService,
+	contractTradingSymbolUseCase *tradingsymbol.ContractTradingSymbolUseCase,
+	contractKCandleIngestionUseCase *contractkcandle.ContractKCandleIngestionUseCase,
 	contractFundingRateService *contractmarketdata.ContractFundingRateService,
 	contractPositionStatisticService *contractmarketdata.ContractPositionStatisticService,
 	maintenanceMarginTierService *contractmarketdata.ContractMaintenanceMarginTierService,
 ) *ContractWatchlistApplication {
 	return &ContractWatchlistApplication{
-		contractTradingSymbolService:     contractTradingSymbolService,
-		contractKCandleIngestionService:  contractKCandleIngestionService,
+		contractTradingSymbolUseCase:     contractTradingSymbolUseCase,
+		contractKCandleIngestionUseCase:  contractKCandleIngestionUseCase,
 		contractFundingRateService:       contractFundingRateService,
 		contractPositionStatisticService: contractPositionStatisticService,
 		maintenanceMarginTierService:     maintenanceMarginTierService,
@@ -39,13 +39,13 @@ func NewContractWatchlistApplication(
 func (contractWatchlistApplication *ContractWatchlistApplication) AddToWatchlist(
 	executionContext context.Context, symbol string,
 ) error {
-	if addError := contractWatchlistApplication.contractTradingSymbolService.AddToWatchlist(
+	if addError := contractWatchlistApplication.contractTradingSymbolUseCase.AddToWatchlist(
 		executionContext, symbol); addError != nil {
 		return addError
 	}
 
-	if _, catchUpError := contractWatchlistApplication.contractKCandleIngestionService.
-		RunBackfillFor(executionContext, symbol); catchUpError != nil {
+	if _, catchUpError := contractWatchlistApplication.contractKCandleIngestionUseCase.
+		CatchUpSymbol(executionContext, symbol); catchUpError != nil {
 		log.Printf("contract watchlist: %s was added but its candles could not be caught up: %v",
 			symbol, catchUpError)
 	}
@@ -81,7 +81,7 @@ func (contractWatchlistApplication *ContractWatchlistApplication) AddToWatchlist
 func (contractWatchlistApplication *ContractWatchlistApplication) RemoveFromWatchlist(
 	executionContext context.Context, symbol string,
 ) error {
-	return contractWatchlistApplication.contractTradingSymbolService.RemoveFromWatchlist(
+	return contractWatchlistApplication.contractTradingSymbolUseCase.RemoveFromWatchlist(
 		executionContext, symbol)
 }
 

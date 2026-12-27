@@ -21,8 +21,8 @@ import (
 type Deps struct {
 	Boards IChartDrawingBoardRepository
 	// KCandles and ContractKCandles hold the candles an assistant's drawing is pinned to.
-	KCandles         *kcandle.KCandleService
-	ContractKCandles *contractkcandle.KCandleContractService
+	KCandles         *kcandle.KCandleUseCase
+	ContractKCandles *contractkcandle.KCandleContractUseCase
 	Limits           ChartDrawingLimitsVo
 
 	RequiresSignIn gin.HandlerFunc

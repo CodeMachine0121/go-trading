@@ -16,10 +16,10 @@ const KCandleIngestionInterval = market.KCandleInterval
 // KCandleIngestionJob backfills before keeping up, in one job so the ordering is sequential code.
 // It works only while this replica is on duty, and backfills again on every return to duty to close the handover gap.
 type KCandleIngestionJob struct {
-	kCandleIngestionApplication IKCandleIngestionRunner
-	jobLeadershipUseCase        IJobLeadershipReader
-	interval                    time.Duration
-	done                        chan struct{}
+	kCandleIngestionUseCase IKCandleIngestionRunner
+	jobLeadershipUseCase    IJobLeadershipReader
+	interval                time.Duration
+	done                    chan struct{}
 	// finished closes when the job's goroutine has returned, in-flight round included.
 	finished chan struct{}
 	stopOnce func()
@@ -29,20 +29,20 @@ type KCandleIngestionJob struct {
 
 // NewKCandleIngestionJob reads the watched markets afresh each round.
 func NewKCandleIngestionJob(
-	kCandleIngestionApplication IKCandleIngestionRunner,
+	kCandleIngestionUseCase IKCandleIngestionRunner,
 	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *KCandleIngestionJob {
 	done := make(chan struct{})
 
 	return &KCandleIngestionJob{
-		kCandleIngestionApplication: kCandleIngestionApplication,
-		jobLeadershipUseCase:        jobLeadershipUseCase,
-		interval:                    interval,
-		done:                        done,
-		finished:                    make(chan struct{}),
-		stopOnce:                    sync.OnceFunc(func() { close(done) }),
-		needsBackfill:               true,
+		kCandleIngestionUseCase: kCandleIngestionUseCase,
+		jobLeadershipUseCase:    jobLeadershipUseCase,
+		interval:                interval,
+		done:                    done,
+		finished:                make(chan struct{}),
+		stopOnce:                sync.OnceFunc(func() { close(done) }),
+		needsBackfill:           true,
 	}
 }
 
@@ -96,7 +96,7 @@ func (kCandleIngestionJob *KCandleIngestionJob) runRound(executionContext contex
 	}
 
 	if kCandleIngestionJob.needsBackfill {
-		backfillReport, backfillError := kCandleIngestionJob.kCandleIngestionApplication.
+		backfillReport, backfillError := kCandleIngestionJob.kCandleIngestionUseCase.
 			RunBackfill(executionContext)
 		kCandleIngestionJob.report("backfill", backfillReport, backfillError)
 		// Kept when the backfill could not run, so the next round tries again instead of leaving the gap.
@@ -105,7 +105,7 @@ func (kCandleIngestionJob *KCandleIngestionJob) runRound(executionContext contex
 		return
 	}
 
-	roundReport, roundError := kCandleIngestionJob.kCandleIngestionApplication.
+	roundReport, roundError := kCandleIngestionJob.kCandleIngestionUseCase.
 		RunScheduledRound(executionContext)
 	kCandleIngestionJob.report("scheduled round", roundReport, roundError)
 }

@@ -19,7 +19,7 @@ import (
 )
 
 type summarizedContractSeriesUnderTest struct {
-	service              *KCandleContractService
+	useCase              *KCandleContractUseCase
 	kCandleRepository    *MockKCandleContractRepository
 	summaryDayRepository *MockKCandleContractSummaryDayRepository
 }
@@ -33,7 +33,7 @@ func newSummarizedContractSeriesUnderTest(t *testing.T) summarizedContractSeries
 	now := func() time.Time { return summarizedSeriesNow }
 
 	return summarizedContractSeriesUnderTest{
-		service: NewKCandleContractService(kCandleRepository, summaryDayRepository,
+		useCase: NewKCandleContractUseCase(kCandleRepository, summaryDayRepository,
 			tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, nil),
 		kCandleRepository:    kCandleRepository,
@@ -44,7 +44,7 @@ func newSummarizedContractSeriesUnderTest(t *testing.T) summarizedContractSeries
 func (underTest summarizedContractSeriesUnderTest) series(
 	t *testing.T, interval string, startTime time.Time, endTime time.Time,
 ) (KCandleContractSeriesDto, error) {
-	return underTest.service.GetKCandleContractSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+	return underTest.useCase.GetKCandleContractSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: startTime, EndTime: endTime, Interval: interval,
 	})
 }
@@ -452,7 +452,7 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 	now := func() time.Time { return summarizedSeriesNow }
 
 	contractFlight := kcandle.NewKCandleSummaryFlight[KCandleContractSummaryDay]()
-	contractService := NewKCandleContractService(
+	contractUseCase := NewKCandleContractUseCase(
 		kCandleRepository, summaryDayRepository, tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 		now, market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, contractFlight)
 
@@ -498,7 +498,7 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 
 	go func() {
 		defer waitGroup.Done()
-		dailySeries, dailyErr = contractService.GetKCandleContractSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+		dailySeries, dailyErr = contractUseCase.GetKCandleContractSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 		})
 	}()
@@ -507,7 +507,7 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 
 	go func() {
 		defer waitGroup.Done()
-		fourHourSeries, fourHourErr = contractService.GetKCandleContractSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+		fourHourSeries, fourHourErr = contractUseCase.GetKCandleContractSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "4h",
 		})
 	}()

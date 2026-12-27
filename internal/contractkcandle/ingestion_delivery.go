@@ -12,14 +12,14 @@ import (
 
 // KCandleContractBackfillHandler runs the ingestion for a single perpetual contract on demand.
 type KCandleContractBackfillHandler struct {
-	kCandleContractIngestionApplication *KCandleContractIngestionApplication
+	contractKCandleIngestionUseCase *ContractKCandleIngestionUseCase
 }
 
 func NewKCandleContractBackfillHandler(
-	kCandleContractIngestionApplication *KCandleContractIngestionApplication,
+	contractKCandleIngestionUseCase *ContractKCandleIngestionUseCase,
 ) *KCandleContractBackfillHandler {
 	return &KCandleContractBackfillHandler{
-		kCandleContractIngestionApplication: kCandleContractIngestionApplication,
+		contractKCandleIngestionUseCase: contractKCandleIngestionUseCase,
 	}
 }
 
@@ -34,7 +34,7 @@ func (kCandleContractBackfillHandler *KCandleContractBackfillHandler) CatchUpSym
 		return
 	}
 
-	report, catchUpError := kCandleContractBackfillHandler.kCandleContractIngestionApplication.
+	report, catchUpError := kCandleContractBackfillHandler.contractKCandleIngestionUseCase.
 		CatchUpSymbol(ginContext.Request.Context(), backfillRequest.Symbol)
 	if catchUpError != nil {
 		// An unregistered contract is the caller's to fix and must not read like an unavailable source.

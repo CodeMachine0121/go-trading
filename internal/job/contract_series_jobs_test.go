@@ -120,11 +120,10 @@ func newSpecificationRefreshJobUnderTest(
 		Return([]tradingsymbol.ContractTradingSpecificationVo{}, catalogueError).AnyTimes()
 
 	refreshJob := NewContractTradingSpecificationRefreshJob(
-		tradingsymbol.NewContractTradingSymbolApplication(
-			tradingsymbol.NewContractTradingSymbolService(
-				watchlistSignalling(mockController, rounds, nil),
-				tradingsymbol.NewMockContractKCandleSymbolLister(mockController), lookupProxy,
-				func() time.Time { return currentTime })),
+		tradingsymbol.NewContractTradingSymbolUseCase(
+			watchlistSignalling(mockController, rounds, nil),
+			tradingsymbol.NewMockContractKCandleSymbolLister(mockController), lookupProxy,
+			func() time.Time { return currentTime }),
 		jobLeadershipUseCase, testInterval)
 	t.Cleanup(refreshJob.Stop)
 

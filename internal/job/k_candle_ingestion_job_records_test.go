@@ -105,11 +105,10 @@ func startJobEvery(
 	}, nil).AnyTimes()
 
 	ingestionJob := NewKCandleIngestionJob(
-		kcandle.NewKCandleIngestionApplication(
-			kcandle.NewKCandleIngestionService(
-				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
-				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
-				roundCandleCount, lookback, 2, "replica-under-test")),
+		kcandle.NewKCandleIngestionUseCase(
+			kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
+			roundCandleCount, lookback, 2, "replica-under-test"),
 		onDuty(t), interval)
 	t.Cleanup(ingestionJob.Stop)
 	ingestionJob.Start(t.Context())

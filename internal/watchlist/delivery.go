@@ -16,10 +16,10 @@ import (
 // Deps is what the watchlist feature needs of the rest of the program: the services that follow a symbol and those that
 // catch it up.
 type Deps struct {
-	TradingSymbols     *tradingsymbol.TradingSymbolService
-	KCandleIngestion   *kcandle.KCandleIngestionService
-	ContractSymbols    *tradingsymbol.ContractTradingSymbolService
-	ContractIngestion  *contractkcandle.ContractKCandleIngestionService
+	TradingSymbols     *tradingsymbol.TradingSymbolUseCase
+	KCandleIngestion   *kcandle.KCandleIngestionUseCase
+	ContractSymbols    *tradingsymbol.ContractTradingSymbolUseCase
+	ContractIngestion  *contractkcandle.ContractKCandleIngestionUseCase
 	FundingRates       *contractmarketdata.ContractFundingRateService
 	PositionStatistics *contractmarketdata.ContractPositionStatisticService
 	MarginTiers        *contractmarketdata.ContractMaintenanceMarginTierService

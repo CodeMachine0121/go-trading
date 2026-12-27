@@ -30,11 +30,10 @@ func newTradingSymbolListAssistantQueryUnderTest(t *testing.T) tradingSymbolList
 
 	return tradingSymbolListAssistantQueryUnderTest{
 		assistantQuery: NewTradingSymbolListAssistantQuery(
-			tradingsymbol.NewTradingSymbolApplication(
-				tradingsymbol.NewTradingSymbolService(
-					tradingSymbolRepository, tradingsymbol.NewMockKCandleSymbolLister(controller),
-					tradingsymbol.NewMockSymbolLookupProxy(controller), tradingSymbolNow,
-					tradingSymbolMarketCatalog()))),
+			tradingsymbol.NewTradingSymbolUseCase(
+				tradingSymbolRepository, tradingsymbol.NewMockKCandleSymbolLister(controller),
+				tradingsymbol.NewMockSymbolLookupProxy(controller), tradingSymbolNow,
+				tradingSymbolMarketCatalog())),
 		tradingSymbolRepository: tradingSymbolRepository,
 	}
 }
@@ -102,15 +101,14 @@ func newKCandleAssistantQueriesUnderTest(t *testing.T) kCandleAssistantQueriesUn
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 
-	kCandleApplication := kcandle.NewKCandleApplication(
-		kcandle.NewKCandleService(
-			kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, cryptoOnlyCatalog(), queryMaxResults, nil))
+	kCandleUseCase := kcandle.NewKCandleUseCase(
+		kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, cryptoOnlyCatalog(), queryMaxResults, nil)
 
 	return kCandleAssistantQueriesUnderTest{
 		seriesAssistantQuery: NewKCandleSeriesAssistantQuery(
-			kCandleApplication, assistantCandleLimit),
+			kCandleUseCase, assistantCandleLimit),
 		rangeAssistantQuery: NewKCandleRangeAssistantQuery(
-			kCandleApplication, assistantCandleLimit),
+			kCandleUseCase, assistantCandleLimit),
 		kCandleRepository: kCandleRepository,
 	}
 }

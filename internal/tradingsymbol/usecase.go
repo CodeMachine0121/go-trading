@@ -15,7 +15,7 @@ import (
 // defaultTradingSymbols are registered at schema build so the console has something to offer before any ingestion.
 var defaultTradingSymbols = []string{"BTCUSDT", "ETHUSDT"}
 
-type TradingSymbolService struct {
+type TradingSymbolUseCase struct {
 	tradingSymbolRepository ITradingSymbolRepository
 	kCandleSymbolLister     IKCandleSymbolLister
 	symbolLookupProxy       ISymbolLookupProxy
@@ -23,14 +23,14 @@ type TradingSymbolService struct {
 	marketCatalogDomain     market.MarketCatalogDomain
 }
 
-func NewTradingSymbolService(
+func NewTradingSymbolUseCase(
 	tradingSymbolRepository ITradingSymbolRepository,
 	kCandleSymbolLister IKCandleSymbolLister,
 	symbolLookupProxy ISymbolLookupProxy,
 	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
-) *TradingSymbolService {
-	return &TradingSymbolService{
+) *TradingSymbolUseCase {
+	return &TradingSymbolUseCase{
 		tradingSymbolRepository: tradingSymbolRepository,
 		kCandleSymbolLister:     kCandleSymbolLister,
 		symbolLookupProxy:       symbolLookupProxy,
@@ -40,10 +40,10 @@ func NewTradingSymbolService(
 }
 
 // ListTradingSymbols returns registered symbols sorted by name, computing the live-follow roster from the same snapshot to avoid redundant storage scans.
-func (tradingSymbolService *TradingSymbolService) ListTradingSymbols(
+func (tradingSymbolUseCase *TradingSymbolUseCase) ListTradingSymbols(
 	executionContext context.Context,
 ) ([]TradingSymbolDto, error) {
-	registeredSymbols, findRegisteredError := tradingSymbolService.tradingSymbolRepository.FindAll(
+	registeredSymbols, findRegisteredError := tradingSymbolUseCase.tradingSymbolRepository.FindAll(
 		executionContext)
 	if findRegisteredError != nil {
 		return nil, findRegisteredError
@@ -65,17 +65,17 @@ func (tradingSymbolService *TradingSymbolService) ListTradingSymbols(
 		return cmp.Compare(left.Symbol, right.Symbol)
 	})
 
-	currentTime := tradingSymbolService.now()
+	currentTime := tradingSymbolUseCase.now()
 	// Same roster the follows are handed out from, so this list cannot drift from what the system does.
 	rosterDomain := NewLiveFollowRosterDomain(
-		watchedSymbols, tradingSymbolService.marketCatalogDomain, currentTime)
+		watchedSymbols, tradingSymbolUseCase.marketCatalogDomain, currentTime)
 
 	names := slices.Sorted(maps.Keys(registrationsByName))
 
 	tradingSymbolDtos := make([]TradingSymbolDto, 0, len(names))
 	for _, name := range names {
 		registration := registrationsByName[name]
-		marketDomain := tradingSymbolService.marketCatalogDomain.MarketOf(registration.Market)
+		marketDomain := tradingSymbolUseCase.marketCatalogDomain.MarketOf(registration.Market)
 
 		tradingSymbolDtos = append(tradingSymbolDtos, TradingSymbolDto{
 			Symbol:                 name,
@@ -92,20 +92,20 @@ func (tradingSymbolService *TradingSymbolService) ListTradingSymbols(
 }
 
 // RegisterHeldTradingSymbols backfills any unregistered symbols that already hold candles as unwatched so list reads need not scan the candle table.
-func (tradingSymbolService *TradingSymbolService) RegisterHeldTradingSymbols(
+func (tradingSymbolUseCase *TradingSymbolUseCase) RegisterHeldTradingSymbols(
 	executionContext context.Context,
 ) ([]string, error) {
-	registeredSymbols, findRegisteredError := tradingSymbolService.tradingSymbolRepository.FindAll(executionContext)
+	registeredSymbols, findRegisteredError := tradingSymbolUseCase.tradingSymbolRepository.FindAll(executionContext)
 	if findRegisteredError != nil {
 		return nil, findRegisteredError
 	}
 
-	heldSymbols, findHeldError := tradingSymbolService.kCandleSymbolLister.FindDistinctSymbols(executionContext)
+	heldSymbols, findHeldError := tradingSymbolUseCase.kCandleSymbolLister.FindDistinctSymbols(executionContext)
 	if findHeldError != nil {
 		return nil, findHeldError
 	}
 
-	alreadyRegistered := tradingSymbolService.namesOf(registeredSymbols)
+	alreadyRegistered := tradingSymbolUseCase.namesOf(registeredSymbols)
 	newcomers := make([]TradingSymbol, 0)
 	newcomerNames := make([]string, 0)
 	for _, heldSymbol := range heldSymbols {
@@ -124,7 +124,7 @@ func (tradingSymbolService *TradingSymbolService) RegisterHeldTradingSymbols(
 		return newcomerNames, nil
 	}
 
-	if registerError := tradingSymbolService.tradingSymbolRepository.RegisterAll(
+	if registerError := tradingSymbolUseCase.tradingSymbolRepository.RegisterAll(
 		executionContext, newcomers); registerError != nil {
 		return nil, registerError
 	}
@@ -135,16 +135,16 @@ func (tradingSymbolService *TradingSymbolService) RegisterHeldTradingSymbols(
 
 // RegisterDefaultTradingSymbols registers any missing default symbols as watched and returns the new ones, so reruns do nothing.
 // They start watched so fresh installs and upgrades from settings-based watchlists keep fetching them.
-func (tradingSymbolService *TradingSymbolService) RegisterDefaultTradingSymbols(
+func (tradingSymbolUseCase *TradingSymbolUseCase) RegisterDefaultTradingSymbols(
 	executionContext context.Context,
 ) ([]string, error) {
-	registeredSymbols, findError := tradingSymbolService.tradingSymbolRepository.FindAll(executionContext)
+	registeredSymbols, findError := tradingSymbolUseCase.tradingSymbolRepository.FindAll(executionContext)
 	if findError != nil {
 		return nil, findError
 	}
 
-	alreadyRegistered := tradingSymbolService.namesOf(registeredSymbols)
-	registeredAt := tradingSymbolService.now().UTC()
+	alreadyRegistered := tradingSymbolUseCase.namesOf(registeredSymbols)
+	registeredAt := tradingSymbolUseCase.now().UTC()
 
 	newcomers := make([]TradingSymbol, 0, len(defaultTradingSymbols))
 	newcomerNames := make([]string, 0, len(defaultTradingSymbols))
@@ -160,7 +160,7 @@ func (tradingSymbolService *TradingSymbolService) RegisterDefaultTradingSymbols(
 		}
 	}
 
-	if registerError := tradingSymbolService.tradingSymbolRepository.RegisterAll(
+	if registerError := tradingSymbolUseCase.tradingSymbolRepository.RegisterAll(
 		executionContext, newcomers); registerError != nil {
 		return nil, registerError
 	}
@@ -169,16 +169,16 @@ func (tradingSymbolService *TradingSymbolService) RegisterDefaultTradingSymbols(
 }
 
 // AddToWatchlist verifies the code with the market before saving, so a typo is caught now instead of failing every round; re-adding is idempotent.
-func (tradingSymbolService *TradingSymbolService) AddToWatchlist(
+func (tradingSymbolUseCase *TradingSymbolUseCase) AddToWatchlist(
 	executionContext context.Context, entryDto WatchlistEntryDto,
 ) error {
 	watchlistEntryDomain, validationError := NewWatchlistEntryDomain(
-		entryDto, tradingSymbolService.marketCatalogDomain)
+		entryDto, tradingSymbolUseCase.marketCatalogDomain)
 	if validationError != nil {
 		return validationError
 	}
 
-	listing, lookupError := tradingSymbolService.symbolLookupProxy.LookUpSymbol(
+	listing, lookupError := tradingSymbolUseCase.symbolLookupProxy.LookUpSymbol(
 		executionContext, watchlistEntryDomain.Market(), watchlistEntryDomain.Symbol())
 	if lookupError != nil {
 		return fmt.Errorf("%w: %w", ErrMarketDataSourceUnavailable, lookupError)
@@ -190,21 +190,21 @@ func (tradingSymbolService *TradingSymbolService) AddToWatchlist(
 			watchlistEntryDomain.Symbol(), watchlistEntryDomain.Market())
 	}
 
-	previouslyRegistered, _, findError := tradingSymbolService.tradingSymbolRepository.FindBySymbol(
+	previouslyRegistered, _, findError := tradingSymbolUseCase.tradingSymbolRepository.FindBySymbol(
 		executionContext, watchlistEntryDomain.Symbol())
 	if findError != nil {
 		return findError
 	}
 
 	// The display name is rewritten every time, so re-adding picks up a company rename.
-	return tradingSymbolService.tradingSymbolRepository.Save(
+	return tradingSymbolUseCase.tradingSymbolRepository.Save(
 		executionContext,
 		watchlistEntryDomain.ToEntity(
-			listing, previouslyRegistered.RegisteredAt, tradingSymbolService.now()))
+			listing, previouslyRegistered.RegisteredAt, tradingSymbolUseCase.now()))
 }
 
 // RemoveFromWatchlist only stops fetching; the registration and all stored candles are kept, and removing an unwatched symbol is not a failure.
-func (tradingSymbolService *TradingSymbolService) RemoveFromWatchlist(
+func (tradingSymbolUseCase *TradingSymbolUseCase) RemoveFromWatchlist(
 	executionContext context.Context, symbol string,
 ) error {
 	tradingSymbolDomain, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
@@ -212,7 +212,7 @@ func (tradingSymbolService *TradingSymbolService) RemoveFromWatchlist(
 		return fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, symbolError)
 	}
 
-	registeredSymbol, isRegistered, findError := tradingSymbolService.tradingSymbolRepository.
+	registeredSymbol, isRegistered, findError := tradingSymbolUseCase.tradingSymbolRepository.
 		FindBySymbol(executionContext, tradingSymbolDomain.Value())
 	if findError != nil {
 		return findError
@@ -224,11 +224,11 @@ func (tradingSymbolService *TradingSymbolService) RemoveFromWatchlist(
 
 	registeredSymbol.IsWatched = false
 
-	return tradingSymbolService.tradingSymbolRepository.Save(executionContext, registeredSymbol)
+	return tradingSymbolUseCase.tradingSymbolRepository.Save(executionContext, registeredSymbol)
 }
 
 // namesOf is the set of registered names.
-func (tradingSymbolService *TradingSymbolService) namesOf(
+func (tradingSymbolUseCase *TradingSymbolUseCase) namesOf(
 	registeredSymbols []TradingSymbol,
 ) map[string]bool {
 	names := make(map[string]bool, len(registeredSymbols))
@@ -237,30 +237,4 @@ func (tradingSymbolService *TradingSymbolService) namesOf(
 	}
 
 	return names
-}
-
-type TradingSymbolApplication struct {
-	tradingSymbolService *TradingSymbolService
-}
-
-func NewTradingSymbolApplication(tradingSymbolService *TradingSymbolService) *TradingSymbolApplication {
-	return &TradingSymbolApplication{tradingSymbolService: tradingSymbolService}
-}
-
-func (tradingSymbolApplication *TradingSymbolApplication) ListTradingSymbols(
-	executionContext context.Context,
-) ([]TradingSymbolDto, error) {
-	return tradingSymbolApplication.tradingSymbolService.ListTradingSymbols(executionContext)
-}
-
-func (tradingSymbolApplication *TradingSymbolApplication) RegisterDefaultTradingSymbols(
-	executionContext context.Context,
-) ([]string, error) {
-	return tradingSymbolApplication.tradingSymbolService.RegisterDefaultTradingSymbols(executionContext)
-}
-
-func (tradingSymbolApplication *TradingSymbolApplication) RegisterHeldTradingSymbols(
-	executionContext context.Context,
-) ([]string, error) {
-	return tradingSymbolApplication.tradingSymbolService.RegisterHeldTradingSymbols(executionContext)
 }

@@ -29,7 +29,7 @@ type historySyncRouterUnderTest struct {
 	historySyncRunRepository *MockKCandleHistorySyncRunRepository
 }
 
-// newHistorySyncRouterUnderTest wires real application and domain services, mocking only storage and the market source.
+// newHistorySyncRouterUnderTest wires the real use cases, mocking only storage and the market source.
 func newHistorySyncRouterUnderTest(t *testing.T) historySyncRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
@@ -40,11 +40,11 @@ func newHistorySyncRouterUnderTest(t *testing.T) historySyncRouterUnderTest {
 	historySyncRunRepository := NewMockKCandleHistorySyncRunRepository(mockController)
 
 	historySyncHandler := NewKCandleHistorySyncHandler(
-		NewKCandleIngestionApplication(NewKCandleIngestionService(
+		NewKCandleIngestionUseCase(
 			kCandleRepository, historySyncRunRepository, tradingSymbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 				market.MarketCrypto: {},
-			}), 5, time.Hour, 2, "replica-under-test")),
+			}), 5, time.Hour, 2, "replica-under-test"),
 		historySyncCeilingDays)
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)

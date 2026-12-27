@@ -33,8 +33,8 @@ type StrategyBotRunApplication struct {
 	strategyScriptService               *strategyscript.StrategyScriptService
 	indicatorCalculationService         *indicator.IndicatorCalculationService
 	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService
-	kCandleService                      *kcandle.KCandleService
-	kCandleContractService              *contractkcandle.KCandleContractService
+	kCandleUseCase                      *kcandle.KCandleUseCase
+	kCandleContractUseCase              *contractkcandle.KCandleContractUseCase
 	journalLinkOfferer                  IJournalLinkOfferer
 	now                                 func() time.Time
 	// replicaName is who this replica's round claims say is running the bot.
@@ -51,8 +51,8 @@ func NewStrategyBotRunApplication(
 	strategyScriptService *strategyscript.StrategyScriptService,
 	indicatorCalculationService *indicator.IndicatorCalculationService,
 	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService,
-	kCandleService *kcandle.KCandleService,
-	kCandleContractService *contractkcandle.KCandleContractService,
+	kCandleUseCase *kcandle.KCandleUseCase,
+	kCandleContractUseCase *contractkcandle.KCandleContractUseCase,
 	journalLinkOfferer IJournalLinkOfferer,
 	now func() time.Time,
 	replicaName string,
@@ -66,8 +66,8 @@ func NewStrategyBotRunApplication(
 		strategyScriptService:               strategyScriptService,
 		indicatorCalculationService:         indicatorCalculationService,
 		contractIndicatorCalculationService: contractIndicatorCalculationService,
-		kCandleService:                      kCandleService,
-		kCandleContractService:              kCandleContractService,
+		kCandleUseCase:                      kCandleUseCase,
+		kCandleContractUseCase:              kCandleContractUseCase,
 		journalLinkOfferer:                  journalLinkOfferer,
 		now:                                 now,
 		replicaName:                         replicaName,
@@ -258,7 +258,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) playWatchedSymbolRou
 	reference := StrategyBotRoundDto{}
 	if botDto.MarketDataKind == string(market.MarketDataKindContractKCandle) {
 		latestContractCandle, hasLatestContractCandle, contractCandleError := strategyBotRunApplication.
-			kCandleContractService.GetLatestKCandleContract(executionContext, symbol)
+			kCandleContractUseCase.GetLatestKCandleContract(executionContext, symbol)
 		if contractCandleError == nil && hasLatestContractCandle {
 			reference.ReferencePrice = latestContractCandle.Close
 			reference.ReferenceTime = latestContractCandle.OpenTime
@@ -468,7 +468,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) composeRoundMessage(
 	}
 
 	if botDto.MarketDataKind != string(market.MarketDataKindContractKCandle) {
-		latestCandle, hasLatestCandle, candleError := strategyBotRunApplication.kCandleService.GetLatestKCandle(
+		latestCandle, hasLatestCandle, candleError := strategyBotRunApplication.kCandleUseCase.GetLatestKCandle(
 			executionContext, symbol)
 		if candleError == nil && hasLatestCandle {
 			round.ReferencePrice = latestCandle.Close

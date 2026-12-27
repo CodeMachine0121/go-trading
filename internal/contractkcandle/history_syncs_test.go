@@ -129,7 +129,7 @@ func (underTest contractIngestionUnderTest) archiveAnswers(
 func (underTest contractIngestionUnderTest) startSyncing(t *testing.T, lookbackDays int) KCandleContractHistorySyncRunDto {
 	t.Helper()
 
-	startedRun, startError := underTest.service.StartHistorySyncFor(
+	startedRun, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: lookbackDays},
 		contractHistoryCeilingDays)
 	require.NoError(t, startError)
@@ -458,7 +458,7 @@ func TestContractHistorySyncRefusingALookbackAsksTheArchiveNothing(t *testing.T)
 	underTest.archiveProxy.EXPECT().
 		FetchDailyPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: contractHistoryCeilingDays + 1},
 		contractHistoryCeilingDays)
 
@@ -477,7 +477,7 @@ func TestContractHistorySyncRunReadsBackWithBothGroupsApart(t *testing.T) {
 			PositionStatisticFetchFailureReason: "archive refused",
 		}, true, nil)
 
-	readRun, readError := underTest.service.GetHistorySyncRun(t.Context(), 7)
+	readRun, readError := underTest.useCase.GetSymbolHistorySync(t.Context(), 7)
 
 	require.NoError(t, readError)
 	assert.Equal(t, 1000, readRun.StoredCount)
@@ -494,7 +494,7 @@ func TestContractHistorySyncRunCannotBeReadWhenStorageBreaks(t *testing.T) {
 	underTest.syncRunRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
 		Return(KCandleContractHistorySyncRun{}, false, errStatisticsBroken)
 
-	_, readError := underTest.service.GetHistorySyncRun(t.Context(), 7)
+	_, readError := underTest.useCase.GetSymbolHistorySync(t.Context(), 7)
 
 	assert.ErrorIs(t, readError, errStatisticsBroken)
 }
@@ -562,7 +562,7 @@ func newRegisteredContractSyncUnderTest(t *testing.T) contractIngestionUnderTest
 
 func startContractHistorySync(t *testing.T, underTest contractIngestionUnderTest) error {
 	t.Helper()
-	_, startError := underTest.service.StartHistorySyncFor(t.Context(),
+	_, startError := underTest.useCase.StartSymbolHistorySync(t.Context(),
 		kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2}, contractHistoryCeilingDays)
 
 	return startError

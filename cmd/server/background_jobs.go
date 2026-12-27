@@ -95,7 +95,7 @@ func backgroundJobsFor(
 	}
 	if contractIngestion.TradingSpecificationRefreshInterval > 0 {
 		backgroundJobs = append(backgroundJobs, job.NewContractTradingSpecificationRefreshJob(
-			features.symbols.ContractApplication, jobLeadershipUseCase, contractIngestion.TradingSpecificationRefreshInterval))
+			features.symbols.ContractUseCase, jobLeadershipUseCase, contractIngestion.TradingSpecificationRefreshInterval))
 	}
 
 	// Only with account credentials; without them the round could ask nothing.

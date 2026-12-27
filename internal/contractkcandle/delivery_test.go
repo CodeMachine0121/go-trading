@@ -71,19 +71,17 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(
 		statisticRepository, symbolRepository,
 		contractmarketdata.NewMockContractPositionStatisticProxy(mockController), archiveProxy, now, queryMaxResults)
-	ingestionService := NewContractKCandleIngestionService(
+	ingestionUseCase := NewContractKCandleIngestionUseCase(
 		candleRepository, syncRunRepository, symbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
-	ingestionApplication := NewKCandleContractIngestionApplication(ingestionService)
 
 	candleHandler := NewKCandleContractHandler(
-		NewKCandleContractApplication(
-			NewKCandleContractService(candleRepository, NewMockKCandleContractSummaryDayRepository(mockController), symbolRepository, now,
-				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), queryMaxResults, nil)))
-	backfillHandler := NewKCandleContractBackfillHandler(ingestionApplication)
+		NewKCandleContractUseCase(candleRepository, NewMockKCandleContractSummaryDayRepository(mockController), symbolRepository, now,
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), queryMaxResults, nil))
+	backfillHandler := NewKCandleContractBackfillHandler(ingestionUseCase)
 	historySyncHandler := NewKCandleContractHistorySyncHandler(
-		ingestionApplication, contractLookbackCeilingDays)
+		ingestionUseCase, contractLookbackCeilingDays)
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()

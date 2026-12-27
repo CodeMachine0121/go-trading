@@ -58,19 +58,17 @@ func main() {
 		)
 
 		// 建好結構之後才登錄：登錄是業務動作，走 domain，不塞進只管結構的 migrator。
-		tradingSymbolApplication := tradingsymbol.NewTradingSymbolApplication(
+		tradingSymbolUseCase := tradingsymbol.NewTradingSymbolUseCase(
+			postgres.NewTradingSymbolRepository(database),
+			postgres.NewKCandleRepository(database),
 			// Default markets need no venue confirmation, so an empty router makes any lookup fail loudly.
-			tradingsymbol.NewTradingSymbolService(
-				postgres.NewTradingSymbolRepository(database),
-				postgres.NewKCandleRepository(database),
-				marketrouting.NewMarketRoutedSymbolLookupProxy(nil),
-				currentTime,
-				market.NewMarketCatalogDomain(applicationConfig.MarketRules),
-			),
+			marketrouting.NewMarketRoutedSymbolLookupProxy(nil),
+			currentTime,
+			market.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		)
 
 		// Deliberately not interruptible: it is short and idempotent, and a half-applied run is worse.
-		registeredSymbols, registerError := tradingSymbolApplication.RegisterDefaultTradingSymbols(
+		registeredSymbols, registerError := tradingSymbolUseCase.RegisterDefaultTradingSymbols(
 			context.Background())
 		if registerError != nil {
 			return fmt.Errorf("registering the default trading symbols failed: %w", registerError)
@@ -85,7 +83,7 @@ func main() {
 			)
 		}
 
-		backfilledSymbols, backfillError := tradingSymbolApplication.RegisterHeldTradingSymbols(
+		backfilledSymbols, backfillError := tradingSymbolUseCase.RegisterHeldTradingSymbols(
 			context.Background())
 		if backfillError != nil {
 			return fmt.Errorf("backfilling held trading symbols failed: %w", backfillError)
@@ -99,15 +97,13 @@ func main() {
 			)
 		}
 
-		contractTradingSymbolApplication := tradingsymbol.NewContractTradingSymbolApplication(
-			tradingsymbol.NewContractTradingSymbolService(
-				postgres.NewContractTradingSymbolRepository(database),
-				postgres.NewKCandleContractRepository(database),
-				nil,
-				currentTime,
-			),
+		contractTradingSymbolUseCase := tradingsymbol.NewContractTradingSymbolUseCase(
+			postgres.NewContractTradingSymbolRepository(database),
+			postgres.NewKCandleContractRepository(database),
+			nil,
+			currentTime,
 		)
-		backfilledContracts, contractBackfillError := contractTradingSymbolApplication.
+		backfilledContracts, contractBackfillError := contractTradingSymbolUseCase.
 			RegisterHeldContractTradingSymbols(context.Background())
 		if contractBackfillError != nil {
 			return fmt.Errorf("backfilling held contract trading symbols failed: %w", contractBackfillError)

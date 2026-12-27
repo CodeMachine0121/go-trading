@@ -55,13 +55,13 @@ func writeDtoAt(openTime time.Time, closePrice string) KCandleWriteDto {
 	}
 }
 
-type serviceUnderTest struct {
-	kCandleService          *KCandleService
+type useCaseUnderTest struct {
+	kCandleUseCase          *KCandleUseCase
 	kCandleRepository       *MockKCandleRepository
 	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 }
 
-func newServiceUnderTest(t *testing.T) serviceUnderTest {
+func newUseCaseUnderTest(t *testing.T) useCaseUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := NewMockKCandleRepository(controller)
 	now := func() time.Time { return currentTime }
@@ -70,8 +70,8 @@ func newServiceUnderTest(t *testing.T) serviceUnderTest {
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 
-	return serviceUnderTest{
-		kCandleService: NewKCandleService(
+	return useCaseUnderTest{
+		kCandleUseCase: NewKCandleUseCase(
 			kCandleRepository, NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, testsupport.MarketCatalog(), queryMaxResults, nil),
 		kCandleRepository:       kCandleRepository,
 		tradingSymbolRepository: tradingSymbolRepository,
@@ -80,7 +80,7 @@ func newServiceUnderTest(t *testing.T) serviceUnderTest {
 
 func TestGetKCandlesInRange(t *testing.T) {
 	t.Run("returns every candle in the range, earliest first", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), queryMaxResults+1).
 			Return([]KCandle{
@@ -89,7 +89,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 				kCandleAt(at(9, 10), "102"),
 			}, nil)
 
-		kCandleDtos, err := fixture.kCandleService.GetKCandlesInRange(t.Context(), KCandleQueryDto{
+		kCandleDtos, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(9, 10),
 		})
 
@@ -101,12 +101,12 @@ func TestGetKCandlesInRange(t *testing.T) {
 	})
 
 	t.Run("returns an empty list rather than an error when nothing falls in the range", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), queryMaxResults+1).
 			Return([]KCandle{}, nil)
 
-		kCandleDtos, err := fixture.kCandleService.GetKCandlesInRange(t.Context(), KCandleQueryDto{
+		kCandleDtos, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(11, 0), EndTime: at(12, 0),
 		})
 
@@ -115,7 +115,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 	})
 
 	t.Run("passes the trading symbol and range through to storage", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), queryMaxResults+1).
 			DoAndReturn(func(_ context.Context, query KCandleQueryDomain, limit int) ([]KCandle, error) {
@@ -125,7 +125,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 				return []KCandle{}, nil
 			})
 
-		kCandleDtos, err := fixture.kCandleService.GetKCandlesInRange(t.Context(), KCandleQueryDto{
+		kCandleDtos, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
 			Symbol: "ETHUSDT", StartTime: at(9, 1), EndTime: at(9, 9),
 		})
 
@@ -134,7 +134,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 	})
 
 	t.Run("returns the full page when the range holds exactly the maximum", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		storedKCandles := make([]KCandle, 0, queryMaxResults)
 		for index := range queryMaxResults {
 			storedKCandles = append(storedKCandles, kCandleAt(at(9, 0).Add(time.Duration(index)*5*time.Minute), "100"))
@@ -143,7 +143,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 			FindInRange(gomock.Any(), gomock.Any(), queryMaxResults+1).
 			Return(storedKCandles, nil)
 
-		kCandleDtos, err := fixture.kCandleService.GetKCandlesInRange(t.Context(), KCandleQueryDto{
+		kCandleDtos, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(23, 0),
 		})
 
@@ -152,7 +152,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 	})
 
 	t.Run("refuses a range holding more than the maximum", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		storedKCandles := make([]KCandle, 0, queryMaxResults+1)
 		for index := range queryMaxResults + 1 {
 			storedKCandles = append(storedKCandles, kCandleAt(at(9, 0).Add(time.Duration(index)*5*time.Minute), "100"))
@@ -161,7 +161,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 			FindInRange(gomock.Any(), gomock.Any(), queryMaxResults+1).
 			Return(storedKCandles, nil)
 
-		kCandleDtos, err := fixture.kCandleService.GetKCandlesInRange(t.Context(), KCandleQueryDto{
+		kCandleDtos, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(23, 0),
 		})
 
@@ -171,9 +171,9 @@ func TestGetKCandlesInRange(t *testing.T) {
 	})
 
 	t.Run("never reaches storage when the query breaks a rule", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 
-		_, err := fixture.kCandleService.GetKCandlesInRange(t.Context(), KCandleQueryDto{
+		_, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
 			Symbol: "", StartTime: at(9, 0), EndTime: at(9, 10),
 		})
 
@@ -181,13 +181,13 @@ func TestGetKCandlesInRange(t *testing.T) {
 	})
 
 	t.Run("reports a storage failure", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		storageFailure := errors.New("storage unreachable")
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), queryMaxResults+1).
 			Return(nil, storageFailure)
 
-		_, err := fixture.kCandleService.GetKCandlesInRange(t.Context(), KCandleQueryDto{
+		_, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(9, 10),
 		})
 
@@ -197,7 +197,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 
 func TestGetKCandleSeries(t *testing.T) {
 	t.Run("merges the candles of each bucket into one, earliest first", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), 3*60).
 			Return([]KCandle{
@@ -206,7 +206,7 @@ func TestGetKCandleSeries(t *testing.T) {
 				kCandleAt(at(11, 0), "200"),
 			}, nil)
 
-		seriesDto, err := fixture.kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		seriesDto, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(11, 30), Interval: "1h",
 		})
 
@@ -221,12 +221,12 @@ func TestGetKCandleSeries(t *testing.T) {
 	})
 
 	t.Run("leaves out a bucket nothing fell into", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), 3*60).
 			Return([]KCandle{kCandleAt(at(10, 5), "100"), kCandleAt(at(12, 30), "200")}, nil)
 
-		seriesDto, err := fixture.kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		seriesDto, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(10, 0), EndTime: at(12, 59), Interval: "1h",
 		})
 
@@ -237,12 +237,12 @@ func TestGetKCandleSeries(t *testing.T) {
 	})
 
 	t.Run("returns an empty series rather than an error when nothing falls in the range", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return([]KCandle{}, nil)
 
-		seriesDto, err := fixture.kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		seriesDto, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(10, 0), Interval: "1h",
 		})
 
@@ -253,7 +253,7 @@ func TestGetKCandleSeries(t *testing.T) {
 	})
 
 	t.Run("aggregating at one minute leaves every candle as it was", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), 11).
 			Return([]KCandle{
@@ -262,7 +262,7 @@ func TestGetKCandleSeries(t *testing.T) {
 				kCandleAt(at(9, 10), "102"),
 			}, nil)
 
-		seriesDto, err := fixture.kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		seriesDto, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(9, 10), Interval: "1m",
 		})
 
@@ -273,9 +273,9 @@ func TestGetKCandleSeries(t *testing.T) {
 	})
 
 	t.Run("never reaches storage when the range is cut into too many buckets", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 
-		_, err := fixture.kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		_, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol:    "BTCUSDT",
 			StartTime: at(0, 0),
 			// 剛好 1000 格還在上限之內，多一格才是「要太多」。
@@ -288,12 +288,12 @@ func TestGetKCandleSeries(t *testing.T) {
 	})
 
 	t.Run("answers the same range at a longer interval", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return([]KCandle{kCandleAt(at(9, 0), "100")}, nil)
 
-		seriesDto, err := fixture.kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		seriesDto, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol:    "BTCUSDT",
 			StartTime: at(0, 0),
 			EndTime:   at(0, 0).Add(time.Duration(queryMaxResults) * 5 * time.Minute),
@@ -305,9 +305,9 @@ func TestGetKCandleSeries(t *testing.T) {
 	})
 
 	t.Run("never reaches storage when the interval is one nobody offers", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 
-		_, err := fixture.kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		_, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(10, 0), Interval: "7m",
 		})
 
@@ -316,9 +316,9 @@ func TestGetKCandleSeries(t *testing.T) {
 	})
 
 	t.Run("never reaches storage when the query breaks a range rule", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 
-		_, err := fixture.kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		_, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "", StartTime: at(9, 0), EndTime: at(10, 0), Interval: "1h",
 		})
 
@@ -327,13 +327,13 @@ func TestGetKCandleSeries(t *testing.T) {
 	})
 
 	t.Run("reports a storage failure", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		storageFailure := errors.New("storage unreachable")
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(nil, storageFailure)
 
-		_, err := fixture.kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		_, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(10, 0), Interval: "1h",
 		})
 
@@ -343,7 +343,7 @@ func TestGetKCandleSeries(t *testing.T) {
 
 func TestSaveKCandle(t *testing.T) {
 	t.Run("stores the candle, auto-registers the symbol as unwatched, and returns what was stored", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			Save(gomock.Any(), gomock.Any()).
 			Return(kCandleAt(at(9, 0), "120"), nil)
@@ -351,7 +351,7 @@ func TestSaveKCandle(t *testing.T) {
 			RegisterAll(gomock.Any(), []tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}}).
 			Return(nil)
 
-		kCandleDto, err := fixture.kCandleService.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
+		kCandleDto, err := fixture.kCandleUseCase.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
 
 		assert.NoError(t, err)
 		assert.Equal(t, "BTCUSDT", kCandleDto.Symbol)
@@ -360,7 +360,7 @@ func TestSaveKCandle(t *testing.T) {
 	})
 
 	t.Run("reports a failure auto-registering the symbol", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		storageFailure := errors.New("registry unreachable")
 		fixture.kCandleRepository.EXPECT().
 			Save(gomock.Any(), gomock.Any()).
@@ -369,26 +369,26 @@ func TestSaveKCandle(t *testing.T) {
 			RegisterAll(gomock.Any(), []tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}}).
 			Return(storageFailure)
 
-		_, err := fixture.kCandleService.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
+		_, err := fixture.kCandleUseCase.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
 
 		assert.ErrorIs(t, err, storageFailure)
 	})
 
 	t.Run("never reaches storage when the candle breaks a rule", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 
-		_, err := fixture.kCandleService.SaveKCandle(
+		_, err := fixture.kCandleUseCase.SaveKCandle(
 			t.Context(), writeDtoAt(at(9, 3).Add(30*time.Second), "120"))
 
 		assert.ErrorIs(t, err, ErrKCandleValidation)
 	})
 
 	t.Run("reports a storage failure", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		storageFailure := errors.New("storage unreachable")
 		fixture.kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(KCandle{}, storageFailure)
 
-		_, err := fixture.kCandleService.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
+		_, err := fixture.kCandleUseCase.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
 
 		assert.ErrorIs(t, err, storageFailure)
 	})
@@ -396,12 +396,12 @@ func TestSaveKCandle(t *testing.T) {
 
 func TestGetKCandle(t *testing.T) {
 	t.Run("returns the named candle", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindOne(gomock.Any(), "BTCUSDT", at(9, 0)).
 			Return(kCandleAt(at(9, 0), "110"), nil)
 
-		kCandleDto, err := fixture.kCandleService.GetKCandle(t.Context(), "BTCUSDT", at(9, 0))
+		kCandleDto, err := fixture.kCandleUseCase.GetKCandle(t.Context(), "BTCUSDT", at(9, 0))
 
 		assert.NoError(t, err)
 		assert.Equal(t, at(9, 0), kCandleDto.OpenTime)
@@ -409,12 +409,12 @@ func TestGetKCandle(t *testing.T) {
 	})
 
 	t.Run("reports that a candle which does not exist was not found", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindOne(gomock.Any(), "BTCUSDT", at(9, 0)).
 			Return(KCandle{}, ErrKCandleNotFound)
 
-		_, err := fixture.kCandleService.GetKCandle(t.Context(), "BTCUSDT", at(9, 0))
+		_, err := fixture.kCandleUseCase.GetKCandle(t.Context(), "BTCUSDT", at(9, 0))
 
 		assert.ErrorIs(t, err, ErrKCandleNotFound)
 	})
@@ -422,35 +422,35 @@ func TestGetKCandle(t *testing.T) {
 
 func TestUpdateKCandle(t *testing.T) {
 	t.Run("replaces the figures of an existing candle", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			Update(gomock.Any(), gomock.Any()).
 			Return(kCandleAt(at(9, 0), "120"), nil)
 
-		kCandleDto, err := fixture.kCandleService.UpdateKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
+		kCandleDto, err := fixture.kCandleUseCase.UpdateKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
 
 		assert.NoError(t, err)
 		assert.True(t, decimal.RequireFromString("120").Equal(kCandleDto.Close))
 	})
 
 	t.Run("reports that a candle which does not exist was not found", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			Update(gomock.Any(), gomock.Any()).
 			Return(KCandle{}, ErrKCandleNotFound)
 
-		_, err := fixture.kCandleService.UpdateKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
+		_, err := fixture.kCandleUseCase.UpdateKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
 
 		assert.ErrorIs(t, err, ErrKCandleNotFound)
 	})
 
 	t.Run("leaves the stored candle untouched when the new figures break a rule", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		brokenWriteDto := writeDtoAt(at(9, 0), "120")
 		brokenWriteDto.High = decimal.RequireFromString("90")
 		brokenWriteDto.Low = decimal.RequireFromString("100")
 
-		_, err := fixture.kCandleService.UpdateKCandle(t.Context(), brokenWriteDto)
+		_, err := fixture.kCandleUseCase.UpdateKCandle(t.Context(), brokenWriteDto)
 
 		assert.ErrorIs(t, err, ErrKCandleValidation)
 		assert.Contains(t, err.Error(), "最高價不得低於最低價")
@@ -459,21 +459,21 @@ func TestUpdateKCandle(t *testing.T) {
 
 func TestDeleteKCandle(t *testing.T) {
 	t.Run("removes the named candle", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().Delete(gomock.Any(), "BTCUSDT", at(9, 0)).Return(nil)
 
-		err := fixture.kCandleService.DeleteKCandle(t.Context(), "BTCUSDT", at(9, 0))
+		err := fixture.kCandleUseCase.DeleteKCandle(t.Context(), "BTCUSDT", at(9, 0))
 
 		assert.NoError(t, err)
 	})
 
 	t.Run("reports that a candle which does not exist was not found", func(t *testing.T) {
-		fixture := newServiceUnderTest(t)
+		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			Delete(gomock.Any(), "BTCUSDT", at(9, 0)).
 			Return(ErrKCandleNotFound)
 
-		err := fixture.kCandleService.DeleteKCandle(t.Context(), "BTCUSDT", at(9, 0))
+		err := fixture.kCandleUseCase.DeleteKCandle(t.Context(), "BTCUSDT", at(9, 0))
 
 		assert.ErrorIs(t, err, ErrKCandleNotFound)
 	})
@@ -486,7 +486,7 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 	dayEnd := dayStart.Add(24 * time.Hour)
 	displayableCandleCount := 400
 
-	buildService := func(t *testing.T, market market.MarketVo) (*KCandleService, *MockKCandleRepository) {
+	buildUseCase := func(t *testing.T, market market.MarketVo) (*KCandleUseCase, *MockKCandleRepository) {
 		t.Helper()
 
 		controller := gomock.NewController(t)
@@ -496,18 +496,18 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market)}, true, nil)
 		now := func() time.Time { return currentTime }
 
-		return NewKCandleService(
+		return NewKCandleUseCase(
 			kCandleRepository, NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, testsupport.MarketCatalog(), queryMaxResults, nil,
 		), kCandleRepository
 	}
 
 	t.Run("會收盤的市場：一整天只有一個交易時段那麼多根，挑得到一分鐘", func(t *testing.T) {
-		kCandleService, kCandleRepository := buildService(t, market.MarketTaiwanStock)
+		kCandleUseCase, kCandleRepository := buildUseCase(t, market.MarketTaiwanStock)
 		// 一整天涵蓋一個交易時段共 271 格，加上多留的一格；一分鐘刻度下一格就是一根。
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), 272).
 			Return([]KCandle{}, nil)
 
-		seriesDto, err := kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		seriesDto, err := kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "2330", StartTime: dayStart, EndTime: dayEnd,
 			DisplayableCandleCount: &displayableCandleCount,
 		})
@@ -517,12 +517,12 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 	})
 
 	t.Run("全天候市場：同一段一分鐘要 1440 根，退到五分鐘", func(t *testing.T) {
-		kCandleService, kCandleRepository := buildService(t, market.MarketCrypto)
+		kCandleUseCase, kCandleRepository := buildUseCase(t, market.MarketCrypto)
 		// 288 根加上多留的一格，五分鐘刻度下一格是五根。
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), (288+1)*5).
 			Return([]KCandle{}, nil)
 
-		seriesDto, err := kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		seriesDto, err := kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "2330", StartTime: dayStart, EndTime: dayEnd,
 			DisplayableCandleCount: &displayableCandleCount,
 		})
@@ -538,11 +538,11 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 			Return(tradingsymbol.TradingSymbol{}, false, errors.New("資料庫讀不到"))
 		now := func() time.Time { return currentTime }
 
-		kCandleService := NewKCandleService(
+		kCandleUseCase := NewKCandleUseCase(
 			NewMockKCandleRepository(controller), NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now,
 			testsupport.MarketCatalog(), queryMaxResults, nil)
 
-		_, err := kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		_, err := kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "2330", StartTime: dayStart, EndTime: dayEnd,
 			DisplayableCandleCount: &displayableCandleCount,
 		})
@@ -551,14 +551,14 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 	})
 }
 
-type applicationUnderTest struct {
-	kCandleApplication *KCandleApplication
-	kCandleRepository  *MockKCandleRepository
+type roundTheClockUseCaseUnderTest struct {
+	kCandleUseCase    *KCandleUseCase
+	kCandleRepository *MockKCandleRepository
 }
 
-// newApplicationUnderTest wires the real domain service and models, mocking only storage and the
+// newRoundTheClockUseCaseUnderTest wires the real use case and models, mocking only storage and the
 // clock.
-func newApplicationUnderTest(t *testing.T) applicationUnderTest {
+func newRoundTheClockUseCaseUnderTest(t *testing.T) roundTheClockUseCaseUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := NewMockKCandleRepository(controller)
 	now := func() time.Time { return at(12, 0) }
@@ -569,21 +569,21 @@ func newApplicationUnderTest(t *testing.T) applicationUnderTest {
 	tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).
 		Return(nil).AnyTimes()
 
-	kCandleService := NewKCandleService(
+	kCandleUseCase := NewKCandleUseCase(
 		kCandleRepository, NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, nil)
 
-	return applicationUnderTest{
-		kCandleApplication: NewKCandleApplication(kCandleService),
-		kCandleRepository:  kCandleRepository,
+	return roundTheClockUseCaseUnderTest{
+		kCandleUseCase:    kCandleUseCase,
+		kCandleRepository: kCandleRepository,
 	}
 }
 
-func TestKCandleApplicationSave(t *testing.T) {
+func TestKCandleUseCaseSave(t *testing.T) {
 	t.Run("stores a valid candle and hands back what was stored", func(t *testing.T) {
-		fixture := newApplicationUnderTest(t)
+		fixture := newRoundTheClockUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(kCandleAt(at(9, 0), "120"), nil)
 
-		kCandleDto, err := fixture.kCandleApplication.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
+		kCandleDto, err := fixture.kCandleUseCase.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
 
 		assert.NoError(t, err)
 		assert.Equal(t, "BTCUSDT", kCandleDto.Symbol)
@@ -591,9 +591,9 @@ func TestKCandleApplicationSave(t *testing.T) {
 	})
 
 	t.Run("refuses a candle whose open time is off the one minute mark", func(t *testing.T) {
-		fixture := newApplicationUnderTest(t)
+		fixture := newRoundTheClockUseCaseUnderTest(t)
 
-		_, err := fixture.kCandleApplication.SaveKCandle(
+		_, err := fixture.kCandleUseCase.SaveKCandle(
 			t.Context(), writeDtoAt(at(9, 3).Add(30*time.Second), "120"))
 
 		assert.ErrorIs(t, err, ErrKCandleValidation)
@@ -601,23 +601,23 @@ func TestKCandleApplicationSave(t *testing.T) {
 	})
 
 	t.Run("refuses a candle whose open time points into the future", func(t *testing.T) {
-		fixture := newApplicationUnderTest(t)
+		fixture := newRoundTheClockUseCaseUnderTest(t)
 
-		_, err := fixture.kCandleApplication.SaveKCandle(t.Context(), writeDtoAt(at(12, 5), "120"))
+		_, err := fixture.kCandleUseCase.SaveKCandle(t.Context(), writeDtoAt(at(12, 5), "120"))
 
 		assert.ErrorIs(t, err, ErrKCandleValidation)
 		assert.Contains(t, err.Error(), "起始時間不得指向未來")
 	})
 }
 
-func TestKCandleApplicationGetInRange(t *testing.T) {
+func TestKCandleUseCaseGetInRange(t *testing.T) {
 	t.Run("hands back the candles earliest first", func(t *testing.T) {
-		fixture := newApplicationUnderTest(t)
+		fixture := newRoundTheClockUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), queryMaxResults+1).
 			Return([]KCandle{kCandleAt(at(9, 0), "100"), kCandleAt(at(9, 5), "101")}, nil)
 
-		kCandleDtos, err := fixture.kCandleApplication.GetKCandlesInRange(t.Context(), KCandleQueryDto{
+		kCandleDtos, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(9, 10),
 		})
 
@@ -627,9 +627,9 @@ func TestKCandleApplicationGetInRange(t *testing.T) {
 	})
 
 	t.Run("refuses a query with no trading symbol", func(t *testing.T) {
-		fixture := newApplicationUnderTest(t)
+		fixture := newRoundTheClockUseCaseUnderTest(t)
 
-		_, err := fixture.kCandleApplication.GetKCandlesInRange(t.Context(), KCandleQueryDto{
+		_, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
 			Symbol: "", StartTime: at(9, 0), EndTime: at(9, 10),
 		})
 
@@ -638,9 +638,9 @@ func TestKCandleApplicationGetInRange(t *testing.T) {
 	})
 }
 
-func TestKCandleApplicationGetSeries(t *testing.T) {
+func TestKCandleUseCaseGetSeries(t *testing.T) {
 	t.Run("hands back one candle per bucket, earliest first", func(t *testing.T) {
-		fixture := newApplicationUnderTest(t)
+		fixture := newRoundTheClockUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), 2*60).
 			Return([]KCandle{
@@ -649,7 +649,7 @@ func TestKCandleApplicationGetSeries(t *testing.T) {
 				kCandleAt(at(10, 0), "200"),
 			}, nil)
 
-		seriesDto, err := fixture.kCandleApplication.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		seriesDto, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(10, 30), Interval: "1h",
 		})
 
@@ -662,9 +662,9 @@ func TestKCandleApplicationGetSeries(t *testing.T) {
 	})
 
 	t.Run("refuses a range cut into more buckets than one query may answer with", func(t *testing.T) {
-		fixture := newApplicationUnderTest(t)
+		fixture := newRoundTheClockUseCaseUnderTest(t)
 
-		_, err := fixture.kCandleApplication.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		_, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol:    "BTCUSDT",
 			StartTime: at(0, 0),
 			// 剛好 1000 格還在上限之內，多一格才是「要太多」。
@@ -677,41 +677,41 @@ func TestKCandleApplicationGetSeries(t *testing.T) {
 	})
 }
 
-func TestKCandleApplicationGetUpdateDelete(t *testing.T) {
+func TestKCandleUseCaseGetUpdateDelete(t *testing.T) {
 	t.Run("hands back the named candle", func(t *testing.T) {
-		fixture := newApplicationUnderTest(t)
+		fixture := newRoundTheClockUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindOne(gomock.Any(), "BTCUSDT", at(9, 0)).Return(kCandleAt(at(9, 0), "110"), nil)
 
-		kCandleDto, err := fixture.kCandleApplication.GetKCandle(t.Context(), "BTCUSDT", at(9, 0))
+		kCandleDto, err := fixture.kCandleUseCase.GetKCandle(t.Context(), "BTCUSDT", at(9, 0))
 
 		assert.NoError(t, err)
 		assert.True(t, decimal.RequireFromString("110").Equal(kCandleDto.Close))
 	})
 
 	t.Run("hands back the updated figures", func(t *testing.T) {
-		fixture := newApplicationUnderTest(t)
+		fixture := newRoundTheClockUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().Update(gomock.Any(), gomock.Any()).Return(kCandleAt(at(9, 0), "120"), nil)
 
-		kCandleDto, err := fixture.kCandleApplication.UpdateKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
+		kCandleDto, err := fixture.kCandleUseCase.UpdateKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
 
 		assert.NoError(t, err)
 		assert.True(t, decimal.RequireFromString("120").Equal(kCandleDto.Close))
 	})
 
 	t.Run("reports a candle that does not exist as not found", func(t *testing.T) {
-		fixture := newApplicationUnderTest(t)
+		fixture := newRoundTheClockUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().Delete(gomock.Any(), "BTCUSDT", at(9, 0)).Return(ErrKCandleNotFound)
 
-		err := fixture.kCandleApplication.DeleteKCandle(t.Context(), "BTCUSDT", at(9, 0))
+		err := fixture.kCandleUseCase.DeleteKCandle(t.Context(), "BTCUSDT", at(9, 0))
 
 		assert.ErrorIs(t, err, ErrKCandleNotFound)
 	})
 
 	t.Run("removes the named candle", func(t *testing.T) {
-		fixture := newApplicationUnderTest(t)
+		fixture := newRoundTheClockUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().Delete(gomock.Any(), "BTCUSDT", at(9, 0)).Return(nil)
 
-		err := fixture.kCandleApplication.DeleteKCandle(t.Context(), "BTCUSDT", at(9, 0))
+		err := fixture.kCandleUseCase.DeleteKCandle(t.Context(), "BTCUSDT", at(9, 0))
 
 		assert.NoError(t, err)
 	})

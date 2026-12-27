@@ -24,7 +24,7 @@ type backfillRouterUnderTest struct {
 	marketDataProxy         *MockMarketDataProxy
 }
 
-// newBackfillRouterUnderTest wires real application and domain services, mocking only storage and the market source.
+// newBackfillRouterUnderTest wires the real use cases, mocking only storage and the market source.
 func newBackfillRouterUnderTest(t *testing.T) backfillRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
@@ -34,12 +34,11 @@ func newBackfillRouterUnderTest(t *testing.T) backfillRouterUnderTest {
 	now := func() time.Time { return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC) }
 
 	backfillHandler := NewKCandleBackfillHandler(
-		NewKCandleIngestionApplication(
-			NewKCandleIngestionService(
-				kCandleRepository, NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
-				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
-					market.MarketCrypto: {},
-				}), 5, time.Hour, 2, "replica-under-test")))
+		NewKCandleIngestionUseCase(
+			kCandleRepository, NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+				market.MarketCrypto: {},
+			}), 5, time.Hour, 2, "replica-under-test"))
 
 	engine := gin.New()
 	engine.POST("/k-candles/backfill", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backfillHandler.CatchUpSymbol)

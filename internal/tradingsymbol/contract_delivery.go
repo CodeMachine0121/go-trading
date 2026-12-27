@@ -8,14 +8,14 @@ import (
 
 // ContractTradingSymbolHandler is a listing separate from the spot one, so the same code can be followed on both venues without changing the spot listing.
 type ContractTradingSymbolHandler struct {
-	contractTradingSymbolApplication *ContractTradingSymbolApplication
+	contractTradingSymbolUseCase *ContractTradingSymbolUseCase
 }
 
 func NewContractTradingSymbolHandler(
-	contractTradingSymbolApplication *ContractTradingSymbolApplication,
+	contractTradingSymbolUseCase *ContractTradingSymbolUseCase,
 ) *ContractTradingSymbolHandler {
 	return &ContractTradingSymbolHandler{
-		contractTradingSymbolApplication: contractTradingSymbolApplication,
+		contractTradingSymbolUseCase: contractTradingSymbolUseCase,
 	}
 }
 
@@ -24,7 +24,7 @@ func (contractTradingSymbolHandler *ContractTradingSymbolHandler) ListContractTr
 	ginContext *gin.Context,
 ) {
 	contractTradingSymbolDtos, findError := contractTradingSymbolHandler.
-		contractTradingSymbolApplication.ListContractTradingSymbols(ginContext.Request.Context())
+		contractTradingSymbolUseCase.ListContractTradingSymbols(ginContext.Request.Context())
 	if findError != nil {
 		ginContext.JSON(http.StatusBadGateway, gin.H{"message": findError.Error()})
 

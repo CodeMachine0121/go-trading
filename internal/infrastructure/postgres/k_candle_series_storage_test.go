@@ -13,7 +13,7 @@ import (
 
 // Which candles fall in a half-covered bucket is decided by the storage range filter, so this needs the real database.
 func TestGetKCandleSeriesAgainstStorage(t *testing.T) {
-	newSeriesService := func(t *testing.T) *kcandle.KCandleService {
+	newSeriesService := func(t *testing.T) *kcandle.KCandleUseCase {
 		t.Helper()
 
 		database := newTestDatabase(t)
@@ -24,7 +24,7 @@ func TestGetKCandleSeriesAgainstStorage(t *testing.T) {
 		require.NoError(t, saveError)
 
 		// 未登錄的交易標的視為永不收盤的市場，所以每一分鐘都算數。
-		return kcandle.NewKCandleService(
+		return kcandle.NewKCandleUseCase(
 			kCandleRepository, NewKCandleSummaryDayRepository(database), NewTradingSymbolRepository(database), NewTradingSymbolRepository(database), func() time.Time { return at(12, 0) },
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			1000, nil)

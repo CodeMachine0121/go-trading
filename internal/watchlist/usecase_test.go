@@ -34,10 +34,10 @@ func newWatchlistApplicationUnderTest(t *testing.T) watchlistApplicationUnderTes
 
 	return watchlistApplicationUnderTest{
 		watchlistApplication: NewWatchlistApplication(
-			tradingsymbol.NewTradingSymbolService(
+			tradingsymbol.NewTradingSymbolUseCase(
 				tradingSymbolRepository, kCandleRepository,
 				symbolLookupProxy, watchlistNow,
-				watchlistMarketCatalog()), kcandle.NewKCandleIngestionService(
+				watchlistMarketCatalog()), kcandle.NewKCandleIngestionUseCase(
 				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(controller), tradingSymbolRepository,
 				marketDataProxy, watchlistNow, testsupport.NeverSleeps(t),
 				watchlistMarketCatalog(), 5, time.Hour, 2, "replica-under-test")),

@@ -46,14 +46,14 @@ func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUn
 	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(
 		statisticRepository, symbolRepository, statisticProxy,
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
-	ingestionService := contractkcandle.NewContractKCandleIngestionService(
+	ingestionService := contractkcandle.NewContractKCandleIngestionUseCase(
 		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController), symbolRepository,
 		marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
-	symbolService := tradingsymbol.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, now)
+	symbolService := tradingsymbol.NewContractTradingSymbolUseCase(symbolRepository, candleRepository, lookupProxy, now)
 	symbolHandler := tradingsymbol.NewContractTradingSymbolHandler(
-		tradingsymbol.NewContractTradingSymbolApplication(symbolService))
+		symbolService)
 	watchlistHandler := NewContractWatchlistHandler(
 		NewContractWatchlistApplication(
 			symbolService,

@@ -88,21 +88,21 @@ func TestContractHistorySyncAgainstStorage(t *testing.T) {
 		NewContractPositionStatisticRepository(database), symbols,
 		contractmarketdata.NewMockContractPositionStatisticProxy(controller), archiveWithoutStatistics(controller),
 		func() time.Time { return at(12, 0) }, 1000)
-	ingestion := contractkcandle.NewContractKCandleIngestionService(candles, runs, symbols, venue,
+	ingestion := contractkcandle.NewContractKCandleIngestionUseCase(candles, runs, symbols, venue,
 		func() time.Time { return at(12, 0) }, func(time.Duration) {},
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, statistics, 2, "replica-under-test")
 
-	started, startError := ingestion.StartHistorySyncFor(
+	started, startError := ingestion.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 1}, 10)
 	require.NoError(t, startError)
 	require.Eventually(t, func() bool {
-		run, findError := ingestion.GetHistorySyncRun(t.Context(), started.ID)
+		run, findError := ingestion.GetSymbolHistorySync(t.Context(), started.ID)
 
 		return findError == nil && run.Status != "running"
 	}, 5*time.Second, 5*time.Millisecond)
 
-	ended, findError := ingestion.GetHistorySyncRun(t.Context(), started.ID)
+	ended, findError := ingestion.GetSymbolHistorySync(t.Context(), started.ID)
 	require.NoError(t, findError)
 	assert.Equal(t, "succeeded", ended.Status)
 	assert.Equal(t, 2, ended.TotalChunks)
@@ -165,7 +165,7 @@ func TestGetKCandleContractSeriesAgainstStorage(t *testing.T) {
 				_, saveError := candles.Save(t.Context(), contractCandleAt("BTCUSDT", openTime, closePrice))
 				require.NoError(t, saveError)
 			}
-			service := contractkcandle.NewKCandleContractService(
+			service := contractkcandle.NewKCandleContractUseCase(
 				candles, NewKCandleContractSummaryDayRepository(database), NewContractTradingSymbolRepository(database),
 				func() time.Time { return at(12, 0) },
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),

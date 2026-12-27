@@ -36,10 +36,10 @@ func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 
 	watchlistHandler := NewWatchlistHandler(
 		NewWatchlistApplication(
-			tradingsymbol.NewTradingSymbolService(
+			tradingsymbol.NewTradingSymbolUseCase(
 				tradingSymbolRepository, kCandleRepository,
 				symbolLookupProxy, watchlistChangedAt,
-				roundTheClockMarketCatalog()), kcandle.NewKCandleIngestionService(
+				roundTheClockMarketCatalog()), kcandle.NewKCandleIngestionUseCase(
 				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository,
 				marketDataProxy, watchlistChangedAt, testsupport.NeverSleeps(t),
 				roundTheClockMarketCatalog(), 5, time.Hour, 2, "replica-under-test")))

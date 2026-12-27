@@ -15,8 +15,8 @@ import (
 // registrationTime is a fixed stamp so registration times are stated rather than read from the wall clock.
 var registrationTime = time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
 
-type tradingSymbolServiceUnderTest struct {
-	tradingSymbolService    *TradingSymbolService
+type tradingSymbolUseCaseUnderTest struct {
+	tradingSymbolUseCase    *TradingSymbolUseCase
 	tradingSymbolRepository *MockTradingSymbolRepository
 	kCandleSymbolLister     *MockKCandleSymbolLister
 	symbolLookupProxy       *MockSymbolLookupProxy
@@ -25,21 +25,21 @@ type tradingSymbolServiceUnderTest struct {
 // closedMarketTime is a Taipei evening: Taiwan is shut, the round-the-clock market is not.
 var closedMarketTime = time.Date(2026, 9, 7, 13, 0, 0, 0, time.UTC)
 
-func newTradingSymbolServiceUnderTest(t *testing.T) tradingSymbolServiceUnderTest {
-	return newTradingSymbolServiceUnderTestAt(t, registrationTime)
+func newTradingSymbolUseCaseUnderTest(t *testing.T) tradingSymbolUseCaseUnderTest {
+	return newTradingSymbolUseCaseUnderTestAt(t, registrationTime)
 }
 
-func newTradingSymbolServiceUnderTestAt(
+func newTradingSymbolUseCaseUnderTestAt(
 	t *testing.T, currentTime time.Time,
-) tradingSymbolServiceUnderTest {
+) tradingSymbolUseCaseUnderTest {
 	controller := gomock.NewController(t)
 	tradingSymbolRepository := NewMockTradingSymbolRepository(controller)
 	kCandleSymbolLister := NewMockKCandleSymbolLister(controller)
 	symbolLookupProxy := NewMockSymbolLookupProxy(controller)
 	now := func() time.Time { return currentTime }
 
-	return tradingSymbolServiceUnderTest{
-		tradingSymbolService: NewTradingSymbolService(
+	return tradingSymbolUseCaseUnderTest{
+		tradingSymbolUseCase: NewTradingSymbolUseCase(
 			tradingSymbolRepository, kCandleSymbolLister, symbolLookupProxy, now, testMarketCatalog()),
 		tradingSymbolRepository: tradingSymbolRepository,
 		kCandleSymbolLister:     kCandleSymbolLister,
@@ -116,11 +116,11 @@ func TestListTradingSymbols(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			fixture := newTradingSymbolServiceUnderTest(t)
+			fixture := newTradingSymbolUseCaseUnderTest(t)
 			fixture.tradingSymbolRepository.EXPECT().
 				FindAll(gomock.Any()).Return(registered(testCase.registeredSymbols...), nil)
 
-			tradingSymbolDtos, err := fixture.tradingSymbolService.ListTradingSymbols(t.Context())
+			tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
 
 			assert.NoError(t, err)
 			// These cases pin only which markets appear and their order; per-symbol fields are pinned separately.
@@ -130,11 +130,11 @@ func TestListTradingSymbols(t *testing.T) {
 	}
 
 	t.Run("reports a failure reading the registered markets", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		storageFailure := errors.New("storage unreachable")
 		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, storageFailure)
 
-		_, err := fixture.tradingSymbolService.ListTradingSymbols(t.Context())
+		_, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
 
 		assert.ErrorIs(t, err, storageFailure)
 	})
@@ -142,7 +142,7 @@ func TestListTradingSymbols(t *testing.T) {
 
 func TestRegisterHeldTradingSymbols(t *testing.T) {
 	t.Run("backfills unregistered symbols holding candles as unwatched", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
 			FindAll(gomock.Any()).Return(registered("BTCUSDT"), nil)
 		fixture.kCandleSymbolLister.EXPECT().
@@ -153,21 +153,21 @@ func TestRegisterHeldTradingSymbols(t *testing.T) {
 				{Symbol: "ADAUSDT", IsWatched: false},
 			}).Return(nil)
 
-		registeredNames, err := fixture.tradingSymbolService.RegisterHeldTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterHeldTradingSymbols(t.Context())
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"ADAUSDT", "XRPUSDT"}, registeredNames)
 	})
 
 	t.Run("is idempotent and skips writing when every held symbol is already registered", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
 			FindAll(gomock.Any()).Return(registered("BTCUSDT", "ETHUSDT"), nil)
 		fixture.kCandleSymbolLister.EXPECT().
 			FindDistinctSymbols(gomock.Any()).Return([]string{"BTCUSDT", "ETHUSDT"}, nil)
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).Times(0)
 
-		registeredNames, err := fixture.tradingSymbolService.RegisterHeldTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterHeldTradingSymbols(t.Context())
 
 		assert.NoError(t, err)
 		assert.Empty(t, registeredNames)
@@ -176,91 +176,91 @@ func TestRegisterHeldTradingSymbols(t *testing.T) {
 	t.Run("reports storage failures from reading or writing", func(t *testing.T) {
 		storageFailure := errors.New("storage unreachable")
 
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, storageFailure)
-		_, err := fixture.tradingSymbolService.RegisterHeldTradingSymbols(t.Context())
+		_, err := fixture.tradingSymbolUseCase.RegisterHeldTradingSymbols(t.Context())
 		assert.ErrorIs(t, err, storageFailure)
 
-		fixture = newTradingSymbolServiceUnderTest(t)
+		fixture = newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return(registered(), nil)
 		fixture.kCandleSymbolLister.EXPECT().FindDistinctSymbols(gomock.Any()).Return(nil, storageFailure)
-		_, err = fixture.tradingSymbolService.RegisterHeldTradingSymbols(t.Context())
+		_, err = fixture.tradingSymbolUseCase.RegisterHeldTradingSymbols(t.Context())
 		assert.ErrorIs(t, err, storageFailure)
 
-		fixture = newTradingSymbolServiceUnderTest(t)
+		fixture = newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return(registered(), nil)
 		fixture.kCandleSymbolLister.EXPECT().FindDistinctSymbols(gomock.Any()).Return([]string{"XRPUSDT"}, nil)
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).Return(storageFailure)
-		_, err = fixture.tradingSymbolService.RegisterHeldTradingSymbols(t.Context())
+		_, err = fixture.tradingSymbolUseCase.RegisterHeldTradingSymbols(t.Context())
 		assert.ErrorIs(t, err, storageFailure)
 	})
 }
 
 func TestRegisterDefaultTradingSymbols(t *testing.T) {
 	t.Run("registers both defaults on a database that has none", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return(registered(), nil)
 		fixture.tradingSymbolRepository.EXPECT().
 			RegisterAll(gomock.Any(), newlyRegistered("BTCUSDT", "ETHUSDT")).Return(nil)
 
-		registeredNames, err := fixture.tradingSymbolService.RegisterDefaultTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"BTCUSDT", "ETHUSDT"}, registeredNames)
 	})
 
 	t.Run("registers nothing and says so when both are already there", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
 			FindAll(gomock.Any()).Return(registered("BTCUSDT", "ETHUSDT"), nil)
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), newlyRegistered()).Return(nil)
 
-		registeredNames, err := fixture.tradingSymbolService.RegisterDefaultTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
 
 		assert.NoError(t, err)
 		assert.Empty(t, registeredNames)
 	})
 
 	t.Run("registers only the one that is missing", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return(registered("BTCUSDT"), nil)
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), newlyRegistered("ETHUSDT")).Return(nil)
 
-		registeredNames, err := fixture.tradingSymbolService.RegisterDefaultTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"ETHUSDT"}, registeredNames)
 	})
 
 	t.Run("leaves markets nobody asked about alone", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
 			FindAll(gomock.Any()).Return(registered("BTCUSDT", "ETHUSDT", "XRPUSDT"), nil)
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), newlyRegistered()).Return(nil)
 
-		registeredNames, err := fixture.tradingSymbolService.RegisterDefaultTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
 
 		assert.NoError(t, err)
 		assert.Empty(t, registeredNames)
 	})
 
 	t.Run("never writes when it cannot read what is already registered", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		storageFailure := errors.New("storage unreachable")
 		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, storageFailure)
 
-		_, err := fixture.tradingSymbolService.RegisterDefaultTradingSymbols(t.Context())
+		_, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
 
 		assert.ErrorIs(t, err, storageFailure)
 	})
 
 	t.Run("reports a failure while registering", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		storageFailure := errors.New("storage unreachable")
 		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return(registered(), nil)
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).Return(storageFailure)
 
-		_, err := fixture.tradingSymbolService.RegisterDefaultTradingSymbols(t.Context())
+		_, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
 
 		assert.ErrorIs(t, err, storageFailure)
 	})
@@ -268,7 +268,7 @@ func TestRegisterDefaultTradingSymbols(t *testing.T) {
 
 func TestAddToWatchlist(t *testing.T) {
 	t.Run("checks with the market, then starts watching", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "2330").Return(SymbolListingVo{IsListed: true}, nil)
 		fixture.tradingSymbolRepository.EXPECT().
@@ -280,7 +280,7 @@ func TestAddToWatchlist(t *testing.T) {
 			RegisteredAt: registrationTime,
 		}).Return(nil)
 
-		addError := fixture.tradingSymbolService.AddToWatchlist(
+		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
 		assert.NoError(t, addError)
@@ -288,7 +288,7 @@ func TestAddToWatchlist(t *testing.T) {
 
 	t.Run("stores what the venue calls it, alongside the code", func(t *testing.T) {
 		// Bare four-digit codes are unreadable at a glance.
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "2330").
 			Return(SymbolListingVo{IsListed: true, DisplayName: "台積電"}, nil)
@@ -302,7 +302,7 @@ func TestAddToWatchlist(t *testing.T) {
 			RegisteredAt: registrationTime,
 		}).Return(nil)
 
-		addError := fixture.tradingSymbolService.AddToWatchlist(
+		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
 		assert.NoError(t, addError)
@@ -310,7 +310,7 @@ func TestAddToWatchlist(t *testing.T) {
 
 	t.Run("writes the venue's name every time, so adding back is how a rename lands", func(t *testing.T) {
 		// Adding back is the one moment the venue is asked again, so its current name wins.
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "2330").
 			Return(SymbolListingVo{IsListed: true, DisplayName: "台積電控股"}, nil)
@@ -326,7 +326,7 @@ func TestAddToWatchlist(t *testing.T) {
 				return nil
 			})
 
-		addError := fixture.tradingSymbolService.AddToWatchlist(
+		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
 		assert.NoError(t, addError)
@@ -334,7 +334,7 @@ func TestAddToWatchlist(t *testing.T) {
 
 	t.Run("a market that names nothing leaves the name empty rather than repeating the code", func(t *testing.T) {
 		// A crypto pair is already its own name, so copying the code would show it twice.
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(gomock.Any(), market.MarketCrypto, "BTCUSDT").
 			Return(SymbolListingVo{IsListed: true}, nil)
@@ -347,18 +347,18 @@ func TestAddToWatchlist(t *testing.T) {
 				return nil
 			})
 
-		addError := fixture.tradingSymbolService.AddToWatchlist(
+		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "BTCUSDT", Market: "crypto"})
 
 		assert.NoError(t, addError)
 	})
 
 	t.Run("refuses a code the market has never heard of, and writes nothing", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "9999").Return(SymbolListingVo{}, nil)
 
-		addError := fixture.tradingSymbolService.AddToWatchlist(
+		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "9999", Market: "taiwanStock"})
 
 		assert.ErrorIs(t, addError, ErrTradingSymbolNotInMarket)
@@ -366,12 +366,12 @@ func TestAddToWatchlist(t *testing.T) {
 
 	t.Run("refuses when the market cannot be asked, and writes nothing", func(t *testing.T) {
 		// Distinct from the case above: the request is fine, so the advice is to retry rather than fix the input.
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "2330").
 			Return(SymbolListingVo{}, errors.New("market source unreachable"))
 
-		addError := fixture.tradingSymbolService.AddToWatchlist(
+		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
 		assert.ErrorIs(t, addError, ErrMarketDataSourceUnavailable)
@@ -380,25 +380,25 @@ func TestAddToWatchlist(t *testing.T) {
 
 	t.Run("refuses a blank code without asking any market", func(t *testing.T) {
 		// No lookup expectation is set, so reaching it would fail the test.
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 
-		addError := fixture.tradingSymbolService.AddToWatchlist(
+		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "   ", Market: "taiwanStock"})
 
 		assert.ErrorIs(t, addError, ErrWatchlistEntryValidation)
 	})
 
 	t.Run("refuses a market nobody offers without asking any market", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 
-		addError := fixture.tradingSymbolService.AddToWatchlist(
+		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "AAPL", Market: "nasdaq"})
 
 		assert.ErrorIs(t, addError, ErrWatchlistEntryValidation)
 	})
 
 	t.Run("adding one already watched leaves one entry", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		alreadyRegisteredAt := time.Date(2026, 9, 1, 1, 0, 0, 0, time.UTC)
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "2330").Return(SymbolListingVo{IsListed: true}, nil)
@@ -416,7 +416,7 @@ func TestAddToWatchlist(t *testing.T) {
 			RegisteredAt: alreadyRegisteredAt,
 		}).Return(nil)
 
-		addError := fixture.tradingSymbolService.AddToWatchlist(
+		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
 		assert.NoError(t, addError)
@@ -424,7 +424,7 @@ func TestAddToWatchlist(t *testing.T) {
 
 	t.Run("adding back one that was removed keeps its place in the queue", func(t *testing.T) {
 		// Registration order decides live-follow places, so briefly unwatching must not send a symbol to the back of the queue.
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		originallyRegisteredAt := time.Date(2026, 8, 1, 1, 0, 0, 0, time.UTC)
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "2330").Return(SymbolListingVo{IsListed: true}, nil)
@@ -441,21 +441,21 @@ func TestAddToWatchlist(t *testing.T) {
 			RegisteredAt: originallyRegisteredAt,
 		}).Return(nil)
 
-		addError := fixture.tradingSymbolService.AddToWatchlist(
+		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
 		assert.NoError(t, addError)
 	})
 
 	t.Run("reports a failure reading what is already registered", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		storageFailure := errors.New("storage unreachable")
 		fixture.symbolLookupProxy.EXPECT().
 			LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "2330").Return(SymbolListingVo{IsListed: true}, nil)
 		fixture.tradingSymbolRepository.EXPECT().
 			FindBySymbol(gomock.Any(), "2330").Return(TradingSymbol{}, false, storageFailure)
 
-		addError := fixture.tradingSymbolService.AddToWatchlist(
+		addError := fixture.tradingSymbolUseCase.AddToWatchlist(
 			t.Context(), WatchlistEntryDto{Symbol: "2330", Market: "taiwanStock"})
 
 		assert.ErrorIs(t, addError, storageFailure)
@@ -464,7 +464,7 @@ func TestAddToWatchlist(t *testing.T) {
 
 func TestRemoveFromWatchlist(t *testing.T) {
 	t.Run("stops watching without removing anything else", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		registeredAt := time.Date(2026, 8, 1, 1, 0, 0, 0, time.UTC)
 		fixture.tradingSymbolRepository.EXPECT().
 			FindBySymbol(gomock.Any(), "2330").
@@ -480,47 +480,47 @@ func TestRemoveFromWatchlist(t *testing.T) {
 			RegisteredAt: registeredAt,
 		}).Return(nil)
 
-		removeError := fixture.tradingSymbolService.RemoveFromWatchlist(t.Context(), "2330")
+		removeError := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "2330")
 
 		assert.NoError(t, removeError)
 	})
 
 	t.Run("removing one nobody registered is not a failure", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
 			FindBySymbol(gomock.Any(), "2330").Return(TradingSymbol{}, false, nil)
 
-		removeError := fixture.tradingSymbolService.RemoveFromWatchlist(t.Context(), "2330")
+		removeError := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "2330")
 
 		assert.NoError(t, removeError)
 	})
 
 	t.Run("removing one that was not being watched writes nothing", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
 			FindBySymbol(gomock.Any(), "2330").
 			Return(TradingSymbol{Symbol: "2330", IsWatched: false}, true, nil)
 
-		removeError := fixture.tradingSymbolService.RemoveFromWatchlist(t.Context(), "2330")
+		removeError := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "2330")
 
 		assert.NoError(t, removeError)
 	})
 
 	t.Run("refuses a blank code", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 
-		removeError := fixture.tradingSymbolService.RemoveFromWatchlist(t.Context(), "   ")
+		removeError := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "   ")
 
 		assert.ErrorIs(t, removeError, ErrWatchlistEntryValidation)
 	})
 
 	t.Run("reports a failure reading what is registered", func(t *testing.T) {
-		fixture := newTradingSymbolServiceUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		storageFailure := errors.New("storage unreachable")
 		fixture.tradingSymbolRepository.EXPECT().
 			FindBySymbol(gomock.Any(), "2330").Return(TradingSymbol{}, false, storageFailure)
 
-		removeError := fixture.tradingSymbolService.RemoveFromWatchlist(t.Context(), "2330")
+		removeError := fixture.tradingSymbolUseCase.RemoveFromWatchlist(t.Context(), "2330")
 
 		assert.ErrorIs(t, removeError, storageFailure)
 	})
@@ -537,7 +537,7 @@ func namesOfListed(tradingSymbolDtos []TradingSymbolDto) []string {
 }
 
 func TestEveryListedSymbolSaysWhichMarketItBelongsTo(t *testing.T) {
-	fixture := newTradingSymbolServiceUnderTest(t)
+	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]TradingSymbol{
 		{Symbol: "2330", Market: "taiwanStock", IsWatched: true, RegisteredAt: registrationTime},
 		{Symbol: "BTCUSDT", Market: "crypto", IsWatched: true, RegisteredAt: registrationTime},
@@ -545,7 +545,7 @@ func TestEveryListedSymbolSaysWhichMarketItBelongsTo(t *testing.T) {
 		{Symbol: "XRPUSDT"},
 	}, nil)
 
-	tradingSymbolDtos, err := fixture.tradingSymbolService.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
 
 	assert.NoError(t, err)
 	assert.Equal(t, "taiwanStock", listed(t, tradingSymbolDtos, "2330").Market)
@@ -555,14 +555,14 @@ func TestEveryListedSymbolSaysWhichMarketItBelongsTo(t *testing.T) {
 }
 
 func TestEveryListedSymbolSaysWhetherItsMarketIsTradingRightNow(t *testing.T) {
-	// The console cannot tell a holiday from an outage, so the service says whether the market is trading.
-	fixture := newTradingSymbolServiceUnderTest(t)
+	// The console cannot tell a holiday from an outage, so the use case says whether the market is trading.
+	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]TradingSymbol{
 		{Symbol: "2330", Market: "taiwanStock"},
 		{Symbol: "BTCUSDT", Market: "crypto"},
 	}, nil)
 
-	tradingSymbolDtos, err := fixture.tradingSymbolService.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
 
 	assert.NoError(t, err)
 	// registrationTime is 01:00 universal, which is 09:00 in Taipei on a Monday.
@@ -572,13 +572,13 @@ func TestEveryListedSymbolSaysWhetherItsMarketIsTradingRightNow(t *testing.T) {
 
 func TestAListingCarriesWhatEachVenueCallsItsSymbols(t *testing.T) {
 	// The code keys everything, so both travel: the console shows the pair and sends back only the code.
-	fixture := newTradingSymbolServiceUnderTest(t)
+	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]TradingSymbol{
 		{Symbol: "2330", Market: string(market.MarketTaiwanStock), DisplayName: "台積電"},
 		{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)},
 	}, nil)
 
-	tradingSymbolDtos, err := fixture.tradingSymbolService.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
 
 	assert.NoError(t, err)
 	assert.Equal(t, "台積電", listed(t, tradingSymbolDtos, "2330").DisplayName)
@@ -588,13 +588,13 @@ func TestAListingCarriesWhatEachVenueCallsItsSymbols(t *testing.T) {
 
 func TestAListingSaysWhichMarketsKeepHoursAndThereforeShut(t *testing.T) {
 	// "Trading now" and "keeps hours" coincide during a session, but only the latter tells a closed market from a quiet one.
-	fixture := newTradingSymbolServiceUnderTest(t)
+	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]TradingSymbol{
 		{Symbol: "2330", Market: string(market.MarketTaiwanStock)},
 		{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)},
 	}, nil)
 
-	tradingSymbolDtos, err := fixture.tradingSymbolService.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
 
 	assert.NoError(t, err)
 	assert.True(t, listed(t, tradingSymbolDtos, "2330").HasTradingSession)
@@ -604,7 +604,7 @@ func TestAListingSaysWhichMarketsKeepHoursAndThereforeShut(t *testing.T) {
 func TestALimitedMarketOnlyPromisesLiveUpdatesToSymbolsHoldingAPlace(t *testing.T) {
 	// Five places, six watched symbols returned in alphabetical order (as FindAll returns):
 	// places must be handed out in (RegisteredAt ASC, Symbol ASC) order without calling FindWatched.
-	fixture := newTradingSymbolServiceUnderTest(t)
+	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]TradingSymbol{
 		{Symbol: "1301", Market: "taiwanStock", IsWatched: true, RegisteredAt: registrationTime.Add(5 * time.Hour)},
 		{Symbol: "2317", Market: "taiwanStock", IsWatched: true, RegisteredAt: registrationTime.Add(3 * time.Hour)},
@@ -616,7 +616,7 @@ func TestALimitedMarketOnlyPromisesLiveUpdatesToSymbolsHoldingAPlace(t *testing.
 		{Symbol: "0050", Market: "taiwanStock", IsWatched: false, RegisteredAt: registrationTime.Add(-time.Hour)},
 	}, nil)
 
-	tradingSymbolDtos, err := fixture.tradingSymbolService.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
 
 	assert.NoError(t, err)
 	for _, holdingAPlace := range []string{"2330", "2454", "2603", "2317", "2412"} {
@@ -628,7 +628,7 @@ func TestALimitedMarketOnlyPromisesLiveUpdatesToSymbolsHoldingAPlace(t *testing.
 
 func TestALimitedMarketBreaksRegistrationTimeTiesBySymbolNameWithoutFindWatched(t *testing.T) {
 	// Six watched symbols sharing the same registration time: first five by Symbol ASC hold live places.
-	fixture := newTradingSymbolServiceUnderTest(t)
+	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]TradingSymbol{
 		{Symbol: "2603", Market: "taiwanStock", IsWatched: true, RegisteredAt: registrationTime},
 		{Symbol: "2454", Market: "taiwanStock", IsWatched: true, RegisteredAt: registrationTime},
@@ -638,7 +638,7 @@ func TestALimitedMarketBreaksRegistrationTimeTiesBySymbolNameWithoutFindWatched(
 		{Symbol: "1301", Market: "taiwanStock", IsWatched: true, RegisteredAt: registrationTime},
 	}, nil)
 
-	tradingSymbolDtos, err := fixture.tradingSymbolService.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
 
 	assert.NoError(t, err)
 	for _, holdingAPlace := range []string{"1301", "2317", "2330", "2412", "2454"} {
@@ -649,12 +649,12 @@ func TestALimitedMarketBreaksRegistrationTimeTiesBySymbolNameWithoutFindWatched(
 
 func TestAMarketWithNoCeilingAlwaysPromisesLiveUpdates(t *testing.T) {
 	// Looking is all it takes to start a follow, so there is nothing to warn about.
-	fixture := newTradingSymbolServiceUnderTest(t)
+	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]TradingSymbol{
 		{Symbol: "BTCUSDT", Market: "crypto"},
 	}, nil)
 
-	tradingSymbolDtos, err := fixture.tradingSymbolService.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
 
 	assert.NoError(t, err)
 	assert.True(t, listed(t, tradingSymbolDtos, "BTCUSDT").HasLiveUpdates)
@@ -662,12 +662,12 @@ func TestAMarketWithNoCeilingAlwaysPromisesLiveUpdates(t *testing.T) {
 
 func TestASymbolTakenOffTheWatchlistIsStillListed(t *testing.T) {
 	// Its candles remain queryable, so it must stay pickable.
-	fixture := newTradingSymbolServiceUnderTest(t)
+	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]TradingSymbol{
 		{Symbol: "2330", Market: "taiwanStock", IsWatched: false, RegisteredAt: registrationTime},
 	}, nil)
 
-	tradingSymbolDtos, err := fixture.tradingSymbolService.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
 
 	assert.NoError(t, err)
 	assert.Equal(t, []string{"2330"}, namesOfListed(tradingSymbolDtos))
@@ -693,14 +693,14 @@ func listed(
 }
 
 func TestAClosedMarketSaysSoOnEveryOneOfItsSymbols(t *testing.T) {
-	// Only the service knows the market's days off; the console would call a holiday an outage.
-	fixture := newTradingSymbolServiceUnderTestAt(t, closedMarketTime)
+	// Only the server knows the market's days off; the console would call a holiday an outage.
+	fixture := newTradingSymbolUseCaseUnderTestAt(t, closedMarketTime)
 	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]TradingSymbol{
 		{Symbol: "2330", Market: "taiwanStock", IsWatched: true, RegisteredAt: registrationTime},
 		{Symbol: "BTCUSDT", Market: "crypto", IsWatched: true, RegisteredAt: registrationTime},
 	}, nil)
 
-	tradingSymbolDtos, err := fixture.tradingSymbolService.ListTradingSymbols(t.Context())
+	tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
 
 	assert.NoError(t, err)
 	assert.False(t, listed(t, tradingSymbolDtos, "2330").IsWithinTradingSession)
@@ -711,33 +711,13 @@ func TestAClosedMarketSaysSoOnEveryOneOfItsSymbols(t *testing.T) {
 	assert.True(t, listed(t, tradingSymbolDtos, "BTCUSDT").HasLiveUpdates)
 }
 
-type tradingSymbolApplicationUnderTest struct {
-	tradingSymbolApplication *TradingSymbolApplication
-	tradingSymbolRepository  *MockTradingSymbolRepository
-}
-
-// newTradingSymbolApplicationUnderTest wires the real domain service, mocking only storage.
-func newTradingSymbolApplicationUnderTest(t *testing.T) tradingSymbolApplicationUnderTest {
-	controller := gomock.NewController(t)
-	tradingSymbolRepository := NewMockTradingSymbolRepository(controller)
-
-	return tradingSymbolApplicationUnderTest{
-		tradingSymbolApplication: NewTradingSymbolApplication(
-			NewTradingSymbolService(
-				tradingSymbolRepository, NewMockKCandleSymbolLister(controller),
-				NewMockSymbolLookupProxy(controller), tradingSymbolNow,
-				tradingSymbolMarketCatalog())),
-		tradingSymbolRepository: tradingSymbolRepository,
-	}
-}
-
-func TestTradingSymbolApplicationListTradingSymbols(t *testing.T) {
+func TestTradingSymbolUseCaseListTradingSymbols(t *testing.T) {
 	t.Run("hands back the registered markets sorted by name", func(t *testing.T) {
-		fixture := newTradingSymbolApplicationUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
 			FindAll(gomock.Any()).Return([]TradingSymbol{{Symbol: "ETHUSDT"}, {Symbol: "BTCUSDT"}}, nil)
 
-		tradingSymbolDtos, err := fixture.tradingSymbolApplication.ListTradingSymbols(t.Context())
+		tradingSymbolDtos, err := fixture.tradingSymbolUseCase.ListTradingSymbols(t.Context())
 
 		assert.NoError(t, err)
 		assert.Equal(t,
@@ -749,39 +729,15 @@ func TestTradingSymbolApplicationListTradingSymbols(t *testing.T) {
 	})
 }
 
-func TestTradingSymbolApplicationRegisterDefaults(t *testing.T) {
+func TestTradingSymbolUseCaseRegisterDefaults(t *testing.T) {
 	t.Run("reports which markets this run newly registered", func(t *testing.T) {
-		fixture := newTradingSymbolApplicationUnderTest(t)
+		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]TradingSymbol{}, nil)
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).Return(nil)
 
-		registeredNames, err := fixture.tradingSymbolApplication.RegisterDefaultTradingSymbols(t.Context())
+		registeredNames, err := fixture.tradingSymbolUseCase.RegisterDefaultTradingSymbols(t.Context())
 
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"BTCUSDT", "ETHUSDT"}, registeredNames)
-	})
-}
-
-// tradingSymbolNow is a fixed moment, so registration times are stated rather than read from the wall clock.
-func tradingSymbolNow() time.Time {
-	return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
-}
-
-func tradingSymbolMarketCatalog() market.MarketCatalogDomain {
-	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
-		market.MarketCrypto: {},
-		market.MarketTaiwanStock: {
-			TradingSession: market.TradingSessionVo{
-				Location:   time.FixedZone("Asia/Taipei", 8*60*60),
-				DailyStart: 9 * time.Hour,
-				DailyEnd:   13*time.Hour + 30*time.Minute,
-				Weekdays: []time.Weekday{
-					time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday,
-				},
-			},
-			FollowsFixedRoster:         true,
-			SimultaneousChannelCeiling: 1,
-			SymbolsPerLiveChannel:      5,
-		},
 	})
 }

@@ -31,7 +31,7 @@ func newSpotHistorySyncUnderTest(t *testing.T) ingestionUnderTest {
 
 func startSpotHistorySync(t *testing.T, underTest ingestionUnderTest) error {
 	t.Helper()
-	_, startError := underTest.service.StartHistorySyncFor(t.Context(), historySyncOf("BTCUSDT", 2), historyCeilingDays)
+	_, startError := underTest.useCase.StartSymbolHistorySync(t.Context(), historySyncOf("BTCUSDT", 2), historyCeilingDays)
 
 	return startError
 }

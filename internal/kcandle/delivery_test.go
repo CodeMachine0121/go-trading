@@ -40,9 +40,8 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 	tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).
 		Return(nil).AnyTimes()
 
-	kCandleHandler := NewKCandleHandler(NewKCandleApplication(
-		NewKCandleService(
-			kCandleRepository, NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, now, testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, nil)))
+	kCandleHandler := NewKCandleHandler(NewKCandleUseCase(
+		kCandleRepository, NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, now, testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, nil))
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()

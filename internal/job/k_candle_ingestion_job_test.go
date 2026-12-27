@@ -82,11 +82,10 @@ func newJobUnderTestWith(
 		FindWatched(gomock.Any()).Return(watchedSymbols, nil).AnyTimes()
 
 	ingestionJob := NewKCandleIngestionJob(
-		kcandle.NewKCandleIngestionApplication(
-			kcandle.NewKCandleIngestionService(
-				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
-				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
-				roundCandleCount, lookback, 2, "replica-under-test")),
+		kcandle.NewKCandleIngestionUseCase(
+			kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
+			roundCandleCount, lookback, 2, "replica-under-test"),
 		jobLeadershipUseCase, testInterval)
 	t.Cleanup(ingestionJob.Stop)
 
@@ -222,11 +221,10 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 	}, nil).AnyTimes()
 
 	ingestionJob := NewKCandleIngestionJob(
-		kcandle.NewKCandleIngestionApplication(
-			kcandle.NewKCandleIngestionService(
-				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
-				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
-				roundCandleCount, lookback, 2, "replica-under-test")),
+		kcandle.NewKCandleIngestionUseCase(
+			kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
+			roundCandleCount, lookback, 2, "replica-under-test"),
 		onDuty(t), testInterval)
 	// Released first so a failing test cannot leave the round blocked.
 	t.Cleanup(releaseTheRound)

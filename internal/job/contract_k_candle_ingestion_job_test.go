@@ -75,13 +75,12 @@ func newContractJobUnderTestWith(
 	symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watchedSymbols, nil).AnyTimes()
 
 	ingestionJob := NewContractKCandleIngestionJob(
-		contractkcandle.NewKCandleContractIngestionApplication(
-			contractkcandle.NewContractKCandleIngestionService(
-				candleRepository,
-				contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController),
-				symbolRepository, marketDataProxy, now, sleep,
-				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
-				roundCandleCount, lookback, nil, 2, "replica-under-test")),
+		contractkcandle.NewContractKCandleIngestionUseCase(
+			candleRepository,
+			contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController),
+			symbolRepository, marketDataProxy, now, sleep,
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
+			roundCandleCount, lookback, nil, 2, "replica-under-test"),
 		jobLeadershipUseCase, testInterval)
 	t.Cleanup(ingestionJob.Stop)
 
@@ -172,13 +171,12 @@ func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 		}).AnyTimes()
 
 	ingestionJob := NewContractKCandleIngestionJob(
-		contractkcandle.NewKCandleContractIngestionApplication(
-			contractkcandle.NewContractKCandleIngestionService(
-				candleRepository,
-				contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController),
-				symbolRepository, marketDataProxy, now, sleep,
-				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
-				roundCandleCount, lookback, nil, 2, "replica-under-test")),
+		contractkcandle.NewContractKCandleIngestionUseCase(
+			candleRepository,
+			contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController),
+			symbolRepository, marketDataProxy, now, sleep,
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
+			roundCandleCount, lookback, nil, 2, "replica-under-test"),
 		onDuty(t), testInterval)
 	t.Cleanup(ingestionJob.Stop)
 
@@ -223,13 +221,12 @@ func contractJobReaching(
 		}).AnyTimes()
 
 	ingestionJob := NewContractKCandleIngestionJob(
-		contractkcandle.NewKCandleContractIngestionApplication(
-			contractkcandle.NewContractKCandleIngestionService(
-				candleRepository,
-				contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController),
-				symbolRepository, marketDataProxy, now, sleep,
-				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
-				roundCandleCount, lookback, nil, 2, "replica-under-test")),
+		contractkcandle.NewContractKCandleIngestionUseCase(
+			candleRepository,
+			contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController),
+			symbolRepository, marketDataProxy, now, sleep,
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
+			roundCandleCount, lookback, nil, 2, "replica-under-test"),
 		onDuty(t), testInterval)
 	t.Cleanup(ingestionJob.Stop)
 

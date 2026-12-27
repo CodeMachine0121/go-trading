@@ -44,9 +44,9 @@ func newChartDrawingRouterUnderTest(t *testing.T) chartDrawingRouterUnderTest {
 	chartDrawingHandler := NewChartDrawingHandler(NewChartDrawingApplication(
 		NewChartDrawingService(
 			fixture.chartDrawingBoardRepository,
-			kcandle.NewKCandleService(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController),
+			kcandle.NewKCandleUseCase(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController),
 				tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
-			contractkcandle.NewKCandleContractService(contractkcandle.NewMockKCandleContractRepository(mockController),
+			contractkcandle.NewKCandleContractUseCase(contractkcandle.NewMockKCandleContractRepository(mockController),
 				contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now, marketCatalog, 1000, nil),
 			ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20})))

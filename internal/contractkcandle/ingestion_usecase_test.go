@@ -73,7 +73,7 @@ func reportedContractCandleWithoutMarkPrice(openTime time.Time) ContractMarketKC
 }
 
 type contractIngestionUnderTest struct {
-	service                   *ContractKCandleIngestionService
+	useCase                   *ContractKCandleIngestionUseCase
 	kCandleContractRepository *MockKCandleContractRepository
 	syncRunRepository         *MockKCandleContractHistorySyncRunRepository
 	symbolRepository          *tradingsymbol.MockContractTradingSymbolRepository
@@ -150,7 +150,7 @@ func newContractHistorySyncUnderTestCounting(
 	sleep := func(wait time.Duration) { *waits = append(*waits, wait) }
 
 	return contractIngestionUnderTest{
-		service: NewContractKCandleIngestionService(
+		useCase: NewContractKCandleIngestionUseCase(
 			kCandleContractRepository, syncRunRepository, symbolRepository,
 			marketDataProxy, now, sleep,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
@@ -202,7 +202,7 @@ func TestContractRoundStoresTheCandlesTheVenueAnsweredWith(t *testing.T) {
 	underTest.kCandleContractRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(KCandleContract{}, nil).Times(3)
 
-	report, runError := underTest.service.RunScheduledRound(t.Context())
+	report, runError := underTest.useCase.RunScheduledRound(t.Context())
 
 	require.NoError(t, runError)
 	require.Len(t, report.SymbolReports, 1)
@@ -223,7 +223,7 @@ func TestContractRoundSkipsTheMinuteWhoseMarkPriceNeverArrived(t *testing.T) {
 	underTest.kCandleContractRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(KCandleContract{}, nil).Times(1)
 
-	report, runError := underTest.service.RunScheduledRound(t.Context())
+	report, runError := underTest.useCase.RunScheduledRound(t.Context())
 
 	require.NoError(t, runError)
 	require.Len(t, report.SymbolReports, 1)
@@ -247,7 +247,7 @@ func TestContractRoundSkipsTheMinuteWhosePremiumIndexNeverArrived(t *testing.T) 
 	underTest.kCandleContractRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(KCandleContract{}, nil).Times(1)
 
-	report, runError := underTest.service.RunScheduledRound(t.Context())
+	report, runError := underTest.useCase.RunScheduledRound(t.Context())
 
 	require.NoError(t, runError)
 	require.Len(t, report.SymbolReports, 1)
@@ -263,7 +263,7 @@ func TestContractRoundStoresNothingWhenTheVenueWillNotAnswer(t *testing.T) {
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		Return(nil, errSourceUnreachable)
 
-	report, runError := underTest.service.RunScheduledRound(t.Context())
+	report, runError := underTest.useCase.RunScheduledRound(t.Context())
 
 	require.NoError(t, runError)
 	require.Len(t, report.SymbolReports, 1)
@@ -290,7 +290,7 @@ func TestContractRoundDoesNotStoreTheMinuteStillRunning(t *testing.T) {
 			return storedCandle, nil
 		}).AnyTimes()
 
-	report, runError := underTest.service.RunScheduledRound(t.Context())
+	report, runError := underTest.useCase.RunScheduledRound(t.Context())
 
 	require.NoError(t, runError)
 	assert.Equal(t, 1, report.SymbolReports[0].StoredCount)
@@ -304,8 +304,8 @@ func TestContractRoundKeepsFetchingThroughTheNightAndNeverPresumesAHoliday(t *te
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		Return([]ContractMarketKCandleVo{}, nil).Times(2)
 
-	firstReport, firstError := underTest.service.RunScheduledRound(t.Context())
-	secondReport, secondError := underTest.service.RunScheduledRound(t.Context())
+	firstReport, firstError := underTest.useCase.RunScheduledRound(t.Context())
+	secondReport, secondError := underTest.useCase.RunScheduledRound(t.Context())
 
 	require.NoError(t, firstError)
 	require.NoError(t, secondError)
@@ -331,7 +331,7 @@ func TestContractRoundLeavesOneContractsFailureToItself(t *testing.T) {
 		}).AnyTimes()
 	underTest.storingEveryCandle()
 
-	report, runError := underTest.service.RunScheduledRound(t.Context())
+	report, runError := underTest.useCase.RunScheduledRound(t.Context())
 
 	require.NoError(t, runError)
 	require.Len(t, report.SymbolReports, 2)
@@ -359,7 +359,7 @@ func TestContractBackfillResumesAfterTheNewestStoredCandle(t *testing.T) {
 			return []ContractMarketKCandleVo{}, nil
 		})
 
-	_, runError := underTest.service.RunBackfill(t.Context())
+	_, runError := underTest.useCase.RunBackfill(t.Context())
 
 	require.NoError(t, runError)
 	assert.Equal(t, ingestionAt(9, 1, 0), askedWindow.StartTime)
@@ -371,7 +371,7 @@ func TestContractBackfillForOneContractRefusesAnUnregisteredName(t *testing.T) {
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{}, false, nil)
 
-	_, catchUpError := underTest.service.RunBackfillFor(t.Context(), "BTCUSDT")
+	_, catchUpError := underTest.useCase.CatchUpSymbol(t.Context(), "BTCUSDT")
 
 	assert.ErrorIs(t, catchUpError, tradingsymbol.ErrTradingSymbolNotRegistered)
 }
@@ -379,7 +379,7 @@ func TestContractBackfillForOneContractRefusesAnUnregisteredName(t *testing.T) {
 func TestContractBackfillForOneContractRefusesABlankName(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 
-	_, catchUpError := underTest.service.RunBackfillFor(t.Context(), "   ")
+	_, catchUpError := underTest.useCase.CatchUpSymbol(t.Context(), "   ")
 
 	assert.ErrorIs(t, catchUpError, tradingsymbol.ErrTradingSymbolNamed)
 }
@@ -458,7 +458,7 @@ func TestContractHistorySyncAnswersBeforeItHasFetchedAnything(t *testing.T) {
 	underTest.kCandleContractRepository.EXPECT().
 		SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
 
-	startedRun, startError := underTest.service.StartHistorySyncFor(
+	startedRun, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -481,7 +481,7 @@ func TestContractHistorySyncDoesNotAskAboutADayItAlreadyHoldsWhole(t *testing.T)
 		Return(100000, nil).AnyTimes()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Times(0)
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -502,7 +502,7 @@ func TestContractHistorySyncAsksAgainAboutADayItOnlyHoldsHalfOf(t *testing.T) {
 	underTest.kCandleContractRepository.EXPECT().
 		SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(1, nil).AnyTimes()
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -524,7 +524,7 @@ func TestContractHistorySyncSucceedsWhenTheContractDidNotYetExist(t *testing.T) 
 	underTest.kCandleContractRepository.EXPECT().
 		SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -544,7 +544,7 @@ func TestContractHistorySyncWritesWhatTheVenueRefusedWithoutFailingTheRun(t *tes
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		Return(nil, errSourceUnreachable).AnyTimes()
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -563,7 +563,7 @@ func TestContractHistorySyncFailsTheRunWhenStorageBreaks(t *testing.T) {
 		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(0, errSourceUnreachable).AnyTimes()
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -576,10 +576,10 @@ func TestContractHistorySyncFailsTheRunWhenStorageBreaks(t *testing.T) {
 func TestContractHistorySyncRefusesALookbackThatIsNotAStretch(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 
-	_, zeroError := underTest.service.StartHistorySyncFor(
+	_, zeroError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 0},
 		contractHistoryCeilingDays)
-	_, overCeilingError := underTest.service.StartHistorySyncFor(
+	_, overCeilingError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 99999},
 		contractHistoryCeilingDays)
 
@@ -595,7 +595,7 @@ func TestContractHistorySyncRefusesASecondRunOnTheSameContract(t *testing.T) {
 		KCandleContractHistorySyncRun{},
 		kcandle.KCandleHistorySyncInProgress("BTCUSDT"))
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -612,8 +612,8 @@ func TestContractHistorySyncRunIsReadableByItsNumber(t *testing.T) {
 	underTest.syncRunRepository.EXPECT().FindOne(gomock.Any(), uint(8)).Return(
 		KCandleContractHistorySyncRun{}, false, nil)
 
-	foundRun, foundError := underTest.service.GetHistorySyncRun(t.Context(), 7)
-	_, missingError := underTest.service.GetHistorySyncRun(t.Context(), 8)
+	foundRun, foundError := underTest.useCase.GetSymbolHistorySync(t.Context(), 7)
+	_, missingError := underTest.useCase.GetSymbolHistorySync(t.Context(), 8)
 
 	require.NoError(t, foundError)
 	assert.Equal(t, uint(7), foundRun.ID)
@@ -627,7 +627,7 @@ func TestContractHistorySyncSweepsTheRunsARestartCutOff(t *testing.T) {
 		FailRunningOutside(gomock.Any(), []string{"replica-b"}, "interrupted by restart", ingestionAt(9, 7, 30)).
 		Return(2, nil)
 
-	sweptCount, sweepError := underTest.service.FailInterruptedWork(t.Context(), []string{"replica-b"})
+	sweptCount, sweepError := underTest.useCase.FailInterruptedWork(t.Context(), []string{"replica-b"})
 
 	require.NoError(t, sweepError)
 	assert.Equal(t, 2, sweptCount)
@@ -639,7 +639,7 @@ func TestContractRoundRefusesRulesItCannotSettle(t *testing.T) {
 	now := func() time.Time { return ingestionAt(9, 7, 30) }
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	symbolRepository.EXPECT().FindWatched(gomock.Any()).Times(0)
-	brokenService := NewContractKCandleIngestionService(
+	brokenUseCase := NewContractKCandleIngestionUseCase(
 		NewMockKCandleContractRepository(mockController),
 		NewMockKCandleContractHistorySyncRunRepository(mockController),
 		symbolRepository,
@@ -648,9 +648,9 @@ func TestContractRoundRefusesRulesItCannotSettle(t *testing.T) {
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		0, lookback, nil, 2, "replica-under-test")
 
-	_, roundError := brokenService.RunScheduledRound(t.Context())
-	_, backfillError := brokenService.RunBackfill(t.Context())
-	_, catchUpError := brokenService.RunBackfillFor(t.Context(), "BTCUSDT")
+	_, roundError := brokenUseCase.RunScheduledRound(t.Context())
+	_, backfillError := brokenUseCase.RunBackfill(t.Context())
+	_, catchUpError := brokenUseCase.CatchUpSymbol(t.Context(), "BTCUSDT")
 
 	assert.Error(t, roundError)
 	assert.Error(t, backfillError)
@@ -662,8 +662,8 @@ func TestContractRoundReportsAWatchlistItCannotRead(t *testing.T) {
 	underTest.symbolRepository.EXPECT().FindWatched(gomock.Any()).
 		Return(nil, errSourceUnreachable).Times(2)
 
-	_, roundError := underTest.service.RunScheduledRound(t.Context())
-	_, backfillError := underTest.service.RunBackfill(t.Context())
+	_, roundError := underTest.useCase.RunScheduledRound(t.Context())
+	_, backfillError := underTest.useCase.RunBackfill(t.Context())
 
 	assert.ErrorIs(t, roundError, errSourceUnreachable)
 	assert.ErrorIs(t, backfillError, errSourceUnreachable)
@@ -676,7 +676,7 @@ func TestContractBackfillReportsStorageItCannotReadTheGapFrom(t *testing.T) {
 		Return(nil, errSourceUnreachable)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Times(0)
 
-	report, runError := underTest.service.RunBackfill(t.Context())
+	report, runError := underTest.useCase.RunBackfill(t.Context())
 
 	require.NoError(t, runError)
 	assert.Contains(t, report.SymbolReports[0].FetchFailureReason, "market source unreachable")
@@ -689,7 +689,7 @@ func TestContractBackfillAsksForNothingWhenTheGapIsAlreadyClosed(t *testing.T) {
 		[]KCandleContract{{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 6, 0)}}, nil)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Times(0)
 
-	report, runError := underTest.service.RunBackfill(t.Context())
+	report, runError := underTest.useCase.RunBackfill(t.Context())
 
 	require.NoError(t, runError)
 	assert.Equal(t, 0, report.SymbolReports[0].StoredCount)
@@ -704,7 +704,7 @@ func TestContractRoundNotesACandleStorageWouldNotTake(t *testing.T) {
 	underTest.kCandleContractRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(KCandleContract{}, errSourceUnreachable)
 
-	report, runError := underTest.service.RunScheduledRound(t.Context())
+	report, runError := underTest.useCase.RunScheduledRound(t.Context())
 
 	require.NoError(t, runError)
 	assert.Equal(t, 0, report.SymbolReports[0].StoredCount)
@@ -724,7 +724,7 @@ func TestContractRoundStopsNamingSkippedCandlesOnceThereAreTooMany(t *testing.T)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		Return(brokenCandles, nil)
 
-	report, runError := underTest.service.RunScheduledRound(t.Context())
+	report, runError := underTest.useCase.RunScheduledRound(t.Context())
 
 	require.NoError(t, runError)
 	symbolReport := report.SymbolReports[0]
@@ -744,7 +744,7 @@ func TestContractHistorySyncFailsTheRunWhenStoringABatchBreaks(t *testing.T) {
 	underTest.kCandleContractRepository.EXPECT().
 		SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, errSourceUnreachable).AnyTimes()
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -758,7 +758,7 @@ func TestContractHistorySyncReportsAContractItCannotLookUp(t *testing.T) {
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{}, false, errSourceUnreachable)
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -793,7 +793,7 @@ func TestContractHistorySyncKeepsTryingToCloseOffARunStorageKeepsRefusing(t *tes
 			return KCandleContractHistorySyncRun{}, errSourceUnreachable
 		}).AnyTimes()
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -818,7 +818,7 @@ func TestContractHistorySyncClosesTheRunOffWhenTheWalkBreaksDown(t *testing.T) {
 			panic("storage went away mid-walk")
 		}).AnyTimes()
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -848,7 +848,7 @@ func TestContractHistorySyncAsksForTheWholeStretchTheCallerNamedOneDayAtATime(t 
 			return []ContractMarketKCandleVo{reportedContractCandle(ingestionAt(9, 5, 0))}, nil
 		}).AnyTimes()
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -883,7 +883,7 @@ func TestContractHistorySyncStoresNothingForAStretchWithNoMarkPriceAtAll(t *test
 	underTest.kCandleContractRepository.EXPECT().
 		SaveAllIfAbsent(gomock.Any(), gomock.Len(0)).Return(0, nil).AnyTimes()
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -912,7 +912,7 @@ func TestContractHistorySyncLeavesOldCandlesAsTheyWereWhenTheVenueNoLongerHasThe
 	underTest.kCandleContractRepository.EXPECT().
 		SaveAllIfAbsent(gomock.Any(), gomock.Len(0)).Return(0, nil).AnyTimes()
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 1},
 		contractHistoryCeilingDays)
 
@@ -942,7 +942,7 @@ func TestContractRoundDoesNotReachBackToAnOldCandleBeforeItsRecentMinutes(t *tes
 			return candle, nil
 		})
 
-	report, runError := underTest.service.RunScheduledRound(t.Context())
+	report, runError := underTest.useCase.RunScheduledRound(t.Context())
 
 	require.NoError(t, runError)
 	assert.Equal(t, 1, report.SymbolReports[0].StoredCount)
@@ -971,7 +971,7 @@ func TestContractHistorySyncStartsWhileAPlaceIsFree(t *testing.T) {
 			underTest.kCandleContractRepository.EXPECT().
 				SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
 
-			startedRun, startError := underTest.service.StartHistorySyncFor(
+			startedRun, startError := underTest.useCase.StartSymbolHistorySync(
 				t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "ETHUSDT", LookbackDays: 2},
 				contractHistoryCeilingDays)
 
@@ -988,7 +988,7 @@ func TestContractHistorySyncIsRefusedWhileEveryPlaceIsTaken(t *testing.T) {
 	underTest.syncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Times(0)
 
-	_, startError := underTest.service.StartHistorySyncFor(
+	_, startError := underTest.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "ETHUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -1005,13 +1005,13 @@ func TestContractHistorySyncStartsNothingWhenTheRunningSyncsCannotBeCounted(t *t
 	symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "ETHUSDT", IsWatched: true}, true, nil)
 	now := func() time.Time { return ingestionAt(9, 7, 30) }
-	ingestionService := NewContractKCandleIngestionService(
+	ingestionUseCase := NewContractKCandleIngestionUseCase(
 		NewMockKCandleContractRepository(mockController), syncRunRepository, symbolRepository,
 		NewMockContractMarketDataProxy(mockController), now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		roundCandleCount, lookback, nil, 2, "replica-under-test")
 
-	_, startError := ingestionService.StartHistorySyncFor(
+	_, startError := ingestionUseCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "ETHUSDT", LookbackDays: 2},
 		contractHistoryCeilingDays)
 
@@ -1060,7 +1060,7 @@ func TestContractHistorySyncLetsOnlyOneOfTwoSimultaneousStartsTakeTheLastPlace(t
 	var waitGroup sync.WaitGroup
 	for index, symbol := range []string{"ETHUSDT", "SOLUSDT"} {
 		waitGroup.Go(func() {
-			_, startErrors[index] = underTest.service.StartHistorySyncFor(
+			_, startErrors[index] = underTest.useCase.StartSymbolHistorySync(
 				t.Context(), kcandle.KCandleHistorySyncDto{Symbol: symbol, LookbackDays: 2},
 				contractHistoryCeilingDays)
 		})

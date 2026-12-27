@@ -17,7 +17,7 @@ import (
 )
 
 type summaryServiceUnderTest struct {
-	service                      *KCandleSummaryService
+	useCase                      *KCandleSummaryUseCase
 	kCandleRepository            *kcandle.MockKCandleRepository
 	summaryDayRepository         *kcandle.MockKCandleSummaryDayRepository
 	kCandleContractRepository    *contractkcandle.MockKCandleContractRepository
@@ -41,7 +41,7 @@ func newSummaryServiceUnderTest(
 		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(mockController),
 		contractSummaryDayRepository: contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 	}
-	underTest.service = NewKCandleSummaryService(
+	underTest.useCase = NewKCandleSummaryUseCase(
 		underTest.kCandleRepository, underTest.summaryDayRepository,
 		underTest.kCandleContractRepository, underTest.contractSummaryDayRepository,
 		tradingSymbolRepository, contractTradingSymbolRepository, now,
@@ -76,7 +76,7 @@ func TestBackgroundRoundSummarizesTheLastTwoFinishedDaysOfAWatchedSymbol(t *test
 		underTest.summaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), summaryDayOn(octoberDay(17))).Return(true, nil),
 	)
 
-	require.NoError(t, underTest.service.SummarizeRecentDays(t.Context()))
+	require.NoError(t, underTest.useCase.RunRound(t.Context()))
 }
 
 func TestBackgroundRoundSkipsDaysAlreadySummarizedForAWatchedContract(t *testing.T) {
@@ -97,7 +97,7 @@ func TestBackgroundRoundSkipsDaysAlreadySummarizedForAWatchedContract(t *testing
 		})).
 		Return(true, nil)
 
-	require.NoError(t, underTest.service.SummarizeRecentDays(t.Context()))
+	require.NoError(t, underTest.useCase.RunRound(t.Context()))
 }
 
 func TestBackgroundRoundGoesOnPastASymbolThatFailsAndReportsIt(t *testing.T) {
@@ -115,7 +115,7 @@ func TestBackgroundRoundGoesOnPastASymbolThatFailsAndReportsIt(t *testing.T) {
 			{Symbol: "ETHUSDT", Day: octoberDay(17), Summarized: true},
 		}, nil)
 
-	roundError := underTest.service.SummarizeRecentDays(t.Context())
+	roundError := underTest.useCase.RunRound(t.Context())
 
 	assert.ErrorIs(t, roundError, readFailure)
 	assert.ErrorContains(t, roundError, "BTCUSDT")
@@ -143,13 +143,13 @@ func TestBackgroundRoundReportsAnUnreadableWatchlist(t *testing.T) {
 			contractTradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).
 				Return(nil, testCase.contractsError).MaxTimes(1)
 			now := func() time.Time { return summarizedSeriesNow }
-			summaryService := NewKCandleSummaryService(
+			summaryUseCase := NewKCandleSummaryUseCase(
 				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController),
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingSymbolRepository, contractTradingSymbolRepository, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), nil, nil)
 
-			roundError := summaryService.SummarizeRecentDays(t.Context())
+			roundError := summaryUseCase.RunRound(t.Context())
 
 			assert.ErrorIs(t, roundError, testCase.expectedError)
 		})
@@ -164,7 +164,7 @@ func TestBackgroundRoundReportsAContractThatFails(t *testing.T) {
 		FindDaysInRange(gomock.Any(), "ETHUSDT", market.AggregationIntervalOneDay, octoberDay(16), octoberDay(18)).
 		Return(nil, readFailure)
 
-	roundError := underTest.service.SummarizeRecentDays(t.Context())
+	roundError := underTest.useCase.RunRound(t.Context())
 
 	assert.ErrorIs(t, roundError, readFailure)
 	assert.ErrorContains(t, roundError, "ETHUSDT")
@@ -196,7 +196,7 @@ func TestBackgroundRoundStoresTheFinishedDayWithEachOfItsHours(t *testing.T) {
 		})).
 		Return(true, nil)
 
-	require.NoError(t, underTest.service.SummarizeRecentDays(t.Context()))
+	require.NoError(t, underTest.useCase.RunRound(t.Context()))
 }
 
 func TestBackgroundRoundNeverSummarizesASymbolOnNoList(t *testing.T) {
@@ -214,5 +214,5 @@ func TestBackgroundRoundNeverSummarizesASymbolOnNoList(t *testing.T) {
 		FindDaysInRange(gomock.Any(), "ETHUSDT", gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 	underTest.summaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), gomock.Any()).Times(0)
 
-	require.NoError(t, underTest.service.SummarizeRecentDays(t.Context()))
+	require.NoError(t, underTest.useCase.RunRound(t.Context()))
 }

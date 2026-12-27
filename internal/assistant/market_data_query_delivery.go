@@ -16,13 +16,13 @@ import (
 // TradingSymbolListAssistantQuery lists known markets so the assistant need not guess names, since
 // a guessed name comes back empty just like a market with no data.
 type TradingSymbolListAssistantQuery struct {
-	tradingSymbolApplication *tradingsymbol.TradingSymbolApplication
+	tradingSymbolUseCase *tradingsymbol.TradingSymbolUseCase
 }
 
 func NewTradingSymbolListAssistantQuery(
-	tradingSymbolApplication *tradingsymbol.TradingSymbolApplication,
+	tradingSymbolUseCase *tradingsymbol.TradingSymbolUseCase,
 ) *TradingSymbolListAssistantQuery {
-	return &TradingSymbolListAssistantQuery{tradingSymbolApplication: tradingSymbolApplication}
+	return &TradingSymbolListAssistantQuery{tradingSymbolUseCase: tradingSymbolUseCase}
 }
 
 func (tradingSymbolListAssistantQuery *TradingSymbolListAssistantQuery) Name() string {
@@ -42,7 +42,7 @@ func (tradingSymbolListAssistantQuery *TradingSymbolListAssistantQuery) Argument
 func (tradingSymbolListAssistantQuery *TradingSymbolListAssistantQuery) Run(
 	executionContext context.Context, _ AssistantQueryOriginVo, _ string,
 ) (string, error) {
-	tradingSymbolDtos, listError := tradingSymbolListAssistantQuery.tradingSymbolApplication.ListTradingSymbols(
+	tradingSymbolDtos, listError := tradingSymbolListAssistantQuery.tradingSymbolUseCase.ListTradingSymbols(
 		executionContext)
 	if listError != nil {
 		return "", listError
@@ -74,16 +74,16 @@ type kCandleSeriesAssistantArguments struct {
 // KCandleSeriesAssistantQuery lets the assistant read a stretch of market at a chosen coarseness,
 // capped at the most recent candles and with a note whenever it is shown less than it asked for.
 type KCandleSeriesAssistantQuery struct {
-	kCandleApplication *kcandle.KCandleApplication
-	candleLimit        int
+	kCandleUseCase *kcandle.KCandleUseCase
+	candleLimit    int
 }
 
 func NewKCandleSeriesAssistantQuery(
-	kCandleApplication *kcandle.KCandleApplication, candleLimit int,
+	kCandleUseCase *kcandle.KCandleUseCase, candleLimit int,
 ) *KCandleSeriesAssistantQuery {
 	return &KCandleSeriesAssistantQuery{
-		kCandleApplication: kCandleApplication,
-		candleLimit:        candleLimit,
+		kCandleUseCase: kCandleUseCase,
+		candleLimit:    candleLimit,
 	}
 }
 
@@ -137,7 +137,7 @@ func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Run(
 		return "", endTimeError
 	}
 
-	seriesDto, seriesError := kCandleSeriesAssistantQuery.kCandleApplication.GetKCandleSeries(
+	seriesDto, seriesError := kCandleSeriesAssistantQuery.kCandleUseCase.GetKCandleSeries(
 		executionContext, kcandle.KCandleSeriesQueryDto{
 			Symbol:    seriesArguments.Symbol,
 			StartTime: startTime,
@@ -180,16 +180,16 @@ type kCandleRangeAssistantArguments struct {
 // KCandleRangeAssistantQuery lets the assistant read raw one-minute candles for questions that
 // need minute detail; it obeys the same ceiling and the aggregated series is the cheaper default.
 type KCandleRangeAssistantQuery struct {
-	kCandleApplication *kcandle.KCandleApplication
-	candleLimit        int
+	kCandleUseCase *kcandle.KCandleUseCase
+	candleLimit    int
 }
 
 func NewKCandleRangeAssistantQuery(
-	kCandleApplication *kcandle.KCandleApplication, candleLimit int,
+	kCandleUseCase *kcandle.KCandleUseCase, candleLimit int,
 ) *KCandleRangeAssistantQuery {
 	return &KCandleRangeAssistantQuery{
-		kCandleApplication: kCandleApplication,
-		candleLimit:        candleLimit,
+		kCandleUseCase: kCandleUseCase,
+		candleLimit:    candleLimit,
 	}
 }
 
@@ -238,7 +238,7 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
 		return "", endTimeError
 	}
 
-	kCandleDtos, findError := kCandleRangeAssistantQuery.kCandleApplication.GetKCandlesInRange(
+	kCandleDtos, findError := kCandleRangeAssistantQuery.kCandleUseCase.GetKCandlesInRange(
 		executionContext, kcandle.KCandleQueryDto{
 			Symbol:    rangeArguments.Symbol,
 			StartTime: startTime,

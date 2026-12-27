@@ -16,13 +16,13 @@ type KCandleBackfillRequest struct {
 
 // KCandleBackfillHandler runs the start-up ingestion for a single symbol on demand.
 type KCandleBackfillHandler struct {
-	kCandleIngestionApplication *KCandleIngestionApplication
+	kCandleIngestionUseCase *KCandleIngestionUseCase
 }
 
 func NewKCandleBackfillHandler(
-	kCandleIngestionApplication *KCandleIngestionApplication,
+	kCandleIngestionUseCase *KCandleIngestionUseCase,
 ) *KCandleBackfillHandler {
-	return &KCandleBackfillHandler{kCandleIngestionApplication: kCandleIngestionApplication}
+	return &KCandleBackfillHandler{kCandleIngestionUseCase: kCandleIngestionUseCase}
 }
 
 // CatchUpSymbol handles POST /k-candles/backfill.
@@ -34,7 +34,7 @@ func (kCandleBackfillHandler *KCandleBackfillHandler) CatchUpSymbol(ginContext *
 		return
 	}
 
-	report, catchUpError := kCandleBackfillHandler.kCandleIngestionApplication.CatchUpSymbol(
+	report, catchUpError := kCandleBackfillHandler.kCandleIngestionUseCase.CatchUpSymbol(
 		ginContext.Request.Context(), backfillRequest.Symbol)
 	if catchUpError != nil {
 		// An unregistered symbol is the caller's to fix and must not read like an unavailable source.

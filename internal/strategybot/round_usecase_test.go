@@ -292,9 +292,9 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 				contractorderflow.NewContractOrderFlowService(tradeHistoryProxy, now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
 				now,
 				marketCatalog, queryMaxResults, nil),
-			kcandle.NewKCandleService(
+			kcandle.NewKCandleUseCase(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, queryMaxResults, nil),
-			contractkcandle.NewKCandleContractService(
+			contractkcandle.NewKCandleContractUseCase(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractTradingSymbolRepository, now, marketCatalog, queryMaxResults, nil),
 			tradejournal.NewTradeJournalLinkService(
 				opaqueIdentifierProxy, nil, nil, "https://app.example.com"),

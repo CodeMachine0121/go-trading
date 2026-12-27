@@ -26,47 +26,41 @@ type Deps struct {
 
 // Feature is what the trading symbol feature offers to the others.
 type Feature struct {
-	Application         *TradingSymbolApplication
-	Service             *TradingSymbolService
-	ContractApplication *ContractTradingSymbolApplication
-	ContractService     *ContractTradingSymbolService
+	UseCase         *TradingSymbolUseCase
+	ContractUseCase *ContractTradingSymbolUseCase
 }
 
 // Register builds the feature once and registers its routes, which list the symbols. Changing the watchlists has routes
 // of its own in another feature, since it starts the catch-up of the candles.
 func Register(router gin.IRouter, deps Deps) Feature {
-	tradingSymbolService := NewTradingSymbolService(
-		deps.TradingSymbols, deps.HeldSymbols, deps.SymbolLookup, deps.Now, deps.Markets)
-	contractTradingSymbolService := NewContractTradingSymbolService(
-		deps.ContractTradingSymbols, deps.HeldContractSymbols, deps.ContractSymbolLookup, deps.Now)
 	feature := Feature{
-		Application:         NewTradingSymbolApplication(tradingSymbolService),
-		Service:             tradingSymbolService,
-		ContractApplication: NewContractTradingSymbolApplication(contractTradingSymbolService),
-		ContractService:     contractTradingSymbolService,
+		UseCase: NewTradingSymbolUseCase(
+			deps.TradingSymbols, deps.HeldSymbols, deps.SymbolLookup, deps.Now, deps.Markets),
+		ContractUseCase: NewContractTradingSymbolUseCase(
+			deps.ContractTradingSymbols, deps.HeldContractSymbols, deps.ContractSymbolLookup, deps.Now),
 	}
 
 	router.GET("/trading-symbols", deps.RequiresSignIn,
-		NewTradingSymbolHandler(feature.Application).ListTradingSymbols)
+		NewTradingSymbolHandler(feature.UseCase).ListTradingSymbols)
 	router.GET("/contract-trading-symbols", deps.RequiresSignIn,
-		NewContractTradingSymbolHandler(feature.ContractApplication).ListContractTradingSymbols)
+		NewContractTradingSymbolHandler(feature.ContractUseCase).ListContractTradingSymbols)
 
 	return feature
 }
 
 type TradingSymbolHandler struct {
-	tradingSymbolApplication *TradingSymbolApplication
+	tradingSymbolUseCase *TradingSymbolUseCase
 }
 
 func NewTradingSymbolHandler(
-	tradingSymbolApplication *TradingSymbolApplication,
+	tradingSymbolUseCase *TradingSymbolUseCase,
 ) *TradingSymbolHandler {
-	return &TradingSymbolHandler{tradingSymbolApplication: tradingSymbolApplication}
+	return &TradingSymbolHandler{tradingSymbolUseCase: tradingSymbolUseCase}
 }
 
 // ListTradingSymbols handles GET /trading-symbols.
 func (tradingSymbolHandler *TradingSymbolHandler) ListTradingSymbols(ginContext *gin.Context) {
-	tradingSymbolDtos, err := tradingSymbolHandler.tradingSymbolApplication.ListTradingSymbols(ginContext.Request.Context())
+	tradingSymbolDtos, err := tradingSymbolHandler.tradingSymbolUseCase.ListTradingSymbols(ginContext.Request.Context())
 	if err != nil {
 		ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 		return

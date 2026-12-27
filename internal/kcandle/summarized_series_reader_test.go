@@ -18,7 +18,7 @@ import (
 )
 
 type summarizedSpotSeriesUnderTest struct {
-	service              *KCandleService
+	useCase              *KCandleUseCase
 	kCandleRepository    *MockKCandleRepository
 	summaryDayRepository *MockKCandleSummaryDayRepository
 }
@@ -35,7 +35,7 @@ func newSummarizedSpotSeriesUnderTest(t *testing.T) summarizedSpotSeriesUnderTes
 	now := func() time.Time { return summarizedSeriesNow }
 
 	return summarizedSpotSeriesUnderTest{
-		service: NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now,
+		useCase: NewKCandleUseCase(kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, nil),
 		kCandleRepository:    kCandleRepository,
 		summaryDayRepository: summaryDayRepository,
@@ -67,7 +67,7 @@ func TestSpotDailySeriesKeepsFiguresNoMinuteReportedUnreported(t *testing.T) {
 	underTest.kCandleRepository.EXPECT().
 		FindInRange(gomock.Any(), stretchOf(octoberDay(12), octoberDay(12)), 1).Return(nil, nil)
 
-	series, seriesError := underTest.service.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+	series, seriesError := underTest.useCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 	})
 	require.NoError(t, seriesError)
@@ -119,7 +119,7 @@ func TestSpotCoarseSeriesReportsWhicheverReadFails(t *testing.T) {
 			underTest := newSummarizedSpotSeriesUnderTest(t)
 			testCase.arrange(underTest)
 
-			_, seriesError := underTest.service.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+			_, seriesError := underTest.useCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 				Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 			})
 
@@ -151,7 +151,7 @@ func TestSpotSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
 	now := func() time.Time { return summarizedSeriesNow }
 
 	spotFlight := NewKCandleSummaryFlight[KCandleSummaryDay]()
-	kCandleService := NewKCandleService(
+	kCandleUseCase := NewKCandleUseCase(
 		kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, spotFlight)
 
@@ -198,7 +198,7 @@ func TestSpotSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
 
 	go func() {
 		defer waitGroup.Done()
-		dailySeries, dailyErr = kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		dailySeries, dailyErr = kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 		})
 	}()
@@ -207,7 +207,7 @@ func TestSpotSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
 
 	go func() {
 		defer waitGroup.Done()
-		fourHourSeries, fourHourErr = kCandleService.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		fourHourSeries, fourHourErr = kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "4h",
 		})
 	}()
@@ -265,7 +265,7 @@ func TestSummaryFlightCancelingOneWaiterDoesNotCancelSibling(t *testing.T) {
 	defer cancelLeader()
 	leaderErrCh := make(chan error, 1)
 	go func() {
-		_, err := underTest.service.GetKCandleSeries(leaderContext, KCandleSeriesQueryDto{
+		_, err := underTest.useCase.GetKCandleSeries(leaderContext, KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 		})
 		leaderErrCh <- err
@@ -276,7 +276,7 @@ func TestSummaryFlightCancelingOneWaiterDoesNotCancelSibling(t *testing.T) {
 	siblingSeriesCh := make(chan KCandleSeriesDto, 1)
 	siblingErrCh := make(chan error, 1)
 	go func() {
-		series, err := underTest.service.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+		series, err := underTest.useCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 		})
 		siblingSeriesCh <- series
@@ -342,7 +342,7 @@ func TestSummaryFlightCancelingAllWaitersAbortsUnderlyingWorkAndEvictsKey(t *tes
 	err2Ch := make(chan error, 1)
 
 	go func() {
-		_, err := underTest.service.GetKCandleSeries(ctx1, KCandleSeriesQueryDto{
+		_, err := underTest.useCase.GetKCandleSeries(ctx1, KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 		})
 		err1Ch <- err
@@ -350,7 +350,7 @@ func TestSummaryFlightCancelingAllWaitersAbortsUnderlyingWorkAndEvictsKey(t *tes
 	<-inFlightEntered
 
 	go func() {
-		_, err := underTest.service.GetKCandleSeries(ctx2, KCandleSeriesQueryDto{
+		_, err := underTest.useCase.GetKCandleSeries(ctx2, KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 		})
 		err2Ch <- err
@@ -374,7 +374,7 @@ func TestSummaryFlightCancelingAllWaitersAbortsUnderlyingWorkAndEvictsKey(t *tes
 		t.Fatal("underlying work was not canceled after the last waiter left")
 	}
 
-	recoveredSeries, recoveredErr := underTest.service.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
+	recoveredSeries, recoveredErr := underTest.useCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 	})
 	require.NoError(t, recoveredErr)

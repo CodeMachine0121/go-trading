@@ -43,10 +43,9 @@ type Deps struct {
 
 // Feature is what the contract K-candle feature offers to the others.
 type Feature struct {
-	// Service is shared with the contract bots, which quote the newest candle as the reference price.
-	Service          *KCandleContractService
-	Ingestion        *KCandleContractIngestionApplication
-	IngestionService *ContractKCandleIngestionService
+	// UseCase is shared with the contract bots, which quote the newest candle as the reference price.
+	UseCase   *KCandleContractUseCase
+	Ingestion *ContractKCandleIngestionUseCase
 	// SummaryFlight is shared by the chart series, the indicators and the summary round, so that concurrent reads of a
 	// day not merged yet merge it once.
 	SummaryFlight *kcandle.KCandleSummaryFlight[KCandleContractSummaryDay]
@@ -57,19 +56,16 @@ type Feature struct {
 // other.
 func Register(router gin.IRouter, deps Deps) Feature {
 	summaryFlight := kcandle.NewKCandleSummaryFlight[KCandleContractSummaryDay]()
-	kCandleContractService := NewKCandleContractService(deps.KCandles, deps.SummaryDays, deps.TradingSymbolRegistrar,
-		deps.Now, deps.Markets, deps.QueryMaxResults, summaryFlight)
-	ingestionService := NewContractKCandleIngestionService(deps.KCandles, deps.HistorySyncRuns, deps.TradingSymbols,
-		deps.MarketData, deps.Now, deps.Sleep, deps.Markets, deps.RoundCandleCount, deps.BackfillLookback,
-		deps.PositionStatistics, deps.HistorySyncMaxConcurrentSyncs, deps.ReplicaName)
 	feature := Feature{
-		Service:          kCandleContractService,
-		Ingestion:        NewKCandleContractIngestionApplication(ingestionService),
-		IngestionService: ingestionService,
-		SummaryFlight:    summaryFlight,
+		UseCase: NewKCandleContractUseCase(deps.KCandles, deps.SummaryDays, deps.TradingSymbolRegistrar,
+			deps.Now, deps.Markets, deps.QueryMaxResults, summaryFlight),
+		Ingestion: NewContractKCandleIngestionUseCase(deps.KCandles, deps.HistorySyncRuns, deps.TradingSymbols,
+			deps.MarketData, deps.Now, deps.Sleep, deps.Markets, deps.RoundCandleCount, deps.BackfillLookback,
+			deps.PositionStatistics, deps.HistorySyncMaxConcurrentSyncs, deps.ReplicaName),
+		SummaryFlight: summaryFlight,
 	}
 
-	kCandleContractHandler := NewKCandleContractHandler(NewKCandleContractApplication(kCandleContractService))
+	kCandleContractHandler := NewKCandleContractHandler(feature.UseCase)
 	router.POST("/contract-k-candles", deps.RequiresSignIn, kCandleContractHandler.CreateKCandleContract)
 	router.GET("/contract-k-candles", deps.RequiresSignIn, kCandleContractHandler.GetKCandleContractsInRange)
 	router.GET("/contract-k-candles/series", deps.RequiresSignIn, kCandleContractHandler.GetKCandleContractSeries)
@@ -147,13 +143,13 @@ func (kCandleContractRequest KCandleContractRequest) ToWriteDto(
 }
 
 type KCandleContractHandler struct {
-	kCandleContractApplication *KCandleContractApplication
+	kCandleContractUseCase *KCandleContractUseCase
 }
 
 func NewKCandleContractHandler(
-	kCandleContractApplication *KCandleContractApplication,
+	kCandleContractUseCase *KCandleContractUseCase,
 ) *KCandleContractHandler {
-	return &KCandleContractHandler{kCandleContractApplication: kCandleContractApplication}
+	return &KCandleContractHandler{kCandleContractUseCase: kCandleContractUseCase}
 }
 
 // CreateKCandleContract handles POST /contract-k-candles.
@@ -168,7 +164,7 @@ func (kCandleContractHandler *KCandleContractHandler) CreateKCandleContract(
 		return
 	}
 
-	contractDto, saveError := kCandleContractHandler.kCandleContractApplication.
+	contractDto, saveError := kCandleContractHandler.kCandleContractUseCase.
 		SaveKCandleContract(ginContext.Request.Context(),
 			contractRequest.ToWriteDto(contractRequest.Symbol, contractRequest.OpenTime))
 	if saveError != nil {
@@ -196,7 +192,7 @@ func (kCandleContractHandler *KCandleContractHandler) GetKCandleContractsInRange
 		return
 	}
 
-	contractDtos, findError := kCandleContractHandler.kCandleContractApplication.
+	contractDtos, findError := kCandleContractHandler.kCandleContractUseCase.
 		GetKCandleContractsInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,
@@ -241,7 +237,7 @@ func (kCandleContractHandler *KCandleContractHandler) GetKCandleContractSeries(
 		displayableCandleCount = &parsedCount
 	}
 
-	seriesDto, findError := kCandleContractHandler.kCandleContractApplication.
+	seriesDto, findError := kCandleContractHandler.kCandleContractUseCase.
 		GetKCandleContractSeries(ginContext.Request.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol:                 ginContext.Query("symbol"),
 			StartTime:              startTime,
@@ -268,7 +264,7 @@ func (kCandleContractHandler *KCandleContractHandler) GetKCandleContract(
 		return
 	}
 
-	contractDto, findError := kCandleContractHandler.kCandleContractApplication.
+	contractDto, findError := kCandleContractHandler.kCandleContractUseCase.
 		GetKCandleContract(ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
 	if findError != nil {
 		kCandleContractHandler.respondWithError(ginContext, findError)
@@ -307,7 +303,7 @@ func (kCandleContractHandler *KCandleContractHandler) UpdateKCandleContract(
 		return
 	}
 
-	contractDto, updateError := kCandleContractHandler.kCandleContractApplication.
+	contractDto, updateError := kCandleContractHandler.kCandleContractUseCase.
 		UpdateKCandleContract(ginContext.Request.Context(),
 			contractRequest.ToWriteDto(symbol, openTime))
 	if updateError != nil {
@@ -329,7 +325,7 @@ func (kCandleContractHandler *KCandleContractHandler) DeleteKCandleContract(
 		return
 	}
 
-	deleteError := kCandleContractHandler.kCandleContractApplication.DeleteKCandleContract(
+	deleteError := kCandleContractHandler.kCandleContractUseCase.DeleteKCandleContract(
 		ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
 	if deleteError != nil {
 		kCandleContractHandler.respondWithError(ginContext, deleteError)

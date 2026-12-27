@@ -12,10 +12,10 @@ import (
 // ContractKCandleIngestionJob backfills before keeping up, and is separate from the spot job so one venue's failures cannot stall the other.
 // Like the spot job it works only on duty and backfills again on every return to duty.
 type ContractKCandleIngestionJob struct {
-	kCandleContractIngestionApplication IKCandleIngestionRunner
-	jobLeadershipUseCase                IJobLeadershipReader
-	interval                            time.Duration
-	done                                chan struct{}
+	contractKCandleIngestionUseCase IKCandleIngestionRunner
+	jobLeadershipUseCase            IJobLeadershipReader
+	interval                        time.Duration
+	done                            chan struct{}
 	// finished closes when the job's goroutine has returned, in-flight round included.
 	finished chan struct{}
 	stopOnce func()
@@ -25,20 +25,20 @@ type ContractKCandleIngestionJob struct {
 
 // NewContractKCandleIngestionJob reads the watched contracts afresh each round.
 func NewContractKCandleIngestionJob(
-	kCandleContractIngestionApplication IKCandleIngestionRunner,
+	contractKCandleIngestionUseCase IKCandleIngestionRunner,
 	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *ContractKCandleIngestionJob {
 	done := make(chan struct{})
 
 	return &ContractKCandleIngestionJob{
-		kCandleContractIngestionApplication: kCandleContractIngestionApplication,
-		jobLeadershipUseCase:                jobLeadershipUseCase,
-		interval:                            interval,
-		done:                                done,
-		finished:                            make(chan struct{}),
-		stopOnce:                            sync.OnceFunc(func() { close(done) }),
-		needsBackfill:                       true,
+		contractKCandleIngestionUseCase: contractKCandleIngestionUseCase,
+		jobLeadershipUseCase:            jobLeadershipUseCase,
+		interval:                        interval,
+		done:                            done,
+		finished:                        make(chan struct{}),
+		stopOnce:                        sync.OnceFunc(func() { close(done) }),
+		needsBackfill:                   true,
 	}
 }
 
@@ -95,7 +95,7 @@ func (contractKCandleIngestionJob *ContractKCandleIngestionJob) runRound(executi
 
 	if contractKCandleIngestionJob.needsBackfill {
 		backfillReport, backfillError := contractKCandleIngestionJob.
-			kCandleContractIngestionApplication.RunBackfill(executionContext)
+			contractKCandleIngestionUseCase.RunBackfill(executionContext)
 		contractKCandleIngestionJob.report("backfill", backfillReport, backfillError)
 		// Kept when the backfill could not run, so the next round tries again instead of leaving the gap.
 		contractKCandleIngestionJob.needsBackfill = backfillError != nil
@@ -104,7 +104,7 @@ func (contractKCandleIngestionJob *ContractKCandleIngestionJob) runRound(executi
 	}
 
 	roundReport, roundError := contractKCandleIngestionJob.
-		kCandleContractIngestionApplication.RunScheduledRound(executionContext)
+		contractKCandleIngestionUseCase.RunScheduledRound(executionContext)
 	contractKCandleIngestionJob.report("scheduled round", roundReport, roundError)
 }
 

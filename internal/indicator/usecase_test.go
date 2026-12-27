@@ -1013,7 +1013,7 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 	catalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
 	sharedFlight := kcandle.NewKCandleSummaryFlight[kcandle.KCandleSummaryDay]()
-	kCandleService := kcandle.NewKCandleService(
+	kCandleUseCase := kcandle.NewKCandleUseCase(
 		kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now, catalog, 1000, sharedFlight)
 	indicatorService := NewIndicatorCalculationService(
 		kCandleRepository, summaryDayRepository, tradingSymbolRepository, scriptProxy, now, catalog, 1000, sharedFlight)
@@ -1064,7 +1064,7 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 
 	go func() {
 		defer waitGroup.Done()
-		_, seriesErr = kCandleService.GetKCandleSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+		_, seriesErr = kCandleUseCase.GetKCandleSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 		})
 	}()

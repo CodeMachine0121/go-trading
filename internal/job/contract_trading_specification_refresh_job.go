@@ -13,7 +13,7 @@ type ContractTradingSpecificationRefreshJob struct {
 }
 
 func NewContractTradingSpecificationRefreshJob(
-	contractTradingSymbolApplication IContractTradingSpecificationRefresher,
+	contractTradingSymbolUseCase IContractTradingSpecificationRefresher,
 	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *ContractTradingSpecificationRefreshJob {
@@ -23,7 +23,7 @@ func NewContractTradingSpecificationRefreshJob(
 				return
 			}
 
-			refreshedCount, refreshError := contractTradingSymbolApplication.
+			refreshedCount, refreshError := contractTradingSymbolUseCase.
 				RefreshTradingSpecifications(executionContext)
 			if refreshError != nil {
 				log.Printf("contract trading specification refresh did not run: %v", refreshError)

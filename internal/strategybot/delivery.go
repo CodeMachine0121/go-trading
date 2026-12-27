@@ -39,12 +39,12 @@ type Deps struct {
 	PendingMessages  *pendingmessage.PendingMessageService
 
 	TradingSymbols       indicator.ITradingSymbolReader
-	KCandleService       *kcandle.KCandleService
+	KCandleUseCase       *kcandle.KCandleUseCase
 	KCandles             kcandle.IKCandleRepository
 	KCandleSummaryDays   kcandle.IKCandleSummaryDayRepository
 	KCandleSummaryFlight *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay]
 
-	ContractKCandleService         *contractkcandle.KCandleContractService
+	ContractKCandleUseCase         *contractkcandle.KCandleContractUseCase
 	ContractKCandles               contractkcandle.IKCandleContractRepository
 	ContractKCandleSummaryDays     contractkcandle.IKCandleContractSummaryDayRepository
 	ContractKCandleSummaryFlight   *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay]
@@ -88,8 +88,8 @@ func Register(router gin.IRouter, deps Deps) Feature {
 		indicator.NewContractIndicatorCalculationService(deps.ContractKCandles, deps.ContractKCandleSummaryDays,
 			deps.ContractFundingRateSettlements, deps.ContractPositionStatistics, deps.ContractScripts,
 			deps.ContractOrderFlow, deps.Now, deps.Markets, deps.MaxCandleCount, deps.ContractKCandleSummaryFlight),
-		deps.KCandleService,
-		deps.ContractKCandleService,
+		deps.KCandleUseCase,
+		deps.ContractKCandleUseCase,
 		deps.JournalLinks,
 		deps.Now,
 		deps.ReplicaName,

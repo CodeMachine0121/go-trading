@@ -24,7 +24,7 @@ func contractWatchlistAt(hour int, minute int) time.Time {
 }
 
 type contractWatchlistUnderTest struct {
-	symbolApplication    *tradingsymbol.ContractTradingSymbolApplication
+	symbolApplication    *tradingsymbol.ContractTradingSymbolUseCase
 	watchlistApplication *ContractWatchlistApplication
 	candleRepository     *contractkcandle.MockKCandleContractRepository
 	symbolRepository     *tradingsymbol.MockContractTradingSymbolRepository
@@ -56,15 +56,15 @@ func newContractWatchlistUnderTest(t *testing.T) contractWatchlistUnderTest {
 	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(
 		statisticRepository, symbolRepository, statisticProxy,
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
-	ingestionService := contractkcandle.NewContractKCandleIngestionService(
+	ingestionService := contractkcandle.NewContractKCandleIngestionUseCase(
 		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController), symbolRepository,
 		marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
-	symbolService := tradingsymbol.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, now)
+	symbolService := tradingsymbol.NewContractTradingSymbolUseCase(symbolRepository, candleRepository, lookupProxy, now)
 
 	return contractWatchlistUnderTest{
-		symbolApplication: tradingsymbol.NewContractTradingSymbolApplication(symbolService),
+		symbolApplication: symbolService,
 		watchlistApplication: NewContractWatchlistApplication(
 			symbolService,
 			ingestionService,
@@ -345,7 +345,7 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 		contractmarketdata.NewMockContractPositionStatisticProxy(mockController),
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
 	watchlistApplication := NewContractWatchlistApplication(
-		tradingsymbol.NewContractTradingSymbolService(symbolRepository,
+		tradingsymbol.NewContractTradingSymbolUseCase(symbolRepository,
 			contractkcandle.NewMockKCandleContractRepository(mockController),
 			tradingsymbol.NewMockContractSymbolLookupProxy(mockController), now),
 		nil, fundingRateService, positionStatisticService, nil)

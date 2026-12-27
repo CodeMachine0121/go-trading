@@ -45,9 +45,9 @@ func newChartDrawingApplicationUnderTest(t *testing.T) chartDrawingApplicationUn
 	}
 	fixture.application = NewChartDrawingApplication(NewChartDrawingService(
 		fixture.chartDrawingBoardRepository,
-		kcandle.NewKCandleService(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController),
+		kcandle.NewKCandleUseCase(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController),
 			tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
-		contractkcandle.NewKCandleContractService(fixture.kCandleContractRepository,
+		contractkcandle.NewKCandleContractUseCase(fixture.kCandleContractRepository,
 			contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 			tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now, marketCatalog, 1000, nil),
 		ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20},
@@ -427,8 +427,8 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 		marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}, market.MarketTaiwanStock: {}})
 		taiwanApplication := NewChartDrawingApplication(NewChartDrawingService(
 			NewMockChartDrawingBoardRepository(mockController),
-			kcandle.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
-			contractkcandle.NewKCandleContractService(contractkcandle.NewMockKCandleContractRepository(mockController),
+			kcandle.NewKCandleUseCase(kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
+			contractkcandle.NewKCandleContractUseCase(contractkcandle.NewMockKCandleContractRepository(mockController),
 				contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now, marketCatalog, 1000, nil),
 			ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}))
