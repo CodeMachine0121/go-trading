@@ -129,55 +129,45 @@ func (positionDomain ContractBacktestPositionDomain) ValueAt(price decimal.Decim
 func (positionDomain ContractBacktestPositionDomain) ExitOn(
 	bucket contractkcandle.KCandleContractDto, exitTime time.Time,
 ) (ContractClosedTradeVo, bool) {
-	isShort := positionDomain.direction == PositionDirectionShort
+	exitPrices := positionDomain.exitPrices
 	liquidationPrice := positionDomain.LiquidationPrice()
-	hasStopLoss := positionDomain.exitPrices.HasStopLoss
-	stopLossPrice := positionDomain.exitPrices.StopLossPrice
-
-	liquidatedAtOpen := (!isShort && liquidationPrice.IsPositive() &&
-		bucket.MarkOpen.LessThanOrEqual(liquidationPrice)) ||
-		(isShort && bucket.MarkOpen.GreaterThanOrEqual(liquidationPrice))
-	if liquidatedAtOpen {
-		return positionDomain.ClosedAt(exitTime, liquidationPrice, TradeExitReasonLiquidation), true
+	canBeLiquidated := liquidationPrice.IsPositive()
+	worstPrice, worstMark, bestPrice := bucket.Low, bucket.MarkLow, bucket.High
+	if positionDomain.direction == PositionDirectionShort {
+		canBeLiquidated = true
+		worstPrice, worstMark, bestPrice = bucket.High, bucket.MarkHigh, bucket.Low
 	}
 
-	stoppedAtOpen := hasStopLoss &&
-		((!isShort && bucket.Open.LessThanOrEqual(stopLossPrice)) ||
-			(isShort && bucket.Open.GreaterThanOrEqual(stopLossPrice)))
-	if stoppedAtOpen {
+	liquidationReached := canBeLiquidated && positionDomain.isNoBetterThan(worstMark, liquidationPrice)
+	stopReached := exitPrices.HasStopLoss && positionDomain.isNoBetterThan(worstPrice, exitPrices.StopLossPrice)
+	stopIsNearer := positionDomain.isNoBetterThan(liquidationPrice, exitPrices.StopLossPrice)
+
+	switch {
+	case canBeLiquidated && positionDomain.isNoBetterThan(bucket.MarkOpen, liquidationPrice):
+		return positionDomain.ClosedAt(exitTime, liquidationPrice, TradeExitReasonLiquidation), true
+	case exitPrices.HasStopLoss && positionDomain.isNoBetterThan(bucket.Open, exitPrices.StopLossPrice):
 		return positionDomain.ClosedAt(exitTime,
 			positionDomain.exitFillFor(bucket.Open), TradeExitReasonStopLoss), true
-	}
-
-	stopReached := hasStopLoss &&
-		((!isShort && bucket.Low.LessThanOrEqual(stopLossPrice)) ||
-			(isShort && bucket.High.GreaterThanOrEqual(stopLossPrice)))
-	liquidationReached := (!isShort && liquidationPrice.IsPositive() &&
-		bucket.MarkLow.LessThanOrEqual(liquidationPrice)) ||
-		(isShort && bucket.MarkHigh.GreaterThanOrEqual(liquidationPrice))
-	stopIsNearer := hasStopLoss &&
-		((!isShort && stopLossPrice.GreaterThanOrEqual(liquidationPrice)) ||
-			(isShort && stopLossPrice.LessThanOrEqual(liquidationPrice)))
-
-	if stopReached && (stopIsNearer || !liquidationReached) {
+	case stopReached && (stopIsNearer || !liquidationReached):
 		return positionDomain.ClosedAt(exitTime,
-			positionDomain.exitFillFor(stopLossPrice), TradeExitReasonStopLoss), true
-	}
-
-	if liquidationReached {
+			positionDomain.exitFillFor(exitPrices.StopLossPrice), TradeExitReasonStopLoss), true
+	case liquidationReached:
 		return positionDomain.ClosedAt(exitTime, liquidationPrice, TradeExitReasonLiquidation), true
-	}
-
-	takeProfitReached := positionDomain.exitPrices.HasTakeProfit &&
-		((!isShort && bucket.High.GreaterThanOrEqual(positionDomain.exitPrices.TakeProfitPrice)) ||
-			(isShort && bucket.Low.LessThanOrEqual(positionDomain.exitPrices.TakeProfitPrice)))
-	if takeProfitReached {
+	case exitPrices.HasTakeProfit && positionDomain.isNoBetterThan(exitPrices.TakeProfitPrice, bestPrice):
 		return positionDomain.ClosedAt(exitTime,
-			positionDomain.exitFillFor(positionDomain.exitPrices.TakeProfitPrice),
-			TradeExitReasonTakeProfit), true
+			positionDomain.exitFillFor(exitPrices.TakeProfitPrice), TradeExitReasonTakeProfit), true
+	default:
+		return ContractClosedTradeVo{}, false
+	}
+}
+
+// isNoBetterThan reports a price that is no better for this position than the level: at or below it for a long, at or above it for a short.
+func (positionDomain ContractBacktestPositionDomain) isNoBetterThan(price decimal.Decimal, level decimal.Decimal) bool {
+	if positionDomain.direction == PositionDirectionShort {
+		return price.GreaterThanOrEqual(level)
 	}
 
-	return ContractClosedTradeVo{}, false
+	return price.LessThanOrEqual(level)
 }
 
 // ClosedBySignalAt closes at the bar's close with slippage applied.
