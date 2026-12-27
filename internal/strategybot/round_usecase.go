@@ -30,7 +30,7 @@ const strategyBotRecordTimeout = 15 * time.Second
 type StrategyBotRunApplication struct {
 	strategyBotService                  *StrategyBotService
 	tradingStrategyService              *tradingstrategy.TradingStrategyService
-	strategyScriptService               *strategyscript.StrategyScriptService
+	strategyScriptAccessUseCase         *strategyscript.StrategyScriptAccessUseCase
 	indicatorCalculationService         *indicator.IndicatorCalculationService
 	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService
 	kCandleUseCase                      *kcandle.KCandleUseCase
@@ -48,7 +48,7 @@ type StrategyBotRunApplication struct {
 func NewStrategyBotRunApplication(
 	strategyBotService *StrategyBotService,
 	tradingStrategyService *tradingstrategy.TradingStrategyService,
-	strategyScriptService *strategyscript.StrategyScriptService,
+	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase,
 	indicatorCalculationService *indicator.IndicatorCalculationService,
 	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService,
 	kCandleUseCase *kcandle.KCandleUseCase,
@@ -63,7 +63,7 @@ func NewStrategyBotRunApplication(
 	return &StrategyBotRunApplication{
 		strategyBotService:                  strategyBotService,
 		tradingStrategyService:              tradingStrategyService,
-		strategyScriptService:               strategyScriptService,
+		strategyScriptAccessUseCase:         strategyScriptAccessUseCase,
 		indicatorCalculationService:         indicatorCalculationService,
 		contractIndicatorCalculationService: contractIndicatorCalculationService,
 		kCandleUseCase:                      kCandleUseCase,
@@ -218,7 +218,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) playRound(
 		if roundError != nil {
 			break
 		}
-		runnableStrategyScripts[index], roundError = strategyBotRunApplication.strategyScriptService.ResolveOwnedCalculationScript(
+		runnableStrategyScripts[index], roundError = strategyBotRunApplication.strategyScriptAccessUseCase.ResolveOwnedCalculationScript(
 			executionContext, botDto.OwnerID, signalSource.StrategyScriptID)
 	}
 	if roundError != nil {

@@ -390,7 +390,7 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 	return indicatorCalculationAssistantQueryUnderTest{
 		assistantQuery: NewIndicatorCalculationAssistantQuery(
 			indicator.NewIndicatorCalculationApplication(
-				strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+				strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 				indicator.NewIndicatorCalculationService(
 					kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, now,
 					market.NewMarketCatalogDomain(

@@ -65,7 +65,7 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 
 	tradingStrategyApplication := tradingstrategy.NewTradingStrategyApplication(
 		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-		strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+		strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 		strategybot.NewStrategyBotService(
 			strategyBotRepository, strategyBotRunRecordRepository,
 			tradingsymbol.NewMockContractTradingSymbolRepository(controller),
@@ -351,7 +351,7 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 	createAssistantQuery := NewTradingStrategyCreateAssistantQuery(
 		tradingstrategy.NewTradingStrategyApplication(
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			strategyscript.NewStrategyScriptService(
+			strategyscript.NewStrategyScriptAccessUseCase(
 				strategyScriptRepository, publishedStrategyScriptRepository),
 			strategybot.NewStrategyBotService(
 				strategybot.NewMockStrategyBotRepository(controller),
@@ -452,7 +452,7 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 
 	tradingStrategyBacktestApplication := backtest.NewTradingStrategyBacktestApplication(
 		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-		backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
+		backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
 		backtest.NewBacktestService(
 			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, onDemandAllowance)
 

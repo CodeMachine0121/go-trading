@@ -29,8 +29,8 @@ var errBotLookupUnreachable = errors.New("bot storage unreachable")
 
 type strategyScriptApplicationUnderTest struct {
 	strategyScriptApplication *strategyscript.StrategyScriptApplication
-	// strategyScriptService is the one behind the application, for the resolving that other applications ask it for.
-	strategyScriptService             *strategyscript.StrategyScriptService
+	// strategyScriptAccessUseCase is what every other feature resolves a script through.
+	strategyScriptAccessUseCase       *strategyscript.StrategyScriptAccessUseCase
 	strategyScriptRepository          *strategyscript.MockStrategyScriptRepository
 	publishedStrategyScriptRepository *strategyscript.MockPublishedStrategyScriptRepository
 	tradingStrategyRepository         *tradingstrategy.MockTradingStrategyRepository
@@ -52,7 +52,7 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 	screeningProfileRepository := symbolscreening.NewMockSymbolScreeningProfileRepository(controller)
 	botsUsingScript := &[]strategybot.StrategyBot{}
 	botLookupError := new(error)
-	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
+	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 	strategyBotRepository.EXPECT().FindAllByStrategyScript(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
 			return *botsUsingScript, *botLookupError
@@ -60,7 +60,7 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 
 	return strategyScriptApplicationUnderTest{
 		strategyScriptApplication: strategyscript.NewStrategyScriptApplication(
-			strategyScriptService,
+			strategyscript.NewStrategyScriptService(strategyScriptRepository),
 			strategybot.NewStrategyBotService(
 				strategyBotRepository,
 				strategybot.NewMockStrategyBotRunRecordRepository(controller),
@@ -71,7 +71,7 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			symbolscreening.NewSymbolScreeningProfileService(
 				screeningProfileRepository, symbolscreening.NewMockSymbolScreeningRunRepository(controller), nil)),
-		strategyScriptService:             strategyScriptService,
+		strategyScriptAccessUseCase:       strategyScriptAccessUseCase,
 		strategyScriptRepository:          strategyScriptRepository,
 		tradingStrategyRepository:         tradingStrategyRepository,
 		screeningProfileRepository:        screeningProfileRepository,
@@ -310,7 +310,7 @@ func TestStrategyScriptApplicationGetStrategyScript(t *testing.T) {
 		fixture.strategyScriptRepository.EXPECT().
 			FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil)
 
-		strategyScriptDto, err := fixture.strategyScriptApplication.GetStrategyScript(t.Context(), strategyScriptOwnerID, 7)
+		strategyScriptDto, err := fixture.strategyScriptAccessUseCase.GetStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 
 		require.NoError(t, err)
 		assert.Equal(t, uint(7), strategyScriptDto.ID)
@@ -326,7 +326,7 @@ func TestStrategyScriptApplicationGetStrategyScript(t *testing.T) {
 		fixture.strategyScriptRepository.EXPECT().
 			FindOne(gomock.Any(), uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound)
 
-		_, err := fixture.strategyScriptApplication.GetStrategyScript(t.Context(), strategyScriptOwnerID, 7)
+		_, err := fixture.strategyScriptAccessUseCase.GetStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 
 		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 	})
@@ -631,7 +631,7 @@ func TestStrategyScriptApplicationKeepsAMarketplaceCopyAsItWasAdopted(t *testing
 		fixture := newStrategyScriptApplicationUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(8)).Return(aMarketplaceCopy(8, "動能"), nil)
 
-		strategyScriptDto, err := fixture.strategyScriptApplication.GetStrategyScript(t.Context(), strategyScriptOwnerID, 8)
+		strategyScriptDto, err := fixture.strategyScriptAccessUseCase.GetStrategyScript(t.Context(), strategyScriptOwnerID, 8)
 
 		require.NoError(t, err)
 		assert.Equal(t, "動能", strategyScriptDto.Name)
@@ -739,10 +739,10 @@ func TestStrategyScriptApplicationRefusesEverySortOfSomebodyElsesStrategyScriptT
 	fixture.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished)
 
-	_, readError := fixture.strategyScriptApplication.GetStrategyScript(t.Context(), strategyScriptOwnerID, 7)
+	_, readError := fixture.strategyScriptAccessUseCase.GetStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 	deleteError := fixture.strategyScriptApplication.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 7)
-	_, resolveError := fixture.strategyScriptService.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
-	_, missingError := fixture.strategyScriptApplication.GetStrategyScript(t.Context(), strategyScriptOwnerID, 8)
+	_, resolveError := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
+	_, missingError := fixture.strategyScriptAccessUseCase.GetStrategyScript(t.Context(), strategyScriptOwnerID, 8)
 
 	require.ErrorIs(t, readError, strategyscript.ErrStrategyScriptNotFound)
 	require.ErrorIs(t, deleteError, strategyscript.ErrStrategyScriptNotFound)
@@ -777,7 +777,7 @@ func TestStrategyScriptApplicationResolvesAPublishedStrategyScriptForAnybody(t *
 	fixture.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(strategyscript.PublishedStrategyScript{StrategyScriptID: 7}, nil)
 
-	runnableStrategyScriptDto, err := fixture.strategyScriptService.ResolveRunnableStrategyScript(
+	runnableStrategyScriptDto, err := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(
 		t.Context(), strategyScriptOwnerID, 7)
 
 	require.NoError(t, err)
@@ -791,7 +791,7 @@ func TestStrategyScriptApplicationWillNotResolveAnUnpublishedStrangersStrategySc
 	fixture.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished)
 
-	_, err := fixture.strategyScriptService.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
+	_, err := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
@@ -904,7 +904,7 @@ func TestStrategyScriptApplicationReportsAFailureToAskWhetherSomethingIsPublishe
 	fixture.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(strategyscript.PublishedStrategyScript{}, storageFailure)
 
-	_, err := fixture.strategyScriptService.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
+	_, err := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 
 	require.ErrorIs(t, err, storageFailure)
 	require.NotErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
@@ -922,7 +922,7 @@ func TestResolvingAStrategyScriptToRunItWritesNothingBack(t *testing.T) {
 	fixture.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(strategyscript.PublishedStrategyScript{StrategyScriptID: 7}, nil)
 
-	runnableStrategyScriptDto, err := fixture.strategyScriptService.ResolveRunnableStrategyScript(
+	runnableStrategyScriptDto, err := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(
 		t.Context(), strategyScriptOwnerID, 7)
 
 	require.NoError(t, err)
@@ -939,7 +939,7 @@ func TestStrategyScriptApplicationDoesNotAskTheMarketplaceAboutTheCallersOwnStra
 	fixture.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), gomock.Any()).Times(0)
 
-	_, runError := fixture.strategyScriptService.ResolveRunnableStrategyScript(
+	_, runError := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(
 		t.Context(), strategyScriptOwnerID, 7)
 
 	require.NoError(t, runError)
@@ -954,7 +954,7 @@ func TestStrategyScriptApplicationStillAsksTheMarketplaceAboutSomebodyElsesStrat
 		FindOne(gomock.Any(), uint(7)).
 		Return(strategyscript.PublishedStrategyScript{StrategyScriptID: 7}, nil)
 
-	_, runError := fixture.strategyScriptService.ResolveRunnableStrategyScript(
+	_, runError := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(
 		t.Context(), strategyScriptOwnerID, 7)
 
 	require.NoError(t, runError)
@@ -1375,8 +1375,8 @@ func TestResolvingAScriptABotDependsOn(t *testing.T) {
 			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
 				Return(testCase.stored, testCase.findError).Times(2)
 
-			_, ownedError := fixture.strategyScriptService.ResolveOwnedStrategyScript(t.Context(), strategyScriptOwnerID, 7)
-			resolved, resolveError := fixture.strategyScriptService.ResolveOwnedCalculationScript(
+			_, ownedError := fixture.strategyScriptAccessUseCase.ResolveOwnedStrategyScript(t.Context(), strategyScriptOwnerID, 7)
+			resolved, resolveError := fixture.strategyScriptAccessUseCase.ResolveOwnedCalculationScript(
 				t.Context(), strategyScriptOwnerID, 7)
 
 			assert.ErrorIs(t, ownedError, testCase.expectedOwnedError)

@@ -38,7 +38,7 @@ func TestCalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testi
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil)
 	indicatorCalculationHandler := indicator.NewIndicatorCalculationHandler(
 		indicator.NewIndicatorCalculationApplication(
-			strategyscript.NewStrategyScriptService(strategyscript.NewMockStrategyScriptRepository(mockController),
+			strategyscript.NewStrategyScriptAccessUseCase(strategyscript.NewMockStrategyScriptRepository(mockController),
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController)),
 			indicator.NewIndicatorCalculationService(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolReader,

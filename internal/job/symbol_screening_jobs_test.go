@@ -71,7 +71,7 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 		symbolLookupProxy, contractmarketdata.NewMockContractFundingRateProxy(controller), marginTierProxy, now)
 	underTest.application = symbolscreening.NewSymbolScreeningApplication(
 		symbolscreening.NewSymbolScreeningProfileService(symbolscreening.NewMockSymbolScreeningProfileRepository(controller),
-			underTest.runRepository, strategyscript.NewStrategyScriptService(strategyscript.NewMockStrategyScriptRepository(controller),
+			underTest.runRepository, strategyscript.NewStrategyScriptAccessUseCase(strategyscript.NewMockStrategyScriptRepository(controller),
 				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
 		symbolscreening.NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
 			now, testsupport.NeverSleeps(t), marketDataService, nil, "replica-under-test", 20, 0, 0),

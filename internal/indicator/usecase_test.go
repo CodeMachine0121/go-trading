@@ -1139,7 +1139,7 @@ func newIndicatorUnderTest(t *testing.T) indicatorUnderTest {
 
 	return indicatorUnderTest{
 		indicatorCalculationApplication: NewIndicatorCalculationApplication(
-			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 			NewIndicatorCalculationService(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolReader, indicatorScriptProxy, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
@@ -1367,7 +1367,7 @@ func TestIndicatorCalculationApplicationMarksOnlySomeoneElsesScriptFailures(t *t
 				strategyscripttest.OwnedByViewerExceptSomeoneElses(controller, indicatorViewerID)
 
 			indicatorCalculationApplication := NewIndicatorCalculationApplication(
-				strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+				strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 				NewIndicatorCalculationService(
 					kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolReader, indicatorScriptProxy, now,
 					market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),

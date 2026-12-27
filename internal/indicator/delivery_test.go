@@ -34,7 +34,7 @@ const indicatorRouterStrategyScriptID = uint(9)
 // indicatorRouterStrategyScriptStore always resolves that one script; its access gates are tested elsewhere.
 func indicatorRouterStrategyScriptStore(
 	mockController *gomock.Controller, declaredResultType string,
-) *strategyscript.StrategyScriptService {
+) *strategyscript.StrategyScriptAccessUseCase {
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), indicatorRouterStrategyScriptID).
 		Return(strategyscript.StrategyScript{
@@ -45,7 +45,7 @@ func indicatorRouterStrategyScriptStore(
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	return strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
+	return strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 }
 
 type indicatorRouterUnderTest struct {

@@ -12,17 +12,17 @@ import (
 )
 
 type BacktestApplication struct {
-	strategyScriptService   *strategyscript.StrategyScriptService
-	backtestService         *BacktestService
-	contractBacktestService *ContractBacktestService
-	backtestRunService      *BacktestRunService
-	parameterSweepService   *BacktestParameterSweepService
-	walkForwardService      *BacktestWalkForwardValidationService
-	portfolioService        *BacktestPortfolioService
+	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase
+	backtestService             *BacktestService
+	contractBacktestService     *ContractBacktestService
+	backtestRunService          *BacktestRunService
+	parameterSweepService       *BacktestParameterSweepService
+	walkForwardService          *BacktestWalkForwardValidationService
+	portfolioService            *BacktestPortfolioService
 }
 
 func NewBacktestApplication(
-	strategyScriptService *strategyscript.StrategyScriptService,
+	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase,
 	backtestService *BacktestService,
 	contractBacktestService *ContractBacktestService,
 	backtestRunService *BacktestRunService,
@@ -31,13 +31,13 @@ func NewBacktestApplication(
 	portfolioService *BacktestPortfolioService,
 ) *BacktestApplication {
 	return &BacktestApplication{
-		strategyScriptService:   strategyScriptService,
-		backtestService:         backtestService,
-		contractBacktestService: contractBacktestService,
-		backtestRunService:      backtestRunService,
-		parameterSweepService:   parameterSweepService,
-		walkForwardService:      walkForwardService,
-		portfolioService:        portfolioService,
+		strategyScriptAccessUseCase: strategyScriptAccessUseCase,
+		backtestService:             backtestService,
+		contractBacktestService:     contractBacktestService,
+		backtestRunService:          backtestRunService,
+		parameterSweepService:       parameterSweepService,
+		walkForwardService:          walkForwardService,
+		portfolioService:            portfolioService,
 	}
 }
 
@@ -161,7 +161,7 @@ func (backtestApplication *BacktestApplication) resolveReplayable(
 		return runSubjectDomain.ToRunnableDto(), nil
 	}
 
-	resolved, resolveError := backtestApplication.strategyScriptService.ResolveRunnableStrategyScript(
+	resolved, resolveError := backtestApplication.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(
 		executionContext, viewerID, strategyScriptID)
 	if resolveError != nil {
 		return strategyscript.RunnableStrategyScriptDto{}, resolveError
@@ -196,7 +196,7 @@ func (backtestApplication *BacktestApplication) subjectOf(
 		return nil, ""
 	}
 
-	strategyScriptDto, readError := backtestApplication.strategyScriptService.GetStrategyScript(
+	strategyScriptDto, readError := backtestApplication.strategyScriptAccessUseCase.GetStrategyScript(
 		executionContext, viewerID, strategyScriptID)
 	if readError != nil {
 		return &strategyScriptID, ""

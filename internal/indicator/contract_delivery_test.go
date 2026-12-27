@@ -67,7 +67,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 
 	indicatorCalculationHandler := NewIndicatorCalculationHandler(
 		NewIndicatorCalculationApplication(
-			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 			// Nothing here calculates over spot candles.
 			nil,
 			NewContractIndicatorCalculationService(

@@ -9,11 +9,11 @@ import (
 
 // BacktestSignalSourceService turns the signal sources of a trading strategy into what a replay of it runs.
 type BacktestSignalSourceService struct {
-	strategyScriptService *strategyscript.StrategyScriptService
+	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase
 }
 
-func NewBacktestSignalSourceService(strategyScriptService *strategyscript.StrategyScriptService) *BacktestSignalSourceService {
-	return &BacktestSignalSourceService{strategyScriptService: strategyScriptService}
+func NewBacktestSignalSourceService(strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase) *BacktestSignalSourceService {
+	return &BacktestSignalSourceService{strategyScriptAccessUseCase: strategyScriptAccessUseCase}
 }
 
 // ResolveSignalSources fetches each source's script and re-checks access, since a script can be
@@ -25,7 +25,7 @@ func (signalSourceService *BacktestSignalSourceService) ResolveSignalSources(
 	runnableStrategyScripts := make([]strategyscript.RunnableStrategyScriptDto, 0, len(tradingStrategyDto.SignalSources))
 
 	for _, signalSource := range tradingStrategyDto.SignalSources {
-		runnableStrategyScript, resolveError := signalSourceService.strategyScriptService.ResolveOwnedCalculationScript(
+		runnableStrategyScript, resolveError := signalSourceService.strategyScriptAccessUseCase.ResolveOwnedCalculationScript(
 			executionContext, viewerID, signalSource.StrategyScriptID)
 		if resolveError != nil {
 			return nil, strategyscript.StrategyScriptAuthorshipDomain{}, resolveError

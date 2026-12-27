@@ -104,7 +104,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		marketDataService, contractBacktestService, screeningReplica, 20, timeAllowance, 0)
 	underTest.application = NewSymbolScreeningApplication(
 		NewSymbolScreeningProfileService(underTest.profileRepository, underTest.runRepository,
-			strategyscript.NewStrategyScriptService(underTest.strategyScriptRepo,
+			strategyscript.NewStrategyScriptAccessUseCase(underTest.strategyScriptRepo,
 				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
 		runService, marketDataService, 90*screeningDay, 30*screeningDay)
 

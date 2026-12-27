@@ -49,7 +49,7 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 	tradingStrategyHandler := tradingstrategy.NewTradingStrategyHandler(
 		tradingstrategy.NewTradingStrategyApplication(
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			strategyscript.NewStrategyScriptService(
+			strategyscript.NewStrategyScriptAccessUseCase(
 				strategyScriptRepository, publishedStrategyScriptRepository),
 			strategybot.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,

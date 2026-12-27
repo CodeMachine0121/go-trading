@@ -57,7 +57,7 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 		now)
 	screeningHandler := NewSymbolScreeningHandler(NewSymbolScreeningApplication(
 		NewSymbolScreeningProfileService(underTest.profileRepository, underTest.runRepository,
-			strategyscript.NewStrategyScriptService(underTest.strategyScriptRepo,
+			strategyscript.NewStrategyScriptAccessUseCase(underTest.strategyScriptRepo,
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
 		NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
 			now, testsupport.NeverSleeps(t), marketDataService, nil, "replica-a", 20, 2*time.Hour, 0),

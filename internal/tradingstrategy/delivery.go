@@ -18,7 +18,7 @@ type Deps struct {
 	// Strategies is the one service the rest of the program reads trading strategies through too.
 	Strategies *TradingStrategyService
 	// Scripts resolves the strategy script each signal source names.
-	Scripts *strategyscript.StrategyScriptService
+	Scripts *strategyscript.StrategyScriptAccessUseCase
 	// StrategyBots says which bots still follow a trading strategy.
 	StrategyBots   IStrategyBotReferenceReader
 	RequiresSignIn gin.HandlerFunc

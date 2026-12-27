@@ -88,7 +88,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 
-	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
+	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 	backtestService := NewBacktestService(
 		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(mockController),
 		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestRouterQueryMaxResults, 0)
@@ -101,12 +101,12 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	walkForwardService := NewBacktestWalkForwardValidationService(parameterSweepService, now, 100)
 
 	backtestHandler := NewBacktestHandler(NewBacktestApplication(
-		strategyScriptService, backtestService, contractBacktestService, runs.backtestRunService, parameterSweepService,
+		strategyScriptAccessUseCase, backtestService, contractBacktestService, runs.backtestRunService, parameterSweepService,
 		walkForwardService, nil))
 	tradingStrategyBacktestHandler := NewTradingStrategyBacktestHandler(
 		NewTradingStrategyBacktestApplication(
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			NewBacktestSignalSourceService(strategyScriptService), backtestService, contractBacktestService, runs.backtestRunService,
+			NewBacktestSignalSourceService(strategyScriptAccessUseCase), backtestService, contractBacktestService, runs.backtestRunService,
 			parameterSweepService, walkForwardService, nil, time.Minute))
 
 	engine := gin.New()

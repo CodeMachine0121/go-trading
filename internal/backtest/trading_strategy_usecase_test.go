@@ -56,7 +56,7 @@ func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUn
 	return tradingStrategyBacktestUnderTest{
 		application: NewTradingStrategyBacktestApplication(
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
+			NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(
 				strategyScriptRepository, publishedStrategyScriptRepository)),
 			NewBacktestService(
 				kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute),
@@ -349,7 +349,7 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 
 	backtestApplication := NewTradingStrategyBacktestApplication(
 		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-		NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
+		NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(
 			strategyScriptRepository, publishedStrategyScriptRepository)),
 		NewBacktestService(
 			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute)
@@ -517,7 +517,7 @@ func TestTradingStrategyBacktestApplicationMarksAReplayWithAnyForeignSourceAsFor
 
 			tradingStrategyBacktestApplication := NewTradingStrategyBacktestApplication(
 				tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-				NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
+				NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
 				NewBacktestService(
 					kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0),
 				nil, nil, nil, nil, nil, time.Minute)
@@ -553,7 +553,7 @@ func TestTradingStrategyBacktestApplicationRefusesToReplaySomeoneElsesScript(t *
 
 	tradingStrategyBacktestApplication := NewTradingStrategyBacktestApplication(
 		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-		NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(withPublication, publishedStrategyScriptRepository)),
+		NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(withPublication, publishedStrategyScriptRepository)),
 		NewBacktestService(
 			kcandle.NewMockKCandleRepository(controller), indicator.NewMockIndicatorScriptProxy(controller),
 			testsupport.NeverReadsTime(t), tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0),

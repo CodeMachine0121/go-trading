@@ -117,7 +117,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		strategyBotRepository, strategyBotRunRecordRepository,
 		contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
 		contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, now)
-	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
+	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 	tradingStrategyService := tradingstrategy.NewTradingStrategyService(tradingStrategyRepository)
 	telegramDeliveryUseCase := telegramdelivery.NewTelegramDeliveryUseCase(
@@ -139,7 +139,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		NewStrategyBotRunApplication(
 			strategyBotService,
 			tradingStrategyService,
-			strategyScriptService,
+			strategyScriptAccessUseCase,
 			indicator.NewIndicatorCalculationService(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
 				indicator.NewMockIndicatorScriptProxy(mockController),

@@ -7,20 +7,20 @@ import (
 )
 
 type SymbolScreeningProfileService struct {
-	profileRepository     ISymbolScreeningProfileRepository
-	runRepository         ISymbolScreeningRunRepository
-	strategyScriptService *strategyscript.StrategyScriptService
+	profileRepository           ISymbolScreeningProfileRepository
+	runRepository               ISymbolScreeningRunRepository
+	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase
 }
 
 func NewSymbolScreeningProfileService(
 	profileRepository ISymbolScreeningProfileRepository,
 	runRepository ISymbolScreeningRunRepository,
-	strategyScriptService *strategyscript.StrategyScriptService,
+	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase,
 ) *SymbolScreeningProfileService {
 	return &SymbolScreeningProfileService{
-		profileRepository:     profileRepository,
-		runRepository:         runRepository,
-		strategyScriptService: strategyScriptService,
+		profileRepository:           profileRepository,
+		runRepository:               runRepository,
+		strategyScriptAccessUseCase: strategyScriptAccessUseCase,
 	}
 }
 
@@ -146,7 +146,7 @@ func (profileService *SymbolScreeningProfileService) acceptedProfile(
 		return SymbolScreeningProfileDomain{}, strategyscript.RunnableStrategyScriptDto{}, validationError
 	}
 
-	runnableScript, resolveError := profileService.strategyScriptService.ResolveOwnedStrategyScript(
+	runnableScript, resolveError := profileService.strategyScriptAccessUseCase.ResolveOwnedStrategyScript(
 		executionContext, ownerID, writeDto.StrategyScriptID)
 	if resolveError != nil {
 		return SymbolScreeningProfileDomain{}, strategyscript.RunnableStrategyScriptDto{}, resolveError

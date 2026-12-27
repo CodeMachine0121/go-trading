@@ -26,6 +26,7 @@ type Deps struct {
 	KCandles                 *kcandle.KCandleUseCase
 	Indicators               *indicator.IndicatorCalculationApplication
 	StrategyScripts          *strategyscript.StrategyScriptApplication
+	StrategyScriptAccess     *strategyscript.StrategyScriptAccessUseCase
 	TradingStrategies        *tradingstrategy.TradingStrategyApplication
 	TradingStrategyBacktests *backtest.TradingStrategyBacktestApplication
 	ChartDrawings            *chartdrawing.ChartDrawingUseCase
@@ -101,7 +102,7 @@ func (deps Deps) queriesOffered(assistantRevisionApplication *AssistantRevisionA
 		NewKCandleRangeAssistantQuery(deps.KCandles, deps.CandleLimit),
 		NewIndicatorCalculationAssistantQuery(deps.Indicators),
 		NewStrategyScriptListAssistantQuery(deps.StrategyScripts),
-		NewStrategyScriptGetAssistantQuery(deps.StrategyScripts),
+		NewStrategyScriptGetAssistantQuery(deps.StrategyScriptAccess),
 		NewStrategyScriptCreateAssistantQuery(deps.StrategyScripts, assistantRevisionApplication),
 		NewStrategyScriptUpdateAssistantQuery(assistantRevisionApplication),
 		NewTradingStrategyListAssistantQuery(deps.TradingStrategies),

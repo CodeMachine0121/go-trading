@@ -106,11 +106,13 @@ type strategyScriptGetAssistantArguments struct {
 // StrategyScriptGetAssistantQuery hands the assistant a saved strategy script in full, because a
 // rewrite replaces everything and the assistant must send the unchanged parts back.
 type StrategyScriptGetAssistantQuery struct {
-	strategyScriptApplication *strategyscript.StrategyScriptApplication
+	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase
 }
 
-func NewStrategyScriptGetAssistantQuery(strategyScriptApplication *strategyscript.StrategyScriptApplication) *StrategyScriptGetAssistantQuery {
-	return &StrategyScriptGetAssistantQuery{strategyScriptApplication: strategyScriptApplication}
+func NewStrategyScriptGetAssistantQuery(
+	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase,
+) *StrategyScriptGetAssistantQuery {
+	return &StrategyScriptGetAssistantQuery{strategyScriptAccessUseCase: strategyScriptAccessUseCase}
 }
 
 func (strategyScriptGetAssistantQuery *StrategyScriptGetAssistantQuery) Name() string {
@@ -137,7 +139,7 @@ func (strategyScriptGetAssistantQuery *StrategyScriptGetAssistantQuery) Run(
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
-	strategyScriptDto, findError := strategyScriptGetAssistantQuery.strategyScriptApplication.GetStrategyScript(
+	strategyScriptDto, findError := strategyScriptGetAssistantQuery.strategyScriptAccessUseCase.GetStrategyScript(
 		executionContext, origin.ViewerID, getArguments.StrategyScriptID)
 	if findError != nil {
 		return "", findError

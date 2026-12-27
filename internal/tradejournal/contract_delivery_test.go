@@ -79,7 +79,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 			fixture.strategyBotRepository, "https://console.example")),
 		NewContractTradeLiveComparisonApplication(
 			journalService, tradingstrategy.NewTradingStrategyService(fixture.tradingStrategyRepository),
-			backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
+			backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(
 				strategyscript.NewMockStrategyScriptRepository(mockController),
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
 			backtest.NewContractBacktestService(

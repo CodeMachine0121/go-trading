@@ -98,18 +98,18 @@ func (indicatorCalculationService *IndicatorCalculationService) CalculateIndicat
 
 // IndicatorCalculationApplication joins script resolution and calculation, so another person's published script can run without its source leaving the server.
 type IndicatorCalculationApplication struct {
-	strategyScriptService               *strategyscript.StrategyScriptService
+	strategyScriptAccessUseCase         *strategyscript.StrategyScriptAccessUseCase
 	indicatorCalculationService         *IndicatorCalculationService
 	contractIndicatorCalculationService *ContractIndicatorCalculationService
 }
 
 func NewIndicatorCalculationApplication(
-	strategyScriptService *strategyscript.StrategyScriptService,
+	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase,
 	indicatorCalculationService *IndicatorCalculationService,
 	contractIndicatorCalculationService *ContractIndicatorCalculationService,
 ) *IndicatorCalculationApplication {
 	return &IndicatorCalculationApplication{
-		strategyScriptService:               strategyScriptService,
+		strategyScriptAccessUseCase:         strategyScriptAccessUseCase,
 		indicatorCalculationService:         indicatorCalculationService,
 		contractIndicatorCalculationService: contractIndicatorCalculationService,
 	}
@@ -165,7 +165,7 @@ func (indicatorCalculationApplication *IndicatorCalculationApplication) resolveR
 	runnableStrategyScriptDto := runSubjectDomain.ToRunnableDto()
 
 	if strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID(); namesAStrategyScript {
-		resolved, resolveError := indicatorCalculationApplication.strategyScriptService.ResolveRunnableStrategyScript(
+		resolved, resolveError := indicatorCalculationApplication.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(
 			executionContext, viewerID, strategyScriptID)
 		if resolveError != nil {
 			return IndicatorCalculationRequestDto{}, strategyscript.StrategyScriptAuthorshipDomain{}, resolveError

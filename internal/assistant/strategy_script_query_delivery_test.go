@@ -45,7 +45,7 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 			return *botsUsingScript, nil
 		}).AnyTimes()
 	strategyScriptApplication := strategyscript.NewStrategyScriptApplication(
-		strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+		strategyscript.NewStrategyScriptService(strategyScriptRepository),
 		strategybot.NewStrategyBotService(
 			strategyBotRepository,
 			strategybot.NewMockStrategyBotRunRecordRepository(controller),
@@ -60,7 +60,8 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 
 	return strategyScriptAssistantQueriesUnderTest{
 		listAssistantQuery: NewStrategyScriptListAssistantQuery(strategyScriptApplication),
-		getAssistantQuery:  NewStrategyScriptGetAssistantQuery(strategyScriptApplication),
+		getAssistantQuery: NewStrategyScriptGetAssistantQuery(
+			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
 		createAssistantQuery: NewStrategyScriptCreateAssistantQuery(
 			strategyScriptApplication, revision.application),
 		updateAssistantQuery:     NewStrategyScriptUpdateAssistantQuery(revision.application),

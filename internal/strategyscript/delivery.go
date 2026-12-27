@@ -15,8 +15,8 @@ import (
 
 // Deps is what the strategy script feature needs of the rest of the program.
 type Deps struct {
-	// Scripts is the one service every script run resolves its identifier through.
-	Scripts          *StrategyScriptService
+	// Access is the one way every script run resolves its identifier.
+	Access           *StrategyScriptAccessUseCase
 	StoredScripts    IStrategyScriptRepository
 	PublishedScripts IPublishedStrategyScriptRepository
 
@@ -32,18 +32,18 @@ type Deps struct {
 // Feature is what the strategy script feature offers to the others.
 type Feature struct {
 	Application *StrategyScriptApplication
-	Service     *StrategyScriptService
+	Access      *StrategyScriptAccessUseCase
 }
 
 // Register builds the feature once and registers its routes.
 func Register(router gin.IRouter, deps Deps) Feature {
 	feature := Feature{
 		Application: NewStrategyScriptApplication(
-			deps.Scripts, deps.StrategyBots, deps.TradingStrategies, deps.ScreeningProfiles),
-		Service: deps.Scripts,
+			NewStrategyScriptService(deps.StoredScripts), deps.StrategyBots, deps.TradingStrategies, deps.ScreeningProfiles),
+		Access: deps.Access,
 	}
 
-	strategyScriptHandler := NewStrategyScriptHandler(feature.Application)
+	strategyScriptHandler := NewStrategyScriptHandler(feature.Application, feature.Access)
 	router.POST("/strategy-scripts", deps.RequiresSignIn, strategyScriptHandler.CreateStrategyScript)
 	router.GET("/strategy-scripts", deps.RequiresSignIn, strategyScriptHandler.ListAvailableStrategyScripts)
 	router.GET("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.GetStrategyScript)
@@ -104,11 +104,17 @@ type StrategyScriptUsageRequest struct {
 }
 
 type StrategyScriptHandler struct {
-	strategyScriptApplication *StrategyScriptApplication
+	strategyScriptApplication   *StrategyScriptApplication
+	strategyScriptAccessUseCase *StrategyScriptAccessUseCase
 }
 
-func NewStrategyScriptHandler(strategyScriptApplication *StrategyScriptApplication) *StrategyScriptHandler {
-	return &StrategyScriptHandler{strategyScriptApplication: strategyScriptApplication}
+func NewStrategyScriptHandler(
+	strategyScriptApplication *StrategyScriptApplication, strategyScriptAccessUseCase *StrategyScriptAccessUseCase,
+) *StrategyScriptHandler {
+	return &StrategyScriptHandler{
+		strategyScriptApplication:   strategyScriptApplication,
+		strategyScriptAccessUseCase: strategyScriptAccessUseCase,
+	}
 }
 
 // CreateStrategyScript handles POST /strategy-scripts.
@@ -149,7 +155,7 @@ func (strategyScriptHandler *StrategyScriptHandler) GetStrategyScript(ginContext
 		return
 	}
 
-	strategyScriptDto, err := strategyScriptHandler.strategyScriptApplication.GetStrategyScript(
+	strategyScriptDto, err := strategyScriptHandler.strategyScriptAccessUseCase.GetStrategyScript(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyScriptHandler.respondWithError(ginContext, err)

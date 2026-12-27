@@ -49,7 +49,7 @@ func newTradingStrategyApplicationUnderTest(t *testing.T) tradingStrategyApplica
 	return tradingStrategyApplicationUnderTest{
 		tradingStrategyApplication: tradingstrategy.NewTradingStrategyApplication(
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			strategyscript.NewStrategyScriptService(
+			strategyscript.NewStrategyScriptAccessUseCase(
 				strategyScriptRepository, publishedStrategyScriptRepository),
 			strategybot.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,

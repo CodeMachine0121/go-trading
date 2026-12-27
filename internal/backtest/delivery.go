@@ -23,7 +23,7 @@ import (
 // Deps is what the backtest feature needs of the rest of the program.
 type Deps struct {
 	// Scripts and Strategies resolve what a replay runs.
-	Scripts    *strategyscript.StrategyScriptService
+	Scripts    *strategyscript.StrategyScriptAccessUseCase
 	Strategies *tradingstrategy.TradingStrategyService
 
 	KCandles       kcandle.IKCandleRepository

@@ -2,27 +2,19 @@ package strategyscript
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-// It deliberately cannot reach K candles, and consults the marketplace only for the third access gate: is the script published.
+// StrategyScriptService keeps the viewer's own scripts; it deliberately cannot reach K candles.
 type StrategyScriptService struct {
-	strategyScriptRepository          IStrategyScriptRepository
-	publishedStrategyScriptRepository IPublishedStrategyScriptRepository
+	strategyScriptRepository IStrategyScriptRepository
 }
 
-func NewStrategyScriptService(
-	strategyScriptRepository IStrategyScriptRepository,
-	publishedStrategyScriptRepository IPublishedStrategyScriptRepository,
-) *StrategyScriptService {
-	return &StrategyScriptService{
-		strategyScriptRepository:          strategyScriptRepository,
-		publishedStrategyScriptRepository: publishedStrategyScriptRepository,
-	}
+func NewStrategyScriptService(strategyScriptRepository IStrategyScriptRepository) *StrategyScriptService {
+	return &StrategyScriptService{strategyScriptRepository: strategyScriptRepository}
 }
 
 // CreateStrategyScript saves a new script, refusing one that breaks a rule (including having no owner) before anything is written.
@@ -40,18 +32,6 @@ func (strategyScriptService *StrategyScriptService) CreateStrategyScript(
 	}
 
 	return savedStrategyScript.ToDto(), nil
-}
-
-// GetStrategyScript returns the viewer's own script with its source; others' published scripts are read from the marketplace, which returns a shape without the source.
-func (strategyScriptService *StrategyScriptService) GetStrategyScript(
-	executionContext context.Context, viewerID uint, id uint,
-) (StrategyScriptDto, error) {
-	strategyScript, findError := strategyScriptService.strategyScriptRepository.FindOne(executionContext, id)
-	if findError != nil {
-		return StrategyScriptDto{}, findError
-	}
-
-	return NewStrategyScriptAccessDomain(strategyScript, viewerID, false).ToOwnerDto()
 }
 
 // ListAvailableStrategyScripts splits the viewer's scripts into their own work and their marketplace copies.
@@ -206,63 +186,6 @@ func (strategyScriptService *StrategyScriptService) DeleteStrategyScript(
 	return strategyScriptService.strategyScriptRepository.Delete(executionContext, id)
 }
 
-// ResolveRunnableStrategyScript lets a one-off run use the viewer's own script or someone else's published one, so a marketplace script can be tried before it is adopted.
-func (strategyScriptService *StrategyScriptService) ResolveRunnableStrategyScript(
-	executionContext context.Context, viewerID uint, id uint,
-) (RunnableStrategyScriptDto, error) {
-	strategyScript, findError := strategyScriptService.strategyScriptRepository.FindOne(executionContext, id)
-	if findError != nil {
-		return RunnableStrategyScriptDto{}, findError
-	}
-
-	// Owners skip the publication read: bots resolve their own scripts every round, so it would be a wasted query (and a spurious "record not found" log) per source per round.
-	access := NewStrategyScriptAccessDomain(strategyScript, viewerID, false)
-	if access.IsOwnedByViewer() {
-		return access.ToRunnableDto()
-	}
-
-	isPublished, publicationError := strategyScriptService.isPublished(executionContext, id)
-	if publicationError != nil {
-		return RunnableStrategyScriptDto{}, publicationError
-	}
-
-	return NewStrategyScriptAccessDomain(strategyScript, viewerID, isPublished).ToRunnableDto()
-}
-
-// ResolveOwnedStrategyScript is the gate for anything a bot can depend on: only the viewer's own scripts, copies
-// included, so no author can change another person's rules.
-func (strategyScriptService *StrategyScriptService) ResolveOwnedStrategyScript(
-	executionContext context.Context, viewerID uint, id uint,
-) (RunnableStrategyScriptDto, error) {
-	strategyScript, findError := strategyScriptService.strategyScriptRepository.FindOne(executionContext, id)
-	if findError != nil {
-		return RunnableStrategyScriptDto{}, findError
-	}
-
-	return NewStrategyScriptAccessDomain(
-		strategyScript, viewerID, strategyScript.Publication != nil).ToOwnedRunnableDto()
-}
-
-// ResolveOwnedCalculationScript is ResolveOwnedStrategyScript for a signal source: every path reading a trading strategy's rules goes through it, so a script switched to the chart after the strategy was saved is refused there too.
-func (strategyScriptService *StrategyScriptService) ResolveOwnedCalculationScript(
-	executionContext context.Context, viewerID uint, id uint,
-) (RunnableStrategyScriptDto, error) {
-	runnableStrategyScript, resolveError := strategyScriptService.ResolveOwnedStrategyScript(executionContext, viewerID, id)
-	if resolveError != nil {
-		return RunnableStrategyScriptDto{}, resolveError
-	}
-
-	usage, usageError := NewStrategyScriptUsageDomain(runnableStrategyScript.Usage)
-	if usageError != nil {
-		return RunnableStrategyScriptDto{}, usageError
-	}
-	if calculationError := usage.RequireCalculation("當信號來源"); calculationError != nil {
-		return RunnableStrategyScriptDto{}, calculationError
-	}
-
-	return runnableStrategyScript, nil
-}
-
 // requireOwnership answers a stranger exactly as for a missing script and skips the publication gate, since publishing never grants the right to alter.
 // It returns the script so a rewrite can check the stored market data kind.
 func (strategyScriptService *StrategyScriptService) requireOwnership(
@@ -274,21 +197,6 @@ func (strategyScriptService *StrategyScriptService) requireOwnership(
 	}
 
 	return strategyScript, NewStrategyScriptAccessDomain(strategyScript, viewerID, false).RequireOwnership()
-}
-
-// isPublished turns the not-published sentinel into a plain false.
-func (strategyScriptService *StrategyScriptService) isPublished(
-	executionContext context.Context, strategyScriptID uint,
-) (bool, error) {
-	_, findError := strategyScriptService.publishedStrategyScriptRepository.FindOne(executionContext, strategyScriptID)
-	if errors.Is(findError, ErrStrategyScriptNotPublished) {
-		return false, nil
-	}
-	if findError != nil {
-		return false, findError
-	}
-
-	return true, nil
 }
 
 // StrategyScriptApplication joins the strategy script service with what uses scripts, which do not know about each other.
@@ -345,12 +253,6 @@ func (strategyScriptApplication *StrategyScriptApplication) CreateStrategyScript
 	return strategyScriptApplication.strategyScriptService.CreateStrategyScript(executionContext, writeDto)
 }
 
-func (strategyScriptApplication *StrategyScriptApplication) GetStrategyScript(
-	executionContext context.Context, viewerID uint, id uint,
-) (StrategyScriptDto, error) {
-	return strategyScriptApplication.strategyScriptService.GetStrategyScript(executionContext, viewerID, id)
-}
-
 func (strategyScriptApplication *StrategyScriptApplication) ListAvailableStrategyScripts(
 	executionContext context.Context, viewerID uint,
 ) (AvailableStrategyScriptsDto, error) {
@@ -369,7 +271,7 @@ func (strategyScriptApplication *StrategyScriptApplication) UpdateStrategyScript
 
 	// Checked first so a stranger's script is refused with the usual not-found sentence, and a running bot
 	// is reported before validation errors.
-	if _, findError := strategyScriptApplication.strategyScriptService.GetStrategyScript(
+	if _, findError := strategyScriptApplication.strategyScriptService.requireOwnership(
 		executionContext, writeDto.OwnerID, writeDto.ID); findError != nil {
 		return StrategyScriptDto{}, findError
 	}

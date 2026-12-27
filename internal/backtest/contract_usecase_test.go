@@ -88,7 +88,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 
-	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
+	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
 	backtestService := NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
 	contractBacktestService := NewContractBacktestService(
 		kCandleContractRepository,
@@ -111,11 +111,11 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 
 	return contractBacktestUnderTest{
 		backtestApplication: NewBacktestApplication(
-			strategyScriptService, backtestService, contractBacktestService, backtestRunService, parameterSweepService,
+			strategyScriptAccessUseCase, backtestService, contractBacktestService, backtestRunService, parameterSweepService,
 			walkForwardService, nil),
 		tradingStrategyBacktestApplication: NewTradingStrategyBacktestApplication(
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			NewBacktestSignalSourceService(strategyScriptService), backtestService, contractBacktestService, backtestRunService, parameterSweepService,
+			NewBacktestSignalSourceService(strategyScriptAccessUseCase), backtestService, contractBacktestService, backtestRunService, parameterSweepService,
 			walkForwardService, nil, time.Minute),
 		contractBacktestService:      contractBacktestService,
 		runQueue:                     runQueue,
@@ -429,7 +429,7 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 			Return(strategyscript.StrategyScript{ID: 5, OwnerID: backtestViewerID, MarketDataKind: "option"}, nil)
 		backtestApplication := NewBacktestApplication(
-			strategyscript.NewStrategyScriptService(strategyScriptRepository,
+			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository,
 				strategyscript.NewMockPublishedStrategyScriptRepository(controller)), nil, nil, nil, nil, nil, nil)
 
 		_, err := backtestApplication.SubmitContractBacktest(context.Background(), backtestViewerID,
@@ -461,7 +461,7 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 			Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound)
 		tradingStrategyBacktestApplication := NewTradingStrategyBacktestApplication(
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository,
+			NewBacktestSignalSourceService(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository,
 				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
 			nil, nil, nil, nil, nil, nil, time.Minute)
 

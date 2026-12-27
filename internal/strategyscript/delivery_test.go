@@ -48,7 +48,7 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 	screeningProfileRepository := symbolscreening.NewMockSymbolScreeningProfileRepository(mockController)
 	strategyScriptHandler := strategyscript.NewStrategyScriptHandler(
 		strategyscript.NewStrategyScriptApplication(
-			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+			strategyscript.NewStrategyScriptService(strategyScriptRepository),
 			strategybot.NewStrategyBotService(
 				botsAnswering(mockController, botsUsingScript),
 				strategybot.NewMockStrategyBotRunRecordRepository(mockController),
@@ -59,7 +59,8 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			symbolscreening.NewSymbolScreeningProfileService(
 				screeningProfileRepository,
-				symbolscreening.NewMockSymbolScreeningRunRepository(mockController), nil)))
+				symbolscreening.NewMockSymbolScreeningRunRepository(mockController), nil)),
+		strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository))
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)

@@ -1015,7 +1015,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 
 	return contractIndicatorUnderTest{
 		indicatorCalculationApplication: NewIndicatorCalculationApplication(
-			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 			NewIndicatorCalculationService(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolReader, indicatorScriptProxy, now, marketCatalog,
 				queryMaxResults, nil),
@@ -1187,7 +1187,7 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	fixture.indicatorCalculationApplication = NewIndicatorCalculationApplication(
-		strategyscript.NewStrategyScriptService(strategyscript.NewMockStrategyScriptRepository(controller),
+		strategyscript.NewStrategyScriptAccessUseCase(strategyscript.NewMockStrategyScriptRepository(controller),
 			strategyscript.NewMockPublishedStrategyScriptRepository(controller)),
 		nil,
 		NewContractIndicatorCalculationService(

@@ -85,7 +85,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 				now),
 			tradingstrategy.NewTradingStrategyService(
 				tradingstrategy.NewMockTradingStrategyRepository(mockController)),
-			strategyscript.NewStrategyScriptService(
+			strategyscript.NewStrategyScriptAccessUseCase(
 				strategyscript.NewMockStrategyScriptRepository(mockController), publishedStrategyScriptRepository),
 			indicator.NewIndicatorCalculationService(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,

@@ -21,7 +21,7 @@ import (
 // Deps is what the indicator feature needs of the rest of the program.
 type Deps struct {
 	// Scripts resolves the identifier of every script run.
-	Scripts        *strategyscript.StrategyScriptService
+	Scripts        *strategyscript.StrategyScriptAccessUseCase
 	TradingSymbols ITradingSymbolReader
 
 	KCandles             kcandle.IKCandleRepository

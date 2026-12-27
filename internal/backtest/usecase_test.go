@@ -76,7 +76,7 @@ func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 
 	return backtestUnderTest{
 		backtestApplication: NewBacktestApplication(
-			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 			backtestService, nil,
 			newQueueingBacktestRunService(t, controller, runQueue, backtestService, nil), nil, nil, nil),
 		backtestService:      backtestService,
@@ -489,7 +489,7 @@ func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) back
 
 	return backtestUnderTest{
 		backtestApplication: NewBacktestApplication(
-			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository),
 			backtestService, nil,
 			newQueueingBacktestRunService(t, controller, runQueue, backtestService, nil), nil, nil, nil),
 		backtestService:      backtestService,

@@ -302,7 +302,7 @@ func registerFeatures(
 
 	// A lower feature asks something of these higher ones, such as whether a strategy bot still uses a strategy script.
 	// They need nothing but storage and each other, so they are built before any of the features they belong to.
-	strategyScriptService := strategyscript.NewStrategyScriptService(stored.strategyScript, stored.publishedStrategyScript)
+	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(stored.strategyScript, stored.publishedStrategyScript)
 	strategyBotService := strategybot.NewStrategyBotService(
 		stored.strategyBot,
 		stored.strategyBotRunRecord,
@@ -316,7 +316,7 @@ func registerFeatures(
 	)
 	tradingStrategyService := tradingstrategy.NewTradingStrategyService(stored.tradingStrategy)
 	symbolScreeningProfileService := symbolscreening.NewSymbolScreeningProfileService(
-		stored.symbolScreeningProfile, stored.symbolScreeningRun, strategyScriptService)
+		stored.symbolScreeningProfile, stored.symbolScreeningRun, strategyScriptAccessUseCase)
 	tradeJournalLinkService := tradejournal.NewTradeJournalLinkService(
 		outside.opaqueIdentifier,
 		stored.strategyBotRunRecord,
@@ -337,7 +337,7 @@ func registerFeatures(
 	)
 	pendingMessageDispatchApplication := pendingmessage.NewPendingMessageDispatchApplication(pendingMessageService)
 	scripts := strategyscript.Register(engine, strategyscript.Deps{
-		Scripts:           strategyScriptService,
+		Access:            strategyScriptAccessUseCase,
 		StoredScripts:     stored.strategyScript,
 		PublishedScripts:  stored.publishedStrategyScript,
 		StrategyBots:      strategyBotService,
@@ -366,7 +366,7 @@ func registerFeatures(
 			settings.AutoOrder.MaxConcurrentExecutions,
 		))
 	indicators := indicator.Register(engine, indicator.Deps{
-		Scripts:                        scripts.Service,
+		Scripts:                        scripts.Access,
 		TradingSymbols:                 stored.tradingSymbol,
 		KCandles:                       stored.kCandle,
 		KCandleSummaryDays:             stored.kCandleSummaryDay,
@@ -387,12 +387,12 @@ func registerFeatures(
 
 	strategies := tradingstrategy.Register(engine, tradingstrategy.Deps{
 		Strategies:     tradingStrategyService,
-		Scripts:        scripts.Service,
+		Scripts:        scripts.Access,
 		StrategyBots:   strategyBotService,
 		RequiresSignIn: requiresSignIn,
 	})
 	backtests := backtest.Register(engine, backtest.Deps{
-		Scripts:                        scripts.Service,
+		Scripts:                        scripts.Access,
 		Strategies:                     strategies.Service,
 		KCandles:                       stored.kCandle,
 		TradingSymbols:                 stored.tradingSymbol,
@@ -426,7 +426,7 @@ func registerFeatures(
 	})
 	bots := strategybot.Register(engine, strategybot.Deps{
 		Service:                        strategyBotService,
-		Scripts:                        scripts.Service,
+		Scripts:                        scripts.Access,
 		Strategies:                     strategies.Service,
 		JournalLinks:                   tradeJournalLinkService,
 		TelegramDelivery:               telegramDeliveryUseCase,
@@ -509,6 +509,7 @@ func registerFeatures(
 		KCandles:                 candles.UseCase,
 		Indicators:               indicators.Application,
 		StrategyScripts:          scripts.Application,
+		StrategyScriptAccess:     scripts.Access,
 		TradingStrategies:        strategies.Application,
 		TradingStrategyBacktests: backtests.TradingStrategyBacktest,
 		ChartDrawings:            drawings.UseCase,

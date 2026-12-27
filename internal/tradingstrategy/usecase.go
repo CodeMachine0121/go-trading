@@ -176,20 +176,20 @@ func (tradingStrategyService *TradingStrategyService) ReadNamesUsingStrategyScri
 // TradingStrategyApplication joins the trading strategy, strategy script and bot services, which do
 // not know about each other.
 type TradingStrategyApplication struct {
-	tradingStrategyService     *TradingStrategyService
-	strategyScriptService      *strategyscript.StrategyScriptService
-	strategyBotReferenceReader IStrategyBotReferenceReader
+	tradingStrategyService      *TradingStrategyService
+	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase
+	strategyBotReferenceReader  IStrategyBotReferenceReader
 }
 
 func NewTradingStrategyApplication(
 	tradingStrategyService *TradingStrategyService,
-	strategyScriptService *strategyscript.StrategyScriptService,
+	strategyScriptAccessUseCase *strategyscript.StrategyScriptAccessUseCase,
 	strategyBotReferenceReader IStrategyBotReferenceReader,
 ) *TradingStrategyApplication {
 	return &TradingStrategyApplication{
-		tradingStrategyService:     tradingStrategyService,
-		strategyScriptService:      strategyScriptService,
-		strategyBotReferenceReader: strategyBotReferenceReader,
+		tradingStrategyService:      tradingStrategyService,
+		strategyScriptAccessUseCase: strategyScriptAccessUseCase,
+		strategyBotReferenceReader:  strategyBotReferenceReader,
 	}
 }
 
@@ -326,7 +326,7 @@ func (tradingStrategyApplication *TradingStrategyApplication) withResolvedStrate
 		[]TradingStrategySignalSourceWriteDto, 0, len(writeDto.SignalSources))
 
 	for _, signalSource := range writeDto.SignalSources {
-		runnableStrategyScript, resolveError := tradingStrategyApplication.strategyScriptService.
+		runnableStrategyScript, resolveError := tradingStrategyApplication.strategyScriptAccessUseCase.
 			ResolveOwnedStrategyScript(executionContext, viewerID, signalSource.StrategyScriptID)
 		if resolveError != nil {
 			return TradingStrategyWriteDto{}, resolveError
