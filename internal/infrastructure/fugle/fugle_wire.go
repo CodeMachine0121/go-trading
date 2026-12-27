@@ -1,16 +1,13 @@
 package fugle
 
 import (
-	"encoding/json"
 	"fmt"
-	"io"
 	"time"
 
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
-	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type fugleCandlesAnswer struct {
@@ -64,24 +61,4 @@ func (fugleCandle fugleCandle) toLiveKCandleVo(symbol string) (livefollow.LiveKC
 		Close:    fugleCandle.Close,
 		Volume:   fugleCandle.Volume,
 	}, nil
-}
-
-// decodeFugleCandles is shared by the scheduled and live proxies so both agree on what is unreadable.
-func decodeFugleCandles(body io.Reader, symbol string) (fugleCandlesAnswer, error) {
-	var candlesAnswer fugleCandlesAnswer
-
-	answer := json.NewDecoder(body)
-	if decodeError := answer.Decode(&candlesAnswer); decodeError != nil {
-		return fugleCandlesAnswer{}, fmt.Errorf(
-			"read market source answer for %s: %w", symbol,
-			wiretypename.Keep(decodeError, wiretypename.MarketData))
-	}
-
-	// Trailing data after the value means an unreadable response, not an empty one.
-	if answer.More() {
-		return fugleCandlesAnswer{}, fmt.Errorf(
-			"read market source answer for %s: trailing content after the answer", symbol)
-	}
-
-	return candlesAnswer, nil
 }
