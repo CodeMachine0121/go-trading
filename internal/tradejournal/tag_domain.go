@@ -1,7 +1,6 @@
 package tradejournal
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -41,23 +40,6 @@ func (tradeTagDomain TradeTagDomain) Name() string {
 func (tradeTagDomain TradeTagDomain) ToEntity(ownerID uint) TradeTag {
 	return TradeTag{OwnerID: ownerID, Kind: string(tradeTagDomain.kind), Name: tradeTagDomain.name}
 }
-
-var ErrTradeTagValidation = errors.New("trade tag validation failed")
-
-// ErrTradeTagNotFound also covers tags owned by someone else.
-var ErrTradeTagNotFound = errors.New("trade tag not found")
-
-func TradeTagNotFound(id uint) error {
-	return fmt.Errorf("%w: 找不到識別碼為 %d 的標籤", ErrTradeTagNotFound, id)
-}
-
-// ErrTradeTagNameConflict is scoped to one owner and one kind of tag.
-var ErrTradeTagNameConflict = errors.New("trade tag name already in use")
-
-// ErrTradeTagInUse keeps a tag that statistics still count from disappearing under them.
-var ErrTradeTagInUse = errors.New("trade tag in use")
-
-var ErrTradeJournalSettingValidation = errors.New("trade journal setting validation failed")
 
 // TradeTagSelectionDomain picks the tags a person asked for out of what storage found, answering not found for any that is missing or somebody else's.
 type TradeTagSelectionDomain struct {
