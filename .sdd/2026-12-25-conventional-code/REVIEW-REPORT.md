@@ -2676,3 +2676,102 @@ None noted in this diff.
 ### Next
 
 Wave 17 (`job`, `registerFeatures`, and removal of `internal/{application,controller,domain}`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `51999730057`). All packages stand in their package-by-feature folders; ready to proceed to Wave 18 (shape waves).
+
+---
+
+## Wave 18 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `db146651..06137477`, 28 commits, the first included. The commit of these sections comes after them and changes this document only.
+- **What changed shape:** `market`, `position`, `user`, `requestadmission`, `connectorauthorization`, `telegramdelivery`, `binancetradingkey`, `replica`.
+  In the last six, `Service` and its forwarding `Application` are one `UseCase`.
+- **U4 was already done:** the per-wave commit table names U4 in row 18, which is wave 1a (`e749036`). `RenewConnectorSession` was there before this wave.
+
+| Commit | What was reshaped | Why behaviour is the same |
+|---|---|---|
+| `db146651` | Tests only, see below | No production line |
+| `a95ca9b0` | `market`: the last candle of a session is worked out once; `emptyWindow` and `overlappingCandleOpenTimes` inlined, `neverCloses` merged into `NeverCloses` | `ClampToTradingSession` keeps its own overlap test, so a session shorter than one candle answers as before; that case is now tested |
+| `66ff1826` | `position`: `positionSizingModeFailure` inlined | Same text, same place |
+| `9063d13f` | `position`: `ExitOn` is one switch | Same order of questions. A throw-away test gave 1,000,000 random bars to the old and the new body: no difference. 20 cases stay as a test |
+| `9e8480ca` | `replica`: `heldDuty` (`held_duty.go`) holds the duty and its lock | Same clock readings, same lock, same moments of loss |
+| `91489cb1` | `replica`: five copies of "fail what was left" are one loop | Same order; stops at the first failure with the counts before it |
+| `e7027710` | `replica`: `JobLeadershipUseCase`, `InterruptedWorkUseCase`, `ReplicaPresenceUseCase` | Names and one layer of forwarding |
+| `20a7724f` | `telegramdelivery`: `botTokenTail` inlined into `ToEntity` | Same expression |
+| `bbdf7b2e` | `telegramdelivery`: `TelegramDeliveryUseCase` | Names and forwarding |
+| `596fdd05` | `binancetradingkey`: `BinanceTradingKeyUseCase` | Names and forwarding |
+| `aa9fbd2b` | `requestadmission`: the allowance ledger moves to `request_allowance_ledger.go`, its tests too | `declarationdiff`: 0 differ |
+| `1247cf07` | `RequestAllowanceLedgerDomain` → `RequestAllowanceLedger` | Name only |
+| `4e9f1c6b` | `requestadmission`: `RequestAdmissionUseCase` | Names and forwarding |
+| `2b513f5b` | `user`: `lockServed` inlined into `AfterFailure` | Same condition |
+| `b9ff4d3d` | `user`: `session.ToDomain()`, `SessionDomain.CheckRenewalBy`, `AccessTokenClaimsVo.BelongsToConnector` | Channel, audience, expiry in the same order with the same refusal. Revoked is still asked first, in the use case, because it tears the chain down |
+| `08cb7215` | `user`: `userIdentities` holds what is remembered, what is being looked up, and their one lock | Same critical sections. 4 results → 3 and 5 parameters → 1 |
+| `ac6f0c9a` | `user`: `signInLockouts` (`sign_in_lockouts.go`) holds refusal, count, retries, log line | Three attempts, same clock readings, same log text, still silent and without a write for an unknown address |
+| `2121edc7` | `user`: `UserUseCase` | Names and forwarding |
+| `4a79f818` | `user`: `AuthenticationUseCase` answers who a caller is; the middleware and `GET /users/me` use it | The four methods moved with their statements. It shares the one identity memory with `UserUseCase` |
+| `30476858` | A test only | No production line |
+| `24b9f2e7` | `connectorauthorization`: `ConnectorAuthorizationCode.ToDomain()` | Conversion on the source |
+| `83c2647e` | `ConsentRedirect` on the policy; the loop over trusted addresses is one question | Same address; the first entry that matches still decides |
+| `a2750036` | `singleUseCodes` finds a code, redeems it, and ends the sign-in of a replayed one | Same calls in the same order; the digest is still made once; a failed revoke still fails the request |
+| `9e33437f` | `connectorauthorization`: `ConnectorAuthorizationUseCase` | Names and forwarding |
+| `97a1743e` | The grant-type switch (APP 2.7) moves from the handler to `IssueConnectorTokens` of the use case | An empty or unreadable grant is `invalid_request`, an unknown one `unsupported_grant_type`: same status, same bytes, no log line. `Cache-Control: no-store` is still set first |
+| `c3f6e98a` | `user`: `land` nests three levels, not four | Same lock; the waiters are still woken before it is let go |
+| `73760ca2` | `position`: the constructor with six parameters is inlined into `OpenFor`, its only caller | Same refusals; the entry price is worked out before the first one now, which is arithmetic without an error |
+| `06137477` | Documents: `UL-MAP.md` and 「遷移狀態」 | No code |
+
+### Characterization tests added
+
+- `market`: `TestTradingKCandleCountIncludesBothEnds`, `TestSessionElapsedStaysWithinTheSession`, `TestASessionShorterThanOneCandle`.
+- `position`: `TestContractPositionExitOnTakesTheFirstExitTheBarReaches`, `TestAContractLongWithoutLeverageIsNeverLiquidated`.
+- `user`: `TestUserIdentityMemoryStaysWithinItsCapacity`, `TestUserIdentityMemoryLooksNothingUpForACallerWhoHasLeft`,
+  `TestAnAbsentUserIdentityMemoryRemembersNothing`, and the subtest "no proof at all is refused without reading any".
+- `connectorauthorization`: the subtest "an unsupported grant is told which ones are, and leaves no log line".
+
+Each was green on the old code first.
+
+### `singleuse`
+
+Baseline 139 → 130; the target was 136. Gone, by name: `market.MarketDomain.emptyWindow`, `market.MarketDomain.overlappingCandleOpenTimes`,
+`position.positionSizingModeFailure`, `replica.JobLeadershipService.forgetDuty`, `telegramdelivery.TelegramDeliveryDomain.botTokenTail`,
+`user.SignInLockoutDomain.lockServed`, `user.UserIdentityMemory.finishFlight`, `user.UserIdentityMemory.recallOrStartFlight`,
+`user.UserService.countFailedSignIn`. One entry only follows its rename: `cmd/server.jobLeadershipApplicationFor` → `jobLeadershipUseCaseFor`.
+**None of the 11 lock-framing exceptions was used.** `recallOrJoin` and `land` pass because `UserIdentityMemory` calls them on another type, `userIdentities`,
+which has its own state: the entries, the flights and the lock.
+
+### Functions with more than five outermost statements
+
+Counted by a script: functions above five statements, five parameters, three results or three levels. No parameter (injected dependencies aside), result or
+nesting limit is broken any more. Validation and error handling do not count as things done.
+
+| Functions | Why they stay |
+|---|---|
+| `user` `SignIn` (7 things without the refusals), `RotateSession` (7); `connectorauthorization` `ExchangeAuthorizationCode` (9) | One security order from top to bottom, and it must be read as one. What belonged to others has moved out; the rest would be private functions used once |
+| `binancetradingkey` `SaveTradingKey` (8) | Seal, ask Binance, store: two seals and one refusal in this feature's words. Same reason |
+| `position` `ContractPositionTermsDomain.OpenFor` (9), `NewContractTradingRulesDomain` (6), `ExitOn` (9) | One calculation, each line the input of the next; `ExitOn` names its values and then has one switch |
+| `requestadmission` `allowanceShard.admit` (12), `Admit` (7) | One lock around a linked list. **The longest one left:** splitting it gives single-use private functions |
+| `user` `recallOrJoin` (6), `land` (7) | One lock each |
+| `connectorauthorization` `StartConnectorAuthorization` (6), `RefusalRedirect` (6); `Register` of five features | One step over with one line each; `Register` is one kind of registration |
+| `NewMarketDataKindDomain`, `SessionElapsedAt`, `ClampToTradingSession`, `NewAggregationIntervalDomain`, `NewContractTradingModeDomain`, `RefusalFor`, `NewSpotOnlyReplayDomain`, `NewPositionSizingDomain`, `IdentifyUser`, `respondWithError`, `NewEmailDomain`, `RecallOrFetch`, `RegisterUser`, `ChangePassword`, `Occupy`, `Vacate`, `NewConnectorClientRegistrationDomain`, `IssueConnectorTokens` (handler), `NewConnectorRedirectUriDomain`, `newTrustedRedirectUriPrefix`, `matches`, `unredeemed`, `RegisterConnectorClient`, `GetConnectorAuthorizationRequest`, `ApproveConnectorAuthorization`, `DenyConnectorAuthorization`, `IntrospectAccessToken`, `SaveDeliverySetting`, `NewBinanceTradingKeyDomain`, `Renew` | More than five statements only because of refusals: five things or fewer |
+
+### For the reviewer
+
+1. **Please read `ac6f0c9a`, `a2750036` and `08cb7215` first:** lockout, single-use codes, and the lock of the identity memory.
+2. **Tests that are built differently, with the same expectations:** the middleware tests build `AuthenticationUseCase` with the four things it needs, not
+   the whole sign-in. Test names follow the renames; `TestUserServiceAndConnectorAuthorizationServiceCacheInvariants` is
+   `TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn`.
+3. **Question for the lead:** `LiveStreamOccupancyDomain` also holds a lock and running counts, like the ledger. DOM A8 names only the ledger, so it is left
+   as it is.
+
+## Wave 18 — checks
+
+- Every one of the 28 commits passed the whole gate by itself, checked out in a clone, one gate at a time: build, vet (also with the tags), lint,
+  `singleuse`, all mocks deleted and generated again without a difference, all tests with `-race`, storage on a PostgreSQL (489 passed, 0 skipped) and
+  acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- From `9063d13f` on, the gate ran the tests of `yaegi` and `cmd/server` in several processes side by side, to be faster. The number of passed tests is the
+  same as before that: 8,723.
+- Unit tests and subtests passed: 8,686 at `a454b66a`, 8,723 from `db146651`, 8,724 from `30476858`. Test functions: 3,229 → 3,237. None dropped; the others
+  that differ by name are renames.
+- Goldens, `testdata/`, `test/`, `postman/`, `go.mod` and `.github/`: **no line changed**, `route_guards.golden.txt` and `route_handlers.golden.txt` included.
+- Assertions and mock expectations: every removed line was compared with the added ones, with the renamed types and receivers taken out. Each has its
+  counterpart; no expected value was edited.
+- `go-trading-mcp` (`c751ce0`): `backendanswers -check` on `06137477`: all 23 answers equal the recorded ones.
+- `singleuse` baseline: 139 → 130. The one agreed exception is still `cmd/server.registerFeatures`.
