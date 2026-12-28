@@ -24,7 +24,7 @@ func NewContractKCandleBackfillHandler(
 }
 
 // CatchUpSymbol handles POST /contract-k-candles/backfill.
-func (contractKCandleBackfillHandler *ContractKCandleBackfillHandler) CatchUpSymbol(
+func (h *ContractKCandleBackfillHandler) CatchUpSymbol(
 	ginContext *gin.Context,
 ) {
 	var backfillRequest kcandle.KCandleBackfillRequest
@@ -34,7 +34,7 @@ func (contractKCandleBackfillHandler *ContractKCandleBackfillHandler) CatchUpSym
 		return
 	}
 
-	report, catchUpError := contractKCandleBackfillHandler.contractKCandleIngestionUseCase.
+	report, catchUpError := h.contractKCandleIngestionUseCase.
 		CatchUpSymbol(ginContext.Request.Context(), backfillRequest.Symbol)
 	if catchUpError != nil {
 		// An unregistered contract is the caller's to fix and must not read like an unavailable source.

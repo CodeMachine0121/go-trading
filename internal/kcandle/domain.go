@@ -87,18 +87,18 @@ func NewKCandleDomain(writeDto KCandleWriteDto, currentTime time.Time) (KCandleD
 	}, nil
 }
 
-func (kCandleDomain KCandleDomain) ToEntity() KCandle {
+func (k KCandleDomain) ToEntity() KCandle {
 	return KCandle{
-		Symbol:              kCandleDomain.symbol,
-		OpenTime:            kCandleDomain.openTime,
-		Open:                kCandleDomain.open,
-		High:                kCandleDomain.high,
-		Low:                 kCandleDomain.low,
-		Close:               kCandleDomain.close,
-		Volume:              kCandleDomain.volume,
-		QuoteVolume:         kCandleDomain.quoteVolume,
-		TakerBuyBaseVolume:  kCandleDomain.takerBuyBaseVolume,
-		TakerBuyQuoteVolume: kCandleDomain.takerBuyQuoteVolume,
+		Symbol:              k.symbol,
+		OpenTime:            k.openTime,
+		Open:                k.open,
+		High:                k.high,
+		Low:                 k.low,
+		Close:               k.close,
+		Volume:              k.volume,
+		QuoteVolume:         k.quoteVolume,
+		TakerBuyBaseVolume:  k.takerBuyBaseVolume,
+		TakerBuyQuoteVolume: k.takerBuyQuoteVolume,
 	}
 }
 
@@ -112,36 +112,36 @@ func NewOptionalFigureDomain(value decimal.NullDecimal) OptionalFigureDomain {
 }
 
 // Value keeps absent as absent.
-func (optionalFigureDomain OptionalFigureDomain) Value() decimal.NullDecimal {
-	return optionalFigureDomain.value
+func (o OptionalFigureDomain) Value() decimal.NullDecimal {
+	return o.value
 }
 
 // Plus merges readings: absent plus absent stays absent, and absent plus a number is that number.
-func (optionalFigureDomain OptionalFigureDomain) Plus(added decimal.NullDecimal) OptionalFigureDomain {
+func (o OptionalFigureDomain) Plus(added decimal.NullDecimal) OptionalFigureDomain {
 	if !added.Valid {
-		return optionalFigureDomain
+		return o
 	}
 
-	if !optionalFigureDomain.value.Valid {
+	if !o.value.Valid {
 		return OptionalFigureDomain{value: added}
 	}
 
 	return OptionalFigureDomain{value: decimal.NullDecimal{
-		Decimal: optionalFigureDomain.value.Decimal.Add(added.Decimal),
+		Decimal: o.value.Decimal.Add(added.Decimal),
 		Valid:   true,
 	}}
 }
 
 // IsNegative is false for an unreported figure.
-func (optionalFigureDomain OptionalFigureDomain) IsNegative() bool {
-	return optionalFigureDomain.value.Valid && optionalFigureDomain.value.Decimal.IsNegative()
+func (o OptionalFigureDomain) IsNegative() bool {
+	return o.value.Valid && o.value.Decimal.IsNegative()
 }
 
 // AsScriptFigure hands absent figures to scripts as zero, the one place the distinction is knowingly lost to avoid changing every script's input shape.
-func (optionalFigureDomain OptionalFigureDomain) AsScriptFigure() float64 {
-	if !optionalFigureDomain.value.Valid {
+func (o OptionalFigureDomain) AsScriptFigure() float64 {
+	if !o.value.Valid {
 		return 0
 	}
 
-	return optionalFigureDomain.value.Decimal.InexactFloat64()
+	return o.value.Decimal.InexactFloat64()
 }

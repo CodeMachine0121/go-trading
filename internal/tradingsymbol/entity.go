@@ -14,6 +14,6 @@ type TradingSymbol struct {
 	RegisteredAt time.Time `gorm:"column:registered_at;type:timestamptz"`
 }
 
-func (tradingSymbol TradingSymbol) TableName() string {
+func (t TradingSymbol) TableName() string {
 	return "TradingSymbols"
 }

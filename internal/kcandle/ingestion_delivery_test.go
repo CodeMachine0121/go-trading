@@ -50,13 +50,13 @@ func newBackfillRouterUnderTest(t *testing.T) backfillRouterUnderTest {
 	}
 }
 
-func (underTest backfillRouterUnderTest) post(body string) *httptest.ResponseRecorder {
+func (b backfillRouterUnderTest) post(body string) *httptest.ResponseRecorder {
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(
 		http.MethodPost, "/k-candles/backfill", strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
-	underTest.engine.ServeHTTP(recorder, request)
+	b.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }

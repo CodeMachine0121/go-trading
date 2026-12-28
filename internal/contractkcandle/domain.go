@@ -44,10 +44,10 @@ func newContractPriceLineDomain(
 }
 
 // hasNegativeFigure checks all four figures because the high/low ordering says nothing about open and close.
-func (contractPriceLineDomain contractPriceLineDomain) hasNegativeFigure() bool {
+func (c contractPriceLineDomain) hasNegativeFigure() bool {
 	for _, figure := range []decimal.Decimal{
-		contractPriceLineDomain.open, contractPriceLineDomain.high,
-		contractPriceLineDomain.low, contractPriceLineDomain.close,
+		c.open, c.high,
+		c.low, c.close,
 	} {
 		if figure.IsNegative() {
 			return true
@@ -167,8 +167,8 @@ func NewContractKCandleDomain(
 	}, nil
 }
 
-func (contractKCandleDomain ContractKCandleDomain) ToEntity() ContractKCandle {
-	kCandle := contractKCandleDomain.kCandle.ToEntity()
+func (c ContractKCandleDomain) ToEntity() ContractKCandle {
+	kCandle := c.kCandle.ToEntity()
 
 	return ContractKCandle{
 		Symbol:              kCandle.Symbol,
@@ -181,18 +181,18 @@ func (contractKCandleDomain ContractKCandleDomain) ToEntity() ContractKCandle {
 		QuoteVolume:         kCandle.QuoteVolume.Decimal,
 		TakerBuyBaseVolume:  kCandle.TakerBuyBaseVolume.Decimal,
 		TakerBuyQuoteVolume: kCandle.TakerBuyQuoteVolume.Decimal,
-		TradeCount:          contractKCandleDomain.tradeCount,
-		MarkOpen:            contractKCandleDomain.markOpen,
-		MarkHigh:            contractKCandleDomain.markHigh,
-		MarkLow:             contractKCandleDomain.markLow,
-		MarkClose:           contractKCandleDomain.markClose,
-		IndexOpen:           decimal.NewNullDecimal(contractKCandleDomain.indexLine.open),
-		IndexHigh:           decimal.NewNullDecimal(contractKCandleDomain.indexLine.high),
-		IndexLow:            decimal.NewNullDecimal(contractKCandleDomain.indexLine.low),
-		IndexClose:          decimal.NewNullDecimal(contractKCandleDomain.indexLine.close),
-		PremiumIndexOpen:    decimal.NewNullDecimal(contractKCandleDomain.premiumIndexLine.open),
-		PremiumIndexHigh:    decimal.NewNullDecimal(contractKCandleDomain.premiumIndexLine.high),
-		PremiumIndexLow:     decimal.NewNullDecimal(contractKCandleDomain.premiumIndexLine.low),
-		PremiumIndexClose:   decimal.NewNullDecimal(contractKCandleDomain.premiumIndexLine.close),
+		TradeCount:          c.tradeCount,
+		MarkOpen:            c.markOpen,
+		MarkHigh:            c.markHigh,
+		MarkLow:             c.markLow,
+		MarkClose:           c.markClose,
+		IndexOpen:           decimal.NewNullDecimal(c.indexLine.open),
+		IndexHigh:           decimal.NewNullDecimal(c.indexLine.high),
+		IndexLow:            decimal.NewNullDecimal(c.indexLine.low),
+		IndexClose:          decimal.NewNullDecimal(c.indexLine.close),
+		PremiumIndexOpen:    decimal.NewNullDecimal(c.premiumIndexLine.open),
+		PremiumIndexHigh:    decimal.NewNullDecimal(c.premiumIndexLine.high),
+		PremiumIndexLow:     decimal.NewNullDecimal(c.premiumIndexLine.low),
+		PremiumIndexClose:   decimal.NewNullDecimal(c.premiumIndexLine.close),
 	}
 }

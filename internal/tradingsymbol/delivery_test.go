@@ -36,10 +36,10 @@ func newTradingSymbolRouterUnderTest(t *testing.T) tradingSymbolRouterUnderTest 
 	return tradingSymbolRouterUnderTest{engine: engine, tradingSymbolRepository: tradingSymbolRepository}
 }
 
-func (fixture tradingSymbolRouterUnderTest) get() *httptest.ResponseRecorder {
+func (t tradingSymbolRouterUnderTest) get() *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodGet, "/trading-symbols", nil)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	t.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }

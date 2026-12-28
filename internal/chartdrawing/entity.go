@@ -22,6 +22,6 @@ type ChartDrawingBoard struct {
 	Owner user.User `gorm:"foreignKey:OwnerID;constraint:fk_ChartDrawingBoards_owner,OnDelete:CASCADE"`
 }
 
-func (chartDrawingBoard ChartDrawingBoard) TableName() string {
+func (c ChartDrawingBoard) TableName() string {
 	return "ChartDrawingBoards"
 }

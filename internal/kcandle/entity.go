@@ -20,26 +20,26 @@ type KCandle struct {
 	TakerBuyQuoteVolume decimal.NullDecimal `gorm:"column:taker_buy_quote_volume;type:numeric(38,18)"`
 }
 
-func (kCandle KCandle) TableName() string {
+func (k KCandle) TableName() string {
 	return "KCandles"
 }
 
-func (kCandle KCandle) OpenedAt() time.Time {
-	return kCandle.OpenTime
+func (k KCandle) OpenedAt() time.Time {
+	return k.OpenTime
 }
 
 // ToDto returns the open time in UTC regardless of the zone it was read back in.
-func (kCandle KCandle) ToDto() KCandleDto {
+func (k KCandle) ToDto() KCandleDto {
 	return KCandleDto{
-		Symbol:              kCandle.Symbol,
-		OpenTime:            kCandle.OpenTime.UTC(),
-		Open:                kCandle.Open,
-		High:                kCandle.High,
-		Low:                 kCandle.Low,
-		Close:               kCandle.Close,
-		Volume:              kCandle.Volume,
-		QuoteVolume:         kCandle.QuoteVolume,
-		TakerBuyBaseVolume:  kCandle.TakerBuyBaseVolume,
-		TakerBuyQuoteVolume: kCandle.TakerBuyQuoteVolume,
+		Symbol:              k.Symbol,
+		OpenTime:            k.OpenTime.UTC(),
+		Open:                k.Open,
+		High:                k.High,
+		Low:                 k.Low,
+		Close:               k.Close,
+		Volume:              k.Volume,
+		QuoteVolume:         k.QuoteVolume,
+		TakerBuyBaseVolume:  k.TakerBuyBaseVolume,
+		TakerBuyQuoteVolume: k.TakerBuyQuoteVolume,
 	}
 }

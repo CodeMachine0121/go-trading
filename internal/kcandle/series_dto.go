@@ -22,11 +22,11 @@ type KCandleSeriesQueryDto struct {
 }
 
 // ToQueryDto drops the interval so the plain range query's validation rules apply unchanged.
-func (kCandleSeriesQueryDto KCandleSeriesQueryDto) ToQueryDto() KCandleQueryDto {
+func (k KCandleSeriesQueryDto) ToQueryDto() KCandleQueryDto {
 	return KCandleQueryDto{
-		Symbol:    kCandleSeriesQueryDto.Symbol,
-		StartTime: kCandleSeriesQueryDto.StartTime,
-		EndTime:   kCandleSeriesQueryDto.EndTime,
+		Symbol:    k.Symbol,
+		StartTime: k.StartTime,
+		EndTime:   k.EndTime,
 	}
 }
 

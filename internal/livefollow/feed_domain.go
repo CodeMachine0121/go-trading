@@ -14,8 +14,8 @@ func NewLiveKCandleSnapshotDomain(liveKCandle LiveKCandleVo, observedAt time.Tim
 	return LiveKCandleSnapshotDomain{liveKCandle: liveKCandle, observedAt: observedAt.UTC()}
 }
 
-func (liveKCandleSnapshotDomain LiveKCandleSnapshotDomain) ToEntity() LiveKCandleSnapshot {
-	liveKCandle := liveKCandleSnapshotDomain.liveKCandle
+func (l LiveKCandleSnapshotDomain) ToEntity() LiveKCandleSnapshot {
+	liveKCandle := l.liveKCandle
 
 	return LiveKCandleSnapshot{
 		Symbol:              liveKCandle.Symbol,
@@ -29,6 +29,6 @@ func (liveKCandleSnapshotDomain LiveKCandleSnapshotDomain) ToEntity() LiveKCandl
 		TakerBuyBaseVolume:  liveKCandle.TakerBuyBaseVolume,
 		TakerBuyQuoteVolume: liveKCandle.TakerBuyQuoteVolume,
 		Closed:              liveKCandle.Closed,
-		ObservedAt:          liveKCandleSnapshotDomain.observedAt,
+		ObservedAt:          l.observedAt,
 	}
 }

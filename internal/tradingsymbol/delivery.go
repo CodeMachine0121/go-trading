@@ -59,8 +59,8 @@ func NewTradingSymbolHandler(
 }
 
 // List handles GET /trading-symbols.
-func (tradingSymbolHandler *TradingSymbolHandler) List(ginContext *gin.Context) {
-	tradingSymbolDtos, err := tradingSymbolHandler.tradingSymbolUseCase.List(ginContext.Request.Context())
+func (h *TradingSymbolHandler) List(ginContext *gin.Context) {
+	tradingSymbolDtos, err := h.tradingSymbolUseCase.List(ginContext.Request.Context())
 	if err != nil {
 		ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 		return

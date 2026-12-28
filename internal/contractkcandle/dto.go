@@ -38,38 +38,38 @@ type ContractKCandleDto struct {
 
 // ToVo is the bar a script reads: a missing index price or premium index reads as zero, and the funding and positioning are
 // left for whoever lines them up with the bar.
-func (contractKCandleDto ContractKCandleDto) ToVo() ContractKCandleVo {
+func (c ContractKCandleDto) ToVo() ContractKCandleVo {
 	return ContractKCandleVo{
 		KCandleVo: kcandle.KCandleVo{
-			Symbol:              contractKCandleDto.Symbol,
-			OpenTimeUnixSeconds: contractKCandleDto.OpenTime.Unix(),
-			Open:                contractKCandleDto.Open.InexactFloat64(),
-			High:                contractKCandleDto.High.InexactFloat64(),
-			Low:                 contractKCandleDto.Low.InexactFloat64(),
-			Close:               contractKCandleDto.Close.InexactFloat64(),
-			Volume:              contractKCandleDto.Volume.InexactFloat64(),
-			QuoteVolume:         contractKCandleDto.QuoteVolume.InexactFloat64(),
-			TakerBuyBaseVolume:  contractKCandleDto.TakerBuyBaseVolume.InexactFloat64(),
-			TakerBuyQuoteVolume: contractKCandleDto.TakerBuyQuoteVolume.InexactFloat64(),
+			Symbol:              c.Symbol,
+			OpenTimeUnixSeconds: c.OpenTime.Unix(),
+			Open:                c.Open.InexactFloat64(),
+			High:                c.High.InexactFloat64(),
+			Low:                 c.Low.InexactFloat64(),
+			Close:               c.Close.InexactFloat64(),
+			Volume:              c.Volume.InexactFloat64(),
+			QuoteVolume:         c.QuoteVolume.InexactFloat64(),
+			TakerBuyBaseVolume:  c.TakerBuyBaseVolume.InexactFloat64(),
+			TakerBuyQuoteVolume: c.TakerBuyQuoteVolume.InexactFloat64(),
 		},
-		TradeCount: contractKCandleDto.TradeCount,
+		TradeCount: c.TradeCount,
 		Mark: PriceLineVo{
-			Open:  contractKCandleDto.MarkOpen.InexactFloat64(),
-			High:  contractKCandleDto.MarkHigh.InexactFloat64(),
-			Low:   contractKCandleDto.MarkLow.InexactFloat64(),
-			Close: contractKCandleDto.MarkClose.InexactFloat64(),
+			Open:  c.MarkOpen.InexactFloat64(),
+			High:  c.MarkHigh.InexactFloat64(),
+			Low:   c.MarkLow.InexactFloat64(),
+			Close: c.MarkClose.InexactFloat64(),
 		},
 		Index: PriceLineVo{
-			Open:  kcandle.NewOptionalFigureDomain(contractKCandleDto.IndexOpen).AsScriptFigure(),
-			High:  kcandle.NewOptionalFigureDomain(contractKCandleDto.IndexHigh).AsScriptFigure(),
-			Low:   kcandle.NewOptionalFigureDomain(contractKCandleDto.IndexLow).AsScriptFigure(),
-			Close: kcandle.NewOptionalFigureDomain(contractKCandleDto.IndexClose).AsScriptFigure(),
+			Open:  kcandle.NewOptionalFigureDomain(c.IndexOpen).AsScriptFigure(),
+			High:  kcandle.NewOptionalFigureDomain(c.IndexHigh).AsScriptFigure(),
+			Low:   kcandle.NewOptionalFigureDomain(c.IndexLow).AsScriptFigure(),
+			Close: kcandle.NewOptionalFigureDomain(c.IndexClose).AsScriptFigure(),
 		},
 		PremiumIndex: PriceLineVo{
-			Open:  kcandle.NewOptionalFigureDomain(contractKCandleDto.PremiumIndexOpen).AsScriptFigure(),
-			High:  kcandle.NewOptionalFigureDomain(contractKCandleDto.PremiumIndexHigh).AsScriptFigure(),
-			Low:   kcandle.NewOptionalFigureDomain(contractKCandleDto.PremiumIndexLow).AsScriptFigure(),
-			Close: kcandle.NewOptionalFigureDomain(contractKCandleDto.PremiumIndexClose).AsScriptFigure(),
+			Open:  kcandle.NewOptionalFigureDomain(c.PremiumIndexOpen).AsScriptFigure(),
+			High:  kcandle.NewOptionalFigureDomain(c.PremiumIndexHigh).AsScriptFigure(),
+			Low:   kcandle.NewOptionalFigureDomain(c.PremiumIndexLow).AsScriptFigure(),
+			Close: kcandle.NewOptionalFigureDomain(c.PremiumIndexClose).AsScriptFigure(),
 		},
 	}
 }

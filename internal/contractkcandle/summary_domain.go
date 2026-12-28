@@ -20,12 +20,12 @@ func NewContractKCandleSummaryDayDomain(
 	return ContractKCandleSummaryDayDomain{symbol: symbol, day: day.UTC(), revision: revision, kCandles: kCandles}
 }
 
-func (summaryDayDomain ContractKCandleSummaryDayDomain) ToEntity() ContractKCandleSummaryDay {
+func (c ContractKCandleSummaryDayDomain) ToEntity() ContractKCandleSummaryDay {
 	summaries := make([]ContractKCandleSummary, 0, 25)
 	for _, interval := range market.SummaryAggregationIntervals() {
-		for _, merged := range NewContractKCandleSeriesDomain(summaryDayDomain.symbol, interval, summaryDayDomain.kCandles).ToDto().KCandles {
+		for _, merged := range NewContractKCandleSeriesDomain(c.symbol, interval, c.kCandles).ToDto().KCandles {
 			summaries = append(summaries, ContractKCandleSummary{
-				Symbol:              summaryDayDomain.symbol,
+				Symbol:              c.symbol,
 				Interval:            string(interval.Value()),
 				OpenTime:            merged.OpenTime,
 				Open:                merged.Open,
@@ -54,9 +54,9 @@ func (summaryDayDomain ContractKCandleSummaryDayDomain) ToEntity() ContractKCand
 	}
 
 	return ContractKCandleSummaryDay{
-		Symbol:     summaryDayDomain.symbol,
-		Day:        summaryDayDomain.day,
-		Revision:   summaryDayDomain.revision,
+		Symbol:     c.symbol,
+		Day:        c.day,
+		Revision:   c.revision,
 		Summarized: true,
 		Summaries:  summaries,
 	}

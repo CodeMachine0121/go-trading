@@ -40,26 +40,26 @@ func newSummarizedContractSeriesUnderTest(t *testing.T) summarizedContractSeries
 	}
 }
 
-func (underTest summarizedContractSeriesUnderTest) series(
+func (s summarizedContractSeriesUnderTest) series(
 	t *testing.T, interval string, startTime time.Time, endTime time.Time,
 ) (ContractKCandleSeriesDto, error) {
-	return underTest.useCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+	return s.useCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: startTime, EndTime: endTime, Interval: interval,
 	})
 }
 
 // expectMinutes answers one minute read of exactly this stretch with these minutes.
-func (underTest summarizedContractSeriesUnderTest) expectMinutes(
+func (s summarizedContractSeriesUnderTest) expectMinutes(
 	startTime time.Time, endTime time.Time, expectedLimit int, minutes []ContractKCandle, readError error,
 ) *mock.Call {
-	return underTest.kCandleRepository.EXPECT().
+	return s.kCandleRepository.EXPECT().
 		ListInRange(mock.Anything, stretchOf(startTime, endTime), expectedLimit).
 		Return(minutes, readError).Once()
 }
 
 // expectProbe answers the one-row look for any stored minute from the first missing day to the summarized end.
-func (underTest summarizedContractSeriesUnderTest) expectProbe(firstMissingDay time.Time, summarizedEnd time.Time) *mock.Call {
-	return underTest.expectMinutes(firstMissingDay, summarizedEnd.Add(-time.Microsecond), 1,
+func (s summarizedContractSeriesUnderTest) expectProbe(firstMissingDay time.Time, summarizedEnd time.Time) *mock.Call {
+	return s.expectMinutes(firstMissingDay, summarizedEnd.Add(-time.Microsecond), 1,
 		[]ContractKCandle{contractMinuteAt(firstMissingDay, "100", "1")}, nil)
 }
 

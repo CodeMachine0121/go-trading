@@ -45,11 +45,11 @@ func orderFlowBarsHolding(interval string, first time.Time, last time.Time) orde
 }
 
 // reach is from the first bar's open to the last bar's close.
-func (held orderFlowBars) reach(priceStep OrderFlowPriceStepDomain) (OrderFlowReachDomain, error) {
-	start := time.Unix(held.bars[0].OpenTimeUnixSeconds, 0).UTC()
+func (o orderFlowBars) reach(priceStep OrderFlowPriceStepDomain) (OrderFlowReachDomain, error) {
+	start := time.Unix(o.bars[0].OpenTimeUnixSeconds, 0).UTC()
 
 	return NewOrderFlowReachDomain(
-		"BTCUSDT", priceStep, held.interval, start, start.Add(time.Duration(len(held.bars))*held.interval))
+		"BTCUSDT", priceStep, o.interval, start, start.Add(time.Duration(len(o.bars))*o.interval))
 }
 
 type orderFlowTrade struct {

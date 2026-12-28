@@ -31,12 +31,12 @@ func newKCandleFollowEventStream(writer gin.ResponseWriter) kCandleFollowEventSt
 }
 
 // ping writes a comment, so a proxy that times idle connections keeps this one.
-func (eventStream kCandleFollowEventStream) ping() error {
-	return eventStream.write(ssePingFrame)
+func (k kCandleFollowEventStream) ping() error {
+	return k.write(ssePingFrame)
 }
 
 // send writes one update as one event.
-func (eventStream kCandleFollowEventStream) send(update KCandleFollowUpdateDto) error {
+func (k kCandleFollowEventStream) send(update KCandleFollowUpdateDto) error {
 	// The publisher encoded the update once for every viewer; only updates built elsewhere still need encoding here.
 	body := update.EncodedJson
 	if len(body) == 0 {
@@ -47,16 +47,16 @@ func (eventStream kCandleFollowEventStream) send(update KCandleFollowUpdateDto) 
 		body = encoded
 	}
 
-	return eventStream.write(sseDataPrefix, body, sseEventEnd)
+	return k.write(sseDataPrefix, body, sseEventEnd)
 }
 
-func (eventStream kCandleFollowEventStream) write(pieces ...[]byte) error {
+func (k kCandleFollowEventStream) write(pieces ...[]byte) error {
 	for _, piece := range pieces {
-		if _, writeError := eventStream.writer.Write(piece); writeError != nil {
+		if _, writeError := k.writer.Write(piece); writeError != nil {
 			return writeError
 		}
 	}
-	eventStream.writer.Flush()
+	k.writer.Flush()
 
 	return nil
 }

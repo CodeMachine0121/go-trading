@@ -44,34 +44,34 @@ func NewLiveChannelHealthDomain(
 }
 
 // MarkConnected restarts the silence clock but deliberately not the backoff, so a source that accepts and immediately drops connections is not hammered.
-func (liveChannelHealthDomain *LiveChannelHealthDomain) MarkConnected(now time.Time) {
-	liveChannelHealthDomain.lastReceivedAt = now.UTC()
+func (l *LiveChannelHealthDomain) MarkConnected(now time.Time) {
+	l.lastReceivedAt = now.UTC()
 }
 
 // MarkReceived restarts the silence clock and resets the backoff, since only delivered data proves recovery.
-func (liveChannelHealthDomain *LiveChannelHealthDomain) MarkReceived(now time.Time) {
-	liveChannelHealthDomain.lastReceivedAt = now.UTC()
-	liveChannelHealthDomain.retryDelay = min(
-		initialRetryDelay, liveChannelHealthDomain.maximumRetryDelay)
+func (l *LiveChannelHealthDomain) MarkReceived(now time.Time) {
+	l.lastReceivedAt = now.UTC()
+	l.retryDelay = min(
+		initialRetryDelay, l.maximumRetryDelay)
 }
 
 // HasGoneQuiet treats silence as a dead connection, erring towards a needless reconnect over a frozen picture.
-func (liveChannelHealthDomain *LiveChannelHealthDomain) HasGoneQuiet(now time.Time) bool {
-	return now.UTC().Sub(liveChannelHealthDomain.lastReceivedAt) >= liveChannelHealthDomain.quietTimeout
+func (l *LiveChannelHealthDomain) HasGoneQuiet(now time.Time) bool {
+	return now.UTC().Sub(l.lastReceivedAt) >= l.quietTimeout
 }
 
 // QuietCheckInterval is half the settled threshold, so a dead channel is noticed within one and a half thresholds.
-func (liveChannelHealthDomain *LiveChannelHealthDomain) QuietCheckInterval() time.Duration {
+func (l *LiveChannelHealthDomain) QuietCheckInterval() time.Duration {
 	// Floored because a zero ticker interval panics in a background goroutine and takes down the whole process.
-	return max(liveChannelHealthDomain.quietTimeout/2, minimumQuietCheckInterval)
+	return max(l.quietTimeout/2, minimumQuietCheckInterval)
 }
 
 // NextRetryDelay returns the current delay and doubles it up to the ceiling; it never gives up.
-func (liveChannelHealthDomain *LiveChannelHealthDomain) NextRetryDelay() time.Duration {
-	delay := liveChannelHealthDomain.retryDelay
+func (l *LiveChannelHealthDomain) NextRetryDelay() time.Duration {
+	delay := l.retryDelay
 
-	liveChannelHealthDomain.retryDelay = min(
-		delay*2, liveChannelHealthDomain.maximumRetryDelay)
+	l.retryDelay = min(
+		delay*2, l.maximumRetryDelay)
 
 	return delay
 }

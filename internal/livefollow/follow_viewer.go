@@ -11,10 +11,10 @@ type kCandleFollowViewer struct {
 }
 
 // leaveWhenDone waits for the viewer's context to end and gives the seat up; the last to leave takes the line down.
-func (viewer kCandleFollowViewer) leaveWhenDone(executionContext context.Context, registry *kCandleFollowRegistry) {
+func (k kCandleFollowViewer) leaveWhenDone(executionContext context.Context, registry *kCandleFollowRegistry) {
 	<-executionContext.Done()
 
-	if departingChannel, isLineLeft := registry.takeLineLeftBy(viewer); isLineLeft {
+	if departingChannel, isLineLeft := registry.takeLineLeftBy(k); isLineLeft {
 		departingChannel.cancel()
 	}
 }

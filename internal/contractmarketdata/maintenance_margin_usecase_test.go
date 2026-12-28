@@ -48,12 +48,12 @@ func newMarginTierUseCaseUnderTest(t *testing.T) marginTierUseCaseUnderTest {
 	}
 }
 
-func (underTest marginTierUseCaseUnderTest) registered(symbols ...string) {
+func (m marginTierUseCaseUnderTest) registered(symbols ...string) {
 	registeredSymbols := make([]tradingsymbol.ContractTradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		registeredSymbols = append(registeredSymbols, tradingsymbol.ContractTradingSymbol{Symbol: symbol})
 	}
-	underTest.symbolRepository.EXPECT().List(mock.Anything).Return(registeredSymbols, nil).Once()
+	m.symbolRepository.EXPECT().List(mock.Anything).Return(registeredSymbols, nil).Once()
 }
 
 func TestMaintenanceMarginRefreshReplacesTheLadderOfEveryRegisteredContractReported(t *testing.T) {

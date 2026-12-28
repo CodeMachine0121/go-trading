@@ -32,8 +32,8 @@ type KCandleHistorySyncEndingVo struct {
 	FailureReason string
 }
 
-func (endingVo KCandleHistorySyncEndingVo) Status() KCandleHistorySyncRunStatusVo {
-	if endingVo.FailureReason != "" {
+func (k KCandleHistorySyncEndingVo) Status() KCandleHistorySyncRunStatusVo {
+	if k.FailureReason != "" {
 		return KCandleHistorySyncFailed
 	}
 

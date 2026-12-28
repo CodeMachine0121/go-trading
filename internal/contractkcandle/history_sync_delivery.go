@@ -28,7 +28,7 @@ func NewContractKCandleHistorySyncHandler(
 }
 
 // StartSymbolHistorySync handles POST /contract-k-candles/history.
-func (contractKCandleHistorySyncHandler *ContractKCandleHistorySyncHandler) StartSymbolHistorySync(
+func (h *ContractKCandleHistorySyncHandler) StartSymbolHistorySync(
 	ginContext *gin.Context,
 ) {
 	var historySyncRequest kcandle.KCandleHistorySyncRequest
@@ -38,11 +38,11 @@ func (contractKCandleHistorySyncHandler *ContractKCandleHistorySyncHandler) Star
 		return
 	}
 
-	syncRun, syncError := contractKCandleHistorySyncHandler.contractKCandleIngestionUseCase.
+	syncRun, syncError := h.contractKCandleIngestionUseCase.
 		StartSymbolHistorySync(
 			ginContext.Request.Context(),
 			historySyncRequest.ToSyncDto(),
-			contractKCandleHistorySyncHandler.lookbackCeilingDays)
+			h.lookbackCeilingDays)
 	// Each case calls for a different caller action: shorten, register or retype, wait for the running sync, wait for a free place, or retry later.
 	switch {
 	case errors.Is(syncError, kcandle.ErrKCandleHistoryLookback),
@@ -72,7 +72,7 @@ func (contractKCandleHistorySyncHandler *ContractKCandleHistorySyncHandler) Star
 }
 
 // GetSymbolHistorySync handles GET /contract-k-candles/history/:id.
-func (contractKCandleHistorySyncHandler *ContractKCandleHistorySyncHandler) GetSymbolHistorySync(
+func (h *ContractKCandleHistorySyncHandler) GetSymbolHistorySync(
 	ginContext *gin.Context,
 ) {
 	id, idError := strconv.ParseUint(ginContext.Param("id"), 10, 64)
@@ -82,7 +82,7 @@ func (contractKCandleHistorySyncHandler *ContractKCandleHistorySyncHandler) GetS
 		return
 	}
 
-	syncRun, findError := contractKCandleHistorySyncHandler.contractKCandleIngestionUseCase.
+	syncRun, findError := h.contractKCandleIngestionUseCase.
 		GetSymbolHistorySync(ginContext.Request.Context(), uint(id))
 	if errors.Is(findError, kcandle.ErrKCandleHistorySyncRunNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": findError.Error()})

@@ -50,22 +50,22 @@ func NewKCandleSummarizedSeriesReader(
 
 // Read returns candles in the shape of stored minutes for any interval, so the series merges summaries exactly as it
 // merges minutes.
-func (reader SummarizedSeriesReader[Candle, SummaryDay]) Read(
+func (s SummarizedSeriesReader[Candle, SummaryDay]) Read(
 	executionContext context.Context, seriesQueryDomain KCandleSeriesQueryDomain, now time.Time,
 ) ([]Candle, error) {
 	planDomain := NewKCandleSummaryPlanDomain(seriesQueryDomain, now)
 	if !planDomain.UsesSummaries() {
-		return reader.candleRepository.ListInRange(
+		return s.candleRepository.ListInRange(
 			executionContext, seriesQueryDomain.RangeQuery(), seriesQueryDomain.SourceCandleLimit())
 	}
 
-	sourceCandles, summariesError := reader.Summaries(executionContext, planDomain)
+	sourceCandles, summariesError := s.Summaries(executionContext, planDomain)
 	if summariesError != nil {
 		return nil, summariesError
 	}
 
 	for _, minuteStretch := range planDomain.MinuteStretches() {
-		minutes, findError := reader.candleRepository.ListInRange(
+		minutes, findError := s.candleRepository.ListInRange(
 			executionContext, minuteStretch, minuteStretch.MinuteCapacity())
 		if findError != nil {
 			return nil, findError
@@ -79,10 +79,10 @@ func (reader SummarizedSeriesReader[Candle, SummaryDay]) Read(
 // Summaries returns the plan's summaries in the shape of stored minutes, merging and storing the days that miss
 // theirs. A day that changed while it was merged is used for this answer, but storing it is left to the next request,
 // which will see the change.
-func (reader SummarizedSeriesReader[Candle, SummaryDay]) Summaries(
+func (s SummarizedSeriesReader[Candle, SummaryDay]) Summaries(
 	executionContext context.Context, planDomain KCandleSummaryPlanDomain,
 ) ([]Candle, error) {
-	storedDays, findError := reader.summaryDayRepository.ListDaysInRange(executionContext,
+	storedDays, findError := s.summaryDayRepository.ListDaysInRange(executionContext,
 		planDomain.Symbol(), planDomain.SummaryInterval(), planDomain.SummarizedStart(), planDomain.SummarizedEnd())
 	if findError != nil {
 		return nil, findError
@@ -102,7 +102,7 @@ func (reader SummarizedSeriesReader[Candle, SummaryDay]) Summaries(
 
 	daysToSummarize := planDomain.DaysToSummarize(summarizedDays)
 	if len(daysToSummarize) > 0 {
-		anyMinute, probeError := reader.candleRepository.ListInRange(
+		anyMinute, probeError := s.candleRepository.ListInRange(
 			executionContext, planDomain.StretchFromDay(daysToSummarize[0]), 1)
 		if probeError != nil {
 			return nil, probeError
@@ -115,18 +115,18 @@ func (reader SummarizedSeriesReader[Candle, SummaryDay]) Summaries(
 	}
 
 	for _, day := range daysToSummarize {
-		mergedDay, mergeError := reader.summaryFlight.Do(executionContext, planDomain.Symbol(), day,
+		mergedDay, mergeError := s.summaryFlight.Do(executionContext, planDomain.Symbol(), day,
 			func(workContext context.Context) (SummaryDay, error) {
 				var nothingMerged SummaryDay
 				dayStretch := planDomain.DayStretch(day)
-				minutes, minutesError := reader.candleRepository.ListInRange(
+				minutes, minutesError := s.candleRepository.ListInRange(
 					workContext, dayStretch, dayStretch.MinuteCapacity())
 				if minutesError != nil {
 					return nothingMerged, minutesError
 				}
 
-				merged := reader.mergeDay(planDomain.Symbol(), day, revisionByDay[day], minutes)
-				if _, saveError := reader.summaryDayRepository.SaveSummarized(workContext, merged); saveError != nil {
+				merged := s.mergeDay(planDomain.Symbol(), day, revisionByDay[day], minutes)
+				if _, saveError := s.summaryDayRepository.SaveSummarized(workContext, merged); saveError != nil {
 					return nothingMerged, saveError
 				}
 
@@ -145,17 +145,17 @@ func (reader SummarizedSeriesReader[Candle, SummaryDay]) Summaries(
 // ReadLatestBuckets gathers the source candles of the latest finished buckets an indicator calculation needs, reading
 // summaries stretch by stretch and jumping over stretches with no candles until enough buckets are found or history
 // runs out.
-func (reader SummarizedSeriesReader[Candle, SummaryDay]) ReadLatestBuckets(
+func (s SummarizedSeriesReader[Candle, SummaryDay]) ReadLatestBuckets(
 	executionContext context.Context, reachDomain IndicatorSourceReachDomain, now time.Time,
 ) ([]Candle, error) {
 	if !reachDomain.ReadsSummaries() {
-		return reader.candleRepository.ListLatestBefore(
+		return s.candleRepository.ListLatestBefore(
 			executionContext, reachDomain.Symbol(), reachDomain.Cutoff(), reachDomain.SourceCandleLimit())
 	}
 
 	sourceCandles := make([]Candle, 0)
 	for {
-		stretchCandles, readError := reader.Read(executionContext, reachDomain.SeriesQuery(), now)
+		stretchCandles, readError := s.Read(executionContext, reachDomain.SeriesQuery(), now)
 		if readError != nil {
 			return nil, readError
 		}
@@ -170,7 +170,7 @@ func (reader SummarizedSeriesReader[Candle, SummaryDay]) ReadLatestBuckets(
 			return sourceCandles, nil
 		}
 
-		earlierCandles, probeError := reader.candleRepository.ListLatestBefore(
+		earlierCandles, probeError := s.candleRepository.ListLatestBefore(
 			executionContext, reachDomain.Symbol(), reachDomain.EarlierCutoff(), 1)
 		if probeError != nil {
 			return nil, probeError

@@ -23,11 +23,11 @@ func NewContractKCandleSeriesDomain(
 }
 
 // ToDto returns buckets earliest first; empty buckets are not filled.
-func (seriesDomain ContractKCandleSeriesDomain) ToDto() ContractKCandleSeriesDto {
+func (c ContractKCandleSeriesDomain) ToDto() ContractKCandleSeriesDto {
 	kCandlesByBucketStart := make(map[time.Time][]ContractKCandle)
-	bucketStarts := make([]time.Time, 0, len(seriesDomain.kCandles))
-	for _, kCandle := range seriesDomain.kCandles {
-		bucketStart := seriesDomain.interval.BucketStart(kCandle.OpenTime)
+	bucketStarts := make([]time.Time, 0, len(c.kCandles))
+	for _, kCandle := range c.kCandles {
+		bucketStart := c.interval.BucketStart(kCandle.OpenTime)
 		if _, alreadyOpened := kCandlesByBucketStart[bucketStart]; !alreadyOpened {
 			bucketStarts = append(bucketStarts, bucketStart)
 		}
@@ -44,8 +44,8 @@ func (seriesDomain ContractKCandleSeriesDomain) ToDto() ContractKCandleSeriesDto
 	}
 
 	return ContractKCandleSeriesDto{
-		Symbol:   seriesDomain.symbol,
-		Interval: string(seriesDomain.interval.Value()),
+		Symbol:   c.symbol,
+		Interval: string(c.interval.Value()),
 		KCandles: mergedKCandles,
 	}
 }
@@ -61,8 +61,8 @@ func NewContractKCandleBucketDomain(bucketStart time.Time, kCandles []ContractKC
 }
 
 // ToDto merges the bucket into one candle stamped with the bucket's start.
-func (bucketDomain ContractKCandleBucketDomain) ToDto() ContractKCandleDto {
-	kCandles := slices.Clone(bucketDomain.kCandles)
+func (c ContractKCandleBucketDomain) ToDto() ContractKCandleDto {
+	kCandles := slices.Clone(c.kCandles)
 	slices.SortFunc(kCandles, func(former ContractKCandle, latter ContractKCandle) int {
 		return former.OpenTime.Compare(latter.OpenTime)
 	})
@@ -70,7 +70,7 @@ func (bucketDomain ContractKCandleBucketDomain) ToDto() ContractKCandleDto {
 
 	merged := ContractKCandleDto{
 		Symbol:   earliest.Symbol,
-		OpenTime: bucketDomain.bucketStart.UTC(),
+		OpenTime: c.bucketStart.UTC(),
 		Open:     earliest.Open, High: earliest.High, Low: earliest.Low, Close: latest.Close,
 		MarkOpen: earliest.MarkOpen, MarkHigh: earliest.MarkHigh, MarkLow: earliest.MarkLow,
 		MarkClose: latest.MarkClose,
@@ -115,31 +115,31 @@ func newMergedPriceLine() mergedPriceLine {
 }
 
 // including folds in the next candle; a candle without the line breaks it for the whole bucket.
-func (line mergedPriceLine) including(open, high, low, close decimal.NullDecimal) mergedPriceLine {
-	if line.isBroken || !open.Valid || !high.Valid || !low.Valid || !close.Valid {
-		line.isBroken = true
+func (m mergedPriceLine) including(open, high, low, close decimal.NullDecimal) mergedPriceLine {
+	if m.isBroken || !open.Valid || !high.Valid || !low.Valid || !close.Valid {
+		m.isBroken = true
 
-		return line
+		return m
 	}
 
-	if !line.isStarted {
+	if !m.isStarted {
 		return mergedPriceLine{isStarted: true, open: open.Decimal, high: high.Decimal,
 			low: low.Decimal, close: close.Decimal}
 	}
 
-	line.high = decimal.Max(line.high, high.Decimal)
-	line.low = decimal.Min(line.low, low.Decimal)
-	line.close = close.Decimal
+	m.high = decimal.Max(m.high, high.Decimal)
+	m.low = decimal.Min(m.low, low.Decimal)
+	m.close = close.Decimal
 
-	return line
+	return m
 }
 
 // figures returns four absent figures when the line is broken or empty.
-func (line mergedPriceLine) figures() (decimal.NullDecimal, decimal.NullDecimal, decimal.NullDecimal, decimal.NullDecimal) {
-	if line.isBroken || !line.isStarted {
+func (m mergedPriceLine) figures() (decimal.NullDecimal, decimal.NullDecimal, decimal.NullDecimal, decimal.NullDecimal) {
+	if m.isBroken || !m.isStarted {
 		return decimal.NullDecimal{}, decimal.NullDecimal{}, decimal.NullDecimal{}, decimal.NullDecimal{}
 	}
 
-	return decimal.NewNullDecimal(line.open), decimal.NewNullDecimal(line.high),
-		decimal.NewNullDecimal(line.low), decimal.NewNullDecimal(line.close)
+	return decimal.NewNullDecimal(m.open), decimal.NewNullDecimal(m.high),
+		decimal.NewNullDecimal(m.low), decimal.NewNullDecimal(m.close)
 }

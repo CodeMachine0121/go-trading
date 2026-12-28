@@ -35,22 +35,22 @@ func NewContractFundingRateUseCase(
 }
 
 // RunRound catches every watched contract up, reporting per-contract failures instead of returning an error.
-func (contractFundingRateUseCase *ContractFundingRateUseCase) RunRound(
+func (u *ContractFundingRateUseCase) RunRound(
 	executionContext context.Context,
 ) (ContractSeriesIngestionReportDto, error) {
-	return contractFundingRateUseCase.seriesRounds.runForWatched(executionContext, contractFundingRateUseCase.catchUpSymbol)
+	return u.seriesRounds.runForWatched(executionContext, u.catchUpSymbol)
 }
 
 // RunRoundFor catches one contract up on demand, e.g. when it joins the watchlist.
-func (contractFundingRateUseCase *ContractFundingRateUseCase) RunRoundFor(
+func (u *ContractFundingRateUseCase) RunRoundFor(
 	executionContext context.Context, symbol string,
 ) (ContractSeriesSymbolReportDto, error) {
-	return contractFundingRateUseCase.seriesRounds.runForOne(
-		executionContext, symbol, contractFundingRateUseCase.catchUpSymbol)
+	return u.seriesRounds.runForOne(
+		executionContext, symbol, u.catchUpSymbol)
 }
 
 // ListSettlementsInRange returns one contract's settlements in range, earliest first; a range over the maximum is refused rather than truncated.
-func (contractFundingRateUseCase *ContractFundingRateUseCase) ListSettlementsInRange(
+func (u *ContractFundingRateUseCase) ListSettlementsInRange(
 	executionContext context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]ContractFundingRateSettlementDto, error) {
 	queryDomain, validationError := kcandle.NewKCandleQueryDomain(queryDto)
@@ -61,15 +61,15 @@ func (contractFundingRateUseCase *ContractFundingRateUseCase) ListSettlementsInR
 	}
 
 	// Fetch one more than the maximum so "too many" shows without a separate count.
-	settlements, findError := contractFundingRateUseCase.settlementRepository.ListInRange(
-		executionContext, queryDomain, contractFundingRateUseCase.queryMaxResults+1)
+	settlements, findError := u.settlementRepository.ListInRange(
+		executionContext, queryDomain, u.queryMaxResults+1)
 	if findError != nil {
 		return nil, findError
 	}
 
-	if len(settlements) > contractFundingRateUseCase.queryMaxResults {
+	if len(settlements) > u.queryMaxResults {
 		return nil, fmt.Errorf("%w: 時間區間過大，請縮小區間（單次最多 %d 筆）",
-			ErrContractFundingRateSettlementValidation, contractFundingRateUseCase.queryMaxResults)
+			ErrContractFundingRateSettlementValidation, u.queryMaxResults)
 	}
 
 	settlementDtos := make([]ContractFundingRateSettlementDto, 0, len(settlements))
@@ -81,14 +81,14 @@ func (contractFundingRateUseCase *ContractFundingRateUseCase) ListSettlementsInR
 }
 
 // catchUpSymbol brings one contract up to date; venue or storage errors end its turn, while a rule-breaking settlement only skips itself.
-func (contractFundingRateUseCase *ContractFundingRateUseCase) catchUpSymbol(
+func (u *ContractFundingRateUseCase) catchUpSymbol(
 	executionContext context.Context,
 	contractSymbol tradingsymbol.ContractTradingSymbol,
 	currentTime time.Time,
 ) ContractSeriesSymbolReportDto {
 	symbolReport := NewContractSeriesSymbolReportDomain(contractSymbol.Symbol)
 
-	latestSettlement, hasLatest, findError := contractFundingRateUseCase.settlementRepository.
+	latestSettlement, hasLatest, findError := u.settlementRepository.
 		FindLatest(executionContext, contractSymbol.Symbol)
 	if findError != nil {
 		symbolReport.NoteFetchFailure(findError.Error())
@@ -102,7 +102,7 @@ func (contractFundingRateUseCase *ContractFundingRateUseCase) catchUpSymbol(
 		after = latestSettlement.SettlementTime
 	}
 
-	reportedSettlements, fetchError := contractFundingRateUseCase.fundingRateProxy.
+	reportedSettlements, fetchError := u.fundingRateProxy.
 		FetchFundingRateSettlements(executionContext, contractSymbol.Symbol, after)
 	if fetchError != nil {
 		symbolReport.NoteFetchFailure(fetchError.Error())
@@ -121,7 +121,7 @@ func (contractFundingRateUseCase *ContractFundingRateUseCase) catchUpSymbol(
 		judgedSettlements = append(judgedSettlements, settlementDomain.ToEntity())
 	}
 
-	storedCount, saveError := contractFundingRateUseCase.settlementRepository.SaveAllIfAbsent(
+	storedCount, saveError := u.settlementRepository.SaveAllIfAbsent(
 		executionContext, judgedSettlements)
 	if saveError != nil {
 		symbolReport.NoteFetchFailure(saveError.Error())

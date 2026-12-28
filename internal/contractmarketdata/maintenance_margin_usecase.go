@@ -34,10 +34,10 @@ func NewContractMaintenanceMarginTierUseCase(
 }
 
 // RefreshLadders replaces each contract's ladder when the venue reports a valid one; unreported or invalid ladders are kept (invalid ones are named in the report), and a venue failure changes nothing.
-func (tierUseCase *ContractMaintenanceMarginTierUseCase) RefreshLadders(
+func (u *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 	executionContext context.Context,
 ) (ContractMaintenanceMarginRefreshReportDto, error) {
-	reportedLadders, fetchError := tierUseCase.tierProxy.FetchMaintenanceMarginLadders(executionContext)
+	reportedLadders, fetchError := u.tierProxy.FetchMaintenanceMarginLadders(executionContext)
 	if errors.Is(fetchError, ErrContractAccountCredentialsMissing) {
 		return ContractMaintenanceMarginRefreshReportDto{}, fetchError
 	}
@@ -46,7 +46,7 @@ func (tierUseCase *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 			"%w: %w", tradingsymbol.ErrMarketDataSourceUnavailable, fetchError)
 	}
 
-	registeredSymbols, findError := tierUseCase.contractTradingSymbolRepository.List(executionContext)
+	registeredSymbols, findError := u.contractTradingSymbolRepository.List(executionContext)
 	if findError != nil {
 		return ContractMaintenanceMarginRefreshReportDto{}, findError
 	}
@@ -55,7 +55,7 @@ func (tierUseCase *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 		isRegistered[registeredSymbol.Symbol] = true
 	}
 
-	confirmedAt := tierUseCase.now()
+	confirmedAt := u.now()
 	laddersBySymbol := make(map[string][]ContractMaintenanceMarginTier)
 	refusedLadders := make([]RefusedMaintenanceLadderDto, 0)
 	for _, reportedLadder := range reportedLadders {
@@ -74,7 +74,7 @@ func (tierUseCase *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 	}
 
 	if len(laddersBySymbol) > 0 {
-		if replaceError := tierUseCase.tierRepository.ReplaceLadders(
+		if replaceError := u.tierRepository.ReplaceLadders(
 			executionContext, laddersBySymbol); replaceError != nil {
 			return ContractMaintenanceMarginRefreshReportDto{}, replaceError
 		}
@@ -87,7 +87,7 @@ func (tierUseCase *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 }
 
 // List returns one contract's ladder, first tier first; none held is not an error.
-func (tierUseCase *ContractMaintenanceMarginTierUseCase) List(
+func (u *ContractMaintenanceMarginTierUseCase) List(
 	executionContext context.Context, symbol string,
 ) ([]ContractMaintenanceMarginTierDto, error) {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
@@ -95,7 +95,7 @@ func (tierUseCase *ContractMaintenanceMarginTierUseCase) List(
 		return nil, fmt.Errorf("%w: %w", ErrContractMaintenanceMarginTierValidation, symbolError)
 	}
 
-	tiers, findError := tierUseCase.tierRepository.ListBySymbol(executionContext, contractSymbol.Value())
+	tiers, findError := u.tierRepository.ListBySymbol(executionContext, contractSymbol.Value())
 	if findError != nil {
 		return nil, findError
 	}

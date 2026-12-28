@@ -49,65 +49,65 @@ func NewKCandleIngestionDomain(
 }
 
 // CurrentTime is exposed so fetched candles are judged "in the future" against the same moment the window was built from.
-func (kCandleIngestionDomain KCandleIngestionDomain) CurrentTime() time.Time {
-	return kCandleIngestionDomain.currentTime
+func (k KCandleIngestionDomain) CurrentTime() time.Time {
+	return k.currentTime
 }
 
 // LatestClosedOpenTime is the newest candle whose interval has fully elapsed.
-func (kCandleIngestionDomain KCandleIngestionDomain) LatestClosedOpenTime() time.Time {
-	interval := kCandleIngestionDomain.interval()
+func (k KCandleIngestionDomain) LatestClosedOpenTime() time.Time {
+	interval := k.interval()
 
-	return kCandleIngestionDomain.currentTime.Truncate(interval).Add(-interval)
+	return k.currentTime.Truncate(interval).Add(-interval)
 }
 
 // ScheduledWindow covers the newest closed candle and a few before it to absorb source corrections and refill failed rounds; market hours are narrowed afterwards by the market.
-func (kCandleIngestionDomain KCandleIngestionDomain) ScheduledWindow(
+func (k KCandleIngestionDomain) ScheduledWindow(
 	symbol string, symbolMarket market.MarketVo,
 ) market.KCandleFetchWindowVo {
-	endTime := kCandleIngestionDomain.LatestClosedOpenTime()
-	candlesBefore := time.Duration(kCandleIngestionDomain.roundCandleCount-1) *
-		kCandleIngestionDomain.interval()
+	endTime := k.LatestClosedOpenTime()
+	candlesBefore := time.Duration(k.roundCandleCount-1) *
+		k.interval()
 
 	return market.NewKCandleFetchWindowVo(symbol, symbolMarket, endTime.Add(-candlesBefore), endTime)
 }
 
 // BackfillWindow covers the gap since the latest stored candle (zero means never stored), or the whole lookback, and may come back empty.
 // A lookback-derived start is rounded down to a coarsest-bucket edge so no bucket starts partway through; a stored-data start is left as is to avoid refetching.
-func (kCandleIngestionDomain KCandleIngestionDomain) BackfillWindow(
+func (k KCandleIngestionDomain) BackfillWindow(
 	symbol string,
 	symbolMarket market.MarketVo,
 	latestStoredOpenTime time.Time,
 ) market.KCandleFetchWindowVo {
 	startTime := market.NewCoarsestAggregationIntervalDomain().BucketStart(
-		kCandleIngestionDomain.currentTime.Add(-kCandleIngestionDomain.backfillLookback))
+		k.currentTime.Add(-k.backfillLookback))
 
 	if !latestStoredOpenTime.IsZero() {
-		nextAfterStored := latestStoredOpenTime.UTC().Add(kCandleIngestionDomain.interval())
+		nextAfterStored := latestStoredOpenTime.UTC().Add(k.interval())
 		if nextAfterStored.After(startTime) {
 			startTime = nextAfterStored
 		}
 	}
 
 	return market.NewKCandleFetchWindowVo(
-		symbol, symbolMarket, startTime, kCandleIngestionDomain.LatestClosedOpenTime())
+		symbol, symbolMarket, startTime, k.LatestClosedOpenTime())
 }
 
 // HistoryWindow ignores stored data so holes in the middle of history get refetched, which a backfill never does; its start is bucket-aligned like BackfillWindow's.
-func (kCandleIngestionDomain KCandleIngestionDomain) HistoryWindow(
+func (k KCandleIngestionDomain) HistoryWindow(
 	symbol string, symbolMarket market.MarketVo, lookback time.Duration,
 ) market.KCandleFetchWindowVo {
 	startTime := market.NewCoarsestAggregationIntervalDomain().BucketStart(
-		kCandleIngestionDomain.currentTime.Add(-lookback))
+		k.currentTime.Add(-lookback))
 
 	return market.NewKCandleFetchWindowVo(
-		symbol, symbolMarket, startTime, kCandleIngestionDomain.LatestClosedOpenTime())
+		symbol, symbolMarket, startTime, k.LatestClosedOpenTime())
 }
 
 // HistoryChunks splits HistoryWindow into contiguous one-day chunks, oldest first, bounding memory per chunk and leaving any interruption as a recent-end gap the backfill closes.
-func (kCandleIngestionDomain KCandleIngestionDomain) HistoryChunks(
+func (k KCandleIngestionDomain) HistoryChunks(
 	symbol string, symbolMarket market.MarketVo, lookback time.Duration,
 ) []market.KCandleFetchWindowVo {
-	wholeWindow := kCandleIngestionDomain.HistoryWindow(symbol, symbolMarket, lookback)
+	wholeWindow := k.HistoryWindow(symbol, symbolMarket, lookback)
 	if wholeWindow.IsEmpty() {
 		return []market.KCandleFetchWindowVo{}
 	}
@@ -117,7 +117,7 @@ func (kCandleIngestionDomain KCandleIngestionDomain) HistoryChunks(
 	chunks := make([]market.KCandleFetchWindowVo, 0)
 	for chunkStart := wholeWindow.StartTime; !chunkStart.After(wholeWindow.EndTime); {
 		chunkEnd := coarsestInterval.BucketStart(chunkStart).
-			Add(coarsestInterval.Duration()).Add(-kCandleIngestionDomain.interval())
+			Add(coarsestInterval.Duration()).Add(-k.interval())
 		if chunkEnd.After(wholeWindow.EndTime) {
 			chunkEnd = wholeWindow.EndTime
 		}
@@ -125,23 +125,23 @@ func (kCandleIngestionDomain KCandleIngestionDomain) HistoryChunks(
 		chunks = append(chunks,
 			market.NewKCandleFetchWindowVo(symbol, symbolMarket, chunkStart, chunkEnd))
 
-		chunkStart = chunkEnd.Add(kCandleIngestionDomain.interval())
+		chunkStart = chunkEnd.Add(k.interval())
 	}
 
 	return chunks
 }
 
 // HasClosed is false for a candle whose interval has not finished, however the source reported it.
-func (kCandleIngestionDomain KCandleIngestionDomain) HasClosed(openTime time.Time) bool {
-	return !openTime.After(kCandleIngestionDomain.LatestClosedOpenTime())
+func (k KCandleIngestionDomain) HasClosed(openTime time.Time) bool {
+	return !openTime.After(k.LatestClosedOpenTime())
 }
 
 // RoundCoverage is the time one scheduled round asks about, needed to judge whether an empty answer means anything.
-func (kCandleIngestionDomain KCandleIngestionDomain) RoundCoverage() time.Duration {
-	return time.Duration(kCandleIngestionDomain.roundCandleCount) * kCandleIngestionDomain.interval()
+func (k KCandleIngestionDomain) RoundCoverage() time.Duration {
+	return time.Duration(k.roundCandleCount) * k.interval()
 }
 
-func (kCandleIngestionDomain KCandleIngestionDomain) interval() time.Duration {
+func (k KCandleIngestionDomain) interval() time.Duration {
 	return market.KCandleInterval
 }
 
@@ -179,8 +179,8 @@ func NewKCandleHistoryLookbackDomain(
 	return KCandleHistoryLookbackDomain{days: days}, nil
 }
 
-func (kCandleHistoryLookbackDomain KCandleHistoryLookbackDomain) Duration() time.Duration {
-	return time.Duration(kCandleHistoryLookbackDomain.days) * 24 * time.Hour
+func (k KCandleHistoryLookbackDomain) Duration() time.Duration {
+	return time.Duration(k.days) * 24 * time.Hour
 }
 
 // maxNamedSkippedKCandles is generous on purpose; it only stops a broken source from producing an unreadable report.
@@ -216,69 +216,69 @@ func NewKCandleSymbolIngestionReportDomain(
 }
 
 // NoteAsked distinguishes "the source said nothing" from "never asked"; only the former lets a market be presumed shut.
-func (reportDomain *KCandleSymbolIngestionReportDomain) NoteAsked() {
-	reportDomain.wasAsked = true
-	reportDomain.presumedClosedDaysInARow = 0
+func (k *KCandleSymbolIngestionReportDomain) NoteAsked() {
+	k.wasAsked = true
+	k.presumedClosedDaysInARow = 0
 }
 
 // NoteHeldInFull marks a day skipped because it is already stored in full; that day traded, so it breaks a run of nothing-held days just as an answer does, or a re-sync of mostly stored years would add up scattered holidays into a false "unknown symbol".
-func (reportDomain *KCandleSymbolIngestionReportDomain) NoteHeldInFull() {
-	reportDomain.presumedClosedDaysInARow = 0
+func (k *KCandleSymbolIngestionReportDomain) NoteHeldInFull() {
+	k.presumedClosedDaysInARow = 0
 }
 
-func (reportDomain *KCandleSymbolIngestionReportDomain) NoteStored(storedCount int) {
-	reportDomain.storedCount += storedCount
+func (k *KCandleSymbolIngestionReportDomain) NoteStored(storedCount int) {
+	k.storedCount += storedCount
 }
 
 // NoteSkipped counts every skip and names them up to maxNamedSkippedKCandles.
-func (reportDomain *KCandleSymbolIngestionReportDomain) NoteSkipped(
+func (k *KCandleSymbolIngestionReportDomain) NoteSkipped(
 	skippedKCandles ...SkippedKCandleDto,
 ) {
 	for _, skippedKCandle := range skippedKCandles {
-		reportDomain.skippedCount++
+		k.skippedCount++
 
-		if len(reportDomain.skippedKCandles) >= maxNamedSkippedKCandles {
-			reportDomain.skippedKCandlesTruncated = true
+		if len(k.skippedKCandles) >= maxNamedSkippedKCandles {
+			k.skippedKCandlesTruncated = true
 
 			continue
 		}
 
-		reportDomain.skippedKCandles = append(reportDomain.skippedKCandles, skippedKCandle)
+		k.skippedKCandles = append(k.skippedKCandles, skippedKCandle)
 	}
 }
 
 // NoteFetchFailure records a source refusal, which is not this system's fault.
-func (reportDomain *KCandleSymbolIngestionReportDomain) NoteFetchFailure(reason string) {
-	reportDomain.fetchFailureReason = reason
+func (k *KCandleSymbolIngestionReportDomain) NoteFetchFailure(reason string) {
+	k.fetchFailureReason = reason
 }
 
 // NotePresumedClosedDay counts a day the source said it holds nothing for and answers whether to keep going; once the run in a row passes any real closure it is noted as a refusal instead, so an unknown symbol is not asked about every day of a decade.
 // It leaves wasAsked alone because "nothing held" is not "answered with no candles".
-func (reportDomain *KCandleSymbolIngestionReportDomain) NotePresumedClosedDay(notHeldReason string) bool {
-	reportDomain.presumedClosedDayCount++
-	reportDomain.presumedClosedDaysInARow++
+func (k *KCandleSymbolIngestionReportDomain) NotePresumedClosedDay(notHeldReason string) bool {
+	k.presumedClosedDayCount++
+	k.presumedClosedDaysInARow++
 
-	if reportDomain.presumedClosedDaysInARow < maxPresumedClosedDaysInARow {
+	if k.presumedClosedDaysInARow < maxPresumedClosedDaysInARow {
 		return true
 	}
 
-	reportDomain.fetchFailureReason = fmt.Sprintf(
+	k.fetchFailureReason = fmt.Sprintf(
 		"the source held nothing for %d trading days in a row, longer than any market closure, so it may not know this symbol; last answer: %s",
-		reportDomain.presumedClosedDaysInARow, notHeldReason)
+		k.presumedClosedDaysInARow, notHeldReason)
 
 	return false
 }
 
-func (reportDomain *KCandleSymbolIngestionReportDomain) ToDto() KCandleSymbolIngestionReportDto {
+func (k *KCandleSymbolIngestionReportDomain) ToDto() KCandleSymbolIngestionReportDto {
 	return KCandleSymbolIngestionReportDto{
-		Symbol:                   reportDomain.symbol,
-		Market:                   string(reportDomain.market),
-		WasAsked:                 reportDomain.wasAsked,
-		StoredCount:              reportDomain.storedCount,
-		SkippedCount:             reportDomain.skippedCount,
-		SkippedKCandles:          reportDomain.skippedKCandles,
-		SkippedKCandlesTruncated: reportDomain.skippedKCandlesTruncated,
-		FetchFailureReason:       reportDomain.fetchFailureReason,
-		PresumedClosedDayCount:   reportDomain.presumedClosedDayCount,
+		Symbol:                   k.symbol,
+		Market:                   string(k.market),
+		WasAsked:                 k.wasAsked,
+		StoredCount:              k.storedCount,
+		SkippedCount:             k.skippedCount,
+		SkippedKCandles:          k.skippedKCandles,
+		SkippedKCandlesTruncated: k.skippedKCandlesTruncated,
+		FetchFailureReason:       k.fetchFailureReason,
+		PresumedClosedDayCount:   k.presumedClosedDayCount,
 	}
 }

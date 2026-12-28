@@ -101,11 +101,11 @@ func ingestionMarketCatalog() market.MarketCatalogDomain {
 }
 
 // watching sets the watchlist the run reads; symbols default to the round-the-clock market.
-func (underTest ingestionUnderTest) watching(symbols ...string) {
-	underTest.watchingInMarket(market.MarketCrypto, symbols...)
+func (i ingestionUnderTest) watching(symbols ...string) {
+	i.watchingInMarket(market.MarketCrypto, symbols...)
 }
 
-func (underTest ingestionUnderTest) watchingInMarket(market market.MarketVo, symbols ...string) {
+func (i ingestionUnderTest) watchingInMarket(market market.MarketVo, symbols ...string) {
 	watchedSymbols := make([]tradingsymbol.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, tradingsymbol.TradingSymbol{
@@ -113,19 +113,19 @@ func (underTest ingestionUnderTest) watchingInMarket(market market.MarketVo, sym
 		})
 	}
 
-	underTest.tradingSymbolRepository.EXPECT().
+	i.tradingSymbolRepository.EXPECT().
 		ListWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
 }
 
 // syncingFromEmptyStorage makes every chunk empty and writes every absent batch whole.
 // It is separate from acceptEverySave because several cases are about which path, replacing or insert-if-absent, a run reaches.
-func (underTest ingestionUnderTest) syncingFromEmptyStorage() *savedOpenTimes {
-	underTest.kCandleRepository.EXPECT().
+func (i ingestionUnderTest) syncingFromEmptyStorage() *savedOpenTimes {
+	i.kCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(0, nil).Maybe()
 
 	saved := &savedOpenTimes{openTimes: []time.Time{}}
-	underTest.kCandleRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).
+	i.kCandleRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, kCandles []KCandle) (int, error) {
 			for _, kCandle := range kCandles {
 				saved.record(kCandle)
@@ -143,21 +143,21 @@ type savedOpenTimes struct {
 	openTimes []time.Time
 }
 
-func (saved *savedOpenTimes) record(kCandle KCandle) {
-	saved.mutex.Lock()
-	defer saved.mutex.Unlock()
-	saved.openTimes = append(saved.openTimes, kCandle.OpenTime.UTC())
+func (s *savedOpenTimes) record(kCandle KCandle) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.openTimes = append(s.openTimes, kCandle.OpenTime.UTC())
 }
 
-func (saved *savedOpenTimes) all() []time.Time {
-	saved.mutex.Lock()
-	defer saved.mutex.Unlock()
-	return saved.openTimes
+func (s *savedOpenTimes) all() []time.Time {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.openTimes
 }
 
-func (underTest ingestionUnderTest) acceptEverySave() *savedOpenTimes {
+func (i ingestionUnderTest) acceptEverySave() *savedOpenTimes {
 	saved := &savedOpenTimes{openTimes: []time.Time{}}
-	underTest.kCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).
+	i.kCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, kCandle KCandle) (KCandle, error) {
 			saved.record(kCandle)
 			return kCandle, nil
@@ -1071,30 +1071,30 @@ type historySyncRuns struct {
 	saveFailed error
 }
 
-func (runs *historySyncRuns) record(
+func (h *historySyncRuns) record(
 	syncRun KCandleHistorySyncRun,
 ) (KCandleHistorySyncRun, error) {
-	runs.mutex.Lock()
+	h.mutex.Lock()
 	if syncRun.ID == 0 {
-		runs.nextRunID++
-		syncRun.ID = runs.nextRunID
+		h.nextRunID++
+		syncRun.ID = h.nextRunID
 	}
-	runs.written = append(runs.written, syncRun)
-	runs.mutex.Unlock()
+	h.written = append(h.written, syncRun)
+	h.mutex.Unlock()
 
 	if NewKCandleHistorySyncRunStatusVo(syncRun.Status) != KCandleHistorySyncRunning {
-		runs.endedOnce.Do(func() { runs.ended <- syncRun })
+		h.endedOnce.Do(func() { h.ended <- syncRun })
 	}
 
-	return syncRun, runs.saveFailed
+	return syncRun, h.saveFailed
 }
 
 // awaitEnding returns the final run write, bounded so a sync that never ends fails instead of hanging.
-func (runs *historySyncRuns) awaitEnding(t *testing.T) KCandleHistorySyncRun {
+func (h *historySyncRuns) awaitEnding(t *testing.T) KCandleHistorySyncRun {
 	t.Helper()
 
 	select {
-	case endedRun := <-runs.ended:
+	case endedRun := <-h.ended:
 		return endedRun
 	case <-time.After(5 * time.Second):
 		t.Fatal("歷史同步沒有收尾")
@@ -1104,12 +1104,12 @@ func (runs *historySyncRuns) awaitEnding(t *testing.T) KCandleHistorySyncRun {
 }
 
 // progressFigures returns each write's completed-chunk count, in order.
-func (runs *historySyncRuns) progressFigures() []int {
-	runs.mutex.Lock()
-	defer runs.mutex.Unlock()
+func (h *historySyncRuns) progressFigures() []int {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
 
-	figures := make([]int, 0, len(runs.written))
-	for _, syncRun := range runs.written {
+	figures := make([]int, 0, len(h.written))
+	for _, syncRun := range h.written {
 		figures = append(figures, syncRun.CompletedChunks)
 	}
 
@@ -1117,17 +1117,17 @@ func (runs *historySyncRuns) progressFigures() []int {
 }
 
 // recordsEveryHistorySyncRun keeps every written version of the run so a case can read progress and ending together.
-func (underTest ingestionUnderTest) recordsEveryHistorySyncRun() *historySyncRuns {
-	return underTest.recordsEveryHistorySyncRunAlongside(0)
+func (i ingestionUnderTest) recordsEveryHistorySyncRun() *historySyncRuns {
+	return i.recordsEveryHistorySyncRunAlongside(0)
 }
 
-func (underTest ingestionUnderTest) recordsEveryHistorySyncRunAlongside(
+func (i ingestionUnderTest) recordsEveryHistorySyncRunAlongside(
 	otherRunningSyncs int,
 ) *historySyncRuns {
 	runs := &historySyncRuns{ended: make(chan KCandleHistorySyncRun, 1)}
-	underTest.historySyncRunRepository.EXPECT().CountRunning(mock.Anything).
+	i.historySyncRunRepository.EXPECT().CountRunning(mock.Anything).
 		Return(otherRunningSyncs, nil).Maybe()
-	underTest.historySyncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
+	i.historySyncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, syncRun KCandleHistorySyncRun,
 		) (KCandleHistorySyncRun, error) {
@@ -1177,11 +1177,11 @@ func TestSyncingHistoryAsksForTheWholeStretchTheCallerNamed(t *testing.T) {
 }
 
 // recordEveryWindowAskedAbout answers every chunk with the same candles and records the windows in order.
-func (underTest ingestionUnderTest) recordEveryWindowAskedAbout(
+func (i ingestionUnderTest) recordEveryWindowAskedAbout(
 	answer []MarketKCandleVo,
 ) *[]market.KCandleFetchWindowVo {
 	askedWindows := &[]market.KCandleFetchWindowVo{}
-	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+	i.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, window market.KCandleFetchWindowVo) ([]MarketKCandleVo, error) {
 			*askedWindows = append(*askedWindows, window)
 
@@ -2041,8 +2041,8 @@ func TestSyncingHistoryLetsOnlyOneOfTwoSimultaneousStartsTakeTheLastPlace(t *tes
 }
 
 // registersCryptoForHistory makes the symbol a registered round-the-clock market.
-func (underTest ingestionUnderTest) registersCryptoForHistory(symbol string) {
-	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, symbol).Return(
+func (i ingestionUnderTest) registersCryptoForHistory(symbol string) {
+	i.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, symbol).Return(
 		tradingsymbol.TradingSymbol{
 			Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).Maybe()
@@ -2058,9 +2058,9 @@ type sourceAnswersDayByDay struct {
 	askedDays int
 }
 
-func (underTest ingestionUnderTest) sourceAnswersDayByDay(answers ...error) *sourceAnswersDayByDay {
+func (i ingestionUnderTest) sourceAnswersDayByDay(answers ...error) *sourceAnswersDayByDay {
 	source := &sourceAnswersDayByDay{answers: answers}
-	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+	i.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, window market.KCandleFetchWindowVo,
 		) ([]MarketKCandleVo, error) {
@@ -2079,15 +2079,15 @@ func (underTest ingestionUnderTest) sourceAnswersDayByDay(answers ...error) *sou
 	return source
 }
 
-func (source *sourceAnswersDayByDay) asked() int {
-	source.mutex.Lock()
-	defer source.mutex.Unlock()
+func (s *sourceAnswersDayByDay) asked() int {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
 
-	return source.askedDays
+	return s.askedDays
 }
 
-func (underTest ingestionUnderTest) syncingBTCUSDT() {
-	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+func (i ingestionUnderTest) syncingBTCUSDT() {
+	i.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.TradingSymbol{
 			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).Maybe()

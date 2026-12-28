@@ -32,15 +32,15 @@ func NewViewerUpdateThrottleDomain(
 
 // Admit always passes closed candles and passes forming candles at most once per ceiling,
 // recording the decision.
-func (viewerUpdateThrottleDomain *ViewerUpdateThrottleDomain) Admit(
+func (v *ViewerUpdateThrottleDomain) Admit(
 	liveKCandle LiveKCandleVo, now time.Time,
 ) bool {
 	if !liveKCandle.Closed &&
-		now.Sub(viewerUpdateThrottleDomain.lastAdmittedAt) < viewerUpdateThrottleDomain.updateIntervalCeiling {
+		now.Sub(v.lastAdmittedAt) < v.updateIntervalCeiling {
 		return false
 	}
 
-	viewerUpdateThrottleDomain.lastAdmittedAt = now.UTC()
+	v.lastAdmittedAt = now.UTC()
 
 	return true
 }

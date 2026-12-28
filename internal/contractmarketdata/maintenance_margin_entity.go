@@ -21,19 +21,19 @@ type ContractMaintenanceMarginTier struct {
 	ConfirmedAt           time.Time       `gorm:"column:confirmed_at;type:timestamptz;not null"`
 }
 
-func (contractMaintenanceMarginTier ContractMaintenanceMarginTier) TableName() string {
+func (c ContractMaintenanceMarginTier) TableName() string {
 	return "ContractMaintenanceMarginTiers"
 }
 
-func (contractMaintenanceMarginTier ContractMaintenanceMarginTier) ToDto() ContractMaintenanceMarginTierDto {
+func (c ContractMaintenanceMarginTier) ToDto() ContractMaintenanceMarginTierDto {
 	return ContractMaintenanceMarginTierDto{
-		Symbol:                contractMaintenanceMarginTier.Symbol,
-		Tier:                  contractMaintenanceMarginTier.Tier,
-		NotionalFloor:         contractMaintenanceMarginTier.NotionalFloor,
-		NotionalCap:           contractMaintenanceMarginTier.NotionalCap,
-		MaintenanceMarginRate: contractMaintenanceMarginTier.MaintenanceMarginRate,
-		MaintenanceAmount:     contractMaintenanceMarginTier.MaintenanceAmount,
-		MaximumLeverage:       contractMaintenanceMarginTier.MaximumLeverage,
-		ConfirmedAt:           contractMaintenanceMarginTier.ConfirmedAt.UTC(),
+		Symbol:                c.Symbol,
+		Tier:                  c.Tier,
+		NotionalFloor:         c.NotionalFloor,
+		NotionalCap:           c.NotionalCap,
+		MaintenanceMarginRate: c.MaintenanceMarginRate,
+		MaintenanceAmount:     c.MaintenanceAmount,
+		MaximumLeverage:       c.MaximumLeverage,
+		ConfirmedAt:           c.ConfirmedAt.UTC(),
 	}
 }

@@ -54,21 +54,21 @@ func newFundingRateUseCaseUnderTest(t *testing.T) fundingRateUseCaseUnderTest {
 	}
 }
 
-func (underTest fundingRateUseCaseUnderTest) watching(symbols ...string) {
+func (f fundingRateUseCaseUnderTest) watching(symbols ...string) {
 	watchedSymbols := make([]tradingsymbol.ContractTradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
 	}
-	underTest.symbolRepository.EXPECT().ListWatched(mock.Anything).Return(watchedSymbols, nil).Once()
+	f.symbolRepository.EXPECT().ListWatched(mock.Anything).Return(watchedSymbols, nil).Once()
 }
 
-func (underTest fundingRateUseCaseUnderTest) latestHeld(symbol string, settlementTime time.Time) {
-	underTest.settlementRepository.EXPECT().FindLatest(mock.Anything, symbol).Return(
+func (f fundingRateUseCaseUnderTest) latestHeld(symbol string, settlementTime time.Time) {
+	f.settlementRepository.EXPECT().FindLatest(mock.Anything, symbol).Return(
 		ContractFundingRateSettlement{Symbol: symbol, SettlementTime: settlementTime}, true, nil).Once()
 }
 
-func (underTest fundingRateUseCaseUnderTest) nothingHeld(symbol string) {
-	underTest.settlementRepository.EXPECT().FindLatest(mock.Anything, symbol).Return(
+func (f fundingRateUseCaseUnderTest) nothingHeld(symbol string) {
+	f.settlementRepository.EXPECT().FindLatest(mock.Anything, symbol).Return(
 		ContractFundingRateSettlement{}, false, nil).Once()
 }
 

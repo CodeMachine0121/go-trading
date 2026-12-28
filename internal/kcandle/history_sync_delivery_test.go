@@ -60,31 +60,31 @@ func newHistorySyncRouterUnderTest(t *testing.T) historySyncRouterUnderTest {
 	}
 }
 
-func (underTest historySyncRouterUnderTest) get(path string) *httptest.ResponseRecorder {
+func (h historySyncRouterUnderTest) get(path string) *httptest.ResponseRecorder {
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, path, nil)
 	request.Header.Set("Authorization", testsupport.SignedInProof)
-	underTest.engine.ServeHTTP(recorder, request)
+	h.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }
 
-func (underTest historySyncRouterUnderTest) post(body string) *httptest.ResponseRecorder {
+func (h historySyncRouterUnderTest) post(body string) *httptest.ResponseRecorder {
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(
 		http.MethodPost, "/k-candles/history", strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
-	underTest.engine.ServeHTTP(recorder, request)
+	h.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }
 
 // acceptsAndFinishesEveryRun lets a sync be recorded and watched to its end.
-func (underTest historySyncRouterUnderTest) acceptsAndFinishesEveryRun() chan struct{} {
+func (h historySyncRouterUnderTest) acceptsAndFinishesEveryRun() chan struct{} {
 	ended := make(chan struct{}, 1)
-	underTest.historySyncRunRepository.EXPECT().CountRunning(mock.Anything).Return(0, nil).Maybe()
-	underTest.historySyncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
+	h.historySyncRunRepository.EXPECT().CountRunning(mock.Anything).Return(0, nil).Maybe()
+	h.historySyncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, syncRun KCandleHistorySyncRun,
 		) (KCandleHistorySyncRun, error) {
@@ -116,23 +116,23 @@ func awaitRunEnding(t *testing.T, ended chan struct{}) {
 }
 
 // registersCrypto makes a market available for the symbol with nothing stored, so every chunk must be fetched.
-func (underTest historySyncRouterUnderTest) registersCrypto(symbol string) {
-	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, symbol).
+func (h historySyncRouterUnderTest) registersCrypto(symbol string) {
+	h.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, symbol).
 		Return(tradingsymbol.TradingSymbol{
 			Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).Maybe()
-	underTest.kCandleRepository.EXPECT().
+	h.kCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(0, nil).Maybe()
-	underTest.kCandleRepository.EXPECT().
+	h.kCandleRepository.EXPECT().
 		SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Maybe()
 }
 
 // answersNothingForEveryChunk is a reachable source with no data, asked once per chunk.
-func (underTest historySyncRouterUnderTest) answersNothingForEveryChunk() *market.KCandleFetchWindowVo {
+func (h historySyncRouterUnderTest) answersNothingForEveryChunk() *market.KCandleFetchWindowVo {
 	firstAskedWindow := &market.KCandleFetchWindowVo{}
 	asked := false
-	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+	h.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, window market.KCandleFetchWindowVo) ([]MarketKCandleVo, error) {
 			if !asked {
 				*firstAskedWindow = window

@@ -51,12 +51,12 @@ func NewContractFundingRateSettlementDomain(
 	}, nil
 }
 
-func (settlementDomain ContractFundingRateSettlementDomain) ToEntity() ContractFundingRateSettlement {
+func (c ContractFundingRateSettlementDomain) ToEntity() ContractFundingRateSettlement {
 	return ContractFundingRateSettlement{
-		Symbol:         settlementDomain.symbol,
-		SettlementTime: settlementDomain.settlementTime,
-		FundingRate:    settlementDomain.fundingRate,
-		MarkPrice:      settlementDomain.markPrice,
+		Symbol:         c.symbol,
+		SettlementTime: c.settlementTime,
+		FundingRate:    c.fundingRate,
+		MarkPrice:      c.markPrice,
 	}
 }
 
@@ -75,8 +75,8 @@ func NewFundingSettlementScheduleDomain(contractTradingSymbol tradingsymbol.Cont
 }
 
 // IsDueBetween tells whether a settlement time falls after start and no later than end.
-func (scheduleDomain FundingSettlementScheduleDomain) IsDueBetween(start time.Time, end time.Time) bool {
-	nextSettlement := start.UTC().Truncate(scheduleDomain.interval).Add(scheduleDomain.interval)
+func (f FundingSettlementScheduleDomain) IsDueBetween(start time.Time, end time.Time) bool {
+	nextSettlement := start.UTC().Truncate(f.interval).Add(f.interval)
 
 	return !nextSettlement.After(end.UTC())
 }

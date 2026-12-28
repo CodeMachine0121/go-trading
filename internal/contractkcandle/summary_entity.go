@@ -42,35 +42,35 @@ type ContractKCandleSummary struct {
 	PremiumIndexClose decimal.NullDecimal `gorm:"column:premium_index_close;type:numeric(38,18)"`
 }
 
-func (contractKCandleSummary ContractKCandleSummary) TableName() string {
+func (c ContractKCandleSummary) TableName() string {
 	return "KCandleContractSummaries"
 }
 
-func (contractKCandleSummary ContractKCandleSummary) ToContractKCandle() ContractKCandle {
+func (c ContractKCandleSummary) ToContractKCandle() ContractKCandle {
 	return ContractKCandle{
-		Symbol:              contractKCandleSummary.Symbol,
-		OpenTime:            contractKCandleSummary.OpenTime.UTC(),
-		Open:                contractKCandleSummary.Open,
-		High:                contractKCandleSummary.High,
-		Low:                 contractKCandleSummary.Low,
-		Close:               contractKCandleSummary.Close,
-		Volume:              contractKCandleSummary.Volume,
-		QuoteVolume:         contractKCandleSummary.QuoteVolume,
-		TakerBuyBaseVolume:  contractKCandleSummary.TakerBuyBaseVolume,
-		TakerBuyQuoteVolume: contractKCandleSummary.TakerBuyQuoteVolume,
-		TradeCount:          contractKCandleSummary.TradeCount,
-		MarkOpen:            contractKCandleSummary.MarkOpen,
-		MarkHigh:            contractKCandleSummary.MarkHigh,
-		MarkLow:             contractKCandleSummary.MarkLow,
-		MarkClose:           contractKCandleSummary.MarkClose,
-		IndexOpen:           contractKCandleSummary.IndexOpen,
-		IndexHigh:           contractKCandleSummary.IndexHigh,
-		IndexLow:            contractKCandleSummary.IndexLow,
-		IndexClose:          contractKCandleSummary.IndexClose,
-		PremiumIndexOpen:    contractKCandleSummary.PremiumIndexOpen,
-		PremiumIndexHigh:    contractKCandleSummary.PremiumIndexHigh,
-		PremiumIndexLow:     contractKCandleSummary.PremiumIndexLow,
-		PremiumIndexClose:   contractKCandleSummary.PremiumIndexClose,
+		Symbol:              c.Symbol,
+		OpenTime:            c.OpenTime.UTC(),
+		Open:                c.Open,
+		High:                c.High,
+		Low:                 c.Low,
+		Close:               c.Close,
+		Volume:              c.Volume,
+		QuoteVolume:         c.QuoteVolume,
+		TakerBuyBaseVolume:  c.TakerBuyBaseVolume,
+		TakerBuyQuoteVolume: c.TakerBuyQuoteVolume,
+		TradeCount:          c.TradeCount,
+		MarkOpen:            c.MarkOpen,
+		MarkHigh:            c.MarkHigh,
+		MarkLow:             c.MarkLow,
+		MarkClose:           c.MarkClose,
+		IndexOpen:           c.IndexOpen,
+		IndexHigh:           c.IndexHigh,
+		IndexLow:            c.IndexLow,
+		IndexClose:          c.IndexClose,
+		PremiumIndexOpen:    c.PremiumIndexOpen,
+		PremiumIndexHigh:    c.PremiumIndexHigh,
+		PremiumIndexLow:     c.PremiumIndexLow,
+		PremiumIndexClose:   c.PremiumIndexClose,
 	}
 }
 
@@ -85,18 +85,18 @@ type ContractKCandleSummaryDay struct {
 	Summaries []ContractKCandleSummary `gorm:"-"`
 }
 
-func (contractKCandleSummaryDay ContractKCandleSummaryDay) TableName() string {
+func (c ContractKCandleSummaryDay) TableName() string {
 	return "KCandleContractSummaryDays"
 }
 
-func (contractKCandleSummaryDay ContractKCandleSummaryDay) ToDomain() kcandle.SummarizedDayDomain[ContractKCandle] {
-	summaries := make([]kcandle.SummarizedCandleVo[ContractKCandle], 0, len(contractKCandleSummaryDay.Summaries))
-	for _, summary := range contractKCandleSummaryDay.Summaries {
+func (c ContractKCandleSummaryDay) ToDomain() kcandle.SummarizedDayDomain[ContractKCandle] {
+	summaries := make([]kcandle.SummarizedCandleVo[ContractKCandle], 0, len(c.Summaries))
+	for _, summary := range c.Summaries {
 		summaries = append(summaries, kcandle.SummarizedCandleVo[ContractKCandle]{
 			Interval: market.AggregationIntervalVo(summary.Interval), Candle: summary.ToContractKCandle(),
 		})
 	}
 
 	return kcandle.NewSummarizedDayDomain(
-		contractKCandleSummaryDay.Day, contractKCandleSummaryDay.Revision, contractKCandleSummaryDay.Summarized, summaries)
+		c.Day, c.Revision, c.Summarized, summaries)
 }

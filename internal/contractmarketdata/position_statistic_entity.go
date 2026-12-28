@@ -26,21 +26,21 @@ type ContractPositionStatistic struct {
 	TopTraderPositionLongShortRatio decimal.Decimal `gorm:"column:top_trader_position_long_short_ratio;type:numeric(38,18);not null"`
 }
 
-func (contractPositionStatistic ContractPositionStatistic) TableName() string {
+func (c ContractPositionStatistic) TableName() string {
 	return "ContractPositionStatistics"
 }
 
-func (contractPositionStatistic ContractPositionStatistic) ToDto() ContractPositionStatisticDto {
+func (c ContractPositionStatistic) ToDto() ContractPositionStatisticDto {
 	return ContractPositionStatisticDto{
-		Symbol:                          contractPositionStatistic.Symbol,
-		StatisticTime:                   contractPositionStatistic.StatisticTime.UTC(),
-		OpenInterest:                    contractPositionStatistic.OpenInterest,
-		OpenInterestValue:               contractPositionStatistic.OpenInterestValue,
-		AccountLongShare:                contractPositionStatistic.AccountLongShare,
-		AccountShortShare:               contractPositionStatistic.AccountShortShare,
-		AccountLongShortRatio:           contractPositionStatistic.AccountLongShortRatio,
-		TopTraderPositionLongShare:      contractPositionStatistic.TopTraderPositionLongShare,
-		TopTraderPositionShortShare:     contractPositionStatistic.TopTraderPositionShortShare,
-		TopTraderPositionLongShortRatio: contractPositionStatistic.TopTraderPositionLongShortRatio,
+		Symbol:                          c.Symbol,
+		StatisticTime:                   c.StatisticTime.UTC(),
+		OpenInterest:                    c.OpenInterest,
+		OpenInterestValue:               c.OpenInterestValue,
+		AccountLongShare:                c.AccountLongShare,
+		AccountShortShare:               c.AccountShortShare,
+		AccountLongShortRatio:           c.AccountLongShortRatio,
+		TopTraderPositionLongShare:      c.TopTraderPositionLongShare,
+		TopTraderPositionShortShare:     c.TopTraderPositionShortShare,
+		TopTraderPositionLongShortRatio: c.TopTraderPositionLongShortRatio,
 	}
 }

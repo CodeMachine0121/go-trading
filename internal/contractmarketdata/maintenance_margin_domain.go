@@ -90,18 +90,18 @@ func NewContractMaintenanceMarginLadderDomain(
 	return ContractMaintenanceMarginLadderDomain{symbol: contractSymbol.Value(), tiers: tiers}, nil
 }
 
-func (ladderDomain ContractMaintenanceMarginLadderDomain) Symbol() string {
-	return ladderDomain.symbol
+func (c ContractMaintenanceMarginLadderDomain) Symbol() string {
+	return c.symbol
 }
 
 // ToEntities stamps every tier with when the ladder was confirmed.
-func (ladderDomain ContractMaintenanceMarginLadderDomain) ToEntities(
+func (c ContractMaintenanceMarginLadderDomain) ToEntities(
 	confirmedAt time.Time,
 ) []ContractMaintenanceMarginTier {
-	storedTiers := make([]ContractMaintenanceMarginTier, 0, len(ladderDomain.tiers))
-	for _, tier := range ladderDomain.tiers {
+	storedTiers := make([]ContractMaintenanceMarginTier, 0, len(c.tiers))
+	for _, tier := range c.tiers {
 		storedTiers = append(storedTiers, ContractMaintenanceMarginTier{
-			Symbol:                ladderDomain.symbol,
+			Symbol:                c.symbol,
 			Tier:                  tier.Tier,
 			NotionalFloor:         tier.NotionalFloor,
 			NotionalCap:           tier.NotionalCap,

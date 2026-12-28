@@ -43,7 +43,7 @@ func NewContractKCandleFollowUseCase(
 
 // WatchContractKCandles joins the viewer to the contract's live follow; only watchlisted contracts are served because closed candles are stored only by the watchlist round.
 // Watch status is checked once on arrival, and the returned channel closes when the viewer's context ends or the live follow stops.
-func (contractKCandleFollowUseCase *ContractKCandleFollowUseCase) WatchContractKCandles(
+func (u *ContractKCandleFollowUseCase) WatchContractKCandles(
 	executionContext context.Context, symbol string,
 ) (<-chan KCandleFollowUpdateDto, error) {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
@@ -51,7 +51,7 @@ func (contractKCandleFollowUseCase *ContractKCandleFollowUseCase) WatchContractK
 		return nil, fmt.Errorf("%w: %w", contractkcandle.ErrContractKCandleValidation, symbolError)
 	}
 
-	contractTradingSymbol, isRegistered, findError := contractKCandleFollowUseCase.
+	contractTradingSymbol, isRegistered, findError := u.
 		contractTradingSymbols.FindBySymbol(executionContext, contractSymbol.Value())
 	if findError != nil {
 		return nil, findError
@@ -65,22 +65,22 @@ func (contractKCandleFollowUseCase *ContractKCandleFollowUseCase) WatchContractK
 		return nil, ContractTradingSymbolNotWatched(contractSymbol.Value())
 	}
 
-	return contractKCandleFollowUseCase.registry.watch(
-		executionContext, contractSymbol.Value(), market.MarketCrypto, contractKCandleFollowUseCase.feed)
+	return u.registry.watch(
+		executionContext, contractSymbol.Value(), market.MarketCrypto, u.feed)
 }
 
 // Stop ends every follow and closes all viewers' updates; viewers arriving afterwards are turned away.
-func (contractKCandleFollowUseCase *ContractKCandleFollowUseCase) Stop() {
-	contractKCandleFollowUseCase.registry.stop()
+func (u *ContractKCandleFollowUseCase) Stop() {
+	u.registry.stop()
 }
 
-func (contractKCandleFollowUseCase *ContractKCandleFollowUseCase) FollowedSymbolCount() int {
-	return contractKCandleFollowUseCase.registry.followedSymbolCount()
+func (u *ContractKCandleFollowUseCase) FollowedSymbolCount() int {
+	return u.registry.followedSymbolCount()
 }
 
 // report throttles each candle; closed ones are not stored here because the scheduled round stores them with all four readings.
-func (contractKCandleFollowUseCase *ContractKCandleFollowUseCase) report(
+func (u *ContractKCandleFollowUseCase) report(
 	follow *kCandleFollowSymbol, liveKCandle LiveKCandleVo,
 ) {
-	follow.pass(liveKCandle, contractKCandleFollowUseCase.now())
+	follow.pass(liveKCandle, u.now())
 }

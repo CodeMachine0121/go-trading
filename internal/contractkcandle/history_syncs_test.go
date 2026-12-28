@@ -54,13 +54,13 @@ type contractSyncRunWrites struct {
 	ended  chan ContractKCandleHistorySyncRun
 }
 
-func (underTest contractIngestionUnderTest) keepsEveryContractSyncRunWrite() contractSyncRunWrites {
+func (c contractIngestionUnderTest) keepsEveryContractSyncRunWrite() contractSyncRunWrites {
 	runWrites := contractSyncRunWrites{
 		lock:   &sync.Mutex{},
 		writes: &[]ContractKCandleHistorySyncRun{},
 		ended:  make(chan ContractKCandleHistorySyncRun, 1),
 	}
-	underTest.syncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
+	c.syncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, syncRun ContractKCandleHistorySyncRun,
 		) (ContractKCandleHistorySyncRun, error) {
@@ -80,25 +80,25 @@ func (underTest contractIngestionUnderTest) keepsEveryContractSyncRunWrite() con
 	return runWrites
 }
 
-func (runWrites contractSyncRunWrites) latest() ContractKCandleHistorySyncRun {
-	runWrites.lock.Lock()
-	defer runWrites.lock.Unlock()
+func (c contractSyncRunWrites) latest() ContractKCandleHistorySyncRun {
+	c.lock.Lock()
+	defer c.lock.Unlock()
 
-	return (*runWrites.writes)[len(*runWrites.writes)-1]
+	return (*c.writes)[len(*c.writes)-1]
 }
 
-func (runWrites contractSyncRunWrites) first() ContractKCandleHistorySyncRun {
-	runWrites.lock.Lock()
-	defer runWrites.lock.Unlock()
+func (c contractSyncRunWrites) first() ContractKCandleHistorySyncRun {
+	c.lock.Lock()
+	defer c.lock.Unlock()
 
-	return (*runWrites.writes)[0]
+	return (*c.writes)[0]
 }
 
-func (runWrites contractSyncRunWrites) awaitEnding(t *testing.T) ContractKCandleHistorySyncRun {
+func (c contractSyncRunWrites) awaitEnding(t *testing.T) ContractKCandleHistorySyncRun {
 	t.Helper()
 
 	select {
-	case endedRun := <-runWrites.ended:
+	case endedRun := <-c.ended:
 		return endedRun
 	case <-time.After(5 * time.Second):
 		t.Fatal("合約歷史同步沒有收尾")
@@ -108,28 +108,28 @@ func (runWrites contractSyncRunWrites) awaitEnding(t *testing.T) ContractKCandle
 }
 
 // candlesAlreadyWhole makes the candle half ask nothing, so a case is only about the statistics.
-func (underTest contractIngestionUnderTest) candlesAlreadyWhole() {
-	underTest.contractKCandleRepository.EXPECT().
+func (c contractIngestionUnderTest) candlesAlreadyWhole() {
+	c.contractKCandleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(1000000, nil).Maybe()
 }
 
-func (underTest contractIngestionUnderTest) holdingStatistics(day time.Time, heldCount int) {
-	underTest.statisticRepository.EXPECT().
+func (c contractIngestionUnderTest) holdingStatistics(day time.Time, heldCount int) {
+	c.statisticRepository.EXPECT().
 		CountInRange(mock.Anything, "BTCUSDT", day, day.Add(23*time.Hour+55*time.Minute)).
 		Return(heldCount, nil).Maybe()
 }
 
-func (underTest contractIngestionUnderTest) archiveAnswers(
+func (c contractIngestionUnderTest) archiveAnswers(
 	day time.Time, statistics []contractmarketdata.ContractPositionStatisticArchiveVo, found bool, fetchError error,
 ) {
-	underTest.archiveProxy.EXPECT().
+	c.archiveProxy.EXPECT().
 		FetchDailyPositionStatistics(mock.Anything, "BTCUSDT", day).Return(statistics, found, fetchError).Once()
 }
 
-func (underTest contractIngestionUnderTest) startSyncing(t *testing.T, lookbackDays int) ContractKCandleHistorySyncRunDto {
+func (c contractIngestionUnderTest) startSyncing(t *testing.T, lookbackDays int) ContractKCandleHistorySyncRunDto {
 	t.Helper()
 
-	startedRun, startError := underTest.useCase.StartSymbolHistorySync(
+	startedRun, startError := c.useCase.StartSymbolHistorySync(
 		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: lookbackDays},
 		contractHistoryCeilingDays)
 	require.NoError(t, startError)

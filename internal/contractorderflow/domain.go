@@ -61,17 +61,17 @@ func NewContractOrderFlowDayDomain(priceStep OrderFlowPriceStepDomain, day time.
 }
 
 // Extending adds the ledger's whole minutes from where this day stopped up to coveredUntil (capped at the day's end); minutes already held are never replaced.
-func (dayDomain ContractOrderFlowDayDomain) Extending(
+func (c ContractOrderFlowDayDomain) Extending(
 	ledger *OrderFlowMinuteLedgerDomain, coveredUntil time.Time,
 ) ContractOrderFlowDayDomain {
-	newCoveredUntil := dayDomain.NeededUntil(coveredUntil)
-	if !newCoveredUntil.After(dayDomain.coveredUntil) {
-		return dayDomain
+	newCoveredUntil := c.NeededUntil(coveredUntil)
+	if !newCoveredUntil.After(c.coveredUntil) {
+		return c
 	}
 
 	addedMinutes := make([]orderFlowMinute, 0, len(ledger.tallies))
 	for minuteOpen, tallies := range ledger.tallies {
-		if minuteOpen < dayDomain.coveredUntil.Unix() || minuteOpen >= newCoveredUntil.Unix() {
+		if minuteOpen < c.coveredUntil.Unix() || minuteOpen >= newCoveredUntil.Unix() {
 			continue
 		}
 
@@ -88,44 +88,44 @@ func (dayDomain ContractOrderFlowDayDomain) Extending(
 		return cmp.Compare(former.openUnix, latter.openUnix)
 	})
 
-	extended := dayDomain
-	extended.minutes = append(slices.Clip(dayDomain.minutes), addedMinutes...)
+	extended := c
+	extended.minutes = append(slices.Clip(c.minutes), addedMinutes...)
 	extended.coveredUntil = newCoveredUntil
 
 	return extended
 }
 
 // ReadsFromArchive is true for a day that has ended and has nothing gathered yet; a day already partly read live carries on live, so its minutes never come from two sources.
-func (dayDomain ContractOrderFlowDayDomain) ReadsFromArchive(now time.Time) bool {
-	return dayDomain.dayStart.Before(now.UTC().Truncate(orderFlowDayLength)) && !dayDomain.coveredUntil.After(dayDomain.dayStart)
+func (c ContractOrderFlowDayDomain) ReadsFromArchive(now time.Time) bool {
+	return c.dayStart.Before(now.UTC().Truncate(orderFlowDayLength)) && !c.coveredUntil.After(c.dayStart)
 }
 
 // ArchiveMayStillBeComing is true only for yesterday: the venue publishes a day's archive about a day late, so a missing file then is expected and the day is read live instead; older missing files are a failure.
-func (dayDomain ContractOrderFlowDayDomain) ArchiveMayStillBeComing(now time.Time) bool {
-	return !dayDomain.dayStart.Before(now.UTC().Truncate(orderFlowDayLength).Add(-orderFlowDayLength))
+func (c ContractOrderFlowDayDomain) ArchiveMayStillBeComing(now time.Time) bool {
+	return !c.dayStart.Before(now.UTC().Truncate(orderFlowDayLength).Add(-orderFlowDayLength))
 }
 
 // Covers reports whether every minute up to until (or the whole day, if until is later) is held.
-func (dayDomain ContractOrderFlowDayDomain) Covers(until time.Time) bool {
-	return !dayDomain.coveredUntil.Before(dayDomain.NeededUntil(until))
+func (c ContractOrderFlowDayDomain) Covers(until time.Time) bool {
+	return !c.coveredUntil.Before(c.NeededUntil(until))
 }
 
-func (dayDomain ContractOrderFlowDayDomain) CoveredUntil() time.Time {
-	return dayDomain.coveredUntil
+func (c ContractOrderFlowDayDomain) CoveredUntil() time.Time {
+	return c.coveredUntil
 }
 
-func (dayDomain ContractOrderFlowDayDomain) PriceStep() OrderFlowPriceStepDomain {
-	return dayDomain.priceStep
+func (c ContractOrderFlowDayDomain) PriceStep() OrderFlowPriceStepDomain {
+	return c.priceStep
 }
 
-func (dayDomain ContractOrderFlowDayDomain) DayStart() time.Time {
-	return dayDomain.dayStart
+func (c ContractOrderFlowDayDomain) DayStart() time.Time {
+	return c.dayStart
 }
 
 // EstimatedBytes approximates the memory this day holds, for the remembered order flow's budget.
-func (dayDomain ContractOrderFlowDayDomain) EstimatedBytes() int64 {
+func (c ContractOrderFlowDayDomain) EstimatedBytes() int64 {
 	estimatedBytes := int64(orderFlowDayBytes)
-	for _, minute := range dayDomain.minutes {
+	for _, minute := range c.minutes {
 		estimatedBytes += orderFlowMinuteBytes + int64(len(minute.levels))*orderFlowLevelBytes
 	}
 
@@ -133,8 +133,8 @@ func (dayDomain ContractOrderFlowDayDomain) EstimatedBytes() int64 {
 }
 
 // NeededUntil keeps a moment inside this day: how far into the day a reach ending then needs trades, since a day never holds minutes of the next.
-func (dayDomain ContractOrderFlowDayDomain) NeededUntil(moment time.Time) time.Time {
-	dayEnd := dayDomain.dayStart.Add(orderFlowDayLength)
+func (c ContractOrderFlowDayDomain) NeededUntil(moment time.Time) time.Time {
+	dayEnd := c.dayStart.Add(orderFlowDayLength)
 	if moment.After(dayEnd) {
 		return dayEnd
 	}
@@ -161,25 +161,25 @@ type orderFlowTally struct {
 type orderFlowTallies map[int64]*orderFlowTally
 
 // at is the level's tally, started empty when nothing traded there yet.
-func (tallies orderFlowTallies) at(level int64) *orderFlowTally {
-	tally, hasLevel := tallies[level]
+func (o orderFlowTallies) at(level int64) *orderFlowTally {
+	tally, hasLevel := o[level]
 	if !hasLevel {
 		tally = &orderFlowTally{}
-		tallies[level] = tally
+		o[level] = tally
 	}
 
 	return tally
 }
 
 // footprint lists the levels lowest first; the busiest is kept on the lower level when two tie.
-func (tallies orderFlowTallies) footprint(priceStep OrderFlowPriceStepDomain) contractkcandle.OrderFlowFootprintVo {
+func (o orderFlowTallies) footprint(priceStep OrderFlowPriceStepDomain) contractkcandle.OrderFlowFootprintVo {
 	footprint := contractkcandle.OrderFlowFootprintVo{
 		PriceStep: priceStep.Value(),
-		Levels:    make([]contractkcandle.OrderFlowPriceLevelVo, 0, len(tallies)),
+		Levels:    make([]contractkcandle.OrderFlowPriceLevelVo, 0, len(o)),
 	}
 	busiestVolume := 0.0
-	for _, level := range slices.Sorted(maps.Keys(tallies)) {
-		tally := tallies[level]
+	for _, level := range slices.Sorted(maps.Keys(o)) {
+		tally := o[level]
 		price := priceStep.PriceOf(level)
 		footprint.Levels = append(footprint.Levels, contractkcandle.OrderFlowPriceLevelVo{
 			Price:      price,
@@ -205,16 +205,16 @@ func NewOrderFlowMinuteLedgerDomain(priceStep OrderFlowPriceStepDomain) *OrderFl
 }
 
 // Record files a trade under the minute it happened in (a trade at 09:01:00.000 opens 09:01) and the level its price rounds down to.
-func (ledgerDomain *OrderFlowMinuteLedgerDomain) Record(trade ContractAggregatedTradeVo) {
+func (o *OrderFlowMinuteLedgerDomain) Record(trade ContractAggregatedTradeVo) {
 	tradeTime := trade.TradeTime.UTC()
 	minuteOpen := tradeTime.Truncate(time.Minute).Unix()
-	levels, hasMinute := ledgerDomain.tallies[minuteOpen]
+	levels, hasMinute := o.tallies[minuteOpen]
 	if !hasMinute {
 		levels = orderFlowTallies{}
-		ledgerDomain.tallies[minuteOpen] = levels
+		o.tallies[minuteOpen] = levels
 	}
 
-	tally := levels.at(ledgerDomain.priceStep.LevelOf(trade.Price))
+	tally := levels.at(o.priceStep.LevelOf(trade.Price))
 	if trade.BuyerIsTaker {
 		tally.buyVolume += trade.Quantity
 	} else {
@@ -222,14 +222,14 @@ func (ledgerDomain *OrderFlowMinuteLedgerDomain) Record(trade ContractAggregated
 	}
 	tally.tradeCount += max(trade.TradeCount, 1)
 
-	if tradeTime.After(ledgerDomain.latestTradeTime) {
-		ledgerDomain.latestTradeTime = tradeTime
+	if tradeTime.After(o.latestTradeTime) {
+		o.latestTradeTime = tradeTime
 	}
 }
 
 // CompleteUntil is how far an interrupted fetch can be trusted: trades arrive oldest first, so every minute before the latest trade's minute is whole, and that minute may not be. Without trades it is the given start.
-func (ledgerDomain *OrderFlowMinuteLedgerDomain) CompleteUntil(start time.Time) time.Time {
-	latestMinute := ledgerDomain.latestTradeTime.Truncate(time.Minute)
+func (o *OrderFlowMinuteLedgerDomain) CompleteUntil(start time.Time) time.Time {
+	latestMinute := o.latestTradeTime.Truncate(time.Minute)
 	if latestMinute.After(start) {
 		return latestMinute
 	}
@@ -259,22 +259,22 @@ func NewOrderFlowPriceStepDomain(value float64) (OrderFlowPriceStepDomain, error
 }
 
 // LevelOf counts whole steps below the price: the price rounded down to a multiple of the width, as an index.
-func (priceStepDomain OrderFlowPriceStepDomain) LevelOf(price decimal.Decimal) int64 {
-	return price.Div(priceStepDomain.step).Floor().IntPart()
+func (o OrderFlowPriceStepDomain) LevelOf(price decimal.Decimal) int64 {
+	return price.Div(o.step).Floor().IntPart()
 }
 
 // PriceOf is the lower edge of a level, computed in decimals so 3 × 0.1 reads 0.3.
-func (priceStepDomain OrderFlowPriceStepDomain) PriceOf(level int64) float64 {
-	return decimal.NewFromInt(level).Mul(priceStepDomain.step).InexactFloat64()
+func (o OrderFlowPriceStepDomain) PriceOf(level int64) float64 {
+	return decimal.NewFromInt(level).Mul(o.step).InexactFloat64()
 }
 
-func (priceStepDomain OrderFlowPriceStepDomain) Value() float64 {
-	return priceStepDomain.step.InexactFloat64()
+func (o OrderFlowPriceStepDomain) Value() float64 {
+	return o.step.InexactFloat64()
 }
 
 // Key names the width canonically, so 10 and 10.0 share remembered footprints.
-func (priceStepDomain OrderFlowPriceStepDomain) Key() string {
-	return priceStepDomain.step.String()
+func (o OrderFlowPriceStepDomain) Key() string {
+	return o.step.String()
 }
 
 const (
@@ -312,14 +312,14 @@ func NewOrderFlowReachDomain(
 }
 
 // NeedsNothing is true for the zero reach, the one of a run whose script declares no order flow.
-func (reachDomain OrderFlowReachDomain) NeedsNothing() bool {
-	return reachDomain.end.IsZero()
+func (o OrderFlowReachDomain) NeedsNothing() bool {
+	return o.end.IsZero()
 }
 
 // Days are the UTC day starts the bars touch, oldest first.
-func (reachDomain OrderFlowReachDomain) Days() []time.Time {
-	firstDay := reachDomain.start.Truncate(orderFlowDayLength)
-	lastDay := reachDomain.end.Add(-time.Nanosecond).Truncate(orderFlowDayLength)
+func (o OrderFlowReachDomain) Days() []time.Time {
+	firstDay := o.start.Truncate(orderFlowDayLength)
+	lastDay := o.end.Add(-time.Nanosecond).Truncate(orderFlowDayLength)
 
 	days := make([]time.Time, 0, orderFlowMaximumDays)
 	for day := firstDay; !day.After(lastDay); day = day.Add(orderFlowDayLength) {
@@ -333,25 +333,25 @@ func (reachDomain OrderFlowReachDomain) Days() []time.Time {
 const orderFlowLiveSettling = 3 * time.Second
 
 // LiveSettledAt is the earliest moment the live venue is trusted to hold every trade before the last bar's close.
-func (reachDomain OrderFlowReachDomain) LiveSettledAt() time.Time {
-	return reachDomain.end.Add(orderFlowLiveSettling)
+func (o OrderFlowReachDomain) LiveSettledAt() time.Time {
+	return o.end.Add(orderFlowLiveSettling)
 }
 
 // End is the last bar's close; nothing at or after it is needed.
-func (reachDomain OrderFlowReachDomain) End() time.Time {
-	return reachDomain.end
+func (o OrderFlowReachDomain) End() time.Time {
+	return o.end
 }
 
-func (reachDomain OrderFlowReachDomain) Symbol() string {
-	return reachDomain.symbol
+func (o OrderFlowReachDomain) Symbol() string {
+	return o.symbol
 }
 
-func (reachDomain OrderFlowReachDomain) PriceStep() OrderFlowPriceStepDomain {
-	return reachDomain.priceStep
+func (o OrderFlowReachDomain) PriceStep() OrderFlowPriceStepDomain {
+	return o.priceStep
 }
 
 // Footprinting gives each bar the trades of its own minutes (open included, close excluded), the same level in different minutes added together; the days must cover every bar.
-func (reachDomain OrderFlowReachDomain) Footprinting(
+func (o OrderFlowReachDomain) Footprinting(
 	bars []contractkcandle.ContractKCandleVo, days []ContractOrderFlowDayDomain,
 ) ([]contractkcandle.ContractKCandleVo, error) {
 	earliestFirstDays := slices.Clone(days)
@@ -363,7 +363,7 @@ func (reachDomain OrderFlowReachDomain) Footprinting(
 		minutes = append(minutes, day.minutes...)
 	}
 
-	intervalSeconds := int64(reachDomain.interval / time.Second)
+	intervalSeconds := int64(o.interval / time.Second)
 	footprintedBars := make([]contractkcandle.ContractKCandleVo, 0, len(bars))
 	levelCount := 0
 	nextMinute := 0
@@ -397,7 +397,7 @@ func (reachDomain OrderFlowReachDomain) Footprinting(
 		}
 
 		footprintedBar := bar
-		footprintedBar.Footprint = tallies.footprint(reachDomain.priceStep)
+		footprintedBar.Footprint = tallies.footprint(o.priceStep)
 		footprintedBars = append(footprintedBars, footprintedBar)
 	}
 

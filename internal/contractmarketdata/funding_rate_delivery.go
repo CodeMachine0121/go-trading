@@ -23,7 +23,7 @@ func NewContractFundingRateSettlementHandler(
 }
 
 // ListInRange handles GET /contract-funding-rate-settlements.
-func (settlementHandler *ContractFundingRateSettlementHandler) ListInRange(
+func (h *ContractFundingRateSettlementHandler) ListInRange(
 	ginContext *gin.Context,
 ) {
 	startTime, startTimeError := time.Parse(time.RFC3339, ginContext.Query("startTime"))
@@ -40,7 +40,7 @@ func (settlementHandler *ContractFundingRateSettlementHandler) ListInRange(
 		return
 	}
 
-	settlementDtos, findError := settlementHandler.contractFundingRateUseCase.
+	settlementDtos, findError := h.contractFundingRateUseCase.
 		ListSettlementsInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,

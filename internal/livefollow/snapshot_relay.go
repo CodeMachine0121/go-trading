@@ -34,7 +34,7 @@ func newKCandleSnapshotRelay(
 	}
 }
 
-func (kCandleSnapshotRelay kCandleSnapshotRelay) FollowKCandles(
+func (k kCandleSnapshotRelay) FollowKCandles(
 	executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
 ) (<-chan LiveKCandleVo, error) {
 	liveKCandles := make(chan LiveKCandleVo, len(channel.Symbols))
@@ -42,13 +42,13 @@ func (kCandleSnapshotRelay kCandleSnapshotRelay) FollowKCandles(
 	go func() {
 		defer close(liveKCandles)
 
-		ticker := time.NewTicker(kCandleSnapshotRelay.interval)
+		ticker := time.NewTicker(k.interval)
 		defer ticker.Stop()
 
 		for {
-			since := kCandleSnapshotRelay.cursor.of(
-				channel.Key, kCandleSnapshotRelay.now().Add(-kCandleSnapshotRelay.freshFor))
-			snapshots, findError := kCandleSnapshotRelay.liveKCandleSnapshotRepository.ListObservedAfter(
+			since := k.cursor.of(
+				channel.Key, k.now().Add(-k.freshFor))
+			snapshots, findError := k.liveKCandleSnapshotRepository.ListObservedAfter(
 				executionContext, channel.Symbols, since)
 			// A read that fails ends the line, so the feed reconnects with its usual back-off.
 			if findError != nil {
@@ -56,7 +56,7 @@ func (kCandleSnapshotRelay kCandleSnapshotRelay) FollowKCandles(
 			}
 
 			for _, snapshot := range snapshots {
-				kCandleSnapshotRelay.cursor.advance(channel.Key, snapshot.ObservedAt)
+				k.cursor.advance(channel.Key, snapshot.ObservedAt)
 
 				select {
 				case liveKCandles <- snapshot.ToLiveKCandleVo():

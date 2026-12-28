@@ -60,15 +60,15 @@ func newKCandleFollowPersistence(
 }
 
 // enqueueClosedCandle queues a closed candle for storing, dropping it with a log line when the queue is full or the worker has stopped.
-func (persistence *kCandleFollowPersistence) enqueueClosedCandle(kCandle kcandle.KCandle) {
+func (k *kCandleFollowPersistence) enqueueClosedCandle(kCandle kcandle.KCandle) {
 	select {
-	case <-persistence.stopping:
+	case <-k.stopping:
 		return
 	default:
 	}
 
 	select {
-	case persistence.closedKCandles <- kCandle:
+	case k.closedKCandles <- kCandle:
 	default:
 		log.Printf("live k candle follow: %s at %s not stored live, the queue is full; the scheduled round will store it",
 			kCandle.Symbol, kCandle.OpenTime.UTC())
@@ -76,56 +76,56 @@ func (persistence *kCandleFollowPersistence) enqueueClosedCandle(kCandle kcandle
 }
 
 // enqueueSnapshot queues a sighting for the replicas off duty, at most one per minute.
-func (persistence *kCandleFollowPersistence) enqueueSnapshot(snapshot LiveKCandleSnapshot) {
+func (k *kCandleFollowPersistence) enqueueSnapshot(snapshot LiveKCandleSnapshot) {
 	select {
-	case <-persistence.stopping:
+	case <-k.stopping:
 		return
 	default:
 	}
 
-	persistence.pendingSnapshots.put(snapshot)
+	k.pendingSnapshots.put(snapshot)
 
 	select {
-	case persistence.wake <- struct{}{}:
+	case k.wake <- struct{}{}:
 	default:
 	}
 }
 
 // stop has the worker store everything already queued, waits for it at most grace, then abandons any write still running.
-func (persistence *kCandleFollowPersistence) stop(grace time.Duration) {
-	persistence.stopOnce.Do(func() { close(persistence.stopping) })
+func (k *kCandleFollowPersistence) stop(grace time.Duration) {
+	k.stopOnce.Do(func() { close(k.stopping) })
 
 	select {
-	case <-persistence.done:
+	case <-k.done:
 	case <-time.After(grace):
 		log.Printf("live k candle follow: still storing after %s at shutdown; the rest is left to the scheduled round", grace)
 	}
 
-	persistence.cancelWork()
+	k.cancelWork()
 }
 
-func (persistence *kCandleFollowPersistence) run() {
-	defer close(persistence.done)
+func (k *kCandleFollowPersistence) run() {
+	defer close(k.done)
 
 	for {
 		select {
-		case kCandle := <-persistence.closedKCandles:
-			persistence.saveClosedCandle(kCandle)
+		case kCandle := <-k.closedKCandles:
+			k.saveClosedCandle(kCandle)
 
-		case <-persistence.wake:
-			persistence.saveSnapshots()
+		case <-k.wake:
+			k.saveSnapshots()
 
-		case <-persistence.stopping:
+		case <-k.stopping:
 		drain:
 			for {
 				select {
-				case kCandle := <-persistence.closedKCandles:
-					persistence.saveClosedCandle(kCandle)
+				case kCandle := <-k.closedKCandles:
+					k.saveClosedCandle(kCandle)
 				default:
 					break drain
 				}
 			}
-			persistence.saveSnapshots()
+			k.saveSnapshots()
 
 			return
 		}
@@ -133,21 +133,21 @@ func (persistence *kCandleFollowPersistence) run() {
 }
 
 // saveClosedCandle exists to scope the write's timeout with defer; both the normal path and the shutdown drain store through it.
-func (persistence *kCandleFollowPersistence) saveClosedCandle(kCandle kcandle.KCandle) {
-	writeContext, cancelWrite := context.WithTimeout(persistence.workContext, persistenceWriteTimeout)
+func (k *kCandleFollowPersistence) saveClosedCandle(kCandle kcandle.KCandle) {
+	writeContext, cancelWrite := context.WithTimeout(k.workContext, persistenceWriteTimeout)
 	defer cancelWrite()
 
-	if _, saveError := persistence.kCandles.Save(writeContext, kCandle); saveError != nil {
+	if _, saveError := k.kCandles.Save(writeContext, kCandle); saveError != nil {
 		log.Printf("live k candle follow: %s at %s not stored: %v",
 			kCandle.Symbol, kCandle.OpenTime.UTC(), saveError)
 	}
 }
 
 // saveSnapshots takes every pending sighting and writes them in arrival order, trimming old ones at most once a minute as minutes close.
-func (persistence *kCandleFollowPersistence) saveSnapshots() {
-	for _, snapshot := range persistence.pendingSnapshots.takeAll() {
-		writeContext, cancelWrite := context.WithTimeout(persistence.workContext, persistenceWriteTimeout)
-		saveError := persistence.liveKCandleSnapshotRepository.Save(writeContext, snapshot)
+func (k *kCandleFollowPersistence) saveSnapshots() {
+	for _, snapshot := range k.pendingSnapshots.takeAll() {
+		writeContext, cancelWrite := context.WithTimeout(k.workContext, persistenceWriteTimeout)
+		saveError := k.liveKCandleSnapshotRepository.Save(writeContext, snapshot)
 		cancelWrite()
 		if saveError != nil {
 			log.Printf("live k candle follow: %s could not be passed on to the other replicas: %v",
@@ -155,16 +155,16 @@ func (persistence *kCandleFollowPersistence) saveSnapshots() {
 		}
 
 		// Trimmed as minutes close, so the table holds only what a relay could still be reading; ObservedAt keeps the spacing off the wall clock.
-		isTrimDue := persistence.lastTrimmedAt.IsZero() ||
-			snapshot.ObservedAt.Sub(persistence.lastTrimmedAt) >= liveKCandleSnapshotTrimSpacing
+		isTrimDue := k.lastTrimmedAt.IsZero() ||
+			snapshot.ObservedAt.Sub(k.lastTrimmedAt) >= liveKCandleSnapshotTrimSpacing
 		if !snapshot.Closed || !isTrimDue {
 			continue
 		}
 		// Moved on even when the trim fails, so a broken table is not hammered once per closing minute.
-		persistence.lastTrimmedAt = snapshot.ObservedAt
+		k.lastTrimmedAt = snapshot.ObservedAt
 
-		trimContext, cancelTrim := context.WithTimeout(persistence.workContext, persistenceWriteTimeout)
-		trimError := persistence.liveKCandleSnapshotRepository.DeleteObservedBefore(
+		trimContext, cancelTrim := context.WithTimeout(k.workContext, persistenceWriteTimeout)
+		trimError := k.liveKCandleSnapshotRepository.DeleteObservedBefore(
 			trimContext, snapshot.ObservedAt.Add(-liveKCandleSnapshotRetention))
 		cancelTrim()
 		if trimError != nil {

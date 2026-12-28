@@ -65,16 +65,16 @@ func newPositionStatisticUseCaseUnderTest(t *testing.T) positionStatisticUseCase
 	}
 }
 
-func (underTest positionStatisticUseCaseUnderTest) watching(symbols ...string) {
+func (p positionStatisticUseCaseUnderTest) watching(symbols ...string) {
 	watchedSymbols := make([]tradingsymbol.ContractTradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
 	}
-	underTest.symbolRepository.EXPECT().ListWatched(mock.Anything).Return(watchedSymbols, nil).Once()
+	p.symbolRepository.EXPECT().ListWatched(mock.Anything).Return(watchedSymbols, nil).Once()
 }
 
-func (underTest positionStatisticUseCaseUnderTest) latestHeld(symbol string, statisticTime time.Time) {
-	underTest.statisticRepository.EXPECT().FindLatest(mock.Anything, symbol).Return(
+func (p positionStatisticUseCaseUnderTest) latestHeld(symbol string, statisticTime time.Time) {
+	p.statisticRepository.EXPECT().FindLatest(mock.Anything, symbol).Return(
 		ContractPositionStatistic{Symbol: symbol, StatisticTime: statisticTime}, true, nil).Once()
 }
 

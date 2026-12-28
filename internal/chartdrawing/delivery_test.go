@@ -62,23 +62,23 @@ func newChartDrawingRouterUnderTest(t *testing.T) chartDrawingRouterUnderTest {
 	return fixture
 }
 
-func (fixture chartDrawingRouterUnderTest) send(method string, path string, body string) *httptest.ResponseRecorder {
+func (c chartDrawingRouterUnderTest) send(method string, path string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	response := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(response, request)
+	c.engine.ServeHTTP(response, request)
 
 	return response
 }
 
-func (fixture chartDrawingRouterUnderTest) boardIs(board ChartDrawingBoard) {
-	fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, testsupport.SignedInViewerID, mock.Anything, "BTCUSDT").
+func (c chartDrawingRouterUnderTest) boardIs(board ChartDrawingBoard) {
+	c.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, testsupport.SignedInViewerID, mock.Anything, "BTCUSDT").
 		Return(board, board.ID != 0, nil).Maybe()
 }
 
-func (fixture chartDrawingRouterUnderTest) savesEcho() {
-	fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, mock.Anything).
+func (c chartDrawingRouterUnderTest) savesEcho() {
+	c.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, board ChartDrawingBoard, _ int64) (ChartDrawingBoard, error) {
 			return board, nil
 		}).Maybe()

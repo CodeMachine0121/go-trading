@@ -79,15 +79,15 @@ func aStoredBoard(revision int64, drawings ...ChartDrawingDto) ChartDrawingBoard
 	}
 }
 
-func (fixture chartDrawingUseCaseUnderTest) boardIs(board ChartDrawingBoard, found bool) {
-	fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, chartDrawingOwnerID, board.Market, "BTCUSDT").
+func (c chartDrawingUseCaseUnderTest) boardIs(board ChartDrawingBoard, found bool) {
+	c.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, chartDrawingOwnerID, board.Market, "BTCUSDT").
 		Return(board, found, nil).Once()
 }
 
 // savesEcho accepts every write and records it.
-func (fixture chartDrawingUseCaseUnderTest) savesEcho(expectedRevision int64) *ChartDrawingBoard {
+func (c chartDrawingUseCaseUnderTest) savesEcho(expectedRevision int64) *ChartDrawingBoard {
 	saved := &ChartDrawingBoard{}
-	fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, expectedRevision).
+	c.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, expectedRevision).
 		RunAndReturn(func(_ context.Context, board ChartDrawingBoard, _ int64) (ChartDrawingBoard, error) {
 			*saved = board
 
@@ -98,8 +98,8 @@ func (fixture chartDrawingUseCaseUnderTest) savesEcho(expectedRevision int64) *C
 }
 
 // minutesOfTheHour answers the hourly bucket at 08:00 with three minutes whose lowest low is 61200.
-func (fixture chartDrawingUseCaseUnderTest) minutesOfTheHour() {
-	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+func (c chartDrawingUseCaseUnderTest) minutesOfTheHour() {
+	c.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			if !query.StartTime().Equal(chartDrawingAnchorHour) {
 				return []kcandle.KCandle{}, nil

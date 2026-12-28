@@ -36,31 +36,31 @@ func NewContractWatchlistUseCase(
 
 // AddToWatchlist also catches the contract up at once, sequentially since the series share a venue allowance; position statistics can't wait because the venue forgets them after thirty days.
 // A failed catch-up does not fail the add, since the add itself succeeded and regular rounds will catch up.
-func (contractWatchlistUseCase *ContractWatchlistUseCase) AddToWatchlist(
+func (u *ContractWatchlistUseCase) AddToWatchlist(
 	executionContext context.Context, symbol string,
 ) error {
-	if addError := contractWatchlistUseCase.contractTradingSymbolUseCase.AddToWatchlist(
+	if addError := u.contractTradingSymbolUseCase.AddToWatchlist(
 		executionContext, symbol); addError != nil {
 		return addError
 	}
 
-	if _, catchUpError := contractWatchlistUseCase.contractKCandleIngestionUseCase.
+	if _, catchUpError := u.contractKCandleIngestionUseCase.
 		CatchUpSymbol(executionContext, symbol); catchUpError != nil {
 		log.Printf("contract watchlist: %s was added but its candles could not be caught up: %v",
 			symbol, catchUpError)
 	}
 
-	fundingRateReport, fundingRateError := contractWatchlistUseCase.contractFundingRateUseCase.
+	fundingRateReport, fundingRateError := u.contractFundingRateUseCase.
 		RunRoundFor(executionContext, symbol)
-	contractWatchlistUseCase.noteCatchUpFailure(symbol, "funding rates", fundingRateReport, fundingRateError)
+	u.noteCatchUpFailure(symbol, "funding rates", fundingRateReport, fundingRateError)
 
-	positionStatisticReport, positionStatisticError := contractWatchlistUseCase.
+	positionStatisticReport, positionStatisticError := u.
 		contractPositionStatisticUseCase.RunRoundFor(executionContext, symbol)
-	contractWatchlistUseCase.noteCatchUpFailure(
+	u.noteCatchUpFailure(
 		symbol, "position statistics", positionStatisticReport, positionStatisticError)
 
 	// The venue returns every contract's ladder at once, so refresh them all; without an account there is nothing to ask.
-	marginReport, marginError := contractWatchlistUseCase.maintenanceMarginTierUseCase.
+	marginReport, marginError := u.maintenanceMarginTierUseCase.
 		RefreshLadders(executionContext)
 	switch {
 	case errors.Is(marginError, contractmarketdata.ErrContractAccountCredentialsMissing):
@@ -78,15 +78,15 @@ func (contractWatchlistUseCase *ContractWatchlistUseCase) AddToWatchlist(
 }
 
 // RemoveFromWatchlist keeps all data already stored for the contract.
-func (contractWatchlistUseCase *ContractWatchlistUseCase) RemoveFromWatchlist(
+func (u *ContractWatchlistUseCase) RemoveFromWatchlist(
 	executionContext context.Context, symbol string,
 ) error {
-	return contractWatchlistUseCase.contractTradingSymbolUseCase.RemoveFromWatchlist(
+	return u.contractTradingSymbolUseCase.RemoveFromWatchlist(
 		executionContext, symbol)
 }
 
 // noteCatchUpFailure logs both an outright error and a report of venue/storage failures, since a round reports per-contract failures instead of erroring.
-func (contractWatchlistUseCase *ContractWatchlistUseCase) noteCatchUpFailure(
+func (u *ContractWatchlistUseCase) noteCatchUpFailure(
 	symbol string, seriesName string, symbolReport contractmarketdata.ContractSeriesSymbolReportDto, catchUpError error,
 ) {
 	if catchUpError != nil {

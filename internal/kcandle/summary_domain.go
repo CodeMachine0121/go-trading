@@ -21,13 +21,13 @@ func NewKCandleSummaryDayDomain(
 }
 
 // ToEntity is marked summarized even with no minutes, so a day without trading is not merged again on every request.
-func (summaryDayDomain KCandleSummaryDayDomain) ToEntity() KCandleSummaryDay {
+func (k KCandleSummaryDayDomain) ToEntity() KCandleSummaryDay {
 	summaries := make([]KCandleSummary, 0, 25)
 	for _, interval := range market.SummaryAggregationIntervals() {
-		for _, bucket := range NewKCandleSeriesDomain(summaryDayDomain.symbol, interval, summaryDayDomain.kCandles).Buckets() {
+		for _, bucket := range NewKCandleSeriesDomain(k.symbol, interval, k.kCandles).Buckets() {
 			merged := bucket.ToDto()
 			summaries = append(summaries, KCandleSummary{
-				Symbol:              summaryDayDomain.symbol,
+				Symbol:              k.symbol,
 				Interval:            string(interval.Value()),
 				OpenTime:            merged.OpenTime,
 				Open:                merged.Open,
@@ -43,9 +43,9 @@ func (summaryDayDomain KCandleSummaryDayDomain) ToEntity() KCandleSummaryDay {
 	}
 
 	return KCandleSummaryDay{
-		Symbol:     summaryDayDomain.symbol,
-		Day:        summaryDayDomain.day,
-		Revision:   summaryDayDomain.revision,
+		Symbol:     k.symbol,
+		Day:        k.day,
+		Revision:   k.revision,
 		Summarized: true,
 		Summaries:  summaries,
 	}
@@ -67,22 +67,22 @@ func NewSummarizedDayDomain[Candle IOpenedCandle](
 	}
 }
 
-func (dayDomain SummarizedDayDomain[Candle]) Day() time.Time {
-	return dayDomain.day
+func (s SummarizedDayDomain[Candle]) Day() time.Time {
+	return s.day
 }
 
-func (dayDomain SummarizedDayDomain[Candle]) Revision() int64 {
-	return dayDomain.revision
+func (s SummarizedDayDomain[Candle]) Revision() int64 {
+	return s.revision
 }
 
 // IsSummarized is false for a day whose summaries were voided by a later minute write.
-func (dayDomain SummarizedDayDomain[Candle]) IsSummarized() bool {
-	return dayDomain.isSummarized
+func (s SummarizedDayDomain[Candle]) IsSummarized() bool {
+	return s.isSummarized
 }
 
-func (dayDomain SummarizedDayDomain[Candle]) Candles() []Candle {
-	candles := make([]Candle, 0, len(dayDomain.summaries))
-	for _, summary := range dayDomain.summaries {
+func (s SummarizedDayDomain[Candle]) Candles() []Candle {
+	candles := make([]Candle, 0, len(s.summaries))
+	for _, summary := range s.summaries {
 		candles = append(candles, summary.Candle)
 	}
 
@@ -90,9 +90,9 @@ func (dayDomain SummarizedDayDomain[Candle]) Candles() []Candle {
 }
 
 // CandlesWithin leaves out the summaries of a freshly merged day that the plan did not ask for.
-func (dayDomain SummarizedDayDomain[Candle]) CandlesWithin(planDomain KCandleSummaryPlanDomain) []Candle {
-	candles := make([]Candle, 0, len(dayDomain.summaries))
-	for _, summary := range dayDomain.summaries {
+func (s SummarizedDayDomain[Candle]) CandlesWithin(planDomain KCandleSummaryPlanDomain) []Candle {
+	candles := make([]Candle, 0, len(s.summaries))
+	for _, summary := range s.summaries {
 		if planDomain.IncludesSummary(summary.Interval, summary.Candle.OpenedAt()) {
 			candles = append(candles, summary.Candle)
 		}
@@ -144,57 +144,57 @@ func NewKCandleSummaryPlanDomain(
 }
 
 // UsesSummaries is false for fine intervals and for requests too short to contain one whole finished bucket; those keep merging minutes as before.
-func (planDomain KCandleSummaryPlanDomain) UsesSummaries() bool {
-	return planDomain.usesSummaries
+func (k KCandleSummaryPlanDomain) UsesSummaries() bool {
+	return k.usesSummaries
 }
 
-func (planDomain KCandleSummaryPlanDomain) Symbol() string {
-	return planDomain.rangeQuery.symbol
+func (k KCandleSummaryPlanDomain) Symbol() string {
+	return k.rangeQuery.symbol
 }
 
-func (planDomain KCandleSummaryPlanDomain) SummaryInterval() market.AggregationIntervalVo {
-	return planDomain.summaryInterval.Value()
+func (k KCandleSummaryPlanDomain) SummaryInterval() market.AggregationIntervalVo {
+	return k.summaryInterval.Value()
 }
 
-func (planDomain KCandleSummaryPlanDomain) SummarizedStart() time.Time {
-	return planDomain.summarizedStart
+func (k KCandleSummaryPlanDomain) SummarizedStart() time.Time {
+	return k.summarizedStart
 }
 
-func (planDomain KCandleSummaryPlanDomain) SummarizedEnd() time.Time {
-	return planDomain.summarizedEnd
+func (k KCandleSummaryPlanDomain) SummarizedEnd() time.Time {
+	return k.summarizedEnd
 }
 
 // MinuteStretches are the partial bucket before the summarized stretch, if any, and everything from its end on, which is at most one bucket or today and nothing when the range ends with a summarized bucket.
-func (planDomain KCandleSummaryPlanDomain) MinuteStretches() []KCandleQueryDomain {
+func (k KCandleSummaryPlanDomain) MinuteStretches() []KCandleQueryDomain {
 	stretches := make([]KCandleQueryDomain, 0, 2)
-	if planDomain.rangeQuery.startTime.Before(planDomain.summarizedStart) {
+	if k.rangeQuery.startTime.Before(k.summarizedStart) {
 		stretches = append(stretches, KCandleQueryDomain{
-			symbol:    planDomain.rangeQuery.symbol,
-			startTime: planDomain.rangeQuery.startTime,
-			endTime:   planDomain.summarizedStart.Add(-time.Microsecond),
+			symbol:    k.rangeQuery.symbol,
+			startTime: k.rangeQuery.startTime,
+			endTime:   k.summarizedStart.Add(-time.Microsecond),
 		})
 	}
 
-	if planDomain.summarizedEnd.After(planDomain.rangeQuery.endTime) {
+	if k.summarizedEnd.After(k.rangeQuery.endTime) {
 		return stretches
 	}
 
 	return append(stretches, KCandleQueryDomain{
-		symbol:    planDomain.rangeQuery.symbol,
-		startTime: planDomain.summarizedEnd,
-		endTime:   planDomain.rangeQuery.endTime,
+		symbol:    k.rangeQuery.symbol,
+		startTime: k.summarizedEnd,
+		endTime:   k.rangeQuery.endTime,
 	})
 }
 
 // DaysToSummarize lists, earliest first, the days the summarized stretch touches that are not among the summarized ones.
-func (planDomain KCandleSummaryPlanDomain) DaysToSummarize(summarizedDays []time.Time) []time.Time {
+func (k KCandleSummaryPlanDomain) DaysToSummarize(summarizedDays []time.Time) []time.Time {
 	isSummarized := make(map[time.Time]bool, len(summarizedDays))
 	for _, summarizedDay := range summarizedDays {
 		isSummarized[summarizedDay.UTC()] = true
 	}
 
 	daysToSummarize := make([]time.Time, 0)
-	for day := planDomain.summarizedStart.UTC().Truncate(KCandleSummaryDayLength); day.Before(planDomain.summarizedEnd); day = day.Add(KCandleSummaryDayLength) {
+	for day := k.summarizedStart.UTC().Truncate(KCandleSummaryDayLength); day.Before(k.summarizedEnd); day = day.Add(KCandleSummaryDayLength) {
 		if !isSummarized[day] {
 			daysToSummarize = append(daysToSummarize, day)
 		}
@@ -204,7 +204,7 @@ func (planDomain KCandleSummaryPlanDomain) DaysToSummarize(summarizedDays []time
 }
 
 // DaysFromFirstMinute drops the days before the one holding the stretch's earliest minute, which have nothing to merge.
-func (planDomain KCandleSummaryPlanDomain) DaysFromFirstMinute(
+func (k KCandleSummaryPlanDomain) DaysFromFirstMinute(
 	daysToSummarize []time.Time, firstMinuteOpenTime time.Time,
 ) []time.Time {
 	firstMinuteDay := firstMinuteOpenTime.UTC().Truncate(KCandleSummaryDayLength)
@@ -219,27 +219,27 @@ func (planDomain KCandleSummaryPlanDomain) DaysFromFirstMinute(
 }
 
 // DayStretch is every minute of one day the plan summarizes, the unit a missing day is merged in.
-func (planDomain KCandleSummaryPlanDomain) DayStretch(day time.Time) KCandleQueryDomain {
+func (k KCandleSummaryPlanDomain) DayStretch(day time.Time) KCandleQueryDomain {
 	return KCandleQueryDomain{
-		symbol:    planDomain.rangeQuery.symbol,
+		symbol:    k.rangeQuery.symbol,
 		startTime: day,
 		endTime:   day.Add(KCandleSummaryDayLength - time.Microsecond),
 	}
 }
 
 // StretchFromDay is everything from the day up to the summarized end, probed once so a stretch with no minutes at all is not merged day by day.
-func (planDomain KCandleSummaryPlanDomain) StretchFromDay(day time.Time) KCandleQueryDomain {
+func (k KCandleSummaryPlanDomain) StretchFromDay(day time.Time) KCandleQueryDomain {
 	return KCandleQueryDomain{
-		symbol:    planDomain.rangeQuery.symbol,
+		symbol:    k.rangeQuery.symbol,
 		startTime: day,
-		endTime:   planDomain.summarizedEnd.Add(-time.Microsecond),
+		endTime:   k.summarizedEnd.Add(-time.Microsecond),
 	}
 }
 
 // IncludesSummary tells a freshly merged day's summaries that belong to this request from the rest of that day.
-func (planDomain KCandleSummaryPlanDomain) IncludesSummary(
+func (k KCandleSummaryPlanDomain) IncludesSummary(
 	interval market.AggregationIntervalVo, openTime time.Time,
 ) bool {
-	return interval == planDomain.summaryInterval.Value() &&
-		!openTime.Before(planDomain.summarizedStart) && openTime.Before(planDomain.summarizedEnd)
+	return interval == k.summaryInterval.Value() &&
+		!openTime.Before(k.summarizedStart) && openTime.Before(k.summarizedEnd)
 }

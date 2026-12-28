@@ -18,11 +18,11 @@ func NewKCandleHistorySyncCapacityDomain(maximumConcurrentSyncs int) KCandleHist
 	return KCandleHistorySyncCapacityDomain{maximumConcurrentSyncs: max(maximumConcurrentSyncs, 1)}
 }
 
-func (kCandleHistorySyncCapacityDomain KCandleHistorySyncCapacityDomain) CheckRunningCount(runningCount int) error {
-	if runningCount >= kCandleHistorySyncCapacityDomain.maximumConcurrentSyncs {
+func (k KCandleHistorySyncCapacityDomain) CheckRunningCount(runningCount int) error {
+	if runningCount >= k.maximumConcurrentSyncs {
 		return fmt.Errorf("%w: 同時最多 %d 趟歷史同步，等其中一趟結束再開",
 			ErrKCandleHistorySyncCapacityReached,
-			kCandleHistorySyncCapacityDomain.maximumConcurrentSyncs)
+			k.maximumConcurrentSyncs)
 	}
 
 	return nil
@@ -39,27 +39,27 @@ func NewKCandleHistorySyncRunDomain(syncRun KCandleHistorySyncRun) *KCandleHisto
 	return &KCandleHistorySyncRunDomain{syncRun: syncRun}
 }
 
-func (syncRunDomain *KCandleHistorySyncRunDomain) ID() uint {
-	return syncRunDomain.syncRun.ID
+func (k *KCandleHistorySyncRunDomain) ID() uint {
+	return k.syncRun.ID
 }
 
-func (syncRunDomain *KCandleHistorySyncRunDomain) NoteCandles(
+func (k *KCandleHistorySyncRunDomain) NoteCandles(
 	completedChunks int, symbolReport KCandleSymbolIngestionReportDto,
 ) {
-	syncRunDomain.syncRun.CompletedChunks = completedChunks
-	syncRunDomain.syncRun.StoredCount = symbolReport.StoredCount
-	syncRunDomain.syncRun.SkippedCount = symbolReport.SkippedCount
-	syncRunDomain.syncRun.PresumedClosedDayCount = symbolReport.PresumedClosedDayCount
-	syncRunDomain.fetchFailureReason = symbolReport.FetchFailureReason
+	k.syncRun.CompletedChunks = completedChunks
+	k.syncRun.StoredCount = symbolReport.StoredCount
+	k.syncRun.SkippedCount = symbolReport.SkippedCount
+	k.syncRun.PresumedClosedDayCount = symbolReport.PresumedClosedDayCount
+	k.fetchFailureReason = symbolReport.FetchFailureReason
 }
 
-func (syncRunDomain *KCandleHistorySyncRunDomain) InProgress() KCandleHistorySyncRun {
-	return syncRunDomain.syncRun
+func (k *KCandleHistorySyncRunDomain) InProgress() KCandleHistorySyncRun {
+	return k.syncRun
 }
 
-func (syncRunDomain *KCandleHistorySyncRunDomain) Ended(ending KCandleHistorySyncEndingVo) KCandleHistorySyncRun {
-	endedRun := syncRunDomain.syncRun
-	endedRun.FetchFailureReason = syncRunDomain.fetchFailureReason
+func (k *KCandleHistorySyncRunDomain) Ended(ending KCandleHistorySyncEndingVo) KCandleHistorySyncRun {
+	endedRun := k.syncRun
+	endedRun.FetchFailureReason = k.fetchFailureReason
 	endedRun.FailureReason = ending.FailureReason
 	endedRun.FinishedAt = &ending.FinishedAt
 	endedRun.Status = string(ending.Status())

@@ -42,21 +42,21 @@ func NewKCandleUseCase(
 }
 
 // Save upserts one K candle by trading symbol and open time.
-func (kCandleUseCase *KCandleUseCase) Save(
+func (u *KCandleUseCase) Save(
 	executionContext context.Context, writeDto KCandleWriteDto,
 ) (KCandleDto, error) {
-	kCandleDomain, validationError := NewKCandleDomain(writeDto, kCandleUseCase.now())
+	kCandleDomain, validationError := NewKCandleDomain(writeDto, u.now())
 	if validationError != nil {
 		return KCandleDto{}, validationError
 	}
 
-	savedKCandle, saveError := kCandleUseCase.kCandleRepository.Save(executionContext, kCandleDomain.ToEntity())
+	savedKCandle, saveError := u.kCandleRepository.Save(executionContext, kCandleDomain.ToEntity())
 	if saveError != nil {
 		return KCandleDto{}, saveError
 	}
 
 	// Register the symbol as unwatched if not already known so hand-saved candles stay discoverable without scanning k_candles.
-	if registerError := kCandleUseCase.tradingSymbolRegistrar.RegisterAll(
+	if registerError := u.tradingSymbolRegistrar.RegisterAll(
 		executionContext, []tradingsymbol.TradingSymbol{{Symbol: savedKCandle.Symbol}}); registerError != nil {
 		return KCandleDto{}, registerError
 	}
@@ -65,7 +65,7 @@ func (kCandleUseCase *KCandleUseCase) Save(
 }
 
 // ListInRange returns candles in the range, earliest first, refusing ranges over the configured maximum.
-func (kCandleUseCase *KCandleUseCase) ListInRange(
+func (u *KCandleUseCase) ListInRange(
 	executionContext context.Context, queryDto KCandleQueryDto,
 ) ([]KCandleDto, error) {
 	queryDomain, validationError := NewKCandleQueryDomain(queryDto)
@@ -73,16 +73,16 @@ func (kCandleUseCase *KCandleUseCase) ListInRange(
 		return nil, validationError
 	}
 
-	kCandles, findError := kCandleUseCase.kCandleRepository.ListInRange(
-		executionContext, queryDomain, kCandleUseCase.queryMaxResults+1)
+	kCandles, findError := u.kCandleRepository.ListInRange(
+		executionContext, queryDomain, u.queryMaxResults+1)
 	if findError != nil {
 		return nil, findError
 	}
 
-	if len(kCandles) > kCandleUseCase.queryMaxResults {
+	if len(kCandles) > u.queryMaxResults {
 		return nil, fmt.Errorf(
 			"%w: 時間區間過大，請縮小區間（單次最多 %d 根）",
-			ErrKCandleValidation, kCandleUseCase.queryMaxResults)
+			ErrKCandleValidation, u.queryMaxResults)
 	}
 
 	kCandleDtos := make([]KCandleDto, 0, len(kCandles))
@@ -94,11 +94,11 @@ func (kCandleUseCase *KCandleUseCase) ListInRange(
 }
 
 // GetSeries merges the range into one candle per bucket, earliest first, at the requested or finest displayable interval, refusing too many buckets before reading.
-func (kCandleUseCase *KCandleUseCase) GetSeries(
+func (u *KCandleUseCase) GetSeries(
 	executionContext context.Context, seriesQueryDto KCandleSeriesQueryDto,
 ) (KCandleSeriesDto, error) {
 	// The symbol's market sizes the range; an unregistered symbol reads as the round-the-clock market rather than being refused.
-	registeredSymbol, _, findSymbolError := kCandleUseCase.tradingSymbolReader.
+	registeredSymbol, _, findSymbolError := u.tradingSymbolReader.
 		FindBySymbol(executionContext, seriesQueryDto.Symbol)
 	if findSymbolError != nil {
 		return KCandleSeriesDto{}, findSymbolError
@@ -106,15 +106,15 @@ func (kCandleUseCase *KCandleUseCase) GetSeries(
 
 	seriesQueryDomain, validationError := NewKCandleSeriesQueryDomain(
 		seriesQueryDto,
-		kCandleUseCase.marketCatalogDomain.MarketOf(registeredSymbol.Market),
-		kCandleUseCase.queryMaxResults,
+		u.marketCatalogDomain.MarketOf(registeredSymbol.Market),
+		u.queryMaxResults,
 	)
 	if validationError != nil {
 		return KCandleSeriesDto{}, validationError
 	}
 
-	sourceCandles, readError := kCandleUseCase.summarizedSeriesReader.Read(
-		executionContext, seriesQueryDomain, kCandleUseCase.now())
+	sourceCandles, readError := u.summarizedSeriesReader.Read(
+		executionContext, seriesQueryDomain, u.now())
 	if readError != nil {
 		return KCandleSeriesDto{}, readError
 	}
@@ -122,7 +122,7 @@ func (kCandleUseCase *KCandleUseCase) GetSeries(
 	return seriesQueryDomain.SeriesOf(sourceCandles).ToDto(), nil
 }
 
-func (kCandleUseCase *KCandleUseCase) Get(
+func (u *KCandleUseCase) Get(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) (KCandleDto, error) {
 	// No domain model validates the symbol on this path, so it is checked here to report a bad request instead of a server error.
@@ -131,7 +131,7 @@ func (kCandleUseCase *KCandleUseCase) Get(
 		return KCandleDto{}, fmt.Errorf("%w: %w", ErrKCandleValidation, symbolError)
 	}
 
-	kCandle, findError := kCandleUseCase.kCandleRepository.FindBySymbolAndOpenTime(
+	kCandle, findError := u.kCandleRepository.FindBySymbolAndOpenTime(
 		executionContext, tradingSymbol.Value(), openTime.UTC())
 	if findError != nil {
 		return KCandleDto{}, findError
@@ -141,7 +141,7 @@ func (kCandleUseCase *KCandleUseCase) Get(
 }
 
 // GetLatest returns the newest stored candle for the symbol; nothing stored is reported as false rather than an error.
-func (kCandleUseCase *KCandleUseCase) GetLatest(
+func (u *KCandleUseCase) GetLatest(
 	executionContext context.Context, symbol string,
 ) (KCandleDto, bool, error) {
 	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
@@ -150,7 +150,7 @@ func (kCandleUseCase *KCandleUseCase) GetLatest(
 			"%w: %w", ErrKCandleValidation, symbolError)
 	}
 
-	kCandles, findError := kCandleUseCase.kCandleRepository.ListLatest(
+	kCandles, findError := u.kCandleRepository.ListLatest(
 		executionContext, tradingSymbol.Value(), 1)
 	if findError != nil {
 		return KCandleDto{}, false, findError
@@ -164,15 +164,15 @@ func (kCandleUseCase *KCandleUseCase) GetLatest(
 }
 
 // Update replaces the figures of the candle named by the input's symbol and open time.
-func (kCandleUseCase *KCandleUseCase) Update(
+func (u *KCandleUseCase) Update(
 	executionContext context.Context, writeDto KCandleWriteDto,
 ) (KCandleDto, error) {
-	kCandleDomain, validationError := NewKCandleDomain(writeDto, kCandleUseCase.now())
+	kCandleDomain, validationError := NewKCandleDomain(writeDto, u.now())
 	if validationError != nil {
 		return KCandleDto{}, validationError
 	}
 
-	updatedKCandle, updateError := kCandleUseCase.kCandleRepository.Update(executionContext, kCandleDomain.ToEntity())
+	updatedKCandle, updateError := u.kCandleRepository.Update(executionContext, kCandleDomain.ToEntity())
 	if updateError != nil {
 		return KCandleDto{}, updateError
 	}
@@ -180,7 +180,7 @@ func (kCandleUseCase *KCandleUseCase) Update(
 	return updatedKCandle.ToDto(), nil
 }
 
-func (kCandleUseCase *KCandleUseCase) Delete(
+func (u *KCandleUseCase) Delete(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) error {
 	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
@@ -188,6 +188,6 @@ func (kCandleUseCase *KCandleUseCase) Delete(
 		return fmt.Errorf("%w: %w", ErrKCandleValidation, symbolError)
 	}
 
-	return kCandleUseCase.kCandleRepository.Delete(
+	return u.kCandleRepository.Delete(
 		executionContext, tradingSymbol.Value(), openTime.UTC())
 }

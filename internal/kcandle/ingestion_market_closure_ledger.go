@@ -25,7 +25,7 @@ func newKCandleIngestionMarketClosureLedger(
 
 // judge latches a market shut for the day when every symbol asked about it answered with no candles, so holidays need no maintained calendar; unreachable sources never count.
 // Only overwriting runs may be judged: a history sync of an already-held stretch stores nothing and would latch an open market shut.
-func (marketClosureLedger *kCandleIngestionMarketClosureLedger) judge(
+func (k *kCandleIngestionMarketClosureLedger) judge(
 	report KCandleIngestionReportDto, ingestionDomain KCandleIngestionDomain,
 ) {
 	hasProduced := make(map[market.MarketVo]bool)
@@ -37,12 +37,12 @@ func (marketClosureLedger *kCandleIngestionMarketClosureLedger) judge(
 		}
 	}
 
-	marketClosureLedger.mutex.Lock()
-	defer marketClosureLedger.mutex.Unlock()
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
 	currentTime := ingestionDomain.CurrentTime()
 	for askedMarket, isOpen := range hasProduced {
-		marketDomain := marketClosureLedger.marketCatalogDomain.MarketOf(string(askedMarket))
+		marketDomain := k.marketCatalogDomain.MarketOf(string(askedMarket))
 		// Round-the-clock markets have no holidays.
 		if isOpen || marketDomain.NeverCloses() {
 			continue
@@ -53,28 +53,28 @@ func (marketClosureLedger *kCandleIngestionMarketClosureLedger) judge(
 			continue
 		}
 
-		marketClosureLedger.closedOnDate[askedMarket] = marketDomain.TradingDateOf(currentTime)
+		k.closedOnDate[askedMarket] = marketDomain.TradingDateOf(currentTime)
 	}
 }
 
 // reconsider forgets the closure decision, since it is only an inference (a late source looks like a holiday) and a manual request should re-ask the source.
-func (marketClosureLedger *kCandleIngestionMarketClosureLedger) reconsider(
+func (k *kCandleIngestionMarketClosureLedger) reconsider(
 	market market.MarketVo,
 ) {
-	marketClosureLedger.mutex.Lock()
-	defer marketClosureLedger.mutex.Unlock()
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
-	delete(marketClosureLedger.closedOnDate, market)
+	delete(k.closedOnDate, market)
 }
 
 // isPresumedClosed reports whether the market was judged shut for the trading day of that moment; any other day is judged afresh.
-func (marketClosureLedger *kCandleIngestionMarketClosureLedger) isPresumedClosed(
+func (k *kCandleIngestionMarketClosureLedger) isPresumedClosed(
 	marketDomain market.MarketDomain, moment time.Time,
 ) bool {
-	marketClosureLedger.mutex.Lock()
-	defer marketClosureLedger.mutex.Unlock()
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
-	closedOnDate, wasPresumedClosed := marketClosureLedger.closedOnDate[marketDomain.Value()]
+	closedOnDate, wasPresumedClosed := k.closedOnDate[marketDomain.Value()]
 
 	return wasPresumedClosed && closedOnDate.Equal(marketDomain.TradingDateOf(moment))
 }

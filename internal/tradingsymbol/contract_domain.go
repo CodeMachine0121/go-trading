@@ -70,20 +70,20 @@ func NewContractTradingSpecificationDomain(
 }
 
 // ApplyTo stamps this specification onto the contract with its confirmation time, leaving everything else unchanged.
-func (specificationDomain ContractTradingSpecificationDomain) ApplyTo(
+func (c ContractTradingSpecificationDomain) ApplyTo(
 	contractTradingSymbol ContractTradingSymbol, confirmedAt time.Time,
 ) ContractTradingSymbol {
-	fundingIntervalHours := specificationDomain.fundingIntervalHours
+	fundingIntervalHours := c.fundingIntervalHours
 	confirmedAtUtc := confirmedAt.UTC()
 
-	contractTradingSymbol.TickSize = decimal.NewNullDecimal(specificationDomain.specification.TickSize)
-	contractTradingSymbol.QuantityStep = decimal.NewNullDecimal(specificationDomain.specification.QuantityStep)
-	contractTradingSymbol.MinimumQuantity = decimal.NewNullDecimal(specificationDomain.specification.MinimumQuantity)
-	contractTradingSymbol.MinimumNotional = decimal.NewNullDecimal(specificationDomain.specification.MinimumNotional)
+	contractTradingSymbol.TickSize = decimal.NewNullDecimal(c.specification.TickSize)
+	contractTradingSymbol.QuantityStep = decimal.NewNullDecimal(c.specification.QuantityStep)
+	contractTradingSymbol.MinimumQuantity = decimal.NewNullDecimal(c.specification.MinimumQuantity)
+	contractTradingSymbol.MinimumNotional = decimal.NewNullDecimal(c.specification.MinimumNotional)
 	contractTradingSymbol.MaintenanceMarginRate = decimal.NewNullDecimal(
-		specificationDomain.specification.MaintenanceMarginRate)
+		c.specification.MaintenanceMarginRate)
 	contractTradingSymbol.LiquidationFeeRate = decimal.NewNullDecimal(
-		specificationDomain.specification.LiquidationFeeRate)
+		c.specification.LiquidationFeeRate)
 	contractTradingSymbol.FundingIntervalHours = &fundingIntervalHours
 	contractTradingSymbol.SpecificationUpdatedAt = &confirmedAtUtc
 

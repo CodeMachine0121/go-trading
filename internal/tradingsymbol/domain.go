@@ -56,17 +56,17 @@ func NewWatchlistEntryDomain(
 }
 
 // Symbol is the trimmed code.
-func (watchlistEntryDomain WatchlistEntryDomain) Symbol() string {
-	return watchlistEntryDomain.symbol
+func (w WatchlistEntryDomain) Symbol() string {
+	return w.symbol
 }
 
-func (watchlistEntryDomain WatchlistEntryDomain) Market() market.MarketVo {
-	return watchlistEntryDomain.market
+func (w WatchlistEntryDomain) Market() market.MarketVo {
+	return w.market
 }
 
 // ToEntity keeps any earlier registration time so a re-added market keeps its place in the
 // follow queue; the display name comes from the venue and stays empty if it gave none.
-func (watchlistEntryDomain WatchlistEntryDomain) ToEntity(
+func (w WatchlistEntryDomain) ToEntity(
 	listing SymbolListingVo, previouslyRegisteredAt time.Time, currentTime time.Time,
 ) TradingSymbol {
 	registeredAt := previouslyRegisteredAt.UTC()
@@ -75,8 +75,8 @@ func (watchlistEntryDomain WatchlistEntryDomain) ToEntity(
 	}
 
 	return TradingSymbol{
-		Symbol:       watchlistEntryDomain.symbol,
-		Market:       string(watchlistEntryDomain.market),
+		Symbol:       w.symbol,
+		Market:       string(w.market),
 		DisplayName:  strings.TrimSpace(listing.DisplayName),
 		IsWatched:    true,
 		RegisteredAt: registeredAt,

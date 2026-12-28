@@ -41,36 +41,36 @@ func newStreamRecorder() *streamRecorder {
 	return &streamRecorder{responseHeader: make(http.Header), statusCode: http.StatusOK}
 }
 
-func (streamRecorder *streamRecorder) Header() http.Header {
-	return streamRecorder.responseHeader
+func (s *streamRecorder) Header() http.Header {
+	return s.responseHeader
 }
 
-func (streamRecorder *streamRecorder) WriteHeader(statusCode int) {
-	streamRecorder.mutex.Lock()
-	defer streamRecorder.mutex.Unlock()
+func (s *streamRecorder) WriteHeader(statusCode int) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
 
-	streamRecorder.statusCode = statusCode
+	s.statusCode = statusCode
 }
 
-func (streamRecorder *streamRecorder) Write(body []byte) (int, error) {
-	if streamRecorder.refusesWrites.Load() {
+func (s *streamRecorder) Write(body []byte) (int, error) {
+	if s.refusesWrites.Load() {
 		return 0, errors.New("connection gone")
 	}
 
-	streamRecorder.mutex.Lock()
-	defer streamRecorder.mutex.Unlock()
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
 
-	return streamRecorder.body.Write(body)
+	return s.body.Write(body)
 }
 
 // Flush is required because the handler flushes after every event and gin assumes a flusher exists.
-func (streamRecorder *streamRecorder) Flush() {}
+func (s *streamRecorder) Flush() {}
 
-func (streamRecorder *streamRecorder) written() string {
-	streamRecorder.mutex.Lock()
-	defer streamRecorder.mutex.Unlock()
+func (s *streamRecorder) written() string {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
 
-	return streamRecorder.body.String()
+	return s.body.String()
 }
 
 // followRouterUnderTest mounts the live route over a follow use case whose feed the test controls.
@@ -396,12 +396,12 @@ type refusingRecorder struct {
 	writesLeft atomic.Int64
 }
 
-func (recorder *refusingRecorder) Write(body []byte) (int, error) {
-	if recorder.writesLeft.Add(-1) < 0 {
+func (r *refusingRecorder) Write(body []byte) (int, error) {
+	if r.writesLeft.Add(-1) < 0 {
 		return 0, errors.New("connection gone")
 	}
 
-	return recorder.streamRecorder.Write(body)
+	return r.streamRecorder.Write(body)
 }
 
 func TestAnEventThatCannotBeWrittenWholeEndsTheStream(t *testing.T) {

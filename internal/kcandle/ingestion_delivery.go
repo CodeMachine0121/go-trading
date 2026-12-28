@@ -26,7 +26,7 @@ func NewKCandleBackfillHandler(
 }
 
 // CatchUpSymbol handles POST /k-candles/backfill.
-func (kCandleBackfillHandler *KCandleBackfillHandler) CatchUpSymbol(ginContext *gin.Context) {
+func (h *KCandleBackfillHandler) CatchUpSymbol(ginContext *gin.Context) {
 	var backfillRequest KCandleBackfillRequest
 	if bindError := ginContext.ShouldBindJSON(&backfillRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "請指定交易標的"})
@@ -34,7 +34,7 @@ func (kCandleBackfillHandler *KCandleBackfillHandler) CatchUpSymbol(ginContext *
 		return
 	}
 
-	report, catchUpError := kCandleBackfillHandler.kCandleIngestionUseCase.CatchUpSymbol(
+	report, catchUpError := h.kCandleIngestionUseCase.CatchUpSymbol(
 		ginContext.Request.Context(), backfillRequest.Symbol)
 	if catchUpError != nil {
 		// An unregistered symbol is the caller's to fix and must not read like an unavailable source.

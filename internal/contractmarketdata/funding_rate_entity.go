@@ -19,16 +19,16 @@ type ContractFundingRateSettlement struct {
 	MarkPrice decimal.NullDecimal `gorm:"column:mark_price;type:numeric(38,18)"`
 }
 
-func (contractFundingRateSettlement ContractFundingRateSettlement) TableName() string {
+func (c ContractFundingRateSettlement) TableName() string {
 	return "ContractFundingRateSettlements"
 }
 
 // ToDto returns times in UTC regardless of the zone they were read back in.
-func (contractFundingRateSettlement ContractFundingRateSettlement) ToDto() ContractFundingRateSettlementDto {
+func (c ContractFundingRateSettlement) ToDto() ContractFundingRateSettlementDto {
 	return ContractFundingRateSettlementDto{
-		Symbol:         contractFundingRateSettlement.Symbol,
-		SettlementTime: contractFundingRateSettlement.SettlementTime.UTC(),
-		FundingRate:    contractFundingRateSettlement.FundingRate,
-		MarkPrice:      contractFundingRateSettlement.MarkPrice,
+		Symbol:         c.Symbol,
+		SettlementTime: c.SettlementTime.UTC(),
+		FundingRate:    c.FundingRate,
+		MarkPrice:      c.MarkPrice,
 	}
 }

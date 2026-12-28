@@ -88,11 +88,11 @@ func newContractWatchlistUnderTest(t *testing.T) contractWatchlistUnderTest {
 
 // withoutAnAccount configures no account key, so the maintenance margin ladder is never asked
 // about.
-func (underTest contractWatchlistUnderTest) withoutAnAccount() contractWatchlistUnderTest {
-	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+func (c contractWatchlistUnderTest) withoutAnAccount() contractWatchlistUnderTest {
+	c.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
 		Return(nil, contractmarketdata.ErrContractAccountCredentialsMissing).Maybe()
 
-	return underTest
+	return c
 }
 
 func TestContractApplicationCatchesAContractUpTheMomentItIsAdded(t *testing.T) {
@@ -177,9 +177,9 @@ type catchUpRecords struct {
 	lines chan string
 }
 
-func (records catchUpRecords) Write(line []byte) (int, error) {
+func (c catchUpRecords) Write(line []byte) (int, error) {
 	select {
-	case records.lines <- string(line):
+	case c.lines <- string(line):
 	default:
 	}
 
@@ -225,23 +225,23 @@ func TestContractApplicationSaysWhichSeriesCouldNotBeCaughtUpWhenAContractIsAdde
 
 // addingBitcoinCatchesTheOtherSeriesUp stubs every catch-up joining the watchlist triggers except
 // the maintenance margin ladder, each returning nothing.
-func (underTest contractWatchlistUnderTest) addingBitcoinCatchesTheOtherSeriesUp() {
-	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "BTCUSDT").
+func (c contractWatchlistUnderTest) addingBitcoinCatchesTheOtherSeriesUp() {
+	c.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractSymbolListingVo{IsListed: true}, nil).Once()
-	underTest.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
-	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+	c.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
+	c.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
-	underTest.candleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).Return([]contractkcandle.ContractKCandle{}, nil).Once()
-	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
-	underTest.settlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+	c.candleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).Return([]contractkcandle.ContractKCandle{}, nil).Once()
+	c.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
+	c.settlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Once()
-	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
-	underTest.settlementRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Once()
-	underTest.statisticRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+	c.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
+	c.settlementRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Once()
+	c.statisticRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
 		Return(contractmarketdata.ContractPositionStatistic{}, false, nil).Once()
-	underTest.statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+	c.statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Once()
-	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Once()
+	c.statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Once()
 }
 
 func recordedWhile(t *testing.T, act func()) string {

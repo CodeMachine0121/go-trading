@@ -24,34 +24,34 @@ func NewContractSeriesSymbolReportDomain(symbol string) *ContractSeriesSymbolRep
 	}
 }
 
-func (reportDomain *ContractSeriesSymbolReportDomain) NoteStored(storedCount int) {
-	reportDomain.storedCount += storedCount
+func (c *ContractSeriesSymbolReportDomain) NoteStored(storedCount int) {
+	c.storedCount += storedCount
 }
 
-func (reportDomain *ContractSeriesSymbolReportDomain) NoteSkipped(recordTime time.Time, reason string) {
-	reportDomain.skippedCount++
+func (c *ContractSeriesSymbolReportDomain) NoteSkipped(recordTime time.Time, reason string) {
+	c.skippedCount++
 
-	if len(reportDomain.skippedRecords) >= maxNamedSkippedRecords {
-		reportDomain.skippedRecordsTruncated = true
+	if len(c.skippedRecords) >= maxNamedSkippedRecords {
+		c.skippedRecordsTruncated = true
 
 		return
 	}
 
-	reportDomain.skippedRecords = append(reportDomain.skippedRecords,
+	c.skippedRecords = append(c.skippedRecords,
 		SkippedRecordDto{RecordTime: recordTime.UTC(), Reason: reason})
 }
 
-func (reportDomain *ContractSeriesSymbolReportDomain) NoteFetchFailure(reason string) {
-	reportDomain.fetchFailureReason = reason
+func (c *ContractSeriesSymbolReportDomain) NoteFetchFailure(reason string) {
+	c.fetchFailureReason = reason
 }
 
-func (reportDomain *ContractSeriesSymbolReportDomain) ToDto() ContractSeriesSymbolReportDto {
+func (c *ContractSeriesSymbolReportDomain) ToDto() ContractSeriesSymbolReportDto {
 	return ContractSeriesSymbolReportDto{
-		Symbol:                  reportDomain.symbol,
-		StoredCount:             reportDomain.storedCount,
-		SkippedCount:            reportDomain.skippedCount,
-		SkippedRecords:          reportDomain.skippedRecords,
-		SkippedRecordsTruncated: reportDomain.skippedRecordsTruncated,
-		FetchFailureReason:      reportDomain.fetchFailureReason,
+		Symbol:                  c.symbol,
+		StoredCount:             c.storedCount,
+		SkippedCount:            c.skippedCount,
+		SkippedRecords:          c.skippedRecords,
+		SkippedRecordsTruncated: c.skippedRecordsTruncated,
+		FetchFailureReason:      c.fetchFailureReason,
 	}
 }

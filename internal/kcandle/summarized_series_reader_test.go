@@ -41,8 +41,8 @@ func newSummarizedSpotSeriesUnderTest(t *testing.T) summarizedSpotSeriesUnderTes
 	}
 }
 
-func (underTest summarizedSpotSeriesUnderTest) expectSpotProbe(firstMissingDay time.Time, summarizedEnd time.Time, probeError error) *mock.Call {
-	return underTest.kCandleRepository.EXPECT().
+func (s summarizedSpotSeriesUnderTest) expectSpotProbe(firstMissingDay time.Time, summarizedEnd time.Time, probeError error) *mock.Call {
+	return s.kCandleRepository.EXPECT().
 		ListInRange(mock.Anything, stretchOf(firstMissingDay, summarizedEnd.Add(-time.Microsecond)), 1).
 		Return([]KCandle{{Symbol: "BTCUSDT", OpenTime: firstMissingDay}}, probeError).Once()
 }

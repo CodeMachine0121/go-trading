@@ -33,13 +33,13 @@ type ContractMarketKCandleVo struct {
 	PremiumIndexClose   decimal.NullDecimal
 }
 
-func (contractMarketKCandleVo ContractMarketKCandleVo) OpenedAt() time.Time {
-	return contractMarketKCandleVo.OpenTime
+func (c ContractMarketKCandleVo) OpenedAt() time.Time {
+	return c.OpenTime
 }
 
 // ToStoredCandle applies the contract K candle rules, the only place a missing mark price turns into a refusal.
-func (contractMarketKCandleVo ContractMarketKCandleVo) ToStoredCandle(currentTime time.Time) (ContractKCandle, error) {
-	contractDomain, validationError := NewContractKCandleDomain(contractMarketKCandleVo.ToWriteDto(), currentTime)
+func (c ContractMarketKCandleVo) ToStoredCandle(currentTime time.Time) (ContractKCandle, error) {
+	contractDomain, validationError := NewContractKCandleDomain(c.ToWriteDto(), currentTime)
 	if validationError != nil {
 		return ContractKCandle{}, validationError
 	}
@@ -48,32 +48,32 @@ func (contractMarketKCandleVo ContractMarketKCandleVo) ToStoredCandle(currentTim
 }
 
 // ToWriteDto converts the candle for validation and storage; all rules are applied downstream.
-func (contractMarketKCandleVo ContractMarketKCandleVo) ToWriteDto() ContractKCandleWriteDto {
-	tradeCount := contractMarketKCandleVo.TradeCount
+func (c ContractMarketKCandleVo) ToWriteDto() ContractKCandleWriteDto {
+	tradeCount := c.TradeCount
 
 	return ContractKCandleWriteDto{
-		Symbol:              contractMarketKCandleVo.Symbol,
-		OpenTime:            contractMarketKCandleVo.OpenTime.UTC(),
-		Open:                contractMarketKCandleVo.Open,
-		High:                contractMarketKCandleVo.High,
-		Low:                 contractMarketKCandleVo.Low,
-		Close:               contractMarketKCandleVo.Close,
-		Volume:              contractMarketKCandleVo.Volume,
-		QuoteVolume:         decimal.NewNullDecimal(contractMarketKCandleVo.QuoteVolume),
-		TakerBuyBaseVolume:  decimal.NewNullDecimal(contractMarketKCandleVo.TakerBuyBaseVolume),
-		TakerBuyQuoteVolume: decimal.NewNullDecimal(contractMarketKCandleVo.TakerBuyQuoteVolume),
+		Symbol:              c.Symbol,
+		OpenTime:            c.OpenTime.UTC(),
+		Open:                c.Open,
+		High:                c.High,
+		Low:                 c.Low,
+		Close:               c.Close,
+		Volume:              c.Volume,
+		QuoteVolume:         decimal.NewNullDecimal(c.QuoteVolume),
+		TakerBuyBaseVolume:  decimal.NewNullDecimal(c.TakerBuyBaseVolume),
+		TakerBuyQuoteVolume: decimal.NewNullDecimal(c.TakerBuyQuoteVolume),
 		TradeCount:          &tradeCount,
-		MarkOpen:            contractMarketKCandleVo.MarkOpen,
-		MarkHigh:            contractMarketKCandleVo.MarkHigh,
-		MarkLow:             contractMarketKCandleVo.MarkLow,
-		MarkClose:           contractMarketKCandleVo.MarkClose,
-		IndexOpen:           contractMarketKCandleVo.IndexOpen,
-		IndexHigh:           contractMarketKCandleVo.IndexHigh,
-		IndexLow:            contractMarketKCandleVo.IndexLow,
-		IndexClose:          contractMarketKCandleVo.IndexClose,
-		PremiumIndexOpen:    contractMarketKCandleVo.PremiumIndexOpen,
-		PremiumIndexHigh:    contractMarketKCandleVo.PremiumIndexHigh,
-		PremiumIndexLow:     contractMarketKCandleVo.PremiumIndexLow,
-		PremiumIndexClose:   contractMarketKCandleVo.PremiumIndexClose,
+		MarkOpen:            c.MarkOpen,
+		MarkHigh:            c.MarkHigh,
+		MarkLow:             c.MarkLow,
+		MarkClose:           c.MarkClose,
+		IndexOpen:           c.IndexOpen,
+		IndexHigh:           c.IndexHigh,
+		IndexLow:            c.IndexLow,
+		IndexClose:          c.IndexClose,
+		PremiumIndexOpen:    c.PremiumIndexOpen,
+		PremiumIndexHigh:    c.PremiumIndexHigh,
+		PremiumIndexLow:     c.PremiumIndexLow,
+		PremiumIndexClose:   c.PremiumIndexClose,
 	}
 }

@@ -38,59 +38,59 @@ func newKCandleFollowRegistry(
 
 // watch joins a viewer to the symbol's follow until their context ends, starting the follow on a line of its own from
 // the given feed when nobody watches it yet.
-func (registry *kCandleFollowRegistry) watch(
+func (k *kCandleFollowRegistry) watch(
 	executionContext context.Context, symbol string, symbolMarket market.MarketVo, feed *kCandleFollowFeed,
 ) (<-chan KCandleFollowUpdateDto, error) {
-	registry.mutex.Lock()
-	defer registry.mutex.Unlock()
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
-	if registry.stopped {
+	if k.stopped {
 		return nil, ErrKCandleFollowStopped
 	}
 
-	follow, isFollowing := registry.follows[symbol]
+	follow, isFollowing := k.follows[symbol]
 	if !isFollowing {
 		follow = newKCandleFollowSymbol(symbol, symbolMarket, false,
-			NewViewerUpdateThrottleDomain(registry.updateIntervalCeiling, registry.throttledSince()))
-		registry.follows[symbol] = follow
-		registry.open(executionContext, tradingsymbol.NewLiveFollowChannelVo(symbolMarket, []string{symbol}),
+			NewViewerUpdateThrottleDomain(k.updateIntervalCeiling, k.throttledSince()))
+		k.follows[symbol] = follow
+		k.open(executionContext, tradingsymbol.NewLiveFollowChannelVo(symbolMarket, []string{symbol}),
 			map[string]*kCandleFollowSymbol{symbol: follow}, feed)
 	}
 
-	return registry.seat(executionContext, follow), nil
+	return k.seat(executionContext, follow), nil
 }
 
 // watchFollowed joins a viewer to a follow that is already there, and returns false when there is none.
-func (registry *kCandleFollowRegistry) watchFollowed(
+func (k *kCandleFollowRegistry) watchFollowed(
 	executionContext context.Context, symbol string,
 ) (<-chan KCandleFollowUpdateDto, bool, error) {
-	registry.mutex.Lock()
-	defer registry.mutex.Unlock()
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
-	if registry.stopped {
+	if k.stopped {
 		return nil, false, ErrKCandleFollowStopped
 	}
 
-	follow, isFollowing := registry.follows[symbol]
+	follow, isFollowing := k.follows[symbol]
 	if !isFollowing {
 		return nil, false, nil
 	}
 
-	return registry.seat(executionContext, follow), true, nil
+	return k.seat(executionContext, follow), true, nil
 }
 
 // seat adds a viewer with the lock held; they give the seat up when their context ends.
-func (registry *kCandleFollowRegistry) seat(
+func (k *kCandleFollowRegistry) seat(
 	executionContext context.Context, follow *kCandleFollowSymbol,
 ) <-chan KCandleFollowUpdateDto {
 	viewer := follow.join()
-	go viewer.leaveWhenDone(executionContext, registry)
+	go viewer.leaveWhenDone(executionContext, k)
 
 	return viewer.updates
 }
 
 // open starts a line with the lock held; the line outlives its requester, so it must not inherit their cancellable context.
-func (registry *kCandleFollowRegistry) open(
+func (k *kCandleFollowRegistry) open(
 	executionContext context.Context,
 	channel tradingsymbol.LiveFollowChannelVo,
 	follows map[string]*kCandleFollowSymbol,
@@ -98,41 +98,41 @@ func (registry *kCandleFollowRegistry) open(
 ) {
 	channelContext, cancel := context.WithCancel(context.WithoutCancel(executionContext))
 	openChannel := newKCandleFollowChannel(channel, follows, cancel, feed)
-	registry.channels[channel.Key] = openChannel
+	k.channels[channel.Key] = openChannel
 
 	go feed.keep(channelContext, openChannel)
 }
 
 // takeLineLeftBy removes the viewer and, when that ends the follow, the follow and its line, which it returns for the
 // caller to cancel.
-func (registry *kCandleFollowRegistry) takeLineLeftBy(viewer kCandleFollowViewer) (*kCandleFollowChannel, bool) {
-	registry.mutex.Lock()
-	defer registry.mutex.Unlock()
+func (k *kCandleFollowRegistry) takeLineLeftBy(viewer kCandleFollowViewer) (*kCandleFollowChannel, bool) {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
 	symbol := viewer.follow.symbol
 	// Check it is still the follow this viewer joined; a replacement reuses ids from zero and would otherwise lose another viewer's stream.
-	if registry.follows[symbol] != viewer.follow || !viewer.follow.leave(viewer.id) {
+	if k.follows[symbol] != viewer.follow || !viewer.follow.leave(viewer.id) {
 		return nil, false
 	}
-	delete(registry.follows, symbol)
+	delete(k.follows, symbol)
 
 	// A viewer-started follow is alone on its line, so the last viewer takes the line with it.
 	channelKey := tradingsymbol.NewLiveFollowChannelVo(viewer.follow.market, []string{symbol}).Key
-	departingChannel, isOpen := registry.channels[channelKey]
-	delete(registry.channels, channelKey)
+	departingChannel, isOpen := k.channels[channelKey]
+	delete(k.channels, channelKey)
 
 	return departingChannel, isOpen
 }
 
 // takeUnwanted removes the rostered lines the wanted roster no longer names, or names from another feed, and returns
 // them together with the follows nobody wants any more, for the caller to end.
-func (registry *kCandleFollowRegistry) takeUnwanted(
+func (k *kCandleFollowRegistry) takeUnwanted(
 	wantedChannels []tradingsymbol.LiveFollowChannelVo, feed *kCandleFollowFeed,
 ) ([]*kCandleFollowChannel, []*kCandleFollowSymbol) {
-	registry.mutex.Lock()
-	defer registry.mutex.Unlock()
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
-	if registry.stopped {
+	if k.stopped {
 		return nil, nil
 	}
 
@@ -147,20 +147,20 @@ func (registry *kCandleFollowRegistry) takeUnwanted(
 
 	departing := make([]*kCandleFollowChannel, 0)
 	retired := make([]*kCandleFollowSymbol, 0)
-	for key, openChannel := range registry.channels {
+	for key, openChannel := range k.channels {
 		// A wanted line from another feed is replaced too, so a replica never follows the source off duty or relays on duty.
 		if (isWantedChannel[key] && openChannel.feed == feed) || !openChannel.isRostered() {
 			continue
 		}
 
 		departing = append(departing, openChannel)
-		delete(registry.channels, key)
+		delete(k.channels, key)
 
 		// A symbol the new roster still wants keeps its viewers across the line replacement; only unwanted ones are retired.
 		for symbol, follow := range openChannel.follows {
 			if !isWantedSymbol[symbol] {
 				retired = append(retired, follow)
-				delete(registry.follows, symbol)
+				delete(k.follows, symbol)
 			}
 		}
 	}
@@ -169,52 +169,52 @@ func (registry *kCandleFollowRegistry) takeUnwanted(
 }
 
 // openMissing opens every wanted line not already open.
-func (registry *kCandleFollowRegistry) openMissing(
+func (k *kCandleFollowRegistry) openMissing(
 	executionContext context.Context, wantedChannels []tradingsymbol.LiveFollowChannelVo, feed *kCandleFollowFeed,
 ) {
-	registry.mutex.Lock()
-	defer registry.mutex.Unlock()
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
-	if registry.stopped {
+	if k.stopped {
 		return
 	}
 
-	throttledSince := registry.throttledSince()
+	throttledSince := k.throttledSince()
 	for _, wantedChannel := range wantedChannels {
-		if _, isOpen := registry.channels[wantedChannel.Key]; isOpen {
+		if _, isOpen := k.channels[wantedChannel.Key]; isOpen {
 			continue
 		}
 
 		follows := make(map[string]*kCandleFollowSymbol, len(wantedChannel.Symbols))
 		for _, symbol := range wantedChannel.Symbols {
 			// Reuse a follow that survived a line replacement so its viewers keep their stream.
-			follow, isFollowing := registry.follows[symbol]
+			follow, isFollowing := k.follows[symbol]
 			if !isFollowing {
 				follow = newKCandleFollowSymbol(symbol, wantedChannel.Market, true,
-					NewViewerUpdateThrottleDomain(registry.updateIntervalCeiling, throttledSince))
-				registry.follows[symbol] = follow
+					NewViewerUpdateThrottleDomain(k.updateIntervalCeiling, throttledSince))
+				k.follows[symbol] = follow
 			}
 			follows[symbol] = follow
 		}
 
-		registry.open(executionContext, wantedChannel, follows, feed)
+		k.open(executionContext, wantedChannel, follows, feed)
 	}
 }
 
 // stop ends every line and then every viewer's updates, and turns later viewers away; only the first call returns true.
-func (registry *kCandleFollowRegistry) stop() bool {
-	registry.mutex.Lock()
-	if registry.stopped {
-		registry.mutex.Unlock()
+func (k *kCandleFollowRegistry) stop() bool {
+	k.mutex.Lock()
+	if k.stopped {
+		k.mutex.Unlock()
 
 		return false
 	}
-	registry.stopped = true
-	stoppedChannels := slices.Collect(maps.Values(registry.channels))
-	stoppedFollows := slices.Collect(maps.Values(registry.follows))
-	clear(registry.channels)
-	clear(registry.follows)
-	registry.mutex.Unlock()
+	k.stopped = true
+	stoppedChannels := slices.Collect(maps.Values(k.channels))
+	stoppedFollows := slices.Collect(maps.Values(k.follows))
+	clear(k.channels)
+	clear(k.follows)
+	k.mutex.Unlock()
 
 	for _, openChannel := range stoppedChannels {
 		openChannel.end()
@@ -227,9 +227,9 @@ func (registry *kCandleFollowRegistry) stop() bool {
 }
 
 // followedSymbolCount is the only observable effect of the one-follow-per-symbol rule.
-func (registry *kCandleFollowRegistry) followedSymbolCount() int {
-	registry.mutex.Lock()
-	defer registry.mutex.Unlock()
+func (k *kCandleFollowRegistry) followedSymbolCount() int {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
-	return len(registry.follows)
+	return len(k.follows)
 }

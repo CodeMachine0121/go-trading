@@ -34,10 +34,10 @@ func NewContractTradingSymbolUseCase(
 }
 
 // List returns registered contracts once each, ordered by name.
-func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) List(
+func (u *ContractTradingSymbolUseCase) List(
 	executionContext context.Context,
 ) ([]ContractTradingSymbolDto, error) {
-	registeredSymbols, findRegisteredError := contractTradingSymbolUseCase.
+	registeredSymbols, findRegisteredError := u.
 		contractTradingSymbolRepository.List(executionContext)
 	if findRegisteredError != nil {
 		return nil, findRegisteredError
@@ -57,16 +57,16 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) List(
 }
 
 // RegisterHeld backfills any unregistered contracts that already hold candles as unwatched so list reads need not scan the candle table.
-func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RegisterHeld(
+func (u *ContractTradingSymbolUseCase) RegisterHeld(
 	executionContext context.Context,
 ) ([]string, error) {
-	registeredSymbols, findRegisteredError := contractTradingSymbolUseCase.
+	registeredSymbols, findRegisteredError := u.
 		contractTradingSymbolRepository.List(executionContext)
 	if findRegisteredError != nil {
 		return nil, findRegisteredError
 	}
 
-	heldSymbols, findHeldError := contractTradingSymbolUseCase.
+	heldSymbols, findHeldError := u.
 		contractKCandleSymbolLister.ListDistinctSymbols(executionContext)
 	if findHeldError != nil {
 		return nil, findHeldError
@@ -95,7 +95,7 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RegisterHeld(
 		return newcomerNames, nil
 	}
 
-	if registerError := contractTradingSymbolUseCase.contractTradingSymbolRepository.RegisterAll(
+	if registerError := u.contractTradingSymbolRepository.RegisterAll(
 		executionContext, newcomers); registerError != nil {
 		return nil, registerError
 	}
@@ -105,7 +105,7 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RegisterHeld(
 }
 
 // AddToWatchlist verifies the contract with the venue before writing, so a typo never becomes a permanently failing entry; an unreachable venue changes nothing, and re-adding is idempotent.
-func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) AddToWatchlist(
+func (u *ContractTradingSymbolUseCase) AddToWatchlist(
 	executionContext context.Context, symbol string,
 ) error {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
@@ -113,7 +113,7 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) AddToWatchlist
 		return fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, symbolError)
 	}
 
-	listing, lookupError := contractTradingSymbolUseCase.contractSymbolLookupProxy.LookUpSymbol(
+	listing, lookupError := u.contractSymbolLookupProxy.LookUpSymbol(
 		executionContext, contractSymbol.Value())
 	if lookupError != nil {
 		return fmt.Errorf("%w: %w", ErrMarketDataSourceUnavailable, lookupError)
@@ -130,23 +130,23 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) AddToWatchlist
 	specificationDomain, specificationError := NewContractTradingSpecificationDomain(
 		listing.Specification)
 	if specificationError == nil {
-		watchedSymbol = specificationDomain.ApplyTo(watchedSymbol, contractTradingSymbolUseCase.now())
+		watchedSymbol = specificationDomain.ApplyTo(watchedSymbol, u.now())
 	}
 
-	return contractTradingSymbolUseCase.contractTradingSymbolRepository.Save(executionContext, watchedSymbol)
+	return u.contractTradingSymbolRepository.Save(executionContext, watchedSymbol)
 }
 
 // RefreshTradingSpecifications updates every registered contract (watched or not) and returns how many changed; unlisted contracts keep their last confirmed specification.
-func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RefreshTradingSpecifications(
+func (u *ContractTradingSymbolUseCase) RefreshTradingSpecifications(
 	executionContext context.Context,
 ) (int, error) {
-	registeredSymbols, findError := contractTradingSymbolUseCase.contractTradingSymbolRepository.
+	registeredSymbols, findError := u.contractTradingSymbolRepository.
 		List(executionContext)
 	if findError != nil {
 		return 0, findError
 	}
 
-	reportedSpecifications, fetchError := contractTradingSymbolUseCase.contractSymbolLookupProxy.
+	reportedSpecifications, fetchError := u.contractSymbolLookupProxy.
 		FetchTradingSpecifications(executionContext)
 	if fetchError != nil {
 		return 0, fmt.Errorf("%w: %w", ErrMarketDataSourceUnavailable, fetchError)
@@ -162,7 +162,7 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RefreshTrading
 		specificationsBySymbol[reportedSpecification.Symbol] = specificationDomain
 	}
 
-	confirmedAt := contractTradingSymbolUseCase.now()
+	confirmedAt := u.now()
 	refreshedSymbols := make([]ContractTradingSymbol, 0, len(registeredSymbols))
 	for _, registeredSymbol := range registeredSymbols {
 		specificationDomain, isListed := specificationsBySymbol[registeredSymbol.Symbol]
@@ -176,7 +176,7 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RefreshTrading
 		return 0, nil
 	}
 
-	if saveError := contractTradingSymbolUseCase.contractTradingSymbolRepository.SaveTradingSpecifications(
+	if saveError := u.contractTradingSymbolRepository.SaveTradingSpecifications(
 		executionContext, refreshedSymbols); saveError != nil {
 		return 0, saveError
 	}
@@ -185,7 +185,7 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RefreshTrading
 }
 
 // RemoveFromWatchlist stops following a contract but keeps its registration and candles; removing an unwatched one is not an error.
-func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RemoveFromWatchlist(
+func (u *ContractTradingSymbolUseCase) RemoveFromWatchlist(
 	executionContext context.Context, symbol string,
 ) error {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
@@ -193,7 +193,7 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RemoveFromWatc
 		return fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, symbolError)
 	}
 
-	registeredSymbol, isRegistered, findError := contractTradingSymbolUseCase.
+	registeredSymbol, isRegistered, findError := u.
 		contractTradingSymbolRepository.FindBySymbol(executionContext, contractSymbol.Value())
 	if findError != nil {
 		return findError
@@ -205,6 +205,6 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RemoveFromWatc
 
 	registeredSymbol.IsWatched = false
 
-	return contractTradingSymbolUseCase.contractTradingSymbolRepository.Save(
+	return u.contractTradingSymbolRepository.Save(
 		executionContext, registeredSymbol)
 }

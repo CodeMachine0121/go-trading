@@ -33,7 +33,7 @@ func NewContractOrderFlowUseCase(
 }
 
 // AttachFootprints returns the bars unchanged when the reach needs no order flow; otherwise every bar carries its footprint. A positive preparation allowance bounds the gathering: running out is ErrContractOrderFlowNotReady, and what was gathered is kept for next time.
-func (contractOrderFlowUseCase *ContractOrderFlowUseCase) AttachFootprints(
+func (u *ContractOrderFlowUseCase) AttachFootprints(
 	executionContext context.Context,
 	reach OrderFlowReachDomain,
 	bars []contractkcandle.ContractKCandleVo,
@@ -52,9 +52,9 @@ func (contractOrderFlowUseCase *ContractOrderFlowUseCase) AttachFootprints(
 
 	// The last bar's final trades may not have reached the live venue yet; reading before they settle would remember its minute as whole without them. Waited once, before any day's lock is held, so nobody queues behind a sleep.
 	settleError := error(nil)
-	if settledAt := reach.LiveSettledAt(); contractOrderFlowUseCase.now().Before(settledAt) {
+	if settledAt := reach.LiveSettledAt(); u.now().Before(settledAt) {
 		select {
-		case <-time.After(settledAt.Sub(contractOrderFlowUseCase.now())):
+		case <-time.After(settledAt.Sub(u.now())):
 		case <-gatheringContext.Done():
 			settleError = gatheringContext.Err()
 		}
@@ -67,7 +67,7 @@ func (contractOrderFlowUseCase *ContractOrderFlowUseCase) AttachFootprints(
 	if settleError == nil {
 		for dayIndex, dayStart := range reachedDays {
 			gathering.Go(func() error {
-				day, gatherError := contractOrderFlowUseCase.dayGatherer.gather(groupContext, reach, dayStart)
+				day, gatherError := u.dayGatherer.gather(groupContext, reach, dayStart)
 				days[dayIndex] = day
 
 				return gatherError

@@ -77,8 +77,8 @@ func NewContractPositionStatisticArchiveDomain(
 	return ContractPositionStatisticArchiveDomain{statistic: statisticDomain}, nil
 }
 
-func (archiveDomain ContractPositionStatisticArchiveDomain) ToEntity() ContractPositionStatistic {
-	return archiveDomain.statistic.ToEntity()
+func (c ContractPositionStatisticArchiveDomain) ToEntity() ContractPositionStatistic {
+	return c.statistic.ToEntity()
 }
 
 // ContractPositionStatisticInterval is the venue's sampling grid for position statistics.
@@ -162,8 +162,8 @@ func NewContractPositionStatisticDomain(
 	}}, nil
 }
 
-func (statisticDomain ContractPositionStatisticDomain) ToEntity() ContractPositionStatistic {
-	return statisticDomain.statistic
+func (c ContractPositionStatisticDomain) ToEntity() ContractPositionStatistic {
+	return c.statistic
 }
 
 // contractPositionStatisticDay is also the span of one venue archive file.
@@ -194,12 +194,12 @@ func NewContractPositionStatisticHistoryDomain(
 }
 
 // Days are oldest first.
-func (historyDomain ContractPositionStatisticHistoryDomain) Days() []ContractPositionStatisticSyncDayVo {
-	return historyDomain.days
+func (c ContractPositionStatisticHistoryDomain) Days() []ContractPositionStatisticSyncDayVo {
+	return c.days
 }
 
 // IsDayComplete reports whether a day already holds one statistic per five minutes, so the archive need not be asked.
-func (historyDomain ContractPositionStatisticHistoryDomain) IsDayComplete(heldCount int) bool {
+func (c ContractPositionStatisticHistoryDomain) IsDayComplete(heldCount int) bool {
 	return heldCount >= int(contractPositionStatisticDay/ContractPositionStatisticInterval)
 }
 
@@ -238,15 +238,15 @@ func NewContractPositionStatisticWindowDomain(
 	}
 }
 
-func (windowDomain ContractPositionStatisticWindowDomain) StartTime() time.Time {
-	return windowDomain.startTime
+func (c ContractPositionStatisticWindowDomain) StartTime() time.Time {
+	return c.startTime
 }
 
 // EndTime is the latest statistic time that can exist yet.
-func (windowDomain ContractPositionStatisticWindowDomain) EndTime() time.Time {
-	return windowDomain.endTime
+func (c ContractPositionStatisticWindowDomain) EndTime() time.Time {
+	return c.endTime
 }
 
-func (windowDomain ContractPositionStatisticWindowDomain) IsEmpty() bool {
-	return windowDomain.startTime.After(windowDomain.endTime)
+func (c ContractPositionStatisticWindowDomain) IsEmpty() bool {
+	return c.startTime.After(c.endTime)
 }

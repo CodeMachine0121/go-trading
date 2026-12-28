@@ -32,12 +32,12 @@ func newLiveFeed() *liveFeed {
 	return &liveFeed{kCandles: make(chan LiveKCandleVo, 8)}
 }
 
-func (feed *liveFeed) report(liveKCandle LiveKCandleVo) {
-	feed.kCandles <- liveKCandle
+func (l *liveFeed) report(liveKCandle LiveKCandleVo) {
+	l.kCandles <- liveKCandle
 }
 
-func (feed *liveFeed) end() {
-	close(feed.kCandles)
+func (l *liveFeed) end() {
+	close(l.kCandles)
 }
 
 func liveKCandleAt(openTime time.Time, closePrice string, closed bool) LiveKCandleVo {
@@ -796,7 +796,7 @@ func newTaiwanFollowTestBedWithCatalog(
 	return testBed
 }
 
-func (testBed *taiwanFollowTestBed) watching(symbols ...string) {
+func (t *taiwanFollowTestBed) watching(symbols ...string) {
 	watchedSymbols := make([]tradingsymbol.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, tradingsymbol.TradingSymbol{
@@ -804,9 +804,9 @@ func (testBed *taiwanFollowTestBed) watching(symbols ...string) {
 		})
 	}
 
-	testBed.tradingSymbolRepository.EXPECT().
+	t.tradingSymbolRepository.EXPECT().
 		ListWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
-	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
+	t.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
 			return tradingsymbol.TradingSymbol{
 				Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
@@ -1152,33 +1152,33 @@ type feedCounter struct {
 	highest      int
 }
 
-func (counter *feedCounter) opened(feedContext context.Context) {
-	counter.mutex.Lock()
-	defer counter.mutex.Unlock()
-	counter.feedContexts = append(counter.feedContexts, feedContext)
+func (f *feedCounter) opened(feedContext context.Context) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	f.feedContexts = append(f.feedContexts, feedContext)
 
 	open := 0
-	for _, openedContext := range counter.feedContexts {
+	for _, openedContext := range f.feedContexts {
 		if openedContext.Err() == nil {
 			open++
 		}
 	}
-	counter.highest = max(counter.highest, open)
+	f.highest = max(f.highest, open)
 }
 
 // totalOpened tells a high-water mark of one apart from nothing having been opened again.
-func (counter *feedCounter) totalOpened() int {
-	counter.mutex.Lock()
-	defer counter.mutex.Unlock()
+func (f *feedCounter) totalOpened() int {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
 
-	return len(counter.feedContexts)
+	return len(f.feedContexts)
 }
 
-func (counter *feedCounter) highWaterMark() int {
-	counter.mutex.Lock()
-	defer counter.mutex.Unlock()
+func (f *feedCounter) highWaterMark() int {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
 
-	return counter.highest
+	return f.highest
 }
 
 func TestWatchingFailsWhenTheRegistrationCannotBeRead(t *testing.T) {
@@ -1352,7 +1352,7 @@ func newSharedChannelTestBed(t *testing.T) *sharedChannelTestBed {
 }
 
 // watching sets the watchlist the next refresh reads, replacing the previous answer.
-func (testBed *sharedChannelTestBed) watching(symbols ...string) {
+func (s *sharedChannelTestBed) watching(symbols ...string) {
 	watchedSymbols := make([]tradingsymbol.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, tradingsymbol.TradingSymbol{
@@ -1360,9 +1360,9 @@ func (testBed *sharedChannelTestBed) watching(symbols ...string) {
 		})
 	}
 
-	testBed.tradingSymbolRepository.EXPECT().
+	s.tradingSymbolRepository.EXPECT().
 		ListWatched(mock.Anything).Return(watchedSymbols, nil).Once()
-	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
+	s.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
 			return tradingsymbol.TradingSymbol{
 				Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
@@ -1370,11 +1370,11 @@ func (testBed *sharedChannelTestBed) watching(symbols ...string) {
 		}).Maybe()
 }
 
-func (testBed *sharedChannelTestBed) nextChannel(t *testing.T) (tradingsymbol.LiveFollowChannelVo, chan LiveKCandleVo) {
+func (s *sharedChannelTestBed) nextChannel(t *testing.T) (tradingsymbol.LiveFollowChannelVo, chan LiveKCandleVo) {
 	t.Helper()
 
 	select {
-	case opened := <-testBed.channelsOpened:
+	case opened := <-s.channelsOpened:
 		return opened.channel, opened.feed
 	case <-time.After(2 * time.Second):
 		t.Fatal("沒有任何通道被開起來")

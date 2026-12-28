@@ -47,79 +47,79 @@ func NewContractOrderFlowMemory(budgetBytes int64) *ContractOrderFlowMemory {
 }
 
 // Recall hands back what is remembered of that day, marking it recently used.
-func (memory *ContractOrderFlowMemory) Recall(
+func (c *ContractOrderFlowMemory) Recall(
 	symbol string, day time.Time, priceStep OrderFlowPriceStepDomain,
 ) (ContractOrderFlowDayDomain, bool) {
-	memory.lock.Lock()
-	defer memory.lock.Unlock()
+	c.lock.Lock()
+	defer c.lock.Unlock()
 
-	entry, isRemembered := memory.entries[contractOrderFlowMemoryKey{
+	entry, isRemembered := c.entries[contractOrderFlowMemoryKey{
 		symbol: symbol, dayStart: day.UTC().Unix(), priceStep: priceStep.Key()}]
 	if !isRemembered {
 		return ContractOrderFlowDayDomain{}, false
 	}
-	memory.useCount++
-	entry.lastUsed = memory.useCount
+	c.useCount++
+	entry.lastUsed = c.useCount
 
 	return entry.day, true
 }
 
 // Keep remembers the day in place of any earlier version of it, dropping the least recently used days until it fits; a day larger than the whole budget is not kept.
-func (memory *ContractOrderFlowMemory) Keep(symbol string, day ContractOrderFlowDayDomain) {
+func (c *ContractOrderFlowMemory) Keep(symbol string, day ContractOrderFlowDayDomain) {
 	key := contractOrderFlowMemoryKey{
 		symbol: symbol, dayStart: day.DayStart().Unix(), priceStep: day.PriceStep().Key()}
 	dayBytes := day.EstimatedBytes()
 
-	memory.lock.Lock()
-	defer memory.lock.Unlock()
+	c.lock.Lock()
+	defer c.lock.Unlock()
 
-	if entry, isRemembered := memory.entries[key]; isRemembered {
-		memory.usedBytes -= entry.bytes
-		delete(memory.entries, key)
+	if entry, isRemembered := c.entries[key]; isRemembered {
+		c.usedBytes -= entry.bytes
+		delete(c.entries, key)
 	}
-	if dayBytes > memory.budgetBytes {
+	if dayBytes > c.budgetBytes {
 		return
 	}
 
 	// Only a few hundred days are ever remembered, so finding the least recently used by a scan is cheap.
-	for memory.usedBytes+dayBytes > memory.budgetBytes {
+	for c.usedBytes+dayBytes > c.budgetBytes {
 		oldestKey := contractOrderFlowMemoryKey{}
 		oldestUse := ^uint64(0)
-		for entryKey, entry := range memory.entries {
+		for entryKey, entry := range c.entries {
 			if entry.lastUsed < oldestUse {
 				oldestKey, oldestUse = entryKey, entry.lastUsed
 			}
 		}
-		memory.usedBytes -= memory.entries[oldestKey].bytes
-		delete(memory.entries, oldestKey)
+		c.usedBytes -= c.entries[oldestKey].bytes
+		delete(c.entries, oldestKey)
 	}
 
-	memory.useCount++
-	memory.entries[key] = &contractOrderFlowMemoryEntry{day: day, bytes: dayBytes, lastUsed: memory.useCount}
-	memory.usedBytes += dayBytes
+	c.useCount++
+	c.entries[key] = &contractOrderFlowMemoryEntry{day: day, bytes: dayBytes, lastUsed: c.useCount}
+	c.usedBytes += dayBytes
 }
 
 // Gathering waits until no one else gathers that day, or until the caller's own time runs out, and returns the release; hold it from the recall that found the day missing to the keep that fills it.
-func (memory *ContractOrderFlowMemory) Gathering(
+func (c *ContractOrderFlowMemory) Gathering(
 	executionContext context.Context, symbol string, day time.Time, priceStep OrderFlowPriceStepDomain,
 ) (func(), error) {
 	key := contractOrderFlowMemoryKey{symbol: symbol, dayStart: day.UTC().Unix(), priceStep: priceStep.Key()}
 
-	memory.lock.Lock()
-	gatherer, isGathered := memory.gatherers[key]
+	c.lock.Lock()
+	gatherer, isGathered := c.gatherers[key]
 	if !isGathered {
 		gatherer = &contractOrderFlowGatherer{token: make(chan struct{}, 1)}
-		memory.gatherers[key] = gatherer
+		c.gatherers[key] = gatherer
 	}
 	gatherer.holders++
-	memory.lock.Unlock()
+	c.lock.Unlock()
 
 	leaving := func() {
-		memory.lock.Lock()
-		defer memory.lock.Unlock()
+		c.lock.Lock()
+		defer c.lock.Unlock()
 		gatherer.holders--
 		if gatherer.holders == 0 {
-			delete(memory.gatherers, key)
+			delete(c.gatherers, key)
 		}
 	}
 

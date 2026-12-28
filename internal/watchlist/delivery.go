@@ -50,7 +50,7 @@ func NewWatchlistHandler(
 }
 
 // AddToWatchlist handles POST /watchlist; invalid names and unknown codes are the caller's to fix, while an unreachable market means retry later.
-func (watchlistHandler *WatchlistHandler) AddToWatchlist(ginContext *gin.Context) {
+func (h *WatchlistHandler) AddToWatchlist(ginContext *gin.Context) {
 	var watchlistEntryRequest WatchlistEntryRequest
 	if bindError := ginContext.ShouldBindJSON(&watchlistEntryRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
@@ -58,10 +58,10 @@ func (watchlistHandler *WatchlistHandler) AddToWatchlist(ginContext *gin.Context
 		return
 	}
 
-	addError := watchlistHandler.watchlistUseCase.AddToWatchlist(
+	addError := h.watchlistUseCase.AddToWatchlist(
 		ginContext.Request.Context(), watchlistEntryRequest.ToDto())
 	if addError != nil {
-		watchlistHandler.reportWatchlistFailure(ginContext, addError)
+		h.reportWatchlistFailure(ginContext, addError)
 
 		return
 	}
@@ -71,11 +71,11 @@ func (watchlistHandler *WatchlistHandler) AddToWatchlist(ginContext *gin.Context
 
 // RemoveFromWatchlist handles DELETE /watchlist/:symbol.
 // Removing a symbol that was not watched succeeds, since the requested state holds either way.
-func (watchlistHandler *WatchlistHandler) RemoveFromWatchlist(ginContext *gin.Context) {
-	removeError := watchlistHandler.watchlistUseCase.RemoveFromWatchlist(
+func (h *WatchlistHandler) RemoveFromWatchlist(ginContext *gin.Context) {
+	removeError := h.watchlistUseCase.RemoveFromWatchlist(
 		ginContext.Request.Context(), ginContext.Param("symbol"))
 	if removeError != nil {
-		watchlistHandler.reportWatchlistFailure(ginContext, removeError)
+		h.reportWatchlistFailure(ginContext, removeError)
 
 		return
 	}
@@ -83,7 +83,7 @@ func (watchlistHandler *WatchlistHandler) RemoveFromWatchlist(ginContext *gin.Co
 	ginContext.Status(http.StatusNoContent)
 }
 
-func (watchlistHandler *WatchlistHandler) reportWatchlistFailure(
+func (h *WatchlistHandler) reportWatchlistFailure(
 	ginContext *gin.Context, watchlistError error,
 ) {
 	isCallersFault := errors.Is(watchlistError, tradingsymbol.ErrWatchlistEntryValidation) ||
@@ -102,9 +102,9 @@ type WatchlistEntryRequest struct {
 	Market string `json:"market"`
 }
 
-func (watchlistEntryRequest WatchlistEntryRequest) ToDto() tradingsymbol.WatchlistEntryDto {
+func (w WatchlistEntryRequest) ToDto() tradingsymbol.WatchlistEntryDto {
 	return tradingsymbol.WatchlistEntryDto{
-		Symbol: watchlistEntryRequest.Symbol,
-		Market: watchlistEntryRequest.Market,
+		Symbol: w.Symbol,
+		Market: w.Market,
 	}
 }

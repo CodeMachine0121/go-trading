@@ -32,7 +32,7 @@ func NewKCandleSummaryFlight[T any]() *KCandleSummaryFlight[T] {
 }
 
 // Do runs work once per in-flight (symbol, day) key; canceling one caller never interrupts siblings, and canceling the last waiter immediately cancels the underlying work and evicts the key.
-func (flight *KCandleSummaryFlight[T]) Do(
+func (k *KCandleSummaryFlight[T]) Do(
 	executionContext context.Context,
 	symbol string,
 	day time.Time,
@@ -45,11 +45,11 @@ func (flight *KCandleSummaryFlight[T]) Do(
 
 	key := kCandleSummaryFlightKey{symbol: symbol, dayStart: day.UTC().Unix()}
 
-	flight.mutex.Lock()
-	call, exists := flight.inFlight[key]
+	k.mutex.Lock()
+	call, exists := k.inFlight[key]
 	if exists {
 		call.waiters++
-		flight.mutex.Unlock()
+		k.mutex.Unlock()
 	} else {
 		workContext, cancelWork := context.WithCancel(context.WithoutCancel(executionContext))
 		call = &kCandleSummaryFlightCall[T]{
@@ -57,21 +57,21 @@ func (flight *KCandleSummaryFlight[T]) Do(
 			waiters:    1,
 			cancelWork: cancelWork,
 		}
-		flight.inFlight[key] = call
-		flight.mutex.Unlock()
+		k.inFlight[key] = call
+		k.mutex.Unlock()
 
 		go func() {
 			defer cancelWork()
 			value, workError := work(workContext)
 
-			flight.mutex.Lock()
+			k.mutex.Lock()
 			call.value = value
 			call.err = workError
-			if flight.inFlight[key] == call {
-				delete(flight.inFlight, key)
+			if k.inFlight[key] == call {
+				delete(k.inFlight, key)
 			}
 			close(call.done)
-			flight.mutex.Unlock()
+			k.mutex.Unlock()
 		}()
 	}
 
@@ -79,15 +79,15 @@ func (flight *KCandleSummaryFlight[T]) Do(
 	case <-call.done:
 		return call.value, call.err
 	case <-executionContext.Done():
-		flight.mutex.Lock()
+		k.mutex.Lock()
 		call.waiters--
 		if call.waiters == 0 {
-			if flight.inFlight[key] == call {
-				delete(flight.inFlight, key)
+			if k.inFlight[key] == call {
+				delete(k.inFlight, key)
 			}
 			call.cancelWork()
 		}
-		flight.mutex.Unlock()
+		k.mutex.Unlock()
 
 		var zero T
 		return zero, executionContext.Err()

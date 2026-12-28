@@ -17,36 +17,36 @@ func NewContractKCandleHistorySyncRunDomain(
 	return &ContractKCandleHistorySyncRunDomain{syncRun: syncRun}
 }
 
-func (syncRunDomain *ContractKCandleHistorySyncRunDomain) ID() uint {
-	return syncRunDomain.syncRun.ID
+func (c *ContractKCandleHistorySyncRunDomain) ID() uint {
+	return c.syncRun.ID
 }
 
-func (syncRunDomain *ContractKCandleHistorySyncRunDomain) NoteCandles(
+func (c *ContractKCandleHistorySyncRunDomain) NoteCandles(
 	completedChunks int, symbolReport kcandle.KCandleSymbolIngestionReportDto,
 ) {
-	syncRunDomain.syncRun.CompletedChunks = completedChunks
-	syncRunDomain.syncRun.StoredCount = symbolReport.StoredCount
-	syncRunDomain.syncRun.SkippedCount = symbolReport.SkippedCount
-	syncRunDomain.syncRun.FetchFailureReason = symbolReport.FetchFailureReason
+	c.syncRun.CompletedChunks = completedChunks
+	c.syncRun.StoredCount = symbolReport.StoredCount
+	c.syncRun.SkippedCount = symbolReport.SkippedCount
+	c.syncRun.FetchFailureReason = symbolReport.FetchFailureReason
 }
 
-func (syncRunDomain *ContractKCandleHistorySyncRunDomain) NotePositionStatistics(
+func (c *ContractKCandleHistorySyncRunDomain) NotePositionStatistics(
 	progress contractmarketdata.ContractPositionStatisticSyncProgressDto,
 ) {
-	syncRunDomain.syncRun.PositionStatisticCompletedDays = progress.CompletedDays
-	syncRunDomain.syncRun.PositionStatisticStoredCount = progress.StoredCount
-	syncRunDomain.syncRun.PositionStatisticSkippedCount = progress.SkippedCount
-	syncRunDomain.syncRun.PositionStatisticFetchFailureReason = progress.FetchFailureReason
+	c.syncRun.PositionStatisticCompletedDays = progress.CompletedDays
+	c.syncRun.PositionStatisticStoredCount = progress.StoredCount
+	c.syncRun.PositionStatisticSkippedCount = progress.SkippedCount
+	c.syncRun.PositionStatisticFetchFailureReason = progress.FetchFailureReason
 }
 
-func (syncRunDomain *ContractKCandleHistorySyncRunDomain) InProgress() ContractKCandleHistorySyncRun {
-	return syncRunDomain.syncRun
+func (c *ContractKCandleHistorySyncRunDomain) InProgress() ContractKCandleHistorySyncRun {
+	return c.syncRun
 }
 
-func (syncRunDomain *ContractKCandleHistorySyncRunDomain) Ended(
+func (c *ContractKCandleHistorySyncRunDomain) Ended(
 	ending kcandle.KCandleHistorySyncEndingVo,
 ) ContractKCandleHistorySyncRun {
-	endedRun := syncRunDomain.syncRun
+	endedRun := c.syncRun
 	endedRun.FailureReason = ending.FailureReason
 	endedRun.FinishedAt = &ending.FinishedAt
 	endedRun.Status = string(ending.Status())

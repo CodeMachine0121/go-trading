@@ -39,21 +39,21 @@ func NewKCandleStretchQueryDomain(symbol string, startTime time.Time, endTime ti
 	return KCandleQueryDomain{symbol: symbol, startTime: startTime, endTime: endTime}
 }
 
-func (kCandleQueryDomain KCandleQueryDomain) Symbol() string {
-	return kCandleQueryDomain.symbol
+func (k KCandleQueryDomain) Symbol() string {
+	return k.symbol
 }
 
-func (kCandleQueryDomain KCandleQueryDomain) StartTime() time.Time {
-	return kCandleQueryDomain.startTime
+func (k KCandleQueryDomain) StartTime() time.Time {
+	return k.startTime
 }
 
-func (kCandleQueryDomain KCandleQueryDomain) EndTime() time.Time {
-	return kCandleQueryDomain.endTime
+func (k KCandleQueryDomain) EndTime() time.Time {
+	return k.endTime
 }
 
 // MinuteCapacity bounds a read of the stretch's stored minutes, both ends included.
-func (kCandleQueryDomain KCandleQueryDomain) MinuteCapacity() int {
-	return int(kCandleQueryDomain.endTime.Sub(kCandleQueryDomain.startTime)/market.KCandleInterval) + 1
+func (k KCandleQueryDomain) MinuteCapacity() int {
+	return int(k.endTime.Sub(k.startTime)/market.KCandleInterval) + 1
 }
 
 // KCandleSeriesQueryDomain is a range query plus a coarseness, given either as an interval or a displayable count but never both, with the bucket count capped per query.
@@ -113,26 +113,26 @@ func NewKCandleSeriesQueryDomain(
 	}, nil
 }
 
-func (kCandleSeriesQueryDomain KCandleSeriesQueryDomain) RangeQuery() KCandleQueryDomain {
-	return kCandleSeriesQueryDomain.rangeQuery
+func (k KCandleSeriesQueryDomain) RangeQuery() KCandleQueryDomain {
+	return k.rangeQuery
 }
 
-func (kCandleSeriesQueryDomain KCandleSeriesQueryDomain) Interval() market.AggregationIntervalDomain {
-	return kCandleSeriesQueryDomain.interval
+func (k KCandleSeriesQueryDomain) Interval() market.AggregationIntervalDomain {
+	return k.interval
 }
 
 // SeriesOf keeps the series' symbol and interval with the query; callers only supply the candles.
-func (kCandleSeriesQueryDomain KCandleSeriesQueryDomain) SeriesOf(
+func (k KCandleSeriesQueryDomain) SeriesOf(
 	kCandles []KCandle,
 ) KCandleSeriesDomain {
 	return NewKCandleSeriesDomain(
-		kCandleSeriesQueryDomain.rangeQuery.Symbol(), kCandleSeriesQueryDomain.interval, kCandles)
+		k.rangeQuery.Symbol(), k.interval, kCandles)
 }
 
 // SourceCandleLimit is the source-candle capacity of the buckets plus one spare bucket, because a read returns the earliest candles and a tight limit would drop the newest bar.
-func (kCandleSeriesQueryDomain KCandleSeriesQueryDomain) SourceCandleLimit() int {
-	return kCandleSeriesQueryDomain.interval.SourceCandleCount(
-		kCandleSeriesQueryDomain.bucketCount + 1)
+func (k KCandleSeriesQueryDomain) SourceCandleLimit() int {
+	return k.interval.SourceCandleCount(
+		k.bucketCount + 1)
 }
 
 // KCandleBucketDomain is the single place candles in one grid bucket are merged; earliest and latest are decided by open time, so input order does not matter.
@@ -146,13 +146,13 @@ func NewKCandleBucketDomain(bucketStart time.Time, kCandles []KCandle) KCandleBu
 }
 
 // OpenTime is the bucket's own start rather than any candle's, so readings of the same stretch line up.
-func (kCandleBucketDomain KCandleBucketDomain) OpenTime() time.Time {
-	return kCandleBucketDomain.bucketStart
+func (k KCandleBucketDomain) OpenTime() time.Time {
+	return k.bucketStart
 }
 
 // ToDto merges the bucket into one candle stamped with the bucket's start.
-func (kCandleBucketDomain KCandleBucketDomain) ToDto() KCandleDto {
-	mergedKCandle := KCandleDto{OpenTime: kCandleBucketDomain.bucketStart}
+func (k KCandleBucketDomain) ToDto() KCandleDto {
+	mergedKCandle := KCandleDto{OpenTime: k.bucketStart}
 
 	earliestKCandle := KCandle{}
 	latestKCandle := KCandle{}
@@ -161,7 +161,7 @@ func (kCandleBucketDomain KCandleBucketDomain) ToDto() KCandleDto {
 	takerBuyBaseVolume := OptionalFigureDomain{}
 	takerBuyQuoteVolume := OptionalFigureDomain{}
 
-	for index, kCandle := range kCandleBucketDomain.kCandles {
+	for index, kCandle := range k.kCandles {
 		if index == 0 || kCandle.OpenTime.Before(earliestKCandle.OpenTime) {
 			earliestKCandle = kCandle
 		}
@@ -192,8 +192,8 @@ func (kCandleBucketDomain KCandleBucketDomain) ToDto() KCandleDto {
 }
 
 // ToVo is ToDto's merge in script shape, with the open time as Unix seconds so scripts cannot reach the clock and cannot tell aggregated candles from stored ones.
-func (kCandleBucketDomain KCandleBucketDomain) ToVo() KCandleVo {
-	mergedKCandle := kCandleBucketDomain.ToDto()
+func (k KCandleBucketDomain) ToVo() KCandleVo {
+	mergedKCandle := k.ToDto()
 
 	return KCandleVo{
 		Symbol:              mergedKCandle.Symbol,
@@ -223,12 +223,12 @@ func NewKCandleSeriesDomain(
 }
 
 // Buckets is the single place candles become a grid, shared by queries and indicator calculations so they never disagree on bucket starts.
-func (kCandleSeriesDomain KCandleSeriesDomain) Buckets() []KCandleBucketDomain {
+func (k KCandleSeriesDomain) Buckets() []KCandleBucketDomain {
 	kCandlesByBucketStart := make(map[time.Time][]KCandle)
-	bucketStarts := make([]time.Time, 0, len(kCandleSeriesDomain.kCandles))
+	bucketStarts := make([]time.Time, 0, len(k.kCandles))
 
-	for _, kCandle := range kCandleSeriesDomain.kCandles {
-		bucketStart := kCandleSeriesDomain.interval.BucketStart(kCandle.OpenTime)
+	for _, kCandle := range k.kCandles {
+		bucketStart := k.interval.BucketStart(kCandle.OpenTime)
 		if _, alreadyOpened := kCandlesByBucketStart[bucketStart]; !alreadyOpened {
 			bucketStarts = append(bucketStarts, bucketStart)
 		}
@@ -250,8 +250,8 @@ func (kCandleSeriesDomain KCandleSeriesDomain) Buckets() []KCandleBucketDomain {
 }
 
 // ToDto returns the merged series earliest first; no candles is a legitimate empty series.
-func (kCandleSeriesDomain KCandleSeriesDomain) ToDto() KCandleSeriesDto {
-	buckets := kCandleSeriesDomain.Buckets()
+func (k KCandleSeriesDomain) ToDto() KCandleSeriesDto {
+	buckets := k.Buckets()
 
 	aggregatedKCandles := make([]KCandleDto, 0, len(buckets))
 	for _, bucket := range buckets {
@@ -259,8 +259,8 @@ func (kCandleSeriesDomain KCandleSeriesDomain) ToDto() KCandleSeriesDto {
 	}
 
 	return KCandleSeriesDto{
-		Symbol:   kCandleSeriesDomain.symbol,
-		Interval: string(kCandleSeriesDomain.interval.Value()),
+		Symbol:   k.symbol,
+		Interval: string(k.interval.Value()),
 		KCandles: aggregatedKCandles,
 	}
 }
@@ -297,78 +297,78 @@ func NewIndicatorSourceReachDomain(
 }
 
 // ReadsSummaries is false for intervals with no stored summaries; those keep reading the latest minutes by count.
-func (reachDomain IndicatorSourceReachDomain) ReadsSummaries() bool {
-	_, hasSummaries := reachDomain.interval.SummaryInterval()
+func (i IndicatorSourceReachDomain) ReadsSummaries() bool {
+	_, hasSummaries := i.interval.SummaryInterval()
 
 	return hasSummaries
 }
 
-func (reachDomain IndicatorSourceReachDomain) Symbol() string {
-	return reachDomain.symbol
+func (i IndicatorSourceReachDomain) Symbol() string {
+	return i.symbol
 }
 
 // Cutoff is the start of the bucket holding the end time; nothing opened at or after it is read.
-func (reachDomain IndicatorSourceReachDomain) Cutoff() time.Time {
-	return reachDomain.cutoff
+func (i IndicatorSourceReachDomain) Cutoff() time.Time {
+	return i.cutoff
 }
 
 // SourceCandleLimit is the minute count read when summaries are not used: the requested buckets plus one spare.
-func (reachDomain IndicatorSourceReachDomain) SourceCandleLimit() int {
-	return reachDomain.interval.SourceCandleCount(reachDomain.candleCount + sourceReachSpareBucketCount)
+func (i IndicatorSourceReachDomain) SourceCandleLimit() int {
+	return i.interval.SourceCandleCount(i.candleCount + sourceReachSpareBucketCount)
 }
 
 // SeriesQuery is the current stretch in the shape the summarized series reader takes.
-func (reachDomain IndicatorSourceReachDomain) SeriesQuery() KCandleSeriesQueryDomain {
+func (i IndicatorSourceReachDomain) SeriesQuery() KCandleSeriesQueryDomain {
 	return KCandleSeriesQueryDomain{
 		rangeQuery: KCandleQueryDomain{
-			symbol:    reachDomain.symbol,
-			startTime: reachDomain.stretchStart,
-			endTime:   reachDomain.stretchEnd.Add(-time.Microsecond),
+			symbol:    i.symbol,
+			startTime: i.stretchStart,
+			endTime:   i.stretchEnd.Add(-time.Microsecond),
 		},
-		interval:    reachDomain.interval,
-		bucketCount: int(reachDomain.stretchEnd.Sub(reachDomain.stretchStart) / reachDomain.interval.Duration()),
+		interval:    i.interval,
+		bucketCount: int(i.stretchEnd.Sub(i.stretchStart) / i.interval.Duration()),
 	}
 }
 
 // CountingOpenTimes adds the buckets the current stretch's candles fill, given when each of them opened.
-func (reachDomain IndicatorSourceReachDomain) CountingOpenTimes(openTimes []time.Time) IndicatorSourceReachDomain {
+func (i IndicatorSourceReachDomain) CountingOpenTimes(openTimes []time.Time) IndicatorSourceReachDomain {
 	bucketStarts := make(map[time.Time]bool, len(openTimes))
 	for _, openTime := range openTimes {
-		bucketStarts[reachDomain.interval.BucketStart(openTime)] = true
+		bucketStarts[i.interval.BucketStart(openTime)] = true
 	}
 
-	reachDomain.foundBucketCount += len(bucketStarts)
-	reachDomain.stretchFoundBucketCount = len(bucketStarts)
+	i.foundBucketCount += len(bucketStarts)
+	i.stretchFoundBucketCount = len(bucketStarts)
 
-	return reachDomain
+	return i
 }
 
-func (reachDomain IndicatorSourceReachDomain) IsCovered() bool {
-	return reachDomain.foundBucketCount >= reachDomain.candleCount
+func (i IndicatorSourceReachDomain) IsCovered() bool {
+	return i.foundBucketCount >= i.candleCount
 }
 
 // EarlierCutoff is where to look for the latest candle older than everything read so far.
-func (reachDomain IndicatorSourceReachDomain) EarlierCutoff() time.Time {
-	return reachDomain.stretchStart
+func (i IndicatorSourceReachDomain) EarlierCutoff() time.Time {
+	return i.stretchStart
 }
 
 // ReachingBackTo jumps over the empty stretch to the bucket holding the earlier candle, sized by how densely the last stretch held buckets so closed markets and halts need few stretches.
 // The length only affects how much is read; extra buckets are dropped by the selection, and each step finds at least the earlier candle's bucket, so the reach always ends.
-func (reachDomain IndicatorSourceReachDomain) ReachingBackTo(earlierOpenTime time.Time) IndicatorSourceReachDomain {
-	remainingBucketCount := reachDomain.candleCount - reachDomain.foundBucketCount
-	stretchBucketCount := int(reachDomain.stretchEnd.Sub(reachDomain.stretchStart) / reachDomain.interval.Duration())
+func (i IndicatorSourceReachDomain) ReachingBackTo(earlierOpenTime time.Time) IndicatorSourceReachDomain {
+	remainingBucketCount := i.candleCount - i.foundBucketCount
+	stretchBucketCount := int(i.stretchEnd.Sub(i.stretchStart) / i.interval.Duration())
 	nextStretchBucketCount := remainingBucketCount
-	if reachDomain.stretchFoundBucketCount > 0 {
+	if i.stretchFoundBucketCount > 0 {
 		nextStretchBucketCount = max(remainingBucketCount,
-			(remainingBucketCount*stretchBucketCount+reachDomain.stretchFoundBucketCount-1)/
-				reachDomain.stretchFoundBucketCount)
+			(remainingBucketCount*stretchBucketCount+i.stretchFoundBucketCount-1)/
+				i.stretchFoundBucketCount)
 	}
 
-	reachDomain.stretchEnd = reachDomain.interval.BucketStart(earlierOpenTime).Add(reachDomain.interval.Duration())
-	reachDomain.stretchStart = reachDomain.stretchEnd.Add(
-		-time.Duration(nextStretchBucketCount) * reachDomain.interval.Duration())
+	i.stretchEnd = i.interval.BucketStart(earlierOpenTime).Add(i.interval.Duration())
+	i.stretchStart = i.stretchEnd.Add(
+		-time.Duration(nextStretchBucketCount) * i.interval.Duration())
 
-	return reachDomain
+	return i
 }
 
 // maximumSplitSuspension outlasts any halt a split needs; across a longer gap an ordinary market could have moved that far.
@@ -385,8 +385,8 @@ func NewPriceAdjustmentDomain(market market.MarketDomain) PriceAdjustmentDomain 
 }
 
 // Adjusted takes candles oldest first and never changes what it was given; without a split it hands the same candles back.
-func (priceAdjustmentDomain PriceAdjustmentDomain) Adjusted(kCandles []KCandle) []KCandle {
-	dailyPriceLimitRate := priceAdjustmentDomain.market.DailyPriceLimitRate()
+func (p PriceAdjustmentDomain) Adjusted(kCandles []KCandle) []KCandle {
+	dailyPriceLimitRate := p.market.DailyPriceLimitRate()
 	if !dailyPriceLimitRate.IsPositive() {
 		return kCandles
 	}
@@ -397,8 +397,8 @@ func (priceAdjustmentDomain PriceAdjustmentDomain) Adjusted(kCandles []KCandle) 
 	numerator, denominator := whole, whole
 	for candleIndex := len(kCandles) - 2; candleIndex >= 0; candleIndex-- {
 		earlier, later := kCandles[candleIndex], kCandles[candleIndex+1]
-		suspension := priceAdjustmentDomain.market.CalendarDateOf(later.OpenTime).
-			Sub(priceAdjustmentDomain.market.CalendarDateOf(earlier.OpenTime))
+		suspension := p.market.CalendarDateOf(later.OpenTime).
+			Sub(p.market.CalendarDateOf(earlier.OpenTime))
 		lowerPrice, higherPrice := decimal.Min(earlier.Close, later.Open), decimal.Max(earlier.Close, later.Open)
 		if suspension > 0 && suspension <= maximumSplitSuspension && lowerPrice.IsPositive() {
 			// The jump may differ from the whole ratio by no more than one day's ordinary move; an ordinary day is a ratio of one, which changes nothing.

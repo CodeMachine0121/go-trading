@@ -20,13 +20,13 @@ type MarketKCandleVo struct {
 	TakerBuyQuoteVolume decimal.NullDecimal
 }
 
-func (marketKCandleVo MarketKCandleVo) OpenedAt() time.Time {
-	return marketKCandleVo.OpenTime
+func (m MarketKCandleVo) OpenedAt() time.Time {
+	return m.OpenTime
 }
 
 // ToStoredCandle applies the ordinary K candle rules, so a fetched candle is held to what a hand-saved one is.
-func (marketKCandleVo MarketKCandleVo) ToStoredCandle(currentTime time.Time) (KCandle, error) {
-	kCandleDomain, validationError := NewKCandleDomain(marketKCandleVo.ToWriteDto(), currentTime)
+func (m MarketKCandleVo) ToStoredCandle(currentTime time.Time) (KCandle, error) {
+	kCandleDomain, validationError := NewKCandleDomain(m.ToWriteDto(), currentTime)
 	if validationError != nil {
 		return KCandle{}, validationError
 	}
@@ -35,18 +35,18 @@ func (marketKCandleVo MarketKCandleVo) ToStoredCandle(currentTime time.Time) (KC
 }
 
 // ToWriteDto converts the candle for validation and storage; all rules are applied downstream.
-func (marketKCandleVo MarketKCandleVo) ToWriteDto() KCandleWriteDto {
+func (m MarketKCandleVo) ToWriteDto() KCandleWriteDto {
 	return KCandleWriteDto{
-		Symbol:              marketKCandleVo.Symbol,
-		OpenTime:            marketKCandleVo.OpenTime.UTC(),
-		Open:                marketKCandleVo.Open,
-		High:                marketKCandleVo.High,
-		Low:                 marketKCandleVo.Low,
-		Close:               marketKCandleVo.Close,
-		Volume:              marketKCandleVo.Volume,
-		QuoteVolume:         marketKCandleVo.QuoteVolume,
-		TakerBuyBaseVolume:  marketKCandleVo.TakerBuyBaseVolume,
-		TakerBuyQuoteVolume: marketKCandleVo.TakerBuyQuoteVolume,
+		Symbol:              m.Symbol,
+		OpenTime:            m.OpenTime.UTC(),
+		Open:                m.Open,
+		High:                m.High,
+		Low:                 m.Low,
+		Close:               m.Close,
+		Volume:              m.Volume,
+		QuoteVolume:         m.QuoteVolume,
+		TakerBuyBaseVolume:  m.TakerBuyBaseVolume,
+		TakerBuyQuoteVolume: m.TakerBuyQuoteVolume,
 	}
 }
 

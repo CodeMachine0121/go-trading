@@ -29,24 +29,24 @@ type KCandleHistorySyncRun struct {
 	FinishedAt *time.Time `gorm:"column:finished_at"`
 }
 
-func (kCandleHistorySyncRun KCandleHistorySyncRun) TableName() string {
+func (k KCandleHistorySyncRun) TableName() string {
 	return "KCandleHistorySyncRuns"
 }
 
-func (kCandleHistorySyncRun KCandleHistorySyncRun) ToDto() KCandleHistorySyncRunDto {
+func (k KCandleHistorySyncRun) ToDto() KCandleHistorySyncRunDto {
 	return KCandleHistorySyncRunDto{
-		ID:                     kCandleHistorySyncRun.ID,
-		Symbol:                 kCandleHistorySyncRun.Symbol,
-		LookbackDays:           kCandleHistorySyncRun.LookbackDays,
-		Status:                 string(NewKCandleHistorySyncRunStatusVo(kCandleHistorySyncRun.Status)),
-		TotalChunks:            kCandleHistorySyncRun.TotalChunks,
-		CompletedChunks:        kCandleHistorySyncRun.CompletedChunks,
-		StoredCount:            kCandleHistorySyncRun.StoredCount,
-		SkippedCount:           kCandleHistorySyncRun.SkippedCount,
-		PresumedClosedDayCount: kCandleHistorySyncRun.PresumedClosedDayCount,
-		FetchFailureReason:     kCandleHistorySyncRun.FetchFailureReason,
-		FailureReason:          kCandleHistorySyncRun.FailureReason,
-		StartedAt:              kCandleHistorySyncRun.StartedAt.UTC(),
-		FinishedAt:             kCandleHistorySyncRun.FinishedAt,
+		ID:                     k.ID,
+		Symbol:                 k.Symbol,
+		LookbackDays:           k.LookbackDays,
+		Status:                 string(NewKCandleHistorySyncRunStatusVo(k.Status)),
+		TotalChunks:            k.TotalChunks,
+		CompletedChunks:        k.CompletedChunks,
+		StoredCount:            k.StoredCount,
+		SkippedCount:           k.SkippedCount,
+		PresumedClosedDayCount: k.PresumedClosedDayCount,
+		FetchFailureReason:     k.FetchFailureReason,
+		FailureReason:          k.FailureReason,
+		StartedAt:              k.StartedAt.UTC(),
+		FinishedAt:             k.FinishedAt,
 	}
 }

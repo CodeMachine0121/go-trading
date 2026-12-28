@@ -26,39 +26,39 @@ func newPendingSnapshots() *pendingSnapshots {
 }
 
 // put replaces a pending sighting of the same minute unless that one already closed it.
-func (pending *pendingSnapshots) put(snapshot LiveKCandleSnapshot) {
+func (p *pendingSnapshots) put(snapshot LiveKCandleSnapshot) {
 	key := pendingSnapshotKey{symbol: snapshot.Symbol, openTime: snapshot.OpenTime.UTC()}
 
-	pending.mutex.Lock()
-	defer pending.mutex.Unlock()
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
 
-	waiting, isWaiting := pending.snapshots[key]
+	waiting, isWaiting := p.snapshots[key]
 	// A relay must still see the minute close, so a forming sighting arriving late never replaces the closing one.
 	if isWaiting && waiting.Closed && !snapshot.Closed {
 		return
 	}
 
-	pending.snapshots[key] = snapshot
+	p.snapshots[key] = snapshot
 	// The replacement takes the newest place in line: a relay reads past the newest sighting it has passed on,
 	// so writing it in its old place would hide every sighting queued in between, closes included.
 	if isWaiting {
-		pending.order = slices.DeleteFunc(pending.order,
+		p.order = slices.DeleteFunc(p.order,
 			func(queued pendingSnapshotKey) bool { return queued == key })
 	}
-	pending.order = append(pending.order, key)
+	p.order = append(p.order, key)
 }
 
 // takeAll empties the queue and returns what was waiting, in the order to write it.
-func (pending *pendingSnapshots) takeAll() []LiveKCandleSnapshot {
-	pending.mutex.Lock()
-	defer pending.mutex.Unlock()
+func (p *pendingSnapshots) takeAll() []LiveKCandleSnapshot {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
 
-	taken := make([]LiveKCandleSnapshot, 0, len(pending.order))
-	for _, key := range pending.order {
-		taken = append(taken, pending.snapshots[key])
+	taken := make([]LiveKCandleSnapshot, 0, len(p.order))
+	for _, key := range p.order {
+		taken = append(taken, p.snapshots[key])
 	}
-	clear(pending.snapshots)
-	pending.order = nil
+	clear(p.snapshots)
+	p.order = nil
 
 	return taken
 }

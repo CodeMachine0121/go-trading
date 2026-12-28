@@ -38,16 +38,16 @@ func recordLog(t *testing.T) *logRecorder {
 	return recorder
 }
 
-func (recorder *logRecorder) Write(line []byte) (int, error) {
-	recorder.mutex.Lock()
-	defer recorder.mutex.Unlock()
+func (l *logRecorder) Write(line []byte) (int, error) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
 
-	return recorder.logged.Write(line)
+	return l.logged.Write(line)
 }
 
-func (recorder *logRecorder) text() string {
-	recorder.mutex.Lock()
-	defer recorder.mutex.Unlock()
+func (l *logRecorder) text() string {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
 
-	return recorder.logged.String()
+	return l.logged.String()
 }

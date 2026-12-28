@@ -168,24 +168,24 @@ func newContractHistorySyncUnderTestCounting(
 	}
 }
 
-func (underTest contractIngestionUnderTest) watching(symbols ...string) {
+func (c contractIngestionUnderTest) watching(symbols ...string) {
 	watchedSymbols := make([]tradingsymbol.ContractTradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols,
 			tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
 	}
 
-	underTest.symbolRepository.EXPECT().
+	c.symbolRepository.EXPECT().
 		ListWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
 }
 
-func (underTest contractIngestionUnderTest) registered(symbol string) {
-	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, symbol).Return(
+func (c contractIngestionUnderTest) registered(symbol string) {
+	c.symbolRepository.EXPECT().FindBySymbol(mock.Anything, symbol).Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true}, true, nil).Maybe()
 }
 
-func (underTest contractIngestionUnderTest) storingEveryCandle() {
-	underTest.contractKCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).
+func (c contractIngestionUnderTest) storingEveryCandle() {
+	c.contractKCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		Return(ContractKCandle{}, nil).Maybe()
 }
 
@@ -390,19 +390,19 @@ type contractHistorySyncRuns struct {
 	started chan ContractKCandleHistorySyncRun
 }
 
-func (runs *contractHistorySyncRuns) record(
+func (c *contractHistorySyncRuns) record(
 	syncRun ContractKCandleHistorySyncRun,
 ) (ContractKCandleHistorySyncRun, error) {
 	if syncRun.ID == 0 {
 		syncRun.ID = 1
 		select {
-		case runs.started <- syncRun:
+		case c.started <- syncRun:
 		default:
 		}
 	}
 	if syncRun.FinishedAt != nil {
 		select {
-		case runs.ended <- syncRun:
+		case c.ended <- syncRun:
 		default:
 		}
 	}
@@ -410,11 +410,11 @@ func (runs *contractHistorySyncRuns) record(
 	return syncRun, nil
 }
 
-func (runs *contractHistorySyncRuns) awaitEnding(t *testing.T) ContractKCandleHistorySyncRun {
+func (c *contractHistorySyncRuns) awaitEnding(t *testing.T) ContractKCandleHistorySyncRun {
 	t.Helper()
 
 	select {
-	case endedRun := <-runs.ended:
+	case endedRun := <-c.ended:
 		return endedRun
 	case <-time.After(5 * time.Second):
 		t.Fatal("合約歷史同步沒有收尾")
@@ -423,11 +423,11 @@ func (runs *contractHistorySyncRuns) awaitEnding(t *testing.T) ContractKCandleHi
 	}
 }
 
-func (underTest contractIngestionUnderTest) recordsEveryContractSyncRun() *contractHistorySyncRuns {
+func (c contractIngestionUnderTest) recordsEveryContractSyncRun() *contractHistorySyncRuns {
 	runs := &contractHistorySyncRuns{
 		ended: make(chan ContractKCandleHistorySyncRun, 1), started: make(chan ContractKCandleHistorySyncRun, 1),
 	}
-	underTest.syncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
+	c.syncRunRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, syncRun ContractKCandleHistorySyncRun,
 		) (ContractKCandleHistorySyncRun, error) {

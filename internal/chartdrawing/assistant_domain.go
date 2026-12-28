@@ -48,23 +48,23 @@ func NewAssistantChartDrawingAnchorDomain(
 }
 
 // CandleQuery reads exactly the one bucket the anchor names.
-func (anchorDomain AssistantChartDrawingAnchorDomain) CandleQuery(symbol string) kcandle.KCandleSeriesQueryDto {
+func (a AssistantChartDrawingAnchorDomain) CandleQuery(symbol string) kcandle.KCandleSeriesQueryDto {
 	return kcandle.KCandleSeriesQueryDto{
 		Symbol:    symbol,
-		StartTime: anchorDomain.openTime,
-		EndTime:   anchorDomain.interval.BucketEnd(anchorDomain.openTime),
-		Interval:  string(anchorDomain.interval.Value()),
+		StartTime: a.openTime,
+		EndTime:   a.interval.BucketEnd(a.openTime),
+		Interval:  string(a.interval.Value()),
 	}
 }
 
 // PinnedTo finds the anchor's candle among those read and takes its snapped price, or the given one; no such candle refuses the anchor.
-func (anchorDomain AssistantChartDrawingAnchorDomain) PinnedTo(
+func (a AssistantChartDrawingAnchorDomain) PinnedTo(
 	candlesByOpenTime map[time.Time]ChartDrawingAnchorCandleDto,
 ) (ChartDrawingAnchorDto, error) {
-	anchorCandle, candleExists := candlesByOpenTime[anchorDomain.openTime]
+	anchorCandle, candleExists := candlesByOpenTime[a.openTime]
 	if !candleExists {
 		return ChartDrawingAnchorDto{}, fmt.Errorf("%s 沒有 %s K 線，錨點要釘在一根真的 K 線上",
-			anchorDomain.openTime.Format(time.RFC3339), anchorDomain.interval.Value())
+			a.openTime.Format(time.RFC3339), a.interval.Value())
 	}
 
 	price := map[ChartDrawingAnchorSnapVo]decimal.Decimal{
@@ -72,10 +72,10 @@ func (anchorDomain AssistantChartDrawingAnchorDomain) PinnedTo(
 		ChartDrawingAnchorSnapHigh:  anchorCandle.High,
 		ChartDrawingAnchorSnapLow:   anchorCandle.Low,
 		ChartDrawingAnchorSnapClose: anchorCandle.Close,
-		"":                          anchorDomain.price.Decimal,
-	}[anchorDomain.snapTo]
+		"":                          a.price.Decimal,
+	}[a.snapTo]
 
-	return ChartDrawingAnchorDto{OpenTime: anchorDomain.openTime, Price: price}, nil
+	return ChartDrawingAnchorDto{OpenTime: a.openTime, Price: price}, nil
 }
 
 type assistantChartDrawingRequest struct {
@@ -165,17 +165,17 @@ func NewAssistantChartDrawingBatchDomain(
 	}, nil
 }
 
-func (assistantChartDrawingBatchDomain AssistantChartDrawingBatchDomain) Place() ChartDrawingPlaceDomain {
-	return assistantChartDrawingBatchDomain.place
+func (a AssistantChartDrawingBatchDomain) Place() ChartDrawingPlaceDomain {
+	return a.place
 }
 
 // AnchorCandleQueries asks for exactly one bucket per distinct anchor time, so the candle read is the one the anchor names.
-func (assistantChartDrawingBatchDomain AssistantChartDrawingBatchDomain) AnchorCandleQueries() []kcandle.KCandleSeriesQueryDto {
+func (a AssistantChartDrawingBatchDomain) AnchorCandleQueries() []kcandle.KCandleSeriesQueryDto {
 	queriedOpenTimes := make(map[time.Time]bool)
 	queries := make([]kcandle.KCandleSeriesQueryDto, 0)
-	for _, request := range assistantChartDrawingBatchDomain.requests {
+	for _, request := range a.requests {
 		for _, anchor := range request.anchors {
-			query := anchor.CandleQuery(assistantChartDrawingBatchDomain.place.Symbol())
+			query := anchor.CandleQuery(a.place.Symbol())
 			if queriedOpenTimes[query.StartTime] {
 				continue
 			}
@@ -188,7 +188,7 @@ func (assistantChartDrawingBatchDomain AssistantChartDrawingBatchDomain) AnchorC
 }
 
 // ToDrawings pins every anchor to the candle read for it, taking the snapped price where asked; an anchor with no candle refuses the whole batch.
-func (assistantChartDrawingBatchDomain AssistantChartDrawingBatchDomain) ToDrawings(
+func (a AssistantChartDrawingBatchDomain) ToDrawings(
 	anchorCandles []ChartDrawingAnchorCandleDto,
 ) ([]ChartDrawingDomain, error) {
 	candlesByOpenTime := make(map[time.Time]ChartDrawingAnchorCandleDto, len(anchorCandles))
@@ -196,8 +196,8 @@ func (assistantChartDrawingBatchDomain AssistantChartDrawingBatchDomain) ToDrawi
 		candlesByOpenTime[anchorCandle.OpenTime.UTC()] = anchorCandle
 	}
 
-	drawings := make([]ChartDrawingDomain, 0, len(assistantChartDrawingBatchDomain.requests))
-	for drawingPosition, request := range assistantChartDrawingBatchDomain.requests {
+	drawings := make([]ChartDrawingDomain, 0, len(a.requests))
+	for drawingPosition, request := range a.requests {
 		anchorDtos := make([]ChartDrawingAnchorDto, 0, len(request.anchors))
 		for anchorPosition, anchor := range request.anchors {
 			anchorDto, pinError := anchor.PinnedTo(candlesByOpenTime)
@@ -209,7 +209,7 @@ func (assistantChartDrawingBatchDomain AssistantChartDrawingBatchDomain) ToDrawi
 		}
 
 		drawing, drawingError := NewChartDrawingDomain(
-			request.kind, anchorDtos, request.style, assistantChartDrawingBatchDomain.provenance)
+			request.kind, anchorDtos, request.style, a.provenance)
 		if drawingError != nil {
 			return nil, fmt.Errorf("%w: 第 %d 個繪圖：%w", ErrChartDrawingValidation, drawingPosition+1, drawingError)
 		}

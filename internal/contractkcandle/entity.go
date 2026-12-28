@@ -40,39 +40,39 @@ type ContractKCandle struct {
 	PremiumIndexClose decimal.NullDecimal `gorm:"column:premium_index_close;type:numeric(38,18)"`
 }
 
-func (contractKCandle ContractKCandle) TableName() string {
+func (c ContractKCandle) TableName() string {
 	return "KCandleContracts"
 }
 
-func (contractKCandle ContractKCandle) OpenedAt() time.Time {
-	return contractKCandle.OpenTime
+func (c ContractKCandle) OpenedAt() time.Time {
+	return c.OpenTime
 }
 
 // ToDto returns the open time in UTC regardless of the zone it was read back in.
-func (contractKCandle ContractKCandle) ToDto() ContractKCandleDto {
+func (c ContractKCandle) ToDto() ContractKCandleDto {
 	return ContractKCandleDto{
-		Symbol:              contractKCandle.Symbol,
-		OpenTime:            contractKCandle.OpenTime.UTC(),
-		Open:                contractKCandle.Open,
-		High:                contractKCandle.High,
-		Low:                 contractKCandle.Low,
-		Close:               contractKCandle.Close,
-		Volume:              contractKCandle.Volume,
-		QuoteVolume:         contractKCandle.QuoteVolume,
-		TakerBuyBaseVolume:  contractKCandle.TakerBuyBaseVolume,
-		TakerBuyQuoteVolume: contractKCandle.TakerBuyQuoteVolume,
-		TradeCount:          contractKCandle.TradeCount,
-		MarkOpen:            contractKCandle.MarkOpen,
-		MarkHigh:            contractKCandle.MarkHigh,
-		MarkLow:             contractKCandle.MarkLow,
-		MarkClose:           contractKCandle.MarkClose,
-		IndexOpen:           contractKCandle.IndexOpen,
-		IndexHigh:           contractKCandle.IndexHigh,
-		IndexLow:            contractKCandle.IndexLow,
-		IndexClose:          contractKCandle.IndexClose,
-		PremiumIndexOpen:    contractKCandle.PremiumIndexOpen,
-		PremiumIndexHigh:    contractKCandle.PremiumIndexHigh,
-		PremiumIndexLow:     contractKCandle.PremiumIndexLow,
-		PremiumIndexClose:   contractKCandle.PremiumIndexClose,
+		Symbol:              c.Symbol,
+		OpenTime:            c.OpenTime.UTC(),
+		Open:                c.Open,
+		High:                c.High,
+		Low:                 c.Low,
+		Close:               c.Close,
+		Volume:              c.Volume,
+		QuoteVolume:         c.QuoteVolume,
+		TakerBuyBaseVolume:  c.TakerBuyBaseVolume,
+		TakerBuyQuoteVolume: c.TakerBuyQuoteVolume,
+		TradeCount:          c.TradeCount,
+		MarkOpen:            c.MarkOpen,
+		MarkHigh:            c.MarkHigh,
+		MarkLow:             c.MarkLow,
+		MarkClose:           c.MarkClose,
+		IndexOpen:           c.IndexOpen,
+		IndexHigh:           c.IndexHigh,
+		IndexLow:            c.IndexLow,
+		IndexClose:          c.IndexClose,
+		PremiumIndexOpen:    c.PremiumIndexOpen,
+		PremiumIndexHigh:    c.PremiumIndexHigh,
+		PremiumIndexLow:     c.PremiumIndexLow,
+		PremiumIndexClose:   c.PremiumIndexClose,
 	}
 }

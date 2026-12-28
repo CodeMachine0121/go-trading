@@ -24,22 +24,22 @@ type LiveKCandleSnapshot struct {
 	ObservedAt time.Time `gorm:"column:observed_at;type:timestamptz;not null;index:idx_live_k_candle_snapshots_observed_at"`
 }
 
-func (liveKCandleSnapshot LiveKCandleSnapshot) TableName() string {
+func (l LiveKCandleSnapshot) TableName() string {
 	return "LiveKCandleSnapshots"
 }
 
-func (liveKCandleSnapshot LiveKCandleSnapshot) ToLiveKCandleVo() LiveKCandleVo {
+func (l LiveKCandleSnapshot) ToLiveKCandleVo() LiveKCandleVo {
 	return LiveKCandleVo{
-		Symbol:              liveKCandleSnapshot.Symbol,
-		OpenTime:            liveKCandleSnapshot.OpenTime.UTC(),
-		Open:                liveKCandleSnapshot.Open,
-		High:                liveKCandleSnapshot.High,
-		Low:                 liveKCandleSnapshot.Low,
-		Close:               liveKCandleSnapshot.Close,
-		Volume:              liveKCandleSnapshot.Volume,
-		QuoteVolume:         liveKCandleSnapshot.QuoteVolume,
-		TakerBuyBaseVolume:  liveKCandleSnapshot.TakerBuyBaseVolume,
-		TakerBuyQuoteVolume: liveKCandleSnapshot.TakerBuyQuoteVolume,
-		Closed:              liveKCandleSnapshot.Closed,
+		Symbol:              l.Symbol,
+		OpenTime:            l.OpenTime.UTC(),
+		Open:                l.Open,
+		High:                l.High,
+		Low:                 l.Low,
+		Close:               l.Close,
+		Volume:              l.Volume,
+		QuoteVolume:         l.QuoteVolume,
+		TakerBuyBaseVolume:  l.TakerBuyBaseVolume,
+		TakerBuyQuoteVolume: l.TakerBuyQuoteVolume,
+		Closed:              l.Closed,
 	}
 }

@@ -44,45 +44,45 @@ func newKCandleFollowSymbol(
 }
 
 // join adds a viewer and, under the same lock, catches them up so no update can be missed in between.
-func (followSymbol *kCandleFollowSymbol) join() kCandleFollowViewer {
-	followSymbol.mutex.Lock()
-	defer followSymbol.mutex.Unlock()
+func (k *kCandleFollowSymbol) join() kCandleFollowViewer {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
-	viewerId := followSymbol.nextViewerId
-	followSymbol.nextViewerId++
+	viewerId := k.nextViewerId
+	k.nextViewerId++
 	updates := make(chan KCandleFollowUpdateDto, viewerBufferSize)
-	followSymbol.viewers[viewerId] = updates
+	k.viewers[viewerId] = updates
 
-	if followSymbol.hasLatest {
-		updates <- followSymbol.latestUpdate
+	if k.hasLatest {
+		updates <- k.latestUpdate
 	}
 
 	// Arriving during an outage must not look like a quiet market showing the last candle.
-	if followSymbol.isStalled {
-		updates <- followSymbol.stalledUpdate()
+	if k.isStalled {
+		updates <- k.stalledUpdate()
 	}
 
-	return kCandleFollowViewer{follow: followSymbol, id: viewerId, updates: updates}
+	return kCandleFollowViewer{follow: k, id: viewerId, updates: updates}
 }
 
 // leave removes a viewer and reports whether that ends the follow; rostered follows never end this way.
-func (followSymbol *kCandleFollowSymbol) leave(viewerId int) bool {
-	followSymbol.mutex.Lock()
-	defer followSymbol.mutex.Unlock()
+func (k *kCandleFollowSymbol) leave(viewerId int) bool {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
-	updates, isViewing := followSymbol.viewers[viewerId]
+	updates, isViewing := k.viewers[viewerId]
 	if !isViewing {
 		return false
 	}
-	delete(followSymbol.viewers, viewerId)
+	delete(k.viewers, viewerId)
 	close(updates)
 
-	return len(followSymbol.viewers) == 0 && !followSymbol.isOnARoster
+	return len(k.viewers) == 0 && !k.isOnARoster
 }
 
 // publish sends the update to every viewer, dropping it for ones whose buffer is full, and remembers candle-carrying updates for the next arrival.
 // It encodes the update once, outside the lock, so viewers share the bytes instead of each encoding the same update.
-func (followSymbol *kCandleFollowSymbol) publish(update KCandleFollowUpdateDto) {
+func (k *kCandleFollowSymbol) publish(update KCandleFollowUpdateDto) {
 	// A failed encoding leaves EncodedJson empty and the viewer's writer encodes it instead.
 	if len(update.EncodedJson) == 0 {
 		if encoded, encodeError := json.Marshal(update); encodeError == nil {
@@ -90,20 +90,20 @@ func (followSymbol *kCandleFollowSymbol) publish(update KCandleFollowUpdateDto) 
 		}
 	}
 
-	followSymbol.mutex.Lock()
-	defer followSymbol.mutex.Unlock()
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
 	// Stalled carries no candle, so it is remembered as a state rather than as the latest shape.
-	followSymbol.isStalled = update.Status == KCandleFollowStatusStalled
+	k.isStalled = update.Status == KCandleFollowStatusStalled
 	// Listing the states that do carry a candle makes any future state default to carrying none.
 	carriesACandle := update.Status == KCandleFollowStatusForming ||
 		update.Status == KCandleFollowStatusClosed
 	if carriesACandle {
-		followSymbol.latestUpdate = update
-		followSymbol.hasLatest = true
+		k.latestUpdate = update
+		k.hasLatest = true
 	}
 
-	for _, updates := range followSymbol.viewers {
+	for _, updates := range k.viewers {
 		select {
 		case updates <- update:
 		default:
@@ -112,8 +112,8 @@ func (followSymbol *kCandleFollowSymbol) publish(update KCandleFollowUpdateDto) 
 }
 
 // pass publishes the candle if the throttle admits it (closed candles always are) and reports whether it did.
-func (followSymbol *kCandleFollowSymbol) pass(liveKCandle LiveKCandleVo, now time.Time) bool {
-	if !followSymbol.throttle.Admit(liveKCandle, now) {
+func (k *kCandleFollowSymbol) pass(liveKCandle LiveKCandleVo, now time.Time) bool {
+	if !k.throttle.Admit(liveKCandle, now) {
 		return false
 	}
 
@@ -122,7 +122,7 @@ func (followSymbol *kCandleFollowSymbol) pass(liveKCandle LiveKCandleVo, now tim
 		status = KCandleFollowStatusClosed
 	}
 
-	followSymbol.publish(KCandleFollowUpdateDto{
+	k.publish(KCandleFollowUpdateDto{
 		Symbol:  liveKCandle.Symbol,
 		Status:  status,
 		KCandle: liveKCandle.ToDto(),
@@ -132,29 +132,29 @@ func (followSymbol *kCandleFollowSymbol) pass(liveKCandle LiveKCandleVo, now tim
 }
 
 // publishStalled tells viewers live updating stopped, whatever the cause.
-func (followSymbol *kCandleFollowSymbol) publishStalled() {
-	followSymbol.publish(followSymbol.stalledUpdate())
+func (k *kCandleFollowSymbol) publishStalled() {
+	k.publish(k.stalledUpdate())
 }
 
-func (followSymbol *kCandleFollowSymbol) stalledUpdate() KCandleFollowUpdateDto {
+func (k *kCandleFollowSymbol) stalledUpdate() KCandleFollowUpdateDto {
 	return KCandleFollowUpdateDto{
-		Symbol: followSymbol.symbol,
+		Symbol: k.symbol,
 		Status: KCandleFollowStatusStalled,
 	}
 }
 
 // publishWithoutPlace tells viewers why the symbol lost its live place, before the follow ends and closes their channels without a reason.
-func (followSymbol *kCandleFollowSymbol) publishWithoutPlace(status string) {
-	followSymbol.publish(KCandleFollowUpdateDto{Symbol: followSymbol.symbol, Status: status})
+func (k *kCandleFollowSymbol) publishWithoutPlace(status string) {
+	k.publish(KCandleFollowUpdateDto{Symbol: k.symbol, Status: status})
 }
 
 // end closes every viewer's updates; the channel has already stopped publishing into them.
-func (followSymbol *kCandleFollowSymbol) end() {
-	followSymbol.mutex.Lock()
-	defer followSymbol.mutex.Unlock()
+func (k *kCandleFollowSymbol) end() {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
-	for viewerId, updates := range followSymbol.viewers {
-		delete(followSymbol.viewers, viewerId)
+	for viewerId, updates := range k.viewers {
+		delete(k.viewers, viewerId)
 		close(updates)
 	}
 }

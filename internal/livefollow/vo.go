@@ -24,33 +24,33 @@ type LiveKCandleVo struct {
 }
 
 // ToWriteDto converts to the same shape a fetched candle does, so a closing candle goes through the existing rules.
-func (liveKCandleVo LiveKCandleVo) ToWriteDto() kcandle.KCandleWriteDto {
+func (l LiveKCandleVo) ToWriteDto() kcandle.KCandleWriteDto {
 	return kcandle.KCandleWriteDto{
-		Symbol:              liveKCandleVo.Symbol,
-		OpenTime:            liveKCandleVo.OpenTime.UTC(),
-		Open:                liveKCandleVo.Open,
-		High:                liveKCandleVo.High,
-		Low:                 liveKCandleVo.Low,
-		Close:               liveKCandleVo.Close,
-		Volume:              liveKCandleVo.Volume,
-		QuoteVolume:         liveKCandleVo.QuoteVolume,
-		TakerBuyBaseVolume:  liveKCandleVo.TakerBuyBaseVolume,
-		TakerBuyQuoteVolume: liveKCandleVo.TakerBuyQuoteVolume,
+		Symbol:              l.Symbol,
+		OpenTime:            l.OpenTime.UTC(),
+		Open:                l.Open,
+		High:                l.High,
+		Low:                 l.Low,
+		Close:               l.Close,
+		Volume:              l.Volume,
+		QuoteVolume:         l.QuoteVolume,
+		TakerBuyBaseVolume:  l.TakerBuyBaseVolume,
+		TakerBuyQuoteVolume: l.TakerBuyQuoteVolume,
 	}
 }
 
 // ToDto is the unvalidated view for display, deliberately separate from ToWriteDto.
-func (liveKCandleVo LiveKCandleVo) ToDto() kcandle.KCandleDto {
+func (l LiveKCandleVo) ToDto() kcandle.KCandleDto {
 	return kcandle.KCandleDto{
-		Symbol:              liveKCandleVo.Symbol,
-		OpenTime:            liveKCandleVo.OpenTime.UTC(),
-		Open:                liveKCandleVo.Open,
-		High:                liveKCandleVo.High,
-		Low:                 liveKCandleVo.Low,
-		Close:               liveKCandleVo.Close,
-		Volume:              liveKCandleVo.Volume,
-		QuoteVolume:         liveKCandleVo.QuoteVolume,
-		TakerBuyBaseVolume:  liveKCandleVo.TakerBuyBaseVolume,
-		TakerBuyQuoteVolume: liveKCandleVo.TakerBuyQuoteVolume,
+		Symbol:              l.Symbol,
+		OpenTime:            l.OpenTime.UTC(),
+		Open:                l.Open,
+		High:                l.High,
+		Low:                 l.Low,
+		Close:               l.Close,
+		Volume:              l.Volume,
+		QuoteVolume:         l.QuoteVolume,
+		TakerBuyBaseVolume:  l.TakerBuyBaseVolume,
+		TakerBuyQuoteVolume: l.TakerBuyQuoteVolume,
 	}
 }

@@ -17,11 +17,11 @@ func newKCandleSnapshotCursor() *kCandleSnapshotCursor {
 }
 
 // of is the newest sighting already passed on for this line, or freshSince when that is later.
-func (cursor *kCandleSnapshotCursor) of(channelKey string, freshSince time.Time) time.Time {
-	cursor.mutex.Lock()
-	defer cursor.mutex.Unlock()
+func (k *kCandleSnapshotCursor) of(channelKey string, freshSince time.Time) time.Time {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
-	if passedUntil := cursor.passedUntil[channelKey]; passedUntil.After(freshSince) {
+	if passedUntil := k.passedUntil[channelKey]; passedUntil.After(freshSince) {
 		return passedUntil
 	}
 
@@ -29,11 +29,11 @@ func (cursor *kCandleSnapshotCursor) of(channelKey string, freshSince time.Time)
 }
 
 // advance records a sighting as passed on; it never moves back.
-func (cursor *kCandleSnapshotCursor) advance(channelKey string, observedAt time.Time) {
-	cursor.mutex.Lock()
-	defer cursor.mutex.Unlock()
+func (k *kCandleSnapshotCursor) advance(channelKey string, observedAt time.Time) {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
 
-	if observedAt.After(cursor.passedUntil[channelKey]) {
-		cursor.passedUntil[channelKey] = observedAt
+	if observedAt.After(k.passedUntil[channelKey]) {
+		k.passedUntil[channelKey] = observedAt
 	}
 }

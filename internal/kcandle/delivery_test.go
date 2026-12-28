@@ -54,12 +54,12 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 	return routerUnderTest{engine: engine, kCandleRepository: kCandleRepository}
 }
 
-func (fixture routerUnderTest) call(method string, target string, body string) *httptest.ResponseRecorder {
+func (r routerUnderTest) call(method string, target string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	r.engine.ServeHTTP(recorder, request)
 	return recorder
 }
 

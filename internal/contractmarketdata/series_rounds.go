@@ -23,12 +23,12 @@ type contractSeriesRounds struct {
 }
 
 // runForWatched catches every watched contract up at once, reporting per-contract failures instead of returning an error.
-func (seriesRounds contractSeriesRounds) runForWatched(
+func (c contractSeriesRounds) runForWatched(
 	executionContext context.Context, catchUp contractCatchUp,
 ) (ContractSeriesIngestionReportDto, error) {
-	currentTime := seriesRounds.now()
+	currentTime := c.now()
 
-	watchedSymbols, findError := seriesRounds.contractTradingSymbols.ListWatched(executionContext)
+	watchedSymbols, findError := c.contractTradingSymbols.ListWatched(executionContext)
 	if findError != nil {
 		return ContractSeriesIngestionReportDto{}, findError
 	}
@@ -48,7 +48,7 @@ func (seriesRounds contractSeriesRounds) runForWatched(
 }
 
 // runForOne catches one registered contract up, watched or not.
-func (seriesRounds contractSeriesRounds) runForOne(
+func (c contractSeriesRounds) runForOne(
 	executionContext context.Context, symbol string, catchUp contractCatchUp,
 ) (ContractSeriesSymbolReportDto, error) {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
@@ -57,7 +57,7 @@ func (seriesRounds contractSeriesRounds) runForOne(
 			"%w: %w", tradingsymbol.ErrTradingSymbolNamed, symbolError)
 	}
 
-	registeredSymbol, isRegistered, findError := seriesRounds.contractTradingSymbols.FindBySymbol(
+	registeredSymbol, isRegistered, findError := c.contractTradingSymbols.FindBySymbol(
 		executionContext, contractSymbol.Value())
 	if findError != nil {
 		return ContractSeriesSymbolReportDto{}, findError
@@ -67,5 +67,5 @@ func (seriesRounds contractSeriesRounds) runForOne(
 			"%w: %s", tradingsymbol.ErrTradingSymbolNotRegistered, contractSymbol.Value())
 	}
 
-	return catchUp(executionContext, registeredSymbol, seriesRounds.now()), nil
+	return catchUp(executionContext, registeredSymbol, c.now()), nil
 }

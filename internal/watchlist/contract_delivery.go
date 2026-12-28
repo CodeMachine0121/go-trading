@@ -24,7 +24,7 @@ func NewContractWatchlistHandler(
 }
 
 // AddToWatchlist handles POST /contract-watchlist; invalid names and unknown codes are the caller's to fix, while an unreachable venue means retry later.
-func (contractWatchlistHandler *ContractWatchlistHandler) AddToWatchlist(
+func (h *ContractWatchlistHandler) AddToWatchlist(
 	ginContext *gin.Context,
 ) {
 	var watchlistEntryRequest ContractWatchlistEntryRequest
@@ -34,10 +34,10 @@ func (contractWatchlistHandler *ContractWatchlistHandler) AddToWatchlist(
 		return
 	}
 
-	addError := contractWatchlistHandler.contractWatchlistUseCase.AddToWatchlist(
+	addError := h.contractWatchlistUseCase.AddToWatchlist(
 		ginContext.Request.Context(), watchlistEntryRequest.Symbol)
 	if addError != nil {
-		contractWatchlistHandler.reportWatchlistFailure(ginContext, addError)
+		h.reportWatchlistFailure(ginContext, addError)
 
 		return
 	}
@@ -47,13 +47,13 @@ func (contractWatchlistHandler *ContractWatchlistHandler) AddToWatchlist(
 
 // RemoveFromWatchlist handles DELETE /contract-watchlist/:symbol.
 // Removing a contract that was not followed succeeds, since the requested state holds either way.
-func (contractWatchlistHandler *ContractWatchlistHandler) RemoveFromWatchlist(
+func (h *ContractWatchlistHandler) RemoveFromWatchlist(
 	ginContext *gin.Context,
 ) {
-	removeError := contractWatchlistHandler.contractWatchlistUseCase.
+	removeError := h.contractWatchlistUseCase.
 		RemoveFromWatchlist(ginContext.Request.Context(), ginContext.Param("symbol"))
 	if removeError != nil {
-		contractWatchlistHandler.reportWatchlistFailure(ginContext, removeError)
+		h.reportWatchlistFailure(ginContext, removeError)
 
 		return
 	}
@@ -61,7 +61,7 @@ func (contractWatchlistHandler *ContractWatchlistHandler) RemoveFromWatchlist(
 	ginContext.Status(http.StatusNoContent)
 }
 
-func (contractWatchlistHandler *ContractWatchlistHandler) reportWatchlistFailure(
+func (h *ContractWatchlistHandler) reportWatchlistFailure(
 	ginContext *gin.Context, watchlistError error,
 ) {
 	switch {

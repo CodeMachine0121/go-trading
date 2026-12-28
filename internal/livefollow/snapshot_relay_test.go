@@ -148,21 +148,21 @@ func newRelayTestBedWith(
 	return testBed
 }
 
-func (testBed *relayTestBed) theReplicaOnDutySaw(closePrice string, observedAt time.Time) {
-	testBed.theReplicaOnDutySawMinute(time.Date(2026, 9, 8, 1, 59, 0, 0, time.UTC), closePrice, false, observedAt)
+func (r *relayTestBed) theReplicaOnDutySaw(closePrice string, observedAt time.Time) {
+	r.theReplicaOnDutySawMinute(time.Date(2026, 9, 8, 1, 59, 0, 0, time.UTC), closePrice, false, observedAt)
 }
 
 // theReplicaOnDutySawMinute stores what the replica on duty saw of one minute, replacing that minute's earlier sighting as the table does.
-func (testBed *relayTestBed) theReplicaOnDutySawMinute(
+func (r *relayTestBed) theReplicaOnDutySawMinute(
 	openTime time.Time, closePrice string, closed bool, observedAt time.Time,
 ) {
-	testBed.mutex.Lock()
-	defer testBed.mutex.Unlock()
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
 
-	testBed.snapshots = slices.DeleteFunc(testBed.snapshots, func(snapshot LiveKCandleSnapshot) bool {
+	r.snapshots = slices.DeleteFunc(r.snapshots, func(snapshot LiveKCandleSnapshot) bool {
 		return snapshot.OpenTime.Equal(openTime)
 	})
-	testBed.snapshots = append(testBed.snapshots, LiveKCandleSnapshot{
+	r.snapshots = append(r.snapshots, LiveKCandleSnapshot{
 		Symbol: "2330", OpenTime: openTime,
 		Open: decimal.RequireFromString("1000"), High: decimal.RequireFromString("1010"),
 		Low: decimal.RequireFromString("990"), Close: decimal.RequireFromString(closePrice),
@@ -444,14 +444,14 @@ func TestRosteredViewersSeeCandlesWhileSnapshotsAreSlow(t *testing.T) {
 }
 
 // theReplicaOnDutyCommitted adds one written snapshot to the table, replacing that symbol's earlier sighting of the same minute.
-func (testBed *relayTestBed) theReplicaOnDutyCommitted(committed LiveKCandleSnapshot) {
-	testBed.mutex.Lock()
-	defer testBed.mutex.Unlock()
+func (r *relayTestBed) theReplicaOnDutyCommitted(committed LiveKCandleSnapshot) {
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
 
-	testBed.snapshots = slices.DeleteFunc(testBed.snapshots, func(snapshot LiveKCandleSnapshot) bool {
+	r.snapshots = slices.DeleteFunc(r.snapshots, func(snapshot LiveKCandleSnapshot) bool {
 		return snapshot.Symbol == committed.Symbol && snapshot.OpenTime.Equal(committed.OpenTime)
 	})
-	testBed.snapshots = append(testBed.snapshots, committed)
+	r.snapshots = append(r.snapshots, committed)
 }
 
 // A relay reads past the newest sighting it passed on, so the replica on duty must write sightings in the order it saw them,

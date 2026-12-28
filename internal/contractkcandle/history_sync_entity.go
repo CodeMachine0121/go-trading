@@ -37,30 +37,30 @@ type ContractKCandleHistorySyncRun struct {
 	PositionStatisticFetchFailureReason string `gorm:"column:position_statistic_fetch_failure_reason;type:text;not null;default:''"`
 }
 
-func (contractKCandleHistorySyncRun ContractKCandleHistorySyncRun) TableName() string {
+func (c ContractKCandleHistorySyncRun) TableName() string {
 	return "KCandleContractHistorySyncRuns"
 }
 
 // ToDto reuses the spot run's progress shape and adds position statistic progress beside it.
-func (contractKCandleHistorySyncRun ContractKCandleHistorySyncRun) ToDto() ContractKCandleHistorySyncRunDto {
+func (c ContractKCandleHistorySyncRun) ToDto() ContractKCandleHistorySyncRunDto {
 	return ContractKCandleHistorySyncRunDto{KCandleHistorySyncRunDto: kcandle.KCandleHistorySyncRunDto{
-		ID:                 contractKCandleHistorySyncRun.ID,
-		Symbol:             contractKCandleHistorySyncRun.Symbol,
-		LookbackDays:       contractKCandleHistorySyncRun.LookbackDays,
-		Status:             string(kcandle.NewKCandleHistorySyncRunStatusVo(contractKCandleHistorySyncRun.Status)),
-		TotalChunks:        contractKCandleHistorySyncRun.TotalChunks,
-		CompletedChunks:    contractKCandleHistorySyncRun.CompletedChunks,
-		StoredCount:        contractKCandleHistorySyncRun.StoredCount,
-		SkippedCount:       contractKCandleHistorySyncRun.SkippedCount,
-		FetchFailureReason: contractKCandleHistorySyncRun.FetchFailureReason,
-		FailureReason:      contractKCandleHistorySyncRun.FailureReason,
-		StartedAt:          contractKCandleHistorySyncRun.StartedAt.UTC(),
-		FinishedAt:         contractKCandleHistorySyncRun.FinishedAt,
+		ID:                 c.ID,
+		Symbol:             c.Symbol,
+		LookbackDays:       c.LookbackDays,
+		Status:             string(kcandle.NewKCandleHistorySyncRunStatusVo(c.Status)),
+		TotalChunks:        c.TotalChunks,
+		CompletedChunks:    c.CompletedChunks,
+		StoredCount:        c.StoredCount,
+		SkippedCount:       c.SkippedCount,
+		FetchFailureReason: c.FetchFailureReason,
+		FailureReason:      c.FailureReason,
+		StartedAt:          c.StartedAt.UTC(),
+		FinishedAt:         c.FinishedAt,
 	}, PositionStatistic: contractmarketdata.ContractPositionStatisticSyncProgressDto{
-		TotalDays:          contractKCandleHistorySyncRun.PositionStatisticTotalDays,
-		CompletedDays:      contractKCandleHistorySyncRun.PositionStatisticCompletedDays,
-		StoredCount:        contractKCandleHistorySyncRun.PositionStatisticStoredCount,
-		SkippedCount:       contractKCandleHistorySyncRun.PositionStatisticSkippedCount,
-		FetchFailureReason: contractKCandleHistorySyncRun.PositionStatisticFetchFailureReason,
+		TotalDays:          c.PositionStatisticTotalDays,
+		CompletedDays:      c.PositionStatisticCompletedDays,
+		StoredCount:        c.PositionStatisticStoredCount,
+		SkippedCount:       c.PositionStatisticSkippedCount,
+		FetchFailureReason: c.PositionStatisticFetchFailureReason,
 	}}
 }

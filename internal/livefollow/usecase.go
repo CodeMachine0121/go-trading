@@ -64,10 +64,10 @@ func NewKCandleFollowUseCase(
 }
 
 // WatchKCandles joins the viewer to the symbol's follow, starting it if needed; the viewer leaves when their context ends, and the returned channel closes then or when the live follow stops.
-func (kCandleFollowUseCase *KCandleFollowUseCase) WatchKCandles(
+func (u *KCandleFollowUseCase) WatchKCandles(
 	executionContext context.Context, symbol string,
 ) (<-chan KCandleFollowUpdateDto, error) {
-	registeredSymbol, isRegistered, findError := kCandleFollowUseCase.tradingSymbols.
+	registeredSymbol, isRegistered, findError := u.tradingSymbols.
 		FindBySymbol(executionContext, symbol)
 	if findError != nil {
 		return nil, findError
@@ -78,14 +78,14 @@ func (kCandleFollowUseCase *KCandleFollowUseCase) WatchKCandles(
 		return nil, fmt.Errorf("%w: %s", tradingsymbol.ErrTradingSymbolNotRegistered, symbol)
 	}
 
-	marketDomain := kCandleFollowUseCase.marketCatalogDomain.MarketOf(registeredSymbol.Market)
+	marketDomain := u.marketCatalogDomain.MarketOf(registeredSymbol.Market)
 
 	if !marketDomain.FollowsFixedRoster() {
-		return kCandleFollowUseCase.registry.watch(
-			executionContext, symbol, marketDomain.Value(), kCandleFollowUseCase.feed)
+		return u.registry.watch(
+			executionContext, symbol, marketDomain.Value(), u.feed)
 	}
 
-	rosteredUpdates, isOnRoster, watchError := kCandleFollowUseCase.registry.watchFollowed(executionContext, symbol)
+	rosteredUpdates, isOnRoster, watchError := u.registry.watchFollowed(executionContext, symbol)
 	if watchError != nil || isOnRoster {
 		return rosteredUpdates, watchError
 	}
@@ -95,7 +95,7 @@ func (kCandleFollowUseCase *KCandleFollowUseCase) WatchKCandles(
 	updates := make(chan KCandleFollowUpdateDto, 1)
 	updates <- KCandleFollowUpdateDto{
 		Symbol: symbol,
-		Status: kCandleFollowUseCase.statusWithoutPlace(marketDomain, kCandleFollowUseCase.now()),
+		Status: u.statusWithoutPlace(marketDomain, u.now()),
 	}
 	go func() {
 		<-executionContext.Done()
@@ -107,38 +107,38 @@ func (kCandleFollowUseCase *KCandleFollowUseCase) WatchKCandles(
 
 // RefreshFixedFollows gives the live places of ceiling-limited markets to the earliest-registered watched symbols, followed from the source; only the replica on duty does this.
 // Places are released before new ones are taken, because exceeding the source's limit even briefly drops every place.
-func (kCandleFollowUseCase *KCandleFollowUseCase) RefreshFixedFollows(
+func (u *KCandleFollowUseCase) RefreshFixedFollows(
 	executionContext context.Context,
 ) error {
-	return kCandleFollowUseCase.followRoster(executionContext, kCandleFollowUseCase.feed)
+	return u.followRoster(executionContext, u.feed)
 }
 
 // RefreshRelayedFollows follows the same roster from what the replica on duty saw, for a replica off duty, so its viewers see live updates without spending a place.
-func (kCandleFollowUseCase *KCandleFollowUseCase) RefreshRelayedFollows(
+func (u *KCandleFollowUseCase) RefreshRelayedFollows(
 	executionContext context.Context,
 ) error {
-	return kCandleFollowUseCase.followRoster(executionContext, kCandleFollowUseCase.relayFeed)
+	return u.followRoster(executionContext, u.relayFeed)
 }
 
 // followRoster follows the roster from the given feed, swapping any line of the other feed for one of this one.
-func (kCandleFollowUseCase *KCandleFollowUseCase) followRoster(
+func (u *KCandleFollowUseCase) followRoster(
 	executionContext context.Context, feed *kCandleFollowFeed,
 ) error {
-	watchedSymbols, findError := kCandleFollowUseCase.tradingSymbols.ListWatched(
+	watchedSymbols, findError := u.tradingSymbols.ListWatched(
 		executionContext)
 	if findError != nil {
 		return findError
 	}
 
 	// One clock reading for the whole round, so the roster and the end reasons use the same trading day.
-	currentTime := kCandleFollowUseCase.now()
+	currentTime := u.now()
 
 	// Same roster the console reads, so what it promises and what this does cannot drift.
 	wantedChannels := tradingsymbol.NewLiveFollowRosterDomain(
-		watchedSymbols, kCandleFollowUseCase.marketCatalogDomain, currentTime).Channels()
+		watchedSymbols, u.marketCatalogDomain, currentTime).Channels()
 
 	// Lines and symbols are retired separately: a roster change replaces a line, but symbols on both old and new lines must not be told they lost their place.
-	departing, retired := kCandleFollowUseCase.registry.takeUnwanted(wantedChannels, feed)
+	departing, retired := u.registry.takeUnwanted(wantedChannels, feed)
 	isRetired := make(map[string]bool, len(retired))
 	for _, retiredFollow := range retired {
 		isRetired[retiredFollow.symbol] = true
@@ -150,18 +150,18 @@ func (kCandleFollowUseCase *KCandleFollowUseCase) followRoster(
 
 	// The end reason must be decided now; afterwards "market closed" and "place taken" look identical.
 	for _, retiredFollow := range retired {
-		retiredFollow.publishWithoutPlace(kCandleFollowUseCase.statusWithoutPlace(
-			kCandleFollowUseCase.marketCatalogDomain.MarketOf(string(retiredFollow.market)), currentTime))
+		retiredFollow.publishWithoutPlace(u.statusWithoutPlace(
+			u.marketCatalogDomain.MarketOf(string(retiredFollow.market)), currentTime))
 		retiredFollow.end()
 	}
 
-	kCandleFollowUseCase.registry.openMissing(executionContext, wantedChannels, feed)
+	u.registry.openMissing(executionContext, wantedChannels, feed)
 
 	return nil
 }
 
 // statusWithoutPlace tells a shut market, whose updates come back by themselves, from a place given to another symbol.
-func (kCandleFollowUseCase *KCandleFollowUseCase) statusWithoutPlace(
+func (u *KCandleFollowUseCase) statusWithoutPlace(
 	marketDomain market.MarketDomain, currentTime time.Time,
 ) string {
 	if marketDomain.IsOpen(currentTime) {
@@ -172,30 +172,30 @@ func (kCandleFollowUseCase *KCandleFollowUseCase) statusWithoutPlace(
 }
 
 // Stop ends every follow and closes all viewers' updates, then stores what is still queued; viewers arriving afterwards are turned away.
-func (kCandleFollowUseCase *KCandleFollowUseCase) Stop() {
-	if !kCandleFollowUseCase.registry.stop() {
+func (u *KCandleFollowUseCase) Stop() {
+	if !u.registry.stop() {
 		return
 	}
 
 	// Every channel has ended, so no report can queue more while the persistence drains.
-	kCandleFollowUseCase.persistence.stop(kCandleFollowPersistenceDrainGrace)
+	u.persistence.stop(kCandleFollowPersistenceDrainGrace)
 }
 
 // FollowedSymbolCount is how many symbols are followed, however many watch each.
-func (kCandleFollowUseCase *KCandleFollowUseCase) FollowedSymbolCount() int {
-	return kCandleFollowUseCase.registry.followedSymbolCount()
+func (u *KCandleFollowUseCase) FollowedSymbolCount() int {
+	return u.registry.followedSymbolCount()
 }
 
 // report passes the candle on to viewers first, then hands storage to the persistence worker: the snapshot for the replicas off duty when rostered, and the candle itself once closed.
-func (kCandleFollowUseCase *KCandleFollowUseCase) report(
+func (u *KCandleFollowUseCase) report(
 	follow *kCandleFollowSymbol, liveKCandle LiveKCandleVo,
 ) {
-	now := kCandleFollowUseCase.now()
+	now := u.now()
 	admitted := follow.pass(liveKCandle, now)
 
 	// Every sighting is passed on, throttled or not, so relays see the same minutes the source reported.
 	if follow.isOnARoster {
-		kCandleFollowUseCase.persistence.enqueueSnapshot(
+		u.persistence.enqueueSnapshot(
 			NewLiveKCandleSnapshotDomain(liveKCandle, now).ToEntity())
 	}
 
@@ -211,12 +211,12 @@ func (kCandleFollowUseCase *KCandleFollowUseCase) report(
 
 		return
 	}
-	kCandleFollowUseCase.persistence.enqueueClosedCandle(kCandleDomain.ToEntity())
+	u.persistence.enqueueClosedCandle(kCandleDomain.ToEntity())
 }
 
 // reportRelayed only passes the candle on: the replica on duty already stores the closed one.
-func (kCandleFollowUseCase *KCandleFollowUseCase) reportRelayed(
+func (u *KCandleFollowUseCase) reportRelayed(
 	follow *kCandleFollowSymbol, liveKCandle LiveKCandleVo,
 ) {
-	follow.pass(liveKCandle, kCandleFollowUseCase.now())
+	follow.pass(liveKCandle, u.now())
 }

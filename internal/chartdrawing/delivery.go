@@ -74,9 +74,9 @@ type ChartDrawingBoardRequest struct {
 	Drawings []ChartDrawingRequest `json:"drawings"`
 }
 
-func (boardRequest ChartDrawingBoardRequest) ToReplaceDto(placeDto ChartDrawingBoardPlaceDto) ChartDrawingBoardReplaceDto {
-	writeDtos := make([]ChartDrawingWriteDto, 0, len(boardRequest.Drawings))
-	for _, drawingRequest := range boardRequest.Drawings {
+func (c ChartDrawingBoardRequest) ToReplaceDto(placeDto ChartDrawingBoardPlaceDto) ChartDrawingBoardReplaceDto {
+	writeDtos := make([]ChartDrawingWriteDto, 0, len(c.Drawings))
+	for _, drawingRequest := range c.Drawings {
 		anchorDtos := make([]ChartDrawingAnchorDto, 0, len(drawingRequest.Anchors))
 		for _, anchorRequest := range drawingRequest.Anchors {
 			anchorDtos = append(anchorDtos, ChartDrawingAnchorDto{
@@ -98,7 +98,7 @@ func (boardRequest ChartDrawingBoardRequest) ToReplaceDto(placeDto ChartDrawingB
 		})
 	}
 
-	return ChartDrawingBoardReplaceDto{Place: placeDto, Revision: *boardRequest.Revision, Drawings: writeDtos}
+	return ChartDrawingBoardReplaceDto{Place: placeDto, Revision: *c.Revision, Drawings: writeDtos}
 }
 
 type AssistantChartDrawingAnchorRequest struct {
@@ -121,11 +121,11 @@ type AssistantChartDrawingBatchRequest struct {
 	Drawings []AssistantChartDrawingRequest `json:"drawings"`
 }
 
-func (batchRequest AssistantChartDrawingBatchRequest) ToBatchDto(
+func (a AssistantChartDrawingBatchRequest) ToBatchDto(
 	placeDto ChartDrawingBoardPlaceDto,
 ) AssistantChartDrawingBatchDto {
-	writeDtos := make([]AssistantChartDrawingWriteDto, 0, len(batchRequest.Drawings))
-	for _, drawingRequest := range batchRequest.Drawings {
+	writeDtos := make([]AssistantChartDrawingWriteDto, 0, len(a.Drawings))
+	for _, drawingRequest := range a.Drawings {
 		anchorDtos := make([]AssistantChartDrawingAnchorWriteDto, 0, len(drawingRequest.Anchors))
 		for _, anchorRequest := range drawingRequest.Anchors {
 			anchorDtos = append(anchorDtos, AssistantChartDrawingAnchorWriteDto{
@@ -143,7 +143,7 @@ func (batchRequest AssistantChartDrawingBatchRequest) ToBatchDto(
 	}
 
 	return AssistantChartDrawingBatchDto{
-		Place: placeDto, Interval: batchRequest.Interval, Drawings: writeDtos,
+		Place: placeDto, Interval: a.Interval, Drawings: writeDtos,
 	}
 }
 
@@ -155,18 +155,18 @@ func NewChartDrawingHandler(chartDrawingUseCase *ChartDrawingUseCase) *ChartDraw
 	return &ChartDrawingHandler{chartDrawingUseCase: chartDrawingUseCase}
 }
 
-func (chartDrawingHandler *ChartDrawingHandler) GetBoard(ginContext *gin.Context) {
-	boardDto, err := chartDrawingHandler.chartDrawingUseCase.GetBoard(
-		ginContext.Request.Context(), chartDrawingHandler.placeOf(ginContext))
+func (h *ChartDrawingHandler) GetBoard(ginContext *gin.Context) {
+	boardDto, err := h.chartDrawingUseCase.GetBoard(
+		ginContext.Request.Context(), h.placeOf(ginContext))
 	if err != nil {
-		chartDrawingHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, boardDto)
 }
 
-func (chartDrawingHandler *ChartDrawingHandler) ReplaceBoard(ginContext *gin.Context) {
+func (h *ChartDrawingHandler) ReplaceBoard(ginContext *gin.Context) {
 	var boardRequest ChartDrawingBoardRequest
 	if bindError := ginContext.ShouldBindJSON(&boardRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{
@@ -175,27 +175,27 @@ func (chartDrawingHandler *ChartDrawingHandler) ReplaceBoard(ginContext *gin.Con
 		return
 	}
 
-	boardDto, err := chartDrawingHandler.chartDrawingUseCase.ReplaceBoard(
-		ginContext.Request.Context(), boardRequest.ToReplaceDto(chartDrawingHandler.placeOf(ginContext)))
+	boardDto, err := h.chartDrawingUseCase.ReplaceBoard(
+		ginContext.Request.Context(), boardRequest.ToReplaceDto(h.placeOf(ginContext)))
 	if err != nil {
-		chartDrawingHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, boardDto)
 }
 
-func (chartDrawingHandler *ChartDrawingHandler) AddAssistantDrawings(ginContext *gin.Context) {
+func (h *ChartDrawingHandler) AddAssistantDrawings(ginContext *gin.Context) {
 	var batchRequest AssistantChartDrawingBatchRequest
 	if bindError := ginContext.ShouldBindJSON(&batchRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	additionDto, err := chartDrawingHandler.chartDrawingUseCase.AddAssistantDrawings(
-		ginContext.Request.Context(), batchRequest.ToBatchDto(chartDrawingHandler.placeOf(ginContext)))
+	additionDto, err := h.chartDrawingUseCase.AddAssistantDrawings(
+		ginContext.Request.Context(), batchRequest.ToBatchDto(h.placeOf(ginContext)))
 	if err != nil {
-		chartDrawingHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -203,7 +203,7 @@ func (chartDrawingHandler *ChartDrawingHandler) AddAssistantDrawings(ginContext 
 }
 
 // RemoveAssistantDrawings removes every assistant drawing when ids is absent or empty.
-func (chartDrawingHandler *ChartDrawingHandler) RemoveAssistantDrawings(ginContext *gin.Context) {
+func (h *ChartDrawingHandler) RemoveAssistantDrawings(ginContext *gin.Context) {
 	drawingIDs := make([]uint, 0)
 	for _, token := range strings.Split(ginContext.Query("ids"), ",") {
 		trimmedToken := strings.TrimSpace(token)
@@ -219,19 +219,19 @@ func (chartDrawingHandler *ChartDrawingHandler) RemoveAssistantDrawings(ginConte
 		drawingIDs = append(drawingIDs, uint(drawingID))
 	}
 
-	resultDto, err := chartDrawingHandler.chartDrawingUseCase.RemoveAssistantDrawings(
+	resultDto, err := h.chartDrawingUseCase.RemoveAssistantDrawings(
 		ginContext.Request.Context(), AssistantChartDrawingRemovalDto{
-			Place: chartDrawingHandler.placeOf(ginContext), DrawingIDs: drawingIDs,
+			Place: h.placeOf(ginContext), DrawingIDs: drawingIDs,
 		})
 	if err != nil {
-		chartDrawingHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, resultDto)
 }
 
-func (chartDrawingHandler *ChartDrawingHandler) placeOf(ginContext *gin.Context) ChartDrawingBoardPlaceDto {
+func (h *ChartDrawingHandler) placeOf(ginContext *gin.Context) ChartDrawingBoardPlaceDto {
 	return ChartDrawingBoardPlaceDto{
 		OwnerID: user.CurrentUserID(ginContext),
 		Market:  ginContext.Param("market"),
@@ -239,7 +239,7 @@ func (chartDrawingHandler *ChartDrawingHandler) placeOf(ginContext *gin.Context)
 	}
 }
 
-func (chartDrawingHandler *ChartDrawingHandler) respondWithError(ginContext *gin.Context, err error) {
+func (h *ChartDrawingHandler) respondWithError(ginContext *gin.Context, err error) {
 	if revisionConflictError, isRevisionConflict := errors.AsType[ChartDrawingBoardRevisionConflictError](err); isRevisionConflict {
 		ginContext.JSON(http.StatusConflict, gin.H{
 			"message": revisionConflictError.Error(), "board": revisionConflictError.CurrentBoard,

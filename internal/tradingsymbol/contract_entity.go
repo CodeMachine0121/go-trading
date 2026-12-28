@@ -26,26 +26,26 @@ type ContractTradingSymbol struct {
 	SpecificationUpdatedAt *time.Time          `gorm:"column:specification_updated_at;type:timestamptz"`
 }
 
-func (contractTradingSymbol ContractTradingSymbol) TableName() string {
+func (c ContractTradingSymbol) TableName() string {
 	return "ContractTradingSymbols"
 }
 
-func (contractTradingSymbol ContractTradingSymbol) ToDto() ContractTradingSymbolDto {
+func (c ContractTradingSymbol) ToDto() ContractTradingSymbolDto {
 	contractTradingSymbolDto := ContractTradingSymbolDto{
-		Symbol:    contractTradingSymbol.Symbol,
-		IsWatched: contractTradingSymbol.IsWatched,
+		Symbol:    c.Symbol,
+		IsWatched: c.IsWatched,
 	}
 
-	if contractTradingSymbol.SpecificationUpdatedAt != nil && contractTradingSymbol.FundingIntervalHours != nil {
+	if c.SpecificationUpdatedAt != nil && c.FundingIntervalHours != nil {
 		contractTradingSymbolDto.TradingSpecification = &ContractTradingSpecificationDto{
-			TickSize:               contractTradingSymbol.TickSize.Decimal,
-			QuantityStep:           contractTradingSymbol.QuantityStep.Decimal,
-			MinimumQuantity:        contractTradingSymbol.MinimumQuantity.Decimal,
-			MinimumNotional:        contractTradingSymbol.MinimumNotional.Decimal,
-			MaintenanceMarginRate:  contractTradingSymbol.MaintenanceMarginRate.Decimal,
-			LiquidationFeeRate:     contractTradingSymbol.LiquidationFeeRate.Decimal,
-			FundingIntervalHours:   *contractTradingSymbol.FundingIntervalHours,
-			SpecificationUpdatedAt: contractTradingSymbol.SpecificationUpdatedAt.UTC(),
+			TickSize:               c.TickSize.Decimal,
+			QuantityStep:           c.QuantityStep.Decimal,
+			MinimumQuantity:        c.MinimumQuantity.Decimal,
+			MinimumNotional:        c.MinimumNotional.Decimal,
+			MaintenanceMarginRate:  c.MaintenanceMarginRate.Decimal,
+			LiquidationFeeRate:     c.LiquidationFeeRate.Decimal,
+			FundingIntervalHours:   *c.FundingIntervalHours,
+			SpecificationUpdatedAt: c.SpecificationUpdatedAt.UTC(),
 		}
 	}
 
