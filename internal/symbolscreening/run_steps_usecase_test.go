@@ -20,30 +20,30 @@ import (
 )
 
 // writesDownEveryStep notes every write of the run in the order it lands, and hands the ending on.
-func (underTest symbolScreeningUnderTest) writesDownEveryStep(run SymbolScreeningRun, symbols ...string) *[]string {
+func (s symbolScreeningUnderTest) writesDownEveryStep(run SymbolScreeningRun, symbols ...string) *[]string {
 	steps := &[]string{}
-	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(run, true, nil).Once()
-	underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
-	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+	s.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(run, true, nil).Once()
+	s.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
+	s.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
 		RunAndReturn(func(context.Context) ([]contractmarketdata.ContractMaintenanceMarginLadderVo, error) {
 			*steps = append(*steps, "read the margin ladders")
 			return nil, nil
 		}).Once()
-	underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).
+	s.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).
 		RunAndReturn(func(context.Context, uint) ([]SymbolScreeningCandidate, error) {
 			*steps = append(*steps, "read the candidates")
 			return screeningCandidates(symbols...), nil
 		}).Once()
-	underTest.candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).
+	s.candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, candidate SymbolScreeningCandidate) error {
 			*steps = append(*steps, fmt.Sprintf("%s %s", candidate.Symbol, candidate.Status))
 			return nil
 		}).Maybe()
-	underTest.runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).
+	s.runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, written SymbolScreeningRun) (bool, error) {
 			*steps = append(*steps, fmt.Sprintf("run %s %d", written.Status, written.ProcessedCandidateCount))
 			if written.Status != "running" {
-				underTest.runEnded <- written
+				s.runEnded <- written
 			}
 			return true, nil
 		}).Maybe()

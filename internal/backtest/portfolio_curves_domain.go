@@ -18,12 +18,12 @@ func NewPortfolioCurvesDomain() PortfolioCurvesDomain {
 	return PortfolioCurvesDomain{equity: NewCombinedEquityCurveDomain(), buyAndHold: NewCombinedEquityCurveDomain()}
 }
 
-func (curvesDomain PortfolioCurvesDomain) Add(sleeve BacktestSleeveDomain, share decimal.Decimal) {
-	curvesDomain.equity.Add(sleeve.resultDto.Summary.InitialCapital, sleeve.resultDto.EquityCurve, backtestUnitCapital)
-	curvesDomain.buyAndHold.Add(backtestUnitCapital, sleeve.buyAndHoldPoints, share)
+func (p PortfolioCurvesDomain) Add(sleeve BacktestSleeveDomain, share decimal.Decimal) {
+	p.equity.Add(sleeve.resultDto.Summary.InitialCapital, sleeve.resultDto.EquityCurve, backtestUnitCapital)
+	p.buyAndHold.Add(backtestUnitCapital, sleeve.buyAndHoldPoints, share)
 }
 
-func (curvesDomain PortfolioCurvesDomain) Measured(
+func (p PortfolioCurvesDomain) Measured(
 	initialCapital decimal.Decimal, accumulation *PortfolioAccumulationDomain,
 ) PortfolioPerformanceDomain {
 	performance := PortfolioPerformanceDomain{
@@ -32,12 +32,12 @@ func (curvesDomain PortfolioCurvesDomain) Measured(
 		ledger:          NewCashFlowLedgerDomain(),
 	}
 	depositedByOpenTime := accumulation.DepositedByOpenTime()
-	for _, equityPoint := range curvesDomain.equity.Points() {
+	for _, equityPoint := range p.equity.Points() {
 		performance.equityCurve.Record(equityPoint.OpenTime, equityPoint.Equity)
 		performance.ledger.Record(
 			equityPoint.OpenTime, depositedByOpenTime[equityPoint.OpenTime.Unix()], equityPoint.Equity)
 	}
-	for _, equityPoint := range curvesDomain.buyAndHold.Points() {
+	for _, equityPoint := range p.buyAndHold.Points() {
 		performance.buyAndHoldCurve.Record(equityPoint.OpenTime, equityPoint.Equity)
 	}
 
@@ -59,16 +59,16 @@ type PortfolioPerformanceDomain struct {
 }
 
 // MeasuredOnto fills in the figures read off the curves.
-func (performanceDomain PortfolioPerformanceDomain) MeasuredOnto(
+func (p PortfolioPerformanceDomain) MeasuredOnto(
 	summaryDto BacktestSummaryDto, tradingDaysPerYear int,
 ) BacktestSummaryDto {
-	summaryDto.FinalEquity = performanceDomain.equityCurve.FinalEquity()
-	summaryDto.TotalReturnRate = performanceDomain.growthCurve.TotalReturnRate()
-	summaryDto.MaximumDrawdown = performanceDomain.growthCurve.MaximumDrawdown()
-	summaryDto.BacktestRiskAdjustedReturnDto = performanceDomain.growthCurve.RiskAdjustedReturnDto(tradingDaysPerYear)
+	summaryDto.FinalEquity = p.equityCurve.FinalEquity()
+	summaryDto.TotalReturnRate = p.growthCurve.TotalReturnRate()
+	summaryDto.MaximumDrawdown = p.growthCurve.MaximumDrawdown()
+	summaryDto.BacktestRiskAdjustedReturnDto = p.growthCurve.RiskAdjustedReturnDto(tradingDaysPerYear)
 
-	buyAndHoldReturnRate := performanceDomain.buyAndHoldCurve.TotalReturnRate()
-	buyAndHoldDrawdown := performanceDomain.buyAndHoldCurve.MaximumDrawdown()
+	buyAndHoldReturnRate := p.buyAndHoldCurve.TotalReturnRate()
+	buyAndHoldDrawdown := p.buyAndHoldCurve.MaximumDrawdown()
 	excessReturn := summaryDto.TotalReturnRate - buyAndHoldReturnRate
 	summaryDto.BacktestBuyAndHoldBenchmarkDto = BacktestBuyAndHoldBenchmarkDto{
 		BuyAndHoldTotalReturnRate: &buyAndHoldReturnRate,
@@ -91,25 +91,25 @@ func NewCombinedEquityCurveDomain() *CombinedEquityCurveDomain {
 }
 
 // Add counts openingEquity until the curve's own first point.
-func (combinedCurveDomain *CombinedEquityCurveDomain) Add(
+func (c *CombinedEquityCurveDomain) Add(
 	openingEquity decimal.Decimal, pointDtos []EquityPointDto, share decimal.Decimal,
 ) {
-	combinedCurveDomain.openingEquity = combinedCurveDomain.openingEquity.Add(openingEquity.Mul(share))
+	c.openingEquity = c.openingEquity.Add(openingEquity.Mul(share))
 	previousEquity := openingEquity
 	for _, pointDto := range pointDtos {
 		openTime := pointDto.OpenTime.Unix()
-		combinedCurveDomain.changesByOpenTime[openTime] = combinedCurveDomain.changesByOpenTime[openTime].
+		c.changesByOpenTime[openTime] = c.changesByOpenTime[openTime].
 			Add(pointDto.Equity.Sub(previousEquity).Mul(share))
 		previousEquity = pointDto.Equity
 	}
 }
 
 // Points holds one point per moment any curve has one, oldest first.
-func (combinedCurveDomain *CombinedEquityCurveDomain) Points() []EquityPointVo {
-	points := make([]EquityPointVo, 0, len(combinedCurveDomain.changesByOpenTime))
-	equity := combinedCurveDomain.openingEquity
-	for _, openTime := range slices.Sorted(maps.Keys(combinedCurveDomain.changesByOpenTime)) {
-		equity = equity.Add(combinedCurveDomain.changesByOpenTime[openTime])
+func (c *CombinedEquityCurveDomain) Points() []EquityPointVo {
+	points := make([]EquityPointVo, 0, len(c.changesByOpenTime))
+	equity := c.openingEquity
+	for _, openTime := range slices.Sorted(maps.Keys(c.changesByOpenTime)) {
+		equity = equity.Add(c.changesByOpenTime[openTime])
 		points = append(points, EquityPointVo{OpenTime: time.Unix(openTime, 0).UTC(), Equity: equity})
 	}
 

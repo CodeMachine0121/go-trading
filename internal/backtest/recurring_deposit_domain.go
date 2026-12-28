@@ -95,12 +95,12 @@ func NewDcaPlanDomain(execution BacktestExecutionDto) (DcaPlanDomain, error) {
 	return plan, nil
 }
 
-func (planDomain DcaPlanDomain) Accumulates() bool {
-	return planDomain.accumulates
+func (d DcaPlanDomain) Accumulates() bool {
+	return d.accumulates
 }
 
-func (planDomain DcaPlanDomain) ExecutionMode() BacktestExecutionModeVo {
-	if planDomain.accumulates {
+func (d DcaPlanDomain) ExecutionMode() BacktestExecutionModeVo {
+	if d.accumulates {
 		return BacktestExecutionModeDcaAccumulation
 	}
 
@@ -108,8 +108,8 @@ func (planDomain DcaPlanDomain) ExecutionMode() BacktestExecutionModeVo {
 }
 
 // Settle refuses what an accumulating replay cannot use and fills in its own default fill timing; a single position's request comes back untouched.
-func (planDomain DcaPlanDomain) Settle(requestDto BacktestRequestDto) (BacktestRequestDto, error) {
-	if !planDomain.accumulates {
+func (d DcaPlanDomain) Settle(requestDto BacktestRequestDto) (BacktestRequestDto, error) {
+	if !d.accumulates {
 		return requestDto, nil
 	}
 
@@ -135,10 +135,10 @@ func (planDomain DcaPlanDomain) Settle(requestDto BacktestRequestDto) (BacktestR
 }
 
 // TrancheFrom is what one buy signal spends, never more than what is left of the period's budget.
-func (planDomain DcaPlanDomain) TrancheFrom(remainingBudget decimal.Decimal) decimal.Decimal {
-	if planDomain.trancheMode == OrderSizingModeHalfRemainingBudget {
+func (d DcaPlanDomain) TrancheFrom(remainingBudget decimal.Decimal) decimal.Decimal {
+	if d.trancheMode == OrderSizingModeHalfRemainingBudget {
 		return remainingBudget.Div(decimal.NewFromInt(2))
 	}
 
-	return decimal.Min(planDomain.trancheAmount, remainingBudget)
+	return decimal.Min(d.trancheAmount, remainingBudget)
 }

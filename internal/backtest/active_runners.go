@@ -19,50 +19,50 @@ func newActiveRunners() *activeRunners {
 	return &activeRunners{byRunID: map[uint]*backtestRunner{}}
 }
 
-func (runners *activeRunners) Add(backtestRunID uint, runner *backtestRunner) {
-	runners.mutex.Lock()
-	defer runners.mutex.Unlock()
+func (a *activeRunners) Add(backtestRunID uint, runner *backtestRunner) {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
 
-	runners.count++
-	runners.ended.Add(1)
-	runners.byRunID[backtestRunID] = runner
+	a.count++
+	a.ended.Add(1)
+	a.byRunID[backtestRunID] = runner
 }
 
 // End is called once for each Add, when nothing of the run is left to do.
-func (runners *activeRunners) End(backtestRunID uint) {
-	runners.mutex.Lock()
-	defer runners.mutex.Unlock()
+func (a *activeRunners) End(backtestRunID uint) {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
 
-	delete(runners.byRunID, backtestRunID)
-	runners.count--
-	runners.ended.Done()
+	delete(a.byRunID, backtestRunID)
+	a.count--
+	a.ended.Done()
 }
 
-func (runners *activeRunners) ByRunID(backtestRunID uint) (*backtestRunner, bool) {
-	runners.mutex.Lock()
-	defer runners.mutex.Unlock()
+func (a *activeRunners) ByRunID(backtestRunID uint) (*backtestRunner, bool) {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
 
-	runner, isRunningHere := runners.byRunID[backtestRunID]
+	runner, isRunningHere := a.byRunID[backtestRunID]
 
 	return runner, isRunningHere
 }
 
-func (runners *activeRunners) Count() int {
-	runners.mutex.Lock()
-	defer runners.mutex.Unlock()
+func (a *activeRunners) Count() int {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
 
-	return runners.count
+	return a.count
 }
 
 // List is a copy, so its runners can be told to stop while others end.
-func (runners *activeRunners) List() []*backtestRunner {
-	runners.mutex.Lock()
-	defer runners.mutex.Unlock()
+func (a *activeRunners) List() []*backtestRunner {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
 
-	return slices.Collect(maps.Values(runners.byRunID))
+	return slices.Collect(maps.Values(a.byRunID))
 }
 
 // WaitUntilEnded must not race an Add.
-func (runners *activeRunners) WaitUntilEnded() {
-	runners.ended.Wait()
+func (a *activeRunners) WaitUntilEnded() {
+	a.ended.Wait()
 }

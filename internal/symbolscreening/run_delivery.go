@@ -6,6 +6,6 @@ type SymbolScreeningRunRequest struct {
 	Symbols   string `json:"symbols"`
 }
 
-func (request SymbolScreeningRunRequest) ToSubmissionDto() SymbolScreeningRunSubmissionDto {
-	return SymbolScreeningRunSubmissionDto{ProfileID: request.ProfileID, SymbolList: request.Symbols}
+func (s SymbolScreeningRunRequest) ToSubmissionDto() SymbolScreeningRunSubmissionDto {
+	return SymbolScreeningRunSubmissionDto{ProfileID: s.ProfileID, SymbolList: s.Symbols}
 }

@@ -50,19 +50,19 @@ func newMarketplaceRouterUnderTest(t *testing.T) marketplaceRouterUnderTest {
 	}
 }
 
-func (fixture marketplaceRouterUnderTest) send(method string, target string) *httptest.ResponseRecorder {
+func (m marketplaceRouterUnderTest) send(method string, target string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, nil)
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	m.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }
 
-func (fixture marketplaceRouterUnderTest) sendUnproven(method string, target string) *httptest.ResponseRecorder {
+func (m marketplaceRouterUnderTest) sendUnproven(method string, target string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, nil)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	m.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }

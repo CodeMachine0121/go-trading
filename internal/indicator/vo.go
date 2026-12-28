@@ -14,10 +14,10 @@ type IndicatorValueVo struct {
 	Signal position.SignalVo
 }
 
-func (indicatorValueVo IndicatorValueVo) ToDto() IndicatorValueDto {
+func (i IndicatorValueVo) ToDto() IndicatorValueDto {
 	return IndicatorValueDto{
-		IsList:   indicatorValueVo.IsList,
-		Numbers:  indicatorValueVo.Numbers,
-		Booleans: indicatorValueVo.Booleans,
+		IsList:   i.IsList,
+		Numbers:  i.Numbers,
+		Booleans: i.Booleans,
 	}
 }

@@ -116,20 +116,20 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	}
 }
 
-func (fixture contractBacktestRouterUnderTest) post(path string, body string) *httptest.ResponseRecorder {
+func (c contractBacktestRouterUnderTest) post(path string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	c.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }
 
-func (fixture contractBacktestRouterUnderTest) expectASpecifiedSymbol() {
+func (c contractBacktestRouterUnderTest) expectASpecifiedSymbol() {
 	confirmedAt := backtestRouterStart
 	fundingIntervalHours := 8
-	fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+	c.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{
 			Symbol:                 "BTCUSDT",
 			QuantityStep:           decimal.NewNullDecimal(decimal.RequireFromString("0.001")),

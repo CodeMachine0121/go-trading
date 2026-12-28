@@ -26,18 +26,18 @@ func NewBacktestParameterSweepUseCase(
 }
 
 // Validate judges the axes, then every value of every axis by the rules a single replay of its kind is judged by, naming the first value refused, then the cell count, and last every whole cell, naming the first combination refused. Every request it judges is a cell that will run: a value is judged beside the other axis' first value, never beside the number the swept field was submitted with, so nothing that never runs can refuse a sweep. Contract venue rules are read once for the whole sweep; a failure to read them, or any other failure that is not a refusal, comes back unchanged.
-func (sweepUseCase *BacktestParameterSweepUseCase) Validate(
+func (u *BacktestParameterSweepUseCase) Validate(
 	executionContext context.Context, kind string, request BacktestRunRequestDto, sweepDto ParameterSweepDto,
 ) error {
 	runKind := NewBacktestRunKindVo(kind)
-	sweepDomain, sweepError := NewParameterSweepDomain(runKind, request, sweepDto, sweepUseCase.maximumCellCount)
+	sweepDomain, sweepError := NewParameterSweepDomain(runKind, request, sweepDto, u.maximumCellCount)
 	if sweepError != nil {
 		return sweepError
 	}
 
 	trials := sweepDomain.AxisValueTrials()
 	// The combinations are listed only once they fit the cap.
-	cellCountError := sweepDomain.CheckCellCount(sweepUseCase.maximumCellCount)
+	cellCountError := sweepDomain.CheckCellCount(u.maximumCellCount)
 	if cellCountError == nil {
 		trials = append(trials, sweepDomain.CombinationTrials()...)
 	}
@@ -46,7 +46,7 @@ func (sweepUseCase *BacktestParameterSweepUseCase) Validate(
 		judgedRequests = append(judgedRequests, trial.Request())
 	}
 
-	refusedIndex, validationError := sweepUseCase.replay.ValidateAll(executionContext, runKind, judgedRequests)
+	refusedIndex, validationError := u.replay.ValidateAll(executionContext, runKind, judgedRequests)
 	if validationError != nil {
 		if refusedIndex < 0 || !errors.Is(validationError, ErrBacktestValidation) {
 			return validationError
@@ -59,7 +59,7 @@ func (sweepUseCase *BacktestParameterSweepUseCase) Validate(
 }
 
 // Run replays the cells one after another, each exactly as a single replay of that request would run; a failing cell is recorded and the rest still run, while a cancel or the sweep's own allowance running out ends it with no matrix. It checks no cell cap and judges no value: callers run only a sweep Validate accepted when it was submitted.
-func (sweepUseCase *BacktestParameterSweepUseCase) Run(
+func (u *BacktestParameterSweepUseCase) Run(
 	executionContext context.Context, requestDto ParameterSweepRequestDto, progress indicator.IReplayProgressSink,
 ) (ParameterSweepResultDto, error) {
 	allowance := NewReplayAllowanceDomain(requestDto.TimeAllowance)
@@ -77,7 +77,7 @@ func (sweepUseCase *BacktestParameterSweepUseCase) Run(
 	cellDtos := make([]ParameterSweepCellDto, 0, len(cells))
 	for cellIndex, values := range cells {
 		// Each cell is bounded only by the sweep, so the sweep holds the one allowance.
-		resultDto, replayError := sweepUseCase.replay.Replay(sweepContext, runKind, sweepDomain.CellRequest(values), 0,
+		resultDto, replayError := u.replay.Replay(sweepContext, runKind, sweepDomain.CellRequest(values), 0,
 			newSweepProgressSink(progress, cellIndex, len(cells)))
 		if replayError != nil {
 			if sweepContext.Err() != nil {

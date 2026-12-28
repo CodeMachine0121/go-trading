@@ -12,9 +12,9 @@ type EquityPointVo struct {
 	Equity   decimal.Decimal
 }
 
-func (equityPointVo EquityPointVo) ToDto() EquityPointDto {
+func (e EquityPointVo) ToDto() EquityPointDto {
 	return EquityPointDto{
-		OpenTime: equityPointVo.OpenTime.UTC(),
-		Equity:   equityPointVo.Equity,
+		OpenTime: e.OpenTime.UTC(),
+		Equity:   e.Equity,
 	}
 }

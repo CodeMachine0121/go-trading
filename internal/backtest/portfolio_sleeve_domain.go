@@ -20,26 +20,26 @@ type BacktestSleeveDomain struct {
 	completeMonths []ReplayMonthVo
 }
 
-func (sleeveDomain BacktestSleeveDomain) ToPortfolioSymbolResultDto(
+func (b BacktestSleeveDomain) ToPortfolioSymbolResultDto(
 	symbol string, weight decimal.Decimal,
 ) PortfolioSymbolResultDto {
-	symbolResultDto := PortfolioSymbolResultDto{Symbol: symbol, Weight: weight, Summary: sleeveDomain.resultDto.Summary}
-	if sleeveDomain.resultDto.DcaReportDto != nil {
-		symbolResultDto.DcaBaselineComparison = sleeveDomain.resultDto.DcaBaselineComparison
+	symbolResultDto := PortfolioSymbolResultDto{Symbol: symbol, Weight: weight, Summary: b.resultDto.Summary}
+	if b.resultDto.DcaReportDto != nil {
+		symbolResultDto.DcaBaselineComparison = b.resultDto.DcaBaselineComparison
 	}
 
 	return symbolResultDto
 }
 
 // CorrelationsWith is this sleeve's row of the matrix; it stands at ownIndex among the sleeves, where it is one.
-func (sleeveDomain BacktestSleeveDomain) CorrelationsWith(sleeves []BacktestSleeveDomain, ownIndex int) []*float64 {
+func (b BacktestSleeveDomain) CorrelationsWith(sleeves []BacktestSleeveDomain, ownIndex int) []*float64 {
 	correlations := make([]*float64, 0, len(sleeves))
 	for sleeveIndex, sleeve := range sleeves {
 		if sleeveIndex == ownIndex {
 			correlations = append(correlations, new(1.0))
 			continue
 		}
-		correlations = append(correlations, sleeveDomain.CorrelationWith(sleeve))
+		correlations = append(correlations, b.CorrelationWith(sleeve))
 	}
 
 	return correlations
@@ -47,7 +47,7 @@ func (sleeveDomain BacktestSleeveDomain) CorrelationsWith(sleeves []BacktestSlee
 
 // CorrelationWith is Pearson's, over the returns between the dates both symbols traded.
 // It is nil with fewer than two such returns, when either symbol's never vary, or when they are beyond what a float can work out.
-func (sleeveDomain BacktestSleeveDomain) CorrelationWith(other BacktestSleeveDomain) *float64 {
+func (b BacktestSleeveDomain) CorrelationWith(other BacktestSleeveDomain) *float64 {
 	otherCloses := make(map[time.Time]decimal.Decimal, len(other.dailyCloses))
 	for _, otherClose := range other.dailyCloses {
 		otherCloses[otherClose.Date] = otherClose.Close
@@ -55,7 +55,7 @@ func (sleeveDomain BacktestSleeveDomain) CorrelationWith(other BacktestSleeveDom
 
 	returns, otherReturns := make([]float64, 0), make([]float64, 0)
 	previousClose, previousOtherClose := decimal.Zero, decimal.Zero
-	for _, dailyClose := range sleeveDomain.dailyCloses {
+	for _, dailyClose := range b.dailyCloses {
 		otherClose, bothTraded := otherCloses[dailyClose.Date]
 		if !bothTraded {
 			continue

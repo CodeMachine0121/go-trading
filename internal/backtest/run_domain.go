@@ -29,72 +29,72 @@ func NewBacktestRunDomain(backtestRun BacktestRun) BacktestRunDomain {
 	}
 }
 
-func (backtestRunDomain BacktestRunDomain) Kind() BacktestRunKindVo {
-	return backtestRunDomain.kind
+func (b BacktestRunDomain) Kind() BacktestRunKindVo {
+	return b.kind
 }
 
-func (backtestRunDomain BacktestRunDomain) Request() BacktestRunRequestDto {
-	return backtestRunDomain.backtestRun.Request
+func (b BacktestRunDomain) Request() BacktestRunRequestDto {
+	return b.backtestRun.Request
 }
 
-func (backtestRunDomain BacktestRunDomain) IsActive() bool {
-	return backtestRunDomain.status == BacktestRunQueued || backtestRunDomain.status == BacktestRunRunning
+func (b BacktestRunDomain) IsActive() bool {
+	return b.status == BacktestRunQueued || b.status == BacktestRunRunning
 }
 
 // IsRunningOn is false once the run was ended or handed to another replica.
-func (backtestRunDomain BacktestRunDomain) IsRunningOn(replicaName string) bool {
-	return backtestRunDomain.status == BacktestRunRunning && backtestRunDomain.backtestRun.ReplicaName == replicaName
+func (b BacktestRunDomain) IsRunningOn(replicaName string) bool {
+	return b.status == BacktestRunRunning && b.backtestRun.ReplicaName == replicaName
 }
 
 // ProgressPercent is whole bars done out of the total, floored so 100 is only reported when every bar is done.
-func (backtestRunDomain BacktestRunDomain) ProgressPercent() int {
-	if backtestRunDomain.status == BacktestRunSucceeded {
+func (b BacktestRunDomain) ProgressPercent() int {
+	if b.status == BacktestRunSucceeded {
 		return 100
 	}
-	if backtestRunDomain.backtestRun.TotalBarCount <= 0 {
+	if b.backtestRun.TotalBarCount <= 0 {
 		return 0
 	}
 
-	return min(100, backtestRunDomain.backtestRun.CompletedBarCount*100/backtestRunDomain.backtestRun.TotalBarCount)
+	return min(100, b.backtestRun.CompletedBarCount*100/b.backtestRun.TotalBarCount)
 }
 
-func (backtestRunDomain BacktestRunDomain) Claimed(replicaName string, startedAt time.Time) BacktestRunDomain {
+func (b BacktestRunDomain) Claimed(replicaName string, startedAt time.Time) BacktestRunDomain {
 	startedAtUtc := startedAt.UTC()
-	backtestRunDomain.backtestRun.Status = string(BacktestRunRunning)
-	backtestRunDomain.backtestRun.ReplicaName = replicaName
-	backtestRunDomain.backtestRun.StartedAt = &startedAtUtc
-	backtestRunDomain.status = BacktestRunRunning
+	b.backtestRun.Status = string(BacktestRunRunning)
+	b.backtestRun.ReplicaName = replicaName
+	b.backtestRun.StartedAt = &startedAtUtc
+	b.status = BacktestRunRunning
 
-	return backtestRunDomain
+	return b
 }
 
 // Advanced records how far the replay has got; the total is given each time because a strategy with several sources counts every source's bars.
-func (backtestRunDomain BacktestRunDomain) Advanced(completedBarCount int, totalBarCount int) BacktestRunDomain {
-	backtestRunDomain.backtestRun.CompletedBarCount = completedBarCount
-	backtestRunDomain.backtestRun.TotalBarCount = totalBarCount
+func (b BacktestRunDomain) Advanced(completedBarCount int, totalBarCount int) BacktestRunDomain {
+	b.backtestRun.CompletedBarCount = completedBarCount
+	b.backtestRun.TotalBarCount = totalBarCount
 
-	return backtestRunDomain
+	return b
 }
 
-func (backtestRunDomain BacktestRunDomain) Succeeded(
+func (b BacktestRunDomain) Succeeded(
 	summary BacktestRunSummaryDto, finishedAt time.Time,
 ) BacktestRunDomain {
 	finishedAtUtc := finishedAt.UTC()
-	backtestRunDomain.backtestRun.Status = string(BacktestRunSucceeded)
-	backtestRunDomain.backtestRun.TotalReturnRate = &summary.TotalReturnRate
-	backtestRunDomain.backtestRun.MaximumDrawdown = &summary.MaximumDrawdown
-	backtestRunDomain.backtestRun.TradeCount = &summary.TradeCount
-	backtestRunDomain.backtestRun.CombinedValidationReturnRate = summary.CombinedValidationReturnRate
-	backtestRunDomain.backtestRun.WalkForwardEfficiency = summary.WalkForwardEfficiency
-	backtestRunDomain.backtestRun.CompletedBarCount = backtestRunDomain.backtestRun.TotalBarCount
-	backtestRunDomain.backtestRun.FinishedAt = &finishedAtUtc
-	backtestRunDomain.status = BacktestRunSucceeded
+	b.backtestRun.Status = string(BacktestRunSucceeded)
+	b.backtestRun.TotalReturnRate = &summary.TotalReturnRate
+	b.backtestRun.MaximumDrawdown = &summary.MaximumDrawdown
+	b.backtestRun.TradeCount = &summary.TradeCount
+	b.backtestRun.CombinedValidationReturnRate = summary.CombinedValidationReturnRate
+	b.backtestRun.WalkForwardEfficiency = summary.WalkForwardEfficiency
+	b.backtestRun.CompletedBarCount = b.backtestRun.TotalBarCount
+	b.backtestRun.FinishedAt = &finishedAtUtc
+	b.status = BacktestRunSucceeded
 
-	return backtestRunDomain
+	return b
 }
 
 // FailedFor closes the run with why it did not finish, in the words the person reads; a stop for a restart says so whatever the replay reported.
-func (backtestRunDomain BacktestRunDomain) FailedFor(
+func (b BacktestRunDomain) FailedFor(
 	replayError error, interrupted bool, finishedAt time.Time,
 ) BacktestRunDomain {
 	reason := backtestRunBrokeDownReason
@@ -108,33 +108,33 @@ func (backtestRunDomain BacktestRunDomain) FailedFor(
 	}
 
 	finishedAtUtc := finishedAt.UTC()
-	backtestRunDomain.backtestRun.Status = string(BacktestRunFailed)
-	backtestRunDomain.backtestRun.FailureReason = reason
-	backtestRunDomain.backtestRun.FinishedAt = &finishedAtUtc
-	backtestRunDomain.status = BacktestRunFailed
+	b.backtestRun.Status = string(BacktestRunFailed)
+	b.backtestRun.FailureReason = reason
+	b.backtestRun.FinishedAt = &finishedAtUtc
+	b.status = BacktestRunFailed
 
-	return backtestRunDomain
+	return b
 }
 
-func (backtestRunDomain BacktestRunDomain) Cancelled(cancelledAt time.Time) (BacktestRunDomain, error) {
-	if !backtestRunDomain.IsActive() {
+func (b BacktestRunDomain) Cancelled(cancelledAt time.Time) (BacktestRunDomain, error) {
+	if !b.IsActive() {
 		return BacktestRunDomain{}, ErrBacktestRunAlreadyEnded
 	}
 
 	cancelledAtUtc := cancelledAt.UTC()
-	backtestRunDomain.backtestRun.Status = string(BacktestRunCancelled)
-	backtestRunDomain.backtestRun.FinishedAt = &cancelledAtUtc
-	backtestRunDomain.status = BacktestRunCancelled
+	b.backtestRun.Status = string(BacktestRunCancelled)
+	b.backtestRun.FinishedAt = &cancelledAtUtc
+	b.status = BacktestRunCancelled
 
-	return backtestRunDomain, nil
+	return b, nil
 }
 
-func (backtestRunDomain BacktestRunDomain) ToEntity() BacktestRun {
-	return backtestRunDomain.backtestRun
+func (b BacktestRunDomain) ToEntity() BacktestRun {
+	return b.backtestRun
 }
 
-func (backtestRunDomain BacktestRunDomain) ToDto() BacktestRunDto {
-	backtestRun := backtestRunDomain.backtestRun
+func (b BacktestRunDomain) ToDto() BacktestRunDto {
+	backtestRun := b.backtestRun
 
 	leverage := (*decimal.Decimal)(nil)
 	tradingMode := (*string)(nil)
@@ -146,7 +146,7 @@ func (backtestRunDomain BacktestRunDomain) ToDto() BacktestRunDto {
 	}
 
 	// A sweep has no single report, so it carries its description instead of the headline figures.
-	sweep := NewSweptRunDomain(backtestRunDomain)
+	sweep := NewSweptRunDomain(b)
 	totalReturnRate, maximumDrawdown, tradeCount := backtestRun.TotalReturnRate, backtestRun.MaximumDrawdown, backtestRun.TradeCount
 	if backtestRun.Request.ParameterSweep != nil {
 		totalReturnRate, maximumDrawdown, tradeCount = nil, nil, nil
@@ -157,9 +157,9 @@ func (backtestRunDomain BacktestRunDomain) ToDto() BacktestRunDto {
 
 	return BacktestRunDto{
 		ID:                    backtestRun.ID,
-		Kind:                  string(backtestRunDomain.kind),
-		Status:                string(backtestRunDomain.status),
-		ProgressPercent:       backtestRunDomain.ProgressPercent(),
+		Kind:                  string(b.kind),
+		Status:                string(b.status),
+		ProgressPercent:       b.ProgressPercent(),
 		Symbol:                backtestRun.Symbol,
 		Interval:              backtestRun.Interval,
 		StartTime:             backtestRun.StartTime.UTC(),
@@ -211,18 +211,18 @@ func NewSweptRunDomain(run BacktestRunDomain) SweptRunDomain {
 	return SweptRunDomain{run: run, description: &description}
 }
 
-func (sweptRunDomain SweptRunDomain) ParameterSweepDto() *ParameterSweepDescriptionDto {
-	return sweptRunDomain.description
+func (s SweptRunDomain) ParameterSweepDto() *ParameterSweepDescriptionDto {
+	return s.description
 }
 
 // WalkForwardValidationDto cuts the windows as of the submit, so a list shows the ones the run went through.
-func (sweptRunDomain SweptRunDomain) WalkForwardValidationDto() *WalkForwardValidationDescriptionDto {
-	backtestRun := sweptRunDomain.run.backtestRun
-	if sweptRunDomain.description == nil || backtestRun.Request.WalkForwardValidation == nil {
+func (s SweptRunDomain) WalkForwardValidationDto() *WalkForwardValidationDescriptionDto {
+	backtestRun := s.run.backtestRun
+	if s.description == nil || backtestRun.Request.WalkForwardValidation == nil {
 		return nil
 	}
-	walkForwardDomain, walkForwardError := NewWalkForwardValidationDomain(sweptRunDomain.run.kind,
-		backtestRun.Request, sweptRunDomain.description.CellCount, 0, backtestRun.SubmittedAt)
+	walkForwardDomain, walkForwardError := NewWalkForwardValidationDomain(s.run.kind,
+		backtestRun.Request, s.description.CellCount, 0, backtestRun.SubmittedAt)
 	if walkForwardError != nil {
 		return nil
 	}
@@ -232,8 +232,8 @@ func (sweptRunDomain SweptRunDomain) WalkForwardValidationDto() *WalkForwardVali
 	return &walkForwardDescription
 }
 
-func (backtestRunDomain BacktestRunDomain) ToDetailDto(result *BacktestRunResultDto) BacktestRunDetailDto {
-	return BacktestRunDetailDto{BacktestRunDto: backtestRunDomain.ToDto(), Result: result}
+func (b BacktestRunDomain) ToDetailDto(result *BacktestRunResultDto) BacktestRunDetailDto {
+	return BacktestRunDetailDto{BacktestRunDto: b.ToDto(), Result: result}
 }
 
 var ErrBacktestRunNotFound = errors.New("backtest run not found")

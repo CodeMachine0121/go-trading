@@ -40,50 +40,50 @@ func NewBacktestBuyAndHoldDomain(
 }
 
 // FillAt is called beside every strategy fill; only the first one with a positive price buys, so the benchmark can never see a price before the strategy does.
-func (backtestBuyAndHoldDomain *BacktestBuyAndHoldDomain) FillAt(fillPrice decimal.Decimal) {
-	if backtestBuyAndHoldDomain.isHolding {
+func (b *BacktestBuyAndHoldDomain) FillAt(fillPrice decimal.Decimal) {
+	if b.isHolding {
 		return
 	}
 
-	entryPrice := backtestBuyAndHoldDomain.slippage.BuyingAt(fillPrice)
+	entryPrice := b.slippage.BuyingAt(fillPrice)
 	if !entryPrice.IsPositive() {
 		return
 	}
 
-	stake := backtestBuyAndHoldDomain.transactionCosts.MaximumStakeFrom(
-		backtestBuyAndHoldDomain.initialCapital)
-	backtestBuyAndHoldDomain.entryPrice = entryPrice
-	backtestBuyAndHoldDomain.stake = stake
-	backtestBuyAndHoldDomain.remainingCash = backtestBuyAndHoldDomain.initialCapital.
+	stake := b.transactionCosts.MaximumStakeFrom(
+		b.initialCapital)
+	b.entryPrice = entryPrice
+	b.stake = stake
+	b.remainingCash = b.initialCapital.
 		Sub(stake).
-		Sub(backtestBuyAndHoldDomain.transactionCosts.EntryCostFor(stake))
-	backtestBuyAndHoldDomain.isHolding = true
+		Sub(b.transactionCosts.EntryCostFor(stake))
+	b.isHolding = true
 }
 
 // Record values the stake as stake × close ÷ entry price rather than through a unit count, so 100 → 120 is exactly +20%; for one-times-leveraged contracts this is the same value.
-func (backtestBuyAndHoldDomain *BacktestBuyAndHoldDomain) Record(
+func (b *BacktestBuyAndHoldDomain) Record(
 	candleTime time.Time, closePrice decimal.Decimal,
 ) {
-	equity := backtestBuyAndHoldDomain.remainingCash
-	if backtestBuyAndHoldDomain.isHolding {
-		equity = equity.Add(backtestBuyAndHoldDomain.stake.Mul(closePrice).
-			Div(backtestBuyAndHoldDomain.entryPrice))
+	equity := b.remainingCash
+	if b.isHolding {
+		equity = equity.Add(b.stake.Mul(closePrice).
+			Div(b.entryPrice))
 	}
 
-	backtestBuyAndHoldDomain.equityCurve.Record(candleTime, equity)
+	b.equityCurve.Record(candleTime, equity)
 }
 
 // ToDto subtracts final equities in decimal before converting, so a tie is exactly zero rather than a float residue.
-func (backtestBuyAndHoldDomain *BacktestBuyAndHoldDomain) ToDto(
+func (b *BacktestBuyAndHoldDomain) ToDto(
 	strategyFinalEquity decimal.Decimal,
 ) BacktestBuyAndHoldBenchmarkDto {
-	totalReturnRate := backtestBuyAndHoldDomain.equityCurve.TotalReturnRate()
-	maximumDrawdown := backtestBuyAndHoldDomain.equityCurve.MaximumDrawdown()
+	totalReturnRate := b.equityCurve.TotalReturnRate()
+	maximumDrawdown := b.equityCurve.MaximumDrawdown()
 	excessReturn := 0.0
-	if backtestBuyAndHoldDomain.initialCapital.IsPositive() {
+	if b.initialCapital.IsPositive() {
 		excessReturn, _ = strategyFinalEquity.
-			Sub(backtestBuyAndHoldDomain.equityCurve.FinalEquity()).
-			Div(backtestBuyAndHoldDomain.initialCapital).Float64()
+			Sub(b.equityCurve.FinalEquity()).
+			Div(b.initialCapital).Float64()
 	}
 
 	return BacktestBuyAndHoldBenchmarkDto{
@@ -111,70 +111,70 @@ func NewBacktestEquityCurveDomain(initialCapital decimal.Decimal) *BacktestEquit
 }
 
 // Record is called exactly once per replayed candle, keeping the curve aligned with the candles.
-func (backtestEquityCurveDomain *BacktestEquityCurveDomain) Record(
+func (b *BacktestEquityCurveDomain) Record(
 	candleTime time.Time, equity decimal.Decimal,
 ) {
-	backtestEquityCurveDomain.points = append(
-		backtestEquityCurveDomain.points,
+	b.points = append(
+		b.points,
 		EquityPointVo{OpenTime: candleTime, Equity: equity})
 
-	if equity.GreaterThan(backtestEquityCurveDomain.peakEquity) {
-		backtestEquityCurveDomain.peakEquity = equity
+	if equity.GreaterThan(b.peakEquity) {
+		b.peakEquity = equity
 	}
 
 	// A non-positive peak has no meaningful drawdown.
-	if !backtestEquityCurveDomain.peakEquity.IsPositive() {
+	if !b.peakEquity.IsPositive() {
 		return
 	}
 
-	drawdown, _ := backtestEquityCurveDomain.peakEquity.Sub(equity).
-		Div(backtestEquityCurveDomain.peakEquity).Float64()
-	backtestEquityCurveDomain.maximumDrawdown = max(
-		backtestEquityCurveDomain.maximumDrawdown, drawdown)
+	drawdown, _ := b.peakEquity.Sub(equity).
+		Div(b.peakEquity).Float64()
+	b.maximumDrawdown = max(
+		b.maximumDrawdown, drawdown)
 }
 
-func (backtestEquityCurveDomain *BacktestEquityCurveDomain) PointDtos() []EquityPointDto {
-	equityPointDtos := make([]EquityPointDto, 0, len(backtestEquityCurveDomain.points))
-	for _, equityPoint := range backtestEquityCurveDomain.points {
+func (b *BacktestEquityCurveDomain) PointDtos() []EquityPointDto {
+	equityPointDtos := make([]EquityPointDto, 0, len(b.points))
+	for _, equityPoint := range b.points {
 		equityPointDtos = append(equityPointDtos, equityPoint.ToDto())
 	}
 
 	return equityPointDtos
 }
 
-func (backtestEquityCurveDomain *BacktestEquityCurveDomain) MaximumDrawdown() float64 {
-	return backtestEquityCurveDomain.maximumDrawdown
+func (b *BacktestEquityCurveDomain) MaximumDrawdown() float64 {
+	return b.maximumDrawdown
 }
 
 // FinalEquity is the initial capital when nothing was recorded.
-func (backtestEquityCurveDomain *BacktestEquityCurveDomain) FinalEquity() decimal.Decimal {
-	if len(backtestEquityCurveDomain.points) == 0 {
-		return backtestEquityCurveDomain.initialCapital
+func (b *BacktestEquityCurveDomain) FinalEquity() decimal.Decimal {
+	if len(b.points) == 0 {
+		return b.initialCapital
 	}
 
-	return backtestEquityCurveDomain.points[len(backtestEquityCurveDomain.points)-1].Equity
+	return b.points[len(b.points)-1].Equity
 }
 
-func (backtestEquityCurveDomain *BacktestEquityCurveDomain) TotalReturnRate() float64 {
-	if !backtestEquityCurveDomain.initialCapital.IsPositive() {
+func (b *BacktestEquityCurveDomain) TotalReturnRate() float64 {
+	if !b.initialCapital.IsPositive() {
 		return 0
 	}
 
-	totalReturnRate, _ := backtestEquityCurveDomain.FinalEquity().
-		Sub(backtestEquityCurveDomain.initialCapital).
-		Div(backtestEquityCurveDomain.initialCapital).Float64()
+	totalReturnRate, _ := b.FinalEquity().
+		Sub(b.initialCapital).
+		Div(b.initialCapital).Float64()
 
 	return totalReturnRate
 }
 
 // RiskAdjustedReturnDto is the seam any curve (strategy or benchmark) uses to be measured by the same arithmetic and the same drawdown.
-func (backtestEquityCurveDomain *BacktestEquityCurveDomain) RiskAdjustedReturnDto(
+func (b *BacktestEquityCurveDomain) RiskAdjustedReturnDto(
 	tradingDaysPerYear int,
 ) BacktestRiskAdjustedReturnDto {
 	return NewBacktestRiskAdjustedReturnDomain(
-		backtestEquityCurveDomain.initialCapital,
-		backtestEquityCurveDomain.points,
-		backtestEquityCurveDomain.maximumDrawdown,
+		b.initialCapital,
+		b.points,
+		b.maximumDrawdown,
 		tradingDaysPerYear).ToDto()
 }
 
@@ -239,8 +239,8 @@ func NewBacktestRiskAdjustedReturnDomain(
 }
 
 // SharpeRatio uses a zero risk-free rate and the sample standard deviation of daily returns.
-func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) SharpeRatio() *float64 {
-	dailyReturns := riskAdjustedReturnDomain.dailyReturns
+func (b BacktestRiskAdjustedReturnDomain) SharpeRatio() *float64 {
+	dailyReturns := b.dailyReturns
 	if len(dailyReturns) < 2 {
 		return nil
 	}
@@ -253,20 +253,20 @@ func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) SharpeRatio() *
 		return nil
 	}
 
-	mean := riskAdjustedReturnDomain.meanOf(dailyReturns)
+	mean := b.meanOf(dailyReturns)
 	squaredDeviationSum := 0.0
 	for _, dailyReturn := range dailyReturns {
 		squaredDeviationSum += (dailyReturn - mean) * (dailyReturn - mean)
 	}
 	standardDeviation := math.Sqrt(squaredDeviationSum / float64(len(dailyReturns)-1))
 
-	return riskAdjustedReturnDomain.finiteOrNil(
-		mean / standardDeviation * math.Sqrt(float64(riskAdjustedReturnDomain.tradingDaysPerYear)))
+	return b.finiteOrNil(
+		mean / standardDeviation * math.Sqrt(float64(b.tradingDaysPerYear)))
 }
 
 // SortinoRatio uses a zero target, dividing the squared losses by every day rather than only losing ones.
-func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) SortinoRatio() *float64 {
-	dailyReturns := riskAdjustedReturnDomain.dailyReturns
+func (b BacktestRiskAdjustedReturnDomain) SortinoRatio() *float64 {
+	dailyReturns := b.dailyReturns
 	if len(dailyReturns) < 2 {
 		return nil
 	}
@@ -284,39 +284,39 @@ func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) SortinoRatio() 
 	}
 	downsideDeviation := math.Sqrt(squaredLossSum / float64(len(dailyReturns)))
 
-	return riskAdjustedReturnDomain.finiteOrNil(
-		riskAdjustedReturnDomain.meanOf(dailyReturns) / downsideDeviation *
-			math.Sqrt(float64(riskAdjustedReturnDomain.tradingDaysPerYear)))
+	return b.finiteOrNil(
+		b.meanOf(dailyReturns) / downsideDeviation *
+			math.Sqrt(float64(b.tradingDaysPerYear)))
 }
 
 // CalmarRatio annualises by compounding over the number of daily returns; an account at or below zero counts as a −100% year.
-func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) CalmarRatio() *float64 {
-	dailyReturns := riskAdjustedReturnDomain.dailyReturns
-	if len(dailyReturns) < 2 || riskAdjustedReturnDomain.maximumDrawdown <= 0 {
+func (b BacktestRiskAdjustedReturnDomain) CalmarRatio() *float64 {
+	dailyReturns := b.dailyReturns
+	if len(dailyReturns) < 2 || b.maximumDrawdown <= 0 {
 		return nil
 	}
 
-	growth, _ := riskAdjustedReturnDomain.points[len(riskAdjustedReturnDomain.points)-1].Equity.
-		Div(riskAdjustedReturnDomain.initialCapital).Float64()
+	growth, _ := b.points[len(b.points)-1].Equity.
+		Div(b.initialCapital).Float64()
 	annualReturnRate := -1.0
 	if growth > 0 {
 		annualReturnRate = math.Pow(growth,
-			float64(riskAdjustedReturnDomain.tradingDaysPerYear)/float64(len(dailyReturns))) - 1
+			float64(b.tradingDaysPerYear)/float64(len(dailyReturns))) - 1
 	}
 
-	return riskAdjustedReturnDomain.finiteOrNil(
-		annualReturnRate / riskAdjustedReturnDomain.maximumDrawdown)
+	return b.finiteOrNil(
+		annualReturnRate / b.maximumDrawdown)
 }
 
-func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) ToDto() BacktestRiskAdjustedReturnDto {
+func (b BacktestRiskAdjustedReturnDomain) ToDto() BacktestRiskAdjustedReturnDto {
 	return BacktestRiskAdjustedReturnDto{
-		SharpeRatio:  riskAdjustedReturnDomain.SharpeRatio(),
-		SortinoRatio: riskAdjustedReturnDomain.SortinoRatio(),
-		CalmarRatio:  riskAdjustedReturnDomain.CalmarRatio(),
+		SharpeRatio:  b.SharpeRatio(),
+		SortinoRatio: b.SortinoRatio(),
+		CalmarRatio:  b.CalmarRatio(),
 	}
 }
 
-func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) meanOf(dailyReturns []float64) float64 {
+func (b BacktestRiskAdjustedReturnDomain) meanOf(dailyReturns []float64) float64 {
 	sum := 0.0
 	for _, dailyReturn := range dailyReturns {
 		sum += dailyReturn
@@ -326,7 +326,7 @@ func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) meanOf(dailyRet
 }
 
 // finiteOrNil keeps an overflowing annualisation from ever reaching JSON, which cannot encode infinity.
-func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) finiteOrNil(ratio float64) *float64 {
+func (b BacktestRiskAdjustedReturnDomain) finiteOrNil(ratio float64) *float64 {
 	if math.IsInf(ratio, 0) || math.IsNaN(ratio) {
 		return nil
 	}
@@ -343,9 +343,9 @@ func NewBacktestTradeStatisticsDomain(outcomes []position.TradeOutcomeVo) Backte
 	return BacktestTradeStatisticsDomain{outcomes: outcomes}
 }
 
-func (statisticsDomain BacktestTradeStatisticsDomain) ToDto() BacktestTradeStatisticsDto {
+func (b BacktestTradeStatisticsDomain) ToDto() BacktestTradeStatisticsDto {
 	statisticsDto := BacktestTradeStatisticsDto{}
-	if len(statisticsDomain.outcomes) == 0 {
+	if len(b.outcomes) == 0 {
 		return statisticsDto
 	}
 
@@ -357,7 +357,7 @@ func (statisticsDomain BacktestTradeStatisticsDomain) ToDto() BacktestTradeStati
 	holdingSecondsTotal := int64(0)
 	consecutiveLossCount := 0
 
-	for _, outcome := range statisticsDomain.outcomes {
+	for _, outcome := range b.outcomes {
 		netTotal = netTotal.Add(outcome.NetProfit)
 		grossTotal = grossTotal.Add(outcome.GrossProfit)
 		costTotal = costTotal.Add(outcome.TransactionCost)
@@ -376,7 +376,7 @@ func (statisticsDomain BacktestTradeStatisticsDomain) ToDto() BacktestTradeStati
 		}
 	}
 
-	tradeCount := int64(len(statisticsDomain.outcomes))
+	tradeCount := int64(len(b.outcomes))
 	statisticsDto.Expectancy = decimal.NewNullDecimal(netTotal.Div(decimal.NewFromInt(tradeCount)))
 	averageHoldingSeconds := holdingSecondsTotal / tradeCount
 	statisticsDto.AverageHoldingSeconds = &averageHoldingSeconds

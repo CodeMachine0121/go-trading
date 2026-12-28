@@ -34,10 +34,10 @@ func NewContractBacktestAccountDomain(
 }
 
 // SettleFundingWithin applies the bar's own settlements (from its open up to but excluding its close) to the position carried into it; a settlement without a mark price uses the bar's mark close.
-func (accountDomain *ContractBacktestAccountDomain) SettleFundingWithin(
+func (c *ContractBacktestAccountDomain) SettleFundingWithin(
 	bucket contractkcandle.ContractKCandleDto, settlements []contractmarketdata.ContractFundingRateSettlement,
 ) {
-	if !accountDomain.hasOpenPosition {
+	if !c.hasOpenPosition {
 		return
 	}
 
@@ -47,28 +47,28 @@ func (accountDomain *ContractBacktestAccountDomain) SettleFundingWithin(
 			markPrice = settlement.MarkPrice.Decimal
 		}
 
-		accountDomain.openPosition.SettleFunding(settlement.FundingRate, markPrice)
+		c.openPosition.SettleFunding(settlement.FundingRate, markPrice)
 	}
 }
 
 // ApplyExitLevels closes the open position if the bar reached its stop, liquidation price or take profit.
-func (accountDomain *ContractBacktestAccountDomain) ApplyExitLevels(
+func (c *ContractBacktestAccountDomain) ApplyExitLevels(
 	bucket contractkcandle.ContractKCandleDto, candleTime time.Time,
 ) {
-	if !accountDomain.hasOpenPosition {
+	if !c.hasOpenPosition {
 		return
 	}
 
-	closedTrade, isExited := accountDomain.openPosition.ExitOn(bucket, candleTime)
+	closedTrade, isExited := c.openPosition.ExitOn(bucket, candleTime)
 	if !isExited {
 		return
 	}
 
-	accountDomain.settleOpenPosition(closedTrade)
+	c.settleOpenPosition(closedTrade)
 }
 
 // Apply keeps a position already facing the target way, otherwise closes it first and opens from the resulting cash, so an unaffordable reversal leaves the account flat.
-func (accountDomain *ContractBacktestAccountDomain) Apply(
+func (c *ContractBacktestAccountDomain) Apply(
 	targetPosition position.TargetPositionVo, candleTime time.Time, closePrice decimal.Decimal,
 ) {
 	if targetPosition == position.TargetPositionUnchanged {
@@ -81,62 +81,62 @@ func (accountDomain *ContractBacktestAccountDomain) Apply(
 	}
 	wantsPosition := targetPosition != position.TargetPositionFlat
 
-	if accountDomain.hasOpenPosition {
-		if wantsPosition && accountDomain.openPosition.Direction() == targetDirection {
+	if c.hasOpenPosition {
+		if wantsPosition && c.openPosition.Direction() == targetDirection {
 			return
 		}
 
-		accountDomain.settleOpenPosition(
-			accountDomain.openPosition.ClosedBySignalAt(candleTime, closePrice))
+		c.settleOpenPosition(
+			c.openPosition.ClosedBySignalAt(candleTime, closePrice))
 	}
 
 	if !wantsPosition {
 		return
 	}
 
-	openedPosition, openingOutcome := accountDomain.positionTerms.OpenFor(
-		targetDirection, candleTime, closePrice, accountDomain.availableCash)
+	openedPosition, openingOutcome := c.positionTerms.OpenFor(
+		targetDirection, candleTime, closePrice, c.availableCash)
 	if openingOutcome == position.ContractOpeningBlockedByTradingRules {
-		accountDomain.blockedOpeningCount++
+		c.blockedOpeningCount++
 	}
 	if openingOutcome != position.ContractOpeningOpened {
 		return
 	}
 
-	accountDomain.availableCash = accountDomain.availableCash.
+	c.availableCash = c.availableCash.
 		Sub(openedPosition.OpeningMargin()).Sub(openedPosition.EntryCost())
-	accountDomain.openPosition = openedPosition
-	accountDomain.hasOpenPosition = true
-	accountDomain.positionOpenCount++
+	c.openPosition = openedPosition
+	c.hasOpenPosition = true
+	c.positionOpenCount++
 }
 
 // settleOpenPosition is shared by level exits and signal exits.
-func (accountDomain *ContractBacktestAccountDomain) settleOpenPosition(
+func (c *ContractBacktestAccountDomain) settleOpenPosition(
 	closedTrade position.ContractClosedTradeVo,
 ) {
-	accountDomain.closedTrades = append(accountDomain.closedTrades, closedTrade)
-	accountDomain.availableCash = accountDomain.availableCash.
-		Add(accountDomain.openPosition.CashReturnedFor(closedTrade))
-	accountDomain.hasOpenPosition = false
+	c.closedTrades = append(c.closedTrades, closedTrade)
+	c.availableCash = c.availableCash.
+		Add(c.openPosition.CashReturnedFor(closedTrade))
+	c.hasOpenPosition = false
 }
 
-func (accountDomain *ContractBacktestAccountDomain) EquityAt(price decimal.Decimal) decimal.Decimal {
-	if !accountDomain.hasOpenPosition {
-		return accountDomain.availableCash
+func (c *ContractBacktestAccountDomain) EquityAt(price decimal.Decimal) decimal.Decimal {
+	if !c.hasOpenPosition {
+		return c.availableCash
 	}
 
-	return accountDomain.availableCash.Add(accountDomain.openPosition.ValueAt(price))
+	return c.availableCash.Add(c.openPosition.ValueAt(price))
 }
 
 // OpenPositionEntryTime is when the position still held at the end was opened; false when nothing is held.
-func (accountDomain *ContractBacktestAccountDomain) OpenPositionEntryTime() (time.Time, bool) {
-	return accountDomain.openPosition.EntryTime(), accountDomain.hasOpenPosition
+func (c *ContractBacktestAccountDomain) OpenPositionEntryTime() (time.Time, bool) {
+	return c.openPosition.EntryTime(), c.hasOpenPosition
 }
 
 // ClosedTradeDtos returns finished round trips earliest first.
-func (accountDomain *ContractBacktestAccountDomain) ClosedTradeDtos() []position.ContractClosedTradeDto {
-	closedTradeDtos := make([]position.ContractClosedTradeDto, 0, len(accountDomain.closedTrades))
-	for _, closedTrade := range accountDomain.closedTrades {
+func (c *ContractBacktestAccountDomain) ClosedTradeDtos() []position.ContractClosedTradeDto {
+	closedTradeDtos := make([]position.ContractClosedTradeDto, 0, len(c.closedTrades))
+	for _, closedTrade := range c.closedTrades {
 		closedTradeDtos = append(closedTradeDtos, closedTrade.ToDto())
 	}
 
@@ -144,17 +144,17 @@ func (accountDomain *ContractBacktestAccountDomain) ClosedTradeDtos() []position
 }
 
 // SummaryDto covers trade-derived figures only (equity, return and drawdown come from the curve), all counted from the trade list rather than running totals.
-func (accountDomain *ContractBacktestAccountDomain) SummaryDto() ContractBacktestSummaryDto {
+func (c *ContractBacktestAccountDomain) SummaryDto() ContractBacktestSummaryDto {
 	summaryDto := ContractBacktestSummaryDto{
-		PositionOpenCount:    accountDomain.positionOpenCount,
-		BlockedOpeningCount:  accountDomain.blockedOpeningCount,
+		PositionOpenCount:    c.positionOpenCount,
+		BlockedOpeningCount:  c.blockedOpeningCount,
 		TotalTransactionCost: decimal.Zero,
 		TotalFundingFee:      decimal.Zero,
 	}
 
 	winCountByDirection := map[position.PositionDirectionVo]int{}
-	outcomes := make([]position.TradeOutcomeVo, 0, len(accountDomain.closedTrades))
-	for _, closedTrade := range accountDomain.closedTrades {
+	outcomes := make([]position.TradeOutcomeVo, 0, len(c.closedTrades))
+	for _, closedTrade := range c.closedTrades {
 		outcomes = append(outcomes, closedTrade.ToOutcomeVo())
 		summaryDto.TotalTransactionCost = summaryDto.TotalTransactionCost.
 			Add(closedTrade.EntryCost).Add(closedTrade.ExitCost)
@@ -179,11 +179,11 @@ func (accountDomain *ContractBacktestAccountDomain) SummaryDto() ContractBacktes
 		}
 	}
 
-	if accountDomain.hasOpenPosition {
+	if c.hasOpenPosition {
 		summaryDto.TotalTransactionCost = summaryDto.TotalTransactionCost.
-			Add(accountDomain.openPosition.EntryCost())
+			Add(c.openPosition.EntryCost())
 		summaryDto.TotalFundingFee = summaryDto.TotalFundingFee.
-			Add(accountDomain.openPosition.FundingFeePaid())
+			Add(c.openPosition.FundingFeePaid())
 	}
 
 	summaryDto.BacktestTradeStatisticsDto = NewBacktestTradeStatisticsDomain(outcomes).ToDto()
@@ -201,7 +201,7 @@ func (accountDomain *ContractBacktestAccountDomain) SummaryDto() ContractBacktes
 
 	summaryDto.WinRate = shareOf(
 		winCountByDirection[position.PositionDirectionLong]+winCountByDirection[position.PositionDirectionShort],
-		len(accountDomain.closedTrades))
+		len(c.closedTrades))
 	summaryDto.LongWinRate = shareOf(
 		winCountByDirection[position.PositionDirectionLong], summaryDto.LongTradeCount)
 	summaryDto.ShortWinRate = shareOf(
@@ -234,15 +234,15 @@ func NewContractBacktestSimulationDomain(
 }
 
 // ToDto walks each bar as funding, then exit levels, then the bar's signal at its close, so ambiguous intrabar moves never favour the strategy.
-func (simulationDomain ContractBacktestSimulationDomain) ToDto() ContractBacktestResultDto {
-	contractBacktest, backtest := simulationDomain.contractBacktest, simulationDomain.contractBacktest.backtest
+func (c ContractBacktestSimulationDomain) ToDto() ContractBacktestResultDto {
+	contractBacktest, backtest := c.contractBacktest, c.contractBacktest.backtest
 	account := NewContractBacktestAccountDomain(backtest.initialCapital, contractBacktest.positionTerms)
 	equityCurve := NewBacktestEquityCurveDomain(backtest.initialCapital)
 	buyAndHold := NewBacktestBuyAndHoldDomain(backtest.initialCapital,
 		contractBacktest.positionTerms.TransactionCosts(), contractBacktest.positionTerms.Slippage())
-	fundingSchedule := NewFundingScheduleDomain(simulationDomain.settlements)
+	fundingSchedule := NewFundingScheduleDomain(c.settlements)
 
-	for bucketIndex, bucket := range simulationDomain.buckets {
+	for bucketIndex, bucket := range c.buckets {
 		bucketStart := bucket.OpenTime.UTC()
 		settlementsOfBucket := fundingSchedule.TakeWithin(bucketStart, bucketStart.Add(backtest.interval.Duration()))
 
@@ -259,7 +259,7 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() ContractBacktes
 			account.SettleFundingWithin(bucket, settlementsOfBucket[:settledAtOpen])
 			if bucketIndex > 0 {
 				account.Apply(
-					contractBacktest.tradingMode.TargetFor(simulationDomain.signals[bucketIndex-1]),
+					contractBacktest.tradingMode.TargetFor(c.signals[bucketIndex-1]),
 					bucketStart, bucket.Open)
 				buyAndHold.FillAt(bucket.Open)
 			}
@@ -274,7 +274,7 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() ContractBacktes
 		account.SettleFundingWithin(bucket, settlementsOfBucket)
 		account.ApplyExitLevels(bucket, bucketStart)
 		account.Apply(
-			contractBacktest.tradingMode.TargetFor(simulationDomain.signals[bucketIndex]),
+			contractBacktest.tradingMode.TargetFor(c.signals[bucketIndex]),
 			bucketStart, bucket.Close)
 		buyAndHold.FillAt(bucket.Close)
 		equityCurve.Record(bucketStart, account.EquityAt(bucket.Close))
@@ -303,7 +303,7 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() ContractBacktes
 		Leverage:              contractBacktest.positionTerms.Leverage(),
 		StartTime:             equityPointDtos[0].OpenTime,
 		EndTime:               equityPointDtos[len(equityPointDtos)-1].OpenTime,
-		UsedCandleCount:       len(simulationDomain.buckets),
+		UsedCandleCount:       len(c.buckets),
 		Summary:               summaryDto,
 		ClosedTrades:          account.ClosedTradeDtos(),
 		EquityCurve:           equityPointDtos,
@@ -326,18 +326,18 @@ func NewFundingScheduleDomain(settlements []contractmarketdata.ContractFundingRa
 }
 
 // TakeWithin passes over anything before startTime, which no bar will ask for again; endTime itself is left out.
-func (scheduleDomain *FundingScheduleDomain) TakeWithin(
+func (f *FundingScheduleDomain) TakeWithin(
 	startTime time.Time, endTime time.Time,
 ) []contractmarketdata.ContractFundingRateSettlement {
-	for scheduleDomain.next < len(scheduleDomain.settlements) &&
-		scheduleDomain.settlements[scheduleDomain.next].SettlementTime.Before(startTime) {
-		scheduleDomain.next++
+	for f.next < len(f.settlements) &&
+		f.settlements[f.next].SettlementTime.Before(startTime) {
+		f.next++
 	}
-	first := scheduleDomain.next
-	for scheduleDomain.next < len(scheduleDomain.settlements) &&
-		scheduleDomain.settlements[scheduleDomain.next].SettlementTime.Before(endTime) {
-		scheduleDomain.next++
+	first := f.next
+	for f.next < len(f.settlements) &&
+		f.settlements[f.next].SettlementTime.Before(endTime) {
+		f.next++
 	}
 
-	return scheduleDomain.settlements[first:scheduleDomain.next]
+	return f.settlements[first:f.next]
 }

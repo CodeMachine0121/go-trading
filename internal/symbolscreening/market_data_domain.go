@@ -39,27 +39,27 @@ func NewSymbolScreeningMarketDataDomain(
 	return SymbolScreeningMarketDataDomain{symbol: symbol, listing: listing, kCandles: kCandles, replayInput: replayInput}
 }
 
-func (marketDataDomain SymbolScreeningMarketDataDomain) Symbol() string {
-	return marketDataDomain.symbol
+func (s SymbolScreeningMarketDataDomain) Symbol() string {
+	return s.symbol
 }
 
 // IsKnownContract is false for a symbol the venue lacks, or one not settled in the quote asset screening compares in.
-func (marketDataDomain SymbolScreeningMarketDataDomain) IsKnownContract() bool {
-	return strings.HasSuffix(marketDataDomain.symbol, symbolScreeningQuoteAsset) && marketDataDomain.listing.IsKnownToVenue
+func (s SymbolScreeningMarketDataDomain) IsKnownContract() bool {
+	return strings.HasSuffix(s.symbol, symbolScreeningQuoteAsset) && s.listing.IsKnownToVenue
 }
 
-func (marketDataDomain SymbolScreeningMarketDataDomain) IsTrading() bool {
-	return marketDataDomain.listing.IsListed
+func (s SymbolScreeningMarketDataDomain) IsTrading() bool {
+	return s.listing.IsListed
 }
 
-func (marketDataDomain SymbolScreeningMarketDataDomain) ReplayInput() backtest.ContractReplayInputDomain {
-	return marketDataDomain.replayInput
+func (s SymbolScreeningMarketDataDomain) ReplayInput() backtest.ContractReplayInputDomain {
+	return s.replayInput
 }
 
 // HistoryDaysUntil counts whole days from the earliest candle, and is zero without one.
-func (marketDataDomain SymbolScreeningMarketDataDomain) HistoryDaysUntil(endTime time.Time) int {
+func (s SymbolScreeningMarketDataDomain) HistoryDaysUntil(endTime time.Time) int {
 	firstOpenTime := time.Time{}
-	for _, kCandle := range marketDataDomain.kCandles {
+	for _, kCandle := range s.kCandles {
 		if firstOpenTime.IsZero() || kCandle.OpenTime.Before(firstOpenTime) {
 			firstOpenTime = kCandle.OpenTime
 		}
@@ -72,10 +72,10 @@ func (marketDataDomain SymbolScreeningMarketDataDomain) HistoryDaysUntil(endTime
 }
 
 // AverageDailyQuoteVolumeUntil averages the turnover of the last days before the moment; a day without candles counts as none.
-func (marketDataDomain SymbolScreeningMarketDataDomain) AverageDailyQuoteVolumeUntil(endTime time.Time) decimal.Decimal {
+func (s SymbolScreeningMarketDataDomain) AverageDailyQuoteVolumeUntil(endTime time.Time) decimal.Decimal {
 	recentStart := endTime.Add(-symbolScreeningRecentDays * symbolScreeningDay)
 	recentQuoteVolume := decimal.Zero
-	for _, kCandle := range marketDataDomain.kCandles {
+	for _, kCandle := range s.kCandles {
 		if !kCandle.OpenTime.Before(recentStart) && kCandle.OpenTime.Before(endTime) {
 			recentQuoteVolume = recentQuoteVolume.Add(kCandle.QuoteVolume)
 		}
@@ -104,12 +104,12 @@ func NewSymbolScreeningKeptKCandlesDomain(
 }
 
 // MissingWindow is the stretch still to be fetched, and reports false when the kept candles reach the end.
-func (keptDomain SymbolScreeningKeptKCandlesDomain) MissingWindow(
+func (s SymbolScreeningKeptKCandlesDomain) MissingWindow(
 	endTime time.Time,
 ) (kcandle.AggregatedKCandleFetchWindowVo, bool) {
-	missing := keptDomain.window
-	if len(keptDomain.kCandles) > 0 {
-		missing.StartTime = keptDomain.kCandles[len(keptDomain.kCandles)-1].OpenTime.Add(missing.Step)
+	missing := s.window
+	if len(s.kCandles) > 0 {
+		missing.StartTime = s.kCandles[len(s.kCandles)-1].OpenTime.Add(missing.Step)
 	}
 
 	return missing, missing.StartTime.Before(endTime)
@@ -117,7 +117,7 @@ func (keptDomain SymbolScreeningKeptKCandlesDomain) MissingWindow(
 
 // Fetched turns the venue's candles into ones to keep. A bar the venue reports no mark price for is marked at its traded
 // prices rather than dropped, so the series stays continuous.
-func (keptDomain SymbolScreeningKeptKCandlesDomain) Fetched(
+func (s SymbolScreeningKeptKCandlesDomain) Fetched(
 	venueKCandles []contractkcandle.ContractMarketKCandleVo, fetchedAt time.Time,
 ) []SymbolScreeningKCandle {
 	fetched := make([]SymbolScreeningKCandle, 0, len(venueKCandles))
@@ -128,7 +128,7 @@ func (keptDomain SymbolScreeningKeptKCandlesDomain) Fetched(
 			markLow, markClose = kCandle.MarkLow.Decimal, kCandle.MarkClose.Decimal
 		}
 		fetched = append(fetched, SymbolScreeningKCandle{
-			Symbol: keptDomain.window.Symbol, Interval: keptDomain.window.Interval, OpenTime: kCandle.OpenTime.UTC(),
+			Symbol: s.window.Symbol, Interval: s.window.Interval, OpenTime: kCandle.OpenTime.UTC(),
 			Open: kCandle.Open, High: kCandle.High, Low: kCandle.Low, Close: kCandle.Close,
 			Volume: kCandle.Volume, QuoteVolume: kCandle.QuoteVolume,
 			TakerBuyBaseVolume: kCandle.TakerBuyBaseVolume, TakerBuyQuoteVolume: kCandle.TakerBuyQuoteVolume,
@@ -142,11 +142,11 @@ func (keptDomain SymbolScreeningKeptKCandlesDomain) Fetched(
 }
 
 // CompletedWith is the whole series: what was kept followed by what was fetched, which may be nothing.
-func (keptDomain SymbolScreeningKeptKCandlesDomain) CompletedWith(
+func (s SymbolScreeningKeptKCandlesDomain) CompletedWith(
 	fetched []SymbolScreeningKCandle,
 ) []contractkcandle.ContractKCandle {
-	contractKCandles := make([]contractkcandle.ContractKCandle, 0, len(keptDomain.kCandles)+len(fetched))
-	for _, kCandles := range [][]SymbolScreeningKCandle{keptDomain.kCandles, fetched} {
+	contractKCandles := make([]contractkcandle.ContractKCandle, 0, len(s.kCandles)+len(fetched))
+	for _, kCandles := range [][]SymbolScreeningKCandle{s.kCandles, fetched} {
 		for _, kCandle := range kCandles {
 			contractKCandles = append(contractKCandles, kCandle.ToContractKCandle())
 		}
@@ -175,22 +175,22 @@ func NewSymbolScreeningKeptSettlementsDomain(
 }
 
 // MissingAfter is the moment to ask for settlements from, and reports false when the kept ones are recent enough.
-func (keptDomain SymbolScreeningKeptSettlementsDomain) MissingAfter() (time.Time, bool) {
-	if len(keptDomain.settlements) == 0 {
-		return keptDomain.period.SettlementStartTime(), true
+func (s SymbolScreeningKeptSettlementsDomain) MissingAfter() (time.Time, bool) {
+	if len(s.settlements) == 0 {
+		return s.period.SettlementStartTime(), true
 	}
-	lastSettlementTime := keptDomain.settlements[len(keptDomain.settlements)-1].SettlementTime
+	lastSettlementTime := s.settlements[len(s.settlements)-1].SettlementTime
 
-	return lastSettlementTime, lastSettlementTime.Before(keptDomain.period.EndTime().Add(-symbolScreeningSettlementFreshness))
+	return lastSettlementTime, lastSettlementTime.Before(s.period.EndTime().Add(-symbolScreeningSettlementFreshness))
 }
 
 // Fetched turns the venue's settlements into ones to keep, leaving out those from the period's end on.
-func (keptDomain SymbolScreeningKeptSettlementsDomain) Fetched(
+func (s SymbolScreeningKeptSettlementsDomain) Fetched(
 	symbol string, venueSettlements []contractmarketdata.ContractFundingRateSettlementVo, fetchedAt time.Time,
 ) []SymbolScreeningFundingRateSettlement {
 	fetched := make([]SymbolScreeningFundingRateSettlement, 0, len(venueSettlements))
 	for _, settlement := range venueSettlements {
-		if !settlement.SettlementTime.Before(keptDomain.period.EndTime()) {
+		if !settlement.SettlementTime.Before(s.period.EndTime()) {
 			continue
 		}
 		fetched = append(fetched, SymbolScreeningFundingRateSettlement{
@@ -203,11 +203,11 @@ func (keptDomain SymbolScreeningKeptSettlementsDomain) Fetched(
 }
 
 // CompletedWith is every settlement: what was kept followed by what was fetched, which may be nothing.
-func (keptDomain SymbolScreeningKeptSettlementsDomain) CompletedWith(
+func (s SymbolScreeningKeptSettlementsDomain) CompletedWith(
 	fetched []SymbolScreeningFundingRateSettlement,
 ) []contractmarketdata.ContractFundingRateSettlement {
-	completed := make([]contractmarketdata.ContractFundingRateSettlement, 0, len(keptDomain.settlements)+len(fetched))
-	for _, settlements := range [][]SymbolScreeningFundingRateSettlement{keptDomain.settlements, fetched} {
+	completed := make([]contractmarketdata.ContractFundingRateSettlement, 0, len(s.settlements)+len(fetched))
+	for _, settlements := range [][]SymbolScreeningFundingRateSettlement{s.settlements, fetched} {
 		for _, settlement := range settlements {
 			completed = append(completed, settlement.ToContractFundingRateSettlement())
 		}

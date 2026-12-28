@@ -7,8 +7,8 @@ type StrategyScriptParameterRequest struct {
 }
 
 // ToWriteDto passes the declaration on untouched; validation is the domain's.
-func (strategyScriptParameterRequest StrategyScriptParameterRequest) ToWriteDto() StrategyScriptParameterWriteDto {
-	return StrategyScriptParameterWriteDto(strategyScriptParameterRequest)
+func (s StrategyScriptParameterRequest) ToWriteDto() StrategyScriptParameterWriteDto {
+	return StrategyScriptParameterWriteDto(s)
 }
 
 // StrategyScriptParameterValueRequest carries no kind, since the strategy script's declaration decides it.
@@ -17,6 +17,6 @@ type StrategyScriptParameterValueRequest struct {
 	Value float64 `json:"value"`
 }
 
-func (strategyScriptParameterValueRequest StrategyScriptParameterValueRequest) ToValueDto() StrategyScriptParameterValueDto {
-	return StrategyScriptParameterValueDto(strategyScriptParameterValueRequest)
+func (s StrategyScriptParameterValueRequest) ToValueDto() StrategyScriptParameterValueDto {
+	return StrategyScriptParameterValueDto(s)
 }

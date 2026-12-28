@@ -94,24 +94,24 @@ type BacktestResultDto struct {
 	*PortfolioReportDto
 }
 
-func (resultDto BacktestResultDto) ToBacktestRunSummaryDto() BacktestRunSummaryDto {
+func (b BacktestResultDto) ToBacktestRunSummaryDto() BacktestRunSummaryDto {
 	return BacktestRunSummaryDto{
-		TotalReturnRate: resultDto.Summary.TotalReturnRate,
-		MaximumDrawdown: resultDto.Summary.MaximumDrawdown,
-		TradeCount:      resultDto.Summary.PositionOpenCount,
+		TotalReturnRate: b.Summary.TotalReturnRate,
+		MaximumDrawdown: b.Summary.MaximumDrawdown,
+		TradeCount:      b.Summary.PositionOpenCount,
 	}
 }
 
 // ToParameterSweepCellDto keeps the summaries only, so a matrix of many cells stays small.
-func (resultDto BacktestResultDto) ToParameterSweepCellDto(values []decimal.Decimal) ParameterSweepCellDto {
-	summary := resultDto.Summary
+func (b BacktestResultDto) ToParameterSweepCellDto(values []decimal.Decimal) ParameterSweepCellDto {
+	summary := b.Summary
 	cellDto := ParameterSweepCellDto{Values: values, Summary: &ParameterSweepSummaryDto{Spot: &summary}}
-	if resultDto.InSample != nil {
-		inSampleSummary := resultDto.InSample.Summary
+	if b.InSample != nil {
+		inSampleSummary := b.InSample.Summary
 		cellDto.InSampleSummary = &ParameterSweepSummaryDto{Spot: &inSampleSummary}
 	}
-	if resultDto.Validation != nil {
-		validationSummary := resultDto.Validation.Summary
+	if b.Validation != nil {
+		validationSummary := b.Validation.Summary
 		cellDto.ValidationSummary = &ParameterSweepSummaryDto{Spot: &validationSummary}
 	}
 

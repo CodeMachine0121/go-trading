@@ -73,12 +73,12 @@ type foreignStrategyScriptFailureError struct {
 	cause error
 }
 
-func (foreignFailure *foreignStrategyScriptFailureError) Error() string {
-	return foreignFailure.cause.Error()
+func (f *foreignStrategyScriptFailureError) Error() string {
+	return f.cause.Error()
 }
 
-func (foreignFailure *foreignStrategyScriptFailureError) Unwrap() []error {
-	return []error{foreignFailure.cause, ErrForeignStrategyScriptFailed}
+func (f *foreignStrategyScriptFailureError) Unwrap() []error {
+	return []error{f.cause, ErrForeignStrategyScriptFailed}
 }
 
 // ErrStrategyScriptUsageNotCalculation refuses a chart script where something has to be computed from it.
@@ -148,39 +148,39 @@ func NewSignalIndicatorResultTypeDomain() IndicatorResultTypeDomain {
 	return IndicatorResultTypeDomain{value: IndicatorResultTypeSignal}
 }
 
-func (indicatorResultTypeDomain IndicatorResultTypeDomain) Value() IndicatorResultTypeVo {
-	return indicatorResultTypeDomain.value
+func (i IndicatorResultTypeDomain) Value() IndicatorResultTypeVo {
+	return i.value
 }
 
 // IsList reports whether each indicator carries a series rather than a single value.
-func (indicatorResultTypeDomain IndicatorResultTypeDomain) IsList() bool {
-	return indicatorResultTypeDomain.value == IndicatorResultTypeFloatList ||
-		indicatorResultTypeDomain.value == IndicatorResultTypeBoolList
+func (i IndicatorResultTypeDomain) IsList() bool {
+	return i.value == IndicatorResultTypeFloatList ||
+		i.value == IndicatorResultTypeBoolList
 }
 
 // HoldsNumbers reports whether values are numbers rather than booleans.
-func (indicatorResultTypeDomain IndicatorResultTypeDomain) HoldsNumbers() bool {
-	return indicatorResultTypeDomain.value == IndicatorResultTypeFloat ||
-		indicatorResultTypeDomain.value == IndicatorResultTypeFloatList
+func (i IndicatorResultTypeDomain) HoldsNumbers() bool {
+	return i.value == IndicatorResultTypeFloat ||
+		i.value == IndicatorResultTypeFloatList
 }
 
 // IsSignal reports whether the whole result is one unnamed trading signal.
-func (indicatorResultTypeDomain IndicatorResultTypeDomain) IsSignal() bool {
-	return indicatorResultTypeDomain.value == IndicatorResultTypeSignal
+func (i IndicatorResultTypeDomain) IsSignal() bool {
+	return i.value == IndicatorResultTypeSignal
 }
 
 // ScriptResultShape describes the expected Go result type, for mismatch error messages.
-func (indicatorResultTypeDomain IndicatorResultTypeDomain) ScriptResultShape() string {
-	if indicatorResultTypeDomain.IsSignal() {
+func (i IndicatorResultTypeDomain) ScriptResultShape() string {
+	if i.IsSignal() {
 		return "indicator.Signal"
 	}
 
 	elementShape := "bool"
-	if indicatorResultTypeDomain.HoldsNumbers() {
+	if i.HoldsNumbers() {
 		elementShape = "float64"
 	}
 
-	if indicatorResultTypeDomain.IsList() {
+	if i.IsList() {
 		elementShape = "[]" + elementShape
 	}
 
@@ -286,22 +286,22 @@ func NewStrategyScriptDomain(writeDto StrategyScriptWriteDto) (StrategyScriptDom
 }
 
 // ResultType is handed out as the parsed kind so the declaration is interpreted only once.
-func (strategyScriptDomain StrategyScriptDomain) ResultType() IndicatorResultTypeDomain {
-	return strategyScriptDomain.resultType
+func (s StrategyScriptDomain) ResultType() IndicatorResultTypeDomain {
+	return s.resultType
 }
 
 // ToEntity leaves timestamps to the store.
-func (strategyScriptDomain StrategyScriptDomain) ToEntity() StrategyScript {
+func (s StrategyScriptDomain) ToEntity() StrategyScript {
 	return StrategyScript{
-		ID:             strategyScriptDomain.id,
-		OwnerID:        strategyScriptDomain.ownerID,
-		Name:           strategyScriptDomain.name,
-		Description:    strategyScriptDomain.description,
-		Script:         strategyScriptDomain.script,
-		ResultType:     string(strategyScriptDomain.resultType.Value()),
-		MarketDataKind: string(strategyScriptDomain.marketDataKind.Value()),
-		Usage:          string(strategyScriptDomain.usage.Value()),
-		Parameters:     strategyScriptDomain.parameters.ToEntities(),
+		ID:             s.id,
+		OwnerID:        s.ownerID,
+		Name:           s.name,
+		Description:    s.description,
+		Script:         s.script,
+		ResultType:     string(s.resultType.Value()),
+		MarketDataKind: string(s.marketDataKind.Value()),
+		Usage:          string(s.usage.Value()),
+		Parameters:     s.parameters.ToEntities(),
 	}
 }
 
@@ -339,17 +339,17 @@ func NewStrategyScriptUsageDomain(declared string) (StrategyScriptUsageDomain, e
 		ErrStrategyScriptValidation, strings.Join(declarableSpellings, "、"))
 }
 
-func (strategyScriptUsageDomain StrategyScriptUsageDomain) Value() StrategyScriptUsageVo {
-	return strategyScriptUsageDomain.value
+func (s StrategyScriptUsageDomain) Value() StrategyScriptUsageVo {
+	return s.value
 }
 
-func (strategyScriptUsageDomain StrategyScriptUsageDomain) IsChart() bool {
-	return strategyScriptUsageDomain.value == StrategyScriptUsageChart
+func (s StrategyScriptUsageDomain) IsChart() bool {
+	return s.value == StrategyScriptUsageChart
 }
 
 // CheckCalculation refuses a chart script for a consumer that computes; consumerPhrase finishes "不能…", e.g. "當信號來源".
-func (strategyScriptUsageDomain StrategyScriptUsageDomain) CheckCalculation(consumerPhrase string) error {
-	if strategyScriptUsageDomain.IsChart() {
+func (s StrategyScriptUsageDomain) CheckCalculation(consumerPhrase string) error {
+	if s.IsChart() {
 		return fmt.Errorf("%w: 這支策略腳本是圖表用，不能%s——要用請先把它切換成計算用",
 			ErrStrategyScriptUsageNotCalculation, consumerPhrase)
 	}
@@ -367,8 +367,8 @@ func NewStrategyScriptMarketDataKindDomain(marketDataKind market.MarketDataKindD
 }
 
 // Retaining keeps the kind when a rewrite omits or restates it and refuses a switch.
-func (kindDomain StrategyScriptMarketDataKindDomain) Retaining(requested string) (market.MarketDataKindDomain, error) {
-	retained, refusal := kindDomain.marketDataKind.Retaining(requested, "這支策略腳本", "一支")
+func (s StrategyScriptMarketDataKindDomain) Retaining(requested string) (market.MarketDataKindDomain, error) {
+	retained, refusal := s.marketDataKind.Retaining(requested, "這支策略腳本", "一支")
 	if refusal != nil {
 		return market.MarketDataKindDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, refusal)
 	}
@@ -377,21 +377,21 @@ func (kindDomain StrategyScriptMarketDataKindDomain) Retaining(requested string)
 }
 
 // CheckRunnableAs refuses a mismatched kind up front, rather than letting the script fail as if it were written wrong.
-func (kindDomain StrategyScriptMarketDataKindDomain) CheckRunnableAs(expected market.MarketDataKindVo) error {
-	if kindDomain.marketDataKind.Value() == expected {
+func (s StrategyScriptMarketDataKindDomain) CheckRunnableAs(expected market.MarketDataKindVo) error {
+	if s.marketDataKind.Value() == expected {
 		return nil
 	}
 
 	return fmt.Errorf("%w: 這支策略腳本吃的是%s，不能拿來做這一種指標計算",
-		ErrStrategyScriptMarketDataKindMismatch, kindDomain.marketDataKind.Label())
+		ErrStrategyScriptMarketDataKindMismatch, s.marketDataKind.Label())
 }
 
 // CheckReplayableAs is CheckRunnableAs worded for a replay.
-func (kindDomain StrategyScriptMarketDataKindDomain) CheckReplayableAs(expected market.MarketDataKindVo) error {
-	if kindDomain.marketDataKind.Value() == expected {
+func (s StrategyScriptMarketDataKindDomain) CheckReplayableAs(expected market.MarketDataKindVo) error {
+	if s.marketDataKind.Value() == expected {
 		return nil
 	}
 
 	return fmt.Errorf("%w: 這支策略腳本吃的是%s，不能拿來做這一種重演",
-		ErrStrategyScriptMarketDataKindMismatch, kindDomain.marketDataKind.Label())
+		ErrStrategyScriptMarketDataKindMismatch, s.marketDataKind.Label())
 }

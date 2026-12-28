@@ -93,17 +93,17 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 	}
 }
 
-func (fixture indicatorRouterUnderTest) post(body string) *httptest.ResponseRecorder {
+func (i indicatorRouterUnderTest) post(body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, "/indicator-calculations", strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	i.engine.ServeHTTP(recorder, request)
 	return recorder
 }
 
-func (fixture indicatorRouterUnderTest) expectTwoUsableCandles() {
-	fixture.kCandleRepository.EXPECT().
+func (i indicatorRouterUnderTest) expectTwoUsableCandles() {
+	i.kCandleRepository.EXPECT().
 		ListLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
 		Return([]kcandle.KCandle{
 			kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100"),

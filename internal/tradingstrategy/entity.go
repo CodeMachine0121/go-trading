@@ -25,44 +25,44 @@ type TradingStrategy struct {
 	ConditionNodes []TradingStrategyConditionNode `gorm:"foreignKey:TradingStrategyID;constraint:fk_TradingStrategies_condition_nodes,OnDelete:CASCADE"`
 }
 
-func (tradingStrategy TradingStrategy) TableName() string {
+func (t TradingStrategy) TableName() string {
 	return "TradingStrategies"
 }
 
 // ToDto nests the two condition trees back out of their flat rows; this is the only place the tree is reassembled.
-func (tradingStrategy TradingStrategy) ToDto() TradingStrategyDto {
-	marketDataKind := tradingStrategy.MarketDataKind
+func (t TradingStrategy) ToDto() TradingStrategyDto {
+	marketDataKind := t.MarketDataKind
 	if marketDataKind == "" {
 		marketDataKind = string(market.MarketDataKindKCandle)
 	}
 	// A list even when there is no source.
-	signalSourceDtos := make([]TradingStrategySignalSourceDto, 0, len(tradingStrategy.SignalSources))
-	for _, signalSource := range tradingStrategy.SignalSources {
+	signalSourceDtos := make([]TradingStrategySignalSourceDto, 0, len(t.SignalSources))
+	for _, signalSource := range t.SignalSources {
 		signalSourceDtos = append(signalSourceDtos, signalSource.ToDto())
 	}
 
 	return TradingStrategyDto{
-		ID:             tradingStrategy.ID,
-		OwnerID:        tradingStrategy.OwnerID,
-		Name:           tradingStrategy.Name,
+		ID:             t.ID,
+		OwnerID:        t.OwnerID,
+		Name:           t.Name,
 		MarketDataKind: marketDataKind,
 		SignalSources:  signalSourceDtos,
-		BuyCondition:   tradingStrategy.conditionDto(TradingStrategyConditionSideBuy),
-		SellCondition:  tradingStrategy.conditionDto(TradingStrategyConditionSideSell),
-		CreatedAt:      tradingStrategy.CreatedAt.UTC(),
-		UpdatedAt:      tradingStrategy.UpdatedAt.UTC(),
+		BuyCondition:   t.conditionDto(TradingStrategyConditionSideBuy),
+		SellCondition:  t.conditionDto(TradingStrategyConditionSideSell),
+		CreatedAt:      t.CreatedAt.UTC(),
+		UpdatedAt:      t.UpdatedAt.UTC(),
 	}
 }
 
 // conditionDto rebuilds one tree by indexing children by parent once, rather than rescanning all rows at every node.
-func (tradingStrategy TradingStrategy) conditionDto(
+func (t TradingStrategy) conditionDto(
 	side TradingStrategyConditionSideVo,
 ) TradingStrategyConditionDto {
 	childrenByParent := map[uint][]TradingStrategyConditionNode{}
 	root := TradingStrategyConditionNode{}
 	hasRoot := false
 
-	for _, node := range tradingStrategy.ConditionNodes {
+	for _, node := range t.ConditionNodes {
 		if TradingStrategyConditionSideVo(node.Side) != side {
 			continue
 		}
@@ -84,18 +84,18 @@ func (tradingStrategy TradingStrategy) conditionDto(
 	return root.toDto(childrenByParent)
 }
 
-func (tradingStrategyConditionNode TradingStrategyConditionNode) toDto(
+func (t TradingStrategyConditionNode) toDto(
 	childrenByParent map[uint][]TradingStrategyConditionNode,
 ) TradingStrategyConditionDto {
-	if !tradingStrategyConditionNode.IsGroup() {
+	if !t.IsGroup() {
 		return TradingStrategyConditionDto{
-			SourceLabel: tradingStrategyConditionNode.SourceLabel,
-			Signal:      tradingStrategyConditionNode.ExpectedSignal,
+			SourceLabel: t.SourceLabel,
+			Signal:      t.ExpectedSignal,
 		}
 	}
 
 	// Sort siblings so the tree reads back in the order it was written, whatever order the rows arrived in.
-	children := childrenByParent[tradingStrategyConditionNode.ID]
+	children := childrenByParent[t.ID]
 	slices.SortFunc(children, func(left TradingStrategyConditionNode, right TradingStrategyConditionNode) int {
 		return cmp.Compare(left.Position, right.Position)
 	})
@@ -106,7 +106,7 @@ func (tradingStrategyConditionNode TradingStrategyConditionNode) toDto(
 	}
 
 	return TradingStrategyConditionDto{
-		Operator:   tradingStrategyConditionNode.Operator,
+		Operator:   t.Operator,
 		Conditions: conditionDtos,
 	}
 }

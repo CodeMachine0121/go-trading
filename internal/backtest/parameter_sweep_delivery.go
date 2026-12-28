@@ -13,15 +13,15 @@ type ParameterSweepAxisRequest struct {
 	Values                      submitteddecimal.SubmittedDecimalsVo        `json:"values"`
 }
 
-func (request ParameterSweepAxisRequest) ToDto() ParameterSweepAxisDto {
+func (p ParameterSweepAxisRequest) ToDto() ParameterSweepAxisDto {
 	return ParameterSweepAxisDto{
-		Field:                       request.Field,
-		StrategyScriptParameterName: request.StrategyScriptParameterName,
-		SignalSourceLabel:           request.SignalSourceLabel,
-		From:                        request.From.ToDecimalPointer(),
-		To:                          request.To.ToDecimalPointer(),
-		Step:                        request.Step.ToDecimalPointer(),
-		Values:                      request.Values.ToDecimals(),
+		Field:                       p.Field,
+		StrategyScriptParameterName: p.StrategyScriptParameterName,
+		SignalSourceLabel:           p.SignalSourceLabel,
+		From:                        p.From.ToDecimalPointer(),
+		To:                          p.To.ToDecimalPointer(),
+		Step:                        p.Step.ToDecimalPointer(),
+		Values:                      p.Values.ToDecimals(),
 	}
 }
 
@@ -31,13 +31,13 @@ type ParameterSweepRequest struct {
 }
 
 // ToDto is nil for a submit that carries no sweep.
-func (request *ParameterSweepRequest) ToDto() *ParameterSweepDto {
-	if request == nil {
+func (p *ParameterSweepRequest) ToDto() *ParameterSweepDto {
+	if p == nil {
 		return nil
 	}
 
-	axisDtos := make([]ParameterSweepAxisDto, 0, len(request.Axes))
-	for _, axisRequest := range request.Axes {
+	axisDtos := make([]ParameterSweepAxisDto, 0, len(p.Axes))
+	for _, axisRequest := range p.Axes {
 		axisDtos = append(axisDtos, axisRequest.ToDto())
 	}
 

@@ -197,55 +197,55 @@ func NewBacktestDomain(
 }
 
 // pacedBy keeps the default warm-up when no source declares one, as a single script does; mixed intervals start the read on a whole coarsest bar.
-func (backtestDomain BacktestDomain) pacedBy(pace ReplayPaceDomain, maxCandleCount int) (BacktestDomain, error) {
+func (b BacktestDomain) pacedBy(pace ReplayPaceDomain, maxCandleCount int) (BacktestDomain, error) {
 	if pace.WarmupBarCount() > 0 {
-		backtestDomain.warmupBarCount = pace.WarmupBarCount()
+		b.warmupBarCount = pace.WarmupBarCount()
 	}
 
 	if !pace.MixesIntervals() {
-		return backtestDomain, nil
+		return b, nil
 	}
 
-	if backtestDomain.warmupBarCount > maxCandleCount {
+	if b.warmupBarCount > maxCandleCount {
 		return BacktestDomain{}, BacktestValidationFailure(BacktestSignalSourcesField, fmt.Sprintf(
 			"較粗的信號來源要回看的行情，換成 %s 要 %d 根，超過一次重演可用的最大根數（最多 %d 根）——"+
 				"請減少那個來源的回看根數，或縮短重演期間",
-			backtestDomain.interval.Value(), backtestDomain.warmupBarCount, maxCandleCount))
+			b.interval.Value(), b.warmupBarCount, maxCandleCount))
 	}
 
-	backtestDomain.readAlignment = pace.CoarsestInterval()
+	b.readAlignment = pace.CoarsestInterval()
 
-	return backtestDomain, nil
+	return b, nil
 }
 
-func (backtestDomain BacktestDomain) readStart() time.Time {
-	readStart := backtestDomain.startTime
-	if backtestDomain.warmupBarCount > 0 {
-		readStart = backtestDomain.interval.BucketStart(backtestDomain.startTime).Add(
-			-time.Duration(backtestDomain.warmupBarCount) * backtestDomain.interval.Duration())
+func (b BacktestDomain) readStart() time.Time {
+	readStart := b.startTime
+	if b.warmupBarCount > 0 {
+		readStart = b.interval.BucketStart(b.startTime).Add(
+			-time.Duration(b.warmupBarCount) * b.interval.Duration())
 	}
 
-	if backtestDomain.readAlignment.Duration() > 0 {
-		return backtestDomain.readAlignment.BucketStart(readStart)
+	if b.readAlignment.Duration() > 0 {
+		return b.readAlignment.BucketStart(readStart)
 	}
 
 	return readStart
 }
 
 // isFinishedBy ignores the front edge because the read starts on a coarsest bucket edge.
-func (backtestDomain BacktestDomain) isFinishedBy(interval market.AggregationIntervalDomain, bucketOpenTime time.Time) bool {
-	return !bucketOpenTime.Add(interval.Duration()).After(backtestDomain.readCutoff)
+func (b BacktestDomain) isFinishedBy(interval market.AggregationIntervalDomain, bucketOpenTime time.Time) bool {
+	return !bucketOpenTime.Add(interval.Duration()).After(b.readCutoff)
 }
 
 // FinishedCandlesAt aggregates the read candles into another interval, keeping only finished buckets.
-func (backtestDomain BacktestDomain) FinishedCandlesAt(
+func (b BacktestDomain) FinishedCandlesAt(
 	interval market.AggregationIntervalDomain, kCandles []kcandle.KCandle,
 ) []kcandle.KCandleVo {
-	buckets := kcandle.NewKCandleSeriesDomain(backtestDomain.symbol, interval, kCandles).Buckets()
+	buckets := kcandle.NewKCandleSeriesDomain(b.symbol, interval, kCandles).Buckets()
 
 	finishedKCandleVos := make([]kcandle.KCandleVo, 0, len(buckets))
 	for _, bucket := range buckets {
-		if backtestDomain.isFinishedBy(interval, bucket.OpenTime()) {
+		if b.isFinishedBy(interval, bucket.OpenTime()) {
 			finishedKCandleVos = append(finishedKCandleVos, bucket.ToVo())
 		}
 	}
@@ -253,8 +253,8 @@ func (backtestDomain BacktestDomain) FinishedCandlesAt(
 	return finishedKCandleVos
 }
 
-func (backtestDomain BacktestDomain) tradeStartIndex(barOpenTimes []time.Time) int {
-	tradeStart := backtestDomain.interval.BucketStart(backtestDomain.startTime)
+func (b BacktestDomain) tradeStartIndex(barOpenTimes []time.Time) int {
+	tradeStart := b.interval.BucketStart(b.startTime)
 	for barIndex, barOpenTime := range barOpenTimes {
 		if !barOpenTime.Before(tradeStart) {
 			return barIndex
@@ -264,17 +264,17 @@ func (backtestDomain BacktestDomain) tradeStartIndex(barOpenTimes []time.Time) i
 	return len(barOpenTimes)
 }
 
-func (backtestDomain BacktestDomain) Symbol() string {
-	return backtestDomain.symbol
+func (b BacktestDomain) Symbol() string {
+	return b.symbol
 }
 
-func (backtestDomain BacktestDomain) Interval() market.AggregationIntervalDomain {
-	return backtestDomain.interval
+func (b BacktestDomain) Interval() market.AggregationIntervalDomain {
+	return b.interval
 }
 
 // CheckSpotParameters refuses an order flow declaration on a spot replay, whose bars carry no footprint; contract replays never ask.
-func (backtestDomain BacktestDomain) CheckSpotParameters() error {
-	if kindError := backtestDomain.parameters.CheckMarketDataKind(
+func (b BacktestDomain) CheckSpotParameters() error {
+	if kindError := b.parameters.CheckMarketDataKind(
 		market.NewSpotMarketDataKindDomain()); kindError != nil {
 		return fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
 	}
@@ -283,29 +283,29 @@ func (backtestDomain BacktestDomain) CheckSpotParameters() error {
 }
 
 // Parameters already carry each declared parameter's resolved value.
-func (backtestDomain BacktestDomain) Parameters() strategyscript.StrategyScriptParametersDomain {
-	return backtestDomain.parameters
+func (b BacktestDomain) Parameters() strategyscript.StrategyScriptParametersDomain {
+	return b.parameters
 }
 
 // ResultType is always the signal kind, since a replay acts on an opinion per candle.
-func (backtestDomain BacktestDomain) ResultType() strategyscript.IndicatorResultTypeDomain {
+func (b BacktestDomain) ResultType() strategyscript.IndicatorResultTypeDomain {
 	return strategyscript.NewSignalIndicatorResultTypeDomain()
 }
 
 // KCandleQuery reads from the warm-up up to and including the cut-off (one harmless extra candle); the replay itself excludes it.
-func (backtestDomain BacktestDomain) KCandleQuery() kcandle.KCandleQueryDomain {
-	return kcandle.NewKCandleStretchQueryDomain(backtestDomain.symbol, backtestDomain.readStart(), backtestDomain.readCutoff)
+func (b BacktestDomain) KCandleQuery() kcandle.KCandleQueryDomain {
+	return kcandle.NewKCandleStretchQueryDomain(b.symbol, b.readStart(), b.readCutoff)
 }
 
 // checkOrderFlowReach refuses a replay whose whole stretch, warm-up included, spans more days of order flow than one run may hold, so it is refused when submitted rather than after it was queued; a script declaring no price step is never refused.
-func (backtestDomain BacktestDomain) checkOrderFlowReach(parameters strategyscript.StrategyScriptParametersDomain) error {
+func (b BacktestDomain) checkOrderFlowReach(parameters strategyscript.StrategyScriptParametersDomain) error {
 	priceStep, declaresOrderFlow := parameters.OrderFlowPriceStep()
 	if !declaresOrderFlow {
 		return nil
 	}
 
-	if _, reachError := contractorderflow.NewOrderFlowReachDomain(backtestDomain.symbol, priceStep, backtestDomain.interval.Duration(),
-		backtestDomain.readStart(), backtestDomain.readCutoff); reachError != nil {
+	if _, reachError := contractorderflow.NewOrderFlowReachDomain(b.symbol, priceStep, b.interval.Duration(),
+		b.readStart(), b.readCutoff); reachError != nil {
 		return fmt.Errorf("%w: %w", ErrBacktestValidation, reachError)
 	}
 
@@ -313,17 +313,17 @@ func (backtestDomain BacktestDomain) checkOrderFlowReach(parameters strategyscri
 }
 
 // SourceCandleLimit allows one spare bucket so the read is never cut short yet stays bounded.
-func (backtestDomain BacktestDomain) SourceCandleLimit() int {
-	return backtestDomain.interval.SourceCandleCount(
-		backtestDomain.interval.BucketCount(backtestDomain.readStart(), backtestDomain.readCutoff) +
+func (b BacktestDomain) SourceCandleLimit() int {
+	return b.interval.SourceCandleCount(
+		b.interval.BucketCount(b.readStart(), b.readCutoff) +
 			backtestSpareBucketCount)
 }
 
 // ReplayedCandles drops what KCandleQuery reads beyond the replay, so nothing measured across the candles is swayed by one that is never replayed.
-func (backtestDomain BacktestDomain) ReplayedCandles(kCandles []kcandle.KCandle) []kcandle.KCandle {
+func (b BacktestDomain) ReplayedCandles(kCandles []kcandle.KCandle) []kcandle.KCandle {
 	replayedKCandles := make([]kcandle.KCandle, 0, len(kCandles))
 	for _, kCandle := range kCandles {
-		if kCandle.OpenTime.Before(backtestDomain.readCutoff) {
+		if kCandle.OpenTime.Before(b.readCutoff) {
 			replayedKCandles = append(replayedKCandles, kCandle)
 		}
 	}
@@ -332,28 +332,28 @@ func (backtestDomain BacktestDomain) ReplayedCandles(kCandles []kcandle.KCandle)
 }
 
 // SelectInputCandles aggregates into finished buckets, oldest first, refusing fewer than two.
-func (backtestDomain BacktestDomain) SelectInputCandles(
+func (b BacktestDomain) SelectInputCandles(
 	kCandles []kcandle.KCandle,
 ) ([]kcandle.KCandleVo, error) {
 	buckets := kcandle.NewKCandleSeriesDomain(
-		backtestDomain.symbol, backtestDomain.interval, kCandles).Buckets()
+		b.symbol, b.interval, kCandles).Buckets()
 
 	inputKCandleVos := make([]kcandle.KCandleVo, 0, len(buckets))
 	for _, bucket := range buckets {
-		if !bucket.OpenTime().Before(backtestDomain.readCutoff) {
+		if !bucket.OpenTime().Before(b.readCutoff) {
 			continue
 		}
 
 		inputKCandleVos = append(inputKCandleVos, bucket.ToVo())
 	}
 
-	tradedKCandleVos := inputKCandleVos[backtestDomain.tradeStartIndex(backtestDomain.openTimesOf(inputKCandleVos)):]
+	tradedKCandleVos := inputKCandleVos[b.tradeStartIndex(b.openTimesOf(inputKCandleVos)):]
 	if len(tradedKCandleVos) < minimumBacktestKCandleCount {
 		return nil, notEnoughKCandlesForBacktest(len(tradedKCandleVos))
 	}
 
 	// Refuse a split lacking a bar on either side before any script runs.
-	if _, splitError := backtestDomain.splitIndexOf(tradedKCandleVos); splitError != nil {
+	if _, splitError := b.splitIndexOf(tradedKCandleVos); splitError != nil {
 		return nil, splitError
 	}
 
@@ -361,15 +361,15 @@ func (backtestDomain BacktestDomain) SelectInputCandles(
 }
 
 // splitIndexOf returns the full length for an unsplit replay.
-func (backtestDomain BacktestDomain) splitIndexOf(tradedKCandles []kcandle.KCandleVo) (int, error) {
-	if !backtestDomain.segments.IsSplit() {
+func (b BacktestDomain) splitIndexOf(tradedKCandles []kcandle.KCandleVo) (int, error) {
+	if !b.segments.IsSplit() {
 		return len(tradedKCandles), nil
 	}
 
-	return backtestDomain.segments.SplitIndex(backtestDomain.openTimesOf(tradedKCandles))
+	return b.segments.SplitIndex(b.openTimesOf(tradedKCandles))
 }
 
-func (backtestDomain BacktestDomain) openTimesOf(kCandles []kcandle.KCandleVo) []time.Time {
+func (b BacktestDomain) openTimesOf(kCandles []kcandle.KCandleVo) []time.Time {
 	openTimes := make([]time.Time, 0, len(kCandles))
 	for _, kCandle := range kCandles {
 		openTimes = append(openTimes, time.Unix(kCandle.OpenTimeUnixSeconds, 0).UTC())
@@ -379,11 +379,11 @@ func (backtestDomain BacktestDomain) openTimesOf(kCandles []kcandle.KCandleVo) [
 }
 
 // ReadyToReplay brings the request together with what was read for it; see ReplayOver for what each part means.
-func (backtestDomain BacktestDomain) ReadyToReplay(
+func (b BacktestDomain) ReadyToReplay(
 	inputKCandles []kcandle.KCandleVo, signals []position.SignalDomain, conflictedFlags []bool, market market.MarketDomain,
 ) BacktestReplayDomain {
 	return BacktestReplayDomain{
-		backtest:        backtestDomain,
+		backtest:        b,
 		inputKCandles:   inputKCandles,
 		signals:         signals,
 		conflictedFlags: conflictedFlags,
@@ -391,17 +391,17 @@ func (backtestDomain BacktestDomain) ReadyToReplay(
 	}
 }
 
-func (backtestDomain BacktestDomain) depositCalendarOver(
+func (b BacktestDomain) depositCalendarOver(
 	openTimes []time.Time, market market.MarketDomain,
 ) DepositPeriodCalendarDomain {
 	return NewDepositPeriodCalendarDomain(
-		backtestDomain.dcaPlan, market, openTimes, backtestDomain.startTime, backtestDomain.endTime)
+		b.dcaPlan, market, openTimes, b.startTime, b.endTime)
 }
 
 // ReplayOver replays the whole stretch and, when split, each part again from the initial capital, using the same signals throughout.
 // conflictedFlags marks candles where both of a trading strategy's trees held; strategy script replays pass nil.
 // market supplies the trading days per year, so each part annualises its own risk-adjusted returns the same way.
-func (backtestDomain BacktestDomain) ReplayOver(
+func (b BacktestDomain) ReplayOver(
 	inputKCandles []kcandle.KCandleVo, signals []position.SignalDomain, conflictedFlags []bool, market market.MarketDomain,
 ) BacktestResultDto {
 	if conflictedFlags == nil {
@@ -409,7 +409,7 @@ func (backtestDomain BacktestDomain) ReplayOver(
 	}
 
 	// The warm-up bars shaped the signals but are never traded, so the report starts at the stretch.
-	tradeStartIndex := backtestDomain.tradeStartIndex(backtestDomain.openTimesOf(inputKCandles))
+	tradeStartIndex := b.tradeStartIndex(b.openTimesOf(inputKCandles))
 	inputKCandles = inputKCandles[tradeStartIndex:]
 	signals = signals[tradeStartIndex:]
 	conflictedFlags = conflictedFlags[tradeStartIndex:]
@@ -418,19 +418,19 @@ func (backtestDomain BacktestDomain) ReplayOver(
 		partKCandles []kcandle.KCandleVo, partSignals []position.SignalDomain, partConflictedFlags []bool,
 	) BacktestResultDto {
 		simulate := NewBacktestSimulationDomain(
-			backtestDomain, partKCandles, partSignals, market.TradingDaysPerYear()).ToDto
-		if backtestDomain.dcaPlan.Accumulates() {
+			b, partKCandles, partSignals, market.TradingDaysPerYear()).ToDto
+		if b.dcaPlan.Accumulates() {
 			simulate = NewDcaSimulationDomain(
-				backtestDomain,
-				backtestDomain.depositCalendarOver(backtestDomain.openTimesOf(partKCandles), market),
+				b,
+				b.depositCalendarOver(b.openTimesOf(partKCandles), market),
 				partKCandles,
 				partSignals,
 				market.TradingDaysPerYear()).ToDto
 		}
 		backtestResultDto := simulate()
 
-		backtestResultDto.Symbol = backtestDomain.symbol
-		backtestResultDto.Interval = string(backtestDomain.interval.Value())
+		backtestResultDto.Symbol = b.symbol
+		backtestResultDto.Interval = string(b.interval.Value())
 		backtestResultDto.StartTime = backtestResultDto.EquityCurve[0].OpenTime
 		backtestResultDto.EndTime =
 			backtestResultDto.EquityCurve[len(backtestResultDto.EquityCurve)-1].OpenTime
@@ -444,12 +444,12 @@ func (backtestDomain BacktestDomain) ReplayOver(
 	}
 
 	wholeResultDto := replayed(inputKCandles, signals, conflictedFlags)
-	if !backtestDomain.segments.IsSplit() {
+	if !b.segments.IsSplit() {
 		return wholeResultDto
 	}
 
 	// Already checked in SelectInputCandles; if it fails anyway, the whole replay still stands.
-	splitIndex, splitError := backtestDomain.splitIndexOf(inputKCandles)
+	splitIndex, splitError := b.splitIndexOf(inputKCandles)
 	if splitError != nil {
 		return wholeResultDto
 	}
@@ -458,7 +458,7 @@ func (backtestDomain BacktestDomain) ReplayOver(
 		inputKCandles[:splitIndex], signals[:splitIndex], conflictedFlags[:splitIndex])
 	validationResultDto := replayed(
 		inputKCandles[splitIndex:], signals[splitIndex:], conflictedFlags[splitIndex:])
-	wholeResultDto.ValidationStartTime = backtestDomain.segments.ValidationStartTime()
+	wholeResultDto.ValidationStartTime = b.segments.ValidationStartTime()
 	wholeResultDto.InSample = &inSampleResultDto
 	wholeResultDto.Validation = &validationResultDto
 

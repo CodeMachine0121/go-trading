@@ -15,12 +15,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-func (underTest symbolScreeningUnderTest) isNotOnTheVenue(symbol string) {
-	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).Return(tradingsymbol.ContractSymbolListingVo{}, nil).Once()
+func (s symbolScreeningUnderTest) isNotOnTheVenue(symbol string) {
+	s.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).Return(tradingsymbol.ContractSymbolListingVo{}, nil).Once()
 }
 
-func (underTest symbolScreeningUnderTest) startsScreening(t *testing.T) {
-	started, claimError := underTest.runs.RunClaimed(t.Context())
+func (s symbolScreeningUnderTest) startsScreening(t *testing.T) {
+	started, claimError := s.runs.RunClaimed(t.Context())
 	require.NoError(t, claimError)
 	require.True(t, started)
 }
@@ -157,9 +157,9 @@ func TestSymbolScreeningRunComparesWithTheBaseline(t *testing.T) {
 }
 
 // blocksUntilStopped makes the venue hang on the symbol until the run is stopped, telling the test once it is waiting.
-func (underTest symbolScreeningUnderTest) blocksUntilStopped(symbol string) chan struct{} {
+func (s symbolScreeningUnderTest) blocksUntilStopped(symbol string) chan struct{} {
 	waiting := make(chan struct{})
-	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).
+	s.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).
 		RunAndReturn(func(executionContext context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
 			close(waiting)
 			<-executionContext.Done()

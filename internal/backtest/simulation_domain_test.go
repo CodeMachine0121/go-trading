@@ -1404,31 +1404,31 @@ type costedReplaySpec struct {
 	signals             []position.SignalVo
 }
 
-func (costedReplaySpec costedReplaySpec) run(t *testing.T) BacktestResultDto {
+func (c costedReplaySpec) run(t *testing.T) BacktestResultDto {
 	t.Helper()
 
 	positionSizing, sizingError := position.NewPositionSizingDomain(
-		costedReplaySpec.sizingMode,
-		decimal.RequireFromString(costedReplaySpec.sizingValue))
+		c.sizingMode,
+		decimal.RequireFromString(c.sizingValue))
 	require.NoError(t, sizingError)
 
 	transactionCosts, costsError := position.NewTransactionCostsDomain(
-		decimal.RequireFromString(costedReplaySpec.entryCostPercentage),
-		decimal.RequireFromString(costedReplaySpec.exitCostPercentage))
+		decimal.RequireFromString(c.entryCostPercentage),
+		decimal.RequireFromString(c.exitCostPercentage))
 	require.NoError(t, costsError)
 
-	inputKCandles := make([]kcandle.KCandleVo, 0, len(costedReplaySpec.closePrices))
-	for candleIndex, closePrice := range costedReplaySpec.closePrices {
+	inputKCandles := make([]kcandle.KCandleVo, 0, len(c.closePrices))
+	for candleIndex, closePrice := range c.closePrices {
 		inputKCandles = append(inputKCandles, replayedCandleAt(candleIndex, closePrice))
 	}
 
 	return NewBacktestSimulationDomain(
 		BacktestDomain{
-			initialCapital: decimal.RequireFromString(costedReplaySpec.initialCapital),
+			initialCapital: decimal.RequireFromString(c.initialCapital),
 			positionTerms: position.NewPositionTermsDomain(positionSizing,
 				position.ExitLevelsDomain{}, transactionCosts, position.SlippageDomain{}),
 		},
-		inputKCandles, signalDomainsSaying(costedReplaySpec.signals...), 0).ToDto()
+		inputKCandles, signalDomainsSaying(c.signals...), 0).ToDto()
 }
 
 // aStakedSpotReplay stakes everything from 10100.

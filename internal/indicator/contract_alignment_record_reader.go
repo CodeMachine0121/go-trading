@@ -26,7 +26,7 @@ func newContractAlignmentRecordReader(
 
 // read hands back the settlements the bars span, followed by the one in force at their start when there is one, and only the
 // statistics a bar takes its figures from. The first read that fails stops the others.
-func (recordReader contractAlignmentRecordReader) read(
+func (c contractAlignmentRecordReader) read(
 	executionContext context.Context, alignmentDomain ContractKCandleAlignmentDomain,
 ) ([]contractmarketdata.ContractFundingRateSettlement, []contractmarketdata.ContractPositionStatistic, error) {
 	settlements := make([]contractmarketdata.ContractFundingRateSettlement, 0)
@@ -37,27 +37,27 @@ func (recordReader contractAlignmentRecordReader) read(
 
 	reading, readingContext := errgroup.WithContext(executionContext)
 	reading.Go(func() error {
-		foundSettlements, findSettlementsError := recordReader.contractFundingRateSettlementRepository.
+		foundSettlements, findSettlementsError := c.contractFundingRateSettlementRepository.
 			ListInRange(readingContext, alignmentDomain.SettlementQuery(), alignmentDomain.SettlementReadLimit())
 		settlements = foundSettlements
 
 		return findSettlementsError
 	})
 	reading.Go(func() error {
-		foundLeadIn, foundHasLeadIn, findLeadInError := recordReader.contractFundingRateSettlementRepository.
+		foundLeadIn, foundHasLeadIn, findLeadInError := c.contractFundingRateSettlementRepository.
 			FindLatestBefore(readingContext, symbol, alignmentDomain.SettlementLeadInCutoff())
 		leadInSettlement, hasLeadIn = foundLeadIn, foundHasLeadIn
 
 		return findLeadInError
 	})
 	reading.Go(func() error {
-		statisticTimes, findTimesError := recordReader.contractPositionStatisticRepository.
+		statisticTimes, findTimesError := c.contractPositionStatisticRepository.
 			ListStatisticTimesInRange(readingContext, alignmentDomain.StatisticQuery(), alignmentDomain.StatisticReadLimit())
 		if findTimesError != nil {
 			return findTimesError
 		}
 
-		foundStatistics, findStatisticsError := recordReader.contractPositionStatisticRepository.
+		foundStatistics, findStatisticsError := c.contractPositionStatisticRepository.
 			ListAtTimes(readingContext, symbol, alignmentDomain.StatisticTimesInUse(statisticTimes))
 		statistics = foundStatistics
 

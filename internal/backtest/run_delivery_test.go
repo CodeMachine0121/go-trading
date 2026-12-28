@@ -47,11 +47,11 @@ func newBacktestRunRouterUnderTest(t *testing.T) *backtestRunRouterUnderTest {
 	return fixture
 }
 
-func (fixture backtestRunRouterUnderTest) send(method string, target string) *httptest.ResponseRecorder {
+func (b backtestRunRouterUnderTest) send(method string, target string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, nil)
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	b.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }
@@ -529,16 +529,16 @@ func newRouterBacktestRuns(
 }
 
 // ownerHasActive answers the per-owner count the submit checks against the limit.
-func (runs routerBacktestRuns) ownerHasActive(activeCount int) {
-	runs.runRepository.EXPECT().CountActiveByOwner(mock.Anything, testsupport.SignedInViewerID).
+func (r routerBacktestRuns) ownerHasActive(activeCount int) {
+	r.runRepository.EXPECT().CountActiveByOwner(mock.Anything, testsupport.SignedInViewerID).
 		Return(activeCount, nil).Maybe()
 }
 
 // expectQueued accepts exactly one save and hands back what was saved.
-func (runs routerBacktestRuns) expectQueued() *BacktestRun {
-	runs.ownerHasActive(0)
+func (r routerBacktestRuns) expectQueued() *BacktestRun {
+	r.ownerHasActive(0)
 	saved := &BacktestRun{}
-	runs.runRepository.EXPECT().Save(mock.Anything, mock.Anything).
+	r.runRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, backtestRun BacktestRun) (BacktestRun, error) {
 			backtestRun.ID = queuedBacktestRunID
 			*saved = backtestRun

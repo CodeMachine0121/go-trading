@@ -44,8 +44,8 @@ func NewStrategyScriptParameterKindDomain(declared string) (StrategyScriptParame
 		declared, strings.Join(declarableSpellings, "、"))
 }
 
-func (strategyScriptParameterKindDomain StrategyScriptParameterKindDomain) Value() StrategyScriptParameterKindVo {
-	return strategyScriptParameterKindDomain.value
+func (s StrategyScriptParameterKindDomain) Value() StrategyScriptParameterKindVo {
+	return s.value
 }
 
 var ErrStrategyScriptParameterValidation = errors.New("strategy script parameter validation failed")
@@ -84,18 +84,18 @@ func NewStrategyScriptParameterDomain(
 }
 
 // Taking gives the knob another value: look-back counts must be positive integers and order flow price steps positive, booleans become exactly zero or one instead of being refused, and plain numbers are never judged.
-func (parameterDomain StrategyScriptParameterDomain) Taking(value float64) (StrategyScriptParameterDomain, error) {
-	switch parameterDomain.kind.Value() {
+func (s StrategyScriptParameterDomain) Taking(value float64) (StrategyScriptParameterDomain, error) {
+	switch s.kind.Value() {
 	case StrategyScriptParameterKindOrderFlowPriceStep:
 		if _, priceStepError := contractorderflow.NewOrderFlowPriceStepDomain(value); priceStepError != nil {
 			return StrategyScriptParameterDomain{}, fmt.Errorf(
-				"%w: 參數 %q %w", ErrStrategyScriptParameterValidation, parameterDomain.name, priceStepError)
+				"%w: 參數 %q %w", ErrStrategyScriptParameterValidation, s.name, priceStepError)
 		}
 	case StrategyScriptParameterKindLookbackCount:
 		if value < 1 || value != math.Trunc(value) {
 			return StrategyScriptParameterDomain{}, fmt.Errorf(
 				"%w: 參數 %q 是回看根數，必須是大於零的整數，收到 %v",
-				ErrStrategyScriptParameterValidation, parameterDomain.name, value)
+				ErrStrategyScriptParameterValidation, s.name, value)
 		}
 	case StrategyScriptParameterKindBoolean:
 		// Written out rather than left as it is, because the value may be a negative zero.
@@ -106,47 +106,47 @@ func (parameterDomain StrategyScriptParameterDomain) Taking(value float64) (Stra
 		}
 	case StrategyScriptParameterKindNumber:
 	}
-	parameterDomain.value = value
+	s.value = value
 
-	return parameterDomain, nil
+	return s, nil
 }
 
-func (parameterDomain StrategyScriptParameterDomain) Name() string {
-	return parameterDomain.name
+func (s StrategyScriptParameterDomain) Name() string {
+	return s.name
 }
 
-func (parameterDomain StrategyScriptParameterDomain) Value() float64 {
-	return parameterDomain.value
+func (s StrategyScriptParameterDomain) Value() float64 {
+	return s.value
 }
 
 // IsLookbackCount reports whether this parameter determines how many candles to read.
-func (parameterDomain StrategyScriptParameterDomain) IsLookbackCount() bool {
-	return parameterDomain.kind.Value() == StrategyScriptParameterKindLookbackCount
+func (s StrategyScriptParameterDomain) IsLookbackCount() bool {
+	return s.kind.Value() == StrategyScriptParameterKindLookbackCount
 }
 
 // IsOrderFlowPriceStep reports whether this parameter asks for order flow footprints at its width.
-func (parameterDomain StrategyScriptParameterDomain) IsOrderFlowPriceStep() bool {
-	return parameterDomain.kind.Value() == StrategyScriptParameterKindOrderFlowPriceStep
+func (s StrategyScriptParameterDomain) IsOrderFlowPriceStep() bool {
+	return s.kind.Value() == StrategyScriptParameterKindOrderFlowPriceStep
 }
 
 // IsTrue reads the parameter as a boolean: zero is false, anything else is true.
-func (parameterDomain StrategyScriptParameterDomain) IsTrue() bool {
-	return parameterDomain.value != 0
+func (s StrategyScriptParameterDomain) IsTrue() bool {
+	return s.value != 0
 }
 
-func (parameterDomain StrategyScriptParameterDomain) ToEntity() StrategyScriptParameter {
+func (s StrategyScriptParameterDomain) ToEntity() StrategyScriptParameter {
 	return StrategyScriptParameter{
-		Name:         parameterDomain.name,
-		Kind:         string(parameterDomain.kind.Value()),
-		DefaultValue: parameterDomain.value,
+		Name:         s.name,
+		Kind:         string(s.kind.Value()),
+		DefaultValue: s.value,
 	}
 }
 
-func (parameterDomain StrategyScriptParameterDomain) ToDto() StrategyScriptParameterDto {
+func (s StrategyScriptParameterDomain) ToDto() StrategyScriptParameterDto {
 	return StrategyScriptParameterDto{
-		Name:         parameterDomain.name,
-		Kind:         string(parameterDomain.kind.Value()),
-		DefaultValue: parameterDomain.value,
+		Name:         s.name,
+		Kind:         string(s.kind.Value()),
+		DefaultValue: s.value,
 	}
 }
 
@@ -190,13 +190,13 @@ func NewStrategyScriptParametersDomain(
 }
 
 // Applying rejects undeclared names and values their kind does not take, and keeps the default of every knob not supplied.
-func (strategyScriptParametersDomain StrategyScriptParametersDomain) Applying(
+func (s StrategyScriptParametersDomain) Applying(
 	suppliedValues []StrategyScriptParameterValueDto,
 ) (StrategyScriptParametersDomain, error) {
 	suppliedByName := make(map[string]float64, len(suppliedValues))
 	for _, suppliedValue := range suppliedValues {
 		suppliedName := strings.TrimSpace(suppliedValue.Name)
-		if _, isDeclared := strategyScriptParametersDomain.find(suppliedName); !isDeclared {
+		if _, isDeclared := s.find(suppliedName); !isDeclared {
 			return StrategyScriptParametersDomain{}, fmt.Errorf(
 				"%w: %q 不是這支策略腳本的參數",
 				ErrStrategyScriptParameterValidation, suppliedValue.Name)
@@ -204,7 +204,7 @@ func (strategyScriptParametersDomain StrategyScriptParametersDomain) Applying(
 		suppliedByName[suppliedName] = suppliedValue.Value
 	}
 
-	appliedParameters := slices.Clone(strategyScriptParametersDomain.parameters)
+	appliedParameters := slices.Clone(s.parameters)
 	for index, declaredParameter := range appliedParameters {
 		suppliedValue, isSupplied := suppliedByName[declaredParameter.Name()]
 		if !isSupplied {
@@ -222,9 +222,9 @@ func (strategyScriptParametersDomain StrategyScriptParametersDomain) Applying(
 }
 
 // MaximumLookbackCount is zero when no parameter is a look-back count.
-func (strategyScriptParametersDomain StrategyScriptParametersDomain) MaximumLookbackCount() int {
+func (s StrategyScriptParametersDomain) MaximumLookbackCount() int {
 	maximumLookbackCount := 0
-	for _, parameter := range strategyScriptParametersDomain.parameters {
+	for _, parameter := range s.parameters {
 		if !parameter.IsLookbackCount() {
 			continue
 		}
@@ -235,8 +235,8 @@ func (strategyScriptParametersDomain StrategyScriptParametersDomain) MaximumLook
 }
 
 // ReplayWindowStart bounds a replayed run to the declared look-back, as a live round reads; without one it sees all history.
-func (strategyScriptParametersDomain StrategyScriptParametersDomain) ReplayWindowStart(barCount int) int {
-	lookbackCount := strategyScriptParametersDomain.MaximumLookbackCount()
+func (s StrategyScriptParametersDomain) ReplayWindowStart(barCount int) int {
+	lookbackCount := s.MaximumLookbackCount()
 	if lookbackCount == 0 {
 		return 0
 	}
@@ -245,8 +245,8 @@ func (strategyScriptParametersDomain StrategyScriptParametersDomain) ReplayWindo
 }
 
 // OrderFlowPriceStep is the width footprints are tallied at; false means the script asked for no order flow.
-func (strategyScriptParametersDomain StrategyScriptParametersDomain) OrderFlowPriceStep() (contractorderflow.OrderFlowPriceStepDomain, bool) {
-	for _, parameter := range strategyScriptParametersDomain.parameters {
+func (s StrategyScriptParametersDomain) OrderFlowPriceStep() (contractorderflow.OrderFlowPriceStepDomain, bool) {
+	for _, parameter := range s.parameters {
 		if parameter.IsOrderFlowPriceStep() {
 			// Values are validated positive on settling and on applying, so this cannot fail.
 			priceStep, _ := contractorderflow.NewOrderFlowPriceStepDomain(parameter.Value())
@@ -259,10 +259,10 @@ func (strategyScriptParametersDomain StrategyScriptParametersDomain) OrderFlowPr
 }
 
 // CheckMarketDataKind refuses order flow on K candle scripts: spot bars have no footprint to give, and ignoring the declaration would let the author believe it did something.
-func (strategyScriptParametersDomain StrategyScriptParametersDomain) CheckMarketDataKind(
+func (s StrategyScriptParametersDomain) CheckMarketDataKind(
 	marketDataKind market.MarketDataKindDomain,
 ) error {
-	if _, declaresOrderFlow := strategyScriptParametersDomain.OrderFlowPriceStep(); declaresOrderFlow &&
+	if _, declaresOrderFlow := s.OrderFlowPriceStep(); declaresOrderFlow &&
 		!marketDataKind.IsContract() {
 		return fmt.Errorf("%w: 訂單流價位寬度只提供給合約行情種類的策略腳本", ErrStrategyScriptParameterValidation)
 	}
@@ -271,8 +271,8 @@ func (strategyScriptParametersDomain StrategyScriptParametersDomain) CheckMarket
 }
 
 // LookbackCountOf's second result distinguishes an undeclared name from a broken algorithm.
-func (strategyScriptParametersDomain StrategyScriptParametersDomain) LookbackCountOf(name string) (int, bool) {
-	parameter, isDeclared := strategyScriptParametersDomain.find(name)
+func (s StrategyScriptParametersDomain) LookbackCountOf(name string) (int, bool) {
+	parameter, isDeclared := s.find(name)
 	if !isDeclared {
 		return 0, false
 	}
@@ -281,8 +281,8 @@ func (strategyScriptParametersDomain StrategyScriptParametersDomain) LookbackCou
 }
 
 // BooleanOf reads the value already settled to exactly zero or one.
-func (strategyScriptParametersDomain StrategyScriptParametersDomain) BooleanOf(name string) (bool, bool) {
-	parameter, isDeclared := strategyScriptParametersDomain.find(name)
+func (s StrategyScriptParametersDomain) BooleanOf(name string) (bool, bool) {
+	parameter, isDeclared := s.find(name)
 	if !isDeclared {
 		return false, false
 	}
@@ -290,8 +290,8 @@ func (strategyScriptParametersDomain StrategyScriptParametersDomain) BooleanOf(n
 	return parameter.IsTrue(), true
 }
 
-func (strategyScriptParametersDomain StrategyScriptParametersDomain) NumberOf(name string) (float64, bool) {
-	parameter, isDeclared := strategyScriptParametersDomain.find(name)
+func (s StrategyScriptParametersDomain) NumberOf(name string) (float64, bool) {
+	parameter, isDeclared := s.find(name)
 	if !isDeclared {
 		return 0, false
 	}
@@ -299,28 +299,28 @@ func (strategyScriptParametersDomain StrategyScriptParametersDomain) NumberOf(na
 	return parameter.Value(), true
 }
 
-func (strategyScriptParametersDomain StrategyScriptParametersDomain) ToEntities() []StrategyScriptParameter {
-	storedParameters := make([]StrategyScriptParameter, 0, len(strategyScriptParametersDomain.parameters))
-	for _, parameter := range strategyScriptParametersDomain.parameters {
+func (s StrategyScriptParametersDomain) ToEntities() []StrategyScriptParameter {
+	storedParameters := make([]StrategyScriptParameter, 0, len(s.parameters))
+	for _, parameter := range s.parameters {
 		storedParameters = append(storedParameters, parameter.ToEntity())
 	}
 
 	return storedParameters
 }
 
-func (strategyScriptParametersDomain StrategyScriptParametersDomain) ToDtos() []StrategyScriptParameterDto {
-	parameterDtos := make([]StrategyScriptParameterDto, 0, len(strategyScriptParametersDomain.parameters))
-	for _, parameter := range strategyScriptParametersDomain.parameters {
+func (s StrategyScriptParametersDomain) ToDtos() []StrategyScriptParameterDto {
+	parameterDtos := make([]StrategyScriptParameterDto, 0, len(s.parameters))
+	for _, parameter := range s.parameters {
 		parameterDtos = append(parameterDtos, parameter.ToDto())
 	}
 
 	return parameterDtos
 }
 
-func (strategyScriptParametersDomain StrategyScriptParametersDomain) find(
+func (s StrategyScriptParametersDomain) find(
 	name string,
 ) (StrategyScriptParameterDomain, bool) {
-	for _, parameter := range strategyScriptParametersDomain.parameters {
+	for _, parameter := range s.parameters {
 		if parameter.Name() == name {
 			return parameter, true
 		}

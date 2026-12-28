@@ -55,53 +55,53 @@ func NewTradingStrategyBacktestDomain(
 }
 
 // Backtest is the replay's own rules, which the sources do not change.
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) Backtest() BacktestDomain {
-	return tradingStrategyBacktestDomain.backtest
+func (t TradingStrategyBacktestDomain) Backtest() BacktestDomain {
+	return t.backtest
 }
 
 // SourceCandles is what a source reads: the pace's bars, or for a coarser source its own finished bars from the same candles, empty when none has finished.
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceCandles(
+func (t TradingStrategyBacktestDomain) SourceCandles(
 	index int, candles SpotReplayCandlesVo,
 ) []kcandle.KCandleVo {
-	if tradingStrategyBacktestDomain.sources.SourceIsAtPace(index) {
+	if t.sources.SourceIsAtPace(index) {
 		return candles.InputKCandles
 	}
 
-	return tradingStrategyBacktestDomain.backtest.FinishedCandlesAt(
-		tradingStrategyBacktestDomain.sources.SourceInterval(index), candles.KCandles)
+	return t.backtest.FinishedCandlesAt(
+		t.sources.SourceInterval(index), candles.KCandles)
 }
 
 // SignalsAtPace lets a coarser source speak on each pace candle with its last finished bar only; a source at the pace already does.
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SignalsAtPace(
+func (t TradingStrategyBacktestDomain) SignalsAtPace(
 	index int, sourceKCandles []kcandle.KCandleVo, sourceSignals []position.SignalDomain, paceKCandles []kcandle.KCandleVo,
 ) []position.SignalDomain {
-	if tradingStrategyBacktestDomain.sources.SourceIsAtPace(index) {
+	if t.sources.SourceIsAtPace(index) {
 		return sourceSignals
 	}
 
-	return tradingStrategyBacktestDomain.sources.Pace().SignalsAtPace(
-		tradingStrategyBacktestDomain.sources.SourceInterval(index),
-		tradingStrategyBacktestDomain.backtest.openTimesOf(sourceKCandles),
+	return t.sources.Pace().SignalsAtPace(
+		t.sources.SourceInterval(index),
+		t.backtest.openTimesOf(sourceKCandles),
 		sourceSignals,
-		tradingStrategyBacktestDomain.backtest.openTimesOf(paceKCandles))
+		t.backtest.openTimesOf(paceKCandles))
 }
 
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceCount() int {
-	return tradingStrategyBacktestDomain.sources.SourceCount()
+func (t TradingStrategyBacktestDomain) SourceCount() int {
+	return t.sources.SourceCount()
 }
 
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceSignalScript(index int) SignalScriptVo {
-	return tradingStrategyBacktestDomain.sources.SourceSignalScript(index)
+func (t TradingStrategyBacktestDomain) SourceSignalScript(index int) SignalScriptVo {
+	return t.sources.SourceSignalScript(index)
 }
 
 // ReadyToReplay combines each candle's source signals into one opinion, noting the candles where both conditions held.
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ReadyToReplay(
+func (t TradingStrategyBacktestDomain) ReadyToReplay(
 	inputKCandles []kcandle.KCandleVo, signalsBySource [][]position.SignalDomain, market market.MarketDomain,
 ) BacktestReplayDomain {
-	verdicts, conflictedFlags := tradingStrategyBacktestDomain.sources.Combine(
+	verdicts, conflictedFlags := t.sources.Combine(
 		len(inputKCandles), signalsBySource)
 
-	return tradingStrategyBacktestDomain.backtest.ReadyToReplay(inputKCandles, verdicts, conflictedFlags, market)
+	return t.backtest.ReadyToReplay(inputKCandles, verdicts, conflictedFlags, market)
 }
 
 // ContractTradingStrategyBacktestDomain combines TradingStrategyReplaySourcesDomain for signals with ContractBacktestDomain for the account, requiring contract-bar sources and the strategy's own trading mode.
@@ -155,29 +155,29 @@ func NewContractTradingStrategyBacktestDomain(
 	return ContractTradingStrategyBacktestDomain{contractBacktest: contractBacktest, sources: sources}, nil
 }
 
-func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) ContractBacktest() ContractBacktestDomain {
-	return strategyBacktestDomain.contractBacktest
+func (c ContractTradingStrategyBacktestDomain) ContractBacktest() ContractBacktestDomain {
+	return c.contractBacktest
 }
 
-func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceCount() int {
-	return strategyBacktestDomain.sources.SourceCount()
+func (c ContractTradingStrategyBacktestDomain) SourceCount() int {
+	return c.sources.SourceCount()
 }
 
-func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceSignalScript(index int) SignalScriptVo {
-	return strategyBacktestDomain.sources.SourceSignalScript(index)
+func (c ContractTradingStrategyBacktestDomain) SourceSignalScript(index int) SignalScriptVo {
+	return c.sources.SourceSignalScript(index)
 }
 
 // SourceBars is what a source reads: the pace's bars, or for a coarser source its own finished bars from the same
 // contract K candles; false when not one of its bars has finished within what was read.
-func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceBars(
+func (c ContractTradingStrategyBacktestDomain) SourceBars(
 	index int, bars ContractReplayBarsVo,
 ) (ContractReplayBarsVo, bool) {
-	if strategyBacktestDomain.sources.SourceIsAtPace(index) {
+	if c.sources.SourceIsAtPace(index) {
 		return bars, true
 	}
 
-	sourceAlignment, hasFinishedBar := strategyBacktestDomain.contractBacktest.FinishedAlignmentAt(
-		strategyBacktestDomain.sources.SourceInterval(index), bars.ContractKCandles)
+	sourceAlignment, hasFinishedBar := c.contractBacktest.FinishedAlignmentAt(
+		c.sources.SourceInterval(index), bars.ContractKCandles)
 	bars.Alignment = sourceAlignment
 	if hasFinishedBar {
 		bars.ScriptBars = sourceAlignment.Aligning(bars.Settlements, bars.Statistics)
@@ -187,31 +187,31 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceBars(
 }
 
 // SignalsAtPace lets a coarser source speak on each pace bar with its last finished bar only; a source at the pace already does.
-func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SignalsAtPace(
+func (c ContractTradingStrategyBacktestDomain) SignalsAtPace(
 	index int,
 	sourceAlignment indicator.ContractKCandleAlignmentDomain,
 	sourceSignals []position.SignalDomain,
 	paceAlignment indicator.ContractKCandleAlignmentDomain,
 ) []position.SignalDomain {
-	if strategyBacktestDomain.sources.SourceIsAtPace(index) {
+	if c.sources.SourceIsAtPace(index) {
 		return sourceSignals
 	}
 
-	return strategyBacktestDomain.sources.Pace().SignalsAtPace(
-		strategyBacktestDomain.sources.SourceInterval(index),
+	return c.sources.Pace().SignalsAtPace(
+		c.sources.SourceInterval(index),
 		sourceAlignment.OpenTimes(),
 		sourceSignals,
 		paceAlignment.OpenTimes())
 }
 
 // ReplayOver combines each bar's source signals into one verdict and replays the contract account over them, recording conflicted bars.
-func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) ReplayOver(
+func (c ContractTradingStrategyBacktestDomain) ReplayOver(
 	alignment indicator.ContractKCandleAlignmentDomain,
 	signalsBySource [][]position.SignalDomain,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 ) ContractBacktestResultDto {
-	verdicts, conflictedFlags := strategyBacktestDomain.sources.Combine(
+	verdicts, conflictedFlags := c.sources.Combine(
 		len(alignment.Buckets()), signalsBySource)
 
-	return strategyBacktestDomain.contractBacktest.ReplayOver(alignment, verdicts, settlements, conflictedFlags)
+	return c.contractBacktest.ReplayOver(alignment, verdicts, settlements, conflictedFlags)
 }

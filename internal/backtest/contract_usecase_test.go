@@ -117,10 +117,10 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	}
 }
 
-func (fixture contractBacktestUnderTest) expectTheSymbolIsSpecified() {
+func (c contractBacktestUnderTest) expectTheSymbolIsSpecified() {
 	confirmedAt := backtestStart
 	fundingIntervalHours := 8
-	fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+	c.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{
 			Symbol:                 "BTCUSDT",
 			TickSize:               decimal.NewNullDecimal(decimal.RequireFromString("0.01")),
@@ -135,7 +135,7 @@ func (fixture contractBacktestUnderTest) expectTheSymbolIsSpecified() {
 }
 
 // expectHourlyContractBars stores one contract K candle per hour at these closes.
-func (fixture contractBacktestUnderTest) expectHourlyContractBars(closes ...string) {
+func (c contractBacktestUnderTest) expectHourlyContractBars(closes ...string) {
 	contractKCandles := make([]contractkcandle.ContractKCandle, 0, len(closes))
 	for hour, closePrice := range closes {
 		price := decimal.RequireFromString(closePrice)
@@ -146,7 +146,7 @@ func (fixture contractBacktestUnderTest) expectHourlyContractBars(closes ...stri
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})
 	}
-	fixture.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+	c.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(contractKCandles, nil).Once()
 }
 

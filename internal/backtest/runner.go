@@ -41,94 +41,94 @@ func newBacktestRunner(backtestRunUseCase *BacktestRunUseCase, run BacktestRunDo
 	}
 }
 
-func (backtestRunner *backtestRunner) run() {
-	service := backtestRunner.backtestRunUseCase
-	defer service.runners.End(backtestRunner.backtestRunID)
-	defer backtestRunner.stopReplaying()
+func (b *backtestRunner) run() {
+	service := b.backtestRunUseCase
+	defer service.runners.End(b.backtestRunID)
+	defer b.stopReplaying()
 	defer func() {
 		if panicValue := recover(); panicValue != nil {
-			log.Printf("backtest run %d panicked: %v\n%s", backtestRunner.backtestRunID, panicValue, debug.Stack())
-			backtestRunner.end(ErrBacktestRunBrokeDown, BacktestRunResultDto{})
+			log.Printf("backtest run %d panicked: %v\n%s", b.backtestRunID, panicValue, debug.Stack())
+			b.end(ErrBacktestRunBrokeDown, BacktestRunResultDto{})
 		}
 	}()
-	go newCancellationWatch(service.backtestRunRepository, backtestRunner.claimedRun.ToEntity(),
-		service.settings.StatusCheckInterval, backtestRunner.cancel).Follow(backtestRunner.replayContext)
+	go newCancellationWatch(service.backtestRunRepository, b.claimedRun.ToEntity(),
+		service.settings.StatusCheckInterval, b.cancel).Follow(b.replayContext)
 
-	resultDto, replayError := service.replayClaimed(backtestRunner.replayContext, backtestRunner.claimedRun, backtestRunner)
-	backtestRunner.end(replayError, resultDto)
+	resultDto, replayError := service.replayClaimed(b.replayContext, b.claimedRun, b)
+	b.end(replayError, resultDto)
 }
 
 // ReplayAdvanced lands progress every so many bars; a refused write means the run is no longer running (cancelled or swept), so the replay is stopped.
-func (backtestRunner *backtestRunner) ReplayAdvanced(completedBarCount int, totalBarCount int) {
-	backtestRunner.progressMutex.Lock()
-	defer backtestRunner.progressMutex.Unlock()
+func (b *backtestRunner) ReplayAdvanced(completedBarCount int, totalBarCount int) {
+	b.progressMutex.Lock()
+	defer b.progressMutex.Unlock()
 
-	if backtestRunner.ended || backtestRunner.cancelled {
+	if b.ended || b.cancelled {
 		return
 	}
-	backtestRunner.backtestRun = backtestRunner.backtestRun.Advanced(completedBarCount, totalBarCount)
+	b.backtestRun = b.backtestRun.Advanced(completedBarCount, totalBarCount)
 	// Parts of different lengths each count the whole in their own bars, so a shorter one may start below what the last one wrote.
-	barsSinceWrite := completedBarCount - backtestRunner.writtenBarCount
-	if barsSinceWrite >= 0 && barsSinceWrite < backtestRunner.backtestRunUseCase.settings.ProgressWriteEveryBars &&
+	barsSinceWrite := completedBarCount - b.writtenBarCount
+	if barsSinceWrite >= 0 && barsSinceWrite < b.backtestRunUseCase.settings.ProgressWriteEveryBars &&
 		completedBarCount != totalBarCount {
 		return
 	}
-	backtestRunner.writtenBarCount = completedBarCount
+	b.writtenBarCount = completedBarCount
 
 	writeContext, endWrite := context.WithTimeout(context.Background(), backtestRunWriteTimeout)
 	defer endWrite()
-	stillRunning, writeError := backtestRunner.backtestRunUseCase.backtestRunRepository.UpdateIfRunning(
-		writeContext, backtestRunner.backtestRun.ToEntity())
+	stillRunning, writeError := b.backtestRunUseCase.backtestRunRepository.UpdateIfRunning(
+		writeContext, b.backtestRun.ToEntity())
 	if writeError != nil {
-		log.Printf("backtest run %d progress could not be written: %v", backtestRunner.backtestRunID, writeError)
+		log.Printf("backtest run %d progress could not be written: %v", b.backtestRunID, writeError)
 
 		return
 	}
 	if !stillRunning {
-		backtestRunner.cancelled = true
-		backtestRunner.stopReplaying()
+		b.cancelled = true
+		b.stopReplaying()
 	}
 }
 
 // cancel stops a run that has already been ended elsewhere, so nothing more is written for it.
-func (backtestRunner *backtestRunner) cancel() {
-	backtestRunner.progressMutex.Lock()
-	defer backtestRunner.progressMutex.Unlock()
+func (b *backtestRunner) cancel() {
+	b.progressMutex.Lock()
+	defer b.progressMutex.Unlock()
 
-	backtestRunner.cancelled = true
-	backtestRunner.stopReplaying()
+	b.cancelled = true
+	b.stopReplaying()
 }
 
-func (backtestRunner *backtestRunner) interrupt() {
-	backtestRunner.progressMutex.Lock()
-	defer backtestRunner.progressMutex.Unlock()
+func (b *backtestRunner) interrupt() {
+	b.progressMutex.Lock()
+	defer b.progressMutex.Unlock()
 
-	backtestRunner.interrupted = true
-	backtestRunner.stopReplaying()
+	b.interrupted = true
+	b.stopReplaying()
 }
 
 // end derives the ending from the run's current state under the lock; a refused write means the run was cancelled or swept meanwhile, so the report is dropped.
-func (backtestRunner *backtestRunner) end(replayError error, resultDto BacktestRunResultDto) {
-	backtestRunner.progressMutex.Lock()
-	defer backtestRunner.progressMutex.Unlock()
+func (b *backtestRunner) end(replayError error, resultDto BacktestRunResultDto) {
+	b.progressMutex.Lock()
+	defer b.progressMutex.Unlock()
 
-	if backtestRunner.ended {
+	if b.ended {
 		return
 	}
-	backtestRunner.ended = true
-	if backtestRunner.cancelled {
+	b.ended = true
+	if b.cancelled {
 		return
 	}
 
-	service := backtestRunner.backtestRunUseCase
+	service := b.backtestRunUseCase
 	now := service.now()
 	if replayError == nil {
-		backtestRunner.backtestRun = backtestRunner.backtestRun.Succeeded(
+		b.backtestRun = b.backtestRun.Succeeded(
 			resultDto.ToBacktestRunSummaryDto(), now)
 	} else {
-		backtestRunner.backtestRun = backtestRunner.backtestRun.FailedFor(replayError, backtestRunner.interrupted, now)
+		b.backtestRun = b.backtestRun.FailedFor(replayError, b.interrupted, now)
 	}
-	ending := backtestRunner.backtestRun.ToEntity()
+	ending := b.backtestRun.ToEntity()
 
 	writeContext, endWrite := context.WithTimeout(context.Background(), backtestRunWriteTimeout)
 	defer endWrite()
@@ -140,9 +140,9 @@ func (backtestRunner *backtestRunner) end(replayError error, resultDto BacktestR
 			}
 
 			return service.backtestRunResultRepository.Save(
-				transactionContext, resultDto.ToEntity(backtestRunner.backtestRunID))
+				transactionContext, resultDto.ToEntity(b.backtestRunID))
 		})
 	if writeError != nil {
-		log.Printf("backtest run %d ending could not be written: %v", backtestRunner.backtestRunID, writeError)
+		log.Printf("backtest run %d ending could not be written: %v", b.backtestRunID, writeError)
 	}
 }

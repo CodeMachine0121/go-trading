@@ -31,37 +31,37 @@ type StrategyScript struct {
 }
 
 // TableName keeps the pre-rename "Strategies" table because AutoMigrate would create a new table rather than move the data.
-func (strategyScript StrategyScript) TableName() string {
+func (s StrategyScript) TableName() string {
 	return "Strategies"
 }
 
 // ToDto never carries a marketplace copy's algorithm, which stays its author's.
-func (strategyScript StrategyScript) ToDto() StrategyScriptDto {
-	script := strategyScript.Script
-	if strategyScript.IsAdoptedFromMarketplace {
+func (s StrategyScript) ToDto() StrategyScriptDto {
+	script := s.Script
+	if s.IsAdoptedFromMarketplace {
 		script = ""
 	}
 
 	return StrategyScriptDto{
-		ID:                       strategyScript.ID,
-		IsAdoptedFromMarketplace: strategyScript.IsAdoptedFromMarketplace,
-		Name:                     strategyScript.Name,
-		Description:              strategyScript.Description,
+		ID:                       s.ID,
+		IsAdoptedFromMarketplace: s.IsAdoptedFromMarketplace,
+		Name:                     s.Name,
+		Description:              s.Description,
 		Script:                   script,
-		ResultType:               strategyScript.ResultType,
-		MarketDataKind:           strategyScript.MarketDataKind,
-		Usage:                    strategyScript.Usage,
-		Published:                strategyScript.Publication != nil,
-		CreatedAt:                strategyScript.CreatedAt.UTC(),
-		UpdatedAt:                strategyScript.UpdatedAt.UTC(),
-		Parameters:               strategyScript.parameterDtos(),
+		ResultType:               s.ResultType,
+		MarketDataKind:           s.MarketDataKind,
+		Usage:                    s.Usage,
+		Published:                s.Publication != nil,
+		CreatedAt:                s.CreatedAt.UTC(),
+		UpdatedAt:                s.UpdatedAt.UTC(),
+		Parameters:               s.parameterDtos(),
 	}
 }
 
 // parameterDtos always returns a non-nil list.
-func (strategyScript StrategyScript) parameterDtos() []StrategyScriptParameterDto {
-	parameterDtos := make([]StrategyScriptParameterDto, 0, len(strategyScript.Parameters))
-	for _, parameter := range strategyScript.Parameters {
+func (s StrategyScript) parameterDtos() []StrategyScriptParameterDto {
+	parameterDtos := make([]StrategyScriptParameterDto, 0, len(s.Parameters))
+	for _, parameter := range s.Parameters {
 		parameterDtos = append(parameterDtos, parameter.ToDto())
 	}
 

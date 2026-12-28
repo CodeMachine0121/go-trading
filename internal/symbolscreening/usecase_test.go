@@ -129,8 +129,8 @@ func aStoredScreeningProfile() SymbolScreeningProfile {
 	}
 }
 
-func (underTest symbolScreeningUnderTest) theScriptIsOwned() {
-	underTest.strategyScriptRepo.EXPECT().FindByID(mock.Anything, screeningScriptID).
+func (s symbolScreeningUnderTest) theScriptIsOwned() {
+	s.strategyScriptRepo.EXPECT().FindByID(mock.Anything, screeningScriptID).
 		Return(anOwnedContractSignalScript(), nil).Maybe()
 }
 
@@ -159,56 +159,56 @@ func screeningCandidates(symbols ...string) []SymbolScreeningCandidate {
 }
 
 // claimsTheRun hands the queued run to the worker and records every write the runner makes to it.
-func (underTest symbolScreeningUnderTest) claimsTheRun(run SymbolScreeningRun, symbols ...string) {
-	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(run, true, nil).Once()
-	underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
-	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+func (s symbolScreeningUnderTest) claimsTheRun(run SymbolScreeningRun, symbols ...string) {
+	s.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(run, true, nil).Once()
+	s.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
+	s.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
 		Return(nil, nil).Maybe()
-	underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).
+	s.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).
 		Return(screeningCandidates(symbols...), nil).Once()
-	underTest.candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).
+	s.candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, candidate SymbolScreeningCandidate) error {
-			underTest.savedCandidatesMutex.Lock()
-			defer underTest.savedCandidatesMutex.Unlock()
-			underTest.savedCandidates[candidate.Symbol] = candidate
+			s.savedCandidatesMutex.Lock()
+			defer s.savedCandidatesMutex.Unlock()
+			s.savedCandidates[candidate.Symbol] = candidate
 
 			return nil
 		}).Maybe()
-	underTest.candidateRepository.EXPECT().CancelUnfinished(mock.Anything, screeningRunID).
+	s.candidateRepository.EXPECT().CancelUnfinished(mock.Anything, screeningRunID).
 		RunAndReturn(func(_ context.Context, runID uint) error {
-			underTest.unfinishedCancelled <- runID
+			s.unfinishedCancelled <- runID
 			return nil
 		}).Maybe()
 }
 
 // runWritesSucceed accepts every write while the run is still running, signalling the ending.
-func (underTest symbolScreeningUnderTest) runWritesSucceed() {
-	underTest.runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).
+func (s symbolScreeningUnderTest) runWritesSucceed() {
+	s.runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, run SymbolScreeningRun) (bool, error) {
-			underTest.runWritesMutex.Lock()
-			*underTest.runWrites = append(*underTest.runWrites, run)
-			underTest.runWritesMutex.Unlock()
+			s.runWritesMutex.Lock()
+			*s.runWrites = append(*s.runWrites, run)
+			s.runWritesMutex.Unlock()
 			if run.Status != "running" {
-				underTest.runEnded <- run
+				s.runEnded <- run
 			}
 
 			return true, nil
 		}).Maybe()
 }
 
-func (underTest symbolScreeningUnderTest) candidateSaved(symbol string) SymbolScreeningCandidate {
-	underTest.savedCandidatesMutex.Lock()
-	defer underTest.savedCandidatesMutex.Unlock()
+func (s symbolScreeningUnderTest) candidateSaved(symbol string) SymbolScreeningCandidate {
+	s.savedCandidatesMutex.Lock()
+	defer s.savedCandidatesMutex.Unlock()
 
-	return underTest.savedCandidates[symbol]
+	return s.savedCandidates[symbol]
 }
 
 // endingOf returns once the runner is done too: it still withdraws the unfinished candidates after writing the ending.
-func (underTest symbolScreeningUnderTest) endingOf(t *testing.T) SymbolScreeningRun {
+func (s symbolScreeningUnderTest) endingOf(t *testing.T) SymbolScreeningRun {
 	t.Helper()
 	select {
-	case ending := <-underTest.runEnded:
-		underTest.runs.StopRunner()
+	case ending := <-s.runEnded:
+		s.runs.StopRunner()
 
 		return ending
 	case <-time.After(10 * time.Second):
@@ -224,20 +224,20 @@ var screeningSpecification = tradingsymbol.ContractTradingSpecificationVo{
 }
 
 // isTrading lists the symbol and answers its daily bars, each closing dailyChange higher or lower than the last.
-func (underTest symbolScreeningUnderTest) isTrading(symbol string, dailyChange float64) {
+func (s symbolScreeningUnderTest) isTrading(symbol string, dailyChange float64) {
 	specification := screeningSpecification
 	specification.Symbol = symbol
-	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).
+	s.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).
 		Return(tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}, nil).Maybe()
-	underTest.kCandleRepository.EXPECT().ListInRange(mock.Anything, symbol, "1d", mock.Anything, mock.Anything).
+	s.kCandleRepository.EXPECT().ListInRange(mock.Anything, symbol, "1d", mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
-	underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
-	underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, symbol, mock.Anything, mock.Anything).
+	s.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
+	s.settlementRepository.EXPECT().ListInRange(mock.Anything, symbol, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
-	underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
-	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, symbol, mock.Anything).
+	s.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
+	s.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, symbol, mock.Anything).
 		Return(nil, nil).Maybe()
-	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.MatchedBy(
+	s.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.MatchedBy(
 		func(window kcandle.AggregatedKCandleFetchWindowVo) bool { return window.Symbol == symbol })).
 		RunAndReturn(func(_ context.Context, window kcandle.AggregatedKCandleFetchWindowVo) ([]contractkcandle.ContractMarketKCandleVo, error) {
 			return dailyBars(symbol, window.StartTime, dailyChange), nil
@@ -262,8 +262,8 @@ func dailyBars(symbol string, firstOpen time.Time, dailyChange float64) []contra
 }
 
 // scriptTradesEveryTenBars buys on every tenth bar and sells five bars later, so each sixty-bar segment closes several trades.
-func (underTest symbolScreeningUnderTest) scriptTradesEveryTenBars() {
-	underTest.contractScriptProxy.EXPECT().
+func (s symbolScreeningUnderTest) scriptTradesEveryTenBars() {
+	s.contractScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
@@ -619,25 +619,25 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 }
 
 // prepares feeds the market data service exactly what a test names, so each of its branches can be reached.
-func (underTest symbolScreeningUnderTest) prepares(
+func (s symbolScreeningUnderTest) prepares(
 	symbol string, listing tradingsymbol.ContractSymbolListingVo, stored []SymbolScreeningKCandle,
 	fetched []contractkcandle.ContractMarketKCandleVo, fetchError error, settlementError error,
 ) {
-	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).Return(listing, nil).Once()
-	underTest.kCandleRepository.EXPECT().ListInRange(mock.Anything, symbol, "1d", mock.Anything, mock.Anything).
+	s.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).Return(listing, nil).Once()
+	s.kCandleRepository.EXPECT().ListInRange(mock.Anything, symbol, "1d", mock.Anything, mock.Anything).
 		Return(stored, nil).Maybe()
-	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).
+	s.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).
 		Return(fetched, fetchError).Maybe()
-	underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
-	underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, symbol, mock.Anything, mock.Anything).
+	s.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
+	s.settlementRepository.EXPECT().ListInRange(mock.Anything, symbol, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
-	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, symbol, mock.Anything).
+	s.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, symbol, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlementVo{
 			{Symbol: symbol, SettlementTime: screeningPeriodEnd.Add(-200 * screeningDay), FundingRate: decimal.RequireFromString("0.0001")},
 			{Symbol: symbol, SettlementTime: screeningPeriodEnd.Add(-8 * time.Hour), FundingRate: decimal.Zero},
 			{Symbol: symbol, SettlementTime: screeningPeriodEnd.Add(8 * time.Hour), FundingRate: decimal.Zero},
 		}, settlementError).Maybe()
-	underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
+	s.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
 }
 
 func screeningListing(symbol string) tradingsymbol.ContractSymbolListingVo {

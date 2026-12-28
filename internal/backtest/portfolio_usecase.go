@@ -28,7 +28,7 @@ func NewBacktestPortfolioUseCase(
 }
 
 // Validate judges every symbol's share exactly as a replay would before reading any candle, so nothing invalid is ever queued.
-func (portfolioUseCase *BacktestPortfolioUseCase) Validate(
+func (u *BacktestPortfolioUseCase) Validate(
 	executionContext context.Context, request BacktestRunRequestDto,
 ) error {
 	portfolio, portfolioError := NewBacktestPortfolioDomain(request)
@@ -38,24 +38,24 @@ func (portfolioUseCase *BacktestPortfolioUseCase) Validate(
 
 	markets := make([]market.MarketDomain, 0, len(portfolio.Symbols()))
 	for symbolIndex, symbol := range portfolio.Symbols() {
-		if validationError := portfolioUseCase.backtestUseCase.ValidateSleeve(
+		if validationError := u.backtestUseCase.ValidateSleeve(
 			portfolio.SleeveRequest(symbolIndex)); validationError != nil {
 			return validationError
 		}
 
-		registeredSymbol, _, findSymbolError := portfolioUseCase.tradingSymbolReader.FindBySymbol(
+		registeredSymbol, _, findSymbolError := u.tradingSymbolReader.FindBySymbol(
 			executionContext, symbol)
 		if findSymbolError != nil {
 			return findSymbolError
 		}
-		markets = append(markets, portfolioUseCase.marketCatalogDomain.MarketOf(registeredSymbol.Market))
+		markets = append(markets, u.marketCatalogDomain.MarketOf(registeredSymbol.Market))
 	}
 
 	return portfolio.CheckOneMarket(markets)
 }
 
 // Run gives up on the first symbol that cannot be replayed, naming it, since a portfolio missing one is a different portfolio.
-func (portfolioUseCase *BacktestPortfolioUseCase) Run(
+func (u *BacktestPortfolioUseCase) Run(
 	executionContext context.Context,
 	requestDto BacktestPortfolioRequestDto,
 	progress indicator.IReplayProgressSink,
@@ -72,7 +72,7 @@ func (portfolioUseCase *BacktestPortfolioUseCase) Run(
 	symbols := portfolio.Symbols()
 	sleeves := make([]BacktestSleeveDomain, 0, len(symbols))
 	for symbolIndex, symbol := range symbols {
-		sleeve, sleeveError := portfolioUseCase.backtestUseCase.RunSleeve(portfolioContext,
+		sleeve, sleeveError := u.backtestUseCase.RunSleeve(portfolioContext,
 			portfolio.SleeveRequest(symbolIndex), newSweepProgressSink(progress, symbolIndex, len(symbols)))
 		if sleeveError != nil {
 			return BacktestResultDto{}, allowance.RefusalFor(

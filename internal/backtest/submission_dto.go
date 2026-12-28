@@ -16,17 +16,17 @@ type BacktestSubmissionDto struct {
 }
 
 // ToRunRequestDto is the request the run stores once the script it replays is known.
-func (submissionDto BacktestSubmissionDto) ToRunRequestDto(
+func (b BacktestSubmissionDto) ToRunRequestDto(
 	runnableStrategyScriptDto strategyscript.RunnableStrategyScriptDto,
 ) BacktestRunRequestDto {
-	requestDto := submissionDto.Request
+	requestDto := b.Request
 	requestDto.Script, requestDto.Parameters = runnableStrategyScriptDto.Script, runnableStrategyScriptDto.Parameters
 
 	return BacktestRunRequestDto{
 		SpotScript:            &requestDto,
-		ParameterSweep:        submissionDto.ParameterSweep,
-		WalkForwardValidation: submissionDto.WalkForwardValidation,
-		Portfolio:             submissionDto.Portfolio,
+		ParameterSweep:        b.ParameterSweep,
+		WalkForwardValidation: b.WalkForwardValidation,
+		Portfolio:             b.Portfolio,
 	}
 }
 
@@ -39,16 +39,16 @@ type ContractBacktestSubmissionDto struct {
 }
 
 // ToRunRequestDto is the request the run stores once the script it replays is known.
-func (submissionDto ContractBacktestSubmissionDto) ToRunRequestDto(
+func (c ContractBacktestSubmissionDto) ToRunRequestDto(
 	runnableStrategyScriptDto strategyscript.RunnableStrategyScriptDto,
 ) BacktestRunRequestDto {
-	requestDto := submissionDto.Request
+	requestDto := c.Request
 	requestDto.Script, requestDto.Parameters = runnableStrategyScriptDto.Script, runnableStrategyScriptDto.Parameters
 
 	return BacktestRunRequestDto{
 		ContractScript:        &requestDto,
-		ParameterSweep:        submissionDto.ParameterSweep,
-		WalkForwardValidation: submissionDto.WalkForwardValidation,
+		ParameterSweep:        c.ParameterSweep,
+		WalkForwardValidation: c.WalkForwardValidation,
 	}
 }
 
@@ -63,16 +63,16 @@ type TradingStrategyBacktestSubmissionDto struct {
 }
 
 // ToRunRequestDto is the request the run stores once the trading strategy it replays is known.
-func (submissionDto TradingStrategyBacktestSubmissionDto) ToRunRequestDto(
+func (t TradingStrategyBacktestSubmissionDto) ToRunRequestDto(
 	tradingStrategy ResolvedTradingStrategyDto,
 ) BacktestRunRequestDto {
-	requestDto := tradingStrategy.ToSpotRequestDto(submissionDto.Request)
+	requestDto := tradingStrategy.ToSpotRequestDto(t.Request)
 
 	return BacktestRunRequestDto{
 		SpotTradingStrategy:   &requestDto,
-		ParameterSweep:        submissionDto.ParameterSweep,
-		WalkForwardValidation: submissionDto.WalkForwardValidation,
-		Portfolio:             submissionDto.Portfolio,
+		ParameterSweep:        t.ParameterSweep,
+		WalkForwardValidation: t.WalkForwardValidation,
+		Portfolio:             t.Portfolio,
 	}
 }
 
@@ -85,15 +85,15 @@ type ContractTradingStrategyBacktestSubmissionDto struct {
 }
 
 // ToRunRequestDto is the request the run stores once the trading strategy it replays is known.
-func (submissionDto ContractTradingStrategyBacktestSubmissionDto) ToRunRequestDto(
+func (c ContractTradingStrategyBacktestSubmissionDto) ToRunRequestDto(
 	tradingStrategy ResolvedTradingStrategyDto,
 ) BacktestRunRequestDto {
-	requestDto := tradingStrategy.ToContractRequestDto(submissionDto.Request)
+	requestDto := tradingStrategy.ToContractRequestDto(c.Request)
 
 	return BacktestRunRequestDto{
 		ContractTradingStrategy: &requestDto,
-		ParameterSweep:          submissionDto.ParameterSweep,
-		WalkForwardValidation:   submissionDto.WalkForwardValidation,
+		ParameterSweep:          c.ParameterSweep,
+		WalkForwardValidation:   c.WalkForwardValidation,
 	}
 }
 
@@ -103,24 +103,24 @@ type ResolvedTradingStrategyDto struct {
 	SignalSources []ResolvedSignalSourceDto
 }
 
-func (strategyDto ResolvedTradingStrategyDto) ToSpotRequestDto(
+func (r ResolvedTradingStrategyDto) ToSpotRequestDto(
 	requestDto TradingStrategyBacktestRequestDto,
 ) TradingStrategyBacktestRequestDto {
-	requestDto.SignalSources = strategyDto.SignalSources
-	requestDto.BuyCondition = strategyDto.Strategy.BuyCondition
-	requestDto.SellCondition = strategyDto.Strategy.SellCondition
-	requestDto.TradingStrategyMarketDataKind = strategyDto.Strategy.MarketDataKind
+	requestDto.SignalSources = r.SignalSources
+	requestDto.BuyCondition = r.Strategy.BuyCondition
+	requestDto.SellCondition = r.Strategy.SellCondition
+	requestDto.TradingStrategyMarketDataKind = r.Strategy.MarketDataKind
 
 	return requestDto
 }
 
-func (strategyDto ResolvedTradingStrategyDto) ToContractRequestDto(
+func (r ResolvedTradingStrategyDto) ToContractRequestDto(
 	requestDto ContractTradingStrategyBacktestRequestDto,
 ) ContractTradingStrategyBacktestRequestDto {
-	requestDto.SignalSources = strategyDto.SignalSources
-	requestDto.BuyCondition = strategyDto.Strategy.BuyCondition
-	requestDto.SellCondition = strategyDto.Strategy.SellCondition
-	requestDto.TradingStrategyMarketDataKind = strategyDto.Strategy.MarketDataKind
+	requestDto.SignalSources = r.SignalSources
+	requestDto.BuyCondition = r.Strategy.BuyCondition
+	requestDto.SellCondition = r.Strategy.SellCondition
+	requestDto.TradingStrategyMarketDataKind = r.Strategy.MarketDataKind
 
 	return requestDto
 }

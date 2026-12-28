@@ -63,27 +63,27 @@ type TradingStrategyConditionRequest struct {
 }
 
 // ToWriteDto takes the strategy ID from the argument (zero means new); the owner is set by the application.
-func (tradingStrategyRequest TradingStrategyRequest) ToWriteDto(id uint) TradingStrategyWriteDto {
-	signalSources := make([]TradingStrategySignalSourceWriteDto, 0, len(tradingStrategyRequest.SignalSources))
-	for _, signalSource := range tradingStrategyRequest.SignalSources {
+func (t TradingStrategyRequest) ToWriteDto(id uint) TradingStrategyWriteDto {
+	signalSources := make([]TradingStrategySignalSourceWriteDto, 0, len(t.SignalSources))
+	for _, signalSource := range t.SignalSources {
 		signalSources = append(signalSources, signalSource.ToWriteDto())
 	}
 
 	return TradingStrategyWriteDto{
 		ID:                  id,
-		Name:                tradingStrategyRequest.Name,
-		DeclaredTradingMode: tradingStrategyRequest.TradingMode,
-		MarketDataKind:      tradingStrategyRequest.MarketDataKind,
+		Name:                t.Name,
+		DeclaredTradingMode: t.TradingMode,
+		MarketDataKind:      t.MarketDataKind,
 		SignalSources:       signalSources,
-		BuyCondition:        tradingStrategyRequest.BuyCondition.ToDto(),
-		SellCondition:       tradingStrategyRequest.SellCondition.ToDto(),
+		BuyCondition:        t.BuyCondition.ToDto(),
+		SellCondition:       t.SellCondition.ToDto(),
 	}
 }
 
 // ToWriteDto leaves what the script declares to the use case, which reads it from the script itself.
-func (signalSourceRequest TradingStrategySignalSourceRequest) ToWriteDto() TradingStrategySignalSourceWriteDto {
-	parameterValues := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(signalSourceRequest.ParameterValues))
-	for _, parameterValue := range signalSourceRequest.ParameterValues {
+func (t TradingStrategySignalSourceRequest) ToWriteDto() TradingStrategySignalSourceWriteDto {
+	parameterValues := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(t.ParameterValues))
+	for _, parameterValue := range t.ParameterValues {
 		parameterValues = append(parameterValues, strategyscript.StrategyScriptParameterValueDto{
 			Name:  parameterValue.Name,
 			Value: parameterValue.Value,
@@ -91,25 +91,25 @@ func (signalSourceRequest TradingStrategySignalSourceRequest) ToWriteDto() Tradi
 	}
 
 	return TradingStrategySignalSourceWriteDto{
-		Label:               signalSourceRequest.Label,
-		StrategyScriptID:    signalSourceRequest.StrategyScriptID,
-		AggregationInterval: signalSourceRequest.AggregationInterval,
+		Label:               t.Label,
+		StrategyScriptID:    t.StrategyScriptID,
+		AggregationInterval: t.AggregationInterval,
 		ParameterValues:     parameterValues,
 	}
 }
 
-func (tradingStrategyConditionRequest TradingStrategyConditionRequest) ToDto() TradingStrategyConditionDto {
+func (t TradingStrategyConditionRequest) ToDto() TradingStrategyConditionDto {
 	conditionDtos := make(
-		[]TradingStrategyConditionDto, 0, len(tradingStrategyConditionRequest.Conditions))
-	for _, condition := range tradingStrategyConditionRequest.Conditions {
+		[]TradingStrategyConditionDto, 0, len(t.Conditions))
+	for _, condition := range t.Conditions {
 		conditionDtos = append(conditionDtos, condition.ToDto())
 	}
 
 	return TradingStrategyConditionDto{
-		Operator:    tradingStrategyConditionRequest.Operator,
+		Operator:    t.Operator,
 		Conditions:  conditionDtos,
-		SourceLabel: tradingStrategyConditionRequest.SourceLabel,
-		Signal:      tradingStrategyConditionRequest.Signal,
+		SourceLabel: t.SourceLabel,
+		Signal:      t.Signal,
 	}
 }
 
@@ -124,7 +124,7 @@ func NewTradingStrategyHandler(
 }
 
 // Create handles POST /trading-strategies.
-func (tradingStrategyHandler *TradingStrategyHandler) Create(
+func (h *TradingStrategyHandler) Create(
 	ginContext *gin.Context,
 ) {
 	var tradingStrategyRequest TradingStrategyRequest
@@ -134,12 +134,12 @@ func (tradingStrategyHandler *TradingStrategyHandler) Create(
 		return
 	}
 
-	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyUseCase.Create(
+	tradingStrategyDto, err := h.tradingStrategyUseCase.Create(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		tradingStrategyRequest.ToWriteDto(0))
 	if err != nil {
-		tradingStrategyHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -147,13 +147,13 @@ func (tradingStrategyHandler *TradingStrategyHandler) Create(
 }
 
 // List handles GET /trading-strategies.
-func (tradingStrategyHandler *TradingStrategyHandler) List(
+func (h *TradingStrategyHandler) List(
 	ginContext *gin.Context,
 ) {
-	tradingStrategyDtos, err := tradingStrategyHandler.tradingStrategyUseCase.List(
+	tradingStrategyDtos, err := h.tradingStrategyUseCase.List(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
-		tradingStrategyHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -161,18 +161,18 @@ func (tradingStrategyHandler *TradingStrategyHandler) List(
 }
 
 // Get handles GET /trading-strategies/:id, and serves owners only.
-func (tradingStrategyHandler *TradingStrategyHandler) Get(
+func (h *TradingStrategyHandler) Get(
 	ginContext *gin.Context,
 ) {
-	id, idIsReadable := tradingStrategyHandler.readID(ginContext)
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyUseCase.Get(
+	tradingStrategyDto, err := h.tradingStrategyUseCase.Get(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		tradingStrategyHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -180,10 +180,10 @@ func (tradingStrategyHandler *TradingStrategyHandler) Get(
 }
 
 // Update handles PUT /trading-strategies/:id.
-func (tradingStrategyHandler *TradingStrategyHandler) Update(
+func (h *TradingStrategyHandler) Update(
 	ginContext *gin.Context,
 ) {
-	id, idIsReadable := tradingStrategyHandler.readID(ginContext)
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
@@ -195,12 +195,12 @@ func (tradingStrategyHandler *TradingStrategyHandler) Update(
 		return
 	}
 
-	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyUseCase.Update(
+	tradingStrategyDto, err := h.tradingStrategyUseCase.Update(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		tradingStrategyRequest.ToWriteDto(id))
 	if err != nil {
-		tradingStrategyHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -208,24 +208,24 @@ func (tradingStrategyHandler *TradingStrategyHandler) Update(
 }
 
 // Delete handles DELETE /trading-strategies/:id.
-func (tradingStrategyHandler *TradingStrategyHandler) Delete(
+func (h *TradingStrategyHandler) Delete(
 	ginContext *gin.Context,
 ) {
-	id, idIsReadable := tradingStrategyHandler.readID(ginContext)
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := tradingStrategyHandler.tradingStrategyUseCase.Delete(
+	if err := h.tradingStrategyUseCase.Delete(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
-		tradingStrategyHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.Status(http.StatusNoContent)
 }
 
-func (tradingStrategyHandler *TradingStrategyHandler) readID(
+func (h *TradingStrategyHandler) readID(
 	ginContext *gin.Context,
 ) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
@@ -239,7 +239,7 @@ func (tradingStrategyHandler *TradingStrategyHandler) readID(
 
 // respondWithError maps a domain error onto the status code that reports it.
 // An invisible strategy script answers as this feature's own not-found so its existence is not revealed; rewrites blocked by a running bot and deletes blocked by any bot are 409 conflicts.
-func (tradingStrategyHandler *TradingStrategyHandler) respondWithError(
+func (h *TradingStrategyHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	if errors.Is(err, ErrTradingStrategyValidation) ||

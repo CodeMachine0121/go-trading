@@ -98,18 +98,18 @@ type lockedBuffer struct {
 	buffer bytes.Buffer
 }
 
-func (locked *lockedBuffer) Write(line []byte) (int, error) {
-	locked.mutex.Lock()
-	defer locked.mutex.Unlock()
+func (l *lockedBuffer) Write(line []byte) (int, error) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
 
-	return locked.buffer.Write(line)
+	return l.buffer.Write(line)
 }
 
-func (locked *lockedBuffer) String() string {
-	locked.mutex.Lock()
-	defer locked.mutex.Unlock()
+func (l *lockedBuffer) String() string {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
 
-	return locked.buffer.String()
+	return l.buffer.String()
 }
 
 func TestBacktestRunnerOutlivesWritesThatFail(t *testing.T) {

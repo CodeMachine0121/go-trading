@@ -34,22 +34,22 @@ func NewTradingStrategyBacktestUseCase(
 	}
 }
 
-func (tradingStrategyBacktestUseCase *TradingStrategyBacktestUseCase) Submit(
+func (u *TradingStrategyBacktestUseCase) Submit(
 	executionContext context.Context, viewerID uint, submissionDto TradingStrategyBacktestSubmissionDto,
 ) (BacktestRunDto, error) {
-	tradingStrategy, authorship, resolveError := tradingStrategyBacktestUseCase.resolveTradingStrategy(
+	tradingStrategy, authorship, resolveError := u.resolveTradingStrategy(
 		executionContext, viewerID, submissionDto.TradingStrategyID)
 	if resolveError != nil {
 		return BacktestRunDto{}, resolveError
 	}
 
 	runRequest := submissionDto.ToRunRequestDto(tradingStrategy)
-	if validationError := tradingStrategyBacktestUseCase.backtestRunUseCase.ValidateRequest(
+	if validationError := u.backtestRunUseCase.ValidateRequest(
 		executionContext, BacktestRunSpotTradingStrategy, runRequest); validationError != nil {
 		return BacktestRunDto{}, authorship.AttributeFailure(validationError)
 	}
 
-	return tradingStrategyBacktestUseCase.backtestRunUseCase.Submit(executionContext, viewerID,
+	return u.backtestRunUseCase.Submit(executionContext, viewerID,
 		BacktestRunSubmissionDto{
 			Kind:              string(BacktestRunSpotTradingStrategy),
 			Request:           runRequest,
@@ -58,22 +58,22 @@ func (tradingStrategyBacktestUseCase *TradingStrategyBacktestUseCase) Submit(
 		})
 }
 
-func (tradingStrategyBacktestUseCase *TradingStrategyBacktestUseCase) SubmitContract(
+func (u *TradingStrategyBacktestUseCase) SubmitContract(
 	executionContext context.Context, viewerID uint, submissionDto ContractTradingStrategyBacktestSubmissionDto,
 ) (BacktestRunDto, error) {
-	tradingStrategy, authorship, resolveError := tradingStrategyBacktestUseCase.resolveTradingStrategy(
+	tradingStrategy, authorship, resolveError := u.resolveTradingStrategy(
 		executionContext, viewerID, submissionDto.TradingStrategyID)
 	if resolveError != nil {
 		return BacktestRunDto{}, resolveError
 	}
 
 	runRequest := submissionDto.ToRunRequestDto(tradingStrategy)
-	if validationError := tradingStrategyBacktestUseCase.backtestRunUseCase.ValidateRequest(
+	if validationError := u.backtestRunUseCase.ValidateRequest(
 		executionContext, BacktestRunContractTradingStrategy, runRequest); validationError != nil {
 		return BacktestRunDto{}, authorship.AttributeFailure(validationError)
 	}
 
-	return tradingStrategyBacktestUseCase.backtestRunUseCase.Submit(executionContext, viewerID,
+	return u.backtestRunUseCase.Submit(executionContext, viewerID,
 		BacktestRunSubmissionDto{
 			Kind:              string(BacktestRunContractTradingStrategy),
 			Request:           runRequest,
@@ -82,38 +82,38 @@ func (tradingStrategyBacktestUseCase *TradingStrategyBacktestUseCase) SubmitCont
 		})
 }
 
-func (tradingStrategyBacktestUseCase *TradingStrategyBacktestUseCase) Run(
+func (u *TradingStrategyBacktestUseCase) Run(
 	executionContext context.Context,
 	viewerID uint,
 	tradingStrategyID uint,
 	requestDto TradingStrategyBacktestRequestDto,
 ) (BacktestResultDto, error) {
-	tradingStrategy, authorship, resolveError := tradingStrategyBacktestUseCase.resolveTradingStrategy(
+	tradingStrategy, authorship, resolveError := u.resolveTradingStrategy(
 		executionContext, viewerID, tradingStrategyID)
 	if resolveError != nil {
 		return BacktestResultDto{}, resolveError
 	}
 
 	requestDto = tradingStrategy.ToSpotRequestDto(requestDto)
-	requestDto.TimeAllowance = tradingStrategyBacktestUseCase.onDemandAllowance
+	requestDto.TimeAllowance = u.onDemandAllowance
 
-	resultDto, replayError := tradingStrategyBacktestUseCase.backtestUseCase.RunTradingStrategy(
+	resultDto, replayError := u.backtestUseCase.RunTradingStrategy(
 		executionContext, requestDto, nil)
 
 	return resultDto, authorship.AttributeFailure(replayError)
 }
 
 // resolveTradingStrategy reads the viewer's strategy with every source's script; a strategy or script the viewer may not read fails like a missing one.
-func (tradingStrategyBacktestUseCase *TradingStrategyBacktestUseCase) resolveTradingStrategy(
+func (u *TradingStrategyBacktestUseCase) resolveTradingStrategy(
 	executionContext context.Context, viewerID uint, tradingStrategyID uint,
 ) (ResolvedTradingStrategyDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
-	tradingStrategyDto, findError := tradingStrategyBacktestUseCase.tradingStrategyUseCase.
+	tradingStrategyDto, findError := u.tradingStrategyUseCase.
 		Get(executionContext, viewerID, tradingStrategyID)
 	if findError != nil {
 		return ResolvedTradingStrategyDto{}, strategyscript.StrategyScriptAuthorshipDomain{}, findError
 	}
 
-	resolvedSources, authorship, resolveError := tradingStrategyBacktestUseCase.signalSourceUseCase.
+	resolvedSources, authorship, resolveError := u.signalSourceUseCase.
 		ResolveSignalSources(executionContext, viewerID, tradingStrategyDto)
 
 	return ResolvedTradingStrategyDto{Strategy: tradingStrategyDto, SignalSources: resolvedSources}, authorship, resolveError

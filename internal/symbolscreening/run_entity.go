@@ -30,6 +30,6 @@ type SymbolScreeningRun struct {
 	Candidates []SymbolScreeningCandidate `gorm:"foreignKey:RunID;constraint:fk_SymbolScreeningRuns_candidates,OnDelete:CASCADE"`
 }
 
-func (symbolScreeningRun SymbolScreeningRun) TableName() string {
+func (s SymbolScreeningRun) TableName() string {
 	return "SymbolScreeningRuns"
 }

@@ -56,60 +56,60 @@ func NewSubmittedSymbolScreeningRunDomain(
 	})
 }
 
-func (runDomain SymbolScreeningRunDomain) IsActive() bool {
-	return runDomain.status == SymbolScreeningRunQueued || runDomain.status == SymbolScreeningRunRunning
+func (s SymbolScreeningRunDomain) IsActive() bool {
+	return s.status == SymbolScreeningRunQueued || s.status == SymbolScreeningRunRunning
 }
 
-func (runDomain SymbolScreeningRunDomain) HasFailed() bool {
-	return runDomain.status == SymbolScreeningRunFailed
+func (s SymbolScreeningRunDomain) HasFailed() bool {
+	return s.status == SymbolScreeningRunFailed
 }
 
-func (runDomain SymbolScreeningRunDomain) Snapshot() SymbolScreeningSnapshotDto {
-	return runDomain.run.Snapshot
+func (s SymbolScreeningRunDomain) Snapshot() SymbolScreeningSnapshotDto {
+	return s.run.Snapshot
 }
 
-func (runDomain SymbolScreeningRunDomain) ProgressPercent() int {
-	if runDomain.status == SymbolScreeningRunSucceeded {
+func (s SymbolScreeningRunDomain) ProgressPercent() int {
+	if s.status == SymbolScreeningRunSucceeded {
 		return 100
 	}
-	if runDomain.run.CandidateCount <= 0 {
+	if s.run.CandidateCount <= 0 {
 		return 0
 	}
 
-	return min(100, runDomain.run.ProcessedCandidateCount*100/runDomain.run.CandidateCount)
+	return min(100, s.run.ProcessedCandidateCount*100/s.run.CandidateCount)
 }
 
-func (runDomain SymbolScreeningRunDomain) Claimed(replicaName string, startedAt time.Time) SymbolScreeningRunDomain {
+func (s SymbolScreeningRunDomain) Claimed(replicaName string, startedAt time.Time) SymbolScreeningRunDomain {
 	startedAtUtc := startedAt.UTC()
-	runDomain.run.Status = string(SymbolScreeningRunRunning)
-	runDomain.run.ReplicaName = replicaName
-	runDomain.run.StartedAt = &startedAtUtc
-	runDomain.status = SymbolScreeningRunRunning
+	s.run.Status = string(SymbolScreeningRunRunning)
+	s.run.ReplicaName = replicaName
+	s.run.StartedAt = &startedAtUtc
+	s.status = SymbolScreeningRunRunning
 
-	return runDomain
+	return s
 }
 
-func (runDomain SymbolScreeningRunDomain) Advanced(processedCandidateCount int) SymbolScreeningRunDomain {
-	runDomain.run.ProcessedCandidateCount = processedCandidateCount
+func (s SymbolScreeningRunDomain) Advanced(processedCandidateCount int) SymbolScreeningRunDomain {
+	s.run.ProcessedCandidateCount = processedCandidateCount
 
-	return runDomain
+	return s
 }
 
-func (runDomain SymbolScreeningRunDomain) Succeeded(
+func (s SymbolScreeningRunDomain) Succeeded(
 	contributionFailureReason string, finishedAt time.Time,
 ) SymbolScreeningRunDomain {
 	finishedAtUtc := finishedAt.UTC()
-	runDomain.run.Status = string(SymbolScreeningRunSucceeded)
-	runDomain.run.ProcessedCandidateCount = runDomain.run.CandidateCount
-	runDomain.run.ContributionFailureReason = contributionFailureReason
-	runDomain.run.FinishedAt = &finishedAtUtc
-	runDomain.status = SymbolScreeningRunSucceeded
+	s.run.Status = string(SymbolScreeningRunSucceeded)
+	s.run.ProcessedCandidateCount = s.run.CandidateCount
+	s.run.ContributionFailureReason = contributionFailureReason
+	s.run.FinishedAt = &finishedAtUtc
+	s.status = SymbolScreeningRunSucceeded
 
-	return runDomain
+	return s
 }
 
 // FailedFor words why the run stopped: a restart says so whatever the screening reported.
-func (runDomain SymbolScreeningRunDomain) FailedFor(
+func (s SymbolScreeningRunDomain) FailedFor(
 	screeningError error, interrupted bool, finishedAt time.Time,
 ) SymbolScreeningRunDomain {
 	reason := symbolScreeningBrokeDownReason
@@ -123,33 +123,33 @@ func (runDomain SymbolScreeningRunDomain) FailedFor(
 	}
 
 	finishedAtUtc := finishedAt.UTC()
-	runDomain.run.Status = string(SymbolScreeningRunFailed)
-	runDomain.run.FailureReason = reason
-	runDomain.run.FinishedAt = &finishedAtUtc
-	runDomain.status = SymbolScreeningRunFailed
+	s.run.Status = string(SymbolScreeningRunFailed)
+	s.run.FailureReason = reason
+	s.run.FinishedAt = &finishedAtUtc
+	s.status = SymbolScreeningRunFailed
 
-	return runDomain
+	return s
 }
 
-func (runDomain SymbolScreeningRunDomain) Cancelled(cancelledAt time.Time) (SymbolScreeningRunDomain, error) {
-	if !runDomain.IsActive() {
+func (s SymbolScreeningRunDomain) Cancelled(cancelledAt time.Time) (SymbolScreeningRunDomain, error) {
+	if !s.IsActive() {
 		return SymbolScreeningRunDomain{}, ErrSymbolScreeningRunAlreadyEnded
 	}
 
 	cancelledAtUtc := cancelledAt.UTC()
-	runDomain.run.Status = string(SymbolScreeningRunCancelled)
-	runDomain.run.FinishedAt = &cancelledAtUtc
-	runDomain.status = SymbolScreeningRunCancelled
+	s.run.Status = string(SymbolScreeningRunCancelled)
+	s.run.FinishedAt = &cancelledAtUtc
+	s.status = SymbolScreeningRunCancelled
 
-	return runDomain, nil
+	return s, nil
 }
 
-func (runDomain SymbolScreeningRunDomain) ToEntity() SymbolScreeningRun {
-	return runDomain.run
+func (s SymbolScreeningRunDomain) ToEntity() SymbolScreeningRun {
+	return s.run
 }
 
-func (runDomain SymbolScreeningRunDomain) ToDto() SymbolScreeningRunDto {
-	run := runDomain.run
+func (s SymbolScreeningRunDomain) ToDto() SymbolScreeningRunDto {
+	run := s.run
 	startedAt := (*time.Time)(nil)
 	if run.StartedAt != nil {
 		startedAtUtc := run.StartedAt.UTC()
@@ -165,10 +165,10 @@ func (runDomain SymbolScreeningRunDomain) ToDto() SymbolScreeningRunDto {
 		ID:                        run.ID,
 		ProfileID:                 run.ProfileID,
 		ProfileName:               run.ProfileName,
-		Status:                    string(runDomain.status),
+		Status:                    string(s.status),
 		ProcessedCandidateCount:   run.ProcessedCandidateCount,
 		CandidateCount:            run.CandidateCount,
-		ProgressPercent:           runDomain.ProgressPercent(),
+		ProgressPercent:           s.ProgressPercent(),
 		FailureReason:             run.FailureReason,
 		ContributionFailureReason: run.ContributionFailureReason,
 		SubmittedAt:               run.SubmittedAt.UTC(),
@@ -178,7 +178,7 @@ func (runDomain SymbolScreeningRunDomain) ToDto() SymbolScreeningRunDto {
 }
 
 // ToDetailDto lists ranked candidates first by rank, the rest by the order they were pasted.
-func (runDomain SymbolScreeningRunDomain) ToDetailDto(
+func (s SymbolScreeningRunDomain) ToDetailDto(
 	candidates []SymbolScreeningCandidate,
 ) SymbolScreeningRunDetailDto {
 	ordered := NewSymbolScreeningRecommendationDomain(candidates).InDisplayOrder()
@@ -188,8 +188,8 @@ func (runDomain SymbolScreeningRunDomain) ToDetailDto(
 	}
 
 	return SymbolScreeningRunDetailDto{
-		SymbolScreeningRunDto: runDomain.ToDto(),
-		Snapshot:              runDomain.run.Snapshot,
+		SymbolScreeningRunDto: s.ToDto(),
+		Snapshot:              s.run.Snapshot,
 		Candidates:            candidateDtos,
 	}
 }
@@ -201,7 +201,7 @@ func NewSymbolScreeningAdmissionDomain() SymbolScreeningAdmissionDomain {
 	return SymbolScreeningAdmissionDomain{}
 }
 
-func (admissionDomain SymbolScreeningAdmissionDomain) CheckActiveCount(ownerActiveCount int) error {
+func (s SymbolScreeningAdmissionDomain) CheckActiveCount(ownerActiveCount int) error {
 	if ownerActiveCount > 0 {
 		return ErrSymbolScreeningRunAlreadyActive
 	}
@@ -252,44 +252,44 @@ func NewSymbolScreeningPeriodDomain(
 	}
 }
 
-func (periodDomain SymbolScreeningPeriodDomain) StartTime() time.Time {
-	return periodDomain.startTime
+func (s SymbolScreeningPeriodDomain) StartTime() time.Time {
+	return s.startTime
 }
 
-func (periodDomain SymbolScreeningPeriodDomain) EndTime() time.Time {
-	return periodDomain.endTime
+func (s SymbolScreeningPeriodDomain) EndTime() time.Time {
+	return s.endTime
 }
 
 // FetchStartTime reaches back far enough for the first segment to warm up.
-func (periodDomain SymbolScreeningPeriodDomain) FetchStartTime() time.Time {
-	return periodDomain.startTime.Add(-time.Duration(periodDomain.warmupBarCount) * periodDomain.step)
+func (s SymbolScreeningPeriodDomain) FetchStartTime() time.Time {
+	return s.startTime.Add(-time.Duration(s.warmupBarCount) * s.step)
 }
 
 // SettlementStartTime reaches back past the first candle fetched, so it opens with a funding rate already in force.
-func (periodDomain SymbolScreeningPeriodDomain) SettlementStartTime() time.Time {
-	return periodDomain.FetchStartTime().Add(-symbolScreeningSettlementLeadIn)
+func (s SymbolScreeningPeriodDomain) SettlementStartTime() time.Time {
+	return s.FetchStartTime().Add(-symbolScreeningSettlementLeadIn)
 }
 
-func (periodDomain SymbolScreeningPeriodDomain) FetchWindow(symbol string) kcandle.AggregatedKCandleFetchWindowVo {
+func (s SymbolScreeningPeriodDomain) FetchWindow(symbol string) kcandle.AggregatedKCandleFetchWindowVo {
 	return kcandle.AggregatedKCandleFetchWindowVo{
 		Symbol:    symbol,
-		Interval:  periodDomain.snapshot.AggregationInterval,
-		Step:      periodDomain.step,
-		StartTime: periodDomain.FetchStartTime(),
-		EndTime:   periodDomain.endTime.Add(-time.Millisecond),
+		Interval:  s.snapshot.AggregationInterval,
+		Step:      s.step,
+		StartTime: s.FetchStartTime(),
+		EndTime:   s.endTime.Add(-time.Millisecond),
 	}
 }
 
-func (periodDomain SymbolScreeningPeriodDomain) Segments() []SymbolScreeningSegmentVo {
-	segmentCount := max(periodDomain.snapshot.SegmentCount, 1)
-	totalSteps := int64(periodDomain.endTime.Sub(periodDomain.startTime) / periodDomain.step)
+func (s SymbolScreeningPeriodDomain) Segments() []SymbolScreeningSegmentVo {
+	segmentCount := max(s.snapshot.SegmentCount, 1)
+	totalSteps := int64(s.endTime.Sub(s.startTime) / s.step)
 	segments := make([]SymbolScreeningSegmentVo, 0, segmentCount)
 	for index := range segmentCount {
 		startStep := totalSteps * int64(index) / int64(segmentCount)
 		endStep := totalSteps * int64(index+1) / int64(segmentCount)
 		segments = append(segments, SymbolScreeningSegmentVo{
-			StartTime: periodDomain.startTime.Add(time.Duration(startStep) * periodDomain.step),
-			EndTime:   periodDomain.startTime.Add(time.Duration(endStep) * periodDomain.step),
+			StartTime: s.startTime.Add(time.Duration(startStep) * s.step),
+			EndTime:   s.startTime.Add(time.Duration(endStep) * s.step),
 		})
 	}
 
@@ -297,10 +297,10 @@ func (periodDomain SymbolScreeningPeriodDomain) Segments() []SymbolScreeningSegm
 }
 
 // ClosedTradesOf gathers the trades of one replay per segment, a position still held at a segment's end counted as closed there so holding time is not lost at the edge.
-func (periodDomain SymbolScreeningPeriodDomain) ClosedTradesOf(
+func (s SymbolScreeningPeriodDomain) ClosedTradesOf(
 	segmentResults []backtest.ContractBacktestResultDto,
 ) []position.ContractClosedTradeDto {
-	segments := periodDomain.Segments()
+	segments := s.Segments()
 	trades := []position.ContractClosedTradeDto{}
 	for segmentIndex, result := range segmentResults {
 		trades = append(trades, result.ClosedTrades...)
@@ -315,9 +315,9 @@ func (periodDomain SymbolScreeningPeriodDomain) ClosedTradesOf(
 }
 
 // ReplayRequests replays each segment from the same capital, filling on the next open and staking everything.
-func (periodDomain SymbolScreeningPeriodDomain) ReplayRequests(symbol string) []backtest.ContractBacktestRequestDto {
-	snapshot := periodDomain.snapshot
-	segments := periodDomain.Segments()
+func (s SymbolScreeningPeriodDomain) ReplayRequests(symbol string) []backtest.ContractBacktestRequestDto {
+	snapshot := s.snapshot
+	segments := s.Segments()
 	requests := make([]backtest.ContractBacktestRequestDto, 0, len(segments))
 	for _, segment := range segments {
 		requests = append(requests, backtest.ContractBacktestRequestDto{
@@ -336,7 +336,7 @@ func (periodDomain SymbolScreeningPeriodDomain) ReplayRequests(symbol string) []
 			Leverage:              snapshot.Leverage,
 			TradingMode:           snapshot.TradingMode,
 			SlippagePercentage:    snapshot.SlippagePercentage,
-			DefaultWarmupBarCount: periodDomain.warmupBarCount,
+			DefaultWarmupBarCount: s.warmupBarCount,
 		})
 	}
 

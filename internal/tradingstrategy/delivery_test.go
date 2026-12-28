@@ -62,14 +62,14 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 	}
 }
 
-func (fixture tradingStrategyRouterUnderTest) send(
+func (t tradingStrategyRouterUnderTest) send(
 	method string, target string, body string,
 ) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	t.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }
@@ -103,8 +103,8 @@ const aTradingStrategyBody = `{
 	"sellCondition": {"sourceLabel": "A", "signal": "sell"}
 }`
 
-func (fixture tradingStrategyRouterUnderTest) expectResolvableStrategyScript() {
-	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(9)).
+func (t tradingStrategyRouterUnderTest) expectResolvableStrategyScript() {
+	t.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(9)).
 		Return(strategyscript.StrategyScript{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "均線", Script: "//", ResultType: "signal",
 			Parameters: []strategyscript.StrategyScriptParameter{

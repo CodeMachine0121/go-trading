@@ -97,8 +97,8 @@ func newCalculationUnderTest(t *testing.T) calculationUnderTest {
 }
 
 // holdKCandles stubs storage holding exactly these minutes, with the given days already summarized from them, so every read path answers from the same market.
-func (fixture calculationUnderTest) holdKCandles(kCandles []kcandle.KCandle, summarizedDays ...time.Time) {
-	fixture.kCandleRepository.EXPECT().
+func (c calculationUnderTest) holdKCandles(kCandles []kcandle.KCandle, summarizedDays ...time.Time) {
+	c.kCandleRepository.EXPECT().
 		ListLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]kcandle.KCandle, error) {
 			newestFirstHeld := []kcandle.KCandle{}
@@ -112,7 +112,7 @@ func (fixture calculationUnderTest) holdKCandles(kCandles []kcandle.KCandle, sum
 			})
 			return newestFirstHeld[:min(limit, len(newestFirstHeld))], nil
 		}).Maybe()
-	fixture.kCandleRepository.EXPECT().
+	c.kCandleRepository.EXPECT().
 		ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
 			earliestFirstHeld := []kcandle.KCandle{}
@@ -126,7 +126,7 @@ func (fixture calculationUnderTest) holdKCandles(kCandles []kcandle.KCandle, sum
 			})
 			return earliestFirstHeld[:min(limit, len(earliestFirstHeld))], nil
 		}).Maybe()
-	fixture.kCandleSummaryDayRepository.EXPECT().
+	c.kCandleSummaryDayRepository.EXPECT().
 		ListDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time,
@@ -154,7 +154,7 @@ func (fixture calculationUnderTest) holdKCandles(kCandles []kcandle.KCandle, sum
 			}
 			return summaryDays, nil
 		}).Maybe()
-	fixture.kCandleSummaryDayRepository.EXPECT().
+	c.kCandleSummaryDayRepository.EXPECT().
 		SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Maybe()
 }
 
@@ -820,12 +820,12 @@ func dailyRequestEndingNow(dayCount int) IndicatorCalculationRequestDto {
 	}
 }
 
-func (fixture calculationUnderTest) candlesHandedToTheScript(
+func (c calculationUnderTest) candlesHandedToTheScript(
 	t *testing.T, requestDto IndicatorCalculationRequestDto,
 ) ([]kcandle.KCandleVo, IndicatorCalculationResultDto) {
 	t.Helper()
 	handedCandles := []kcandle.KCandleVo{}
-	fixture.indicatorScriptProxy.EXPECT().
+	c.indicatorScriptProxy.EXPECT().
 		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
@@ -835,7 +835,7 @@ func (fixture calculationUnderTest) candlesHandedToTheScript(
 			return map[string]IndicatorValueVo{}, nil
 		}).Once()
 
-	resultDto, err := fixture.spotIndicatorCalculationUseCase.Calculate(t.Context(), requestDto)
+	resultDto, err := c.spotIndicatorCalculationUseCase.Calculate(t.Context(), requestDto)
 	require.NoError(t, err)
 
 	return handedCandles, resultDto

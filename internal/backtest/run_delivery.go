@@ -21,12 +21,12 @@ func NewBacktestRunHandler(backtestRunUseCase *BacktestRunUseCase) *BacktestRunH
 }
 
 // List handles GET /backtest-runs; limit and the two source filters are read leniently, falling back rather than failing.
-func (backtestRunHandler *BacktestRunHandler) List(ginContext *gin.Context) {
+func (h *BacktestRunHandler) List(ginContext *gin.Context) {
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 	strategyScriptID, _ := strconv.ParseUint(ginContext.Query("strategyScriptId"), 10, strconv.IntSize)
 	tradingStrategyID, _ := strconv.ParseUint(ginContext.Query("tradingStrategyId"), 10, strconv.IntSize)
 
-	pageDto, err := backtestRunHandler.backtestRunUseCase.List(
+	pageDto, err := h.backtestRunUseCase.List(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), BacktestRunListQueryDto{
 			Status:            ginContext.Query("status"),
 			StrategyScriptID:  uint(strategyScriptID),
@@ -34,48 +34,48 @@ func (backtestRunHandler *BacktestRunHandler) List(ginContext *gin.Context) {
 			Limit:             limit,
 		})
 	if err != nil {
-		backtestRunHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, pageDto)
 }
 
-func (backtestRunHandler *BacktestRunHandler) Get(ginContext *gin.Context) {
-	id, idIsReadable := backtestRunHandler.readID(ginContext)
+func (h *BacktestRunHandler) Get(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 	waitSeconds, _ := strconv.Atoi(ginContext.Query("waitSeconds"))
 
-	detailDto, err := backtestRunHandler.backtestRunUseCase.Get(
+	detailDto, err := h.backtestRunUseCase.Get(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id,
 		time.Duration(waitSeconds)*time.Second)
 	if err != nil {
-		backtestRunHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, detailDto)
 }
 
-func (backtestRunHandler *BacktestRunHandler) Cancel(ginContext *gin.Context) {
-	id, idIsReadable := backtestRunHandler.readID(ginContext)
+func (h *BacktestRunHandler) Cancel(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	runDto, err := backtestRunHandler.backtestRunUseCase.Cancel(
+	runDto, err := h.backtestRunUseCase.Cancel(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		backtestRunHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, runDto)
 }
 
-func (backtestRunHandler *BacktestRunHandler) readID(ginContext *gin.Context) (uint, bool) {
+func (h *BacktestRunHandler) readID(ginContext *gin.Context) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
 	if parseError != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "回測輪次識別碼必須是正整數"})
@@ -86,7 +86,7 @@ func (backtestRunHandler *BacktestRunHandler) readID(ginContext *gin.Context) (u
 }
 
 // respondWithError answers a missing or foreign run the same way, so callers cannot probe which identifiers exist.
-func (backtestRunHandler *BacktestRunHandler) respondWithError(ginContext *gin.Context, err error) {
+func (h *BacktestRunHandler) respondWithError(ginContext *gin.Context, err error) {
 	if errors.Is(err, ErrBacktestRunNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return

@@ -55,9 +55,9 @@ func NewParameterSweepDomain(
 }
 
 // CheckCellCount refuses more cells than maximumCellCount, naming both; it is judged after every value, so a sweep with a bad value hears about the value first.
-func (sweepDomain ParameterSweepDomain) CheckCellCount(maximumCellCount int) error {
+func (p ParameterSweepDomain) CheckCellCount(maximumCellCount int) error {
 	cellCount := decimal.NewFromInt(1)
-	for _, axis := range sweepDomain.axes {
+	for _, axis := range p.axes {
 		cellCount = cellCount.Mul(axis.ValueCount())
 	}
 	if cellCount.GreaterThan(decimal.NewFromInt(int64(maximumCellCount))) {
@@ -68,9 +68,9 @@ func (sweepDomain ParameterSweepDomain) CheckCellCount(maximumCellCount int) err
 	return nil
 }
 
-func (sweepDomain ParameterSweepDomain) CellCount() int {
+func (p ParameterSweepDomain) CellCount() int {
 	cellCount := 1
-	for _, axis := range sweepDomain.axes {
+	for _, axis := range p.axes {
 		cellCount *= int(axis.ValueCount().IntPart())
 	}
 
@@ -78,9 +78,9 @@ func (sweepDomain ParameterSweepDomain) CellCount() int {
 }
 
 // Cells are every combination row by row: the first axis' values down, the second's across.
-func (sweepDomain ParameterSweepDomain) Cells() [][]decimal.Decimal {
+func (p ParameterSweepDomain) Cells() [][]decimal.Decimal {
 	cells := [][]decimal.Decimal{{}}
-	for _, axis := range sweepDomain.axes {
+	for _, axis := range p.axes {
 		values := axis.Values()
 		expanded := make([][]decimal.Decimal, 0, len(cells)*len(values))
 		for _, cell := range cells {
@@ -95,25 +95,25 @@ func (sweepDomain ParameterSweepDomain) Cells() [][]decimal.Decimal {
 }
 
 // CellRequest is the request with each axis' number set to the cell's value and everything else as submitted.
-func (sweepDomain ParameterSweepDomain) CellRequest(values []decimal.Decimal) BacktestRunRequestDto {
-	cellRequest := sweepDomain.request
+func (p ParameterSweepDomain) CellRequest(values []decimal.Decimal) BacktestRunRequestDto {
+	cellRequest := p.request
 	// A cell is one replay of its own, not another sweep.
 	cellRequest.ParameterSweep, cellRequest.WalkForwardValidation, cellRequest.Portfolio = nil, nil, nil
-	for axisIndex, axis := range sweepDomain.axes {
-		cellRequest = axis.AppliedTo(sweepDomain.kind, cellRequest, values[axisIndex])
+	for axisIndex, axis := range p.axes {
+		cellRequest = axis.AppliedTo(p.kind, cellRequest, values[axisIndex])
 	}
 
 	return cellRequest
 }
 
 // AxisValueCells are, axis by axis and value by value, the cell holding that value beside every other axis' first value. Each is a real cell, never the submitted number of a swept field, so a value refused in one is refused in a combination that will run.
-func (sweepDomain ParameterSweepDomain) AxisValueCells() [][]decimal.Decimal {
-	firstValues := make([]decimal.Decimal, 0, len(sweepDomain.axes))
-	for _, axis := range sweepDomain.axes {
+func (p ParameterSweepDomain) AxisValueCells() [][]decimal.Decimal {
+	firstValues := make([]decimal.Decimal, 0, len(p.axes))
+	for _, axis := range p.axes {
 		firstValues = append(firstValues, axis.Values()[0])
 	}
 	cells := [][]decimal.Decimal{}
-	for axisIndex, axis := range sweepDomain.axes {
+	for axisIndex, axis := range p.axes {
 		for _, value := range axis.Values() {
 			cell := append(make([]decimal.Decimal, 0, len(firstValues)), firstValues...)
 			cell[axisIndex] = value
@@ -125,21 +125,21 @@ func (sweepDomain ParameterSweepDomain) AxisValueCells() [][]decimal.Decimal {
 }
 
 // AxisValueTrials are the AxisValueCells as requests to judge, each named after the value it tries.
-func (sweepDomain ParameterSweepDomain) AxisValueTrials() []ParameterSweepTrialDomain {
+func (p ParameterSweepDomain) AxisValueTrials() []ParameterSweepTrialDomain {
 	// The cells come axis by axis and value by value, which is how a trial finds its axis and value.
-	axisValueCells := sweepDomain.AxisValueCells()
+	axisValueCells := p.AxisValueCells()
 	trials := make([]ParameterSweepTrialDomain, 0, len(axisValueCells))
-	for axisIndex, axis := range sweepDomain.axes {
+	for axisIndex, axis := range p.axes {
 		for _, value := range axis.Values() {
 			values := axisValueCells[len(trials)]
 			description := fmt.Sprintf("%s 的 %s 不合法", axis.Label(), value.String())
 			// With two axes a value is judged in a real cell, and the refusal names the value it sat beside.
-			for partnerIndex, partner := range sweepDomain.axes {
+			for partnerIndex, partner := range p.axes {
 				if partnerIndex != axisIndex {
 					description += fmt.Sprintf("（搭配 %s %s）", partner.Label(), values[partnerIndex].String())
 				}
 			}
-			trials = append(trials, NewParameterSweepTrialDomain(sweepDomain.CellRequest(values), description))
+			trials = append(trials, NewParameterSweepTrialDomain(p.CellRequest(values), description))
 		}
 	}
 
@@ -147,36 +147,36 @@ func (sweepDomain ParameterSweepDomain) AxisValueTrials() []ParameterSweepTrialD
 }
 
 // CombinationTrials is every whole cell of two axes; a single axis' cells are exactly its values, so it has none left to judge.
-func (sweepDomain ParameterSweepDomain) CombinationTrials() []ParameterSweepTrialDomain {
-	if len(sweepDomain.axes) < maximumParameterSweepAxisCount {
+func (p ParameterSweepDomain) CombinationTrials() []ParameterSweepTrialDomain {
+	if len(p.axes) < maximumParameterSweepAxisCount {
 		return nil
 	}
 
-	cells := sweepDomain.Cells()
+	cells := p.Cells()
 	trials := make([]ParameterSweepTrialDomain, 0, len(cells))
 	for _, values := range cells {
 		combination := make([]string, 0, len(values))
 		for axisIndex, value := range values {
-			combination = append(combination, fmt.Sprintf("%s %s", sweepDomain.axes[axisIndex].Label(), value.String()))
+			combination = append(combination, fmt.Sprintf("%s %s", p.axes[axisIndex].Label(), value.String()))
 		}
 		trials = append(trials, NewParameterSweepTrialDomain(
-			sweepDomain.CellRequest(values), strings.Join(combination, " × ")+" 這一格 不合法"))
+			p.CellRequest(values), strings.Join(combination, " × ")+" 這一格 不合法"))
 	}
 
 	return trials
 }
 
-func (sweepDomain ParameterSweepDomain) ToDescriptionDto() ParameterSweepDescriptionDto {
-	axes := make([]ParameterSweepAxisResultDto, 0, len(sweepDomain.axes))
-	for _, axis := range sweepDomain.axes {
+func (p ParameterSweepDomain) ToDescriptionDto() ParameterSweepDescriptionDto {
+	axes := make([]ParameterSweepAxisResultDto, 0, len(p.axes))
+	for _, axis := range p.axes {
 		axes = append(axes, axis.ToAxisResultDto())
 	}
 
-	return ParameterSweepDescriptionDto{Axes: axes, CellCount: sweepDomain.CellCount()}
+	return ParameterSweepDescriptionDto{Axes: axes, CellCount: p.CellCount()}
 }
 
-func (sweepDomain ParameterSweepDomain) ToResultDto(cells []ParameterSweepCellDto) ParameterSweepResultDto {
-	return ParameterSweepResultDto{Axes: sweepDomain.ToDescriptionDto().Axes, Cells: cells}
+func (p ParameterSweepDomain) ToResultDto(cells []ParameterSweepCellDto) ParameterSweepResultDto {
+	return ParameterSweepResultDto{Axes: p.ToDescriptionDto().Axes, Cells: cells}
 }
 
 // parameterSweepFields lists the sweepable fields in the order a refusal names them.

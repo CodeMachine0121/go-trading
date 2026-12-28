@@ -24,10 +24,10 @@ func NewSymbolScreeningProfileUseCase(
 	}
 }
 
-func (profileUseCase *SymbolScreeningProfileUseCase) List(
+func (u *SymbolScreeningProfileUseCase) List(
 	executionContext context.Context, ownerID uint,
 ) ([]SymbolScreeningProfileDto, error) {
-	profiles, findError := profileUseCase.profileRepository.ListByOwner(executionContext, ownerID)
+	profiles, findError := u.profileRepository.ListByOwner(executionContext, ownerID)
 	if findError != nil {
 		return nil, findError
 	}
@@ -40,10 +40,10 @@ func (profileUseCase *SymbolScreeningProfileUseCase) List(
 	return profileDtos, nil
 }
 
-func (profileUseCase *SymbolScreeningProfileUseCase) Get(
+func (u *SymbolScreeningProfileUseCase) Get(
 	executionContext context.Context, ownerID uint, id uint,
 ) (SymbolScreeningProfileDto, error) {
-	profile, findError := profileUseCase.findOwned(executionContext, ownerID, id)
+	profile, findError := u.findOwned(executionContext, ownerID, id)
 	if findError != nil {
 		return SymbolScreeningProfileDto{}, findError
 	}
@@ -51,15 +51,15 @@ func (profileUseCase *SymbolScreeningProfileUseCase) Get(
 	return profile.ToDto(), nil
 }
 
-func (profileUseCase *SymbolScreeningProfileUseCase) Create(
+func (u *SymbolScreeningProfileUseCase) Create(
 	executionContext context.Context, ownerID uint, writeDto SymbolScreeningProfileWriteDto,
 ) (SymbolScreeningProfileDto, error) {
-	profileDomain, _, prepareError := profileUseCase.acceptedProfile(executionContext, ownerID, writeDto, 0)
+	profileDomain, _, prepareError := u.acceptedProfile(executionContext, ownerID, writeDto, 0)
 	if prepareError != nil {
 		return SymbolScreeningProfileDto{}, prepareError
 	}
 
-	saved, saveError := profileUseCase.profileRepository.Save(executionContext, profileDomain.ToEntity())
+	saved, saveError := u.profileRepository.Save(executionContext, profileDomain.ToEntity())
 	if saveError != nil {
 		return SymbolScreeningProfileDto{}, saveError
 	}
@@ -67,20 +67,20 @@ func (profileUseCase *SymbolScreeningProfileUseCase) Create(
 	return saved.ToDto(), nil
 }
 
-func (profileUseCase *SymbolScreeningProfileUseCase) Update(
+func (u *SymbolScreeningProfileUseCase) Update(
 	executionContext context.Context, ownerID uint, id uint, writeDto SymbolScreeningProfileWriteDto,
 ) (SymbolScreeningProfileDto, error) {
-	stored, findError := profileUseCase.findOwned(executionContext, ownerID, id)
+	stored, findError := u.findOwned(executionContext, ownerID, id)
 	if findError != nil {
 		return SymbolScreeningProfileDto{}, findError
 	}
 
-	profileDomain, _, prepareError := profileUseCase.acceptedProfile(executionContext, ownerID, writeDto, id)
+	profileDomain, _, prepareError := u.acceptedProfile(executionContext, ownerID, writeDto, id)
 	if prepareError != nil {
 		return SymbolScreeningProfileDto{}, prepareError
 	}
 
-	saved, saveError := profileUseCase.profileRepository.Save(executionContext, profileDomain.Replacing(stored).ToEntity())
+	saved, saveError := u.profileRepository.Save(executionContext, profileDomain.Replacing(stored).ToEntity())
 	if saveError != nil {
 		return SymbolScreeningProfileDto{}, saveError
 	}
@@ -88,14 +88,14 @@ func (profileUseCase *SymbolScreeningProfileUseCase) Update(
 	return saved.ToDto(), nil
 }
 
-func (profileUseCase *SymbolScreeningProfileUseCase) Delete(
+func (u *SymbolScreeningProfileUseCase) Delete(
 	executionContext context.Context, ownerID uint, id uint,
 ) error {
-	if _, findError := profileUseCase.findOwned(executionContext, ownerID, id); findError != nil {
+	if _, findError := u.findOwned(executionContext, ownerID, id); findError != nil {
 		return findError
 	}
 
-	activeCount, countError := profileUseCase.runRepository.CountActiveByProfile(executionContext, id)
+	activeCount, countError := u.runRepository.CountActiveByProfile(executionContext, id)
 	if countError != nil {
 		return countError
 	}
@@ -103,19 +103,19 @@ func (profileUseCase *SymbolScreeningProfileUseCase) Delete(
 		return ErrSymbolScreeningProfileInUse
 	}
 
-	return profileUseCase.profileRepository.DeleteOwned(executionContext, ownerID, id)
+	return u.profileRepository.DeleteOwned(executionContext, ownerID, id)
 }
 
 // SnapshotFor freezes the profile and its script as they are now, re-checking the script since it may have changed since the profile was saved.
-func (profileUseCase *SymbolScreeningProfileUseCase) SnapshotFor(
+func (u *SymbolScreeningProfileUseCase) SnapshotFor(
 	executionContext context.Context, ownerID uint, id uint,
 ) (SymbolScreeningSnapshotDto, error) {
-	stored, findError := profileUseCase.findOwned(executionContext, ownerID, id)
+	stored, findError := u.findOwned(executionContext, ownerID, id)
 	if findError != nil {
 		return SymbolScreeningSnapshotDto{}, findError
 	}
 
-	profileDomain, runnableScript, prepareError := profileUseCase.acceptedProfile(
+	profileDomain, runnableScript, prepareError := u.acceptedProfile(
 		executionContext, ownerID, stored.ToWriteDto(), id)
 	if prepareError != nil {
 		return SymbolScreeningSnapshotDto{}, prepareError
@@ -125,10 +125,10 @@ func (profileUseCase *SymbolScreeningProfileUseCase) SnapshotFor(
 }
 
 // findOwned answers someone else's profile as missing, like one that never existed.
-func (profileUseCase *SymbolScreeningProfileUseCase) findOwned(
+func (u *SymbolScreeningProfileUseCase) findOwned(
 	executionContext context.Context, ownerID uint, id uint,
 ) (SymbolScreeningProfile, error) {
-	profile, found, findError := profileUseCase.profileRepository.FindByOwnerAndID(executionContext, ownerID, id)
+	profile, found, findError := u.profileRepository.FindByOwnerAndID(executionContext, ownerID, id)
 	if findError != nil {
 		return SymbolScreeningProfile{}, findError
 	}
@@ -140,7 +140,7 @@ func (profileUseCase *SymbolScreeningProfileUseCase) findOwned(
 }
 
 // acceptedProfile validates the figures, the script and the name together, since saving and snapshotting must refuse the same things.
-func (profileUseCase *SymbolScreeningProfileUseCase) acceptedProfile(
+func (u *SymbolScreeningProfileUseCase) acceptedProfile(
 	executionContext context.Context, ownerID uint, writeDto SymbolScreeningProfileWriteDto, exceptID uint,
 ) (SymbolScreeningProfileDomain, strategyscript.RunnableStrategyScriptDto, error) {
 	profileDomain, validationError := NewSymbolScreeningProfileDomain(ownerID, writeDto)
@@ -148,7 +148,7 @@ func (profileUseCase *SymbolScreeningProfileUseCase) acceptedProfile(
 		return SymbolScreeningProfileDomain{}, strategyscript.RunnableStrategyScriptDto{}, validationError
 	}
 
-	runnableScript, resolveError := profileUseCase.strategyScriptAccessUseCase.ResolveOwned(
+	runnableScript, resolveError := u.strategyScriptAccessUseCase.ResolveOwned(
 		executionContext, ownerID, writeDto.StrategyScriptID)
 	if resolveError != nil {
 		return SymbolScreeningProfileDomain{}, strategyscript.RunnableStrategyScriptDto{}, resolveError
@@ -157,7 +157,7 @@ func (profileUseCase *SymbolScreeningProfileUseCase) acceptedProfile(
 		return SymbolScreeningProfileDomain{}, strategyscript.RunnableStrategyScriptDto{}, acceptError
 	}
 
-	nameTaken, nameError := profileUseCase.profileRepository.ExistsName(
+	nameTaken, nameError := u.profileRepository.ExistsName(
 		executionContext, ownerID, profileDomain.ToEntity().Name, exceptID)
 	if nameError != nil {
 		return SymbolScreeningProfileDomain{}, strategyscript.RunnableStrategyScriptDto{}, nameError
@@ -171,8 +171,8 @@ func (profileUseCase *SymbolScreeningProfileUseCase) acceptedProfile(
 }
 
 // ListNamesUsingStrategyScript names the screening profiles screening with the script.
-func (profileUseCase *SymbolScreeningProfileUseCase) ListNamesUsingStrategyScript(
+func (u *SymbolScreeningProfileUseCase) ListNamesUsingStrategyScript(
 	executionContext context.Context, strategyScriptID uint,
 ) ([]string, error) {
-	return profileUseCase.profileRepository.ListNamesByStrategyScript(executionContext, strategyScriptID)
+	return u.profileRepository.ListNamesByStrategyScript(executionContext, strategyScriptID)
 }

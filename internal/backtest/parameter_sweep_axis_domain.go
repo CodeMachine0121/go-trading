@@ -85,54 +85,54 @@ func NewParameterSweepAxisDomain(
 }
 
 // Label is the name a person reads the axis by: the parameter's own name, with its signal source when there is one.
-func (axisDomain ParameterSweepAxisDomain) Label() string {
+func (p ParameterSweepAxisDomain) Label() string {
 	switch {
-	case axisDomain.signalSourceLabel != "":
-		return axisDomain.signalSourceLabel + "／" + axisDomain.strategyScriptParameterName
-	case axisDomain.strategyScriptParameterName != "":
-		return axisDomain.strategyScriptParameterName
+	case p.signalSourceLabel != "":
+		return p.signalSourceLabel + "／" + p.strategyScriptParameterName
+	case p.strategyScriptParameterName != "":
+		return p.strategyScriptParameterName
 	default:
-		return parameterSweepFieldLabels[axisDomain.field]
+		return parameterSweepFieldLabels[p.field]
 	}
 }
 
 // ValueCount is the number of values without listing them.
-func (axisDomain ParameterSweepAxisDomain) ValueCount() decimal.Decimal {
-	return axisDomain.values.Count()
+func (p ParameterSweepAxisDomain) ValueCount() decimal.Decimal {
+	return p.values.Count()
 }
 
-func (axisDomain ParameterSweepAxisDomain) Values() []decimal.Decimal {
-	return axisDomain.values.List()
+func (p ParameterSweepAxisDomain) Values() []decimal.Decimal {
+	return p.values.List()
 }
 
 // IsSameParameterAs is true when two axes would vary the same number.
-func (axisDomain ParameterSweepAxisDomain) IsSameParameterAs(other ParameterSweepAxisDomain) bool {
-	return axisDomain.field == other.field &&
-		axisDomain.strategyScriptParameterName == other.strategyScriptParameterName &&
-		axisDomain.signalSourceLabel == other.signalSourceLabel
+func (p ParameterSweepAxisDomain) IsSameParameterAs(other ParameterSweepAxisDomain) bool {
+	return p.field == other.field &&
+		p.strategyScriptParameterName == other.strategyScriptParameterName &&
+		p.signalSourceLabel == other.signalSourceLabel
 }
 
 // AppliedTo is a copy of the request with this axis' number set to the value, sharing nothing the caller could see change.
-func (axisDomain ParameterSweepAxisDomain) AppliedTo(
+func (p ParameterSweepAxisDomain) AppliedTo(
 	kind BacktestRunKindVo, request BacktestRunRequestDto, value decimal.Decimal,
 ) BacktestRunRequestDto {
 	// The axis was judged against this kind of request, so its parts can always be opened.
 	requestParts, _ := NewBacktestRequestPartsDomain(kind, request)
-	if axisDomain.field == ParameterSweepStrategyScriptParameter {
+	if p.field == ParameterSweepStrategyScriptParameter {
 		return requestParts.WithParameterValue(
-			axisDomain.signalSourceLabel, axisDomain.strategyScriptParameterName, value)
+			p.signalSourceLabel, p.strategyScriptParameterName, value)
 	}
 
-	return requestParts.WithNumber(axisDomain.field, value)
+	return requestParts.WithNumber(p.field, value)
 }
 
-func (axisDomain ParameterSweepAxisDomain) ToAxisResultDto() ParameterSweepAxisResultDto {
+func (p ParameterSweepAxisDomain) ToAxisResultDto() ParameterSweepAxisResultDto {
 	return ParameterSweepAxisResultDto{
-		Label:                       axisDomain.Label(),
-		Field:                       string(axisDomain.field),
-		StrategyScriptParameterName: axisDomain.strategyScriptParameterName,
-		SignalSourceLabel:           axisDomain.signalSourceLabel,
-		Values:                      axisDomain.Values(),
+		Label:                       p.Label(),
+		Field:                       string(p.field),
+		StrategyScriptParameterName: p.strategyScriptParameterName,
+		SignalSourceLabel:           p.signalSourceLabel,
+		Values:                      p.Values(),
 	}
 }
 
@@ -187,20 +187,20 @@ func NewParameterSweepValuesDomain(
 }
 
 // Count is the number of values without listing them.
-func (valuesDomain ParameterSweepValuesDomain) Count() decimal.Decimal {
-	return valuesDomain.valueCount
+func (p ParameterSweepValuesDomain) Count() decimal.Decimal {
+	return p.valueCount
 }
 
 // List is the listed values in their order, or From, From+Step, … up to To, in exact decimals.
-func (valuesDomain ParameterSweepValuesDomain) List() []decimal.Decimal {
-	if valuesDomain.listed != nil {
-		return slices.Clone(valuesDomain.listed)
+func (p ParameterSweepValuesDomain) List() []decimal.Decimal {
+	if p.listed != nil {
+		return slices.Clone(p.listed)
 	}
 
-	valueCount := valuesDomain.valueCount.IntPart()
+	valueCount := p.valueCount.IntPart()
 	values := make([]decimal.Decimal, 0, valueCount)
 	for valueIndex := range valueCount {
-		values = append(values, valuesDomain.from.Add(valuesDomain.step.Mul(decimal.NewFromInt(valueIndex))))
+		values = append(values, p.from.Add(p.step.Mul(decimal.NewFromInt(valueIndex))))
 	}
 
 	return values

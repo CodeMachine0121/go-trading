@@ -7,8 +7,8 @@ type StrategyScriptParameterDto struct {
 }
 
 // ToWriteDto lets a parameter set be rebuilt from what it handed out.
-func (strategyScriptParameterDto StrategyScriptParameterDto) ToWriteDto() StrategyScriptParameterWriteDto {
-	return StrategyScriptParameterWriteDto(strategyScriptParameterDto)
+func (s StrategyScriptParameterDto) ToWriteDto() StrategyScriptParameterWriteDto {
+	return StrategyScriptParameterWriteDto(s)
 }
 
 // StrategyScriptParameterValueDto carries no kind because the script's declaration decides

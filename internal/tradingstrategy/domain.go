@@ -124,16 +124,16 @@ func NewTradingStrategyDomain(writeDto TradingStrategyWriteDto) (TradingStrategy
 	}, nil
 }
 
-func (tradingStrategyDomain TradingStrategyDomain) ToEntity() TradingStrategy {
+func (t TradingStrategyDomain) ToEntity() TradingStrategy {
 	return TradingStrategy{
-		ID:             tradingStrategyDomain.id,
-		OwnerID:        tradingStrategyDomain.ownerID,
-		Name:           tradingStrategyDomain.name,
-		MarketDataKind: string(tradingStrategyDomain.marketDataKind.Value()),
-		SignalSources:  tradingStrategyDomain.signalSources.ToEntities(),
+		ID:             t.id,
+		OwnerID:        t.ownerID,
+		Name:           t.name,
+		MarketDataKind: string(t.marketDataKind.Value()),
+		SignalSources:  t.signalSources.ToEntities(),
 		ConditionNodes: []TradingStrategyConditionNode{
-			tradingStrategyDomain.buyCondition.ToEntity(TradingStrategyConditionSideBuy, 0),
-			tradingStrategyDomain.sellCondition.ToEntity(TradingStrategyConditionSideSell, 0),
+			t.buyCondition.ToEntity(TradingStrategyConditionSideBuy, 0),
+			t.sellCondition.ToEntity(TradingStrategyConditionSideSell, 0),
 		},
 	}
 }
@@ -154,14 +154,14 @@ func NewTradingStrategyNamesDomain(tradingStrategies []TradingStrategy, readable
 }
 
 // Describe is empty and not deleted for a trade that followed no strategy.
-func (namesDomain TradingStrategyNamesDomain) Describe(tradingStrategyID *uint) (string, bool) {
+func (t TradingStrategyNamesDomain) Describe(tradingStrategyID *uint) (string, bool) {
 	if tradingStrategyID == nil {
 		return "", false
 	}
 
-	name, isKnown := namesDomain.namesByID[*tradingStrategyID]
+	name, isKnown := t.namesByID[*tradingStrategyID]
 
-	return name, namesDomain.readable && !isKnown
+	return name, t.readable && !isKnown
 }
 
 // TradingStrategyMarketDataKindDomain is the kind of market data a stored trading strategy's signal sources all read, refusing in the trading strategy's own words.
@@ -174,8 +174,8 @@ func NewTradingStrategyMarketDataKindDomain(marketDataKind market.MarketDataKind
 }
 
 // Retaining keeps the kind when a rewrite omits or restates it and refuses a switch.
-func (kindDomain TradingStrategyMarketDataKindDomain) Retaining(requested string) (market.MarketDataKindDomain, error) {
-	retained, refusal := kindDomain.marketDataKind.Retaining(requested, "這份交易策略", "一份")
+func (t TradingStrategyMarketDataKindDomain) Retaining(requested string) (market.MarketDataKindDomain, error) {
+	retained, refusal := t.marketDataKind.Retaining(requested, "這份交易策略", "一份")
 	if refusal != nil {
 		return market.MarketDataKindDomain{}, fmt.Errorf("%w: %w", ErrTradingStrategyValidation, refusal)
 	}

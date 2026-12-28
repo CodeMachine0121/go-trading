@@ -13,18 +13,18 @@ type SymbolScreeningCandidate struct {
 	RecommendationRank *int `gorm:"column:recommendation_rank"`
 }
 
-func (symbolScreeningCandidate SymbolScreeningCandidate) TableName() string {
+func (s SymbolScreeningCandidate) TableName() string {
 	return "SymbolScreeningCandidates"
 }
 
-func (symbolScreeningCandidate SymbolScreeningCandidate) ToDto() SymbolScreeningCandidateDto {
+func (s SymbolScreeningCandidate) ToDto() SymbolScreeningCandidateDto {
 	return SymbolScreeningCandidateDto{
-		Symbol:             symbolScreeningCandidate.Symbol,
-		Position:           symbolScreeningCandidate.Position,
-		Status:             symbolScreeningCandidate.Status,
-		Stage:              symbolScreeningCandidate.Stage,
-		Reason:             symbolScreeningCandidate.Reason,
-		Findings:           symbolScreeningCandidate.Findings,
-		RecommendationRank: symbolScreeningCandidate.RecommendationRank,
+		Symbol:             s.Symbol,
+		Position:           s.Position,
+		Status:             s.Status,
+		Stage:              s.Stage,
+		Reason:             s.Reason,
+		Findings:           s.Findings,
+		RecommendationRank: s.RecommendationRank,
 	}
 }

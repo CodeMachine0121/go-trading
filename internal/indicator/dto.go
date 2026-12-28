@@ -57,27 +57,27 @@ type IndicatorValueDto struct {
 
 // MarshalJSON writes a series as an array and a lone value as a scalar, reporting zero for
 // an unfilled lone value.
-func (indicatorValueDto IndicatorValueDto) MarshalJSON() ([]byte, error) {
-	if indicatorValueDto.IsList {
-		if indicatorValueDto.Numbers != nil {
-			return json.Marshal(indicatorValueDto.Numbers)
+func (i IndicatorValueDto) MarshalJSON() ([]byte, error) {
+	if i.IsList {
+		if i.Numbers != nil {
+			return json.Marshal(i.Numbers)
 		}
 
-		return json.Marshal(indicatorValueDto.Booleans)
+		return json.Marshal(i.Booleans)
 	}
 
-	if indicatorValueDto.Numbers != nil {
+	if i.Numbers != nil {
 		loneNumber := 0.0
-		if len(indicatorValueDto.Numbers) > 0 {
-			loneNumber = indicatorValueDto.Numbers[0]
+		if len(i.Numbers) > 0 {
+			loneNumber = i.Numbers[0]
 		}
 
 		return json.Marshal(loneNumber)
 	}
 
 	loneAnswer := false
-	if len(indicatorValueDto.Booleans) > 0 {
-		loneAnswer = indicatorValueDto.Booleans[0]
+	if len(i.Booleans) > 0 {
+		loneAnswer = i.Booleans[0]
 	}
 
 	return json.Marshal(loneAnswer)

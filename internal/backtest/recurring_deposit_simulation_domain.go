@@ -38,101 +38,101 @@ func NewDcaAccountDomain(
 }
 
 // Deposit resets the budget to this deposit instead of adding to it, and answers how much was paid in.
-func (accountDomain *DcaAccountDomain) Deposit(depositTime time.Time) decimal.Decimal {
-	amount := accountDomain.plan.depositAmount
-	accountDomain.cash = accountDomain.cash.Add(amount)
-	accountDomain.totalDeposited = accountDomain.totalDeposited.Add(amount)
-	accountDomain.remainingBudget = amount
-	accountDomain.depositDtos = append(accountDomain.depositDtos, DcaDepositDto{
-		Symbol:                accountDomain.symbol,
+func (d *DcaAccountDomain) Deposit(depositTime time.Time) decimal.Decimal {
+	amount := d.plan.depositAmount
+	d.cash = d.cash.Add(amount)
+	d.totalDeposited = d.totalDeposited.Add(amount)
+	d.remainingBudget = amount
+	d.depositDtos = append(d.depositDtos, DcaDepositDto{
+		Symbol:                d.symbol,
 		Time:                  depositTime,
 		Amount:                amount,
-		CashBalance:           accountDomain.cash,
-		RemainingBudget:       accountDomain.remainingBudget,
-		TotalDepositedCapital: accountDomain.totalDeposited,
+		CashBalance:           d.cash,
+		RemainingBudget:       d.remainingBudget,
+		TotalDepositedCapital: d.totalDeposited,
 	})
 
 	return amount
 }
 
 // BuyOnSignal ignores every signal but a buy, since an accumulating account never sells.
-func (accountDomain *DcaAccountDomain) BuyOnSignal(
+func (d *DcaAccountDomain) BuyOnSignal(
 	signal position.SignalDomain, fillTime time.Time, fillPrice decimal.Decimal,
 ) {
 	if signal.TargetPosition() != position.TargetPositionLong {
 		return
 	}
-	if accountDomain.units.IsPositive() && !accountDomain.plan.allowsScaleIn {
+	if d.units.IsPositive() && !d.plan.allowsScaleIn {
 		return
 	}
 
-	accountDomain.spend(accountDomain.plan.TrancheFrom(accountDomain.remainingBudget),
+	d.spend(d.plan.TrancheFrom(d.remainingBudget),
 		DcaOrderReasonSignal, fillTime, fillPrice)
 }
 
 // SpendRemainingBudget buys with whatever is left of the period's budget, scale-in or not.
-func (accountDomain *DcaAccountDomain) SpendRemainingBudget(fillTime time.Time, fillPrice decimal.Decimal) {
-	accountDomain.spend(accountDomain.remainingBudget,
+func (d *DcaAccountDomain) SpendRemainingBudget(fillTime time.Time, fillPrice decimal.Decimal) {
+	d.spend(d.remainingBudget,
 		DcaOrderReasonForceDeployAtPeriodEnd, fillTime, fillPrice)
 }
 
-func (accountDomain *DcaAccountDomain) spend(
+func (d *DcaAccountDomain) spend(
 	amount decimal.Decimal, reason DcaOrderReasonVo, fillTime time.Time, fillPrice decimal.Decimal,
 ) {
-	purchase, isAffordable := accountDomain.positionTerms.PurchaseFor(amount, fillPrice)
+	purchase, isAffordable := d.positionTerms.PurchaseFor(amount, fillPrice)
 	if !isAffordable {
 		return
 	}
 
-	accountDomain.cash = accountDomain.cash.Sub(amount)
-	accountDomain.remainingBudget = accountDomain.remainingBudget.Sub(amount)
-	accountDomain.totalSpent = accountDomain.totalSpent.Add(amount)
-	accountDomain.units = accountDomain.units.Add(purchase.Units)
-	accountDomain.transactionCosts = accountDomain.transactionCosts.Add(purchase.TransactionCost)
-	accountDomain.orderDtos = append(accountDomain.orderDtos, DcaOrderDto{
-		Symbol:            accountDomain.symbol,
+	d.cash = d.cash.Sub(amount)
+	d.remainingBudget = d.remainingBudget.Sub(amount)
+	d.totalSpent = d.totalSpent.Add(amount)
+	d.units = d.units.Add(purchase.Units)
+	d.transactionCosts = d.transactionCosts.Add(purchase.TransactionCost)
+	d.orderDtos = append(d.orderDtos, DcaOrderDto{
+		Symbol:            d.symbol,
 		Time:              fillTime,
 		Reason:            string(reason),
 		Amount:            amount,
 		Price:             purchase.Price,
 		Units:             purchase.Units,
 		TransactionCost:   purchase.TransactionCost,
-		CashBalance:       accountDomain.cash,
-		RemainingBudget:   accountDomain.remainingBudget,
-		AverageEntryPrice: accountDomain.AverageEntryPrice().Decimal,
+		CashBalance:       d.cash,
+		RemainingBudget:   d.remainingBudget,
+		AverageEntryPrice: d.AverageEntryPrice().Decimal,
 	})
 }
 
-func (accountDomain *DcaAccountDomain) EquityAt(closePrice decimal.Decimal) decimal.Decimal {
-	return accountDomain.cash.Add(accountDomain.units.Mul(closePrice))
+func (d *DcaAccountDomain) EquityAt(closePrice decimal.Decimal) decimal.Decimal {
+	return d.cash.Add(d.units.Mul(closePrice))
 }
 
-func (accountDomain *DcaAccountDomain) TotalTransactionCost() decimal.Decimal {
-	return accountDomain.transactionCosts
+func (d *DcaAccountDomain) TotalTransactionCost() decimal.Decimal {
+	return d.transactionCosts
 }
 
-func (accountDomain *DcaAccountDomain) DepositDtos() []DcaDepositDto {
-	return accountDomain.depositDtos
+func (d *DcaAccountDomain) DepositDtos() []DcaDepositDto {
+	return d.depositDtos
 }
 
-func (accountDomain *DcaAccountDomain) OrderDtos() []DcaOrderDto {
-	return accountDomain.orderDtos
+func (d *DcaAccountDomain) OrderDtos() []DcaOrderDto {
+	return d.orderDtos
 }
 
 // AverageEntryPrice includes costs, and is null when nothing was bought so it is not read as a free share.
-func (accountDomain *DcaAccountDomain) AverageEntryPrice() decimal.NullDecimal {
-	if !accountDomain.units.IsPositive() {
+func (d *DcaAccountDomain) AverageEntryPrice() decimal.NullDecimal {
+	if !d.units.IsPositive() {
 		return decimal.NullDecimal{}
 	}
 
-	return decimal.NewNullDecimal(accountDomain.totalSpent.Div(accountDomain.units))
+	return decimal.NewNullDecimal(d.totalSpent.Div(d.units))
 }
 
-func (accountDomain *DcaAccountDomain) ComparedWith(baseline *DcaAccountDomain) DcaBaselineComparisonDto {
+func (d *DcaAccountDomain) ComparedWith(baseline *DcaAccountDomain) DcaBaselineComparisonDto {
 	comparisonDto := DcaBaselineComparisonDto{
 		BaselineAverageEntryPrice: baseline.AverageEntryPrice(),
-		StrategyAverageEntryPrice: accountDomain.AverageEntryPrice(),
-		ExcessShares:              accountDomain.units.Sub(baseline.units),
+		StrategyAverageEntryPrice: d.AverageEntryPrice(),
+		ExcessShares:              d.units.Sub(baseline.units),
 	}
 	if comparisonDto.BaselineAverageEntryPrice.Valid && comparisonDto.StrategyAverageEntryPrice.Valid {
 		baselineAverage := comparisonDto.BaselineAverageEntryPrice.Decimal
@@ -171,8 +171,8 @@ func NewDcaSimulationDomain(
 }
 
 // ToDto walks once in the order that keeps a report honest: a deposit lands, then what was decided is bought, then the account is valued.
-func (simulationDomain DcaSimulationDomain) ToDto() BacktestResultDto {
-	backtest := simulationDomain.backtest
+func (d DcaSimulationDomain) ToDto() BacktestResultDto {
+	backtest := d.backtest
 	strategy := NewDcaAccountDomain(backtest.symbol, backtest.dcaPlan, backtest.positionTerms)
 	baseline := NewDcaAccountDomain(backtest.symbol, backtest.dcaPlan, backtest.positionTerms)
 	ledger := NewCashFlowLedgerDomain()
@@ -181,7 +181,7 @@ func (simulationDomain DcaSimulationDomain) ToDto() BacktestResultDto {
 		backtestUnitCapital, backtest.positionTerms.TransactionCosts(), backtest.positionTerms.Slippage())
 	fillsAtNextOpen := backtest.fillTiming.FillsAtNextOpen()
 
-	for candleIndex, inputKCandle := range simulationDomain.inputKCandles {
+	for candleIndex, inputKCandle := range d.inputKCandles {
 		candleTime := time.Unix(inputKCandle.OpenTimeUnixSeconds, 0).UTC()
 		openPrice := decimal.NewFromFloat(inputKCandle.Open)
 		closePrice := decimal.NewFromFloat(inputKCandle.Close)
@@ -191,7 +191,7 @@ func (simulationDomain DcaSimulationDomain) ToDto() BacktestResultDto {
 		}
 
 		deposited := decimal.Zero
-		if simulationDomain.calendar.ReceivesDepositAt(candleIndex) {
+		if d.calendar.ReceivesDepositAt(candleIndex) {
 			deposited = strategy.Deposit(candleTime)
 			baseline.Deposit(candleTime)
 			baseline.SpendRemainingBudget(candleTime, fillPrice)
@@ -203,13 +203,13 @@ func (simulationDomain DcaSimulationDomain) ToDto() BacktestResultDto {
 			decidingIndex = candleIndex - 1
 		}
 		if decidingIndex >= 0 {
-			strategy.BuyOnSignal(simulationDomain.signals[decidingIndex], candleTime, fillPrice)
+			strategy.BuyOnSignal(d.signals[decidingIndex], candleTime, fillPrice)
 			buyAndHold.FillAt(fillPrice)
-			if simulationDomain.calendar.ForcesPurchaseAfter(decidingIndex) {
+			if d.calendar.ForcesPurchaseAfter(decidingIndex) {
 				strategy.SpendRemainingBudget(candleTime, fillPrice)
 			}
 		}
-		if simulationDomain.calendar.ForcesPurchaseAtClose(candleIndex) {
+		if d.calendar.ForcesPurchaseAtClose(candleIndex) {
 			strategy.SpendRemainingBudget(candleTime, closePrice)
 		}
 
@@ -217,14 +217,14 @@ func (simulationDomain DcaSimulationDomain) ToDto() BacktestResultDto {
 		buyAndHold.Record(candleTime, closePrice)
 	}
 
-	reportDto := NewDcaPerformanceDomain(ledger, simulationDomain.calendar.CompleteMonths(),
+	reportDto := NewDcaPerformanceDomain(ledger, d.calendar.CompleteMonths(),
 		strategy.DepositDtos(), strategy.OrderDtos()).ToDto()
 	comparisonDto := strategy.ComparedWith(baseline)
 	reportDto.DcaBaselineComparison = &comparisonDto
 
 	return BacktestResultDto{
 		FillTiming:      string(backtest.fillTiming.Value()),
-		UsedCandleCount: len(simulationDomain.inputKCandles),
+		UsedCandleCount: len(d.inputKCandles),
 		Summary: BacktestSummaryDto{
 			InitialCapital:       decimal.Zero,
 			FinalEquity:          ledger.moneyCurve.FinalEquity(),
@@ -233,7 +233,7 @@ func (simulationDomain DcaSimulationDomain) ToDto() BacktestResultDto {
 			PositionOpenCount:    len(strategy.OrderDtos()),
 			TotalTransactionCost: strategy.TotalTransactionCost(),
 			BacktestRiskAdjustedReturnDto: ledger.unitValueCurve.RiskAdjustedReturnDto(
-				simulationDomain.tradingDaysPerYear),
+				d.tradingDaysPerYear),
 			BacktestBuyAndHoldBenchmarkDto: buyAndHold.ToDto(ledger.unitValueCurve.FinalEquity()),
 		},
 		ClosedTrades: []position.ClosedTradeDto{},

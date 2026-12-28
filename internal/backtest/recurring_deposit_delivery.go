@@ -11,12 +11,12 @@ type OrderSizingRequest struct {
 }
 
 // ToDto is nil for a submit that carries no order sizing.
-func (request *OrderSizingRequest) ToDto() *OrderSizingDto {
-	if request == nil {
+func (o *OrderSizingRequest) ToDto() *OrderSizingDto {
+	if o == nil {
 		return nil
 	}
 
-	return &OrderSizingDto{Mode: request.Mode, Value: request.Value.ToDecimal()}
+	return &OrderSizingDto{Mode: o.Mode, Value: o.Value.ToDecimal()}
 }
 
 // RecurringDepositRequest is the money an accumulating replay pays itself every period.
@@ -31,15 +31,15 @@ type RecurringDepositRequest struct {
 }
 
 // ToDto is nil for a submit that carries no recurring deposit.
-func (request *RecurringDepositRequest) ToDto() *RecurringDepositDto {
-	if request == nil {
+func (r *RecurringDepositRequest) ToDto() *RecurringDepositDto {
+	if r == nil {
 		return nil
 	}
 
 	return &RecurringDepositDto{
-		Amount:                   request.Amount.ToDecimal(),
-		Interval:                 request.Interval,
-		DepositDay:               request.DepositDay,
-		ForceDeployDaysBeforeEnd: request.ForceDeployDaysBeforeEnd,
+		Amount:                   r.Amount.ToDecimal(),
+		Interval:                 r.Interval,
+		DepositDay:               r.DepositDay,
+		ForceDeployDaysBeforeEnd: r.ForceDeployDaysBeforeEnd,
 	}
 }

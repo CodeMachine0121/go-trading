@@ -128,19 +128,19 @@ func tradingStrategyBacktestRequestDto() TradingStrategyBacktestRequestDto {
 	}
 }
 
-func (fixture tradingStrategyBacktestUnderTest) run() (BacktestResultDto, error) {
-	return fixture.application.Run(
+func (t tradingStrategyBacktestUnderTest) run() (BacktestResultDto, error) {
+	return t.application.Run(
 		context.Background(), backtestViewerID, replayedTradingStrategyID,
 		tradingStrategyBacktestRequestDto())
 }
 
 // expectSourceSignals makes each source's script say these things, in the order the
 // sources were declared.
-func (fixture tradingStrategyBacktestUnderTest) expectSourceSignals(
+func (t tradingStrategyBacktestUnderTest) expectSourceSignals(
 	signalsBySource ...[]position.SignalVo,
 ) {
 	for _, signals := range signalsBySource {
-		fixture.indicatorScriptProxy.EXPECT().
+		t.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(indicatortest.SignalsSaying(signals...), nil).Once()
 	}

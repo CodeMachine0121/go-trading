@@ -33,8 +33,8 @@ type scriptReplay func(
 
 // String names the runner by its run. A mock prints every argument it is called with; without this it would read the
 // fields of a runner whose cancel or progress another goroutine is writing at that moment.
-func (backtestRunner *backtestRunner) String() string {
-	return fmt.Sprintf("the runner of backtest run %d", backtestRunner.backtestRunID)
+func (b *backtestRunner) String() string {
+	return fmt.Sprintf("the runner of backtest run %d", b.backtestRunID)
 }
 
 type backtestRunUseCaseUnderTest struct {
@@ -142,11 +142,11 @@ func newBacktestRunUseCaseReading(
 }
 
 // queueHolds makes the next claim hand over a run of the given kind and request.
-func (fixture *backtestRunUseCaseUnderTest) queueHolds(kind BacktestRunKindVo, request BacktestRunRequestDto) {
+func (b *backtestRunUseCaseUnderTest) queueHolds(kind BacktestRunKindVo, request BacktestRunRequestDto) {
 	queued := claimedBacktestRun(kind, request, BacktestRunQueued)
 	queued.ReplicaName, queued.StartedAt = "", nil
-	fixture.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(queued, true, nil).Once()
-	fixture.runRepository.EXPECT().SaveClaim(mock.Anything, claimedBacktestRun(kind, request, BacktestRunRunning)).
+	b.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(queued, true, nil).Once()
+	b.runRepository.EXPECT().SaveClaim(mock.Anything, claimedBacktestRun(kind, request, BacktestRunRunning)).
 		Return(nil).Once()
 }
 
@@ -161,42 +161,42 @@ func claimedBacktestRun(
 	}
 }
 
-func (fixture *backtestRunUseCaseUnderTest) writtenSoFar() []BacktestRun {
-	fixture.writesMutex.Lock()
-	defer fixture.writesMutex.Unlock()
+func (b *backtestRunUseCaseUnderTest) writtenSoFar() []BacktestRun {
+	b.writesMutex.Lock()
+	defer b.writesMutex.Unlock()
 
-	return append([]BacktestRun{}, fixture.writes...)
+	return append([]BacktestRun{}, b.writes...)
 }
 
-func (fixture *backtestRunUseCaseUnderTest) claim(t *testing.T) {
+func (b *backtestRunUseCaseUnderTest) claim(t *testing.T) {
 	t.Helper()
-	claimed, err := fixture.backtestRunUseCase.ClaimAndRun(t.Context())
+	claimed, err := b.backtestRunUseCase.ClaimAndRun(t.Context())
 	require.NoError(t, err)
 	require.True(t, claimed)
 }
 
-func (fixture *backtestRunUseCaseUnderTest) runnerHasEnded() bool {
-	return fixture.backtestRunUseCase.RunningCount() == 0
+func (b *backtestRunUseCaseUnderTest) runnerHasEnded() bool {
+	return b.backtestRunUseCase.RunningCount() == 0
 }
 
-func (fixture *backtestRunUseCaseUnderTest) claimAndWaitForTheEnding(t *testing.T) BacktestRun {
+func (b *backtestRunUseCaseUnderTest) claimAndWaitForTheEnding(t *testing.T) BacktestRun {
 	t.Helper()
-	claimed, err := fixture.backtestRunUseCase.ClaimAndRun(t.Context())
+	claimed, err := b.backtestRunUseCase.ClaimAndRun(t.Context())
 	require.NoError(t, err)
 	require.True(t, claimed)
-	require.Eventually(t, func() bool { return fixture.backtestRunUseCase.RunningCount() == 0 },
+	require.Eventually(t, func() bool { return b.backtestRunUseCase.RunningCount() == 0 },
 		5*time.Second, 5*time.Millisecond)
 
-	return fixture.lastWrite(t)
+	return b.lastWrite(t)
 }
 
-func (fixture *backtestRunUseCaseUnderTest) lastWrite(t *testing.T) BacktestRun {
+func (b *backtestRunUseCaseUnderTest) lastWrite(t *testing.T) BacktestRun {
 	t.Helper()
-	fixture.writesMutex.Lock()
-	defer fixture.writesMutex.Unlock()
-	require.NotEmpty(t, fixture.writes)
+	b.writesMutex.Lock()
+	defer b.writesMutex.Unlock()
+	require.NotEmpty(t, b.writes)
 
-	return fixture.writes[len(fixture.writes)-1]
+	return b.writes[len(b.writes)-1]
 }
 
 func spotScriptRun() BacktestRunRequestDto {
@@ -730,9 +730,9 @@ func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWo
 }
 
 // queueHoldsRuns hands out this many queued runs, oldest first, then reports the queue empty.
-func (underTest backtestRunWorkersUnderTest) queueHoldsRuns(runCount int) {
+func (b backtestRunWorkersUnderTest) queueHoldsRuns(runCount int) {
 	nextID := uint(0)
-	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).
+	b.runRepository.EXPECT().LockOldestQueued(mock.Anything).
 		RunAndReturn(func(context.Context) (BacktestRun, bool, error) {
 			if int(nextID) == runCount {
 				return BacktestRun{}, false, nil
@@ -744,7 +744,7 @@ func (underTest backtestRunWorkersUnderTest) queueHoldsRuns(runCount int) {
 				Request: BacktestRunRequestDto{SpotScript: &requestDto},
 			}, true, nil
 		}).Maybe()
-	underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Maybe()
+	b.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Maybe()
 }
 
 func TestRunClaimedBacktestsFillsOnlyTheFreeWorkerPlaces(t *testing.T) {
@@ -805,10 +805,10 @@ func newBacktestRunQueue(t *testing.T) backtestRunQueue {
 }
 
 // acceptsOneRun expects the owner, holding activeCount runs, to have exactly one run saved, and hands back the run as saved.
-func (queue backtestRunQueue) acceptsOneRun(activeCount int) *BacktestRun {
+func (b backtestRunQueue) acceptsOneRun(activeCount int) *BacktestRun {
 	saved := &BacktestRun{}
-	queue.runRepository.EXPECT().CountActiveByOwner(mock.Anything, mock.Anything).Return(activeCount, nil).Once()
-	queue.runRepository.EXPECT().Save(mock.Anything, mock.Anything).
+	b.runRepository.EXPECT().CountActiveByOwner(mock.Anything, mock.Anything).Return(activeCount, nil).Once()
+	b.runRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, backtestRun BacktestRun) (BacktestRun, error) {
 			backtestRun.ID = 1
 			*saved = backtestRun
@@ -818,8 +818,8 @@ func (queue backtestRunQueue) acceptsOneRun(activeCount int) *BacktestRun {
 	return saved
 }
 
-func (queue backtestRunQueue) refusesAtTheLimit() {
-	queue.runRepository.EXPECT().CountActiveByOwner(mock.Anything, mock.Anything).Return(backtestRunOwnerActiveLimit, nil).Once()
+func (b backtestRunQueue) refusesAtTheLimit() {
+	b.runRepository.EXPECT().CountActiveByOwner(mock.Anything, mock.Anything).Return(backtestRunOwnerActiveLimit, nil).Once()
 }
 
 // newQueueingBacktestRunUseCase builds the queue over the mocks with a transaction that simply runs its work.

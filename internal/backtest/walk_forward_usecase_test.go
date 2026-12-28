@@ -368,11 +368,11 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 	return fixture
 }
 
-func (fixture *walkForwardUseCaseUnderTest) replaysSoFar() []walkForwardReplay {
-	fixture.replaysMutex.Lock()
-	defer fixture.replaysMutex.Unlock()
+func (w *walkForwardUseCaseUnderTest) replaysSoFar() []walkForwardReplay {
+	w.replaysMutex.Lock()
+	defer w.replaysMutex.Unlock()
 
-	return append([]walkForwardReplay{}, fixture.replays...)
+	return append([]walkForwardReplay{}, w.replays...)
 }
 
 // holdingForThreshold buys on the first traded bar and sells after as many bars as the threshold's tens (10 → 1, 20 → 2); 30 never trades.

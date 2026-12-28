@@ -35,14 +35,14 @@ type symbolScreeningCountRule struct {
 	maximum  int
 }
 
-func (countRule symbolScreeningCountRule) settle(supplied *int) (int, error) {
-	value := countRule.fallback
+func (s symbolScreeningCountRule) settle(supplied *int) (int, error) {
+	value := s.fallback
 	if supplied != nil {
 		value = *supplied
 	}
-	if value < countRule.minimum || value > countRule.maximum {
+	if value < s.minimum || value > s.maximum {
 		return 0, fmt.Errorf("%w: %s要介於 %d 到 %d",
-			ErrSymbolScreeningValidation, countRule.name, countRule.minimum, countRule.maximum)
+			ErrSymbolScreeningValidation, s.name, s.minimum, s.maximum)
 	}
 
 	return value, nil
@@ -56,13 +56,13 @@ type symbolScreeningAmountRule struct {
 	maximum  *decimal.Decimal
 }
 
-func (amountRule symbolScreeningAmountRule) settle(supplied *decimal.Decimal) (decimal.Decimal, error) {
-	value := amountRule.fallback
+func (s symbolScreeningAmountRule) settle(supplied *decimal.Decimal) (decimal.Decimal, error) {
+	value := s.fallback
 	if supplied != nil {
 		value = *supplied
 	}
-	if value.LessThan(amountRule.minimum) || (amountRule.maximum != nil && value.GreaterThan(*amountRule.maximum)) {
-		return decimal.Decimal{}, fmt.Errorf("%w: %s超出可接受的範圍", ErrSymbolScreeningValidation, amountRule.name)
+	if value.LessThan(s.minimum) || (s.maximum != nil && value.GreaterThan(*s.maximum)) {
+		return decimal.Decimal{}, fmt.Errorf("%w: %s超出可接受的範圍", ErrSymbolScreeningValidation, s.name)
 	}
 
 	return value, nil

@@ -37,46 +37,46 @@ func NewCashFlowLedgerDomain() *CashFlowLedgerDomain {
 }
 
 // Record is called exactly once per candle; deposited is what landed on it, before anything was bought, and equity is the account at its close.
-func (ledgerDomain *CashFlowLedgerDomain) Record(
+func (c *CashFlowLedgerDomain) Record(
 	candleTime time.Time, deposited decimal.Decimal, equity decimal.Decimal,
 ) {
-	unitValue := ledgerDomain.unitValueCurve.FinalEquity()
-	if investedEquity := ledgerDomain.moneyCurve.FinalEquity().Add(deposited); investedEquity.IsPositive() {
+	unitValue := c.unitValueCurve.FinalEquity()
+	if investedEquity := c.moneyCurve.FinalEquity().Add(deposited); investedEquity.IsPositive() {
 		unitValue = unitValue.Mul(equity).Div(investedEquity)
 	}
 
-	ledgerDomain.deposits = append(ledgerDomain.deposits, deposited)
-	ledgerDomain.moneyCurve.Record(candleTime, equity)
-	ledgerDomain.unitValueCurve.Record(candleTime, unitValue)
+	c.deposits = append(c.deposits, deposited)
+	c.moneyCurve.Record(candleTime, equity)
+	c.unitValueCurve.Record(candleTime, unitValue)
 }
 
-func (ledgerDomain *CashFlowLedgerDomain) TotalDepositedCapital() decimal.Decimal {
-	return decimal.Sum(decimal.Zero, ledgerDomain.deposits...)
+func (c *CashFlowLedgerDomain) TotalDepositedCapital() decimal.Decimal {
+	return decimal.Sum(decimal.Zero, c.deposits...)
 }
 
-func (ledgerDomain *CashFlowLedgerDomain) TimeWeightedReturn() float64 {
-	return ledgerDomain.unitValueCurve.TotalReturnRate()
+func (c *CashFlowLedgerDomain) TimeWeightedReturn() float64 {
+	return c.unitValueCurve.TotalReturnRate()
 }
 
 // MoneyWeightedReturn is the annual rate at which every deposit, grown from its own date, adds up to the final equity.
 // It is nil when no such rate above −100% exists or it is too large to write down, which includes every deposit landing on the last day.
-func (ledgerDomain *CashFlowLedgerDomain) MoneyWeightedReturn() *float64 {
-	points := ledgerDomain.moneyCurve.points
+func (c *CashFlowLedgerDomain) MoneyWeightedReturn() *float64 {
+	points := c.moneyCurve.points
 	if len(points) == 0 {
 		return nil
 	}
 
 	lastDay := points[len(points)-1].OpenTime.UTC().Truncate(cashFlowDay)
-	finalEquity, _ := ledgerDomain.moneyCurve.FinalEquity().Float64()
+	finalEquity, _ := c.moneyCurve.FinalEquity().Float64()
 	yearsHeld := make([]float64, 0, len(points))
 	amounts := make([]float64, 0, len(points))
 	lastDayDeposits := 0.0
 	for pointIndex, point := range points {
 		// A candle without a deposit is no cash flow; zero grown past what a float holds would be no number at all.
-		if !ledgerDomain.deposits[pointIndex].IsPositive() {
+		if !c.deposits[pointIndex].IsPositive() {
 			continue
 		}
-		amount, _ := ledgerDomain.deposits[pointIndex].Float64()
+		amount, _ := c.deposits[pointIndex].Float64()
 		years := lastDay.Sub(point.OpenTime.UTC().Truncate(cashFlowDay)).Hours() / 24 / daysPerMoneyWeightedYear
 		if years == 0 {
 			lastDayDeposits += amount
@@ -122,10 +122,10 @@ func (ledgerDomain *CashFlowLedgerDomain) MoneyWeightedReturn() *float64 {
 }
 
 // MonthlyStatDto leaves out purchases, which the ledger never sees.
-func (ledgerDomain *CashFlowLedgerDomain) MonthlyStatDto(month ReplayMonthVo) MonthlyStatDto {
+func (c *CashFlowLedgerDomain) MonthlyStatDto(month ReplayMonthVo) MonthlyStatDto {
 	monthlyStatDto := MonthlyStatDto{Month: month.Month}
 	openingUnitValue, closingUnitValue := backtestUnitCapital, backtestUnitCapital
-	for pointIndex, unitValuePoint := range ledgerDomain.unitValueCurve.points {
+	for pointIndex, unitValuePoint := range c.unitValueCurve.points {
 		if unitValuePoint.OpenTime.Before(month.FirstOpenTime) {
 			openingUnitValue, closingUnitValue = unitValuePoint.Equity, unitValuePoint.Equity
 			continue
@@ -134,8 +134,8 @@ func (ledgerDomain *CashFlowLedgerDomain) MonthlyStatDto(month ReplayMonthVo) Mo
 			break
 		}
 		closingUnitValue = unitValuePoint.Equity
-		monthlyStatDto.Deposited = monthlyStatDto.Deposited.Add(ledgerDomain.deposits[pointIndex])
-		monthlyStatDto.MonthEndEquity = ledgerDomain.moneyCurve.points[pointIndex].Equity
+		monthlyStatDto.Deposited = monthlyStatDto.Deposited.Add(c.deposits[pointIndex])
+		monthlyStatDto.MonthEndEquity = c.moneyCurve.points[pointIndex].Equity
 	}
 	if openingUnitValue.IsPositive() {
 		monthlyStatDto.MonthlyReturnRate, _ = closingUnitValue.Sub(openingUnitValue).Div(openingUnitValue).Float64()
@@ -167,21 +167,21 @@ func NewDcaPerformanceDomain(
 }
 
 // ToDto leaves the baseline comparison to the caller, since only a single symbol has one.
-func (performanceDomain DcaPerformanceDomain) ToDto() DcaReportDto {
+func (d DcaPerformanceDomain) ToDto() DcaReportDto {
 	reportDto := DcaReportDto{
-		TotalDepositedCapital: performanceDomain.ledger.TotalDepositedCapital(),
-		TimeWeightedReturn:    performanceDomain.ledger.TimeWeightedReturn(),
-		MoneyWeightedReturn:   performanceDomain.ledger.MoneyWeightedReturn(),
-		MonthlyStats:          make([]MonthlyStatDto, 0, len(performanceDomain.completeMonths)),
-		Deposits:              performanceDomain.depositDtos,
-		Orders:                performanceDomain.orderDtos,
+		TotalDepositedCapital: d.ledger.TotalDepositedCapital(),
+		TimeWeightedReturn:    d.ledger.TimeWeightedReturn(),
+		MoneyWeightedReturn:   d.ledger.MoneyWeightedReturn(),
+		MonthlyStats:          make([]MonthlyStatDto, 0, len(d.completeMonths)),
+		Deposits:              d.depositDtos,
+		Orders:                d.orderDtos,
 	}
 
 	gainingMonthCount := 0
-	for _, month := range performanceDomain.completeMonths {
-		monthlyStatDto := performanceDomain.ledger.MonthlyStatDto(month)
+	for _, month := range d.completeMonths {
+		monthlyStatDto := d.ledger.MonthlyStatDto(month)
 		boughtUnits := decimal.Zero
-		for _, orderDto := range performanceDomain.orderDtos {
+		for _, orderDto := range d.orderDtos {
 			if month.Holds(orderDto.Time) {
 				monthlyStatDto.Deployed = monthlyStatDto.Deployed.Add(orderDto.Amount)
 				boughtUnits = boughtUnits.Add(orderDto.Units)
@@ -195,8 +195,8 @@ func (performanceDomain DcaPerformanceDomain) ToDto() DcaReportDto {
 		}
 		reportDto.MonthlyStats = append(reportDto.MonthlyStats, monthlyStatDto)
 	}
-	if len(performanceDomain.completeMonths) > 0 {
-		monthlyWinRate := float64(gainingMonthCount) / float64(len(performanceDomain.completeMonths))
+	if len(d.completeMonths) > 0 {
+		monthlyWinRate := float64(gainingMonthCount) / float64(len(d.completeMonths))
 		reportDto.MonthlyWinRate = &monthlyWinRate
 	}
 

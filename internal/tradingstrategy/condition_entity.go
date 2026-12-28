@@ -19,10 +19,10 @@ type TradingStrategyConditionNode struct {
 	Children []TradingStrategyConditionNode `gorm:"foreignKey:ParentID;constraint:fk_TradingStrategyConditionNodes_children,OnDelete:CASCADE"`
 }
 
-func (tradingStrategyConditionNode TradingStrategyConditionNode) TableName() string {
+func (t TradingStrategyConditionNode) TableName() string {
 	return "TradingStrategyConditionNodes"
 }
 
-func (tradingStrategyConditionNode TradingStrategyConditionNode) IsGroup() bool {
-	return tradingStrategyConditionNode.Operator != ""
+func (t TradingStrategyConditionNode) IsGroup() bool {
+	return t.Operator != ""
 }

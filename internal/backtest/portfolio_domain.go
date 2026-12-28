@@ -103,21 +103,21 @@ func NewBacktestPortfolioDomain(request BacktestRunRequestDto) (BacktestPortfoli
 	return portfolioDomain, nil
 }
 
-func (portfolioDomain BacktestPortfolioDomain) Symbols() []string {
-	return portfolioDomain.symbols
+func (b BacktestPortfolioDomain) Symbols() []string {
+	return b.symbols
 }
 
 // JoinedSymbol names the whole portfolio where a single symbol's name would stand.
-func (portfolioDomain BacktestPortfolioDomain) JoinedSymbol() string {
-	return strings.Join(portfolioDomain.symbols, ",")
+func (b BacktestPortfolioDomain) JoinedSymbol() string {
+	return strings.Join(b.symbols, ",")
 }
 
 // SleeveRequest is an ordinary single-symbol request with every amount of money cut down to that symbol's share; the submission itself is left as it was.
-func (portfolioDomain BacktestPortfolioDomain) SleeveRequest(symbolIndex int) BacktestRunRequestDto {
-	symbol, share := portfolioDomain.symbols[symbolIndex], NewPortfolioShareDomain(portfolioDomain.shares[symbolIndex])
+func (b BacktestPortfolioDomain) SleeveRequest(symbolIndex int) BacktestRunRequestDto {
+	symbol, share := b.symbols[symbolIndex], NewPortfolioShareDomain(b.shares[symbolIndex])
 	sleeveRequest := BacktestRunRequestDto{}
-	if portfolioDomain.request.SpotScript != nil {
-		scriptRequest := *portfolioDomain.request.SpotScript
+	if b.request.SpotScript != nil {
+		scriptRequest := *b.request.SpotScript
 		scriptRequest.Symbol = symbol
 		scriptRequest.InitialCapital = share.Of(scriptRequest.InitialCapital)
 		scriptRequest.PositionSizingValue = share.OfPositionSizing(
@@ -125,8 +125,8 @@ func (portfolioDomain BacktestPortfolioDomain) SleeveRequest(symbolIndex int) Ba
 		scriptRequest.Execution = share.OfExecution(scriptRequest.Execution)
 		sleeveRequest.SpotScript = &scriptRequest
 	}
-	if portfolioDomain.request.SpotTradingStrategy != nil {
-		strategyRequest := *portfolioDomain.request.SpotTradingStrategy
+	if b.request.SpotTradingStrategy != nil {
+		strategyRequest := *b.request.SpotTradingStrategy
 		strategyRequest.Symbol = symbol
 		strategyRequest.InitialCapital = share.Of(strategyRequest.InitialCapital)
 		strategyRequest.PositionSizingValue = share.OfPositionSizing(
@@ -139,12 +139,12 @@ func (portfolioDomain BacktestPortfolioDomain) SleeveRequest(symbolIndex int) Ba
 }
 
 // CheckOneMarket takes each symbol's market in the portfolio's order; calendars and trading days could not be shared across two.
-func (portfolioDomain BacktestPortfolioDomain) CheckOneMarket(markets []market.MarketDomain) error {
+func (b BacktestPortfolioDomain) CheckOneMarket(markets []market.MarketDomain) error {
 	for symbolIndex, market := range markets {
 		if market.Value() != markets[0].Value() {
 			return BacktestValidationFailure(BacktestPortfolioSymbolsField, fmt.Sprintf(
 				"投資組合的交易標的要在同一個市場：%s 和 %s 不是",
-				portfolioDomain.symbols[0], portfolioDomain.symbols[symbolIndex]))
+				b.symbols[0], b.symbols[symbolIndex]))
 		}
 	}
 
@@ -152,8 +152,8 @@ func (portfolioDomain BacktestPortfolioDomain) CheckOneMarket(markets []market.M
 }
 
 // Combined expects one finished sleeve per symbol, in the portfolio's order.
-func (portfolioDomain BacktestPortfolioDomain) Combined(sleeves []BacktestSleeveDomain) BacktestResultDto {
-	return NewBacktestPortfolioResultDomain(portfolioDomain, sleeves).ToDto()
+func (b BacktestPortfolioDomain) Combined(sleeves []BacktestSleeveDomain) BacktestResultDto {
+	return NewBacktestPortfolioResultDomain(b, sleeves).ToDto()
 }
 
 // PortfolioShareDomain is one symbol's part of the portfolio's money.
@@ -165,29 +165,29 @@ func NewPortfolioShareDomain(share decimal.Decimal) PortfolioShareDomain {
 	return PortfolioShareDomain{share: share}
 }
 
-func (shareDomain PortfolioShareDomain) Of(amount decimal.Decimal) decimal.Decimal {
-	return amount.Mul(shareDomain.share)
+func (p PortfolioShareDomain) Of(amount decimal.Decimal) decimal.Decimal {
+	return amount.Mul(p.share)
 }
 
 // OfPositionSizing cuts a fixed amount only: a percentage is of the symbol's own capital, which is already its share.
-func (shareDomain PortfolioShareDomain) OfPositionSizing(declaredMode string, value decimal.Decimal) decimal.Decimal {
+func (p PortfolioShareDomain) OfPositionSizing(declaredMode string, value decimal.Decimal) decimal.Decimal {
 	if strings.EqualFold(strings.TrimSpace(declaredMode), string(position.PositionSizingModeFixedAmount)) {
-		return shareDomain.Of(value)
+		return p.Of(value)
 	}
 
 	return value
 }
 
 // OfExecution is a copy with every fixed amount of money cut to the share, sharing nothing the caller could see change.
-func (shareDomain PortfolioShareDomain) OfExecution(executionDto BacktestExecutionDto) BacktestExecutionDto {
+func (p PortfolioShareDomain) OfExecution(executionDto BacktestExecutionDto) BacktestExecutionDto {
 	if executionDto.RecurringDeposit != nil {
 		recurringDeposit := *executionDto.RecurringDeposit
-		recurringDeposit.Amount = shareDomain.Of(recurringDeposit.Amount)
+		recurringDeposit.Amount = p.Of(recurringDeposit.Amount)
 		executionDto.RecurringDeposit = &recurringDeposit
 	}
 	if executionDto.OrderSizing != nil {
 		orderSizing := *executionDto.OrderSizing
-		orderSizing.Value = shareDomain.Of(orderSizing.Value)
+		orderSizing.Value = p.Of(orderSizing.Value)
 		executionDto.OrderSizing = &orderSizing
 	}
 

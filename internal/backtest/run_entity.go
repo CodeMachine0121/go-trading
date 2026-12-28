@@ -46,7 +46,7 @@ type BacktestRun struct {
 	Result *BacktestRunResult `gorm:"foreignKey:BacktestRunID;constraint:fk_BacktestRuns_result,OnDelete:CASCADE"`
 }
 
-func (backtestRun BacktestRun) TableName() string {
+func (b BacktestRun) TableName() string {
 	return "BacktestRuns"
 }
 
@@ -61,15 +61,15 @@ type BacktestRunResult struct {
 	WalkForwardValidationResult *WalkForwardValidationResultDto `gorm:"column:walk_forward_validation_result;serializer:json;type:jsonb"`
 }
 
-func (backtestRunResult BacktestRunResult) TableName() string {
+func (b BacktestRunResult) TableName() string {
 	return "BacktestRunResults"
 }
 
-func (backtestRunResult BacktestRunResult) ToDto() BacktestRunResultDto {
+func (b BacktestRunResult) ToDto() BacktestRunResultDto {
 	return BacktestRunResultDto{
-		Spot:                  backtestRunResult.SpotResult,
-		Contract:              backtestRunResult.ContractResult,
-		ParameterSweep:        backtestRunResult.ParameterSweepResult,
-		WalkForwardValidation: backtestRunResult.WalkForwardValidationResult,
+		Spot:                  b.SpotResult,
+		Contract:              b.ContractResult,
+		ParameterSweep:        b.ParameterSweepResult,
+		WalkForwardValidation: b.WalkForwardValidationResult,
 	}
 }

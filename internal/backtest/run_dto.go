@@ -53,56 +53,56 @@ type BacktestRunResultDto struct {
 }
 
 // MarshalJSON writes the one report present as itself, so a run's result reads exactly like the on-demand answer.
-func (resultDto BacktestRunResultDto) MarshalJSON() ([]byte, error) {
-	if resultDto.WalkForwardValidation != nil {
-		return json.Marshal(resultDto.WalkForwardValidation)
+func (b BacktestRunResultDto) MarshalJSON() ([]byte, error) {
+	if b.WalkForwardValidation != nil {
+		return json.Marshal(b.WalkForwardValidation)
 	}
-	if resultDto.ParameterSweep != nil {
-		return json.Marshal(resultDto.ParameterSweep)
+	if b.ParameterSweep != nil {
+		return json.Marshal(b.ParameterSweep)
 	}
-	if resultDto.Contract != nil {
-		return json.Marshal(resultDto.Contract)
+	if b.Contract != nil {
+		return json.Marshal(b.Contract)
 	}
-	if resultDto.Spot != nil {
-		return json.Marshal(resultDto.Spot)
+	if b.Spot != nil {
+		return json.Marshal(b.Spot)
 	}
 
 	return []byte("null"), nil
 }
 
 // ToBacktestRunSummaryDto is empty for a sweep, which has no single report to head a list with.
-func (resultDto BacktestRunResultDto) ToBacktestRunSummaryDto() BacktestRunSummaryDto {
+func (b BacktestRunResultDto) ToBacktestRunSummaryDto() BacktestRunSummaryDto {
 	switch {
-	case resultDto.WalkForwardValidation != nil:
+	case b.WalkForwardValidation != nil:
 		return BacktestRunSummaryDto{
-			CombinedValidationReturnRate: resultDto.WalkForwardValidation.CombinedValidationReturnRate,
-			WalkForwardEfficiency:        resultDto.WalkForwardValidation.WalkForwardEfficiency,
+			CombinedValidationReturnRate: b.WalkForwardValidation.CombinedValidationReturnRate,
+			WalkForwardEfficiency:        b.WalkForwardValidation.WalkForwardEfficiency,
 		}
-	case resultDto.Contract != nil:
-		return resultDto.Contract.ToBacktestRunSummaryDto()
-	case resultDto.Spot != nil:
-		return resultDto.Spot.ToBacktestRunSummaryDto()
+	case b.Contract != nil:
+		return b.Contract.ToBacktestRunSummaryDto()
+	case b.Spot != nil:
+		return b.Spot.ToBacktestRunSummaryDto()
 	}
 
 	return BacktestRunSummaryDto{}
 }
 
 // ToParameterSweepCellDto expects the report of a single replay.
-func (resultDto BacktestRunResultDto) ToParameterSweepCellDto(values []decimal.Decimal) ParameterSweepCellDto {
-	if resultDto.Contract != nil {
-		return resultDto.Contract.ToParameterSweepCellDto(values)
+func (b BacktestRunResultDto) ToParameterSweepCellDto(values []decimal.Decimal) ParameterSweepCellDto {
+	if b.Contract != nil {
+		return b.Contract.ToParameterSweepCellDto(values)
 	}
 
-	return resultDto.Spot.ToParameterSweepCellDto(values)
+	return b.Spot.ToParameterSweepCellDto(values)
 }
 
-func (resultDto BacktestRunResultDto) ToEntity(backtestRunID uint) BacktestRunResult {
+func (b BacktestRunResultDto) ToEntity(backtestRunID uint) BacktestRunResult {
 	return BacktestRunResult{
 		BacktestRunID:               backtestRunID,
-		SpotResult:                  resultDto.Spot,
-		ContractResult:              resultDto.Contract,
-		ParameterSweepResult:        resultDto.ParameterSweep,
-		WalkForwardValidationResult: resultDto.WalkForwardValidation,
+		SpotResult:                  b.Spot,
+		ContractResult:              b.Contract,
+		ParameterSweepResult:        b.ParameterSweep,
+		WalkForwardValidationResult: b.WalkForwardValidation,
 	}
 }
 
@@ -142,12 +142,12 @@ type BacktestRunRequestDto struct {
 }
 
 // SpotExecution is how the spot request spends its money; a contract request, which cannot say, reads as the undeclared default.
-func (requestDto BacktestRunRequestDto) SpotExecution() BacktestExecutionDto {
+func (b BacktestRunRequestDto) SpotExecution() BacktestExecutionDto {
 	switch {
-	case requestDto.SpotScript != nil:
-		return requestDto.SpotScript.Execution
-	case requestDto.SpotTradingStrategy != nil:
-		return requestDto.SpotTradingStrategy.Execution
+	case b.SpotScript != nil:
+		return b.SpotScript.Execution
+	case b.SpotTradingStrategy != nil:
+		return b.SpotTradingStrategy.Execution
 	}
 
 	return BacktestExecutionDto{}

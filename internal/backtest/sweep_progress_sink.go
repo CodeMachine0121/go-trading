@@ -20,8 +20,8 @@ func newSweepProgressSink(
 	return sweepProgressSink{whole: whole, cellIndex: cellIndex, cellCount: cellCount}
 }
 
-func (sweepProgressSink sweepProgressSink) ReplayAdvanced(completedBarCount int, totalBarCount int) {
-	sweepProgressSink.whole.ReplayAdvanced(
-		sweepProgressSink.cellIndex*totalBarCount+completedBarCount,
-		sweepProgressSink.cellCount*totalBarCount)
+func (s sweepProgressSink) ReplayAdvanced(completedBarCount int, totalBarCount int) {
+	s.whole.ReplayAdvanced(
+		s.cellIndex*totalBarCount+completedBarCount,
+		s.cellCount*totalBarCount)
 }

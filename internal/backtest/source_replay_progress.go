@@ -20,8 +20,8 @@ func newSourceReplayProgress(
 	return sourceReplayProgress{whole: whole, sourceIndex: sourceIndex, sourceCount: sourceCount}
 }
 
-func (sourceReplayProgress sourceReplayProgress) ReplayAdvanced(completedBarCount int, totalBarCount int) {
-	sourceReplayProgress.whole.ReplayAdvanced(
-		sourceReplayProgress.sourceIndex*totalBarCount+completedBarCount,
-		sourceReplayProgress.sourceCount*totalBarCount)
+func (s sourceReplayProgress) ReplayAdvanced(completedBarCount int, totalBarCount int) {
+	s.whole.ReplayAdvanced(
+		s.sourceIndex*totalBarCount+completedBarCount,
+		s.sourceCount*totalBarCount)
 }

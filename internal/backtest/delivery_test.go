@@ -80,12 +80,12 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 	return backtestRouterUnderTest{engine: engine, runs: runs}
 }
 
-func (fixture backtestRouterUnderTest) post(body string) *httptest.ResponseRecorder {
+func (b backtestRouterUnderTest) post(body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, "/backtests", strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	b.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }

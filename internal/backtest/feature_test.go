@@ -60,17 +60,17 @@ type wholeFeatureUnderTest struct {
 	ended       chan struct{}
 }
 
-func (fixture *wholeFeatureUnderTest) hear(format string, values ...any) {
-	fixture.heardMutex.Lock()
-	defer fixture.heardMutex.Unlock()
-	fixture.heard = append(fixture.heard, fmt.Sprintf(format, values...))
+func (w *wholeFeatureUnderTest) hear(format string, values ...any) {
+	w.heardMutex.Lock()
+	defer w.heardMutex.Unlock()
+	w.heard = append(w.heard, fmt.Sprintf(format, values...))
 }
 
-func (fixture *wholeFeatureUnderTest) heardSoFar() []string {
-	fixture.heardMutex.Lock()
-	defer fixture.heardMutex.Unlock()
+func (w *wholeFeatureUnderTest) heardSoFar() []string {
+	w.heardMutex.Lock()
+	defer w.heardMutex.Unlock()
 
-	return append([]string{}, fixture.heard...)
+	return append([]string{}, w.heard...)
 }
 
 func wholeFeatureStretch(query kcandle.KCandleQueryDomain, limit int) string {
@@ -401,41 +401,41 @@ func newWholeFeatureUnderTest(t *testing.T) *wholeFeatureUnderTest {
 	return fixture
 }
 
-func (fixture *wholeFeatureUnderTest) runRepository(t *testing.T) *MockBacktestRunRepository {
+func (w *wholeFeatureUnderTest) runRepository(t *testing.T) *MockBacktestRunRepository {
 	runRepository := NewMockBacktestRunRepository(t)
 	runRepository.EXPECT().CountActiveByOwner(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint) (int, error) {
-			fixture.hear("count runs of %d", ownerID)
+			w.hear("count runs of %d", ownerID)
 
-			return fixture.activeCount, nil
+			return w.activeCount, nil
 		}).Maybe()
 	runRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, run BacktestRun) (BacktestRun, error) {
-			fixture.hear("save run %s", wholeFeatureJSON(run))
+			w.hear("save run %s", wholeFeatureJSON(run))
 			run.ID = 31
-			fixture.queued = &run
+			w.queued = &run
 
 			return run, nil
 		}).Maybe()
 	runRepository.EXPECT().LockOldestQueued(mock.Anything).RunAndReturn(
 		func(context.Context) (BacktestRun, bool, error) {
-			if fixture.queued == nil {
+			if w.queued == nil {
 				return BacktestRun{}, false, nil
 			}
-			queued := *fixture.queued
-			fixture.queued = nil
+			queued := *w.queued
+			w.queued = nil
 
 			return queued, true, nil
 		}).Maybe()
 	runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, run BacktestRun) error {
-		fixture.hear("claim run %d for %s", run.ID, run.ReplicaName)
+		w.hear("claim run %d for %s", run.ID, run.ReplicaName)
 
 		return nil
 	}).Maybe()
 	runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, run BacktestRun) (bool, error) {
 			run.Request = BacktestRunRequestDto{}
-			fixture.hear("write run %s", wholeFeatureJSON(run))
+			w.hear("write run %s", wholeFeatureJSON(run))
 
 			return true, nil
 		}).Maybe()
@@ -443,12 +443,12 @@ func (fixture *wholeFeatureUnderTest) runRepository(t *testing.T) *MockBacktestR
 	return runRepository
 }
 
-func (fixture *wholeFeatureUnderTest) resultRepository(t *testing.T) *MockBacktestRunResultRepository {
+func (w *wholeFeatureUnderTest) resultRepository(t *testing.T) *MockBacktestRunResultRepository {
 	resultRepository := NewMockBacktestRunResultRepository(t)
 	resultRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, result BacktestRunResult) error {
-			fixture.hear("save result")
-			fixture.savedResult = &result
+			w.hear("save result")
+			w.savedResult = &result
 
 			return nil
 		}).Maybe()
@@ -458,15 +458,15 @@ func (fixture *wholeFeatureUnderTest) resultRepository(t *testing.T) *MockBackte
 
 // transactionRepository also tells when the run has ended: only its ending is written in a transaction after the claim.
 // A run that ends at once frees its worker place, so the queue may be looked at again; that transaction writes nothing.
-func (fixture *wholeFeatureUnderTest) transactionRepository(t *testing.T) *MockTransactionRepository {
+func (w *wholeFeatureUnderTest) transactionRepository(t *testing.T) *MockTransactionRepository {
 	transactionRepository := NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, work func(context.Context) error) error {
-			heardBefore := fixture.heardSoFar()
+			heardBefore := w.heardSoFar()
 			wasClaimed := strings.Contains(strings.Join(heardBefore, "\n"), "claim run")
 			workError := work(executionContext)
-			if wasClaimed && len(fixture.heardSoFar()) > len(heardBefore) {
-				close(fixture.ended)
+			if wasClaimed && len(w.heardSoFar()) > len(heardBefore) {
+				close(w.ended)
 			}
 
 			return workError
@@ -489,30 +489,30 @@ func wholeFeatureJSON(value any) string {
 }
 
 // submitted sends one request and, when it is queued, waits for its run; the text is everything that could be seen of both.
-func (fixture *wholeFeatureUnderTest) submitted(t *testing.T, path string, body string) string {
+func (w *wholeFeatureUnderTest) submitted(t *testing.T, path string, body string) string {
 	t.Helper()
 	request := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	w.engine.ServeHTTP(recorder, request)
 
 	if recorder.Code == http.StatusAccepted {
-		startedCount, claimError := fixture.feature.Runs.RunClaimedBacktests(t.Context())
+		startedCount, claimError := w.feature.Runs.RunClaimedBacktests(t.Context())
 		require.NoError(t, claimError)
 		require.Equal(t, 1, startedCount)
 		select {
-		case <-fixture.ended:
+		case <-w.ended:
 		case <-time.After(time.Minute):
 			require.Fail(t, "the run never ended")
 		}
 		// Returns once the runner has let go of the run, so nothing is written after the text is read.
-		fixture.feature.Runs.StopRunners()
+		w.feature.Runs.StopRunners()
 	}
 
 	seen := []string{fmt.Sprintf("%d %s", recorder.Code, recorder.Body.String())}
-	seen = append(seen, fixture.heardSoFar()...)
-	if fixture.savedResult != nil {
-		encoded := wholeFeatureFraction.ReplaceAllStringFunc(wholeFeatureJSON(fixture.savedResult), func(fraction string) string {
+	seen = append(seen, w.heardSoFar()...)
+	if w.savedResult != nil {
+		encoded := wholeFeatureFraction.ReplaceAllStringFunc(wholeFeatureJSON(w.savedResult), func(fraction string) string {
 			value, parseError := strconv.ParseFloat(fraction[1:], 64)
 			require.NoError(t, parseError)
 

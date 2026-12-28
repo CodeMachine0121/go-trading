@@ -119,22 +119,22 @@ func NewWalkForwardCalendarDomain(
 	}
 }
 
-func (calendarDomain WalkForwardCalendarDomain) WindowCount() int {
-	tuningDays, validationDays := calendarDomain.validation.TuningStretchDays, calendarDomain.validation.ValidationStretchDays
+func (w WalkForwardCalendarDomain) WindowCount() int {
+	tuningDays, validationDays := w.validation.TuningStretchDays, w.validation.ValidationStretchDays
 	// Compared without adding the two lengths, so no length overflows the sum.
-	if tuningDays >= calendarDomain.stretchDays || validationDays > calendarDomain.stretchDays-tuningDays {
+	if tuningDays >= w.stretchDays || validationDays > w.stretchDays-tuningDays {
 		return 0
 	}
 
-	return (calendarDomain.stretchDays-tuningDays-validationDays)/validationDays + 1
+	return (w.stretchDays-tuningDays-validationDays)/validationDays + 1
 }
 
-func (calendarDomain WalkForwardCalendarDomain) Windows() []WalkForwardWindowVo {
-	tuningLength := time.Duration(calendarDomain.validation.TuningStretchDays) * walkForwardDay
-	validationLength := time.Duration(calendarDomain.validation.ValidationStretchDays) * walkForwardDay
-	windows := make([]WalkForwardWindowVo, 0, calendarDomain.WindowCount())
-	for windowIndex := range calendarDomain.WindowCount() {
-		tuningStartTime := calendarDomain.firstDay.Add(time.Duration(windowIndex) * validationLength)
+func (w WalkForwardCalendarDomain) Windows() []WalkForwardWindowVo {
+	tuningLength := time.Duration(w.validation.TuningStretchDays) * walkForwardDay
+	validationLength := time.Duration(w.validation.ValidationStretchDays) * walkForwardDay
+	windows := make([]WalkForwardWindowVo, 0, w.WindowCount())
+	for windowIndex := range w.WindowCount() {
+		tuningStartTime := w.firstDay.Add(time.Duration(windowIndex) * validationLength)
 		validationStartTime := tuningStartTime.Add(tuningLength)
 		windows = append(windows, WalkForwardWindowVo{
 			TuningStartTime:     tuningStartTime,
@@ -147,51 +147,51 @@ func (calendarDomain WalkForwardCalendarDomain) Windows() []WalkForwardWindowVo 
 	return windows
 }
 
-func (walkForwardValidationDomain WalkForwardValidationDomain) WindowCount() int {
-	return len(walkForwardValidationDomain.windows)
+func (w WalkForwardValidationDomain) WindowCount() int {
+	return len(w.windows)
 }
 
-func (walkForwardValidationDomain WalkForwardValidationDomain) Windows() []WalkForwardWindowVo {
-	return slices.Clone(walkForwardValidationDomain.windows)
+func (w WalkForwardValidationDomain) Windows() []WalkForwardWindowVo {
+	return slices.Clone(w.windows)
 }
 
-func (walkForwardValidationDomain WalkForwardValidationDomain) SelectionMetric() WalkForwardSelectionMetricVo {
-	return walkForwardValidationDomain.selectionMetric
+func (w WalkForwardValidationDomain) SelectionMetric() WalkForwardSelectionMetricVo {
+	return w.selectionMetric
 }
 
 // TuningSweepRequest is the submitted sweep over the window's tuning stretch, bounded only by the walk-forward validation's own allowance. A replay leaves out the bar its end falls in, so the stretch is handed over ending at the next midnight, which keeps its last bar.
-func (walkForwardValidationDomain WalkForwardValidationDomain) TuningSweepRequest(
+func (w WalkForwardValidationDomain) TuningSweepRequest(
 	window WalkForwardWindowVo,
 ) ParameterSweepRequestDto {
 	return ParameterSweepRequestDto{
-		Kind: string(walkForwardValidationDomain.kind),
-		Request: walkForwardValidationDomain.requestParts.WithinStretch(
+		Kind: string(w.kind),
+		Request: w.requestParts.WithinStretch(
 			window.TuningStartTime, window.TuningEndTime.Add(time.Nanosecond)),
-		Sweep: *walkForwardValidationDomain.request.ParameterSweep,
+		Sweep: *w.request.ParameterSweep,
 	}
 }
 
 // ValidationSweepRequest is a one-cell sweep over the window's validation stretch, ending at the next midnight as the tuning sweep does: every axis lists only the value the tuning stretch chose, so the replay is an ordinary one from the initial capital with no position.
-func (walkForwardValidationDomain WalkForwardValidationDomain) ValidationSweepRequest(
+func (w WalkForwardValidationDomain) ValidationSweepRequest(
 	window WalkForwardWindowVo, chosenValues []decimal.Decimal,
 ) ParameterSweepRequestDto {
-	axes := make([]ParameterSweepAxisDto, 0, len(walkForwardValidationDomain.request.ParameterSweep.Axes))
-	for axisIndex, axis := range walkForwardValidationDomain.request.ParameterSweep.Axes {
+	axes := make([]ParameterSweepAxisDto, 0, len(w.request.ParameterSweep.Axes))
+	for axisIndex, axis := range w.request.ParameterSweep.Axes {
 		axis.From, axis.To, axis.Step = nil, nil, nil
 		axis.Values = []decimal.Decimal{chosenValues[axisIndex]}
 		axes = append(axes, axis)
 	}
 
 	return ParameterSweepRequestDto{
-		Kind: string(walkForwardValidationDomain.kind),
-		Request: walkForwardValidationDomain.requestParts.WithinStretch(
+		Kind: string(w.kind),
+		Request: w.requestParts.WithinStretch(
 			window.ValidationStartTime, window.ValidationEndTime.Add(time.Nanosecond)),
 		Sweep: ParameterSweepDto{Axes: axes},
 	}
 }
 
 // ToResultDto adds up only the windows that chose a cell and have a validation summary: their validation returns compounded in order, and the mean annualised validation return over the mean annualised tuning return of the chosen cells. Either figure is nil when no window counts; the efficiency is also nil when the tuning mean is not above zero. A figure too large for a float64 cannot be worked out either, so it is nil and the result can always be stored.
-func (walkForwardValidationDomain WalkForwardValidationDomain) ToResultDto(
+func (w WalkForwardValidationDomain) ToResultDto(
 	axes []ParameterSweepAxisResultDto, windowDtos []WalkForwardWindowDto,
 ) WalkForwardValidationResultDto {
 	// annualised compounds a return over a stretch of so many days to a year; a loss beyond everything reads as losing everything.
@@ -214,12 +214,12 @@ func (walkForwardValidationDomain WalkForwardValidationDomain) ToResultDto(
 		tuningReturnRate := NewBacktestSummaryFiguresVo(*windowDto.TuningSummary).TotalReturnRate
 		countedCount++
 		compounded *= 1 + validationReturnRate
-		validationAnnualisedSum += annualised(validationReturnRate, walkForwardValidationDomain.validation.ValidationStretchDays)
-		tuningAnnualisedSum += annualised(tuningReturnRate, walkForwardValidationDomain.validation.TuningStretchDays)
+		validationAnnualisedSum += annualised(validationReturnRate, w.validation.ValidationStretchDays)
+		tuningAnnualisedSum += annualised(tuningReturnRate, w.validation.TuningStretchDays)
 	}
 
 	resultDto := WalkForwardValidationResultDto{
-		SelectionMetric: string(walkForwardValidationDomain.selectionMetric),
+		SelectionMetric: string(w.selectionMetric),
 		Axes:            axes,
 		Windows:         windowDtos,
 	}
@@ -240,14 +240,14 @@ func (walkForwardValidationDomain WalkForwardValidationDomain) ToResultDto(
 }
 
 // ToDescriptionDto describes the run in a list, with the two figures it finished with.
-func (walkForwardValidationDomain WalkForwardValidationDomain) ToDescriptionDto(
+func (w WalkForwardValidationDomain) ToDescriptionDto(
 	walkForwardEfficiency *float64, combinedValidationReturnRate *float64,
 ) WalkForwardValidationDescriptionDto {
 	return WalkForwardValidationDescriptionDto{
-		TuningStretchDays:            walkForwardValidationDomain.validation.TuningStretchDays,
-		ValidationStretchDays:        walkForwardValidationDomain.validation.ValidationStretchDays,
-		SelectionMetric:              string(walkForwardValidationDomain.selectionMetric),
-		WindowCount:                  len(walkForwardValidationDomain.windows),
+		TuningStretchDays:            w.validation.TuningStretchDays,
+		ValidationStretchDays:        w.validation.ValidationStretchDays,
+		SelectionMetric:              string(w.selectionMetric),
+		WindowCount:                  len(w.windows),
 		WalkForwardEfficiency:        walkForwardEfficiency,
 		CombinedValidationReturnRate: combinedValidationReturnRate,
 	}
@@ -295,12 +295,12 @@ func NewWalkForwardTuningDomain(
 }
 
 // ChosenCell is false when no cell could be chosen.
-func (tuningDomain WalkForwardTuningDomain) ChosenCell() (ParameterSweepCellDto, bool) {
-	return tuningDomain.chosen, tuningDomain.isChosen
+func (w WalkForwardTuningDomain) ChosenCell() (ParameterSweepCellDto, bool) {
+	return w.chosen, w.isChosen
 }
 
 // ToWindowDto is the window's row; validationCell is the one cell of the validation sweep, and is not read when nothing was chosen.
-func (tuningDomain WalkForwardTuningDomain) ToWindowDto(
+func (w WalkForwardTuningDomain) ToWindowDto(
 	window WalkForwardWindowVo, validationCell ParameterSweepCellDto,
 ) WalkForwardWindowDto {
 	windowDto := WalkForwardWindowDto{
@@ -308,16 +308,16 @@ func (tuningDomain WalkForwardTuningDomain) ToWindowDto(
 		TuningEndTime:       window.TuningEndTime,
 		ValidationStartTime: window.ValidationStartTime,
 		ValidationEndTime:   window.ValidationEndTime,
-		NoSelectableValues:  !tuningDomain.isChosen,
+		NoSelectableValues:  !w.isChosen,
 	}
-	if !tuningDomain.isChosen {
+	if !w.isChosen {
 		return windowDto
 	}
 
-	chosenFigure := tuningDomain.chosenFigure
-	windowDto.ChosenValues = slices.Clone(tuningDomain.chosen.Values)
+	chosenFigure := w.chosenFigure
+	windowDto.ChosenValues = slices.Clone(w.chosen.Values)
 	windowDto.TuningSelectionFigure = &chosenFigure
-	windowDto.TuningSummary = tuningDomain.chosen.Summary
+	windowDto.TuningSummary = w.chosen.Summary
 	windowDto.ValidationSummary = validationCell.Summary
 	windowDto.FailureReason = validationCell.FailureReason
 

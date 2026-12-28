@@ -43,54 +43,54 @@ type ContractBacktestRequest struct {
 	BacktestExecutionRequest
 }
 
-func (request ContractBacktestRequest) ToParameterWriteDtos() []strategyscript.StrategyScriptParameterWriteDto {
-	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(request.Parameters))
-	for _, parameterRequest := range request.Parameters {
+func (c ContractBacktestRequest) ToParameterWriteDtos() []strategyscript.StrategyScriptParameterWriteDto {
+	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(c.Parameters))
+	for _, parameterRequest := range c.Parameters {
 		parameterWriteDtos = append(parameterWriteDtos, parameterRequest.ToWriteDto())
 	}
 
 	return parameterWriteDtos
 }
 
-func (request ContractBacktestRequest) ToSubmissionDto() ContractBacktestSubmissionDto {
+func (c ContractBacktestRequest) ToSubmissionDto() ContractBacktestSubmissionDto {
 	return ContractBacktestSubmissionDto{
 		RunSubject: strategyscript.RunSubjectDto{
-			StrategyScriptID: request.StrategyScriptID,
-			Script:           request.Script,
-			Parameters:       request.ToParameterWriteDtos(),
+			StrategyScriptID: c.StrategyScriptID,
+			Script:           c.Script,
+			Parameters:       c.ToParameterWriteDtos(),
 		},
-		Request:               request.ToRequestDto(),
-		ParameterSweep:        request.ParameterSweep.ToDto(),
-		WalkForwardValidation: request.WalkForwardValidation.ToDto(),
+		Request:               c.ToRequestDto(),
+		ParameterSweep:        c.ParameterSweep.ToDto(),
+		WalkForwardValidation: c.WalkForwardValidation.ToDto(),
 	}
 }
 
-func (request ContractBacktestRequest) ToRequestDto() ContractBacktestRequestDto {
-	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(request.ParameterValues))
-	for _, valueRequest := range request.ParameterValues {
+func (c ContractBacktestRequest) ToRequestDto() ContractBacktestRequestDto {
+	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(c.ParameterValues))
+	for _, valueRequest := range c.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, valueRequest.ToValueDto())
 	}
 
 	return ContractBacktestRequestDto{
-		Symbol:                request.Symbol,
-		AggregationInterval:   request.AggregationInterval,
-		StartTime:             request.StartTime,
-		EndTime:               request.EndTime,
+		Symbol:                c.Symbol,
+		AggregationInterval:   c.AggregationInterval,
+		StartTime:             c.StartTime,
+		EndTime:               c.EndTime,
 		ParameterValues:       parameterValueDtos,
-		InitialCapital:        request.InitialCapital.ToDecimal(),
-		PositionSizingMode:    request.PositionSizingMode,
-		PositionSizingValue:   request.PositionSizingValue.ToDecimal(),
-		StopLossPercentage:    request.StopLossPercentage.ToDecimal(),
-		TakeProfitPercentage:  request.TakeProfitPercentage.ToDecimal(),
-		EntryCostPercentage:   request.EntryCostPercentage.ToDecimal(),
-		ExitCostPercentage:    request.ExitCostPercentage.ToDecimal(),
-		FillTiming:            request.FillTiming,
-		ValidationStartTime:   request.ValidationStartTime,
-		Leverage:              request.Leverage.ToDecimal(),
-		TradingMode:           request.TradingMode,
-		SlippagePercentage:    request.SlippagePercentage.ToDecimal(),
-		MaintenanceMarginRate: request.MaintenanceMarginRate.ToDecimal(),
-		Execution:             request.ToExecutionDto(),
-		Portfolio:             request.Portfolio.ToDto(),
+		InitialCapital:        c.InitialCapital.ToDecimal(),
+		PositionSizingMode:    c.PositionSizingMode,
+		PositionSizingValue:   c.PositionSizingValue.ToDecimal(),
+		StopLossPercentage:    c.StopLossPercentage.ToDecimal(),
+		TakeProfitPercentage:  c.TakeProfitPercentage.ToDecimal(),
+		EntryCostPercentage:   c.EntryCostPercentage.ToDecimal(),
+		ExitCostPercentage:    c.ExitCostPercentage.ToDecimal(),
+		FillTiming:            c.FillTiming,
+		ValidationStartTime:   c.ValidationStartTime,
+		Leverage:              c.Leverage.ToDecimal(),
+		TradingMode:           c.TradingMode,
+		SlippagePercentage:    c.SlippagePercentage.ToDecimal(),
+		MaintenanceMarginRate: c.MaintenanceMarginRate.ToDecimal(),
+		Execution:             c.ToExecutionDto(),
+		Portfolio:             c.Portfolio.ToDto(),
 	}
 }

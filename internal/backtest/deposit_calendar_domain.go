@@ -26,8 +26,8 @@ func NewDepositIntervalDomain(declared string) (DepositIntervalDomain, error) {
 		DepositIntervalMonthly, DepositIntervalWeekly)
 }
 
-func (depositIntervalDomain DepositIntervalDomain) PeriodStartOf(date time.Time) time.Time {
-	if depositIntervalDomain.value == DepositIntervalWeekly {
+func (d DepositIntervalDomain) PeriodStartOf(date time.Time) time.Time {
+	if d.value == DepositIntervalWeekly {
 		daysSinceMonday := (int(date.Weekday()) + 6) % 7
 
 		return date.AddDate(0, 0, -daysSinceMonday)
@@ -37,8 +37,8 @@ func (depositIntervalDomain DepositIntervalDomain) PeriodStartOf(date time.Time)
 }
 
 // PeriodEndOf is the first date of the period after the one starting on periodStart.
-func (depositIntervalDomain DepositIntervalDomain) PeriodEndOf(periodStart time.Time) time.Time {
-	if depositIntervalDomain.value == DepositIntervalWeekly {
+func (d DepositIntervalDomain) PeriodEndOf(periodStart time.Time) time.Time {
+	if d.value == DepositIntervalWeekly {
 		return periodStart.AddDate(0, 0, 7)
 	}
 
@@ -110,25 +110,25 @@ func NewDepositPeriodCalendarDomain(
 	return DepositPeriodCalendarDomain{places: places, completeMonths: completeMonths}
 }
 
-func (calendarDomain DepositPeriodCalendarDomain) ReceivesDepositAt(candleIndex int) bool {
-	return calendarDomain.places[candleIndex].receivesDeposit
+func (d DepositPeriodCalendarDomain) ReceivesDepositAt(candleIndex int) bool {
+	return d.places[candleIndex].receivesDeposit
 }
 
 // ForcesPurchaseAfter reports that whatever is left of the period's budget has to be spent once this candle is over, and that the next candle still belongs to the period.
-func (calendarDomain DepositPeriodCalendarDomain) ForcesPurchaseAfter(candleIndex int) bool {
-	place := calendarDomain.places[candleIndex]
+func (d DepositPeriodCalendarDomain) ForcesPurchaseAfter(candleIndex int) bool {
+	place := d.places[candleIndex]
 
 	return place.forcesPurchase && place.continuesPeriod
 }
 
 // ForcesPurchaseAtClose reports the same on the period's last candle, whose close is the last price the period has.
-func (calendarDomain DepositPeriodCalendarDomain) ForcesPurchaseAtClose(candleIndex int) bool {
-	place := calendarDomain.places[candleIndex]
+func (d DepositPeriodCalendarDomain) ForcesPurchaseAtClose(candleIndex int) bool {
+	place := d.places[candleIndex]
 
 	return place.forcesPurchase && !place.continuesPeriod
 }
 
 // CompleteMonths are the calendar months the requested stretch covers whole, oldest first, whatever the deposit interval.
-func (calendarDomain DepositPeriodCalendarDomain) CompleteMonths() []ReplayMonthVo {
-	return calendarDomain.completeMonths
+func (d DepositPeriodCalendarDomain) CompleteMonths() []ReplayMonthVo {
+	return d.completeMonths
 }

@@ -19,48 +19,48 @@ func NewSymbolScreeningCandidateDomain(candidate SymbolScreeningCandidate) Symbo
 	return SymbolScreeningCandidateDomain{candidate: candidate}
 }
 
-func (candidateDomain SymbolScreeningCandidateDomain) Symbol() string {
-	return candidateDomain.candidate.Symbol
+func (s SymbolScreeningCandidateDomain) Symbol() string {
+	return s.candidate.Symbol
 }
 
-func (candidateDomain SymbolScreeningCandidateDomain) Processing() SymbolScreeningCandidateDomain {
-	candidateDomain.candidate.Status = string(SymbolScreeningCandidateProcessing)
+func (s SymbolScreeningCandidateDomain) Processing() SymbolScreeningCandidateDomain {
+	s.candidate.Status = string(SymbolScreeningCandidateProcessing)
 
-	return candidateDomain
+	return s
 }
 
-func (candidateDomain SymbolScreeningCandidateDomain) Passed(findings SymbolScreeningFindingsDto) SymbolScreeningCandidateDomain {
-	return candidateDomain.endedAs(SymbolScreeningCandidatePassed, SymbolScreeningStageNone, "", findings)
+func (s SymbolScreeningCandidateDomain) Passed(findings SymbolScreeningFindingsDto) SymbolScreeningCandidateDomain {
+	return s.endedAs(SymbolScreeningCandidatePassed, SymbolScreeningStageNone, "", findings)
 }
 
-func (candidateDomain SymbolScreeningCandidateDomain) Rejected(
+func (s SymbolScreeningCandidateDomain) Rejected(
 	stage SymbolScreeningStageVo, reason string, findings SymbolScreeningFindingsDto,
 ) SymbolScreeningCandidateDomain {
-	return candidateDomain.endedAs(SymbolScreeningCandidateRejected, stage, reason, findings)
+	return s.endedAs(SymbolScreeningCandidateRejected, stage, reason, findings)
 }
 
 // Unfinished keeps whatever figures were gathered before the failure.
-func (candidateDomain SymbolScreeningCandidateDomain) Unfinished(
+func (s SymbolScreeningCandidateDomain) Unfinished(
 	reason string, findings SymbolScreeningFindingsDto,
 ) SymbolScreeningCandidateDomain {
-	return candidateDomain.endedAs(SymbolScreeningCandidateUnfinished, SymbolScreeningStageNone, reason, findings)
+	return s.endedAs(SymbolScreeningCandidateUnfinished, SymbolScreeningStageNone, reason, findings)
 }
 
-func (candidateDomain SymbolScreeningCandidateDomain) endedAs(
+func (s SymbolScreeningCandidateDomain) endedAs(
 	status SymbolScreeningCandidateStatusVo, stage SymbolScreeningStageVo, reason string,
 	findings SymbolScreeningFindingsDto,
 ) SymbolScreeningCandidateDomain {
-	candidateDomain.candidate.Status = string(status)
-	candidateDomain.candidate.Stage = string(stage)
-	candidateDomain.candidate.Reason = reason
-	candidateDomain.candidate.Findings = findings
+	s.candidate.Status = string(status)
+	s.candidate.Stage = string(stage)
+	s.candidate.Reason = reason
+	s.candidate.Findings = findings
 
-	return candidateDomain
+	return s
 }
 
 // CompareRecommendation is negative when this candidate is recommended ahead of the other.
-func (candidateDomain SymbolScreeningCandidateDomain) CompareRecommendation(other SymbolScreeningCandidateDomain) int {
-	own, others := candidateDomain.candidate, other.candidate
+func (s SymbolScreeningCandidateDomain) CompareRecommendation(other SymbolScreeningCandidateDomain) int {
+	own, others := s.candidate, other.candidate
 	hasPassed := own.Status == string(SymbolScreeningCandidatePassed)
 	hasOtherPassed := others.Status == string(SymbolScreeningCandidatePassed)
 	switch {
@@ -87,8 +87,8 @@ func (candidateDomain SymbolScreeningCandidateDomain) CompareRecommendation(othe
 	return cmp.Or(byGapReduction, cmp.Compare(othersReturn, ownReturn), cmp.Compare(own.Position, others.Position))
 }
 
-func (candidateDomain SymbolScreeningCandidateDomain) ToEntity() SymbolScreeningCandidate {
-	return candidateDomain.candidate
+func (s SymbolScreeningCandidateDomain) ToEntity() SymbolScreeningCandidate {
+	return s.candidate
 }
 
 // SymbolScreeningBaselineDomain is the administrator's current portfolio that passed candidates are compared with; one symbol that cannot be replayed leaves the whole comparison out.
@@ -102,36 +102,36 @@ func NewSymbolScreeningBaselineDomain(period SymbolScreeningPeriodDomain) Symbol
 	return SymbolScreeningBaselineDomain{period: period, closedTrades: []position.ContractClosedTradeDto{}}
 }
 
-func (baselineDomain SymbolScreeningBaselineDomain) Including(
+func (s SymbolScreeningBaselineDomain) Including(
 	segmentResults []backtest.ContractBacktestResultDto,
 ) SymbolScreeningBaselineDomain {
-	baselineDomain.closedTrades = append(
-		append([]position.ContractClosedTradeDto{}, baselineDomain.closedTrades...), baselineDomain.period.ClosedTradesOf(segmentResults)...)
+	s.closedTrades = append(
+		append([]position.ContractClosedTradeDto{}, s.closedTrades...), s.period.ClosedTradesOf(segmentResults)...)
 
-	return baselineDomain
+	return s
 }
 
-func (baselineDomain SymbolScreeningBaselineDomain) Unavailable(symbol string, cause error) SymbolScreeningBaselineDomain {
-	baselineDomain.unavailableReason = fmt.Sprintf("現有組合標的 %s 無法比較：%s", symbol, cause.Error())
+func (s SymbolScreeningBaselineDomain) Unavailable(symbol string, cause error) SymbolScreeningBaselineDomain {
+	s.unavailableReason = fmt.Sprintf("現有組合標的 %s 無法比較：%s", symbol, cause.Error())
 
-	return baselineDomain
+	return s
 }
 
 // UnavailableReason is empty unless a baseline symbol could not be replayed.
-func (baselineDomain SymbolScreeningBaselineDomain) UnavailableReason() string {
-	return baselineDomain.unavailableReason
+func (s SymbolScreeningBaselineDomain) UnavailableReason() string {
+	return s.unavailableReason
 }
 
 // Compared adds each passed candidate's contribution to the baseline, leaving the candidates as they were when the baseline is unavailable.
-func (baselineDomain SymbolScreeningBaselineDomain) Compared(
+func (s SymbolScreeningBaselineDomain) Compared(
 	candidates []SymbolScreeningCandidate, closedTradesBySymbol map[string][]position.ContractClosedTradeDto,
 ) []SymbolScreeningCandidate {
-	if baselineDomain.unavailableReason != "" {
+	if s.unavailableReason != "" {
 		return candidates
 	}
 
-	period := baselineDomain.period
-	baseline := NewSymbolScreeningHoldingTimelineDomain(baselineDomain.closedTrades, period.StartTime(), period.EndTime())
+	period := s.period
+	baseline := NewSymbolScreeningHoldingTimelineDomain(s.closedTrades, period.StartTime(), period.EndTime())
 	compared := append([]SymbolScreeningCandidate{}, candidates...)
 	for index, candidate := range compared {
 		if candidate.Status != string(SymbolScreeningCandidatePassed) {
@@ -196,12 +196,12 @@ func newSymbolScreeningHoldingTimelineDomain(
 }
 
 // ContributionAgainst compares this candidate with the baseline it would join.
-func (timelineDomain SymbolScreeningHoldingTimelineDomain) ContributionAgainst(
+func (s SymbolScreeningHoldingTimelineDomain) ContributionAgainst(
 	baseline SymbolScreeningHoldingTimelineDomain,
 ) SymbolScreeningContributionDto {
 	combined := newSymbolScreeningHoldingTimelineDomain(
-		slices.Concat(timelineDomain.holdings, baseline.holdings), timelineDomain.startTime, timelineDomain.endTime)
-	held := timelineDomain.heldTime()
+		slices.Concat(s.holdings, baseline.holdings), s.startTime, s.endTime)
+	held := s.heldTime()
 	// Time both held is counted once in the combined timeline, so it is what the two hold beyond that.
 	overlap := held + baseline.heldTime() - combined.heldTime()
 
@@ -210,7 +210,7 @@ func (timelineDomain SymbolScreeningHoldingTimelineDomain) ContributionAgainst(
 		overlapShare = float64(overlap) / float64(held)
 	}
 	inMarketShare := 0.0
-	if total := timelineDomain.endTime.Sub(timelineDomain.startTime); total > 0 {
+	if total := s.endTime.Sub(s.startTime); total > 0 {
 		inMarketShare = float64(held) / float64(total)
 	}
 	baselineLongestGapDays := baseline.longestGapDays()
@@ -225,9 +225,9 @@ func (timelineDomain SymbolScreeningHoldingTimelineDomain) ContributionAgainst(
 	}
 }
 
-func (timelineDomain SymbolScreeningHoldingTimelineDomain) heldTime() time.Duration {
+func (s SymbolScreeningHoldingTimelineDomain) heldTime() time.Duration {
 	held := time.Duration(0)
-	for _, holding := range timelineDomain.holdings {
+	for _, holding := range s.holdings {
 		held += holding.EndTime.Sub(holding.StartTime)
 	}
 
@@ -235,15 +235,15 @@ func (timelineDomain SymbolScreeningHoldingTimelineDomain) heldTime() time.Durat
 }
 
 // longestGapDays counts whole days out of the market, the period's beginning and end included.
-func (timelineDomain SymbolScreeningHoldingTimelineDomain) longestGapDays() int {
+func (s SymbolScreeningHoldingTimelineDomain) longestGapDays() int {
 	longestGap := time.Duration(0)
-	cursor := timelineDomain.startTime
-	for _, holding := range timelineDomain.holdings {
+	cursor := s.startTime
+	for _, holding := range s.holdings {
 		longestGap = max(longestGap, holding.StartTime.Sub(cursor))
 		cursor = holding.EndTime
 	}
 
-	return int(max(longestGap, timelineDomain.endTime.Sub(cursor)) / symbolScreeningDay)
+	return int(max(longestGap, s.endTime.Sub(cursor)) / symbolScreeningDay)
 }
 
 // SymbolScreeningRecommendationDomain puts passed candidates first, those that shorten the baseline's longest gap most ahead, then by return without the best segment; the rest keep the pasted order.
@@ -257,14 +257,14 @@ func NewSymbolScreeningRecommendationDomain(
 	return SymbolScreeningRecommendationDomain{candidates: slices.Clone(candidates)}
 }
 
-func (recommendationDomain SymbolScreeningRecommendationDomain) HasPassed() bool {
-	return slices.ContainsFunc(recommendationDomain.candidates, func(candidate SymbolScreeningCandidate) bool {
+func (s SymbolScreeningRecommendationDomain) HasPassed() bool {
+	return slices.ContainsFunc(s.candidates, func(candidate SymbolScreeningCandidate) bool {
 		return candidate.Status == string(SymbolScreeningCandidatePassed)
 	})
 }
 
-func (recommendationDomain SymbolScreeningRecommendationDomain) Ranked() []SymbolScreeningCandidate {
-	ranked := slices.Clone(recommendationDomain.candidates)
+func (s SymbolScreeningRecommendationDomain) Ranked() []SymbolScreeningCandidate {
+	ranked := slices.Clone(s.candidates)
 	slices.SortStableFunc(ranked, func(earlier, later SymbolScreeningCandidate) int {
 		return NewSymbolScreeningCandidateDomain(earlier).CompareRecommendation(NewSymbolScreeningCandidateDomain(later))
 	})
@@ -277,8 +277,8 @@ func (recommendationDomain SymbolScreeningRecommendationDomain) Ranked() []Symbo
 }
 
 // InDisplayOrder shows ranked candidates by rank and unranked ones, during a run, by the pasted order.
-func (recommendationDomain SymbolScreeningRecommendationDomain) InDisplayOrder() []SymbolScreeningCandidate {
-	ordered := slices.Clone(recommendationDomain.candidates)
+func (s SymbolScreeningRecommendationDomain) InDisplayOrder() []SymbolScreeningCandidate {
+	ordered := slices.Clone(s.candidates)
 	slices.SortStableFunc(ordered, func(earlier, later SymbolScreeningCandidate) int {
 		if earlier.RecommendationRank != nil && later.RecommendationRank != nil {
 			return cmp.Compare(*earlier.RecommendationRank, *later.RecommendationRank)

@@ -54,27 +54,27 @@ func NewReplayContractTradingRulesDomain(
 }
 
 // TradingRules falls back to the specification's base rate when the margin ladder is missing or unreadable, as a replay of a followed contract does.
-func (replayInputDomain ContractReplayInputDomain) TradingRules() (position.ContractTradingRulesDomain, error) {
-	specificationDomain, specificationError := tradingsymbol.NewContractTradingSpecificationDomain(replayInputDomain.specification)
+func (c ContractReplayInputDomain) TradingRules() (position.ContractTradingRulesDomain, error) {
+	specificationDomain, specificationError := tradingsymbol.NewContractTradingSpecificationDomain(c.specification)
 	if specificationError != nil {
 		return position.ContractTradingRulesDomain{}, specificationError
 	}
 	contractTradingSymbol := specificationDomain.ApplyTo(
-		tradingsymbol.ContractTradingSymbol{Symbol: replayInputDomain.symbol}, replayInputDomain.confirmedAt)
+		tradingsymbol.ContractTradingSymbol{Symbol: c.symbol}, c.confirmedAt)
 
 	storedTiers := []contractmarketdata.ContractMaintenanceMarginTier{}
 	if ladderDomain, ladderError := contractmarketdata.NewContractMaintenanceMarginLadderDomain(contractmarketdata.ContractMaintenanceMarginLadderVo{
-		Symbol: replayInputDomain.symbol, Tiers: replayInputDomain.marginTiers,
+		Symbol: c.symbol, Tiers: c.marginTiers,
 	}); ladderError == nil {
-		storedTiers = ladderDomain.ToEntities(replayInputDomain.confirmedAt)
+		storedTiers = ladderDomain.ToEntities(c.confirmedAt)
 	}
 
 	return NewReplayContractTradingRulesDomain(contractTradingSymbol, true, storedTiers)
 }
 
-func (replayInputDomain ContractReplayInputDomain) CandlesIn(query kcandle.KCandleQueryDomain) []contractkcandle.ContractKCandle {
-	inside := make([]contractkcandle.ContractKCandle, 0, len(replayInputDomain.kCandles))
-	for _, kCandle := range replayInputDomain.kCandles {
+func (c ContractReplayInputDomain) CandlesIn(query kcandle.KCandleQueryDomain) []contractkcandle.ContractKCandle {
+	inside := make([]contractkcandle.ContractKCandle, 0, len(c.kCandles))
+	for _, kCandle := range c.kCandles {
 		if !kCandle.OpenTime.Before(query.StartTime()) && !kCandle.OpenTime.After(query.EndTime()) {
 			inside = append(inside, kCandle)
 		}
@@ -83,11 +83,11 @@ func (replayInputDomain ContractReplayInputDomain) CandlesIn(query kcandle.KCand
 	return inside
 }
 
-func (replayInputDomain ContractReplayInputDomain) SettlementsIn(
+func (c ContractReplayInputDomain) SettlementsIn(
 	query kcandle.KCandleQueryDomain,
 ) []contractmarketdata.ContractFundingRateSettlement {
-	inside := make([]contractmarketdata.ContractFundingRateSettlement, 0, len(replayInputDomain.settlements))
-	for _, settlement := range replayInputDomain.settlements {
+	inside := make([]contractmarketdata.ContractFundingRateSettlement, 0, len(c.settlements))
+	for _, settlement := range c.settlements {
 		if !settlement.SettlementTime.Before(query.StartTime()) && !settlement.SettlementTime.After(query.EndTime()) {
 			inside = append(inside, settlement)
 		}
@@ -96,12 +96,12 @@ func (replayInputDomain ContractReplayInputDomain) SettlementsIn(
 	return inside
 }
 
-func (replayInputDomain ContractReplayInputDomain) LatestSettlementBefore(
+func (c ContractReplayInputDomain) LatestSettlementBefore(
 	cutoff time.Time,
 ) (contractmarketdata.ContractFundingRateSettlement, bool) {
 	latest := contractmarketdata.ContractFundingRateSettlement{}
 	found := false
-	for _, settlement := range replayInputDomain.settlements {
+	for _, settlement := range c.settlements {
 		if settlement.SettlementTime.Before(cutoff) && (!found || settlement.SettlementTime.After(latest.SettlementTime)) {
 			latest, found = settlement, true
 		}

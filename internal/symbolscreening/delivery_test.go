@@ -80,28 +80,28 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 	return underTest
 }
 
-func (underTest screeningRouterUnderTest) send(method string, target string, body string) *httptest.ResponseRecorder {
+func (s screeningRouterUnderTest) send(method string, target string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	request.Header.Set("Content-Type", "application/json")
 	recorder := httptest.NewRecorder()
-	underTest.engine.ServeHTTP(recorder, request)
+	s.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }
 
-func (underTest screeningRouterUnderTest) theProfileAndScriptAreMine() {
-	underTest.strategyScriptRepo.EXPECT().FindByID(mock.Anything, uint(108)).Return(strategyscript.StrategyScript{
+func (s screeningRouterUnderTest) theProfileAndScriptAreMine() {
+	s.strategyScriptRepo.EXPECT().FindByID(mock.Anything, uint(108)).Return(strategyscript.StrategyScript{
 		ID: 108, OwnerID: testsupport.SignedInViewerID, Script: "the script", ResultType: "signal",
 		MarketDataKind: string(market.MarketDataKindContractKCandle),
 	}, nil).Maybe()
-	underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(4)).
+	s.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(4)).
 		Return(SymbolScreeningProfile{
 			ID: 4, OwnerID: testsupport.SignedInViewerID, Name: "趨勢 V3", StrategyScriptID: 108, AggregationInterval: "4h",
 			ParameterValues: []strategyscript.StrategyScriptParameterValueDto{}, TradingMode: "longOnly",
 			Leverage: decimal.NewFromInt(1), HistoryDays: 730, SegmentCount: 3, MinimumTradeCount: 6,
 		}, true, nil).Maybe()
-	underTest.profileRepository.EXPECT().ExistsName(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+	s.profileRepository.EXPECT().ExistsName(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(false, nil).Maybe()
 }
 

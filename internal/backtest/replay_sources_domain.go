@@ -49,25 +49,25 @@ func NewReplayPaceDomain(
 	}
 }
 
-func (replayPaceDomain ReplayPaceDomain) Interval() market.AggregationIntervalDomain {
-	return replayPaceDomain.interval
+func (r ReplayPaceDomain) Interval() market.AggregationIntervalDomain {
+	return r.interval
 }
 
-func (replayPaceDomain ReplayPaceDomain) CoarsestInterval() market.AggregationIntervalDomain {
-	return replayPaceDomain.coarsestInterval
+func (r ReplayPaceDomain) CoarsestInterval() market.AggregationIntervalDomain {
+	return r.coarsestInterval
 }
 
-func (replayPaceDomain ReplayPaceDomain) WarmupBarCount() int {
-	return replayPaceDomain.warmupBarCount
+func (r ReplayPaceDomain) WarmupBarCount() int {
+	return r.warmupBarCount
 }
 
-func (replayPaceDomain ReplayPaceDomain) MixesIntervals() bool {
-	return replayPaceDomain.coarsestInterval.Duration() != replayPaceDomain.interval.Duration()
+func (r ReplayPaceDomain) MixesIntervals() bool {
+	return r.coarsestInterval.Duration() != r.interval.Duration()
 }
 
 // SignalsAtPace gives each pace bar the signal of the last source bar closed by the pace bar's
 // close, holding while none has closed yet.
-func (replayPaceDomain ReplayPaceDomain) SignalsAtPace(
+func (r ReplayPaceDomain) SignalsAtPace(
 	sourceInterval market.AggregationIntervalDomain,
 	sourceBarOpenTimes []time.Time,
 	sourceSignals []position.SignalDomain,
@@ -75,7 +75,7 @@ func (replayPaceDomain ReplayPaceDomain) SignalsAtPace(
 ) []position.SignalDomain {
 	signalsAtPace := make([]position.SignalDomain, 0, len(paceBarOpenTimes))
 	for _, paceBarOpenTime := range paceBarOpenTimes {
-		paceBarCloseTime := paceBarOpenTime.Add(replayPaceDomain.interval.Duration())
+		paceBarCloseTime := paceBarOpenTime.Add(r.interval.Duration())
 		closedSourceBarCount := sort.Search(len(sourceBarOpenTimes), func(sourceIndex int) bool {
 			return sourceBarOpenTimes[sourceIndex].Add(sourceInterval.Duration()).After(paceBarCloseTime)
 		})
@@ -205,53 +205,53 @@ func NewTradingStrategyReplaySourcesDomain(
 	}, nil
 }
 
-func (replaySourcesDomain TradingStrategyReplaySourcesDomain) Pace() ReplayPaceDomain {
-	return replaySourcesDomain.pace
+func (t TradingStrategyReplaySourcesDomain) Pace() ReplayPaceDomain {
+	return t.pace
 }
 
-func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceInterval(index int) market.AggregationIntervalDomain {
-	return replaySourcesDomain.sources[index].interval
+func (t TradingStrategyReplaySourcesDomain) SourceInterval(index int) market.AggregationIntervalDomain {
+	return t.sources[index].interval
 }
 
 // SourceIsAtPace tells whether a source reads the pace bars themselves, so its signals need no alignment.
-func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceIsAtPace(index int) bool {
-	return replaySourcesDomain.sources[index].interval.Duration() == replaySourcesDomain.pace.interval.Duration()
+func (t TradingStrategyReplaySourcesDomain) SourceIsAtPace(index int) bool {
+	return t.sources[index].interval.Duration() == t.pace.interval.Duration()
 }
 
-func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceCount() int {
-	return len(replaySourcesDomain.sources)
+func (t TradingStrategyReplaySourcesDomain) SourceCount() int {
+	return len(t.sources)
 }
 
-func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceSignalScript(index int) SignalScriptVo {
+func (t TradingStrategyReplaySourcesDomain) SourceSignalScript(index int) SignalScriptVo {
 	return SignalScriptVo{
-		Script:     replaySourcesDomain.sources[index].script,
-		Parameters: replaySourcesDomain.SourceParameters(index),
+		Script:     t.sources[index].script,
+		Parameters: t.SourceParameters(index),
 	}
 }
 
-func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceParameters(
+func (t TradingStrategyReplaySourcesDomain) SourceParameters(
 	index int,
 ) strategyscript.StrategyScriptParametersDomain {
-	return replaySourcesDomain.sources[index].parameters
+	return t.sources[index].parameters
 }
 
 // Combine returns each bar's signal and whether both trees held; conflicted bars are holds,
 // reported per bar so each part of a split replay counts its own.
-func (replaySourcesDomain TradingStrategyReplaySourcesDomain) Combine(
+func (t TradingStrategyReplaySourcesDomain) Combine(
 	candleCount int, signalsBySource [][]position.SignalDomain,
 ) ([]position.SignalDomain, []bool) {
 	verdicts := make([]position.SignalDomain, 0, candleCount)
 	conflictedFlags := make([]bool, 0, candleCount)
 
 	for candleIndex := range candleCount {
-		signalsByLabel := make(map[string]position.SignalVo, len(replaySourcesDomain.sources))
-		for sourceIndex, source := range replaySourcesDomain.sources {
+		signalsByLabel := make(map[string]position.SignalVo, len(t.sources))
+		for sourceIndex, source := range t.sources {
 			signalsByLabel[source.label] = signalsBySource[sourceIndex][candleIndex].Value()
 		}
 
 		verdictDomain := tradingstrategy.NewStrategyBotVerdictDomain(
-			replaySourcesDomain.buyCondition.Holds(signalsByLabel),
-			replaySourcesDomain.sellCondition.Holds(signalsByLabel),
+			t.buyCondition.Holds(signalsByLabel),
+			t.sellCondition.Holds(signalsByLabel),
 			"")
 
 		conflictedFlags = append(conflictedFlags, verdictDomain.IsConflicting())

@@ -88,41 +88,41 @@ func NewBacktestRequestPartsDomain(
 	return parts, true
 }
 
-func (partsDomain BacktestRequestPartsDomain) StartTime() time.Time {
-	return *partsDomain.startTime
+func (b BacktestRequestPartsDomain) StartTime() time.Time {
+	return *b.startTime
 }
 
-func (partsDomain BacktestRequestPartsDomain) EndTime() time.Time {
-	return *partsDomain.endTime
+func (b BacktestRequestPartsDomain) EndTime() time.Time {
+	return *b.endTime
 }
 
 // ValidationStartTime is zero when the replay is not split.
-func (partsDomain BacktestRequestPartsDomain) ValidationStartTime() time.Time {
-	return *partsDomain.validationStartTime
+func (b BacktestRequestPartsDomain) ValidationStartTime() time.Time {
+	return *b.validationStartTime
 }
 
 // IsSweepable is false for a number this kind of replay does not take, such as a spot replay's leverage.
-func (partsDomain BacktestRequestPartsDomain) IsSweepable(field ParameterSweepFieldVo) bool {
-	_, takesNumber := partsDomain.numbers[field]
+func (b BacktestRequestPartsDomain) IsSweepable(field ParameterSweepFieldVo) bool {
+	_, takesNumber := b.numbers[field]
 
 	return takesNumber || field == ParameterSweepStrategyScriptParameter
 }
 
 // ReplaysTradingStrategy tells a request whose parameters belong to its signal sources from one with a single script's.
-func (partsDomain BacktestRequestPartsDomain) ReplaysTradingStrategy() bool {
-	return partsDomain.signalSources != nil
+func (b BacktestRequestPartsDomain) ReplaysTradingStrategy() bool {
+	return b.signalSources != nil
 }
 
 // DeclaredParameters are the replayed script's.
-func (partsDomain BacktestRequestPartsDomain) DeclaredParameters() []strategyscript.StrategyScriptParameterWriteDto {
-	return partsDomain.parameters
+func (b BacktestRequestPartsDomain) DeclaredParameters() []strategyscript.StrategyScriptParameterWriteDto {
+	return b.parameters
 }
 
 // DeclaredParametersOf returns false when no signal source carries the label.
-func (partsDomain BacktestRequestPartsDomain) DeclaredParametersOf(
+func (b BacktestRequestPartsDomain) DeclaredParametersOf(
 	signalSourceLabel string,
 ) ([]strategyscript.StrategyScriptParameterWriteDto, bool) {
-	for _, source := range *partsDomain.signalSources {
+	for _, source := range *b.signalSources {
 		if strings.TrimSpace(source.Label) == signalSourceLabel {
 			return source.Parameters, true
 		}
@@ -132,29 +132,29 @@ func (partsDomain BacktestRequestPartsDomain) DeclaredParametersOf(
 }
 
 // WithinStretch replays only startTime to endTime, unsplit.
-func (partsDomain BacktestRequestPartsDomain) WithinStretch(
+func (b BacktestRequestPartsDomain) WithinStretch(
 	startTime time.Time, endTime time.Time,
 ) BacktestRunRequestDto {
-	stretched, _ := NewBacktestRequestPartsDomain(partsDomain.kind, partsDomain.request)
+	stretched, _ := NewBacktestRequestPartsDomain(b.kind, b.request)
 	*stretched.startTime, *stretched.endTime, *stretched.validationStartTime = startTime, endTime, time.Time{}
 
 	return stretched.request
 }
 
-func (partsDomain BacktestRequestPartsDomain) WithNumber(
+func (b BacktestRequestPartsDomain) WithNumber(
 	field ParameterSweepFieldVo, value decimal.Decimal,
 ) BacktestRunRequestDto {
-	varied, _ := NewBacktestRequestPartsDomain(partsDomain.kind, partsDomain.request)
+	varied, _ := NewBacktestRequestPartsDomain(b.kind, b.request)
 	*varied.numbers[field] = value
 
 	return varied.request
 }
 
 // WithParameterValue overrides the parameter's value, adding it when the request left it at its default; with a signal source's label it varies only that source's.
-func (partsDomain BacktestRequestPartsDomain) WithParameterValue(
+func (b BacktestRequestPartsDomain) WithParameterValue(
 	signalSourceLabel string, parameterName string, value decimal.Decimal,
 ) BacktestRunRequestDto {
-	varied, _ := NewBacktestRequestPartsDomain(partsDomain.kind, partsDomain.request)
+	varied, _ := NewBacktestRequestPartsDomain(b.kind, b.request)
 	variedValues := []*[]strategyscript.StrategyScriptParameterValueDto{varied.parameterValues}
 	if varied.signalSources != nil {
 		*varied.signalSources = slices.Clone(*varied.signalSources)

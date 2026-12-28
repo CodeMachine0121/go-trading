@@ -56,10 +56,10 @@ func NewTradingStrategySignalSourcesDomain(
 
 // CheckMarketDataKind refuses, by name, a source whose script reads a different kind of
 // market than the trading strategy.
-func (tradingStrategySignalSourcesDomain TradingStrategySignalSourcesDomain) CheckMarketDataKind(
+func (t TradingStrategySignalSourcesDomain) CheckMarketDataKind(
 	marketDataKind market.MarketDataKindDomain,
 ) error {
-	for _, signalSource := range tradingStrategySignalSourcesDomain.sources {
+	for _, signalSource := range t.sources {
 		source := signalSource.source
 		sourceKind, kindError := market.NewMarketDataKindDomain(source.DeclaredMarketDataKind)
 		if kindError != nil {
@@ -77,16 +77,16 @@ func (tradingStrategySignalSourcesDomain TradingStrategySignalSourcesDomain) Che
 	return nil
 }
 
-func (tradingStrategySignalSourcesDomain TradingStrategySignalSourcesDomain) Labels() []string {
-	return tradingStrategySignalSourcesDomain.labels
+func (t TradingStrategySignalSourcesDomain) Labels() []string {
+	return t.labels
 }
 
 // ToEntities leaves IDs unset for the store to assign.
-func (tradingStrategySignalSourcesDomain TradingStrategySignalSourcesDomain) ToEntities() []TradingStrategySignalSource {
+func (t TradingStrategySignalSourcesDomain) ToEntities() []TradingStrategySignalSource {
 	signalSources := make(
-		[]TradingStrategySignalSource, 0, len(tradingStrategySignalSourcesDomain.sources))
+		[]TradingStrategySignalSource, 0, len(t.sources))
 
-	for _, source := range tradingStrategySignalSourcesDomain.sources {
+	for _, source := range t.sources {
 		signalSources = append(signalSources, source.ToEntity())
 	}
 
@@ -139,12 +139,12 @@ func NewTradingStrategySignalSourceDomain(
 }
 
 // CheckScript refuses a script that says no signal of its own, or does not declare a parameter it is given.
-func (sourceDomain TradingStrategySignalSourceDomain) CheckScript() error {
-	label := sourceDomain.source.Label
+func (t TradingStrategySignalSourceDomain) CheckScript() error {
+	label := t.source.Label
 
 	// A source must produce signals to be compared in conditions; this is refused here
 	// because sources can be named by the screen, the assistant or raw requests.
-	declaredResultType, resultTypeError := strategyscript.NewIndicatorResultTypeDomain(sourceDomain.source.DeclaredResultType)
+	declaredResultType, resultTypeError := strategyscript.NewIndicatorResultTypeDomain(t.source.DeclaredResultType)
 	if resultTypeError != nil {
 		return fmt.Errorf(
 			"%w: 信號來源 %q 指名的那支策略腳本的指標值種類不對：%w",
@@ -159,7 +159,7 @@ func (sourceDomain TradingStrategySignalSourceDomain) CheckScript() error {
 			string(declaredResultType.Value()), string(strategyscript.IndicatorResultTypeSignal))
 	}
 
-	declaredUsage, usageError := strategyscript.NewStrategyScriptUsageDomain(sourceDomain.source.DeclaredUsage)
+	declaredUsage, usageError := strategyscript.NewStrategyScriptUsageDomain(t.source.DeclaredUsage)
 	if usageError != nil {
 		return fmt.Errorf(
 			"%w: 信號來源 %q 指名的那支策略腳本的用途不對：%w", ErrTradingStrategyValidation, label, usageError)
@@ -171,10 +171,10 @@ func (sourceDomain TradingStrategySignalSourceDomain) CheckScript() error {
 	}
 
 	// Undeclared parameters are refused now rather than failing the bot at run time.
-	for _, parameterValue := range sourceDomain.source.ParameterValues {
+	for _, parameterValue := range t.source.ParameterValues {
 		parameterName := strings.TrimSpace(parameterValue.Name)
 		declaresIt := slices.ContainsFunc(
-			sourceDomain.source.DeclaredParameters,
+			t.source.DeclaredParameters,
 			func(declaredParameter strategyscript.StrategyScriptParameterWriteDto) bool {
 				return strings.TrimSpace(declaredParameter.Name) == parameterName
 			})
@@ -188,13 +188,13 @@ func (sourceDomain TradingStrategySignalSourceDomain) CheckScript() error {
 	return nil
 }
 
-func (sourceDomain TradingStrategySignalSourceDomain) Label() string {
-	return sourceDomain.source.Label
+func (t TradingStrategySignalSourceDomain) Label() string {
+	return t.source.Label
 }
 
 // ToEntity leaves the ID unset for the store to assign.
-func (sourceDomain TradingStrategySignalSourceDomain) ToEntity() TradingStrategySignalSource {
-	source := sourceDomain.source
+func (t TradingStrategySignalSourceDomain) ToEntity() TradingStrategySignalSource {
+	source := t.source
 	parameterValues := make(
 		[]TradingStrategySignalSourceParameterValue, 0, len(source.ParameterValues))
 	for _, parameterValue := range source.ParameterValues {

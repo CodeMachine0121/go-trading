@@ -38,16 +38,16 @@ func NewBacktestFillTimingDomain(declared string) (BacktestFillTimingDomain, err
 		FillTimingClose, FillTimingNextOpen)
 }
 
-func (fillTimingDomain BacktestFillTimingDomain) Value() FillTimingVo {
-	if fillTimingDomain.value == "" {
+func (b BacktestFillTimingDomain) Value() FillTimingVo {
+	if b.value == "" {
 		return FillTimingClose
 	}
 
-	return fillTimingDomain.value
+	return b.value
 }
 
-func (fillTimingDomain BacktestFillTimingDomain) FillsAtNextOpen() bool {
-	return fillTimingDomain.value == FillTimingNextOpen
+func (b BacktestFillTimingDomain) FillsAtNextOpen() bool {
+	return b.value == FillTimingNextOpen
 }
 
 // BacktestReplayDomain is a judged request with its candles and every candle's opinion in hand: all that is left is to turn it into a report.
@@ -59,26 +59,26 @@ type BacktestReplayDomain struct {
 	market          market.MarketDomain
 }
 
-func (replayDomain BacktestReplayDomain) ToDto() BacktestResultDto {
-	return replayDomain.backtest.ReplayOver(
-		replayDomain.inputKCandles, replayDomain.signals, replayDomain.conflictedFlags, replayDomain.market)
+func (b BacktestReplayDomain) ToDto() BacktestResultDto {
+	return b.backtest.ReplayOver(
+		b.inputKCandles, b.signals, b.conflictedFlags, b.market)
 }
 
 // ToSleeve keeps, beside the report, only what a portfolio adds together, so the candles can be let go before the next symbol is read.
-func (replayDomain BacktestReplayDomain) ToSleeve() BacktestSleeveDomain {
-	backtestDomain := replayDomain.backtest
-	inputOpenTimes := backtestDomain.openTimesOf(replayDomain.inputKCandles)
+func (b BacktestReplayDomain) ToSleeve() BacktestSleeveDomain {
+	backtestDomain := b.backtest
+	inputOpenTimes := backtestDomain.openTimesOf(b.inputKCandles)
 	tradeStartIndex := backtestDomain.tradeStartIndex(inputOpenTimes)
 	openTimes := inputOpenTimes[tradeStartIndex:]
 
 	sleeve := BacktestSleeveDomain{
-		resultDto:   replayDomain.ToDto(),
-		market:      replayDomain.market,
+		resultDto:   b.ToDto(),
+		market:      b.market,
 		dailyCloses: make([]DailyCloseVo, 0),
 	}
 	buyAndHold := NewBacktestBuyAndHoldDomain(
 		backtestUnitCapital, backtestDomain.positionTerms.TransactionCosts(), backtestDomain.positionTerms.Slippage())
-	for candleIndex, inputKCandle := range replayDomain.inputKCandles[tradeStartIndex:] {
+	for candleIndex, inputKCandle := range b.inputKCandles[tradeStartIndex:] {
 		candleTime, closePrice := openTimes[candleIndex], decimal.NewFromFloat(inputKCandle.Close)
 		switch {
 		case !backtestDomain.fillTiming.FillsAtNextOpen():
@@ -88,7 +88,7 @@ func (replayDomain BacktestReplayDomain) ToSleeve() BacktestSleeveDomain {
 		}
 		buyAndHold.Record(candleTime, closePrice)
 
-		date := replayDomain.market.CalendarDateOf(candleTime)
+		date := b.market.CalendarDateOf(candleTime)
 		if lastIndex := len(sleeve.dailyCloses) - 1; lastIndex >= 0 && sleeve.dailyCloses[lastIndex].Date.Equal(date) {
 			sleeve.dailyCloses[lastIndex].Close = closePrice
 			continue
@@ -97,7 +97,7 @@ func (replayDomain BacktestReplayDomain) ToSleeve() BacktestSleeveDomain {
 	}
 	sleeve.buyAndHoldPoints = buyAndHold.equityCurve.PointDtos()
 	if backtestDomain.dcaPlan.Accumulates() {
-		sleeve.completeMonths = backtestDomain.depositCalendarOver(openTimes, replayDomain.market).CompleteMonths()
+		sleeve.completeMonths = backtestDomain.depositCalendarOver(openTimes, b.market).CompleteMonths()
 	}
 
 	return sleeve
@@ -126,26 +126,26 @@ func NewBacktestSegmentsDomain(
 	return BacktestSegmentsDomain{validationStartTime: validationStartTime, isSplit: true}, nil
 }
 
-func (segmentsDomain BacktestSegmentsDomain) IsSplit() bool {
-	return segmentsDomain.isSplit
+func (b BacktestSegmentsDomain) IsSplit() bool {
+	return b.isSplit
 }
 
 // ValidationStartTime is nil when the replay is not split.
-func (segmentsDomain BacktestSegmentsDomain) ValidationStartTime() *time.Time {
-	if !segmentsDomain.isSplit {
+func (b BacktestSegmentsDomain) ValidationStartTime() *time.Time {
+	if !b.isSplit {
 		return nil
 	}
 
-	validationStartTime := segmentsDomain.validationStartTime
+	validationStartTime := b.validationStartTime
 
 	return &validationStartTime
 }
 
 // SplitIndex is the first bar opening at or after the validation start; either part being empty is refused.
-func (segmentsDomain BacktestSegmentsDomain) SplitIndex(barOpenTimes []time.Time) (int, error) {
+func (b BacktestSegmentsDomain) SplitIndex(barOpenTimes []time.Time) (int, error) {
 	splitIndex := len(barOpenTimes)
 	for barIndex, barOpenTime := range barOpenTimes {
-		if !barOpenTime.Before(segmentsDomain.validationStartTime) {
+		if !barOpenTime.Before(b.validationStartTime) {
 			splitIndex = barIndex
 			break
 		}

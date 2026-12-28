@@ -31,18 +31,18 @@ func NewStrategyBotVerdictDomain(
 	}
 }
 
-func (strategyBotVerdictDomain StrategyBotVerdictDomain) Verdict() StrategyBotVerdictVo {
-	return strategyBotVerdictDomain.verdict
+func (s StrategyBotVerdictDomain) Verdict() StrategyBotVerdictVo {
+	return s.verdict
 }
 
 // IsConflicting is not a halt; the mark clears on the next non-conflicting round.
-func (strategyBotVerdictDomain StrategyBotVerdictDomain) IsConflicting() bool {
-	return strategyBotVerdictDomain.verdict == StrategyBotVerdictConflict
+func (s StrategyBotVerdictDomain) IsConflicting() bool {
+	return s.verdict == StrategyBotVerdictConflict
 }
 
 // Signal reports no signal for conflict and quiet rounds.
-func (strategyBotVerdictDomain StrategyBotVerdictDomain) Signal() (position.SignalVo, bool) {
-	switch strategyBotVerdictDomain.verdict {
+func (s StrategyBotVerdictDomain) Signal() (position.SignalVo, bool) {
+	switch s.verdict {
 	case StrategyBotVerdictBuy:
 		return position.SignalBuy, true
 	case StrategyBotVerdictSell:
@@ -53,15 +53,15 @@ func (strategyBotVerdictDomain StrategyBotVerdictDomain) Signal() (position.Sign
 }
 
 // ShouldSend suppresses repeats of the last sent signal; an empty last signal (after a start) guarantees the first conclusion is sent.
-func (strategyBotVerdictDomain StrategyBotVerdictDomain) ShouldSend() bool {
-	signal, hasSignal := strategyBotVerdictDomain.Signal()
+func (s StrategyBotVerdictDomain) ShouldSend() bool {
+	signal, hasSignal := s.Signal()
 
-	return hasSignal && signal != strategyBotVerdictDomain.lastSentSignal
+	return hasSignal && signal != s.lastSentSignal
 }
 
 // Opinion is the buy, sell or hold this round concluded; a conflict has none, so it never breaks a run of holds.
-func (strategyBotVerdictDomain StrategyBotVerdictDomain) Opinion() position.SignalVo {
-	switch strategyBotVerdictDomain.verdict {
+func (s StrategyBotVerdictDomain) Opinion() position.SignalVo {
+	switch s.verdict {
 	case StrategyBotVerdictBuy:
 		return position.SignalBuy
 	case StrategyBotVerdictSell:
@@ -74,6 +74,6 @@ func (strategyBotVerdictDomain StrategyBotVerdictDomain) Opinion() position.Sign
 }
 
 // ReturnsToHoldFrom tells a hold that follows anything but a hold, including nothing at all since a start.
-func (strategyBotVerdictDomain StrategyBotVerdictDomain) ReturnsToHoldFrom(lastOpinion string) bool {
-	return strategyBotVerdictDomain.verdict == StrategyBotVerdictNone && position.SignalVo(lastOpinion) != position.SignalHold
+func (s StrategyBotVerdictDomain) ReturnsToHoldFrom(lastOpinion string) bool {
+	return s.verdict == StrategyBotVerdictNone && position.SignalVo(lastOpinion) != position.SignalHold
 }

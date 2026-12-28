@@ -8,14 +8,14 @@ type WalkForwardValidationRequest struct {
 }
 
 // ToDto is nil for a submit that carries no walk-forward validation.
-func (request *WalkForwardValidationRequest) ToDto() *WalkForwardValidationDto {
-	if request == nil {
+func (w *WalkForwardValidationRequest) ToDto() *WalkForwardValidationDto {
+	if w == nil {
 		return nil
 	}
 
 	return &WalkForwardValidationDto{
-		TuningStretchDays:     request.TuningStretchDays,
-		ValidationStretchDays: request.ValidationStretchDays,
-		SelectionMetric:       request.SelectionMetric,
+		TuningStretchDays:     w.TuningStretchDays,
+		ValidationStretchDays: w.ValidationStretchDays,
+		SelectionMetric:       w.SelectionMetric,
 	}
 }

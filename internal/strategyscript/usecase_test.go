@@ -72,12 +72,12 @@ func newStrategyScriptUseCaseUnderTest(t *testing.T) strategyScriptUseCaseUnderT
 
 // expectStoredForRewrite stubs the two reads a rewrite makes of the script (the ownership check and
 // the rewrite itself) and the bots using it.
-func (fixture strategyScriptUseCaseUnderTest) expectStoredForRewrite(
+func (s strategyScriptUseCaseUnderTest) expectStoredForRewrite(
 	strategyScript strategyscript.StrategyScript, botsUsingIt []strategybot.StrategyBot,
 ) {
-	fixture.strategyScriptRepository.EXPECT().
+	s.strategyScriptRepository.EXPECT().
 		FindByID(mock.Anything, strategyScript.ID).Return(strategyScript, nil).Maybe()
-	*fixture.botsUsingScript = botsUsingIt
+	*s.botsUsingScript = botsUsingIt
 }
 
 func aStrategyScriptWrite() strategyscript.StrategyScriptWriteDto {
@@ -1126,12 +1126,12 @@ func aStoredScriptUsedAs(id uint, usage string) strategyscript.StrategyScript {
 }
 
 // expectComputingWith answers what computes with the script.
-func (fixture strategyScriptUseCaseUnderTest) expectComputingWith(
+func (s strategyScriptUseCaseUnderTest) expectComputingWith(
 	strategyScriptID uint, tradingStrategyNames []string, screeningProfileNames []string,
 ) {
-	fixture.tradingStrategyRepository.EXPECT().
+	s.tradingStrategyRepository.EXPECT().
 		ListNamesByStrategyScript(mock.Anything, strategyScriptID).Return(tradingStrategyNames, nil).Maybe()
-	fixture.screeningProfileRepository.EXPECT().
+	s.screeningProfileRepository.EXPECT().
 		ListNamesByStrategyScript(mock.Anything, strategyScriptID).Return(screeningProfileNames, nil).Maybe()
 }
 

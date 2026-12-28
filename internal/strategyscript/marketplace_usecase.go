@@ -24,10 +24,10 @@ func NewStrategyScriptMarketplaceUseCase(
 }
 
 // Publish puts the owner's script on the marketplace; republishing keeps its original publish time, and non-owners are told it does not exist.
-func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) Publish(
+func (u *StrategyScriptMarketplaceUseCase) Publish(
 	executionContext context.Context, ownerID uint, strategyScriptID uint,
 ) error {
-	strategyScript, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindByID(
+	strategyScript, findError := u.strategyScriptRepository.FindByID(
 		executionContext, strategyScriptID)
 	if findError != nil {
 		return findError
@@ -38,15 +38,15 @@ func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) Publis
 		return rewritableError
 	}
 
-	return strategyScriptMarketplaceUseCase.publishedStrategyScriptRepository.Publish(
-		executionContext, strategyScriptID, strategyScriptMarketplaceUseCase.now())
+	return u.publishedStrategyScriptRepository.Publish(
+		executionContext, strategyScriptID, u.now())
 }
 
 // Withdraw takes the owner's script off the marketplace; copies already adopted are untouched.
-func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) Withdraw(
+func (u *StrategyScriptMarketplaceUseCase) Withdraw(
 	executionContext context.Context, ownerID uint, strategyScriptID uint,
 ) error {
-	strategyScript, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindByID(
+	strategyScript, findError := u.strategyScriptRepository.FindByID(
 		executionContext, strategyScriptID)
 	if findError != nil {
 		return findError
@@ -55,14 +55,14 @@ func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) Withdr
 		return ownershipError
 	}
 
-	return strategyScriptMarketplaceUseCase.publishedStrategyScriptRepository.Withdraw(executionContext, strategyScriptID)
+	return u.publishedStrategyScriptRepository.Withdraw(executionContext, strategyScriptID)
 }
 
 // Browse returns every published script without its source, newest first, including the viewer's own.
-func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) Browse(
+func (u *StrategyScriptMarketplaceUseCase) Browse(
 	executionContext context.Context,
 ) ([]PublishedStrategyScriptDto, error) {
-	publications, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.ListPublished(executionContext)
+	publications, findError := u.strategyScriptRepository.ListPublished(executionContext)
 	if findError != nil {
 		return nil, findError
 	}
@@ -77,10 +77,10 @@ func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) Browse
 
 // Adopt gives the adopter a snapshot copy of their own, so the author can no longer change what the
 // adopter's bots run; adopting one's own script does nothing, and a name the adopter already holds is refused.
-func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) Adopt(
+func (u *StrategyScriptMarketplaceUseCase) Adopt(
 	executionContext context.Context, userID uint, strategyScriptID uint,
 ) error {
-	original, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindByID(
+	original, findError := u.strategyScriptRepository.FindByID(
 		executionContext, strategyScriptID)
 	if findError != nil {
 		return findError
@@ -94,10 +94,10 @@ func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) Adopt(
 		return StrategyScriptNotFound(strategyScriptID)
 	}
 
-	_, saveError := strategyScriptMarketplaceUseCase.strategyScriptRepository.Save(
+	_, saveError := u.strategyScriptRepository.Save(
 		executionContext,
 		NewStrategyScriptMarketplaceCopyDomain(
-			original, userID, strategyScriptMarketplaceUseCase.now()).ToEntity())
+			original, userID, u.now()).ToEntity())
 
 	return saveError
 }

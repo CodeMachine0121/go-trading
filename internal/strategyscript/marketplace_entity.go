@@ -14,21 +14,21 @@ type PublishedStrategyScript struct {
 }
 
 // ToDto is the public view of this publication; it carries no algorithm.
-func (publishedStrategyScript PublishedStrategyScript) ToDto() PublishedStrategyScriptDto {
+func (p PublishedStrategyScript) ToDto() PublishedStrategyScriptDto {
 	return PublishedStrategyScriptDto{
-		ID:             publishedStrategyScript.StrategyScript.ID,
-		Name:           publishedStrategyScript.StrategyScript.Name,
-		Description:    publishedStrategyScript.StrategyScript.Description,
-		ResultType:     publishedStrategyScript.StrategyScript.ResultType,
-		MarketDataKind: publishedStrategyScript.StrategyScript.MarketDataKind,
-		Usage:          publishedStrategyScript.StrategyScript.Usage,
-		PublisherEmail: publishedStrategyScript.StrategyScript.Owner.Email,
-		PublishedAt:    publishedStrategyScript.PublishedAt.UTC(),
-		Parameters:     publishedStrategyScript.StrategyScript.parameterDtos(),
+		ID:             p.StrategyScript.ID,
+		Name:           p.StrategyScript.Name,
+		Description:    p.StrategyScript.Description,
+		ResultType:     p.StrategyScript.ResultType,
+		MarketDataKind: p.StrategyScript.MarketDataKind,
+		Usage:          p.StrategyScript.Usage,
+		PublisherEmail: p.StrategyScript.Owner.Email,
+		PublishedAt:    p.PublishedAt.UTC(),
+		Parameters:     p.StrategyScript.parameterDtos(),
 	}
 }
 
 // TableName keeps the pre-rename table name; see StrategyScript.TableName.
-func (publishedStrategyScript PublishedStrategyScript) TableName() string {
+func (p PublishedStrategyScript) TableName() string {
 	return "PublishedStrategies"
 }

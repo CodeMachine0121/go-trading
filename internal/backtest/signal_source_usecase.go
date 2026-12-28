@@ -18,14 +18,14 @@ func NewBacktestSignalSourceUseCase(strategyScriptAccessUseCase *strategyscript.
 
 // ResolveSignalSources fetches each source's script and re-checks access, since a script can be
 // deleted or withdrawn after the strategy was saved; it also says whose words a failed replay can carry.
-func (signalSourceUseCase *BacktestSignalSourceUseCase) ResolveSignalSources(
+func (u *BacktestSignalSourceUseCase) ResolveSignalSources(
 	executionContext context.Context, viewerID uint, tradingStrategyDto tradingstrategy.TradingStrategyDto,
 ) ([]ResolvedSignalSourceDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
 	resolvedSources := make([]ResolvedSignalSourceDto, 0, len(tradingStrategyDto.SignalSources))
 	runnableStrategyScripts := make([]strategyscript.RunnableStrategyScriptDto, 0, len(tradingStrategyDto.SignalSources))
 
 	for _, signalSource := range tradingStrategyDto.SignalSources {
-		runnableStrategyScript, resolveError := signalSourceUseCase.strategyScriptAccessUseCase.ResolveOwnedCalculationScript(
+		runnableStrategyScript, resolveError := u.strategyScriptAccessUseCase.ResolveOwnedCalculationScript(
 			executionContext, viewerID, signalSource.StrategyScriptID)
 		if resolveError != nil {
 			return nil, strategyscript.StrategyScriptAuthorshipDomain{}, resolveError

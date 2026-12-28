@@ -10,10 +10,10 @@ type BacktestPortfolioRequest struct {
 }
 
 // ToDto is nil for a submit that replays a single symbol.
-func (request *BacktestPortfolioRequest) ToDto() *BacktestPortfolioDto {
-	if request == nil {
+func (b *BacktestPortfolioRequest) ToDto() *BacktestPortfolioDto {
+	if b == nil {
 		return nil
 	}
 
-	return &BacktestPortfolioDto{Symbols: request.Symbols, Weights: request.Weights.ToDecimals()}
+	return &BacktestPortfolioDto{Symbols: b.Symbols, Weights: b.Weights.ToDecimals()}
 }

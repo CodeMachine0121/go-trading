@@ -64,11 +64,11 @@ type backtestFieldError struct {
 	reason string
 }
 
-func (fieldError *backtestFieldError) Error() string {
-	return fmt.Sprintf("%v: %s", ErrBacktestValidation, fieldError.reason)
+func (b *backtestFieldError) Error() string {
+	return fmt.Sprintf("%v: %s", ErrBacktestValidation, b.reason)
 }
 
-func (fieldError *backtestFieldError) Unwrap() error {
+func (b *backtestFieldError) Unwrap() error {
 	return ErrBacktestValidation
 }
 

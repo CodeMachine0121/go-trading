@@ -52,22 +52,22 @@ func newSymbolScreeningRunner(
 }
 
 // run screens each candidate in the pasted order, then compares the passed ones with the baseline and ranks them all.
-func (runner *symbolScreeningRunner) run() {
-	useCase := runner.runUseCase
+func (s *symbolScreeningRunner) run() {
+	useCase := s.runUseCase
 	defer useCase.runnerFinished()
-	defer runner.stopScreening()
+	defer s.stopScreening()
 	defer func() {
 		if panicValue := recover(); panicValue != nil {
-			log.Printf("symbol screening run %d panicked: %v\n%s", runner.runID, panicValue, debug.Stack())
-			runner.end(ErrSymbolScreeningBrokeDown, nil, "")
+			log.Printf("symbol screening run %d panicked: %v\n%s", s.runID, panicValue, debug.Stack())
+			s.end(ErrSymbolScreeningBrokeDown, nil, "")
 		}
 	}()
 
-	snapshot := runner.screeningRun.Snapshot()
+	snapshot := s.screeningRun.Snapshot()
 	period := NewSymbolScreeningPeriodDomain(snapshot, useCase.now(), useCase.settings.DefaultWarmupBarCount)
-	marginTiersBySymbol, tiersError := useCase.marketDataUseCase.MarginTiersBySymbol(runner.screeningContext)
+	marginTiersBySymbol, tiersError := useCase.marketDataUseCase.MarginTiersBySymbol(s.screeningContext)
 	if tiersError != nil {
-		log.Printf("symbol screening run %d replays without margin ladders: %v", runner.runID, tiersError)
+		log.Printf("symbol screening run %d replays without margin ladders: %v", s.runID, tiersError)
 	}
 	screening := symbolScreening{
 		marketDataUseCase:       useCase.marketDataUseCase,
@@ -77,26 +77,26 @@ func (runner *symbolScreeningRunner) run() {
 		marginTiersBySymbol:     marginTiersBySymbol,
 	}
 
-	candidates, findError := useCase.candidateRepository.ListByRun(runner.screeningContext, runner.runID)
+	candidates, findError := useCase.candidateRepository.ListByRun(s.screeningContext, s.runID)
 	if findError != nil {
-		runner.end(findError, nil, "")
+		s.end(findError, nil, "")
 		return
 	}
 
 	closedTradesBySymbol := map[string][]position.ContractClosedTradeDto{}
 	for index, waiting := range candidates {
 		processing := NewSymbolScreeningCandidateDomain(waiting).Processing()
-		if recordError := runner.record(processing.ToEntity(), index); recordError != nil {
-			runner.end(recordError, nil, "")
+		if recordError := s.record(processing.ToEntity(), index); recordError != nil {
+			s.end(recordError, nil, "")
 			return
 		}
-		judged, closedTrades, stopped := screening.judge(runner.screeningContext, processing)
+		judged, closedTrades, stopped := screening.judge(s.screeningContext, processing)
 		if stopped != nil {
-			runner.end(stopped, nil, "")
+			s.end(stopped, nil, "")
 			return
 		}
-		if recordError := runner.record(judged.ToEntity(), index+1); recordError != nil {
-			runner.end(recordError, nil, "")
+		if recordError := s.record(judged.ToEntity(), index+1); recordError != nil {
+			s.end(recordError, nil, "")
 			return
 		}
 		candidates[index] = judged.ToEntity()
@@ -105,86 +105,86 @@ func (runner *symbolScreeningRunner) run() {
 
 	baseline := NewSymbolScreeningBaselineDomain(period)
 	if len(snapshot.BaselineSymbols) > 0 && NewSymbolScreeningRecommendationDomain(candidates).HasPassed() {
-		replayedBaseline, stopped := screening.baseline(runner.screeningContext)
+		replayedBaseline, stopped := screening.baseline(s.screeningContext)
 		if stopped != nil {
-			runner.end(stopped, nil, "")
+			s.end(stopped, nil, "")
 			return
 		}
 		baseline = replayedBaseline
 		candidates = baseline.Compared(candidates, closedTradesBySymbol)
 	}
 
-	runner.end(nil, NewSymbolScreeningRecommendationDomain(candidates).Ranked(), baseline.UnavailableReason())
+	s.end(nil, NewSymbolScreeningRecommendationDomain(candidates).Ranked(), baseline.UnavailableReason())
 }
 
 // record lands a candidate together with the progress only while the run is still running, so a run cancelled or swept meanwhile keeps the candidates it was left with.
-func (runner *symbolScreeningRunner) record(candidate SymbolScreeningCandidate, processedCandidateCount int) error {
-	runner.mutex.Lock()
-	defer runner.mutex.Unlock()
+func (s *symbolScreeningRunner) record(candidate SymbolScreeningCandidate, processedCandidateCount int) error {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
 
-	advanced := runner.screeningRun.Advanced(processedCandidateCount)
-	writeError := runner.writeWhileRunning(advanced, []SymbolScreeningCandidate{candidate})
+	advanced := s.screeningRun.Advanced(processedCandidateCount)
+	writeError := s.writeWhileRunning(advanced, []SymbolScreeningCandidate{candidate})
 	if errors.Is(writeError, errSymbolScreeningRunEndedElsewhere) {
-		runner.cancelled = true
+		s.cancelled = true
 	}
 	if writeError != nil {
 		return writeError
 	}
-	runner.screeningRun = advanced
+	s.screeningRun = advanced
 
 	return nil
 }
 
-func (runner *symbolScreeningRunner) cancel() {
-	runner.mutex.Lock()
-	runner.cancelled = true
-	runner.mutex.Unlock()
+func (s *symbolScreeningRunner) cancel() {
+	s.mutex.Lock()
+	s.cancelled = true
+	s.mutex.Unlock()
 
-	runner.stopScreening()
+	s.stopScreening()
 }
 
-func (runner *symbolScreeningRunner) interrupt() {
-	runner.mutex.Lock()
-	runner.interrupted = true
-	runner.mutex.Unlock()
+func (s *symbolScreeningRunner) interrupt() {
+	s.mutex.Lock()
+	s.interrupted = true
+	s.mutex.Unlock()
 
-	runner.stopScreening()
+	s.stopScreening()
 }
 
 // end writes the ending once; a run cancelled meanwhile is left as the cancel wrote it.
-func (runner *symbolScreeningRunner) end(
+func (s *symbolScreeningRunner) end(
 	screeningError error, rankedCandidates []SymbolScreeningCandidate, contributionFailureReason string,
 ) {
-	runner.mutex.Lock()
-	defer runner.mutex.Unlock()
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
 
-	if runner.ended {
+	if s.ended {
 		return
 	}
-	runner.ended = true
-	if runner.cancelled || (errors.Is(screeningError, errSymbolScreeningRunEndedElsewhere) && !runner.interrupted) {
+	s.ended = true
+	if s.cancelled || (errors.Is(screeningError, errSymbolScreeningRunEndedElsewhere) && !s.interrupted) {
 		return
 	}
 
-	now := runner.runUseCase.now()
+	now := s.runUseCase.now()
 	if screeningError == nil {
-		runner.screeningRun = runner.screeningRun.Succeeded(contributionFailureReason, now)
+		s.screeningRun = s.screeningRun.Succeeded(contributionFailureReason, now)
 	} else {
-		runner.screeningRun = runner.screeningRun.FailedFor(screeningError, runner.interrupted, now)
+		s.screeningRun = s.screeningRun.FailedFor(screeningError, s.interrupted, now)
 	}
 
-	writeError := runner.writeWhileRunning(runner.screeningRun, rankedCandidates)
+	writeError := s.writeWhileRunning(s.screeningRun, rankedCandidates)
 	if writeError != nil && !errors.Is(writeError, errSymbolScreeningRunEndedElsewhere) {
-		log.Printf("symbol screening run %d ending could not be written: %v", runner.runID, writeError)
+		log.Printf("symbol screening run %d ending could not be written: %v", s.runID, writeError)
 	}
 }
 
 // writeWhileRunning lands the run together with these candidates, or nothing at all when it was ended elsewhere. A failed run
 // takes its unfinished candidates with it. The write has a time limit of its own, since the run's own time may be up.
-func (runner *symbolScreeningRunner) writeWhileRunning(
+func (s *symbolScreeningRunner) writeWhileRunning(
 	run SymbolScreeningRunDomain, candidates []SymbolScreeningCandidate,
 ) error {
-	useCase := runner.runUseCase
+	useCase := s.runUseCase
 	writeContext, endWrite := context.WithTimeout(context.Background(), symbolScreeningWriteTimeout)
 	defer endWrite()
 
@@ -202,7 +202,7 @@ func (runner *symbolScreeningRunner) writeWhileRunning(
 			return errSymbolScreeningRunEndedElsewhere
 		}
 		if run.HasFailed() {
-			return useCase.candidateRepository.CancelUnfinished(transactionContext, runner.runID)
+			return useCase.candidateRepository.CancelUnfinished(transactionContext, s.runID)
 		}
 
 		return nil

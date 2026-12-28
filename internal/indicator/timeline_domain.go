@@ -22,14 +22,14 @@ func newTimelineDomain[T any](records []T, momentOf func(record T) time.Time) ti
 }
 
 // latestBefore leaves out a record of the moment itself, and reports false when none is earlier.
-func (timeline timelineDomain[T]) latestBefore(moment time.Time) (T, bool) {
-	earlierCount, _ := slices.BinarySearchFunc(timeline.earliestFirst, moment, func(record T, moment time.Time) int {
-		return timeline.momentOf(record).Compare(moment)
+func (t timelineDomain[T]) latestBefore(moment time.Time) (T, bool) {
+	earlierCount, _ := slices.BinarySearchFunc(t.earliestFirst, moment, func(record T, moment time.Time) int {
+		return t.momentOf(record).Compare(moment)
 	})
 	if earlierCount == 0 {
 		var none T
 		return none, false
 	}
 
-	return timeline.earliestFirst[earlierCount-1], true
+	return t.earliestFirst[earlierCount-1], true
 }

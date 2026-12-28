@@ -27,13 +27,13 @@ func NewContractKCandleAlignmentDomain(
 }
 
 // Buckets are the finished bars, oldest first and never empty.
-func (alignmentDomain ContractKCandleAlignmentDomain) Buckets() []contractkcandle.ContractKCandleDto {
-	return alignmentDomain.buckets
+func (c ContractKCandleAlignmentDomain) Buckets() []contractkcandle.ContractKCandleDto {
+	return c.buckets
 }
 
-func (alignmentDomain ContractKCandleAlignmentDomain) OpenTimes() []time.Time {
-	openTimes := make([]time.Time, 0, len(alignmentDomain.buckets))
-	for _, bucket := range alignmentDomain.buckets {
+func (c ContractKCandleAlignmentDomain) OpenTimes() []time.Time {
+	openTimes := make([]time.Time, 0, len(c.buckets))
+	for _, bucket := range c.buckets {
 		openTimes = append(openTimes, bucket.OpenTime.UTC())
 	}
 
@@ -41,32 +41,32 @@ func (alignmentDomain ContractKCandleAlignmentDomain) OpenTimes() []time.Time {
 }
 
 // SettlementLeadInCutoff is the first bar's open; the latest settlement before it (the rate in force at the start) must be queried separately since it may be arbitrarily far back.
-func (alignmentDomain ContractKCandleAlignmentDomain) SettlementLeadInCutoff() time.Time {
-	return alignmentDomain.buckets[0].OpenTime.UTC()
+func (c ContractKCandleAlignmentDomain) SettlementLeadInCutoff() time.Time {
+	return c.buckets[0].OpenTime.UTC()
 }
 
 // SettlementQuery spans from the first bar's open to the last bar's close.
-func (alignmentDomain ContractKCandleAlignmentDomain) SettlementQuery() kcandle.KCandleQueryDomain {
-	return alignmentDomain.queryReachingBack(0)
+func (c ContractKCandleAlignmentDomain) SettlementQuery() kcandle.KCandleQueryDomain {
+	return c.queryReachingBack(0)
 }
 
 // SettlementReadLimit assumes no contract settles more often than hourly.
-func (alignmentDomain ContractKCandleAlignmentDomain) SettlementReadLimit() int {
-	return alignmentDomain.readLimitReachingBack(0, time.Hour)
+func (c ContractKCandleAlignmentDomain) SettlementReadLimit() int {
+	return c.readLimitReachingBack(0, time.Hour)
 }
 
 // StatisticQuery reaches one statistic interval before the first bar, the furthest a finer bar may look back.
-func (alignmentDomain ContractKCandleAlignmentDomain) StatisticQuery() kcandle.KCandleQueryDomain {
-	return alignmentDomain.queryReachingBack(contractmarketdata.ContractPositionStatisticInterval)
+func (c ContractKCandleAlignmentDomain) StatisticQuery() kcandle.KCandleQueryDomain {
+	return c.queryReachingBack(contractmarketdata.ContractPositionStatisticInterval)
 }
 
-func (alignmentDomain ContractKCandleAlignmentDomain) StatisticReadLimit() int {
-	return alignmentDomain.readLimitReachingBack(contractmarketdata.ContractPositionStatisticInterval, contractmarketdata.ContractPositionStatisticInterval)
+func (c ContractKCandleAlignmentDomain) StatisticReadLimit() int {
+	return c.readLimitReachingBack(contractmarketdata.ContractPositionStatisticInterval, contractmarketdata.ContractPositionStatisticInterval)
 }
 
 // Aligning gives each bar the rate of the latest settlement before its close, whether one fell inside the bar, and the latest position statistic before its close if inside the bar or within one statistic interval of the close (else zeros, so stale data never looks current).
 // Inputs may arrive in any order; the settlements should include the lead-in one from SettlementLeadInCutoff.
-func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
+func (c ContractKCandleAlignmentDomain) Aligning(
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 	statistics []contractmarketdata.ContractPositionStatistic,
 ) []contractkcandle.ContractKCandleVo {
@@ -77,10 +77,10 @@ func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
 		return statistic.StatisticTime
 	})
 
-	contractKCandleVos := make([]contractkcandle.ContractKCandleVo, 0, len(alignmentDomain.buckets))
-	for _, bucket := range alignmentDomain.buckets {
+	contractKCandleVos := make([]contractkcandle.ContractKCandleVo, 0, len(c.buckets))
+	for _, bucket := range c.buckets {
 		bucketStart := bucket.OpenTime.UTC()
-		bucketEnd := bucketStart.Add(alignmentDomain.interval.Duration())
+		bucketEnd := bucketStart.Add(c.interval.Duration())
 		contractKCandleVo := bucket.ToVo()
 
 		if latestSettlement, isSettled := settlementTimeline.latestBefore(bucketEnd); isSettled {
@@ -89,7 +89,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
 		}
 
 		if latestStatistic, isMeasured := statisticTimeline.latestBefore(bucketEnd); isMeasured &&
-			alignmentDomain.isRecentEnoughStatistic(latestStatistic.StatisticTime, bucketStart, bucketEnd) {
+			c.isRecentEnoughStatistic(latestStatistic.StatisticTime, bucketStart, bucketEnd) {
 			contractKCandleVo.OpenInterest = latestStatistic.OpenInterest.InexactFloat64()
 			contractKCandleVo.OpenInterestValue = latestStatistic.OpenInterestValue.InexactFloat64()
 			contractKCandleVo.AccountLongShare = latestStatistic.AccountLongShare.InexactFloat64()
@@ -107,13 +107,13 @@ func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
 }
 
 // StatisticTimesInUse picks, earliest first, the one statistic time each bar would take from these, so only those statistics need reading; Aligning over just them gives the same bars.
-func (alignmentDomain ContractKCandleAlignmentDomain) StatisticTimesInUse(statisticTimes []time.Time) []time.Time {
+func (c ContractKCandleAlignmentDomain) StatisticTimesInUse(statisticTimes []time.Time) []time.Time {
 	statisticTimeline := newTimelineDomain(statisticTimes, func(statisticTime time.Time) time.Time { return statisticTime })
 
-	statisticTimesInUse := make([]time.Time, 0, len(alignmentDomain.buckets))
-	for _, bucket := range alignmentDomain.buckets {
+	statisticTimesInUse := make([]time.Time, 0, len(c.buckets))
+	for _, bucket := range c.buckets {
 		bucketStart := bucket.OpenTime.UTC()
-		bucketEnd := bucketStart.Add(alignmentDomain.interval.Duration())
+		bucketEnd := bucketStart.Add(c.interval.Duration())
 
 		latestStatisticTime, isMeasured := statisticTimeline.latestBefore(bucketEnd)
 		if !isMeasured {
@@ -123,7 +123,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) StatisticTimesInUse(statis
 		// Bars finer than the statistic interval can share one statistic.
 		alreadyInUse := len(statisticTimesInUse) > 0 &&
 			statisticTimesInUse[len(statisticTimesInUse)-1].Equal(latestStatisticTime)
-		if !alreadyInUse && alignmentDomain.isRecentEnoughStatistic(latestStatisticTime, bucketStart, bucketEnd) {
+		if !alreadyInUse && c.isRecentEnoughStatistic(latestStatisticTime, bucketStart, bucketEnd) {
 			statisticTimesInUse = append(statisticTimesInUse, latestStatisticTime)
 		}
 	}
@@ -132,7 +132,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) StatisticTimesInUse(statis
 }
 
 // isRecentEnoughStatistic accepts a statistic inside the bar or within one statistic interval of its close, so stale data never looks current.
-func (alignmentDomain ContractKCandleAlignmentDomain) isRecentEnoughStatistic(
+func (c ContractKCandleAlignmentDomain) isRecentEnoughStatistic(
 	statisticTime time.Time, bucketStart time.Time, bucketEnd time.Time,
 ) bool {
 	earliestRecentEnough := bucketStart
@@ -144,7 +144,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) isRecentEnoughStatistic(
 }
 
 // DeclaredOrderFlowReach is OrderFlowReach at the price step the script declares, or the zero reach when it declares none.
-func (alignmentDomain ContractKCandleAlignmentDomain) DeclaredOrderFlowReach(
+func (c ContractKCandleAlignmentDomain) DeclaredOrderFlowReach(
 	parameters strategyscript.StrategyScriptParametersDomain,
 ) (contractorderflow.OrderFlowReachDomain, error) {
 	priceStep, declaresOrderFlow := parameters.OrderFlowPriceStep()
@@ -152,35 +152,35 @@ func (alignmentDomain ContractKCandleAlignmentDomain) DeclaredOrderFlowReach(
 		return contractorderflow.OrderFlowReachDomain{}, nil
 	}
 
-	return alignmentDomain.OrderFlowReach(priceStep)
+	return c.OrderFlowReach(priceStep)
 }
 
 // OrderFlowReach is the order flow these bars need at a price step: from the first bar's open to the last bar's close, refused past 31 UTC calendar days.
-func (alignmentDomain ContractKCandleAlignmentDomain) OrderFlowReach(
+func (c ContractKCandleAlignmentDomain) OrderFlowReach(
 	priceStep contractorderflow.OrderFlowPriceStepDomain,
 ) (contractorderflow.OrderFlowReachDomain, error) {
-	query := alignmentDomain.queryReachingBack(0)
+	query := c.queryReachingBack(0)
 
 	return contractorderflow.NewOrderFlowReachDomain(
-		query.Symbol(), priceStep, alignmentDomain.interval.Duration(), query.StartTime(), query.EndTime())
+		query.Symbol(), priceStep, c.interval.Duration(), query.StartTime(), query.EndTime())
 }
 
 // queryReachingBack spans from reach before the first bar to the last bar's close.
-func (alignmentDomain ContractKCandleAlignmentDomain) queryReachingBack(reach time.Duration) kcandle.KCandleQueryDomain {
-	firstBucket := alignmentDomain.buckets[0]
-	lastBucket := alignmentDomain.buckets[len(alignmentDomain.buckets)-1]
+func (c ContractKCandleAlignmentDomain) queryReachingBack(reach time.Duration) kcandle.KCandleQueryDomain {
+	firstBucket := c.buckets[0]
+	lastBucket := c.buckets[len(c.buckets)-1]
 
 	return kcandle.NewKCandleStretchQueryDomain(
 		firstBucket.Symbol,
 		firstBucket.OpenTime.UTC().Add(-reach),
-		lastBucket.OpenTime.UTC().Add(alignmentDomain.interval.Duration()))
+		lastBucket.OpenTime.UTC().Add(c.interval.Duration()))
 }
 
 // readLimitReachingBack is the maximum record count at one per spacing over that stretch, both ends included.
-func (alignmentDomain ContractKCandleAlignmentDomain) readLimitReachingBack(
+func (c ContractKCandleAlignmentDomain) readLimitReachingBack(
 	reach time.Duration, spacing time.Duration,
 ) int {
-	query := alignmentDomain.queryReachingBack(reach)
+	query := c.queryReachingBack(reach)
 
 	return int(query.EndTime().Sub(query.StartTime())/spacing) + 1
 }

@@ -21,19 +21,19 @@ func newAnyKindReplay(
 }
 
 // ValidateAll judges one or more requests that differ only in their numbers, so a contract's venue rules are read once for all of them; it answers the index of the first request refused, or -1 when none was or the rules themselves cannot be read.
-func (anyKindReplay anyKindReplay) ValidateAll(
+func (a anyKindReplay) ValidateAll(
 	executionContext context.Context, kind BacktestRunKindVo, requests []BacktestRunRequestDto,
 ) (int, error) {
 	switch kind {
 	case BacktestRunSpotScript:
 		for requestIndex, request := range requests {
-			if refusal := anyKindReplay.backtestUseCase.Validate(*request.SpotScript); refusal != nil {
+			if refusal := a.backtestUseCase.Validate(*request.SpotScript); refusal != nil {
 				return requestIndex, refusal
 			}
 		}
 	case BacktestRunSpotTradingStrategy:
 		for requestIndex, request := range requests {
-			if refusal := anyKindReplay.backtestUseCase.ValidateTradingStrategy(
+			if refusal := a.backtestUseCase.ValidateTradingStrategy(
 				*request.SpotTradingStrategy); refusal != nil {
 				return requestIndex, refusal
 			}
@@ -44,14 +44,14 @@ func (anyKindReplay anyKindReplay) ValidateAll(
 			contractRequests = append(contractRequests, *request.ContractScript)
 		}
 
-		return anyKindReplay.contractBacktestUseCase.Validate(executionContext, contractRequests)
+		return a.contractBacktestUseCase.Validate(executionContext, contractRequests)
 	case BacktestRunContractTradingStrategy:
 		contractRequests := make([]ContractTradingStrategyBacktestRequestDto, 0, len(requests))
 		for _, request := range requests {
 			contractRequests = append(contractRequests, *request.ContractTradingStrategy)
 		}
 
-		return anyKindReplay.contractBacktestUseCase.ValidateTradingStrategies(
+		return a.contractBacktestUseCase.ValidateTradingStrategies(
 			executionContext, contractRequests)
 	}
 
@@ -59,7 +59,7 @@ func (anyKindReplay anyKindReplay) ValidateAll(
 }
 
 // Replay answers the one report of the request's kind; a time allowance of zero leaves only the context to bound it.
-func (anyKindReplay anyKindReplay) Replay(
+func (a anyKindReplay) Replay(
 	executionContext context.Context,
 	kind BacktestRunKindVo,
 	request BacktestRunRequestDto,
@@ -70,27 +70,27 @@ func (anyKindReplay anyKindReplay) Replay(
 	case BacktestRunSpotScript:
 		requestDto := *request.SpotScript
 		requestDto.TimeAllowance = timeAllowance
-		resultDto, replayError := anyKindReplay.backtestUseCase.Run(executionContext, requestDto, progress)
+		resultDto, replayError := a.backtestUseCase.Run(executionContext, requestDto, progress)
 
 		return BacktestRunResultDto{Spot: &resultDto}, replayError
 	case BacktestRunSpotTradingStrategy:
 		requestDto := *request.SpotTradingStrategy
 		requestDto.TimeAllowance = timeAllowance
-		resultDto, replayError := anyKindReplay.backtestUseCase.RunTradingStrategy(
+		resultDto, replayError := a.backtestUseCase.RunTradingStrategy(
 			executionContext, requestDto, progress)
 
 		return BacktestRunResultDto{Spot: &resultDto}, replayError
 	case BacktestRunContractScript:
 		requestDto := *request.ContractScript
 		requestDto.TimeAllowance = timeAllowance
-		resultDto, replayError := anyKindReplay.contractBacktestUseCase.Run(
+		resultDto, replayError := a.contractBacktestUseCase.Run(
 			executionContext, requestDto, progress)
 
 		return BacktestRunResultDto{Contract: &resultDto}, replayError
 	case BacktestRunContractTradingStrategy:
 		requestDto := *request.ContractTradingStrategy
 		requestDto.TimeAllowance = timeAllowance
-		resultDto, replayError := anyKindReplay.contractBacktestUseCase.RunTradingStrategy(
+		resultDto, replayError := a.contractBacktestUseCase.RunTradingStrategy(
 			executionContext, requestDto, progress)
 
 		return BacktestRunResultDto{Contract: &resultDto}, replayError

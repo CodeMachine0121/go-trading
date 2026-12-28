@@ -89,7 +89,7 @@ func NewSymbolScreeningProfileDomain(
 }
 
 // AcceptScript refuses a script screening cannot replay: spot, non-signal, order-flow, or one whose declared knobs reject the profile's values.
-func (profileDomain SymbolScreeningProfileDomain) AcceptScript(runnableScript strategyscript.RunnableStrategyScriptDto) error {
+func (s SymbolScreeningProfileDomain) AcceptScript(runnableScript strategyscript.RunnableStrategyScriptDto) error {
 	if runnableScript.MarketDataKind != string(market.MarketDataKindContractKCandle) {
 		return fmt.Errorf("%w: 策略腳本必須吃合約行情", ErrSymbolScreeningValidation)
 	}
@@ -110,7 +110,7 @@ func (profileDomain SymbolScreeningProfileDomain) AcceptScript(runnableScript st
 	if _, declaresOrderFlow := parameters.OrderFlowPriceStep(); declaresOrderFlow {
 		return fmt.Errorf("%w: 篩選用行情沒有逐筆成交明細，不能用需要訂單流的策略腳本", ErrSymbolScreeningValidation)
 	}
-	if _, applyError := parameters.Applying(profileDomain.profile.ParameterValues); applyError != nil {
+	if _, applyError := parameters.Applying(s.profile.ParameterValues); applyError != nil {
 		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, applyError)
 	}
 
@@ -118,23 +118,23 @@ func (profileDomain SymbolScreeningProfileDomain) AcceptScript(runnableScript st
 }
 
 // Replacing keeps the stored identity, so an update rewrites the figures of the same profile.
-func (profileDomain SymbolScreeningProfileDomain) Replacing(
+func (s SymbolScreeningProfileDomain) Replacing(
 	stored SymbolScreeningProfile,
 ) SymbolScreeningProfileDomain {
-	profileDomain.profile.ID = stored.ID
-	profileDomain.profile.CreatedAt = stored.CreatedAt
+	s.profile.ID = stored.ID
+	s.profile.CreatedAt = stored.CreatedAt
 
-	return profileDomain
+	return s
 }
 
-func (profileDomain SymbolScreeningProfileDomain) ToEntity() SymbolScreeningProfile {
-	return profileDomain.profile
+func (s SymbolScreeningProfileDomain) ToEntity() SymbolScreeningProfile {
+	return s.profile
 }
 
-func (profileDomain SymbolScreeningProfileDomain) ToSnapshot(
+func (s SymbolScreeningProfileDomain) ToSnapshot(
 	runnableScript strategyscript.RunnableStrategyScriptDto,
 ) SymbolScreeningSnapshotDto {
-	profile := profileDomain.profile
+	profile := s.profile
 
 	return SymbolScreeningSnapshotDto{
 		ProfileName:                    profile.Name,
@@ -176,8 +176,8 @@ func NewSymbolScreeningBasicConditionDomain(
 }
 
 // Judge answers whether the candidate may go on to the replay; a refusal carries the reason in the words the administrator reads.
-func (basicConditionDomain SymbolScreeningBasicConditionDomain) Judge() (bool, string, SymbolScreeningFindingsDto) {
-	marketData := basicConditionDomain.marketData
+func (s SymbolScreeningBasicConditionDomain) Judge() (bool, string, SymbolScreeningFindingsDto) {
+	marketData := s.marketData
 	findings := SymbolScreeningFindingsDto{}
 	if !marketData.IsKnownContract() {
 		return false, "幣安沒有這個 USDT 永續合約", findings
@@ -186,7 +186,7 @@ func (basicConditionDomain SymbolScreeningBasicConditionDomain) Judge() (bool, s
 		return false, ErrSymbolScreeningSymbolNotTrading.Error(), findings
 	}
 
-	period := basicConditionDomain.period
+	period := s.period
 	requiredDays := int(period.EndTime().Sub(period.StartTime()) / symbolScreeningDay)
 	historyDays := marketData.HistoryDaysUntil(period.EndTime())
 	findings.HistoryDays = &historyDays
@@ -196,9 +196,9 @@ func (basicConditionDomain SymbolScreeningBasicConditionDomain) Judge() (bool, s
 
 	averageDailyQuoteVolume := marketData.AverageDailyQuoteVolumeUntil(period.EndTime())
 	findings.AverageDailyQuoteVolume = &averageDailyQuoteVolume
-	if averageDailyQuoteVolume.LessThan(basicConditionDomain.minimumAverageDailyQuoteVolume) {
+	if averageDailyQuoteVolume.LessThan(s.minimumAverageDailyQuoteVolume) {
 		return false, fmt.Sprintf("最近 %d 天日均成交額 %s USDT，低於門檻 %s USDT", symbolScreeningRecentDays,
-			averageDailyQuoteVolume.Round(0).String(), basicConditionDomain.minimumAverageDailyQuoteVolume.String()), findings
+			averageDailyQuoteVolume.Round(0).String(), s.minimumAverageDailyQuoteVolume.String()), findings
 	}
 
 	return true, "", findings
@@ -218,15 +218,15 @@ func NewSymbolScreeningPortabilityDomain(
 }
 
 // Judge adds the segment figures to the findings whatever the verdict, so a rejection can be checked by eye.
-func (portabilityDomain SymbolScreeningPortabilityDomain) Judge(
+func (s SymbolScreeningPortabilityDomain) Judge(
 	findings SymbolScreeningFindingsDto,
 ) (bool, string, SymbolScreeningFindingsDto) {
 	closedTradeCount := 0
 	winningSegmentCount := 0
 	bestIndex := 0
-	segmentFindings := make([]SymbolScreeningSegmentFindingDto, 0, len(portabilityDomain.results))
-	for index, result := range portabilityDomain.results {
-		segment := portabilityDomain.segments[index]
+	segmentFindings := make([]SymbolScreeningSegmentFindingDto, 0, len(s.results))
+	for index, result := range s.results {
+		segment := s.segments[index]
 		returnRate := result.Summary.TotalReturnRate
 		segmentFindings = append(segmentFindings, SymbolScreeningSegmentFindingDto{
 			StartTime:        segment.StartTime,
@@ -240,13 +240,13 @@ func (portabilityDomain SymbolScreeningPortabilityDomain) Judge(
 		if returnRate > 0 {
 			winningSegmentCount++
 		}
-		if returnRate > portabilityDomain.results[bestIndex].Summary.TotalReturnRate {
+		if returnRate > s.results[bestIndex].Summary.TotalReturnRate {
 			bestIndex = index
 		}
 	}
 
 	compounded := 1.0
-	for index, result := range portabilityDomain.results {
+	for index, result := range s.results {
 		if index != bestIndex {
 			compounded *= 1 + result.Summary.TotalReturnRate
 		}
@@ -256,12 +256,12 @@ func (portabilityDomain SymbolScreeningPortabilityDomain) Judge(
 	findings.ReturnWithoutBestSegment = &returnWithoutBestSegment
 
 	switch {
-	case closedTradeCount < portabilityDomain.minimumTradeCount:
+	case closedTradeCount < s.minimumTradeCount:
 		return false, fmt.Sprintf("交易太少，無法判斷（共 %d 筆，至少要 %d 筆）",
-			closedTradeCount, portabilityDomain.minimumTradeCount), findings
-	case winningSegmentCount*2 <= len(portabilityDomain.results):
+			closedTradeCount, s.minimumTradeCount), findings
+	case winningSegmentCount*2 <= len(s.results):
 		return false, fmt.Sprintf("多數區段虧損（%d 段裡只有 %d 段賺錢）",
-			len(portabilityDomain.results), winningSegmentCount), findings
+			len(s.results), winningSegmentCount), findings
 	case returnWithoutBestSegment <= 0:
 		return false, fmt.Sprintf("去掉最好的一段就虧損（%.2f%%）", returnWithoutBestSegment*100), findings
 	}
@@ -305,6 +305,6 @@ func NewSymbolScreeningSymbolListDomain(
 	return SymbolScreeningSymbolListDomain{symbols: symbols}, nil
 }
 
-func (symbolListDomain SymbolScreeningSymbolListDomain) Symbols() []string {
-	return symbolListDomain.symbols
+func (s SymbolScreeningSymbolListDomain) Symbols() []string {
+	return s.symbols
 }

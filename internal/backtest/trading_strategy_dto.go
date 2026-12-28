@@ -49,32 +49,32 @@ type ContractTradingStrategyBacktestRequestDto struct {
 	Portfolio *BacktestPortfolioDto `json:"Portfolio,omitempty"`
 }
 
-func (requestDto ContractTradingStrategyBacktestRequestDto) ToContractBacktestRequestDto(
+func (c ContractTradingStrategyBacktestRequestDto) ToContractBacktestRequestDto(
 	paceAggregationInterval string,
 ) ContractBacktestRequestDto {
 	return ContractBacktestRequestDto{
-		Symbol:               requestDto.Symbol,
+		Symbol:               c.Symbol,
 		AggregationInterval:  paceAggregationInterval,
-		StartTime:            requestDto.StartTime,
-		EndTime:              requestDto.EndTime,
-		InitialCapital:       requestDto.InitialCapital,
-		PositionSizingMode:   requestDto.PositionSizingMode,
-		PositionSizingValue:  requestDto.PositionSizingValue,
-		StopLossPercentage:   requestDto.StopLossPercentage,
-		TakeProfitPercentage: requestDto.TakeProfitPercentage,
-		EntryCostPercentage:  requestDto.EntryCostPercentage,
-		ExitCostPercentage:   requestDto.ExitCostPercentage,
-		FillTiming:           requestDto.FillTiming,
-		ValidationStartTime:  requestDto.ValidationStartTime,
-		Leverage:             requestDto.Leverage,
+		StartTime:            c.StartTime,
+		EndTime:              c.EndTime,
+		InitialCapital:       c.InitialCapital,
+		PositionSizingMode:   c.PositionSizingMode,
+		PositionSizingValue:  c.PositionSizingValue,
+		StopLossPercentage:   c.StopLossPercentage,
+		TakeProfitPercentage: c.TakeProfitPercentage,
+		EntryCostPercentage:  c.EntryCostPercentage,
+		ExitCostPercentage:   c.ExitCostPercentage,
+		FillTiming:           c.FillTiming,
+		ValidationStartTime:  c.ValidationStartTime,
+		Leverage:             c.Leverage,
 		// A replay queued before the upgrade stored its mode under the legacy key.
-		TradingMode:           cmp.Or(requestDto.TradingMode, requestDto.LegacyTradingStrategyTradingMode),
-		SlippagePercentage:    requestDto.SlippagePercentage,
-		MaintenanceMarginRate: requestDto.MaintenanceMarginRate,
-		TimeAllowance:         requestDto.TimeAllowance,
-		DefaultWarmupBarCount: requestDto.DefaultWarmupBarCount,
-		Execution:             requestDto.Execution,
-		Portfolio:             requestDto.Portfolio,
+		TradingMode:           cmp.Or(c.TradingMode, c.LegacyTradingStrategyTradingMode),
+		SlippagePercentage:    c.SlippagePercentage,
+		MaintenanceMarginRate: c.MaintenanceMarginRate,
+		TimeAllowance:         c.TimeAllowance,
+		DefaultWarmupBarCount: c.DefaultWarmupBarCount,
+		Execution:             c.Execution,
+		Portfolio:             c.Portfolio,
 	}
 }
 
@@ -134,31 +134,31 @@ type ResolvedSignalSourceDto struct {
 
 // ToBacktestRequestDto builds the shared replay conditions once the signal sources' replay pace
 // interval is known; scripts and parameters stay per source.
-func (requestDto TradingStrategyBacktestRequestDto) ToBacktestRequestDto(
+func (t TradingStrategyBacktestRequestDto) ToBacktestRequestDto(
 	paceAggregationInterval string,
 ) BacktestRequestDto {
 	return BacktestRequestDto{
-		Symbol:               requestDto.Symbol,
+		Symbol:               t.Symbol,
 		AggregationInterval:  paceAggregationInterval,
-		StartTime:            requestDto.StartTime,
-		EndTime:              requestDto.EndTime,
-		InitialCapital:       requestDto.InitialCapital,
-		PositionSizingMode:   requestDto.PositionSizingMode,
-		PositionSizingValue:  requestDto.PositionSizingValue,
-		TradingMode:          requestDto.TradingMode,
-		StopLossPercentage:   requestDto.StopLossPercentage,
-		TakeProfitPercentage: requestDto.TakeProfitPercentage,
+		StartTime:            t.StartTime,
+		EndTime:              t.EndTime,
+		InitialCapital:       t.InitialCapital,
+		PositionSizingMode:   t.PositionSizingMode,
+		PositionSizingValue:  t.PositionSizingValue,
+		TradingMode:          t.TradingMode,
+		StopLossPercentage:   t.StopLossPercentage,
+		TakeProfitPercentage: t.TakeProfitPercentage,
 
-		Leverage:              requestDto.Leverage,
-		MaintenanceMarginRate: requestDto.MaintenanceMarginRate,
+		Leverage:              t.Leverage,
+		MaintenanceMarginRate: t.MaintenanceMarginRate,
 
-		EntryCostPercentage:   requestDto.EntryCostPercentage,
-		ExitCostPercentage:    requestDto.ExitCostPercentage,
-		SlippagePercentage:    requestDto.SlippagePercentage,
-		FillTiming:            requestDto.FillTiming,
-		ValidationStartTime:   requestDto.ValidationStartTime,
-		TimeAllowance:         requestDto.TimeAllowance,
-		DefaultWarmupBarCount: requestDto.DefaultWarmupBarCount,
-		Execution:             requestDto.Execution,
+		EntryCostPercentage:   t.EntryCostPercentage,
+		ExitCostPercentage:    t.ExitCostPercentage,
+		SlippagePercentage:    t.SlippagePercentage,
+		FillTiming:            t.FillTiming,
+		ValidationStartTime:   t.ValidationStartTime,
+		TimeAllowance:         t.TimeAllowance,
+		DefaultWarmupBarCount: t.DefaultWarmupBarCount,
+		Execution:             t.Execution,
 	}
 }

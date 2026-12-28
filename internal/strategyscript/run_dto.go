@@ -24,7 +24,7 @@ type RunSubjectDto struct {
 	Parameters       []StrategyScriptParameterWriteDto
 }
 
-func (runSubjectDto RunSubjectDto) ToDomain() (RunSubjectDomain, error) {
+func (r RunSubjectDto) ToDomain() (RunSubjectDomain, error) {
 	return NewRunSubjectDomain(
-		runSubjectDto.StrategyScriptID, runSubjectDto.Script, runSubjectDto.ResultType, runSubjectDto.Parameters)
+		r.StrategyScriptID, r.Script, r.ResultType, r.Parameters)
 }

@@ -113,16 +113,16 @@ func newTradingStrategyComparisonDomain(
 
 // Holds treats a missing source signal as false, which is unreachable in practice because
 // rounds abandon before evaluating without every signal.
-func (tradingStrategyConditionDomain TradingStrategyConditionDomain) Holds(
+func (t TradingStrategyConditionDomain) Holds(
 	signalsByLabel map[string]position.SignalVo,
 ) bool {
-	if tradingStrategyConditionDomain.operator == "" {
-		return signalsByLabel[tradingStrategyConditionDomain.sourceLabel] ==
-			tradingStrategyConditionDomain.expectedSignal
+	if t.operator == "" {
+		return signalsByLabel[t.sourceLabel] ==
+			t.expectedSignal
 	}
 
-	if tradingStrategyConditionDomain.operator == ConditionOperatorAnd {
-		for _, child := range tradingStrategyConditionDomain.children {
+	if t.operator == ConditionOperatorAnd {
+		for _, child := range t.children {
 			if !child.Holds(signalsByLabel) {
 				return false
 			}
@@ -131,7 +131,7 @@ func (tradingStrategyConditionDomain TradingStrategyConditionDomain) Holds(
 		return true
 	}
 
-	for _, child := range tradingStrategyConditionDomain.children {
+	for _, child := range t.children {
 		if child.Holds(signalsByLabel) {
 			return true
 		}
@@ -140,9 +140,9 @@ func (tradingStrategyConditionDomain TradingStrategyConditionDomain) Holds(
 	return false
 }
 
-func (tradingStrategyConditionDomain TradingStrategyConditionDomain) Depth() int {
+func (t TradingStrategyConditionDomain) Depth() int {
 	deepestChild := 0
-	for _, child := range tradingStrategyConditionDomain.children {
+	for _, child := range t.children {
 		childDepth := child.Depth()
 		if childDepth > deepestChild {
 			deepestChild = childDepth
@@ -152,9 +152,9 @@ func (tradingStrategyConditionDomain TradingStrategyConditionDomain) Depth() int
 	return deepestChild + 1
 }
 
-func (tradingStrategyConditionDomain TradingStrategyConditionDomain) NodeCount() int {
+func (t TradingStrategyConditionDomain) NodeCount() int {
 	nodeCount := 1
-	for _, child := range tradingStrategyConditionDomain.children {
+	for _, child := range t.children {
 		nodeCount += child.NodeCount()
 	}
 
@@ -163,19 +163,19 @@ func (tradingStrategyConditionDomain TradingStrategyConditionDomain) NodeCount()
 
 // ToEntity nests rows through their children so the writer can assign parent IDs; IDs are
 // left to the store.
-func (tradingStrategyConditionDomain TradingStrategyConditionDomain) ToEntity(
+func (t TradingStrategyConditionDomain) ToEntity(
 	side TradingStrategyConditionSideVo, position int,
 ) TradingStrategyConditionNode {
 	node := TradingStrategyConditionNode{
 		Side:           string(side),
 		Position:       position,
-		Operator:       string(tradingStrategyConditionDomain.operator),
-		SourceLabel:    tradingStrategyConditionDomain.sourceLabel,
-		ExpectedSignal: string(tradingStrategyConditionDomain.expectedSignal),
+		Operator:       string(t.operator),
+		SourceLabel:    t.sourceLabel,
+		ExpectedSignal: string(t.expectedSignal),
 	}
 
-	children := make([]TradingStrategyConditionNode, 0, len(tradingStrategyConditionDomain.children))
-	for childPosition, child := range tradingStrategyConditionDomain.children {
+	children := make([]TradingStrategyConditionNode, 0, len(t.children))
+	for childPosition, child := range t.children {
 		children = append(children, child.ToEntity(side, childPosition))
 	}
 

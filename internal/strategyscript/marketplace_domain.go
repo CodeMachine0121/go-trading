@@ -28,11 +28,11 @@ func NewStrategyScriptMarketplaceCopyDomain(
 
 // NamedAvoiding marks the copy's name, then numbers it, until it clashes with none the adopter holds; it is for
 // moving existing adoptions, where refusing is not an option. The original name is shortened so the mark always fits.
-func (strategyScriptMarketplaceCopyDomain StrategyScriptMarketplaceCopyDomain) NamedAvoiding(
+func (s StrategyScriptMarketplaceCopyDomain) NamedAvoiding(
 	takenNames map[string]bool,
 ) StrategyScriptMarketplaceCopyDomain {
-	named := strategyScriptMarketplaceCopyDomain
-	baseName := []rune(strategyScriptMarketplaceCopyDomain.original.Name)
+	named := s
+	baseName := []rune(s.original.Name)
 
 	for attempt := 1; takenNames[named.copiedName]; attempt++ {
 		mark := fmt.Sprintf("（%s）", marketplaceCopyNameMark)
@@ -47,8 +47,8 @@ func (strategyScriptMarketplaceCopyDomain StrategyScriptMarketplaceCopyDomain) N
 	return named
 }
 
-func (strategyScriptMarketplaceCopyDomain StrategyScriptMarketplaceCopyDomain) ToEntity() StrategyScript {
-	original := strategyScriptMarketplaceCopyDomain.original
+func (s StrategyScriptMarketplaceCopyDomain) ToEntity() StrategyScript {
+	original := s.original
 
 	parameters := make([]StrategyScriptParameter, 0, len(original.Parameters))
 	for _, parameter := range original.Parameters {
@@ -59,11 +59,11 @@ func (strategyScriptMarketplaceCopyDomain StrategyScriptMarketplaceCopyDomain) T
 		})
 	}
 
-	adoptedAt := strategyScriptMarketplaceCopyDomain.adoptedAt.UTC()
+	adoptedAt := s.adoptedAt.UTC()
 
 	return StrategyScript{
-		OwnerID:                  strategyScriptMarketplaceCopyDomain.adopterID,
-		Name:                     strategyScriptMarketplaceCopyDomain.copiedName,
+		OwnerID:                  s.adopterID,
+		Name:                     s.copiedName,
 		Description:              original.Description,
 		Script:                   original.Script,
 		ResultType:               original.ResultType,

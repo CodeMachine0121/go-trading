@@ -84,31 +84,31 @@ type IndicatorCalculationRequest struct {
 	ParameterValues []strategyscript.StrategyScriptParameterValueRequest `json:"parameterValues"`
 }
 
-func (indicatorCalculationRequest IndicatorCalculationRequest) ToRunSubjectDto() strategyscript.RunSubjectDto {
-	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(indicatorCalculationRequest.Parameters))
-	for _, parameterRequest := range indicatorCalculationRequest.Parameters {
+func (i IndicatorCalculationRequest) ToRunSubjectDto() strategyscript.RunSubjectDto {
+	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(i.Parameters))
+	for _, parameterRequest := range i.Parameters {
 		parameterWriteDtos = append(parameterWriteDtos, parameterRequest.ToWriteDto())
 	}
 
 	return strategyscript.RunSubjectDto{
-		StrategyScriptID: indicatorCalculationRequest.StrategyScriptID,
-		Script:           indicatorCalculationRequest.Script,
-		ResultType:       indicatorCalculationRequest.ResultType,
+		StrategyScriptID: i.StrategyScriptID,
+		Script:           i.Script,
+		ResultType:       i.ResultType,
 		Parameters:       parameterWriteDtos,
 	}
 }
 
-func (indicatorCalculationRequest IndicatorCalculationRequest) ToRequestDto() IndicatorCalculationRequestDto {
-	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(indicatorCalculationRequest.ParameterValues))
-	for _, valueRequest := range indicatorCalculationRequest.ParameterValues {
+func (i IndicatorCalculationRequest) ToRequestDto() IndicatorCalculationRequestDto {
+	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(i.ParameterValues))
+	for _, valueRequest := range i.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, valueRequest.ToValueDto())
 	}
 
 	return IndicatorCalculationRequestDto{
-		Symbol:              indicatorCalculationRequest.Symbol,
-		AggregationInterval: indicatorCalculationRequest.AggregationInterval,
-		StartTime:           indicatorCalculationRequest.StartTime,
-		EndTime:             indicatorCalculationRequest.EndTime,
+		Symbol:              i.Symbol,
+		AggregationInterval: i.AggregationInterval,
+		StartTime:           i.StartTime,
+		EndTime:             i.EndTime,
 		ParameterValues:     parameterValueDtos,
 	}
 }
@@ -126,21 +126,21 @@ func NewIndicatorCalculationHandler(
 }
 
 // Calculate handles POST /indicator-calculations.
-func (indicatorCalculationHandler *IndicatorCalculationHandler) Calculate(
+func (h *IndicatorCalculationHandler) Calculate(
 	ginContext *gin.Context,
 ) {
-	indicatorCalculationHandler.calculate(ginContext, indicatorCalculationHandler.indicatorCalculationUseCase.Calculate)
+	h.calculate(ginContext, h.indicatorCalculationUseCase.Calculate)
 }
 
 // CalculateContract handles POST /contract-indicator-calculations with the same body and answers as the spot route, over contract bars.
-func (indicatorCalculationHandler *IndicatorCalculationHandler) CalculateContract(
+func (h *IndicatorCalculationHandler) CalculateContract(
 	ginContext *gin.Context,
 ) {
-	indicatorCalculationHandler.calculate(
-		ginContext, indicatorCalculationHandler.indicatorCalculationUseCase.CalculateContract)
+	h.calculate(
+		ginContext, h.indicatorCalculationUseCase.CalculateContract)
 }
 
-func (indicatorCalculationHandler *IndicatorCalculationHandler) calculate(
+func (h *IndicatorCalculationHandler) calculate(
 	ginContext *gin.Context,
 	runCalculation func(
 		executionContext context.Context,

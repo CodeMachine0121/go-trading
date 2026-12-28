@@ -32,46 +32,46 @@ type SymbolScreeningProfile struct {
 	Owner user.User `gorm:"foreignKey:OwnerID;constraint:fk_SymbolScreeningProfiles_owner,OnDelete:CASCADE"`
 }
 
-func (symbolScreeningProfile SymbolScreeningProfile) TableName() string {
+func (s SymbolScreeningProfile) TableName() string {
 	return "SymbolScreeningProfiles"
 }
 
-func (symbolScreeningProfile SymbolScreeningProfile) ToDto() SymbolScreeningProfileDto {
+func (s SymbolScreeningProfile) ToDto() SymbolScreeningProfileDto {
 	return SymbolScreeningProfileDto{
-		ID:                             symbolScreeningProfile.ID,
-		Name:                           symbolScreeningProfile.Name,
-		StrategyScriptID:               symbolScreeningProfile.StrategyScriptID,
-		ParameterValues:                symbolScreeningProfile.ParameterValues,
-		AggregationInterval:            symbolScreeningProfile.AggregationInterval,
-		TradingMode:                    symbolScreeningProfile.TradingMode,
-		Leverage:                       symbolScreeningProfile.Leverage,
-		EntryCostPercentage:            symbolScreeningProfile.EntryCostPercentage,
-		SlippagePercentage:             symbolScreeningProfile.SlippagePercentage,
-		HistoryDays:                    symbolScreeningProfile.HistoryDays,
-		SegmentCount:                   symbolScreeningProfile.SegmentCount,
-		MinimumTradeCount:              symbolScreeningProfile.MinimumTradeCount,
-		MinimumAverageDailyQuoteVolume: symbolScreeningProfile.MinimumAverageDailyQuoteVolume,
-		BaselineSymbols:                symbolScreeningProfile.BaselineSymbols,
-		CreatedAt:                      symbolScreeningProfile.CreatedAt.UTC(),
-		UpdatedAt:                      symbolScreeningProfile.UpdatedAt.UTC(),
+		ID:                             s.ID,
+		Name:                           s.Name,
+		StrategyScriptID:               s.StrategyScriptID,
+		ParameterValues:                s.ParameterValues,
+		AggregationInterval:            s.AggregationInterval,
+		TradingMode:                    s.TradingMode,
+		Leverage:                       s.Leverage,
+		EntryCostPercentage:            s.EntryCostPercentage,
+		SlippagePercentage:             s.SlippagePercentage,
+		HistoryDays:                    s.HistoryDays,
+		SegmentCount:                   s.SegmentCount,
+		MinimumTradeCount:              s.MinimumTradeCount,
+		MinimumAverageDailyQuoteVolume: s.MinimumAverageDailyQuoteVolume,
+		BaselineSymbols:                s.BaselineSymbols,
+		CreatedAt:                      s.CreatedAt.UTC(),
+		UpdatedAt:                      s.UpdatedAt.UTC(),
 	}
 }
 
 // ToWriteDto restates the stored profile as a rewrite, so it can be judged again by the rules that saved it.
-func (symbolScreeningProfile SymbolScreeningProfile) ToWriteDto() SymbolScreeningProfileWriteDto {
+func (s SymbolScreeningProfile) ToWriteDto() SymbolScreeningProfileWriteDto {
 	return SymbolScreeningProfileWriteDto{
-		Name:                           symbolScreeningProfile.Name,
-		StrategyScriptID:               symbolScreeningProfile.StrategyScriptID,
-		ParameterValues:                symbolScreeningProfile.ParameterValues,
-		AggregationInterval:            symbolScreeningProfile.AggregationInterval,
-		TradingMode:                    symbolScreeningProfile.TradingMode,
-		Leverage:                       &symbolScreeningProfile.Leverage,
-		EntryCostPercentage:            &symbolScreeningProfile.EntryCostPercentage,
-		SlippagePercentage:             &symbolScreeningProfile.SlippagePercentage,
-		HistoryDays:                    &symbolScreeningProfile.HistoryDays,
-		SegmentCount:                   &symbolScreeningProfile.SegmentCount,
-		MinimumTradeCount:              &symbolScreeningProfile.MinimumTradeCount,
-		MinimumAverageDailyQuoteVolume: &symbolScreeningProfile.MinimumAverageDailyQuoteVolume,
-		BaselineSymbols:                symbolScreeningProfile.BaselineSymbols,
+		Name:                           s.Name,
+		StrategyScriptID:               s.StrategyScriptID,
+		ParameterValues:                s.ParameterValues,
+		AggregationInterval:            s.AggregationInterval,
+		TradingMode:                    s.TradingMode,
+		Leverage:                       &s.Leverage,
+		EntryCostPercentage:            &s.EntryCostPercentage,
+		SlippagePercentage:             &s.SlippagePercentage,
+		HistoryDays:                    &s.HistoryDays,
+		SegmentCount:                   &s.SegmentCount,
+		MinimumTradeCount:              &s.MinimumTradeCount,
+		MinimumAverageDailyQuoteVolume: &s.MinimumAverageDailyQuoteVolume,
+		BaselineSymbols:                s.BaselineSymbols,
 	}
 }

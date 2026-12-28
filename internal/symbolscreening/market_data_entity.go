@@ -18,16 +18,16 @@ type SymbolScreeningFundingRateSettlement struct {
 	FetchedAt      time.Time           `gorm:"column:fetched_at;type:timestamptz;not null;index:idx_SymbolScreeningFundingRateSettlements_fetched_at"`
 }
 
-func (symbolScreeningFundingRateSettlement SymbolScreeningFundingRateSettlement) TableName() string {
+func (s SymbolScreeningFundingRateSettlement) TableName() string {
 	return "SymbolScreeningFundingRateSettlements"
 }
 
-func (symbolScreeningFundingRateSettlement SymbolScreeningFundingRateSettlement) ToContractFundingRateSettlement() contractmarketdata.ContractFundingRateSettlement {
+func (s SymbolScreeningFundingRateSettlement) ToContractFundingRateSettlement() contractmarketdata.ContractFundingRateSettlement {
 	return contractmarketdata.ContractFundingRateSettlement{
-		Symbol:         symbolScreeningFundingRateSettlement.Symbol,
-		SettlementTime: symbolScreeningFundingRateSettlement.SettlementTime.UTC(),
-		FundingRate:    symbolScreeningFundingRateSettlement.FundingRate,
-		MarkPrice:      symbolScreeningFundingRateSettlement.MarkPrice,
+		Symbol:         s.Symbol,
+		SettlementTime: s.SettlementTime.UTC(),
+		FundingRate:    s.FundingRate,
+		MarkPrice:      s.MarkPrice,
 	}
 }
 
@@ -56,26 +56,26 @@ type SymbolScreeningKCandle struct {
 	FetchedAt time.Time `gorm:"column:fetched_at;type:timestamptz;not null;index:idx_SymbolScreeningKCandles_fetched_at"`
 }
 
-func (symbolScreeningKCandle SymbolScreeningKCandle) TableName() string {
+func (s SymbolScreeningKCandle) TableName() string {
 	return "SymbolScreeningKCandles"
 }
 
-func (symbolScreeningKCandle SymbolScreeningKCandle) ToContractKCandle() contractkcandle.ContractKCandle {
+func (s SymbolScreeningKCandle) ToContractKCandle() contractkcandle.ContractKCandle {
 	return contractkcandle.ContractKCandle{
-		Symbol:              symbolScreeningKCandle.Symbol,
-		OpenTime:            symbolScreeningKCandle.OpenTime.UTC(),
-		Open:                symbolScreeningKCandle.Open,
-		High:                symbolScreeningKCandle.High,
-		Low:                 symbolScreeningKCandle.Low,
-		Close:               symbolScreeningKCandle.Close,
-		Volume:              symbolScreeningKCandle.Volume,
-		QuoteVolume:         symbolScreeningKCandle.QuoteVolume,
-		TakerBuyBaseVolume:  symbolScreeningKCandle.TakerBuyBaseVolume,
-		TakerBuyQuoteVolume: symbolScreeningKCandle.TakerBuyQuoteVolume,
-		TradeCount:          symbolScreeningKCandle.TradeCount,
-		MarkOpen:            symbolScreeningKCandle.MarkOpen,
-		MarkHigh:            symbolScreeningKCandle.MarkHigh,
-		MarkLow:             symbolScreeningKCandle.MarkLow,
-		MarkClose:           symbolScreeningKCandle.MarkClose,
+		Symbol:              s.Symbol,
+		OpenTime:            s.OpenTime.UTC(),
+		Open:                s.Open,
+		High:                s.High,
+		Low:                 s.Low,
+		Close:               s.Close,
+		Volume:              s.Volume,
+		QuoteVolume:         s.QuoteVolume,
+		TakerBuyBaseVolume:  s.TakerBuyBaseVolume,
+		TakerBuyQuoteVolume: s.TakerBuyQuoteVolume,
+		TradeCount:          s.TradeCount,
+		MarkOpen:            s.MarkOpen,
+		MarkHigh:            s.MarkHigh,
+		MarkLow:             s.MarkLow,
+		MarkClose:           s.MarkClose,
 	}
 }

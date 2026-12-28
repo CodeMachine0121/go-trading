@@ -101,12 +101,12 @@ func NewContractRunTermsDomain(
 	return ContractRunTermsDomain{leverage: declaredLeverage, tradingMode: tradingMode}, nil
 }
 
-func (termsDomain ContractRunTermsDomain) Leverage() decimal.NullDecimal {
-	return decimal.NewNullDecimal(termsDomain.leverage)
+func (c ContractRunTermsDomain) Leverage() decimal.NullDecimal {
+	return decimal.NewNullDecimal(c.leverage)
 }
 
-func (termsDomain ContractRunTermsDomain) TradingMode() string {
-	return string(termsDomain.tradingMode.Value())
+func (c ContractRunTermsDomain) TradingMode() string {
+	return string(c.tradingMode.Value())
 }
 
 // SignalSourceIntervalsDomain is the intervals a trading strategy's sources declare; it expects at least one source.
@@ -128,13 +128,13 @@ func NewSignalSourceIntervalsDomain(signalSources []ResolvedSignalSourceDto) Sig
 }
 
 // Finest is the interval the trading strategy replays at.
-func (intervalsDomain SignalSourceIntervalsDomain) Finest() string {
-	if len(intervalsDomain.readable) == 0 {
-		return intervalsDomain.firstDeclared
+func (s SignalSourceIntervalsDomain) Finest() string {
+	if len(s.readable) == 0 {
+		return s.firstDeclared
 	}
 
 	return string(NewReplayPaceDomain(
-		intervalsDomain.readable, make([]int, len(intervalsDomain.readable))).Interval().Value())
+		s.readable, make([]int, len(s.readable))).Interval().Value())
 }
 
 // BacktestRunAdmissionDomain is the per-owner cap on runs queued or running at once: the queue is shared, so one person cannot fill it.
@@ -152,9 +152,9 @@ func NewBacktestRunAdmissionDomain(ownerActiveLimit int) BacktestRunAdmissionDom
 	return BacktestRunAdmissionDomain{ownerActiveLimit: ownerActiveLimit}
 }
 
-func (admissionDomain BacktestRunAdmissionDomain) CheckActiveCount(ownerActiveCount int) error {
-	if ownerActiveCount >= admissionDomain.ownerActiveLimit {
-		return &backtestRunOwnerLimitError{limit: admissionDomain.ownerActiveLimit}
+func (b BacktestRunAdmissionDomain) CheckActiveCount(ownerActiveCount int) error {
+	if ownerActiveCount >= b.ownerActiveLimit {
+		return &backtestRunOwnerLimitError{limit: b.ownerActiveLimit}
 	}
 
 	return nil
@@ -195,11 +195,11 @@ type backtestRunOwnerLimitError struct {
 	limit int
 }
 
-func (ownerLimitError *backtestRunOwnerLimitError) Error() string {
-	return fmt.Sprintf("你同時最多 %d 筆回測在排隊或進行中，等其中一筆結束再送", ownerLimitError.limit)
+func (b *backtestRunOwnerLimitError) Error() string {
+	return fmt.Sprintf("你同時最多 %d 筆回測在排隊或進行中，等其中一筆結束再送", b.limit)
 }
 
-func (ownerLimitError *backtestRunOwnerLimitError) Unwrap() error {
+func (b *backtestRunOwnerLimitError) Unwrap() error {
 	return ErrBacktestRunOwnerLimitReached
 }
 

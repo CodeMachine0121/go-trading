@@ -14,22 +14,22 @@ type TradingStrategySignalSource struct {
 	ParameterValues []TradingStrategySignalSourceParameterValue `gorm:"foreignKey:TradingStrategySignalSourceID;constraint:fk_TradingStrategySignalSources_parameter_values,OnDelete:CASCADE"`
 }
 
-func (tradingStrategySignalSource TradingStrategySignalSource) TableName() string {
+func (t TradingStrategySignalSource) TableName() string {
 	return "TradingStrategySignalSources"
 }
 
-func (tradingStrategySignalSource TradingStrategySignalSource) ToDto() TradingStrategySignalSourceDto {
+func (t TradingStrategySignalSource) ToDto() TradingStrategySignalSourceDto {
 	// A list even when no value is set.
 	parameterValueDtos := make(
-		[]strategyscript.StrategyScriptParameterValueDto, 0, len(tradingStrategySignalSource.ParameterValues))
-	for _, parameterValue := range tradingStrategySignalSource.ParameterValues {
+		[]strategyscript.StrategyScriptParameterValueDto, 0, len(t.ParameterValues))
+	for _, parameterValue := range t.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, parameterValue.ToDto())
 	}
 
 	return TradingStrategySignalSourceDto{
-		Label:               tradingStrategySignalSource.Label,
-		StrategyScriptID:    tradingStrategySignalSource.StrategyScriptID,
-		AggregationInterval: tradingStrategySignalSource.AggregationInterval,
+		Label:               t.Label,
+		StrategyScriptID:    t.StrategyScriptID,
+		AggregationInterval: t.AggregationInterval,
 		ParameterValues:     parameterValueDtos,
 	}
 }
@@ -42,13 +42,13 @@ type TradingStrategySignalSourceParameterValue struct {
 	Value                         float64 `gorm:"column:value;not null"`
 }
 
-func (parameterValue TradingStrategySignalSourceParameterValue) TableName() string {
+func (t TradingStrategySignalSourceParameterValue) TableName() string {
 	return "TradingStrategySignalSourceParameterValues"
 }
 
-func (parameterValue TradingStrategySignalSourceParameterValue) ToDto() strategyscript.StrategyScriptParameterValueDto {
+func (t TradingStrategySignalSourceParameterValue) ToDto() strategyscript.StrategyScriptParameterValueDto {
 	return strategyscript.StrategyScriptParameterValueDto{
-		Name:  parameterValue.Name,
-		Value: parameterValue.Value,
+		Name:  t.Name,
+		Value: t.Value,
 	}
 }

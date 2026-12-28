@@ -8,7 +8,7 @@ type windowProgressSink struct {
 	barsPerWindow int
 }
 
-func (windowProgressSink windowProgressSink) ReplayAdvanced(completedWindowCount int, windowCount int) {
-	windowProgressSink.whole.ReplayAdvanced(
-		completedWindowCount*windowProgressSink.barsPerWindow, windowCount*windowProgressSink.barsPerWindow)
+func (w windowProgressSink) ReplayAdvanced(completedWindowCount int, windowCount int) {
+	w.whole.ReplayAdvanced(
+		completedWindowCount*w.barsPerWindow, windowCount*w.barsPerWindow)
 }

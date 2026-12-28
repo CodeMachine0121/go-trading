@@ -22,25 +22,25 @@ type SymbolScreeningProfileRequest struct {
 	BaselineSymbols                []string                                             `json:"baselineSymbols"`
 }
 
-func (request SymbolScreeningProfileRequest) ToWriteDto() SymbolScreeningProfileWriteDto {
-	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(request.ParameterValues))
-	for _, valueRequest := range request.ParameterValues {
+func (s SymbolScreeningProfileRequest) ToWriteDto() SymbolScreeningProfileWriteDto {
+	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(s.ParameterValues))
+	for _, valueRequest := range s.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, valueRequest.ToValueDto())
 	}
 
 	return SymbolScreeningProfileWriteDto{
-		Name:                           request.Name,
-		StrategyScriptID:               request.StrategyScriptID,
+		Name:                           s.Name,
+		StrategyScriptID:               s.StrategyScriptID,
 		ParameterValues:                parameterValueDtos,
-		AggregationInterval:            request.AggregationInterval,
-		TradingMode:                    request.TradingMode,
-		Leverage:                       request.Leverage.ToDecimalPointer(),
-		EntryCostPercentage:            request.EntryCostPercentage.ToDecimalPointer(),
-		SlippagePercentage:             request.SlippagePercentage.ToDecimalPointer(),
-		HistoryDays:                    request.HistoryDays,
-		SegmentCount:                   request.SegmentCount,
-		MinimumTradeCount:              request.MinimumTradeCount,
-		MinimumAverageDailyQuoteVolume: request.MinimumAverageDailyQuoteVolume.ToDecimalPointer(),
-		BaselineSymbols:                request.BaselineSymbols,
+		AggregationInterval:            s.AggregationInterval,
+		TradingMode:                    s.TradingMode,
+		Leverage:                       s.Leverage.ToDecimalPointer(),
+		EntryCostPercentage:            s.EntryCostPercentage.ToDecimalPointer(),
+		SlippagePercentage:             s.SlippagePercentage.ToDecimalPointer(),
+		HistoryDays:                    s.HistoryDays,
+		SegmentCount:                   s.SegmentCount,
+		MinimumTradeCount:              s.MinimumTradeCount,
+		MinimumAverageDailyQuoteVolume: s.MinimumAverageDailyQuoteVolume.ToDecimalPointer(),
+		BaselineSymbols:                s.BaselineSymbols,
 	}
 }

@@ -21,14 +21,14 @@ func NewBacktestPortfolioResultDomain(
 	return BacktestPortfolioResultDomain{portfolio: portfolio, sleeves: sleeves}
 }
 
-func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() BacktestResultDto {
-	portfolio := portfolioResultDomain.portfolio
+func (b BacktestPortfolioResultDomain) ToDto() BacktestResultDto {
+	portfolio := b.portfolio
 	reportDto := PortfolioReportDto{
 		Portfolio: BacktestPortfolioDto{Symbols: portfolio.symbols, Weights: portfolio.request.Portfolio.Weights},
 	}
 	totals, trades := NewPortfolioTotalsDomain(), NewPortfolioTradesDomain()
 	accumulation, curves := NewPortfolioAccumulationDomain(), NewPortfolioCurvesDomain()
-	for symbolIndex, sleeve := range portfolioResultDomain.sleeves {
+	for symbolIndex, sleeve := range b.sleeves {
 		symbol := portfolio.symbols[symbolIndex]
 		totals.Add(sleeve.resultDto)
 		trades.Add(symbol, sleeve.resultDto.ClosedTrades)
@@ -37,17 +37,17 @@ func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() BacktestResul
 		reportDto.SymbolResults = append(reportDto.SymbolResults,
 			sleeve.ToPortfolioSymbolResultDto(symbol, reportDto.Portfolio.Weights[symbolIndex]))
 		reportDto.CorrelationMatrix = append(reportDto.CorrelationMatrix,
-			sleeve.CorrelationsWith(portfolioResultDomain.sleeves, symbolIndex))
+			sleeve.CorrelationsWith(b.sleeves, symbolIndex))
 	}
 
 	performance := curves.Measured(totals.InitialCapital(), accumulation)
 	summaryDto := performance.MeasuredOnto(
-		totals.SummaryDto(), portfolioResultDomain.sleeves[0].market.TradingDaysPerYear())
+		totals.SummaryDto(), b.sleeves[0].market.TradingDaysPerYear())
 	summaryDto.WinRate = trades.WinRate()
 	summaryDto.BacktestTradeStatisticsDto = trades.StatisticsDto()
 	reportDto.TotalTradeCount = summaryDto.PositionOpenCount
 
-	firstResultDto := portfolioResultDomain.sleeves[0].resultDto
+	firstResultDto := b.sleeves[0].resultDto
 	equityPointDtos := performance.equityCurve.PointDtos()
 
 	return BacktestResultDto{
@@ -75,28 +75,28 @@ func NewPortfolioTotalsDomain() *PortfolioTotalsDomain {
 	return &PortfolioTotalsDomain{}
 }
 
-func (totalsDomain *PortfolioTotalsDomain) Add(resultDto BacktestResultDto) {
-	totalsDomain.usedCandleCount += resultDto.UsedCandleCount
-	totalsDomain.summaryDto.InitialCapital = totalsDomain.summaryDto.InitialCapital.Add(resultDto.Summary.InitialCapital)
-	totalsDomain.summaryDto.PositionOpenCount += resultDto.Summary.PositionOpenCount
-	totalsDomain.summaryDto.StopLossExitCount += resultDto.Summary.StopLossExitCount
-	totalsDomain.summaryDto.TakeProfitExitCount += resultDto.Summary.TakeProfitExitCount
-	totalsDomain.summaryDto.ConflictedCandleCount += resultDto.Summary.ConflictedCandleCount
-	totalsDomain.summaryDto.TotalTransactionCost = totalsDomain.summaryDto.TotalTransactionCost.Add(
+func (p *PortfolioTotalsDomain) Add(resultDto BacktestResultDto) {
+	p.usedCandleCount += resultDto.UsedCandleCount
+	p.summaryDto.InitialCapital = p.summaryDto.InitialCapital.Add(resultDto.Summary.InitialCapital)
+	p.summaryDto.PositionOpenCount += resultDto.Summary.PositionOpenCount
+	p.summaryDto.StopLossExitCount += resultDto.Summary.StopLossExitCount
+	p.summaryDto.TakeProfitExitCount += resultDto.Summary.TakeProfitExitCount
+	p.summaryDto.ConflictedCandleCount += resultDto.Summary.ConflictedCandleCount
+	p.summaryDto.TotalTransactionCost = p.summaryDto.TotalTransactionCost.Add(
 		resultDto.Summary.TotalTransactionCost)
 }
 
-func (totalsDomain *PortfolioTotalsDomain) UsedCandleCount() int {
-	return totalsDomain.usedCandleCount
+func (p *PortfolioTotalsDomain) UsedCandleCount() int {
+	return p.usedCandleCount
 }
 
-func (totalsDomain *PortfolioTotalsDomain) InitialCapital() decimal.Decimal {
-	return totalsDomain.summaryDto.InitialCapital
+func (p *PortfolioTotalsDomain) InitialCapital() decimal.Decimal {
+	return p.summaryDto.InitialCapital
 }
 
 // SummaryDto leaves every figure that is not a sum empty.
-func (totalsDomain *PortfolioTotalsDomain) SummaryDto() BacktestSummaryDto {
-	return totalsDomain.summaryDto
+func (p *PortfolioTotalsDomain) SummaryDto() BacktestSummaryDto {
+	return p.summaryDto
 }
 
 // PortfolioAccumulationDomain gathers every symbol's deposits, purchases and whole months; it stays empty unless the replays accumulated.
@@ -113,25 +113,25 @@ func NewPortfolioAccumulationDomain() *PortfolioAccumulationDomain {
 	}
 }
 
-func (accumulationDomain *PortfolioAccumulationDomain) Add(sleeve BacktestSleeveDomain) {
+func (p *PortfolioAccumulationDomain) Add(sleeve BacktestSleeveDomain) {
 	if sleeve.resultDto.DcaReportDto == nil {
 		return
 	}
 
-	accumulationDomain.accumulates = true
-	accumulationDomain.depositDtos = append(accumulationDomain.depositDtos, sleeve.resultDto.Deposits...)
-	accumulationDomain.orderDtos = append(accumulationDomain.orderDtos, sleeve.resultDto.Orders...)
-	accumulationDomain.months.Add(sleeve.completeMonths)
+	p.accumulates = true
+	p.depositDtos = append(p.depositDtos, sleeve.resultDto.Deposits...)
+	p.orderDtos = append(p.orderDtos, sleeve.resultDto.Orders...)
+	p.months.Add(sleeve.completeMonths)
 }
 
-func (accumulationDomain *PortfolioAccumulationDomain) Accumulates() bool {
-	return accumulationDomain.accumulates
+func (p *PortfolioAccumulationDomain) Accumulates() bool {
+	return p.accumulates
 }
 
 // DepositedByOpenTime is keyed by Unix seconds.
-func (accumulationDomain *PortfolioAccumulationDomain) DepositedByOpenTime() map[int64]decimal.Decimal {
+func (p *PortfolioAccumulationDomain) DepositedByOpenTime() map[int64]decimal.Decimal {
 	depositedByOpenTime := make(map[int64]decimal.Decimal)
-	for _, depositDto := range accumulationDomain.depositDtos {
+	for _, depositDto := range p.depositDtos {
 		openTime := depositDto.Time.Unix()
 		depositedByOpenTime[openTime] = depositedByOpenTime[openTime].Add(depositDto.Amount)
 	}
@@ -140,19 +140,19 @@ func (accumulationDomain *PortfolioAccumulationDomain) DepositedByOpenTime() map
 }
 
 // ReportDtoOver is nil unless the replays accumulated.
-func (accumulationDomain *PortfolioAccumulationDomain) ReportDtoOver(ledger *CashFlowLedgerDomain) *DcaReportDto {
-	if !accumulationDomain.accumulates {
+func (p *PortfolioAccumulationDomain) ReportDtoOver(ledger *CashFlowLedgerDomain) *DcaReportDto {
+	if !p.accumulates {
 		return nil
 	}
 
-	slices.SortStableFunc(accumulationDomain.depositDtos, func(one DcaDepositDto, other DcaDepositDto) int {
+	slices.SortStableFunc(p.depositDtos, func(one DcaDepositDto, other DcaDepositDto) int {
 		return one.Time.Compare(other.Time)
 	})
-	slices.SortStableFunc(accumulationDomain.orderDtos, func(one DcaOrderDto, other DcaOrderDto) int {
+	slices.SortStableFunc(p.orderDtos, func(one DcaOrderDto, other DcaOrderDto) int {
 		return one.Time.Compare(other.Time)
 	})
-	dcaReportDto := NewDcaPerformanceDomain(ledger, accumulationDomain.months.Months(),
-		accumulationDomain.depositDtos, accumulationDomain.orderDtos).ToDto()
+	dcaReportDto := NewDcaPerformanceDomain(ledger, p.months.Months(),
+		p.depositDtos, p.orderDtos).ToDto()
 	// One average over shares of different symbols would mean nothing.
 	for monthIndex := range dcaReportDto.MonthlyStats {
 		dcaReportDto.MonthlyStats[monthIndex].AverageEntryPrice = decimal.NullDecimal{}
@@ -170,25 +170,25 @@ func NewPortfolioMonthsDomain() *PortfolioMonthsDomain {
 	return &PortfolioMonthsDomain{months: make([]ReplayMonthVo, 0)}
 }
 
-func (monthsDomain *PortfolioMonthsDomain) Add(symbolMonths []ReplayMonthVo) {
+func (p *PortfolioMonthsDomain) Add(symbolMonths []ReplayMonthVo) {
 	for _, symbolMonth := range symbolMonths {
-		monthIndex := slices.IndexFunc(monthsDomain.months, func(month ReplayMonthVo) bool {
+		monthIndex := slices.IndexFunc(p.months, func(month ReplayMonthVo) bool {
 			return month.Month == symbolMonth.Month
 		})
 		if monthIndex < 0 {
-			monthsDomain.months = append(monthsDomain.months, symbolMonth)
+			p.months = append(p.months, symbolMonth)
 			continue
 		}
-		monthsDomain.months[monthIndex] = monthsDomain.months[monthIndex].Covering(symbolMonth)
+		p.months[monthIndex] = p.months[monthIndex].Covering(symbolMonth)
 	}
-	slices.SortFunc(monthsDomain.months, func(one ReplayMonthVo, other ReplayMonthVo) int {
+	slices.SortFunc(p.months, func(one ReplayMonthVo, other ReplayMonthVo) int {
 		return one.FirstOpenTime.Compare(other.FirstOpenTime)
 	})
 }
 
 // Months are oldest first.
-func (monthsDomain *PortfolioMonthsDomain) Months() []ReplayMonthVo {
-	return monthsDomain.months
+func (p *PortfolioMonthsDomain) Months() []ReplayMonthVo {
+	return p.months
 }
 
 // PortfolioTradesDomain gathers the closed trades of every symbol and measures them as one account's, in the order they closed, which is also the order a losing streak is counted in.
@@ -200,40 +200,40 @@ func NewPortfolioTradesDomain() *PortfolioTradesDomain {
 	return &PortfolioTradesDomain{closedTradeDtos: make([]position.ClosedTradeDto, 0)}
 }
 
-func (tradesDomain *PortfolioTradesDomain) Add(symbol string, closedTradeDtos []position.ClosedTradeDto) {
+func (p *PortfolioTradesDomain) Add(symbol string, closedTradeDtos []position.ClosedTradeDto) {
 	for _, closedTradeDto := range closedTradeDtos {
 		closedTradeDto.Symbol = symbol
-		tradesDomain.closedTradeDtos = append(tradesDomain.closedTradeDtos, closedTradeDto)
+		p.closedTradeDtos = append(p.closedTradeDtos, closedTradeDto)
 	}
-	slices.SortStableFunc(tradesDomain.closedTradeDtos, func(one position.ClosedTradeDto, other position.ClosedTradeDto) int {
+	slices.SortStableFunc(p.closedTradeDtos, func(one position.ClosedTradeDto, other position.ClosedTradeDto) int {
 		return one.ExitTime.Compare(other.ExitTime)
 	})
 }
 
-func (tradesDomain *PortfolioTradesDomain) ToDtos() []position.ClosedTradeDto {
-	return tradesDomain.closedTradeDtos
+func (p *PortfolioTradesDomain) ToDtos() []position.ClosedTradeDto {
+	return p.closedTradeDtos
 }
 
 // WinRate is nil when nothing has closed, so it is not read as losing every time.
-func (tradesDomain *PortfolioTradesDomain) WinRate() *float64 {
-	if len(tradesDomain.closedTradeDtos) == 0 {
+func (p *PortfolioTradesDomain) WinRate() *float64 {
+	if len(p.closedTradeDtos) == 0 {
 		return nil
 	}
 
 	winCount := 0
-	for _, closedTradeDto := range tradesDomain.closedTradeDtos {
+	for _, closedTradeDto := range p.closedTradeDtos {
 		if closedTradeDto.Profit.IsPositive() {
 			winCount++
 		}
 	}
-	winRate := float64(winCount) / float64(len(tradesDomain.closedTradeDtos))
+	winRate := float64(winCount) / float64(len(p.closedTradeDtos))
 
 	return &winRate
 }
 
-func (tradesDomain *PortfolioTradesDomain) StatisticsDto() BacktestTradeStatisticsDto {
-	outcomes := make([]position.TradeOutcomeVo, 0, len(tradesDomain.closedTradeDtos))
-	for _, closedTradeDto := range tradesDomain.closedTradeDtos {
+func (p *PortfolioTradesDomain) StatisticsDto() BacktestTradeStatisticsDto {
+	outcomes := make([]position.TradeOutcomeVo, 0, len(p.closedTradeDtos))
+	for _, closedTradeDto := range p.closedTradeDtos {
 		transactionCost := closedTradeDto.EntryCost.Add(closedTradeDto.ExitCost)
 		outcomes = append(outcomes, position.TradeOutcomeVo{
 			NetProfit:       closedTradeDto.Profit,

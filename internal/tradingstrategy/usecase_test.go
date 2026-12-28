@@ -57,15 +57,15 @@ func newTradingStrategyUseCaseUnderTest(t *testing.T) tradingStrategyUseCaseUnde
 
 // expectMarketplaceQuestion covers somebody else's script, where only the marketplace gate can
 // still open.
-func (underTest tradingStrategyUseCaseUnderTest) expectMarketplaceQuestion() {
-	underTest.publishedStrategyScriptRepository.EXPECT().
+func (t tradingStrategyUseCaseUnderTest) expectMarketplaceQuestion() {
+	t.publishedStrategyScriptRepository.EXPECT().
 		FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 }
 
 // expectFollowingBots is what the bots say when asked who is using these rules.
-func (underTest tradingStrategyUseCaseUnderTest) expectFollowingBots(bots ...strategybot.StrategyBot) {
-	underTest.strategyBotRepository.EXPECT().
+func (t tradingStrategyUseCaseUnderTest) expectFollowingBots(bots ...strategybot.StrategyBot) {
+	t.strategyBotRepository.EXPECT().
 		ListByTradingStrategy(mock.Anything, tradingStrategyID).Return(bots, nil).Once()
 }
 

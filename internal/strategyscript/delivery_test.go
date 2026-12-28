@@ -67,14 +67,14 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 	}
 }
 
-func (fixture strategyScriptRouterUnderTest) send(
+func (s strategyScriptRouterUnderTest) send(
 	method string, target string, body string,
 ) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	s.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }

@@ -35,8 +35,8 @@ func NewBacktestSimulationDomain(
 }
 
 // ToDto produces the summary, trades and equity curve in a single walk so they cannot disagree.
-func (backtestSimulationDomain BacktestSimulationDomain) ToDto() BacktestResultDto {
-	backtest := backtestSimulationDomain.backtest
+func (b BacktestSimulationDomain) ToDto() BacktestResultDto {
+	backtest := b.backtest
 	account := NewBacktestAccountDomain(
 		backtest.initialCapital,
 		backtest.positionTerms)
@@ -46,14 +46,14 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() BacktestResultD
 		backtest.positionTerms.TransactionCosts(),
 		backtest.positionTerms.Slippage())
 
-	for candleIndex, inputKCandle := range backtestSimulationDomain.inputKCandles {
+	for candleIndex, inputKCandle := range b.inputKCandles {
 		candleTime := time.Unix(inputKCandle.OpenTimeUnixSeconds, 0).UTC()
 		closePrice := decimal.NewFromFloat(inputKCandle.Close)
 
 		// Next-open fills apply the previous bar's signal at this bar's open before checking exits, since this bar's high and low come after that fill; the last bar's signal is never filled.
 		if backtest.fillTiming.FillsAtNextOpen() {
 			if candleIndex > 0 {
-				previousSignal := backtestSimulationDomain.signals[candleIndex-1]
+				previousSignal := b.signals[candleIndex-1]
 				openPrice := decimal.NewFromFloat(inputKCandle.Open)
 				account.Apply(previousSignal, candleTime, openPrice)
 				buyAndHold.FillAt(openPrice)
@@ -67,7 +67,7 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() BacktestResultD
 
 		// Close fills check exits before the signal, so a position opened at this close is first examined on the next candle.
 		account.ApplyExitLevels(inputKCandle, candleTime)
-		account.Apply(backtestSimulationDomain.signals[candleIndex], candleTime, closePrice)
+		account.Apply(b.signals[candleIndex], candleTime, closePrice)
 		buyAndHold.FillAt(closePrice)
 		equityCurve.Record(candleTime, account.EquityAt(closePrice))
 		buyAndHold.Record(candleTime, closePrice)
@@ -84,7 +84,7 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() BacktestResultD
 		TotalTransactionCost:       account.TotalTransactionCost(),
 		BacktestTradeStatisticsDto: account.TradeStatisticsDto(),
 		BacktestRiskAdjustedReturnDto: equityCurve.RiskAdjustedReturnDto(
-			backtestSimulationDomain.tradingDaysPerYear),
+			b.tradingDaysPerYear),
 		BacktestBuyAndHoldBenchmarkDto: buyAndHold.ToDto(equityCurve.FinalEquity()),
 	}
 	// WinRate stays absent when nothing closed, so "no trades" is not reported as "every trade lost".
@@ -94,7 +94,7 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() BacktestResultD
 
 	return BacktestResultDto{
 		FillTiming:      string(backtest.fillTiming.Value()),
-		UsedCandleCount: len(backtestSimulationDomain.inputKCandles),
+		UsedCandleCount: len(b.inputKCandles),
 		Summary:         backtestSummaryDto,
 		ClosedTrades:    account.ClosedTradeDtos(),
 		EquityCurve:     equityCurve.PointDtos(),
@@ -124,23 +124,23 @@ func NewBacktestAccountDomain(
 
 // ApplyExitLevels closes the open position if this candle reached its stop or target, and is a no-op without distances.
 // It runs before the candle's signal, so an entry candle cannot stop itself out and a stopped-out candle still hears its signal.
-func (backtestAccountDomain *BacktestAccountDomain) ApplyExitLevels(
+func (b *BacktestAccountDomain) ApplyExitLevels(
 	kCandle kcandle.KCandleVo, candleTime time.Time,
 ) {
-	if !backtestAccountDomain.hasOpenPosition {
+	if !b.hasOpenPosition {
 		return
 	}
 
-	closedTrade, isExited := backtestAccountDomain.openPosition.ExitOn(kCandle, candleTime)
+	closedTrade, isExited := b.openPosition.ExitOn(kCandle, candleTime)
 	if !isExited {
 		return
 	}
 
-	backtestAccountDomain.settleOpenPosition(closedTrade)
+	b.settleOpenPosition(closedTrade)
 }
 
 // Apply carries out one candle's target position (see SignalDomain.TargetPosition) at the fill price; asking for what is already held does nothing.
-func (backtestAccountDomain *BacktestAccountDomain) Apply(
+func (b *BacktestAccountDomain) Apply(
 	signal position.SignalDomain, candleTime time.Time, fillPrice decimal.Decimal,
 ) {
 	targetPosition := signal.TargetPosition()
@@ -151,13 +151,13 @@ func (backtestAccountDomain *BacktestAccountDomain) Apply(
 
 	wantsPosition := targetPosition.WantsPosition()
 
-	if backtestAccountDomain.hasOpenPosition {
+	if b.hasOpenPosition {
 		if wantsPosition {
 			return
 		}
 
-		backtestAccountDomain.settleOpenPosition(
-			backtestAccountDomain.openPosition.ClosedBySignalAt(candleTime, fillPrice))
+		b.settleOpenPosition(
+			b.openPosition.ClosedBySignalAt(candleTime, fillPrice))
 	}
 
 	if !wantsPosition {
@@ -165,47 +165,47 @@ func (backtestAccountDomain *BacktestAccountDomain) Apply(
 	}
 
 	// An unaffordable opening is silently skipped; sizing, costs and exit levels all come from the position terms.
-	openedPosition, isOpened := backtestAccountDomain.positionTerms.OpenFor(
-		candleTime, fillPrice, backtestAccountDomain.availableCash)
+	openedPosition, isOpened := b.positionTerms.OpenFor(
+		candleTime, fillPrice, b.availableCash)
 	if !isOpened {
 		return
 	}
 
 	// Stake and entry cost are withdrawn together; the terms already guaranteed both fit.
-	backtestAccountDomain.availableCash = backtestAccountDomain.availableCash.
+	b.availableCash = b.availableCash.
 		Sub(openedPosition.Stake()).Sub(openedPosition.EntryCost())
-	backtestAccountDomain.openPosition = openedPosition
-	backtestAccountDomain.hasOpenPosition = true
-	backtestAccountDomain.positionOpenCount++
+	b.openPosition = openedPosition
+	b.hasOpenPosition = true
+	b.positionOpenCount++
 }
 
 // settleOpenPosition is shared by both exit paths so the cash return can never be forgotten in one of them.
-func (backtestAccountDomain *BacktestAccountDomain) settleOpenPosition(
+func (b *BacktestAccountDomain) settleOpenPosition(
 	closedTrade position.ClosedTradeVo,
 ) {
-	backtestAccountDomain.closedTrades = append(
-		backtestAccountDomain.closedTrades, closedTrade)
-	backtestAccountDomain.availableCash = backtestAccountDomain.availableCash.
-		Add(backtestAccountDomain.openPosition.CashReturnedFor(closedTrade))
-	backtestAccountDomain.hasOpenPosition = false
+	b.closedTrades = append(
+		b.closedTrades, closedTrade)
+	b.availableCash = b.availableCash.
+		Add(b.openPosition.CashReturnedFor(closedTrade))
+	b.hasOpenPosition = false
 }
 
 // EquityAt values any open position as if closed at price.
-func (backtestAccountDomain *BacktestAccountDomain) EquityAt(
+func (b *BacktestAccountDomain) EquityAt(
 	price decimal.Decimal,
 ) decimal.Decimal {
-	if !backtestAccountDomain.hasOpenPosition {
-		return backtestAccountDomain.availableCash
+	if !b.hasOpenPosition {
+		return b.availableCash
 	}
 
-	return backtestAccountDomain.availableCash.Add(
-		backtestAccountDomain.openPosition.ValueAt(price))
+	return b.availableCash.Add(
+		b.openPosition.ValueAt(price))
 }
 
 // ClosedTradeDtos returns finished round trips earliest first, excluding any open position.
-func (backtestAccountDomain *BacktestAccountDomain) ClosedTradeDtos() []position.ClosedTradeDto {
-	closedTradeDtos := make([]position.ClosedTradeDto, 0, len(backtestAccountDomain.closedTrades))
-	for _, closedTrade := range backtestAccountDomain.closedTrades {
+func (b *BacktestAccountDomain) ClosedTradeDtos() []position.ClosedTradeDto {
+	closedTradeDtos := make([]position.ClosedTradeDto, 0, len(b.closedTrades))
+	for _, closedTrade := range b.closedTrades {
 		closedTradeDtos = append(closedTradeDtos, closedTrade.ToDto())
 	}
 
@@ -213,11 +213,11 @@ func (backtestAccountDomain *BacktestAccountDomain) ClosedTradeDtos() []position
 }
 
 // ExitCountFor is derived from the trade list rather than a separate counter, so it can never disagree with it.
-func (backtestAccountDomain *BacktestAccountDomain) ExitCountFor(
+func (b *BacktestAccountDomain) ExitCountFor(
 	exitReason position.TradeExitReasonVo,
 ) int {
 	exitCount := 0
-	for _, closedTrade := range backtestAccountDomain.closedTrades {
+	for _, closedTrade := range b.closedTrades {
 		if closedTrade.ExitReason == exitReason {
 			exitCount++
 		}
@@ -227,46 +227,46 @@ func (backtestAccountDomain *BacktestAccountDomain) ExitCountFor(
 }
 
 // TotalTransactionCost sums both charges on finished trades plus the already-paid entry charge of an open position, derived from the trade list.
-func (backtestAccountDomain *BacktestAccountDomain) TotalTransactionCost() decimal.Decimal {
+func (b *BacktestAccountDomain) TotalTransactionCost() decimal.Decimal {
 	totalTransactionCost := decimal.Zero
-	for _, closedTrade := range backtestAccountDomain.closedTrades {
+	for _, closedTrade := range b.closedTrades {
 		totalTransactionCost = totalTransactionCost.
 			Add(closedTrade.EntryCost).Add(closedTrade.ExitCost)
 	}
 
-	if backtestAccountDomain.hasOpenPosition {
+	if b.hasOpenPosition {
 		totalTransactionCost = totalTransactionCost.Add(
-			backtestAccountDomain.openPosition.EntryCost())
+			b.openPosition.EntryCost())
 	}
 
 	return totalTransactionCost
 }
 
 // PositionOpenCount excludes openings skipped for lack of cash.
-func (backtestAccountDomain *BacktestAccountDomain) PositionOpenCount() int {
-	return backtestAccountDomain.positionOpenCount
+func (b *BacktestAccountDomain) PositionOpenCount() int {
+	return b.positionOpenCount
 }
 
 // WinRate returns false when no trade has finished, so "nothing finished" is distinguishable from "every trade lost".
-func (backtestAccountDomain *BacktestAccountDomain) WinRate() (float64, bool) {
-	if len(backtestAccountDomain.closedTrades) == 0 {
+func (b *BacktestAccountDomain) WinRate() (float64, bool) {
+	if len(b.closedTrades) == 0 {
 		return 0, false
 	}
 
 	winCount := 0
-	for _, closedTrade := range backtestAccountDomain.closedTrades {
+	for _, closedTrade := range b.closedTrades {
 		if closedTrade.IsWin() {
 			winCount++
 		}
 	}
 
-	return float64(winCount) / float64(len(backtestAccountDomain.closedTrades)), true
+	return float64(winCount) / float64(len(b.closedTrades)), true
 }
 
 // TradeStatisticsDto summarises finished round trips only.
-func (backtestAccountDomain *BacktestAccountDomain) TradeStatisticsDto() BacktestTradeStatisticsDto {
-	outcomes := make([]position.TradeOutcomeVo, 0, len(backtestAccountDomain.closedTrades))
-	for _, closedTrade := range backtestAccountDomain.closedTrades {
+func (b *BacktestAccountDomain) TradeStatisticsDto() BacktestTradeStatisticsDto {
+	outcomes := make([]position.TradeOutcomeVo, 0, len(b.closedTrades))
+	for _, closedTrade := range b.closedTrades {
 		outcomes = append(outcomes, closedTrade.ToOutcomeVo())
 	}
 

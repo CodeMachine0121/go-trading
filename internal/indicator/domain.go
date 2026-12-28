@@ -31,12 +31,12 @@ type candleCountExceededError struct {
 	maxCandleCount    int
 }
 
-func (exceeded *candleCountExceededError) Error() string {
+func (c *candleCountExceededError) Error() string {
 	return fmt.Sprintf("%v: 這一段配上回看根數要用到 %d 根，超過單次可用的最大根數（最多 %d 根）",
-		ErrIndicatorCalculationValidation, exceeded.neededCandleCount, exceeded.maxCandleCount)
+		ErrIndicatorCalculationValidation, c.neededCandleCount, c.maxCandleCount)
 }
 
-func (exceeded *candleCountExceededError) Unwrap() []error {
+func (c *candleCountExceededError) Unwrap() []error {
 	return []error{ErrIndicatorCalculationValidation, ErrIndicatorCalculationCandleCountExceeded}
 }
 
@@ -67,14 +67,14 @@ type candleCoverageTooThinError struct {
 	minimumCandleCount   int
 }
 
-func (tooThin *candleCoverageTooThinError) Error() string {
+func (c *candleCoverageTooThinError) Error() string {
 	return fmt.Sprintf(
 		"%v: K 線不足，走完的刻度區間目前湊得出 %d 根，但這支算法至少要 %d 根才算得出一個值",
 		ErrIndicatorCalculationValidation,
-		tooThin.availableCandleCount, tooThin.minimumCandleCount)
+		c.availableCandleCount, c.minimumCandleCount)
 }
 
-func (tooThin *candleCoverageTooThinError) Unwrap() []error {
+func (c *candleCoverageTooThinError) Unwrap() []error {
 	return []error{ErrIndicatorCalculationValidation, ErrIndicatorCalculationCandleCoverageTooThin}
 }
 
@@ -90,12 +90,12 @@ type observationWindowHoldsNoTradingError struct {
 	market market.MarketVo
 }
 
-func (holdsNoTrading *observationWindowHoldsNoTradingError) Error() string {
+func (o *observationWindowHoldsNoTradingError) Error() string {
 	return fmt.Sprintf("%v: 要看的這一段時間裡，%s 沒有交易——換彙總刻度沒有用，請改看有交易的時間",
-		ErrIndicatorCalculationValidation, holdsNoTrading.market)
+		ErrIndicatorCalculationValidation, o.market)
 }
 
-func (holdsNoTrading *observationWindowHoldsNoTradingError) Unwrap() []error {
+func (o *observationWindowHoldsNoTradingError) Unwrap() []error {
 	return []error{ErrIndicatorCalculationValidation, ErrObservationWindowHoldsNoTrading}
 }
 
@@ -120,12 +120,12 @@ type undeclaredParameterError struct {
 	name string
 }
 
-func (undeclared *undeclaredParameterError) Error() string {
+func (u *undeclaredParameterError) Error() string {
 	return fmt.Sprintf("%v: 算式取用了參數 %q，但這一次沒有宣告這個名字",
-		strategyscript.ErrIndicatorParameterNotDeclared, undeclared.name)
+		strategyscript.ErrIndicatorParameterNotDeclared, u.name)
 }
 
-func (undeclared *undeclaredParameterError) Unwrap() error {
+func (u *undeclaredParameterError) Unwrap() error {
 	return strategyscript.ErrIndicatorParameterNotDeclared
 }
 
@@ -214,44 +214,44 @@ func NewIndicatorCalculationDomain(
 }
 
 // ResultType is the already-parsed declaration, so it is interpreted only once.
-func (indicatorCalculationDomain IndicatorCalculationDomain) ResultType() strategyscript.IndicatorResultTypeDomain {
-	return indicatorCalculationDomain.resultType
+func (i IndicatorCalculationDomain) ResultType() strategyscript.IndicatorResultTypeDomain {
+	return i.resultType
 }
 
-func (indicatorCalculationDomain IndicatorCalculationDomain) Interval() market.AggregationIntervalDomain {
-	return indicatorCalculationDomain.interval
+func (i IndicatorCalculationDomain) Interval() market.AggregationIntervalDomain {
+	return i.interval
 }
 
 // ReadCutoff is the start of the bucket containing the end time; only candles opened strictly before it are read, so a half-formed bucket is never used, even for past end times.
-func (indicatorCalculationDomain IndicatorCalculationDomain) ReadCutoff() time.Time {
-	return indicatorCalculationDomain.interval.BucketStart(indicatorCalculationDomain.endTime)
+func (i IndicatorCalculationDomain) ReadCutoff() time.Time {
+	return i.interval.BucketStart(i.endTime)
 }
 
 // SourceCandleLimit is the stored-candle count for the requested buckets plus one spare; reading by count rather than time makes gaps free.
-func (indicatorCalculationDomain IndicatorCalculationDomain) SourceCandleLimit() int {
-	return indicatorCalculationDomain.interval.SourceCandleCount(
-		indicatorCalculationDomain.candleCount + spareBucketCount)
+func (i IndicatorCalculationDomain) SourceCandleLimit() int {
+	return i.interval.SourceCandleCount(
+		i.candleCount + spareBucketCount)
 }
 
 // SourceReach is where to look for the candles this calculation needs.
-func (indicatorCalculationDomain IndicatorCalculationDomain) SourceReach() kcandle.IndicatorSourceReachDomain {
+func (i IndicatorCalculationDomain) SourceReach() kcandle.IndicatorSourceReachDomain {
 	return kcandle.NewIndicatorSourceReachDomain(
-		indicatorCalculationDomain.symbol, indicatorCalculationDomain.interval,
-		indicatorCalculationDomain.candleCount, indicatorCalculationDomain.ReadCutoff())
+		i.symbol, i.interval,
+		i.candleCount, i.ReadCutoff())
 }
 
 // SelectInputCandles merges newest-first candles into finished buckets and returns up to candleCount of the latest, oldest first; a short history answers with fewer values.
 // The earliest bucket may be partial because backfill starts mid-bucket, and it is deliberately kept since a thin bucket cannot be told apart from a truncated one.
-func (indicatorCalculationDomain IndicatorCalculationDomain) SelectInputCandles(
+func (i IndicatorCalculationDomain) SelectInputCandles(
 	newestFirstKCandles []kcandle.KCandle,
 ) ([]kcandle.KCandleVo, error) {
 	buckets := kcandle.NewKCandleSeriesDomain(
-		indicatorCalculationDomain.symbol,
-		indicatorCalculationDomain.interval,
+		i.symbol,
+		i.interval,
 		newestFirstKCandles,
 	).Buckets()
 
-	usedCandleCount, coverageError := indicatorCalculationDomain.usableBucketCount(len(buckets))
+	usedCandleCount, coverageError := i.usableBucketCount(len(buckets))
 	if coverageError != nil {
 		return nil, coverageError
 	}
@@ -266,49 +266,49 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) SelectInputCandles(
 }
 
 // SelectContractInput applies SelectInputCandles' rules to contract candles, returning an alignment still to be completed with funding and positioning.
-func (indicatorCalculationDomain IndicatorCalculationDomain) SelectContractInput(
+func (i IndicatorCalculationDomain) SelectContractInput(
 	newestFirstContractKCandles []contractkcandle.ContractKCandle,
 ) (ContractKCandleAlignmentDomain, error) {
 	buckets := contractkcandle.NewContractKCandleSeriesDomain(
-		indicatorCalculationDomain.symbol,
-		indicatorCalculationDomain.interval,
+		i.symbol,
+		i.interval,
 		newestFirstContractKCandles,
 	).ToDto().KCandles
 
-	usedCandleCount, coverageError := indicatorCalculationDomain.usableBucketCount(len(buckets))
+	usedCandleCount, coverageError := i.usableBucketCount(len(buckets))
 	if coverageError != nil {
 		return ContractKCandleAlignmentDomain{}, coverageError
 	}
 
 	return NewContractKCandleAlignmentDomain(
-		indicatorCalculationDomain.interval, buckets[len(buckets)-usedCandleCount:]), nil
+		i.interval, buckets[len(buckets)-usedCandleCount:]), nil
 }
 
 // usableBucketCount returns the latest candleCount buckets, refusing when fewer than the declared look-back (at least one) are available.
 // Only declared look-backs are considered; an undeclared hard-coded period surfaces as a script failure.
-func (indicatorCalculationDomain IndicatorCalculationDomain) usableBucketCount(availableBucketCount int) (int, error) {
-	minimumCandleCount := max(1, indicatorCalculationDomain.parameters.MaximumLookbackCount())
+func (i IndicatorCalculationDomain) usableBucketCount(availableBucketCount int) (int, error) {
+	minimumCandleCount := max(1, i.parameters.MaximumLookbackCount())
 	if availableBucketCount < minimumCandleCount {
 		return 0, CandleCoverageTooThin(availableBucketCount, minimumCandleCount)
 	}
 
-	return min(indicatorCalculationDomain.candleCount, availableBucketCount), nil
+	return min(i.candleCount, availableBucketCount), nil
 }
 
 // ToResultDto builds the shared spot/contract result shape; a signal result carries the signal itself instead of named values.
-func (indicatorCalculationDomain IndicatorCalculationDomain) ToResultDto(
+func (i IndicatorCalculationDomain) ToResultDto(
 	openTimes []time.Time, indicatorValues map[string]IndicatorValueVo,
 ) IndicatorCalculationResultDto {
 	resultDto := IndicatorCalculationResultDto{
-		Symbol:              indicatorCalculationDomain.symbol,
-		Interval:            string(indicatorCalculationDomain.interval.Value()),
-		RequiredCandleCount: indicatorCalculationDomain.candleCount,
+		Symbol:              i.symbol,
+		Interval:            string(i.interval.Value()),
+		RequiredCandleCount: i.candleCount,
 		UsedCandleCount:     len(openTimes),
 		OpenTimes:           openTimes,
-		ResultType:          string(indicatorCalculationDomain.resultType.Value()),
+		ResultType:          string(i.resultType.Value()),
 	}
 
-	if indicatorCalculationDomain.resultType.IsSignal() {
+	if i.resultType.IsSignal() {
 		resultDto.Signal = string(indicatorValues[position.SignalIndicatorKey].Signal)
 		return resultDto
 	}
@@ -323,13 +323,13 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) ToResultDto(
 }
 
 // CandleCount is the buckets a full answer would need, exposed so callers can report a short stretch without re-deriving it.
-func (indicatorCalculationDomain IndicatorCalculationDomain) CandleCount() int {
-	return indicatorCalculationDomain.candleCount
+func (i IndicatorCalculationDomain) CandleCount() int {
+	return i.candleCount
 }
 
 // CheckSpotParameters refuses an order flow declaration on a spot calculation, whose bars carry no footprint; the contract calculation never asks.
-func (indicatorCalculationDomain IndicatorCalculationDomain) CheckSpotParameters() error {
-	if kindError := indicatorCalculationDomain.parameters.CheckMarketDataKind(
+func (i IndicatorCalculationDomain) CheckSpotParameters() error {
+	if kindError := i.parameters.CheckMarketDataKind(
 		market.NewSpotMarketDataKindDomain()); kindError != nil {
 		return fmt.Errorf("%w: %w", ErrIndicatorCalculationValidation, kindError)
 	}
@@ -338,6 +338,6 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) CheckSpotParameters
 }
 
 // Parameters carry each declared knob's settled value, from the run or its default.
-func (indicatorCalculationDomain IndicatorCalculationDomain) Parameters() strategyscript.StrategyScriptParametersDomain {
-	return indicatorCalculationDomain.parameters
+func (i IndicatorCalculationDomain) Parameters() strategyscript.StrategyScriptParametersDomain {
+	return i.parameters
 }

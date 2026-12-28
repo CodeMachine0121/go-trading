@@ -45,27 +45,27 @@ type ContractBacktestRequestDto struct {
 
 // ToBacktestRequestDto extracts the spot-compatible part so it is validated by the same
 // rules as a spot replay.
-func (requestDto ContractBacktestRequestDto) ToBacktestRequestDto() BacktestRequestDto {
+func (c ContractBacktestRequestDto) ToBacktestRequestDto() BacktestRequestDto {
 	return BacktestRequestDto{
-		Symbol:                requestDto.Symbol,
-		AggregationInterval:   requestDto.AggregationInterval,
-		StartTime:             requestDto.StartTime,
-		EndTime:               requestDto.EndTime,
-		Script:                requestDto.Script,
-		Parameters:            requestDto.Parameters,
-		ParameterValues:       requestDto.ParameterValues,
-		InitialCapital:        requestDto.InitialCapital,
-		PositionSizingMode:    requestDto.PositionSizingMode,
-		PositionSizingValue:   requestDto.PositionSizingValue,
-		StopLossPercentage:    requestDto.StopLossPercentage,
-		TakeProfitPercentage:  requestDto.TakeProfitPercentage,
-		EntryCostPercentage:   requestDto.EntryCostPercentage,
-		ExitCostPercentage:    requestDto.ExitCostPercentage,
-		SlippagePercentage:    requestDto.SlippagePercentage,
-		FillTiming:            requestDto.FillTiming,
-		ValidationStartTime:   requestDto.ValidationStartTime,
-		TimeAllowance:         requestDto.TimeAllowance,
-		DefaultWarmupBarCount: requestDto.DefaultWarmupBarCount,
+		Symbol:                c.Symbol,
+		AggregationInterval:   c.AggregationInterval,
+		StartTime:             c.StartTime,
+		EndTime:               c.EndTime,
+		Script:                c.Script,
+		Parameters:            c.Parameters,
+		ParameterValues:       c.ParameterValues,
+		InitialCapital:        c.InitialCapital,
+		PositionSizingMode:    c.PositionSizingMode,
+		PositionSizingValue:   c.PositionSizingValue,
+		StopLossPercentage:    c.StopLossPercentage,
+		TakeProfitPercentage:  c.TakeProfitPercentage,
+		EntryCostPercentage:   c.EntryCostPercentage,
+		ExitCostPercentage:    c.ExitCostPercentage,
+		SlippagePercentage:    c.SlippagePercentage,
+		FillTiming:            c.FillTiming,
+		ValidationStartTime:   c.ValidationStartTime,
+		TimeAllowance:         c.TimeAllowance,
+		DefaultWarmupBarCount: c.DefaultWarmupBarCount,
 	}
 }
 
@@ -93,24 +93,24 @@ type ContractBacktestResultDto struct {
 	Validation *ContractBacktestResultDto `json:"validation,omitempty"`
 }
 
-func (resultDto ContractBacktestResultDto) ToBacktestRunSummaryDto() BacktestRunSummaryDto {
+func (c ContractBacktestResultDto) ToBacktestRunSummaryDto() BacktestRunSummaryDto {
 	return BacktestRunSummaryDto{
-		TotalReturnRate: resultDto.Summary.TotalReturnRate,
-		MaximumDrawdown: resultDto.Summary.MaximumDrawdown,
-		TradeCount:      resultDto.Summary.PositionOpenCount,
+		TotalReturnRate: c.Summary.TotalReturnRate,
+		MaximumDrawdown: c.Summary.MaximumDrawdown,
+		TradeCount:      c.Summary.PositionOpenCount,
 	}
 }
 
 // ToParameterSweepCellDto keeps the summaries only, so a matrix of many cells stays small.
-func (resultDto ContractBacktestResultDto) ToParameterSweepCellDto(values []decimal.Decimal) ParameterSweepCellDto {
-	summary := resultDto.Summary
+func (c ContractBacktestResultDto) ToParameterSweepCellDto(values []decimal.Decimal) ParameterSweepCellDto {
+	summary := c.Summary
 	cellDto := ParameterSweepCellDto{Values: values, Summary: &ParameterSweepSummaryDto{Contract: &summary}}
-	if resultDto.InSample != nil {
-		inSampleSummary := resultDto.InSample.Summary
+	if c.InSample != nil {
+		inSampleSummary := c.InSample.Summary
 		cellDto.InSampleSummary = &ParameterSweepSummaryDto{Contract: &inSampleSummary}
 	}
-	if resultDto.Validation != nil {
-		validationSummary := resultDto.Validation.Summary
+	if c.Validation != nil {
+		validationSummary := c.Validation.Summary
 		cellDto.ValidationSummary = &ParameterSweepSummaryDto{Contract: &validationSummary}
 	}
 

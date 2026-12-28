@@ -11,14 +11,14 @@ type StrategyScriptParameter struct {
 }
 
 // TableName keeps the pre-rename table name; see StrategyScript.TableName.
-func (strategyScriptParameter StrategyScriptParameter) TableName() string {
+func (s StrategyScriptParameter) TableName() string {
 	return "StrategyParameters"
 }
 
-func (strategyScriptParameter StrategyScriptParameter) ToDto() StrategyScriptParameterDto {
+func (s StrategyScriptParameter) ToDto() StrategyScriptParameterDto {
 	return StrategyScriptParameterDto{
-		Name:         strategyScriptParameter.Name,
-		Kind:         strategyScriptParameter.Kind,
-		DefaultValue: strategyScriptParameter.DefaultValue,
+		Name:         s.Name,
+		Kind:         s.Kind,
+		DefaultValue: s.DefaultValue,
 	}
 }

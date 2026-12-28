@@ -73,14 +73,14 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 	}
 }
 
-func (fixture tradingStrategyBacktestRouterUnderTest) send(
+func (t tradingStrategyBacktestRouterUnderTest) send(
 	target string, body string,
 ) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, target, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	t.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }

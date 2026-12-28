@@ -28,10 +28,10 @@ func NewTradingStrategyBacktestHandler(
 	}
 }
 
-func (controller *TradingStrategyBacktestHandler) Submit(
+func (h *TradingStrategyBacktestHandler) Submit(
 	ginContext *gin.Context,
 ) {
-	tradingStrategyID, idIsReadable := controller.readID(ginContext)
+	tradingStrategyID, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
@@ -43,20 +43,20 @@ func (controller *TradingStrategyBacktestHandler) Submit(
 		return
 	}
 
-	runDto, err := controller.tradingStrategyBacktestUseCase.Submit(
+	runDto, err := h.tradingStrategyBacktestUseCase.Submit(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), request.ToSubmissionDto(tradingStrategyID))
 	if err != nil {
-		controller.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusAccepted, runDto)
 }
 
-func (controller *TradingStrategyBacktestHandler) SubmitContract(
+func (h *TradingStrategyBacktestHandler) SubmitContract(
 	ginContext *gin.Context,
 ) {
-	tradingStrategyID, idIsReadable := controller.readID(ginContext)
+	tradingStrategyID, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
@@ -68,17 +68,17 @@ func (controller *TradingStrategyBacktestHandler) SubmitContract(
 		return
 	}
 
-	runDto, err := controller.tradingStrategyBacktestUseCase.SubmitContract(
+	runDto, err := h.tradingStrategyBacktestUseCase.SubmitContract(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), request.ToSubmissionDto(tradingStrategyID))
 	if err != nil {
-		controller.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusAccepted, runDto)
 }
 
-func (controller *TradingStrategyBacktestHandler) readID(ginContext *gin.Context) (uint, bool) {
+func (h *TradingStrategyBacktestHandler) readID(ginContext *gin.Context) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
 	if parseError != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "交易策略識別碼必須是正整數"})
@@ -89,7 +89,7 @@ func (controller *TradingStrategyBacktestHandler) readID(ginContext *gin.Context
 }
 
 // respondWithError answers exactly as a single strategy script submit does, so the same refusal reads the same on both routes.
-func (controller *TradingStrategyBacktestHandler) respondWithError(
+func (h *TradingStrategyBacktestHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	// Missing and foreign strategies, and unreadable scripts named by a source, all answer the same 404.
@@ -154,37 +154,37 @@ type ContractTradingStrategyBacktestRequest struct {
 	BacktestExecutionRequest
 }
 
-func (request ContractTradingStrategyBacktestRequest) ToSubmissionDto(
+func (c ContractTradingStrategyBacktestRequest) ToSubmissionDto(
 	tradingStrategyID uint,
 ) ContractTradingStrategyBacktestSubmissionDto {
 	return ContractTradingStrategyBacktestSubmissionDto{
 		TradingStrategyID:     tradingStrategyID,
-		Request:               request.ToRequestDto(),
-		ParameterSweep:        request.ParameterSweep.ToDto(),
-		WalkForwardValidation: request.WalkForwardValidation.ToDto(),
+		Request:               c.ToRequestDto(),
+		ParameterSweep:        c.ParameterSweep.ToDto(),
+		WalkForwardValidation: c.WalkForwardValidation.ToDto(),
 	}
 }
 
-func (request ContractTradingStrategyBacktestRequest) ToRequestDto() ContractTradingStrategyBacktestRequestDto {
+func (c ContractTradingStrategyBacktestRequest) ToRequestDto() ContractTradingStrategyBacktestRequestDto {
 	return ContractTradingStrategyBacktestRequestDto{
-		Symbol:                request.Symbol,
-		StartTime:             request.StartTime,
-		EndTime:               request.EndTime,
-		InitialCapital:        request.InitialCapital.ToDecimal(),
-		PositionSizingMode:    request.PositionSizingMode,
-		PositionSizingValue:   request.PositionSizingValue.ToDecimal(),
-		StopLossPercentage:    request.StopLossPercentage.ToDecimal(),
-		TakeProfitPercentage:  request.TakeProfitPercentage.ToDecimal(),
-		EntryCostPercentage:   request.EntryCostPercentage.ToDecimal(),
-		ExitCostPercentage:    request.ExitCostPercentage.ToDecimal(),
-		FillTiming:            request.FillTiming,
-		ValidationStartTime:   request.ValidationStartTime,
-		Leverage:              request.Leverage.ToDecimal(),
-		SlippagePercentage:    request.SlippagePercentage.ToDecimal(),
-		TradingMode:           request.TradingMode,
-		MaintenanceMarginRate: request.MaintenanceMarginRate.ToDecimal(),
-		Execution:             request.ToExecutionDto(),
-		Portfolio:             request.Portfolio.ToDto(),
+		Symbol:                c.Symbol,
+		StartTime:             c.StartTime,
+		EndTime:               c.EndTime,
+		InitialCapital:        c.InitialCapital.ToDecimal(),
+		PositionSizingMode:    c.PositionSizingMode,
+		PositionSizingValue:   c.PositionSizingValue.ToDecimal(),
+		StopLossPercentage:    c.StopLossPercentage.ToDecimal(),
+		TakeProfitPercentage:  c.TakeProfitPercentage.ToDecimal(),
+		EntryCostPercentage:   c.EntryCostPercentage.ToDecimal(),
+		ExitCostPercentage:    c.ExitCostPercentage.ToDecimal(),
+		FillTiming:            c.FillTiming,
+		ValidationStartTime:   c.ValidationStartTime,
+		Leverage:              c.Leverage.ToDecimal(),
+		SlippagePercentage:    c.SlippagePercentage.ToDecimal(),
+		TradingMode:           c.TradingMode,
+		MaintenanceMarginRate: c.MaintenanceMarginRate.ToDecimal(),
+		Execution:             c.ToExecutionDto(),
+		Portfolio:             c.Portfolio.ToDto(),
 	}
 }
 
@@ -223,38 +223,38 @@ type TradingStrategyBacktestRequest struct {
 }
 
 // ToRequestDto omits signal sources, conditions and trading mode, which come from the strategy named by the path.
-func (request TradingStrategyBacktestRequest) ToSubmissionDto(
+func (t TradingStrategyBacktestRequest) ToSubmissionDto(
 	tradingStrategyID uint,
 ) TradingStrategyBacktestSubmissionDto {
 	return TradingStrategyBacktestSubmissionDto{
 		TradingStrategyID:     tradingStrategyID,
-		Request:               request.ToRequestDto(),
-		ParameterSweep:        request.ParameterSweep.ToDto(),
-		WalkForwardValidation: request.WalkForwardValidation.ToDto(),
-		Portfolio:             request.Portfolio.ToDto(),
+		Request:               t.ToRequestDto(),
+		ParameterSweep:        t.ParameterSweep.ToDto(),
+		WalkForwardValidation: t.WalkForwardValidation.ToDto(),
+		Portfolio:             t.Portfolio.ToDto(),
 	}
 }
 
-func (request TradingStrategyBacktestRequest) ToRequestDto() TradingStrategyBacktestRequestDto {
+func (t TradingStrategyBacktestRequest) ToRequestDto() TradingStrategyBacktestRequestDto {
 	return TradingStrategyBacktestRequestDto{
-		Symbol:               request.Symbol,
-		TradingMode:          request.TradingMode,
-		StartTime:            request.StartTime,
-		EndTime:              request.EndTime,
-		InitialCapital:       request.InitialCapital.ToDecimal(),
-		PositionSizingMode:   request.PositionSizingMode,
-		PositionSizingValue:  request.PositionSizingValue.ToDecimal(),
-		StopLossPercentage:   request.StopLossPercentage.ToDecimal(),
-		TakeProfitPercentage: request.TakeProfitPercentage.ToDecimal(),
+		Symbol:               t.Symbol,
+		TradingMode:          t.TradingMode,
+		StartTime:            t.StartTime,
+		EndTime:              t.EndTime,
+		InitialCapital:       t.InitialCapital.ToDecimal(),
+		PositionSizingMode:   t.PositionSizingMode,
+		PositionSizingValue:  t.PositionSizingValue.ToDecimal(),
+		StopLossPercentage:   t.StopLossPercentage.ToDecimal(),
+		TakeProfitPercentage: t.TakeProfitPercentage.ToDecimal(),
 
-		Leverage:              request.Leverage.ToDecimal(),
-		MaintenanceMarginRate: request.MaintenanceMarginRate.ToDecimal(),
+		Leverage:              t.Leverage.ToDecimal(),
+		MaintenanceMarginRate: t.MaintenanceMarginRate.ToDecimal(),
 
-		EntryCostPercentage: request.EntryCostPercentage.ToDecimal(),
-		ExitCostPercentage:  request.ExitCostPercentage.ToDecimal(),
-		SlippagePercentage:  request.SlippagePercentage.ToDecimal(),
-		FillTiming:          request.FillTiming,
-		ValidationStartTime: request.ValidationStartTime,
-		Execution:           request.ToExecutionDto(),
+		EntryCostPercentage: t.EntryCostPercentage.ToDecimal(),
+		ExitCostPercentage:  t.ExitCostPercentage.ToDecimal(),
+		SlippagePercentage:  t.SlippagePercentage.ToDecimal(),
+		FillTiming:          t.FillTiming,
+		ValidationStartTime: t.ValidationStartTime,
+		Execution:           t.ToExecutionDto(),
 	}
 }

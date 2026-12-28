@@ -42,23 +42,23 @@ func NewSpotIndicatorCalculationUseCase(
 // Calculate runs the script over the requested number of finished aggregated candles, answering over what is stored and reporting expected versus used bucket counts.
 //
 // Results are repeatable only for settled stretches: at the live edge a bucket may count as finished before its last candle is ingested, so callers needing a stable answer should pass a past end time.
-func (spotIndicatorCalculationUseCase *SpotIndicatorCalculationUseCase) Calculate(
+func (u *SpotIndicatorCalculationUseCase) Calculate(
 	executionContext context.Context, requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
 	// An unregistered symbol reads as the round-the-clock market, matching its behaviour before markets existed.
-	registeredSymbol, _, findSymbolError := spotIndicatorCalculationUseCase.tradingSymbolReader.
+	registeredSymbol, _, findSymbolError := u.tradingSymbolReader.
 		FindBySymbol(executionContext, requestDto.Symbol)
 	if findSymbolError != nil {
 		return IndicatorCalculationResultDto{}, findSymbolError
 	}
 
-	marketDomain := spotIndicatorCalculationUseCase.marketCatalogDomain.MarketOf(registeredSymbol.Market)
+	marketDomain := u.marketCatalogDomain.MarketOf(registeredSymbol.Market)
 
-	now := spotIndicatorCalculationUseCase.now()
+	now := u.now()
 	calculationDomain, validationError := NewIndicatorCalculationDomain(
 		requestDto,
 		marketDomain,
-		spotIndicatorCalculationUseCase.maxCandleCount,
+		u.maxCandleCount,
 		now,
 	)
 	if validationError != nil {
@@ -68,7 +68,7 @@ func (spotIndicatorCalculationUseCase *SpotIndicatorCalculationUseCase) Calculat
 		return IndicatorCalculationResultDto{}, kindError
 	}
 
-	sourceKCandles, findError := spotIndicatorCalculationUseCase.summarizedSeriesReader.ReadLatestBuckets(
+	sourceKCandles, findError := u.summarizedSeriesReader.ReadLatestBuckets(
 		executionContext, calculationDomain.SourceReach(), now)
 	if findError != nil {
 		return IndicatorCalculationResultDto{}, findError
@@ -79,7 +79,7 @@ func (spotIndicatorCalculationUseCase *SpotIndicatorCalculationUseCase) Calculat
 		return IndicatorCalculationResultDto{}, selectionError
 	}
 
-	indicatorValues, executionError := spotIndicatorCalculationUseCase.indicatorScriptProxy.Execute(
+	indicatorValues, executionError := u.indicatorScriptProxy.Execute(
 		executionContext, requestDto.Script, calculationDomain.ResultType(), inputKCandleVos,
 		calculationDomain.Parameters())
 	if executionError != nil {

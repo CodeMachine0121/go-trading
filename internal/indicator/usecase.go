@@ -27,38 +27,38 @@ func NewIndicatorCalculationUseCase(
 }
 
 // Calculate runs either the named strategy script (through the visibility gates) or the caller's own algorithm over spot K candles.
-func (indicatorCalculationUseCase *IndicatorCalculationUseCase) Calculate(
+func (u *IndicatorCalculationUseCase) Calculate(
 	executionContext context.Context,
 	viewerID uint,
 	runSubjectDto strategyscript.RunSubjectDto,
 	requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
-	runnableRequestDto, authorship, resolveError := indicatorCalculationUseCase.resolveRunnable(
+	runnableRequestDto, authorship, resolveError := u.resolveRunnable(
 		executionContext, viewerID, runSubjectDto, market.MarketDataKindKCandle, requestDto)
 	if resolveError != nil {
 		return IndicatorCalculationResultDto{}, resolveError
 	}
 
-	resultDto, calculateError := indicatorCalculationUseCase.spotIndicatorCalculationUseCase.Calculate(
+	resultDto, calculateError := u.spotIndicatorCalculationUseCase.Calculate(
 		executionContext, runnableRequestDto)
 
 	return resultDto, authorship.AttributeFailure(calculateError)
 }
 
 // CalculateContract is Calculate over perpetual contract bars.
-func (indicatorCalculationUseCase *IndicatorCalculationUseCase) CalculateContract(
+func (u *IndicatorCalculationUseCase) CalculateContract(
 	executionContext context.Context,
 	viewerID uint,
 	runSubjectDto strategyscript.RunSubjectDto,
 	requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
-	runnableRequestDto, authorship, resolveError := indicatorCalculationUseCase.resolveRunnable(
+	runnableRequestDto, authorship, resolveError := u.resolveRunnable(
 		executionContext, viewerID, runSubjectDto, market.MarketDataKindContractKCandle, requestDto)
 	if resolveError != nil {
 		return IndicatorCalculationResultDto{}, resolveError
 	}
 
-	resultDto, calculateError := indicatorCalculationUseCase.contractIndicatorCalculationUseCase.
+	resultDto, calculateError := u.contractIndicatorCalculationUseCase.
 		Calculate(executionContext, runnableRequestDto)
 
 	return resultDto, authorship.AttributeFailure(calculateError)
@@ -66,7 +66,7 @@ func (indicatorCalculationUseCase *IndicatorCalculationUseCase) CalculateContrac
 
 // resolveRunnable refuses a named script built for the other market kind so it isn't misreported as broken; the caller's own algorithm is assumed to target this market.
 // It also says whose words a failure of this run can carry.
-func (indicatorCalculationUseCase *IndicatorCalculationUseCase) resolveRunnable(
+func (u *IndicatorCalculationUseCase) resolveRunnable(
 	executionContext context.Context,
 	viewerID uint,
 	runSubjectDto strategyscript.RunSubjectDto,
@@ -80,7 +80,7 @@ func (indicatorCalculationUseCase *IndicatorCalculationUseCase) resolveRunnable(
 	runnableStrategyScriptDto := runSubjectDomain.ToRunnableDto()
 
 	if strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID(); namesAStrategyScript {
-		resolved, resolveError := indicatorCalculationUseCase.strategyScriptAccessUseCase.ResolveRunnable(
+		resolved, resolveError := u.strategyScriptAccessUseCase.ResolveRunnable(
 			executionContext, viewerID, strategyScriptID)
 		if resolveError != nil {
 			return IndicatorCalculationRequestDto{}, strategyscript.StrategyScriptAuthorshipDomain{}, resolveError

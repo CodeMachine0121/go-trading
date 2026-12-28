@@ -20,13 +20,13 @@ type symbolScreening struct {
 }
 
 // judge takes a candidate through the gates in order, and hands back the trades of one that was replayed.
-func (screening symbolScreening) judge(
+func (s symbolScreening) judge(
 	screeningContext context.Context, candidate SymbolScreeningCandidateDomain,
 ) (SymbolScreeningCandidateDomain, []position.ContractClosedTradeDto, error) {
 	symbol := candidate.Symbol()
-	marketData, prepareError := screening.marketDataUseCase.Prepare(
-		screeningContext, symbol, screening.period, screening.marginTiersBySymbol[symbol])
-	if stopped := screening.stopCause(screeningContext); stopped != nil {
+	marketData, prepareError := s.marketDataUseCase.Prepare(
+		screeningContext, symbol, s.period, s.marginTiersBySymbol[symbol])
+	if stopped := s.stopCause(screeningContext); stopped != nil {
 		return candidate, nil, stopped
 	}
 	if prepareError != nil {
@@ -34,22 +34,22 @@ func (screening symbolScreening) judge(
 	}
 
 	passed, reason, findings := NewSymbolScreeningBasicConditionDomain(
-		marketData, screening.period, screening.snapshot.MinimumAverageDailyQuoteVolume).Judge()
+		marketData, s.period, s.snapshot.MinimumAverageDailyQuoteVolume).Judge()
 	if !passed {
 		return candidate.Rejected(SymbolScreeningStageBasicCondition, reason, findings), nil, nil
 	}
 
-	results, replayError := screening.replay(screeningContext, marketData)
-	if stopped := screening.stopCause(screeningContext); stopped != nil {
+	results, replayError := s.replay(screeningContext, marketData)
+	if stopped := s.stopCause(screeningContext); stopped != nil {
 		return candidate, nil, stopped
 	}
 	if replayError != nil {
 		return candidate.Unfinished(replayError.Error(), findings), nil, nil
 	}
 
-	closedTrades := screening.period.ClosedTradesOf(results)
+	closedTrades := s.period.ClosedTradesOf(results)
 	passed, reason, findings = NewSymbolScreeningPortabilityDomain(
-		screening.period.Segments(), results, screening.snapshot.MinimumTradeCount).Judge(findings)
+		s.period.Segments(), results, s.snapshot.MinimumTradeCount).Judge(findings)
 	if !passed {
 		return candidate.Rejected(SymbolScreeningStagePortability, reason, findings), closedTrades, nil
 	}
@@ -58,20 +58,20 @@ func (screening symbolScreening) judge(
 }
 
 // baseline replays the symbols passed candidates are compared with, up to the first one that cannot be replayed.
-func (screening symbolScreening) baseline(screeningContext context.Context) (SymbolScreeningBaselineDomain, error) {
-	baseline := NewSymbolScreeningBaselineDomain(screening.period)
-	for _, symbol := range screening.snapshot.BaselineSymbols {
-		marketData, replayError := screening.marketDataUseCase.Prepare(
-			screeningContext, symbol, screening.period, screening.marginTiersBySymbol[symbol])
+func (s symbolScreening) baseline(screeningContext context.Context) (SymbolScreeningBaselineDomain, error) {
+	baseline := NewSymbolScreeningBaselineDomain(s.period)
+	for _, symbol := range s.snapshot.BaselineSymbols {
+		marketData, replayError := s.marketDataUseCase.Prepare(
+			screeningContext, symbol, s.period, s.marginTiersBySymbol[symbol])
 		results := []backtest.ContractBacktestResultDto{}
 		switch {
 		case replayError != nil:
 		case !marketData.IsTrading():
 			replayError = ErrSymbolScreeningSymbolNotTrading
 		default:
-			results, replayError = screening.replay(screeningContext, marketData)
+			results, replayError = s.replay(screeningContext, marketData)
 		}
-		if stopped := screening.stopCause(screeningContext); stopped != nil {
+		if stopped := s.stopCause(screeningContext); stopped != nil {
 			return baseline, stopped
 		}
 		if replayError != nil {
@@ -84,12 +84,12 @@ func (screening symbolScreening) baseline(screeningContext context.Context) (Sym
 }
 
 // replay runs every segment of the period, and answers nothing when one of them fails.
-func (screening symbolScreening) replay(
+func (s symbolScreening) replay(
 	screeningContext context.Context, marketData SymbolScreeningMarketDataDomain,
 ) ([]backtest.ContractBacktestResultDto, error) {
 	results := []backtest.ContractBacktestResultDto{}
-	for _, request := range screening.period.ReplayRequests(marketData.Symbol()) {
-		result, replayError := screening.contractBacktestUseCase.RunOn(
+	for _, request := range s.period.ReplayRequests(marketData.Symbol()) {
+		result, replayError := s.contractBacktestUseCase.RunOn(
 			screeningContext, request, marketData.ReplayInput(), nil)
 		if replayError != nil {
 			return nil, replayError
@@ -101,7 +101,7 @@ func (screening symbolScreening) replay(
 }
 
 // stopCause is nil while the run may go on. Whatever failed once it is not, failed because of the stop.
-func (screening symbolScreening) stopCause(screeningContext context.Context) error {
+func (s symbolScreening) stopCause(screeningContext context.Context) error {
 	if screeningContext.Err() == nil {
 		return nil
 	}

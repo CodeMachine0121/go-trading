@@ -111,7 +111,7 @@ func newContractCalculationUnderTest(t *testing.T) contractCalculationUnderTest 
 }
 
 // barsHandedToTheScript returns the bars the script received, where every alignment rule becomes visible.
-func (fixture contractCalculationUnderTest) barsHandedToTheScript(
+func (c contractCalculationUnderTest) barsHandedToTheScript(
 	t *testing.T,
 	requestDto IndicatorCalculationRequestDto,
 	contractKCandles []contractkcandle.ContractKCandle,
@@ -119,11 +119,11 @@ func (fixture contractCalculationUnderTest) barsHandedToTheScript(
 	statistics []contractmarketdata.ContractPositionStatistic,
 ) []contractkcandle.ContractKCandleVo {
 	t.Helper()
-	fixture.holdContractCandles(contractKCandles)
-	fixture.holdSettlements(settlements)
-	fixture.holdStatistics(statistics)
+	c.holdContractCandles(contractKCandles)
+	c.holdSettlements(settlements)
+	c.holdStatistics(statistics)
 	handedBars := []contractkcandle.ContractKCandleVo{}
-	fixture.contractIndicatorScriptProxy.EXPECT().
+	c.contractIndicatorScriptProxy.EXPECT().
 		Execute(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
@@ -133,15 +133,15 @@ func (fixture contractCalculationUnderTest) barsHandedToTheScript(
 			return map[string]IndicatorValueVo{}, nil
 		}).Once()
 
-	_, err := fixture.contractIndicatorCalculationUseCase.Calculate(t.Context(), requestDto)
+	_, err := c.contractIndicatorCalculationUseCase.Calculate(t.Context(), requestDto)
 	require.NoError(t, err)
 
 	return handedBars
 }
 
 // holdContractCandles stubs storage holding exactly these minutes and no summarized day yet, so every read path answers from them.
-func (fixture contractCalculationUnderTest) holdContractCandles(contractKCandles []contractkcandle.ContractKCandle) {
-	fixture.contractKCandleRepository.EXPECT().
+func (c contractCalculationUnderTest) holdContractCandles(contractKCandles []contractkcandle.ContractKCandle) {
+	c.contractKCandleRepository.EXPECT().
 		ListLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]contractkcandle.ContractKCandle, error) {
 			newestFirst := []contractkcandle.ContractKCandle{}
@@ -155,7 +155,7 @@ func (fixture contractCalculationUnderTest) holdContractCandles(contractKCandles
 			})
 			return newestFirst[:min(limit, len(newestFirst))], nil
 		}).Maybe()
-	fixture.contractKCandleRepository.EXPECT().
+	c.contractKCandleRepository.EXPECT().
 		ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.ContractKCandle, error) {
 			earliestFirst := []contractkcandle.ContractKCandle{}
@@ -169,16 +169,16 @@ func (fixture contractCalculationUnderTest) holdContractCandles(contractKCandles
 			})
 			return earliestFirst[:min(limit, len(earliestFirst))], nil
 		}).Maybe()
-	fixture.contractKCandleSummaryDayRepository.EXPECT().
+	c.contractKCandleSummaryDayRepository.EXPECT().
 		ListDaysInRange(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
-	fixture.contractKCandleSummaryDayRepository.EXPECT().
+	c.contractKCandleSummaryDayRepository.EXPECT().
 		SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Maybe()
 }
 
 // holdStatistics stubs the statistic times inside a stretch and the statistics stamped at the times asked for.
-func (fixture contractCalculationUnderTest) holdStatistics(statistics []contractmarketdata.ContractPositionStatistic) {
-	fixture.contractPositionStatisticRepository.EXPECT().
+func (c contractCalculationUnderTest) holdStatistics(statistics []contractmarketdata.ContractPositionStatistic) {
+	c.contractPositionStatisticRepository.EXPECT().
 		ListStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]time.Time, error) {
 			statisticTimes := []time.Time{}
@@ -189,7 +189,7 @@ func (fixture contractCalculationUnderTest) holdStatistics(statistics []contract
 			}
 			return statisticTimes, nil
 		}).Maybe()
-	fixture.contractPositionStatisticRepository.EXPECT().
+	c.contractPositionStatisticRepository.EXPECT().
 		ListAtTimes(mock.Anything, "BTCUSDT", mock.Anything).
 		RunAndReturn(func(_ context.Context, _ string, statisticTimes []time.Time) ([]contractmarketdata.ContractPositionStatistic, error) {
 			found := []contractmarketdata.ContractPositionStatistic{}
@@ -203,8 +203,8 @@ func (fixture contractCalculationUnderTest) holdStatistics(statistics []contract
 }
 
 // holdSettlements stubs the range read with the settlements inside the stretch and the lead-in read with the latest one before the cut-off.
-func (fixture contractCalculationUnderTest) holdSettlements(settlements []contractmarketdata.ContractFundingRateSettlement) {
-	fixture.contractFundingRateSettlementRepository.EXPECT().
+func (c contractCalculationUnderTest) holdSettlements(settlements []contractmarketdata.ContractFundingRateSettlement) {
+	c.contractFundingRateSettlementRepository.EXPECT().
 		ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 			inside := []contractmarketdata.ContractFundingRateSettlement{}
@@ -215,7 +215,7 @@ func (fixture contractCalculationUnderTest) holdSettlements(settlements []contra
 			}
 			return inside, nil
 		}).Maybe()
-	fixture.contractFundingRateSettlementRepository.EXPECT().
+	c.contractFundingRateSettlementRepository.EXPECT().
 		FindLatestBefore(mock.Anything, "BTCUSDT", mock.Anything).
 		RunAndReturn(func(_ context.Context, _ string, cutoffTime time.Time) (contractmarketdata.ContractFundingRateSettlement, bool, error) {
 			latest, found := contractmarketdata.ContractFundingRateSettlement{}, false
@@ -1197,23 +1197,23 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 	return fixture
 }
 
-func (fixture orderFlowUnderTest) setNow(moment time.Time) {
-	fixture.lock.Lock()
-	defer fixture.lock.Unlock()
-	*fixture.now = moment
+func (o orderFlowUnderTest) setNow(moment time.Time) {
+	o.lock.Lock()
+	defer o.lock.Unlock()
+	*o.now = moment
 }
 
 // storesContractCandles answers every read from the stored contract K candles at those moments.
-func (fixture orderFlowUnderTest) storesContractCandles(openTimes ...time.Time) {
-	contractkcandletest.HoldingCandles(fixture.contractKCandleRepository, fixture.summaryDayRepository, "BTCUSDT",
+func (o orderFlowUnderTest) storesContractCandles(openTimes ...time.Time) {
+	contractkcandletest.HoldingCandles(o.contractKCandleRepository, o.summaryDayRepository, "BTCUSDT",
 		contractkcandletest.StoredAt(openTimes...))
 }
 
-func (fixture orderFlowUnderTest) lastFootprints() []contractkcandle.OrderFlowFootprintVo {
-	fixture.lock.Lock()
-	defer fixture.lock.Unlock()
+func (o orderFlowUnderTest) lastFootprints() []contractkcandle.OrderFlowFootprintVo {
+	o.lock.Lock()
+	defer o.lock.Unlock()
 
-	return (*fixture.footprintsSeen)[len(*fixture.footprintsSeen)-1]
+	return (*o.footprintsSeen)[len(*o.footprintsSeen)-1]
 }
 
 // carryingOrderFlow is an unsaved contract algorithm declaring an order flow price step.

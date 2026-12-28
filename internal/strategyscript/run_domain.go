@@ -47,16 +47,16 @@ func NewRunSubjectDomain(
 }
 
 // NamedStrategyScriptID returns false when the caller supplied its own algorithm instead.
-func (runSubjectDomain RunSubjectDomain) NamedStrategyScriptID() (uint, bool) {
-	return runSubjectDomain.strategyScriptID, runSubjectDomain.strategyScriptID != 0
+func (r RunSubjectDomain) NamedStrategyScriptID() (uint, bool) {
+	return r.strategyScriptID, r.strategyScriptID != 0
 }
 
 // ToRunnableDto shapes the supplied algorithm like a resolved strategy script; it is only asked for after NamedStrategyScriptID returned false.
-func (runSubjectDomain RunSubjectDomain) ToRunnableDto() RunnableStrategyScriptDto {
+func (r RunSubjectDomain) ToRunnableDto() RunnableStrategyScriptDto {
 	return RunnableStrategyScriptDto{
-		Script:     runSubjectDomain.ownScript,
-		ResultType: runSubjectDomain.resultType,
-		Parameters: runSubjectDomain.parameters,
+		Script:     r.ownScript,
+		ResultType: r.resultType,
+		Parameters: r.parameters,
 		// A caller's own algorithm is their own words.
 		AuthoredByViewer: true,
 	}
@@ -76,23 +76,23 @@ func NewStrategyScriptAccessDomain(
 }
 
 // IsOwnedByViewer never matches viewer zero, so a script with a zero owner can't belong to every unauthenticated request.
-func (strategyScriptAccessDomain StrategyScriptAccessDomain) IsOwnedByViewer() bool {
-	return strategyScriptAccessDomain.viewerID != 0 &&
-		strategyScriptAccessDomain.strategyScript.OwnerID == strategyScriptAccessDomain.viewerID
+func (s StrategyScriptAccessDomain) IsOwnedByViewer() bool {
+	return s.viewerID != 0 &&
+		s.strategyScript.OwnerID == s.viewerID
 }
 
 // IsAdoptedFromMarketplace tells a copy made on adoption from the owner's own work.
-func (strategyScriptAccessDomain StrategyScriptAccessDomain) IsAdoptedFromMarketplace() bool {
-	return strategyScriptAccessDomain.strategyScript.IsAdoptedFromMarketplace
+func (s StrategyScriptAccessDomain) IsAdoptedFromMarketplace() bool {
+	return s.strategyScript.IsAdoptedFromMarketplace
 }
 
 // CheckRewritable guards rewriting and publishing: only the owner's own work, never a marketplace copy, whose
 // algorithm stays its author's.
-func (strategyScriptAccessDomain StrategyScriptAccessDomain) CheckRewritable(refusal error) error {
-	if ownershipError := strategyScriptAccessDomain.RequireOwnership(); ownershipError != nil {
+func (s StrategyScriptAccessDomain) CheckRewritable(refusal error) error {
+	if ownershipError := s.RequireOwnership(); ownershipError != nil {
 		return ownershipError
 	}
-	if strategyScriptAccessDomain.IsAdoptedFromMarketplace() {
+	if s.IsAdoptedFromMarketplace() {
 		return refusal
 	}
 
@@ -101,10 +101,10 @@ func (strategyScriptAccessDomain StrategyScriptAccessDomain) CheckRewritable(ref
 
 // RewrittenAs settles what a rewrite makes of the script, refusing in the order that reveals nothing to a stranger:
 // ownership, then content.
-func (strategyScriptAccessDomain StrategyScriptAccessDomain) RewrittenAs(
+func (s StrategyScriptAccessDomain) RewrittenAs(
 	writeDto StrategyScriptWriteDto,
 ) (StrategyScriptDomain, error) {
-	if rewritableError := strategyScriptAccessDomain.CheckRewritable(
+	if rewritableError := s.CheckRewritable(
 		StrategyScriptFromMarketplaceNotRewritable()); rewritableError != nil {
 		return StrategyScriptDomain{}, rewritableError
 	}
@@ -113,11 +113,11 @@ func (strategyScriptAccessDomain StrategyScriptAccessDomain) RewrittenAs(
 	if strings.TrimSpace(writeDto.Usage) != "" {
 		return StrategyScriptDomain{}, StrategyScriptUsageNotRewritable()
 	}
-	writeDto.Usage = strategyScriptAccessDomain.strategyScript.Usage
+	writeDto.Usage = s.strategyScript.Usage
 
 	// The market data kind is judged against the stored one: omitting it keeps it, changing it is refused.
 	existingMarketDataKind, existingKindError := market.NewMarketDataKindDomain(
-		strategyScriptAccessDomain.strategyScript.MarketDataKind)
+		s.strategyScript.MarketDataKind)
 	if existingKindError != nil {
 		return StrategyScriptDomain{}, existingKindError
 	}
@@ -133,48 +133,48 @@ func (strategyScriptAccessDomain StrategyScriptAccessDomain) RewrittenAs(
 
 // ToOwnedRunnableDto is the gate for anything a bot can depend on: only the viewer's own scripts, copies included;
 // someone else's published script is refused with a way forward, anything else reads as missing.
-func (strategyScriptAccessDomain StrategyScriptAccessDomain) ToOwnedRunnableDto() (RunnableStrategyScriptDto, error) {
-	if strategyScriptAccessDomain.IsOwnedByViewer() {
-		return strategyScriptAccessDomain.ToRunnableDto()
+func (s StrategyScriptAccessDomain) ToOwnedRunnableDto() (RunnableStrategyScriptDto, error) {
+	if s.IsOwnedByViewer() {
+		return s.ToRunnableDto()
 	}
-	if strategyScriptAccessDomain.isPublished {
-		return RunnableStrategyScriptDto{}, StrategyScriptNotYours(strategyScriptAccessDomain.strategyScript.ID)
+	if s.isPublished {
+		return RunnableStrategyScriptDto{}, StrategyScriptNotYours(s.strategyScript.ID)
 	}
 
-	return RunnableStrategyScriptDto{}, StrategyScriptNotFound(strategyScriptAccessDomain.strategyScript.ID)
+	return RunnableStrategyScriptDto{}, StrategyScriptNotFound(s.strategyScript.ID)
 }
 
 // IsRunnable allows owned or published scripts, so a marketplace script can be tried before it is adopted.
-func (strategyScriptAccessDomain StrategyScriptAccessDomain) IsRunnable() bool {
-	return strategyScriptAccessDomain.IsOwnedByViewer() || strategyScriptAccessDomain.isPublished
+func (s StrategyScriptAccessDomain) IsRunnable() bool {
+	return s.IsOwnedByViewer() || s.isPublished
 }
 
 // ToOwnerDto returns the full script, including source, to its owner only.
-func (strategyScriptAccessDomain StrategyScriptAccessDomain) ToOwnerDto() (StrategyScriptDto, error) {
-	if !strategyScriptAccessDomain.IsOwnedByViewer() {
-		return StrategyScriptDto{}, StrategyScriptNotFound(strategyScriptAccessDomain.strategyScript.ID)
+func (s StrategyScriptAccessDomain) ToOwnerDto() (StrategyScriptDto, error) {
+	if !s.IsOwnedByViewer() {
+		return StrategyScriptDto{}, StrategyScriptNotFound(s.strategyScript.ID)
 	}
 
-	return strategyScriptAccessDomain.strategyScript.ToDto(), nil
+	return s.strategyScript.ToDto(), nil
 }
 
 // RequireOwnership guards the mutating paths: rewrite, delete, publish, withdraw.
-func (strategyScriptAccessDomain StrategyScriptAccessDomain) RequireOwnership() error {
-	if !strategyScriptAccessDomain.IsOwnedByViewer() {
-		return StrategyScriptNotFound(strategyScriptAccessDomain.strategyScript.ID)
+func (s StrategyScriptAccessDomain) RequireOwnership() error {
+	if !s.IsOwnedByViewer() {
+		return StrategyScriptNotFound(s.strategyScript.ID)
 	}
 
 	return nil
 }
 
 // ToRunnableDto is the only way script source leaves storage for a run, and it goes to a use case, never a response.
-func (strategyScriptAccessDomain StrategyScriptAccessDomain) ToRunnableDto() (RunnableStrategyScriptDto, error) {
-	if !strategyScriptAccessDomain.IsRunnable() {
-		return RunnableStrategyScriptDto{}, StrategyScriptNotFound(strategyScriptAccessDomain.strategyScript.ID)
+func (s StrategyScriptAccessDomain) ToRunnableDto() (RunnableStrategyScriptDto, error) {
+	if !s.IsRunnable() {
+		return RunnableStrategyScriptDto{}, StrategyScriptNotFound(s.strategyScript.ID)
 	}
 
-	parameterWriteDtos := make([]StrategyScriptParameterWriteDto, 0, len(strategyScriptAccessDomain.strategyScript.Parameters))
-	for _, parameter := range strategyScriptAccessDomain.strategyScript.Parameters {
+	parameterWriteDtos := make([]StrategyScriptParameterWriteDto, 0, len(s.strategyScript.Parameters))
+	for _, parameter := range s.strategyScript.Parameters {
 		parameterWriteDtos = append(parameterWriteDtos, StrategyScriptParameterWriteDto{
 			Name:         parameter.Name,
 			Kind:         parameter.Kind,
@@ -183,12 +183,12 @@ func (strategyScriptAccessDomain StrategyScriptAccessDomain) ToRunnableDto() (Ru
 	}
 
 	return RunnableStrategyScriptDto{
-		Script:           strategyScriptAccessDomain.strategyScript.Script,
-		ResultType:       strategyScriptAccessDomain.strategyScript.ResultType,
-		MarketDataKind:   strategyScriptAccessDomain.strategyScript.MarketDataKind,
-		Usage:            strategyScriptAccessDomain.strategyScript.Usage,
+		Script:           s.strategyScript.Script,
+		ResultType:       s.strategyScript.ResultType,
+		MarketDataKind:   s.strategyScript.MarketDataKind,
+		Usage:            s.strategyScript.Usage,
 		Parameters:       parameterWriteDtos,
-		AuthoredByViewer: strategyScriptAccessDomain.IsOwnedByViewer() && !strategyScriptAccessDomain.IsAdoptedFromMarketplace(),
+		AuthoredByViewer: s.IsOwnedByViewer() && !s.IsAdoptedFromMarketplace(),
 	}, nil
 }
 
@@ -212,8 +212,8 @@ func NewStrategyScriptAuthorshipDomain(
 // AttributeFailure marks every failure that came out of the script compartment, a timeout included, because
 // the compartment hands back one message and cannot vouch that none of it was written by the script.
 // Refusals the system makes before the script runs are left alone.
-func (strategyScriptAuthorshipDomain StrategyScriptAuthorshipDomain) AttributeFailure(runError error) error {
-	if runError == nil || strategyScriptAuthorshipDomain.ownedByViewer {
+func (s StrategyScriptAuthorshipDomain) AttributeFailure(runError error) error {
+	if runError == nil || s.ownedByViewer {
 		return runError
 	}
 

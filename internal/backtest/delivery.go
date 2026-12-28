@@ -139,7 +139,7 @@ func NewBacktestHandler(backtestSubmissionUseCase *BacktestSubmissionUseCase) *B
 	return &BacktestHandler{backtestSubmissionUseCase: backtestSubmissionUseCase}
 }
 
-func (backtestHandler *BacktestHandler) Submit(ginContext *gin.Context) {
+func (h *BacktestHandler) Submit(ginContext *gin.Context) {
 	var backtestRequest BacktestRequest
 
 	if bindError := ginContext.ShouldBindJSON(&backtestRequest); bindError != nil {
@@ -147,17 +147,17 @@ func (backtestHandler *BacktestHandler) Submit(ginContext *gin.Context) {
 		return
 	}
 
-	runDto, err := backtestHandler.backtestSubmissionUseCase.Submit(
+	runDto, err := h.backtestSubmissionUseCase.Submit(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), backtestRequest.ToSubmissionDto())
 	if err != nil {
-		backtestHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusAccepted, runDto)
 }
 
-func (backtestHandler *BacktestHandler) SubmitContract(ginContext *gin.Context) {
+func (h *BacktestHandler) SubmitContract(ginContext *gin.Context) {
 	var contractBacktestRequest ContractBacktestRequest
 
 	if bindError := ginContext.ShouldBindJSON(&contractBacktestRequest); bindError != nil {
@@ -165,10 +165,10 @@ func (backtestHandler *BacktestHandler) SubmitContract(ginContext *gin.Context) 
 		return
 	}
 
-	runDto, err := backtestHandler.backtestSubmissionUseCase.SubmitContract(
+	runDto, err := h.backtestSubmissionUseCase.SubmitContract(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), contractBacktestRequest.ToSubmissionDto())
 	if err != nil {
-		backtestHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -176,7 +176,7 @@ func (backtestHandler *BacktestHandler) SubmitContract(ginContext *gin.Context) 
 }
 
 // respondWithError answers what can be refused before a run is queued; script failures surface later on the run itself.
-func (backtestHandler *BacktestHandler) respondWithError(ginContext *gin.Context, err error) {
+func (h *BacktestHandler) respondWithError(ginContext *gin.Context, err error) {
 	// Missing, foreign and unpublished scripts all answer 404 so callers cannot probe which identifiers exist.
 	if errors.Is(err, strategyscript.ErrStrategyScriptNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
@@ -224,12 +224,12 @@ type BacktestExecutionRequest struct {
 	Portfolio *BacktestPortfolioRequest `json:"portfolio"`
 }
 
-func (request BacktestExecutionRequest) ToExecutionDto() BacktestExecutionDto {
+func (b BacktestExecutionRequest) ToExecutionDto() BacktestExecutionDto {
 	return BacktestExecutionDto{
-		ExecutionMode:    request.ExecutionMode,
-		AllowScaleIn:     request.AllowScaleIn,
-		RecurringDeposit: request.RecurringDeposit.ToDto(),
-		OrderSizing:      request.OrderSizing.ToDto(),
+		ExecutionMode:    b.ExecutionMode,
+		AllowScaleIn:     b.AllowScaleIn,
+		RecurringDeposit: b.RecurringDeposit.ToDto(),
+		OrderSizing:      b.OrderSizing.ToDto(),
 	}
 }
 
@@ -274,56 +274,56 @@ type BacktestRequest struct {
 	BacktestExecutionRequest
 }
 
-func (backtestRequest BacktestRequest) ToParameterWriteDtos() []strategyscript.StrategyScriptParameterWriteDto {
-	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(backtestRequest.Parameters))
-	for _, parameterRequest := range backtestRequest.Parameters {
+func (b BacktestRequest) ToParameterWriteDtos() []strategyscript.StrategyScriptParameterWriteDto {
+	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(b.Parameters))
+	for _, parameterRequest := range b.Parameters {
 		parameterWriteDtos = append(parameterWriteDtos, parameterRequest.ToWriteDto())
 	}
 
 	return parameterWriteDtos
 }
 
-func (backtestRequest BacktestRequest) ToSubmissionDto() BacktestSubmissionDto {
+func (b BacktestRequest) ToSubmissionDto() BacktestSubmissionDto {
 	return BacktestSubmissionDto{
 		RunSubject: strategyscript.RunSubjectDto{
-			StrategyScriptID: backtestRequest.StrategyScriptID,
-			Script:           backtestRequest.Script,
-			Parameters:       backtestRequest.ToParameterWriteDtos(),
+			StrategyScriptID: b.StrategyScriptID,
+			Script:           b.Script,
+			Parameters:       b.ToParameterWriteDtos(),
 		},
-		Request:               backtestRequest.ToRequestDto(),
-		ParameterSweep:        backtestRequest.ParameterSweep.ToDto(),
-		WalkForwardValidation: backtestRequest.WalkForwardValidation.ToDto(),
-		Portfolio:             backtestRequest.Portfolio.ToDto(),
+		Request:               b.ToRequestDto(),
+		ParameterSweep:        b.ParameterSweep.ToDto(),
+		WalkForwardValidation: b.WalkForwardValidation.ToDto(),
+		Portfolio:             b.Portfolio.ToDto(),
 	}
 }
 
-func (backtestRequest BacktestRequest) ToRequestDto() BacktestRequestDto {
-	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(backtestRequest.ParameterValues))
-	for _, valueRequest := range backtestRequest.ParameterValues {
+func (b BacktestRequest) ToRequestDto() BacktestRequestDto {
+	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(b.ParameterValues))
+	for _, valueRequest := range b.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, valueRequest.ToValueDto())
 	}
 
 	return BacktestRequestDto{
-		Symbol:               backtestRequest.Symbol,
-		AggregationInterval:  backtestRequest.AggregationInterval,
-		StartTime:            backtestRequest.StartTime,
-		EndTime:              backtestRequest.EndTime,
+		Symbol:               b.Symbol,
+		AggregationInterval:  b.AggregationInterval,
+		StartTime:            b.StartTime,
+		EndTime:              b.EndTime,
 		ParameterValues:      parameterValueDtos,
-		InitialCapital:       backtestRequest.InitialCapital.ToDecimal(),
-		PositionSizingMode:   backtestRequest.PositionSizingMode,
-		PositionSizingValue:  backtestRequest.PositionSizingValue.ToDecimal(),
-		TradingMode:          backtestRequest.TradingMode,
-		StopLossPercentage:   backtestRequest.StopLossPercentage.ToDecimal(),
-		TakeProfitPercentage: backtestRequest.TakeProfitPercentage.ToDecimal(),
+		InitialCapital:       b.InitialCapital.ToDecimal(),
+		PositionSizingMode:   b.PositionSizingMode,
+		PositionSizingValue:  b.PositionSizingValue.ToDecimal(),
+		TradingMode:          b.TradingMode,
+		StopLossPercentage:   b.StopLossPercentage.ToDecimal(),
+		TakeProfitPercentage: b.TakeProfitPercentage.ToDecimal(),
 
-		Leverage:              backtestRequest.Leverage.ToDecimal(),
-		MaintenanceMarginRate: backtestRequest.MaintenanceMarginRate.ToDecimal(),
+		Leverage:              b.Leverage.ToDecimal(),
+		MaintenanceMarginRate: b.MaintenanceMarginRate.ToDecimal(),
 
-		EntryCostPercentage: backtestRequest.EntryCostPercentage.ToDecimal(),
-		ExitCostPercentage:  backtestRequest.ExitCostPercentage.ToDecimal(),
-		SlippagePercentage:  backtestRequest.SlippagePercentage.ToDecimal(),
-		FillTiming:          backtestRequest.FillTiming,
-		ValidationStartTime: backtestRequest.ValidationStartTime,
-		Execution:           backtestRequest.ToExecutionDto(),
+		EntryCostPercentage: b.EntryCostPercentage.ToDecimal(),
+		ExitCostPercentage:  b.ExitCostPercentage.ToDecimal(),
+		SlippagePercentage:  b.SlippagePercentage.ToDecimal(),
+		FillTiming:          b.FillTiming,
+		ValidationStartTime: b.ValidationStartTime,
+		Execution:           b.ToExecutionDto(),
 	}
 }

@@ -15,10 +15,10 @@ func NewParameterSweepTrialDomain(request BacktestRunRequestDto, description str
 	return ParameterSweepTrialDomain{request: request, description: description}
 }
 
-func (trialDomain ParameterSweepTrialDomain) Request() BacktestRunRequestDto {
-	return trialDomain.request
+func (p ParameterSweepTrialDomain) Request() BacktestRunRequestDto {
+	return p.request
 }
 
-func (trialDomain ParameterSweepTrialDomain) RefusedFor(refusal error) error {
-	return fmt.Errorf("%w: %s——%w", ErrParameterSweepInvalid, trialDomain.description, refusal)
+func (p ParameterSweepTrialDomain) RefusedFor(refusal error) error {
+	return fmt.Errorf("%w: %s——%w", ErrParameterSweepInvalid, p.description, refusal)
 }
