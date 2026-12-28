@@ -151,35 +151,35 @@ func NewIndicatorCalculationDomain(
 	maxCandleCount int,
 	now time.Time,
 ) (IndicatorCalculationDomain, error) {
-	tradingSymbol, symbolError := market.NewTradingSymbolDomain(requestDto.Symbol)
-	if symbolError != nil {
+	tradingSymbol, err := market.NewTradingSymbolDomain(requestDto.Symbol)
+	if err != nil {
 		return IndicatorCalculationDomain{},
-			fmt.Errorf("%w: %w", ErrIndicatorCalculationValidation, symbolError)
+			fmt.Errorf("%w: %w", ErrIndicatorCalculationValidation, err)
 	}
 
-	declaredParameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(requestDto.Parameters)
-	if parametersError != nil {
+	declaredParameters, err := strategyscript.NewStrategyScriptParametersDomain(requestDto.Parameters)
+	if err != nil {
 		return IndicatorCalculationDomain{}, fmt.Errorf(
-			"%w: %w", ErrIndicatorCalculationValidation, parametersError)
+			"%w: %w", ErrIndicatorCalculationValidation, err)
 	}
 
-	parameters, applyError := declaredParameters.Applying(requestDto.ParameterValues)
-	if applyError != nil {
+	parameters, err := declaredParameters.Applying(requestDto.ParameterValues)
+	if err != nil {
 		return IndicatorCalculationDomain{}, fmt.Errorf(
-			"%w: %w", ErrIndicatorCalculationValidation, applyError)
+			"%w: %w", ErrIndicatorCalculationValidation, err)
 	}
 
-	interval, intervalError := market.NewAggregationIntervalDomain(requestDto.AggregationInterval)
-	if intervalError != nil {
+	interval, err := market.NewAggregationIntervalDomain(requestDto.AggregationInterval)
+	if err != nil {
 		return IndicatorCalculationDomain{}, fmt.Errorf(
-			"%w: %w", ErrIndicatorCalculationValidation, intervalError)
+			"%w: %w", ErrIndicatorCalculationValidation, err)
 	}
 
-	observationWindow, windowError := market.NewObservationWindowDomain(
+	observationWindow, err := market.NewObservationWindowDomain(
 		requestDto.StartTime, requestDto.EndTime, now)
-	if windowError != nil {
+	if err != nil {
 		return IndicatorCalculationDomain{}, fmt.Errorf(
-			"%w: %w", ErrIndicatorCalculationValidation, windowError)
+			"%w: %w", ErrIndicatorCalculationValidation, err)
 	}
 
 	// Asked directly rather than read off a rounded bucket count, which would misread a sub-bucket stretch as closed.
@@ -197,10 +197,10 @@ func NewIndicatorCalculationDomain(
 		return IndicatorCalculationDomain{}, CandleCountExceeded(inputCandleCount, maxCandleCount)
 	}
 
-	resultType, resultTypeError := strategyscript.NewIndicatorResultTypeDomain(requestDto.ResultType)
-	if resultTypeError != nil {
+	resultType, err := strategyscript.NewIndicatorResultTypeDomain(requestDto.ResultType)
+	if err != nil {
 		return IndicatorCalculationDomain{}, fmt.Errorf(
-			"%w: %w", ErrIndicatorCalculationValidation, resultTypeError)
+			"%w: %w", ErrIndicatorCalculationValidation, err)
 	}
 
 	return IndicatorCalculationDomain{
@@ -251,9 +251,9 @@ func (i IndicatorCalculationDomain) SelectInputCandles(
 		newestFirstKCandles,
 	).Buckets()
 
-	usedCandleCount, coverageError := i.usableBucketCount(len(buckets))
-	if coverageError != nil {
-		return nil, coverageError
+	usedCandleCount, err := i.usableBucketCount(len(buckets))
+	if err != nil {
+		return nil, err
 	}
 	latestBuckets := buckets[len(buckets)-usedCandleCount:]
 
@@ -275,9 +275,9 @@ func (i IndicatorCalculationDomain) SelectContractInput(
 		newestFirstContractKCandles,
 	).ToDto().KCandles
 
-	usedCandleCount, coverageError := i.usableBucketCount(len(buckets))
-	if coverageError != nil {
-		return ContractKCandleAlignmentDomain{}, coverageError
+	usedCandleCount, err := i.usableBucketCount(len(buckets))
+	if err != nil {
+		return ContractKCandleAlignmentDomain{}, err
 	}
 
 	return NewContractKCandleAlignmentDomain(
@@ -329,9 +329,9 @@ func (i IndicatorCalculationDomain) CandleCount() int {
 
 // CheckSpotParameters refuses an order flow declaration on a spot calculation, whose bars carry no footprint; the contract calculation never asks.
 func (i IndicatorCalculationDomain) CheckSpotParameters() error {
-	if kindError := i.parameters.CheckMarketDataKind(
-		market.NewSpotMarketDataKindDomain()); kindError != nil {
-		return fmt.Errorf("%w: %w", ErrIndicatorCalculationValidation, kindError)
+	if err := i.parameters.CheckMarketDataKind(
+		market.NewSpotMarketDataKindDomain()); err != nil {
+		return fmt.Errorf("%w: %w", ErrIndicatorCalculationValidation, err)
 	}
 
 	return nil

@@ -27,10 +27,10 @@ func NewStrategyScriptMarketplaceUseCase(
 func (u *StrategyScriptMarketplaceUseCase) Publish(
 	ctx context.Context, ownerID uint, strategyScriptID uint,
 ) error {
-	strategyScript, findError := u.strategyScriptRepository.FindByID(
+	strategyScript, err := u.strategyScriptRepository.FindByID(
 		ctx, strategyScriptID)
-	if findError != nil {
-		return findError
+	if err != nil {
+		return err
 	}
 
 	if rewritableError := NewStrategyScriptAccessDomain(strategyScript, ownerID, false).
@@ -46,10 +46,10 @@ func (u *StrategyScriptMarketplaceUseCase) Publish(
 func (u *StrategyScriptMarketplaceUseCase) Withdraw(
 	ctx context.Context, ownerID uint, strategyScriptID uint,
 ) error {
-	strategyScript, findError := u.strategyScriptRepository.FindByID(
+	strategyScript, err := u.strategyScriptRepository.FindByID(
 		ctx, strategyScriptID)
-	if findError != nil {
-		return findError
+	if err != nil {
+		return err
 	}
 	if ownershipError := NewStrategyScriptAccessDomain(strategyScript, ownerID, false).RequireOwnership(); ownershipError != nil {
 		return ownershipError
@@ -62,9 +62,9 @@ func (u *StrategyScriptMarketplaceUseCase) Withdraw(
 func (u *StrategyScriptMarketplaceUseCase) Browse(
 	ctx context.Context,
 ) ([]PublishedStrategyScriptDto, error) {
-	publications, findError := u.strategyScriptRepository.ListPublished(ctx)
-	if findError != nil {
-		return nil, findError
+	publications, err := u.strategyScriptRepository.ListPublished(ctx)
+	if err != nil {
+		return nil, err
 	}
 
 	publishedStrategyScriptDtos := make([]PublishedStrategyScriptDto, 0, len(publications))
@@ -80,10 +80,10 @@ func (u *StrategyScriptMarketplaceUseCase) Browse(
 func (u *StrategyScriptMarketplaceUseCase) Adopt(
 	ctx context.Context, userID uint, strategyScriptID uint,
 ) error {
-	original, findError := u.strategyScriptRepository.FindByID(
+	original, err := u.strategyScriptRepository.FindByID(
 		ctx, strategyScriptID)
-	if findError != nil {
-		return findError
+	if err != nil {
+		return err
 	}
 
 	access := NewStrategyScriptAccessDomain(original, userID, original.Publication != nil)
@@ -94,10 +94,10 @@ func (u *StrategyScriptMarketplaceUseCase) Adopt(
 		return StrategyScriptNotFound(strategyScriptID)
 	}
 
-	_, saveError := u.strategyScriptRepository.Save(
+	_, err = u.strategyScriptRepository.Save(
 		ctx,
 		NewStrategyScriptMarketplaceCopyDomain(
 			original, userID, u.now()).ToEntity())
 
-	return saveError
+	return err
 }

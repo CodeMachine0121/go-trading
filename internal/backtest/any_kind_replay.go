@@ -70,30 +70,30 @@ func (a anyKindReplay) Replay(
 	case BacktestRunSpotScript:
 		requestDto := *request.SpotScript
 		requestDto.TimeAllowance = timeAllowance
-		resultDto, replayError := a.backtestUseCase.Run(ctx, requestDto, progress)
+		resultDto, err := a.backtestUseCase.Run(ctx, requestDto, progress)
 
-		return BacktestRunResultDto{Spot: &resultDto}, replayError
+		return BacktestRunResultDto{Spot: &resultDto}, err
 	case BacktestRunSpotTradingStrategy:
 		requestDto := *request.SpotTradingStrategy
 		requestDto.TimeAllowance = timeAllowance
-		resultDto, replayError := a.backtestUseCase.RunTradingStrategy(
+		resultDto, err := a.backtestUseCase.RunTradingStrategy(
 			ctx, requestDto, progress)
 
-		return BacktestRunResultDto{Spot: &resultDto}, replayError
+		return BacktestRunResultDto{Spot: &resultDto}, err
 	case BacktestRunContractScript:
 		requestDto := *request.ContractScript
 		requestDto.TimeAllowance = timeAllowance
-		resultDto, replayError := a.contractBacktestUseCase.Run(
+		resultDto, err := a.contractBacktestUseCase.Run(
 			ctx, requestDto, progress)
 
-		return BacktestRunResultDto{Contract: &resultDto}, replayError
+		return BacktestRunResultDto{Contract: &resultDto}, err
 	case BacktestRunContractTradingStrategy:
 		requestDto := *request.ContractTradingStrategy
 		requestDto.TimeAllowance = timeAllowance
-		resultDto, replayError := a.contractBacktestUseCase.RunTradingStrategy(
+		resultDto, err := a.contractBacktestUseCase.RunTradingStrategy(
 			ctx, requestDto, progress)
 
-		return BacktestRunResultDto{Contract: &resultDto}, replayError
+		return BacktestRunResultDto{Contract: &resultDto}, err
 	default:
 		return BacktestRunResultDto{}, errors.New("認不得的回測種類，這筆沒有跑")
 	}

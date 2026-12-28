@@ -88,8 +88,8 @@ func (p ParameterSweepSummaryDto) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON reads a stored summary back; only a contract summary carries liquidationExitCount, so its presence tells the two apart, and null, as an empty summary is written, reads back as no summary at all.
 func (p *ParameterSweepSummaryDto) UnmarshalJSON(data []byte) error {
 	keys := map[string]json.RawMessage{}
-	if decodeError := json.Unmarshal(data, &keys); decodeError != nil {
-		return fmt.Errorf("read parameter sweep summary: %w", decodeError)
+	if err := json.Unmarshal(data, &keys); err != nil {
+		return fmt.Errorf("read parameter sweep summary: %w", err)
 	}
 	// Decoding null empties the map to nil.
 	if keys == nil {

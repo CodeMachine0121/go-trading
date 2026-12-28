@@ -34,16 +34,16 @@ func (u *BacktestWalkForwardValidationUseCase) Validate(
 	runKind := NewBacktestRunKindVo(kind)
 	cellCount := 0
 	if request.ParameterSweep != nil {
-		sweepDomain, sweepError := NewParameterSweepDomain(runKind, request, *request.ParameterSweep, 0)
-		if sweepError != nil {
-			return sweepError
+		sweepDomain, err := NewParameterSweepDomain(runKind, request, *request.ParameterSweep, 0)
+		if err != nil {
+			return err
 		}
 		cellCount = sweepDomain.CellCount()
 	}
-	_, walkForwardError := NewWalkForwardValidationDomain(
+	_, err := NewWalkForwardValidationDomain(
 		runKind, request, cellCount, u.maximumTrialCount, u.now())
 
-	return walkForwardError
+	return err
 }
 
 // Run runs the windows one after another and reports one step of progress per finished window. A window whose tuning stretch has nothing to choose skips its validation stretch; a failing validation replay is recorded on its window. A cancel or the allowance running out ends it with no result.
@@ -58,14 +58,14 @@ func (u *BacktestWalkForwardValidationUseCase) Run(
 
 	runKind := NewBacktestRunKindVo(requestDto.Kind)
 	// Judged against the caps when submitted, so the trial count is not read again: one already queued runs even if a cap is lowered meanwhile. The walk-forward validation is judged first, since it refuses a request without a sweep.
-	walkForwardDomain, walkForwardError := NewWalkForwardValidationDomain(
+	walkForwardDomain, err := NewWalkForwardValidationDomain(
 		runKind, requestDto.Request, 0, 0, requestDto.SubmittedAt)
-	if walkForwardError != nil {
-		return WalkForwardValidationResultDto{}, walkForwardError
+	if err != nil {
+		return WalkForwardValidationResultDto{}, err
 	}
-	sweepDomain, sweepError := NewParameterSweepDomain(runKind, requestDto.Request, *requestDto.Request.ParameterSweep, 0)
-	if sweepError != nil {
-		return WalkForwardValidationResultDto{}, sweepError
+	sweepDomain, err := NewParameterSweepDomain(runKind, requestDto.Request, *requestDto.Request.ParameterSweep, 0)
+	if err != nil {
+		return WalkForwardValidationResultDto{}, err
 	}
 
 	windows := walkForwardDomain.Windows()

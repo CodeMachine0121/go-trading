@@ -31,9 +31,9 @@ func NewBacktestPortfolioUseCase(
 func (u *BacktestPortfolioUseCase) Validate(
 	ctx context.Context, request BacktestRunRequestDto,
 ) error {
-	portfolio, portfolioError := NewBacktestPortfolioDomain(request)
-	if portfolioError != nil {
-		return portfolioError
+	portfolio, err := NewBacktestPortfolioDomain(request)
+	if err != nil {
+		return err
 	}
 
 	markets := make([]market.MarketDomain, 0, len(portfolio.Symbols()))
@@ -64,9 +64,9 @@ func (u *BacktestPortfolioUseCase) Run(
 	portfolioContext, stopReplaying := allowance.Bound(ctx)
 	defer stopReplaying()
 
-	portfolio, portfolioError := NewBacktestPortfolioDomain(requestDto.Request)
-	if portfolioError != nil {
-		return BacktestResultDto{}, portfolioError
+	portfolio, err := NewBacktestPortfolioDomain(requestDto.Request)
+	if err != nil {
+		return BacktestResultDto{}, err
 	}
 
 	symbols := portfolio.Symbols()

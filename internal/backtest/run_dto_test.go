@@ -30,9 +30,9 @@ func TestAPortfolioRequestSurvivesBeingStored(t *testing.T) {
 	request := BacktestRunRequestDto{}
 	require.NoError(t, json.Unmarshal([]byte(stated), &request))
 
-	stored, encodeError := json.Marshal(request)
+	stored, err := json.Marshal(request)
 
-	require.NoError(t, encodeError)
+	require.NoError(t, err)
 	assert.JSONEq(t, `{"symbols":["0050","2330"],"weights":["0.6","0.4"]}`, string(fieldOf(t, stored, "portfolio")))
 }
 

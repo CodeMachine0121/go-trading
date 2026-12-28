@@ -45,9 +45,9 @@ func NewReplayContractTradingRulesDomain(
 	isRegistered bool,
 	maintenanceMarginTiers []contractmarketdata.ContractMaintenanceMarginTier,
 ) (position.ContractTradingRulesDomain, error) {
-	tradingRules, rulesError := position.NewContractTradingRulesDomain(contractTradingSymbol, isRegistered, maintenanceMarginTiers)
-	if rulesError != nil {
-		return position.ContractTradingRulesDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, rulesError)
+	tradingRules, err := position.NewContractTradingRulesDomain(contractTradingSymbol, isRegistered, maintenanceMarginTiers)
+	if err != nil {
+		return position.ContractTradingRulesDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, err)
 	}
 
 	return tradingRules, nil
@@ -55,9 +55,9 @@ func NewReplayContractTradingRulesDomain(
 
 // TradingRules falls back to the specification's base rate when the margin ladder is missing or unreadable, as a replay of a followed contract does.
 func (c ContractReplayInputDomain) TradingRules() (position.ContractTradingRulesDomain, error) {
-	specificationDomain, specificationError := tradingsymbol.NewContractTradingSpecificationDomain(c.specification)
-	if specificationError != nil {
-		return position.ContractTradingRulesDomain{}, specificationError
+	specificationDomain, err := tradingsymbol.NewContractTradingSpecificationDomain(c.specification)
+	if err != nil {
+		return position.ContractTradingRulesDomain{}, err
 	}
 	contractTradingSymbol := specificationDomain.ApplyTo(
 		tradingsymbol.ContractTradingSymbol{Symbol: c.symbol}, c.confirmedAt)

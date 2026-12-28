@@ -49,9 +49,9 @@ func TestStrategyScriptAccessDomainTreatsAMarketplaceCopyAsItsAuthorsWords(t *te
 		t.Run(testCase.name, func(t *testing.T) {
 			strategyScript := StrategyScript{ID: 8, OwnerID: 1, IsAdoptedFromMarketplace: testCase.isAdoptedFromMarketplace}
 
-			runnable, runnableError := NewStrategyScriptAccessDomain(strategyScript, 1, false).ToRunnableDto()
+			runnable, err := NewStrategyScriptAccessDomain(strategyScript, 1, false).ToRunnableDto()
 
-			assert.NoError(t, runnableError)
+			assert.NoError(t, err)
 			assert.Equal(t, testCase.expectedAuthoredByViewer, runnable.AuthoredByViewer)
 		})
 	}

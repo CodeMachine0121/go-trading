@@ -31,9 +31,9 @@ func NewParameterSweepDomain(
 
 	axes := make([]ParameterSweepAxisDomain, 0, len(sweepDto.Axes))
 	for _, axisDto := range sweepDto.Axes {
-		axis, axisError := NewParameterSweepAxisDomain(kind, request, axisDto)
-		if axisError != nil {
-			return ParameterSweepDomain{}, axisError
+		axis, err := NewParameterSweepAxisDomain(kind, request, axisDto)
+		if err != nil {
+			return ParameterSweepDomain{}, err
 		}
 		for _, earlierAxis := range axes {
 			if earlierAxis.IsSameParameterAs(axis) {

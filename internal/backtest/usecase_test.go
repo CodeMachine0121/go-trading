@@ -221,12 +221,12 @@ func TestSubmitBacktest(t *testing.T) {
 
 		invalid := backtestRequestDto()
 		invalid.InitialCapital = decimal.Zero
-		_, invalidError := fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestViewerID, BacktestSubmissionDto{
+		_, err = fixture.backtestSubmissionUseCase.Submit(t.Context(), backtestViewerID, BacktestSubmissionDto{
 			RunSubject: namingStrategyScript(backtestStrategyScriptID), Request: invalid,
 		})
 
-		assert.ErrorIs(t, invalidError, ErrBacktestValidation)
-		assert.NotErrorIs(t, invalidError, ErrBacktestRunOwnerLimitReached)
+		assert.ErrorIs(t, err, ErrBacktestValidation)
+		assert.NotErrorIs(t, err, ErrBacktestRunOwnerLimitReached)
 	})
 
 	t.Run("one below the limit is still queued", func(t *testing.T) {
@@ -948,10 +948,10 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 			backtestUseCase := NewBacktestUseCase(
 				kCandleRepository, indicatorScriptProxy, now, tradingSymbolReader, marketCatalog, 1000, 0)
 
-			resultDto, replayError := testCase.run(backtestUseCase,
+			resultDto, err := testCase.run(backtestUseCase,
 				NewBacktestPortfolioUseCase(backtestUseCase, tradingSymbolReader, marketCatalog))
 
-			require.NoError(t, replayError)
+			require.NoError(t, err)
 			require.NotEmpty(t, seenCloses)
 			for _, seenClose := range seenCloses {
 				assert.InDelta(t, 188, seenClose, 1e-12)
@@ -990,9 +990,9 @@ func TestASplitDoesNotDistortTheReport(t *testing.T) {
 		t.Run(name+" on a Taiwan stock reads one price throughout", func(t *testing.T) {
 			seenCloses := make([]float64, 0)
 
-			resultDto, replayError := run(splitBacktestUseCase(t, market.MarketTaiwanStock, &seenCloses))
+			resultDto, err := run(splitBacktestUseCase(t, market.MarketTaiwanStock, &seenCloses))
 
-			require.NoError(t, replayError)
+			require.NoError(t, err)
 			require.NotEmpty(t, seenCloses)
 			for _, seenClose := range seenCloses {
 				assert.InDelta(t, 47, seenClose, 1e-12)
@@ -1004,9 +1004,9 @@ func TestASplitDoesNotDistortTheReport(t *testing.T) {
 		})
 
 		t.Run(name+" on a crypto pair keeps the crash", func(t *testing.T) {
-			resultDto, replayError := run(splitBacktestUseCase(t, market.MarketCrypto, &[]float64{}))
+			resultDto, err := run(splitBacktestUseCase(t, market.MarketCrypto, &[]float64{}))
 
-			require.NoError(t, replayError)
+			require.NoError(t, err)
 			assert.InDelta(t, -0.75, *resultDto.Summary.BuyAndHoldTotalReturnRate, 1e-12)
 		})
 	}
@@ -1331,8 +1331,8 @@ func steadyRatios(t *testing.T, report string) string {
 	t.Helper()
 
 	return longRatio.ReplaceAllStringFunc(report, func(ratio string) string {
-		value, parseError := strconv.ParseFloat(ratio[2:], 64)
-		require.NoError(t, parseError)
+		value, err := strconv.ParseFloat(ratio[2:], 64)
+		require.NoError(t, err)
 
 		return ": " + strconv.FormatFloat(value, 'g', 10, 64)
 	})
@@ -1369,13 +1369,13 @@ func TestSinglePositionReportKeepsItsJson(t *testing.T) {
 			}
 			testCase.request(&requestDto)
 
-			resultDto, replayError := goldenReportUseCase(t).Run(context.Background(), requestDto, nil)
-			require.NoError(t, replayError)
-			report, encodeError := json.MarshalIndent(BacktestRunResultDto{Spot: &resultDto}, "", "  ")
-			require.NoError(t, encodeError)
+			resultDto, err := goldenReportUseCase(t).Run(context.Background(), requestDto, nil)
+			require.NoError(t, err)
+			report, err := json.MarshalIndent(BacktestRunResultDto{Spot: &resultDto}, "", "  ")
+			require.NoError(t, err)
 
-			goldenReport, readError := os.ReadFile(filepath.Join("testdata", testCase.goldenFile))
-			require.NoError(t, readError)
+			goldenReport, err := os.ReadFile(filepath.Join("testdata", testCase.goldenFile))
+			require.NoError(t, err)
 			assert.Equal(t, steadyRatios(t, string(goldenReport)), steadyRatios(t, string(report)+"\n"))
 		})
 	}

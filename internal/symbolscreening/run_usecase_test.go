@@ -20,8 +20,8 @@ func (s symbolScreeningUnderTest) isNotOnTheVenue(symbol string) {
 }
 
 func (s symbolScreeningUnderTest) startsScreening(t *testing.T) {
-	started, claimError := s.runs.RunClaimed(t.Context())
-	require.NoError(t, claimError)
+	started, err := s.runs.RunClaimed(t.Context())
+	require.NoError(t, err)
 	require.True(t, started)
 }
 
@@ -234,9 +234,9 @@ func TestCancelSymbolScreeningRun(t *testing.T) {
 		underTest.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(true, nil).Once()
 		underTest.candidateRepository.EXPECT().CancelUnfinished(mock.Anything, screeningRunID).Return(nil).Once()
 
-		cancelled, cancelError := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
+		cancelled, err := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
 
-		require.NoError(t, cancelError)
+		require.NoError(t, err)
 		assert.Equal(t, "cancelled", cancelled.Status)
 	})
 
@@ -247,9 +247,9 @@ func TestCancelSymbolScreeningRun(t *testing.T) {
 		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningRunID).
 			Return(ended, true, nil).Once()
 
-		_, cancelError := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
+		_, err := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
 
-		assert.ErrorIs(t, cancelError, ErrSymbolScreeningRunAlreadyEnded)
+		assert.ErrorIs(t, err, ErrSymbolScreeningRunAlreadyEnded)
 	})
 }
 
@@ -259,9 +259,9 @@ func TestGetSymbolScreeningRun(t *testing.T) {
 		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, uint(70)).
 			Return(SymbolScreeningRun{}, false, nil).Once()
 
-		_, getError := underTest.runs.Get(t.Context(), screeningAdministratorID, 70, 0)
+		_, err := underTest.runs.Get(t.Context(), screeningAdministratorID, 70, 0)
 
-		assert.ErrorIs(t, getError, ErrSymbolScreeningRunNotFound)
+		assert.ErrorIs(t, err, ErrSymbolScreeningRunNotFound)
 	})
 
 	t.Run("a wait answers as soon as the run ends, with candidates in recommendation order", func(t *testing.T) {
@@ -282,9 +282,9 @@ func TestGetSymbolScreeningRun(t *testing.T) {
 			{Position: 2, Symbol: "LINKUSDT", Status: "passed", RecommendationRank: &first},
 		}, nil).Once()
 
-		detail, getError := underTest.runs.Get(t.Context(), screeningAdministratorID, screeningRunID, time.Minute)
+		detail, err := underTest.runs.Get(t.Context(), screeningAdministratorID, screeningRunID, time.Minute)
 
-		require.NoError(t, getError)
+		require.NoError(t, err)
 		assert.Equal(t, "succeeded", detail.Status)
 		require.Len(t, detail.Candidates, 2)
 		assert.Equal(t, "LINKUSDT", detail.Candidates[0].Symbol)
@@ -299,9 +299,9 @@ func TestGetSymbolScreeningRun(t *testing.T) {
 		underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).Return(nil, nil).Once()
 
 		underTest.runs.StopWaiting()
-		detail, getError := underTest.runs.Get(t.Context(), screeningAdministratorID, screeningRunID, time.Minute)
+		detail, err := underTest.runs.Get(t.Context(), screeningAdministratorID, screeningRunID, time.Minute)
 
-		require.NoError(t, getError)
+		require.NoError(t, err)
 		assert.Equal(t, "running", detail.Status)
 	})
 }
@@ -312,9 +312,9 @@ func TestSymbolScreeningClearsWhatOutlivedItsRetention(t *testing.T) {
 	underTest.kCandleRepository.EXPECT().DeleteFetchedBefore(mock.Anything, screeningMoment.Add(-30*screeningDay)).Return(10, nil).Once()
 	underTest.settlementRepository.EXPECT().DeleteFetchedBefore(mock.Anything, screeningMoment.Add(-30*screeningDay)).Return(3, nil).Once()
 
-	deletedRuns, deletedMarketData, deleteError := underTest.runs.DeleteExpired(t.Context())
+	deletedRuns, deletedMarketData, err := underTest.runs.DeleteExpired(t.Context())
 
-	require.NoError(t, deleteError)
+	require.NoError(t, err)
 	assert.Equal(t, 2, deletedRuns)
 	assert.Equal(t, 13, deletedMarketData)
 }

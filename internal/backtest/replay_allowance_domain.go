@@ -39,10 +39,10 @@ func (r ReplayAllowanceDomain) Bound(
 }
 
 // RefusalFor names the allowance first, even when it ran out while the replay waited for a compartment.
-func (r ReplayAllowanceDomain) RefusalFor(ctx context.Context, executionError error) error {
+func (r ReplayAllowanceDomain) RefusalFor(ctx context.Context, err error) error {
 	if errors.Is(context.Cause(ctx), errReplayTimeAllowanceSpent) {
 		return BacktestTimeAllowanceSpent(r.duration)
 	}
 
-	return executionError
+	return err
 }

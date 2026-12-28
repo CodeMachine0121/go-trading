@@ -838,12 +838,12 @@ func TestAContractReplayReachingPastThirtyOneDaysOfOrderFlowIsRefusedWhenSubmitt
 	assert.Contains(t, scriptError.Error(), "訂單流一次至多涵蓋 31 天")
 	require.ErrorIs(t, strategyError, ErrBacktestValidation)
 	assert.Contains(t, strategyError.Error(), "訂單流一次至多涵蓋 31 天")
-	_, shortScriptError := contractBacktestUseCase.Validate(
+	_, err := contractBacktestUseCase.Validate(
 		context.Background(), []ContractBacktestRequestDto{shortScriptRequest})
-	assert.NoError(t, shortScriptError)
-	_, noOrderFlowError := contractBacktestUseCase.Validate(
+	assert.NoError(t, err)
+	_, err = contractBacktestUseCase.Validate(
 		context.Background(), []ContractBacktestRequestDto{noOrderFlowRequest})
-	assert.NoError(t, noOrderFlowError, "沒宣告訂單流的不受 31 天限制")
+	assert.NoError(t, err, "沒宣告訂單流的不受 31 天限制")
 }
 
 func TestTheUpFrontOrderFlowCheckCountsTheDefaultWarmUpTheReplayWillAdd(t *testing.T) {

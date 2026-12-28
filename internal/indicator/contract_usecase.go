@@ -52,50 +52,50 @@ func (u *ContractIndicatorCalculationUseCase) Calculate(
 	ctx context.Context, requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
 	now := u.now()
-	calculationDomain, validationError := NewIndicatorCalculationDomain(
+	calculationDomain, err := NewIndicatorCalculationDomain(
 		requestDto,
 		u.roundTheClockMarket,
 		u.maxCandleCount,
 		now,
 	)
-	if validationError != nil {
-		return IndicatorCalculationResultDto{}, validationError
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 
-	sourceContractKCandles, findCandlesError := u.summarizedSeriesReader.
+	sourceContractKCandles, err := u.summarizedSeriesReader.
 		ReadLatestBuckets(ctx, calculationDomain.SourceReach(), now)
-	if findCandlesError != nil {
-		return IndicatorCalculationResultDto{}, findCandlesError
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 
-	alignmentDomain, selectionError := calculationDomain.SelectContractInput(sourceContractKCandles)
-	if selectionError != nil {
-		return IndicatorCalculationResultDto{}, selectionError
+	alignmentDomain, err := calculationDomain.SelectContractInput(sourceContractKCandles)
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 
-	settlements, statistics, readingError := u.alignmentRecordReader.read(
+	settlements, statistics, err := u.alignmentRecordReader.read(
 		ctx, alignmentDomain)
-	if readingError != nil {
-		return IndicatorCalculationResultDto{}, readingError
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 
-	orderFlowReach, reachError := alignmentDomain.DeclaredOrderFlowReach(calculationDomain.Parameters())
-	if reachError != nil {
-		return IndicatorCalculationResultDto{}, reachError
+	orderFlowReach, err := alignmentDomain.DeclaredOrderFlowReach(calculationDomain.Parameters())
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 
-	contractKCandleVos, attachError := u.contractOrderFlowUseCase.AttachFootprints(
+	contractKCandleVos, err := u.contractOrderFlowUseCase.AttachFootprints(
 		ctx, orderFlowReach, alignmentDomain.Aligning(settlements, statistics),
 		requestDto.OrderFlowPreparationAllowance)
-	if attachError != nil {
-		return IndicatorCalculationResultDto{}, attachError
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 
-	indicatorValues, executionError := u.contractIndicatorScriptProxy.Execute(
+	indicatorValues, err := u.contractIndicatorScriptProxy.Execute(
 		ctx, requestDto.Script, calculationDomain.ResultType(), contractKCandleVos,
 		calculationDomain.Parameters())
-	if executionError != nil {
-		return IndicatorCalculationResultDto{}, executionError
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 
 	return calculationDomain.ToResultDto(alignmentDomain.OpenTimes(), indicatorValues), nil

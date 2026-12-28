@@ -126,7 +126,7 @@ func (h *SymbolScreeningHandler) GetProfile(ginContext *gin.Context) {
 
 func (h *SymbolScreeningHandler) CreateProfile(ginContext *gin.Context) {
 	var profileRequest SymbolScreeningProfileRequest
-	if bindError := ginContext.ShouldBindJSON(&profileRequest); bindError != nil {
+	if err := ginContext.ShouldBindJSON(&profileRequest); err != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "篩選設定的格式不正確"})
 		return
 	}
@@ -147,7 +147,7 @@ func (h *SymbolScreeningHandler) UpdateProfile(ginContext *gin.Context) {
 		return
 	}
 	var profileRequest SymbolScreeningProfileRequest
-	if bindError := ginContext.ShouldBindJSON(&profileRequest); bindError != nil {
+	if err := ginContext.ShouldBindJSON(&profileRequest); err != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "篩選設定的格式不正確"})
 		return
 	}
@@ -180,7 +180,7 @@ func (h *SymbolScreeningHandler) DeleteProfile(ginContext *gin.Context) {
 // SubmitRun answers 202 with the queued run; screening happens in the background.
 func (h *SymbolScreeningHandler) SubmitRun(ginContext *gin.Context) {
 	var runRequest SymbolScreeningRunRequest
-	if bindError := ginContext.ShouldBindJSON(&runRequest); bindError != nil {
+	if err := ginContext.ShouldBindJSON(&runRequest); err != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "篩選要求的格式不正確"})
 		return
 	}
@@ -243,8 +243,8 @@ func (h *SymbolScreeningHandler) CancelRun(ginContext *gin.Context) {
 }
 
 func (h *SymbolScreeningHandler) readID(ginContext *gin.Context) (uint, bool) {
-	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
-	if parseError != nil || id == 0 || id > math.MaxInt64 {
+	id, err := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
+	if err != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "識別碼必須是正整數"})
 		return 0, false
 	}

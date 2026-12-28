@@ -74,10 +74,10 @@ func NewStrategyScriptParameterDomain(
 			ErrStrategyScriptParameterValidation, name, maximumStrategyScriptParameterNameLength)
 	}
 
-	kind, kindError := NewStrategyScriptParameterKindDomain(declaredParameter.Kind)
-	if kindError != nil {
+	kind, err := NewStrategyScriptParameterKindDomain(declaredParameter.Kind)
+	if err != nil {
 		return StrategyScriptParameterDomain{}, fmt.Errorf(
-			"%w: %w", ErrStrategyScriptParameterValidation, kindError)
+			"%w: %w", ErrStrategyScriptParameterValidation, err)
 	}
 
 	return StrategyScriptParameterDomain{name: name, kind: kind}.Taking(declaredParameter.DefaultValue)
@@ -87,9 +87,9 @@ func NewStrategyScriptParameterDomain(
 func (s StrategyScriptParameterDomain) Taking(value float64) (StrategyScriptParameterDomain, error) {
 	switch s.kind.Value() {
 	case StrategyScriptParameterKindOrderFlowPriceStep:
-		if _, priceStepError := contractorderflow.NewOrderFlowPriceStepDomain(value); priceStepError != nil {
+		if _, err := contractorderflow.NewOrderFlowPriceStepDomain(value); err != nil {
 			return StrategyScriptParameterDomain{}, fmt.Errorf(
-				"%w: 參數 %q %w", ErrStrategyScriptParameterValidation, s.name, priceStepError)
+				"%w: 參數 %q %w", ErrStrategyScriptParameterValidation, s.name, err)
 		}
 	case StrategyScriptParameterKindLookbackCount:
 		if value < 1 || value != math.Trunc(value) {
@@ -164,9 +164,9 @@ func NewStrategyScriptParametersDomain(
 	declaresOrderFlowPriceStep := false
 
 	for _, declaredParameter := range declaredParameters {
-		parameter, parameterError := NewStrategyScriptParameterDomain(declaredParameter)
-		if parameterError != nil {
-			return StrategyScriptParametersDomain{}, parameterError
+		parameter, err := NewStrategyScriptParameterDomain(declaredParameter)
+		if err != nil {
+			return StrategyScriptParametersDomain{}, err
 		}
 
 		if _, isTaken := takenNames[parameter.Name()]; isTaken {
@@ -211,9 +211,9 @@ func (s StrategyScriptParametersDomain) Applying(
 			continue
 		}
 
-		appliedParameter, valueError := declaredParameter.Taking(suppliedValue)
-		if valueError != nil {
-			return StrategyScriptParametersDomain{}, valueError
+		appliedParameter, err := declaredParameter.Taking(suppliedValue)
+		if err != nil {
+			return StrategyScriptParametersDomain{}, err
 		}
 		appliedParameters[index] = appliedParameter
 	}

@@ -28,13 +28,13 @@ var portfolioCloses = map[string][]int64{
 
 type portfolioMarkets map[string]market.MarketVo
 
-func portfolioSymbolReader(t *testing.T, markets portfolioMarkets, findError error) ITradingSymbolReader {
+func portfolioSymbolReader(t *testing.T, markets portfolioMarkets, err error) ITradingSymbolReader {
 	t.Helper()
 	repository := NewMockTradingSymbolReader(t)
 	repository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
 			market, isRegistered := markets[symbol]
-			return tradingsymbol.TradingSymbol{Symbol: symbol, Market: string(market)}, isRegistered, findError
+			return tradingsymbol.TradingSymbol{Symbol: symbol, Market: string(market)}, isRegistered, err
 		}).Maybe()
 
 	return repository
@@ -133,10 +133,10 @@ func TestPortfolioReplaysEverySymbolIntoOneReport(t *testing.T) {
 			mock.InOrder(progress.EXPECT().ReplayAdvanced(3, 9).Once(), progress.EXPECT().ReplayAdvanced(6, 9).Once(),
 				progress.EXPECT().ReplayAdvanced(9, 9).Once())
 
-			resultDto, portfolioError := portfolioUseCase.Run(
+			resultDto, err := portfolioUseCase.Run(
 				t.Context(), BacktestPortfolioRequestDto{Request: request}, progress)
 
-			require.NoError(t, portfolioError)
+			require.NoError(t, err)
 			assert.Equal(t, "0050,2330,2454", resultDto.Symbol)
 			assert.Equal(t, "112000", resultDto.Summary.FinalEquity.String())
 			assert.InDelta(t, 0.12, resultDto.Summary.TotalReturnRate, 1e-12)
@@ -150,10 +150,10 @@ func TestPortfolioCountsTheConflictsOfEverySymbol(t *testing.T) {
 	request.SpotTradingStrategy.SellCondition = request.SpotTradingStrategy.BuyCondition
 	portfolioUseCase := newPortfolioUseCase(t, portfolioCloses, portfolioSymbolReader(t, nil, nil), buyingAndHolding)
 
-	resultDto, portfolioError := portfolioUseCase.Run(
+	resultDto, err := portfolioUseCase.Run(
 		t.Context(), BacktestPortfolioRequestDto{Request: request}, nil)
 
-	require.NoError(t, portfolioError)
+	require.NoError(t, err)
 	assert.Equal(t, 3, resultDto.Summary.ConflictedCandleCount)
 	assert.Zero(t, resultDto.TotalTradeCount)
 }
@@ -188,12 +188,12 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			portfolioUseCase := newPortfolioUseCase(t, testCase.closes, portfolioSymbolReader(t, nil, nil), testCase.replay)
 
-			resultDto, portfolioError := portfolioUseCase.Run(
+			resultDto, err := portfolioUseCase.Run(
 				t.Context(), BacktestPortfolioRequestDto{Request: testCase.request}, nil)
 
-			require.ErrorContains(t, portfolioError, testCase.expectedMessage)
+			require.ErrorContains(t, err, testCase.expectedMessage)
 			if testCase.expectedError != nil {
-				require.ErrorIs(t, portfolioError, testCase.expectedError)
+				require.ErrorIs(t, err, testCase.expectedError)
 			}
 			assert.Empty(t, resultDto)
 		})
@@ -212,10 +212,10 @@ func TestOneAllowanceBoundsTheWholePortfolio(t *testing.T) {
 			return buyingAndHolding(ctx, kCandles, nil)
 		})
 
-	_, portfolioError := portfolioUseCase.Run(t.Context(), BacktestPortfolioRequestDto{
+	_, err := portfolioUseCase.Run(t.Context(), BacktestPortfolioRequestDto{
 		Request: scriptPortfolioRun("0050", "2330", "2454"), TimeAllowance: 50 * time.Millisecond}, nil)
 
-	require.ErrorContains(t, portfolioError, "0.05 秒")
+	require.ErrorContains(t, err, "0.05 秒")
 	assert.Equal(t, []string{"0050", "2330"}, replayedSymbols)
 }
 
@@ -249,10 +249,10 @@ func TestValidatePortfolioBacktest(t *testing.T) {
 			portfolioUseCase := newPortfolioUseCase(
 				t, nil, portfolioSymbolReader(t, testCase.markets, testCase.findError), buyingAndHolding)
 
-			validationError := portfolioUseCase.Validate(t.Context(), testCase.request)
+			err := portfolioUseCase.Validate(t.Context(), testCase.request)
 
-			require.ErrorIs(t, validationError, testCase.expectedError)
-			field, _ := BacktestFieldName(validationError)
+			require.ErrorIs(t, err, testCase.expectedError)
+			field, _ := BacktestFieldName(err)
 			assert.Equal(t, testCase.expectedField, field)
 		})
 	}
@@ -307,8 +307,8 @@ func portfolioRunWrites(
 			ProgressWriteEveryBars: 100, StatusCheckInterval: time.Minute,
 		})
 
-	claimed, claimError := backtestRunUseCase.ClaimAndRun(t.Context())
-	require.NoError(t, claimError)
+	claimed, err := backtestRunUseCase.ClaimAndRun(t.Context())
+	require.NoError(t, err)
 	require.True(t, claimed)
 	require.Eventually(t, func() bool { return backtestRunUseCase.RunningCount() == 0 }, 5*time.Second, 5*time.Millisecond)
 	writesMutex.Lock()

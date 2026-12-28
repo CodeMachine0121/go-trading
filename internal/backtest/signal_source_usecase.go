@@ -25,10 +25,10 @@ func (u *BacktestSignalSourceUseCase) ResolveSignalSources(
 	runnableStrategyScripts := make([]strategyscript.RunnableStrategyScriptDto, 0, len(tradingStrategyDto.SignalSources))
 
 	for _, signalSource := range tradingStrategyDto.SignalSources {
-		runnableStrategyScript, resolveError := u.strategyScriptAccessUseCase.ResolveOwnedCalculationScript(
+		runnableStrategyScript, err := u.strategyScriptAccessUseCase.ResolveOwnedCalculationScript(
 			ctx, viewerID, signalSource.StrategyScriptID)
-		if resolveError != nil {
-			return nil, strategyscript.StrategyScriptAuthorshipDomain{}, resolveError
+		if err != nil {
+			return nil, strategyscript.StrategyScriptAuthorshipDomain{}, err
 		}
 
 		runnableStrategyScripts = append(runnableStrategyScripts, runnableStrategyScript)

@@ -74,24 +74,24 @@ func NewBacktestRunUseCase(
 func (u *BacktestRunUseCase) ValidateRequest(
 	ctx context.Context, kind BacktestRunKindVo, request BacktestRunRequestDto,
 ) error {
-	if _, compositionError := NewBacktestRunCompositionDomain(request); compositionError != nil {
-		return compositionError
+	if _, err := NewBacktestRunCompositionDomain(request); err != nil {
+		return err
 	}
 
 	if request.Portfolio != nil {
-		if portfolioError := u.portfolioUseCase.Validate(
-			ctx, request); portfolioError != nil {
-			return portfolioError
+		if err := u.portfolioUseCase.Validate(
+			ctx, request); err != nil {
+			return err
 		}
-	} else if _, validationError := u.anyKindReplay.ValidateAll(
-		ctx, kind, []BacktestRunRequestDto{request}); validationError != nil {
-		return validationError
+	} else if _, err := u.anyKindReplay.ValidateAll(
+		ctx, kind, []BacktestRunRequestDto{request}); err != nil {
+		return err
 	}
 
 	if request.ParameterSweep != nil {
-		if sweepError := u.parameterSweepUseCase.Validate(
-			ctx, string(kind), request, *request.ParameterSweep); sweepError != nil {
-			return sweepError
+		if err := u.parameterSweepUseCase.Validate(
+			ctx, string(kind), request, *request.ParameterSweep); err != nil {
+			return err
 		}
 	}
 	if request.WalkForwardValidation != nil {
@@ -104,14 +104,14 @@ func (u *BacktestRunUseCase) ValidateRequest(
 func (u *BacktestRunUseCase) Submit(
 	ctx context.Context, ownerID uint, submission BacktestRunSubmissionDto,
 ) (BacktestRunDto, error) {
-	submitted, describeError := NewSubmittedBacktestRunDomain(
+	submitted, err := NewSubmittedBacktestRunDomain(
 		ownerID, submission, u.now())
-	if describeError != nil {
-		return BacktestRunDto{}, describeError
+	if err != nil {
+		return BacktestRunDto{}, err
 	}
 
 	saved := BacktestRun{}
-	transactionError := u.transactionRepository.Atomically(ctx,
+	err = u.transactionRepository.Atomically(ctx,
 		func(transactionContext context.Context) error {
 			activeCount, countError := u.backtestRunRepository.CountActiveByOwner(
 				transactionContext, ownerID)
@@ -128,8 +128,8 @@ func (u *BacktestRunUseCase) Submit(
 
 			return saveError
 		})
-	if transactionError != nil {
-		return BacktestRunDto{}, transactionError
+	if err != nil {
+		return BacktestRunDto{}, err
 	}
 
 	return NewBacktestRunDomain(saved).ToDto(), nil
@@ -143,10 +143,10 @@ func (u *BacktestRunUseCase) List(
 	}
 	query.Limit = min(query.Limit, backtestRunListMaximumLimit)
 
-	backtestRuns, totalCount, findError := u.backtestRunRepository.ListPageByOwner(
+	backtestRuns, totalCount, err := u.backtestRunRepository.ListPageByOwner(
 		ctx, ownerID, query)
-	if findError != nil {
-		return BacktestRunPageDto{}, findError
+	if err != nil {
+		return BacktestRunPageDto{}, err
 	}
 
 	runDtos := make([]BacktestRunDto, 0, len(backtestRuns))
@@ -164,10 +164,10 @@ func (u *BacktestRunUseCase) Get(
 	deadline := u.now().Add(min(max(wait, 0), backtestRunWaitMaximum))
 
 	for {
-		backtestRun, found, findError := u.backtestRunRepository.FindByOwnerAndID(
+		backtestRun, found, err := u.backtestRunRepository.FindByOwnerAndID(
 			ctx, ownerID, id)
-		if findError != nil {
-			return BacktestRunDetailDto{}, findError
+		if err != nil {
+			return BacktestRunDetailDto{}, err
 		}
 		if !found {
 			return BacktestRunDetailDto{}, ErrBacktestRunNotFound
@@ -184,10 +184,10 @@ func (u *BacktestRunUseCase) Get(
 			return runDomain.ToDetailDto(nil), nil
 		}
 
-		result, hasResult, resultError := u.backtestRunResultRepository.FindByRun(
+		result, hasResult, err := u.backtestRunResultRepository.FindByRun(
 			ctx, backtestRun.ID)
-		if resultError != nil {
-			return BacktestRunDetailDto{}, resultError
+		if err != nil {
+			return BacktestRunDetailDto{}, err
 		}
 		if !hasResult {
 			return runDomain.ToDetailDto(nil), nil
@@ -202,25 +202,25 @@ func (u *BacktestRunUseCase) Get(
 func (u *BacktestRunUseCase) Cancel(
 	ctx context.Context, ownerID uint, id uint,
 ) (BacktestRunDto, error) {
-	backtestRun, found, findError := u.backtestRunRepository.FindByOwnerAndID(
+	backtestRun, found, err := u.backtestRunRepository.FindByOwnerAndID(
 		ctx, ownerID, id)
-	if findError != nil {
-		return BacktestRunDto{}, findError
+	if err != nil {
+		return BacktestRunDto{}, err
 	}
 	if !found {
 		return BacktestRunDto{}, ErrBacktestRunNotFound
 	}
 
-	cancelled, cancelError := NewBacktestRunDomain(backtestRun).Cancelled(
+	cancelled, err := NewBacktestRunDomain(backtestRun).Cancelled(
 		u.now())
-	if cancelError != nil {
-		return BacktestRunDto{}, cancelError
+	if err != nil {
+		return BacktestRunDto{}, err
 	}
 
-	wasActive, writeError := u.backtestRunRepository.CancelIfActive(
+	wasActive, err := u.backtestRunRepository.CancelIfActive(
 		ctx, cancelled.ToEntity())
-	if writeError != nil {
-		return BacktestRunDto{}, writeError
+	if err != nil {
+		return BacktestRunDto{}, err
 	}
 	// Ended between the read and the write, which is the same refusal as reading it ended.
 	if !wasActive {
@@ -237,9 +237,9 @@ func (u *BacktestRunUseCase) Cancel(
 func (u *BacktestRunUseCase) RunClaimedBacktests(ctx context.Context) (int, error) {
 	startedCount := 0
 	for u.RunningCount() < u.settings.WorkerCount {
-		started, claimError := u.ClaimAndRun(ctx)
-		if claimError != nil || !started {
-			return startedCount, claimError
+		started, err := u.ClaimAndRun(ctx)
+		if err != nil || !started {
+			return startedCount, err
 		}
 		startedCount++
 	}
@@ -251,7 +251,7 @@ func (u *BacktestRunUseCase) RunClaimedBacktests(ctx context.Context) (int, erro
 func (u *BacktestRunUseCase) ClaimAndRun(ctx context.Context) (bool, error) {
 	claimed := BacktestRunDomain{}
 	wasClaimed := false
-	claimError := u.transactionRepository.Atomically(ctx,
+	err := u.transactionRepository.Atomically(ctx,
 		func(transactionContext context.Context) error {
 			queued, found, lockError := u.backtestRunRepository.LockOldestQueued(transactionContext)
 			if lockError != nil || !found {
@@ -264,8 +264,8 @@ func (u *BacktestRunUseCase) ClaimAndRun(ctx context.Context) (bool, error) {
 
 			return u.backtestRunRepository.SaveClaim(transactionContext, claimed.ToEntity())
 		})
-	if claimError != nil || !wasClaimed {
-		return false, claimError
+	if err != nil || !wasClaimed {
+		return false, err
 	}
 
 	runner := newBacktestRunner(u, claimed)
@@ -313,7 +313,7 @@ func (u *BacktestRunUseCase) replayClaimed(
 
 	switch {
 	case request.WalkForwardValidation != nil:
-		resultDto, walkForwardError := u.walkForwardValidationUseCase.Run(
+		resultDto, err := u.walkForwardValidationUseCase.Run(
 			ctx,
 			WalkForwardValidationRequestDto{
 				Kind:          string(kind),
@@ -322,9 +322,9 @@ func (u *BacktestRunUseCase) replayClaimed(
 				TimeAllowance: u.settings.ParameterSweepTimeAllowance,
 			}, windowProgressSink{whole: progress, barsPerWindow: u.settings.ProgressWriteEveryBars})
 
-		return BacktestRunResultDto{WalkForwardValidation: &resultDto}, walkForwardError
+		return BacktestRunResultDto{WalkForwardValidation: &resultDto}, err
 	case request.ParameterSweep != nil:
-		resultDto, sweepError := u.parameterSweepUseCase.Run(ctx,
+		resultDto, err := u.parameterSweepUseCase.Run(ctx,
 			ParameterSweepRequestDto{
 				Kind:          string(kind),
 				Request:       request,
@@ -332,12 +332,12 @@ func (u *BacktestRunUseCase) replayClaimed(
 				TimeAllowance: u.settings.ParameterSweepTimeAllowance,
 			}, progress)
 
-		return BacktestRunResultDto{ParameterSweep: &resultDto}, sweepError
+		return BacktestRunResultDto{ParameterSweep: &resultDto}, err
 	case request.Portfolio != nil:
-		resultDto, portfolioError := u.portfolioUseCase.Run(ctx,
+		resultDto, err := u.portfolioUseCase.Run(ctx,
 			BacktestPortfolioRequestDto{Request: request, TimeAllowance: u.settings.TimeAllowance}, progress)
 
-		return BacktestRunResultDto{Spot: &resultDto}, portfolioError
+		return BacktestRunResultDto{Spot: &resultDto}, err
 	default:
 		return u.anyKindReplay.Replay(
 			ctx, kind, request, u.settings.TimeAllowance, progress)

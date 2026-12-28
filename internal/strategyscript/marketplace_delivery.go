@@ -84,8 +84,8 @@ func (h *StrategyScriptMarketplaceHandler) Adopt(ginContext *gin.Context) {
 
 // readID answers a bad request itself when the path ID is invalid; false means the response was already sent.
 func (h *StrategyScriptMarketplaceHandler) readID(ginContext *gin.Context) (uint, bool) {
-	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
-	if parseError != nil || id == 0 || id > math.MaxInt64 {
+	id, err := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
+	if err != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "策略腳本識別碼必須是正整數"})
 		return 0, false
 	}

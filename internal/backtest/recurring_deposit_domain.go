@@ -51,10 +51,10 @@ func NewDcaPlanDomain(execution BacktestExecutionDto) (DcaPlanDomain, error) {
 		return DcaPlanDomain{}, BacktestValidationFailure(
 			BacktestRecurringDepositAmountField, "每期入金金額必須大於零")
 	}
-	depositInterval, intervalError := NewDepositIntervalDomain(deposit.Interval)
-	if intervalError != nil {
+	depositInterval, err := NewDepositIntervalDomain(deposit.Interval)
+	if err != nil {
 		return DcaPlanDomain{}, BacktestValidationFailure(
-			BacktestRecurringDepositIntervalField, intervalError.Error())
+			BacktestRecurringDepositIntervalField, err.Error())
 	}
 	if depositDay := strings.TrimSpace(deposit.DepositDay); depositDay != "" &&
 		!strings.EqualFold(depositDay, string(DepositDayFirstTradingDay)) {

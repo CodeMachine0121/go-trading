@@ -38,8 +38,8 @@ func aTradingStrategyWriteDto() TradingStrategyWriteDto {
 }
 
 func TestNewTradingStrategyDomainAcceptsAWellFormedOne(t *testing.T) {
-	tradingStrategy, buildError := NewTradingStrategyDomain(aTradingStrategyWriteDto())
-	require.NoError(t, buildError)
+	tradingStrategy, err := NewTradingStrategyDomain(aTradingStrategyWriteDto())
+	require.NoError(t, err)
 
 	tradingStrategyEntity := tradingStrategy.ToEntity()
 
@@ -58,8 +58,8 @@ func TestNewTradingStrategyDomainKeepsNoBlanks(t *testing.T) {
 	writeDto.Name = "  黃金交叉  "
 	writeDto.SignalSources[0].Label = "  A  "
 
-	tradingStrategy, buildError := NewTradingStrategyDomain(writeDto)
-	require.NoError(t, buildError)
+	tradingStrategy, err := NewTradingStrategyDomain(writeDto)
+	require.NoError(t, err)
 
 	tradingStrategyEntity := tradingStrategy.ToEntity()
 	assert.Equal(t, "黃金交叉", tradingStrategyEntity.Name)
@@ -68,8 +68,8 @@ func TestNewTradingStrategyDomainKeepsNoBlanks(t *testing.T) {
 
 // A trading strategy holds no market, interval or run state, so several bots can follow it.
 func TestNewTradingStrategyDomainHoldsNothingAboutAnyMachine(t *testing.T) {
-	tradingStrategy, buildError := NewTradingStrategyDomain(aTradingStrategyWriteDto())
-	require.NoError(t, buildError)
+	tradingStrategy, err := NewTradingStrategyDomain(aTradingStrategyWriteDto())
+	require.NoError(t, err)
 
 	tradingStrategyEntity := tradingStrategy.ToEntity()
 
@@ -188,10 +188,10 @@ func TestNewTradingStrategyDomainRefusals(t *testing.T) {
 			writeDto := aTradingStrategyWriteDto()
 			testCase.mutate(&writeDto)
 
-			_, buildError := NewTradingStrategyDomain(writeDto)
+			_, err := NewTradingStrategyDomain(writeDto)
 
-			require.ErrorIs(t, buildError, ErrTradingStrategyValidation)
-			assert.ErrorContains(t, buildError, testCase.expectedMessage)
+			require.ErrorIs(t, err, ErrTradingStrategyValidation)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
 		})
 	}
 }
@@ -204,10 +204,10 @@ func TestNewTradingStrategyDomainRefusesMoreSignalSourcesThanAllowed(t *testing.
 			writeDto.SignalSources, sourceNamed(string(rune('A'+index)), uint(index+1)))
 	}
 
-	_, buildError := NewTradingStrategyDomain(writeDto)
+	_, err := NewTradingStrategyDomain(writeDto)
 
-	require.ErrorIs(t, buildError, ErrTradingStrategyValidation)
-	assert.ErrorContains(t, buildError, "信號來源上限是 10 個")
+	require.ErrorIs(t, err, ErrTradingStrategyValidation)
+	assert.ErrorContains(t, err, "信號來源上限是 10 個")
 }
 
 func TestNewTradingStrategyDomainLetsOneStrategyScriptBeTwoSources(t *testing.T) {
@@ -218,8 +218,8 @@ func TestNewTradingStrategyDomainLetsOneStrategyScriptBeTwoSources(t *testing.T)
 	writeDto.SignalSources[0].ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "回看根數", Value: 20}}
 	writeDto.SignalSources[1].ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "回看根數", Value: 60}}
 
-	tradingStrategy, buildError := NewTradingStrategyDomain(writeDto)
-	require.NoError(t, buildError)
+	tradingStrategy, err := NewTradingStrategyDomain(writeDto)
+	require.NoError(t, err)
 
 	signalSources := tradingStrategy.ToEntity().SignalSources
 	require.Len(t, signalSources, 2)
@@ -245,12 +245,12 @@ func TestNewTradingStrategyDomainRefusesASourceThatDoesNotSpeakInSignals(t *test
 			writeDto := aTradingStrategyWriteDto()
 			writeDto.SignalSources[0].DeclaredResultType = testCase.resultType
 
-			_, buildError := NewTradingStrategyDomain(writeDto)
+			_, err := NewTradingStrategyDomain(writeDto)
 
-			require.ErrorIs(t, buildError, ErrTradingStrategyValidation)
+			require.ErrorIs(t, err, ErrTradingStrategyValidation)
 			// The refusal names the source, since there may be ten of them.
-			assert.ErrorContains(t, buildError, "A")
-			assert.ErrorContains(t, buildError, "signal")
+			assert.ErrorContains(t, err, "A")
+			assert.ErrorContains(t, err, "signal")
 		})
 	}
 }
@@ -285,9 +285,9 @@ func TestNewTradingStrategyDomainKeepsEachSourcesOwnInterval(t *testing.T) {
 			writeDto.BuyCondition = comparing("A", position.SignalBuy)
 			writeDto.SellCondition = comparing("A", position.SignalSell)
 
-			tradingStrategyDomain, buildError := NewTradingStrategyDomain(writeDto)
+			tradingStrategyDomain, err := NewTradingStrategyDomain(writeDto)
 
-			require.NoError(t, buildError)
+			require.NoError(t, err)
 			savedIntervals := []string{}
 			for _, source := range tradingStrategyDomain.ToEntity().SignalSources {
 				savedIntervals = append(savedIntervals, source.AggregationInterval)
@@ -301,11 +301,11 @@ func TestNewTradingStrategyDomainRefusesAnIntervalOutsideTheSix(t *testing.T) {
 	writeDto := aTradingStrategyWriteDto()
 	writeDto.SignalSources[1].AggregationInterval = "3h"
 
-	_, buildError := NewTradingStrategyDomain(writeDto)
+	_, err := NewTradingStrategyDomain(writeDto)
 
-	require.ErrorIs(t, buildError, ErrTradingStrategyValidation)
-	assert.ErrorContains(t, buildError, `信號來源 "B" 的彙總刻度不對`)
-	assert.ErrorContains(t, buildError, "1m、5m、15m、1h、4h、1d")
+	require.ErrorIs(t, err, ErrTradingStrategyValidation)
+	assert.ErrorContains(t, err, `信號來源 "B" 的彙總刻度不對`)
+	assert.ErrorContains(t, err, "1m、5m、15m、1h、4h、1d")
 }
 
 func TestNewTradingStrategyDomainAcceptsASingleSourceWhateverItReads(t *testing.T) {
@@ -314,9 +314,9 @@ func TestNewTradingStrategyDomainAcceptsASingleSourceWhateverItReads(t *testing.
 	writeDto.SignalSources[0].AggregationInterval = string(market.AggregationIntervalFiveMinutes)
 	writeDto.BuyCondition = comparing("A", position.SignalBuy)
 
-	tradingStrategy, buildError := NewTradingStrategyDomain(writeDto)
+	tradingStrategy, err := NewTradingStrategyDomain(writeDto)
 
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 	assert.Equal(t,
 		string(market.AggregationIntervalFiveMinutes),
 		tradingStrategy.ToEntity().SignalSources[0].AggregationInterval)
@@ -328,9 +328,9 @@ func TestNewTradingStrategyDomainAcceptsOnlySilenceAboutAMode(t *testing.T) {
 		writeDto := aTradingStrategyWriteDto()
 		writeDto.DeclaredTradingMode = declaredMode
 
-		_, buildError := NewTradingStrategyDomain(writeDto)
+		_, err := NewTradingStrategyDomain(writeDto)
 
-		assert.NoError(t, buildError, declaredMode)
+		assert.NoError(t, err, declaredMode)
 	}
 }
 
@@ -340,11 +340,11 @@ func TestNewTradingStrategyDomainRefusesEveryMode(t *testing.T) {
 		writeDto := aTradingStrategyWriteDto()
 		writeDto.DeclaredTradingMode = declaredMode
 
-		_, buildError := NewTradingStrategyDomain(writeDto)
+		_, err := NewTradingStrategyDomain(writeDto)
 
-		require.Error(t, buildError, declaredMode)
-		assert.ErrorIs(t, buildError, ErrTradingStrategyValidation)
-		assert.Contains(t, buildError.Error(), "交易策略不再記交易模式")
+		require.Error(t, err, declaredMode)
+		assert.ErrorIs(t, err, ErrTradingStrategyValidation)
+		assert.Contains(t, err.Error(), "交易策略不再記交易模式")
 	}
 }
 
@@ -363,14 +363,14 @@ func TestNewTradingStrategyDomainRefusesAChartScriptAsASignalSource(t *testing.T
 			writeDto := aTradingStrategyWriteDto()
 			writeDto.SignalSources[0].DeclaredUsage = testCase.usage
 
-			_, buildError := NewTradingStrategyDomain(writeDto)
+			_, err := NewTradingStrategyDomain(writeDto)
 
 			if !testCase.expectRefuse {
-				assert.NoError(t, buildError)
+				assert.NoError(t, err)
 				return
 			}
-			require.ErrorIs(t, buildError, ErrTradingStrategyValidation)
-			assert.Contains(t, buildError.Error(), "這支策略腳本是圖表用，不能當信號來源")
+			require.ErrorIs(t, err, ErrTradingStrategyValidation)
+			assert.Contains(t, err.Error(), "這支策略腳本是圖表用，不能當信號來源")
 		})
 	}
 }
@@ -381,11 +381,11 @@ func TestNewTradingStrategyDomainRefusesACalculationScriptWithoutSignalsAsBefore
 	writeDto.SignalSources[0].DeclaredUsage = "calculation"
 	writeDto.SignalSources[0].DeclaredResultType = string(strategyscript.IndicatorResultTypeFloatList)
 
-	_, buildError := NewTradingStrategyDomain(writeDto)
+	_, err := NewTradingStrategyDomain(writeDto)
 
-	require.ErrorIs(t, buildError, ErrTradingStrategyValidation)
-	assert.Contains(t, buildError.Error(), "不吐訊號")
-	assert.NotContains(t, buildError.Error(), "圖表用")
+	require.ErrorIs(t, err, ErrTradingStrategyValidation)
+	assert.Contains(t, err.Error(), "不吐訊號")
+	assert.NotContains(t, err.Error(), "圖表用")
 }
 
 // A stored usage no one can read is refused too, rather than read as either usage.
@@ -393,10 +393,10 @@ func TestAnUnreadableStoredUsageIsRefusedAsASignalSource(t *testing.T) {
 	writeDto := aTradingStrategyWriteDto()
 	writeDto.SignalSources[0].DeclaredUsage = "sideways"
 
-	_, buildError := NewTradingStrategyDomain(writeDto)
+	_, err := NewTradingStrategyDomain(writeDto)
 
-	require.ErrorIs(t, buildError, ErrTradingStrategyValidation)
-	assert.Contains(t, buildError.Error(), "用途不對")
+	require.ErrorIs(t, err, ErrTradingStrategyValidation)
+	assert.Contains(t, err.Error(), "用途不對")
 }
 
 func contractSourceNamed(label string, strategyScriptID uint) TradingStrategySignalSourceWriteDto {
@@ -548,9 +548,9 @@ func TestATradingStrategyOfAnUnknownKindIsRefused(t *testing.T) {
 		kCandleKind, err := market.NewMarketDataKindDomain("")
 		require.NoError(t, err)
 
-		_, retainError := NewTradingStrategyMarketDataKindDomain(kCandleKind).Retaining("option")
+		_, err = NewTradingStrategyMarketDataKindDomain(kCandleKind).Retaining("option")
 
-		require.ErrorIs(t, retainError, ErrTradingStrategyValidation)
+		require.ErrorIs(t, err, ErrTradingStrategyValidation)
 	})
 }
 

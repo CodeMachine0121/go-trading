@@ -37,9 +37,9 @@ func NewContractBacktestDomain(
 		return ContractBacktestDomain{}, executionRefusal
 	}
 
-	backtestDomain, backtestError := NewBacktestDomain(requestDto.ToBacktestRequestDto(), maxCandleCount, now)
-	if backtestError != nil {
-		return ContractBacktestDomain{}, backtestError
+	backtestDomain, err := NewBacktestDomain(requestDto.ToBacktestRequestDto(), maxCandleCount, now)
+	if err != nil {
+		return ContractBacktestDomain{}, err
 	}
 
 	if reachError := backtestDomain.checkOrderFlowReach(backtestDomain.Parameters()); reachError != nil {
@@ -51,10 +51,10 @@ func NewContractBacktestDomain(
 			"維持保證金率由這個合約標的的分級決定，重演時不能另外指定")
 	}
 
-	tradingMode, tradingModeError := position.NewContractTradingModeDomain(requestDto.TradingMode)
-	if tradingModeError != nil {
+	tradingMode, err := position.NewContractTradingModeDomain(requestDto.TradingMode)
+	if err != nil {
 		return ContractBacktestDomain{}, BacktestValidationFailure(
-			BacktestTradingModeField, tradingModeError.Error())
+			BacktestTradingModeField, err.Error())
 	}
 
 	leverage := requestDto.Leverage
@@ -131,8 +131,8 @@ func (c ContractBacktestDomain) SelectInput(
 	}
 
 	// Refuse a split lacking a bar on either side before any script runs.
-	if _, splitError := c.splitIndexOf(tradedBuckets); splitError != nil {
-		return indicator.ContractKCandleAlignmentDomain{}, splitError
+	if _, err := c.splitIndexOf(tradedBuckets); err != nil {
+		return indicator.ContractKCandleAlignmentDomain{}, err
 	}
 
 	return indicator.NewContractKCandleAlignmentDomain(c.backtest.interval, finishedBuckets), nil
@@ -223,8 +223,8 @@ func (c ContractBacktestDomain) ReplayOver(
 	}
 
 	// Already checked in SelectInput; if it fails anyway, the whole replay still stands.
-	splitIndex, splitError := c.splitIndexOf(buckets)
-	if splitError != nil {
+	splitIndex, err := c.splitIndexOf(buckets)
+	if err != nil {
 		return wholeResultDto
 	}
 

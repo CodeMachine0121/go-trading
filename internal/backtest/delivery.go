@@ -142,8 +142,8 @@ func NewBacktestHandler(backtestSubmissionUseCase *BacktestSubmissionUseCase) *B
 func (h *BacktestHandler) Submit(ginContext *gin.Context) {
 	var backtestRequest BacktestRequest
 
-	if bindError := ginContext.ShouldBindJSON(&backtestRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&backtestRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -160,8 +160,8 @@ func (h *BacktestHandler) Submit(ginContext *gin.Context) {
 func (h *BacktestHandler) SubmitContract(ginContext *gin.Context) {
 	var contractBacktestRequest ContractBacktestRequest
 
-	if bindError := ginContext.ShouldBindJSON(&contractBacktestRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&contractBacktestRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 

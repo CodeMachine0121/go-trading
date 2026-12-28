@@ -65,9 +65,9 @@ func (s *symbolScreeningRunner) run() {
 
 	snapshot := s.screeningRun.Snapshot()
 	period := NewSymbolScreeningPeriodDomain(snapshot, useCase.now(), useCase.settings.DefaultWarmupBarCount)
-	marginTiersBySymbol, tiersError := useCase.marketDataUseCase.MarginTiersBySymbol(s.screeningContext)
-	if tiersError != nil {
-		log.Printf("symbol screening run %d replays without margin ladders: %v", s.runID, tiersError)
+	marginTiersBySymbol, err := useCase.marketDataUseCase.MarginTiersBySymbol(s.screeningContext)
+	if err != nil {
+		log.Printf("symbol screening run %d replays without margin ladders: %v", s.runID, err)
 	}
 	screening := symbolScreening{
 		marketDataUseCase:       useCase.marketDataUseCase,
@@ -77,9 +77,9 @@ func (s *symbolScreeningRunner) run() {
 		marginTiersBySymbol:     marginTiersBySymbol,
 	}
 
-	candidates, findError := useCase.candidateRepository.ListByRun(s.screeningContext, s.runID)
-	if findError != nil {
-		s.end(findError, nil, "")
+	candidates, err := useCase.candidateRepository.ListByRun(s.screeningContext, s.runID)
+	if err != nil {
+		s.end(err, nil, "")
 		return
 	}
 
@@ -123,12 +123,12 @@ func (s *symbolScreeningRunner) record(candidate SymbolScreeningCandidate, proce
 	defer s.mutex.Unlock()
 
 	advanced := s.screeningRun.Advanced(processedCandidateCount)
-	writeError := s.writeWhileRunning(advanced, []SymbolScreeningCandidate{candidate})
-	if errors.Is(writeError, errSymbolScreeningRunEndedElsewhere) {
+	err := s.writeWhileRunning(advanced, []SymbolScreeningCandidate{candidate})
+	if errors.Is(err, errSymbolScreeningRunEndedElsewhere) {
 		s.cancelled = true
 	}
-	if writeError != nil {
-		return writeError
+	if err != nil {
+		return err
 	}
 	s.screeningRun = advanced
 
@@ -153,7 +153,7 @@ func (s *symbolScreeningRunner) interrupt() {
 
 // end writes the ending once; a run cancelled meanwhile is left as the cancel wrote it.
 func (s *symbolScreeningRunner) end(
-	screeningError error, rankedCandidates []SymbolScreeningCandidate, contributionFailureReason string,
+	err error, rankedCandidates []SymbolScreeningCandidate, contributionFailureReason string,
 ) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -162,20 +162,20 @@ func (s *symbolScreeningRunner) end(
 		return
 	}
 	s.ended = true
-	if s.cancelled || (errors.Is(screeningError, errSymbolScreeningRunEndedElsewhere) && !s.interrupted) {
+	if s.cancelled || (errors.Is(err, errSymbolScreeningRunEndedElsewhere) && !s.interrupted) {
 		return
 	}
 
 	now := s.runUseCase.now()
-	if screeningError == nil {
+	if err == nil {
 		s.screeningRun = s.screeningRun.Succeeded(contributionFailureReason, now)
 	} else {
-		s.screeningRun = s.screeningRun.FailedFor(screeningError, s.interrupted, now)
+		s.screeningRun = s.screeningRun.FailedFor(err, s.interrupted, now)
 	}
 
-	writeError := s.writeWhileRunning(s.screeningRun, rankedCandidates)
-	if writeError != nil && !errors.Is(writeError, errSymbolScreeningRunEndedElsewhere) {
-		log.Printf("symbol screening run %d ending could not be written: %v", s.runID, writeError)
+	err = s.writeWhileRunning(s.screeningRun, rankedCandidates)
+	if err != nil && !errors.Is(err, errSymbolScreeningRunEndedElsewhere) {
+		log.Printf("symbol screening run %d ending could not be written: %v", s.runID, err)
 	}
 }
 
@@ -190,13 +190,13 @@ func (s *symbolScreeningRunner) writeWhileRunning(
 
 	return useCase.transactionRepository.Atomically(ctx, func(transactionContext context.Context) error {
 		for _, candidate := range candidates {
-			if saveError := useCase.candidateRepository.Save(transactionContext, candidate); saveError != nil {
-				return saveError
+			if err := useCase.candidateRepository.Save(transactionContext, candidate); err != nil {
+				return err
 			}
 		}
-		stillRunning, updateError := useCase.runRepository.UpdateIfRunning(transactionContext, run.ToEntity())
-		if updateError != nil {
-			return updateError
+		stillRunning, err := useCase.runRepository.UpdateIfRunning(transactionContext, run.ToEntity())
+		if err != nil {
+			return err
 		}
 		if !stillRunning {
 			return errSymbolScreeningRunEndedElsewhere

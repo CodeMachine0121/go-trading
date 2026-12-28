@@ -114,15 +114,15 @@ func NewReplaySignalSourceDomain(
 ) (ReplaySignalSourceDomain, error) {
 	label := strings.TrimSpace(signalSource.Label)
 
-	interval, intervalError := market.NewAggregationIntervalDomain(signalSource.AggregationInterval)
-	if intervalError != nil {
+	interval, err := market.NewAggregationIntervalDomain(signalSource.AggregationInterval)
+	if err != nil {
 		return ReplaySignalSourceDomain{}, BacktestValidationFailure(
-			BacktestSignalSourcesField, fmt.Sprintf("信號來源 %q 的彙總刻度不對：%s", label, intervalError.Error()))
+			BacktestSignalSourcesField, fmt.Sprintf("信號來源 %q 的彙總刻度不對：%s", label, err.Error()))
 	}
 
-	sourceKind, kindError := market.NewMarketDataKindDomain(signalSource.MarketDataKind)
-	if kindError != nil {
-		return ReplaySignalSourceDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
+	sourceKind, err := market.NewMarketDataKindDomain(signalSource.MarketDataKind)
+	if err != nil {
+		return ReplaySignalSourceDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, err)
 	}
 	if sourceKind.Value() != replayedMarketDataKind.Value() {
 		return ReplaySignalSourceDomain{}, BacktestValidationFailure(
@@ -132,16 +132,16 @@ func NewReplaySignalSourceDomain(
 				label, sourceKind.Label(), replayedMarketDataKind.Label()))
 	}
 
-	declaredParameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(signalSource.Parameters)
-	if parametersError != nil {
+	declaredParameters, err := strategyscript.NewStrategyScriptParametersDomain(signalSource.Parameters)
+	if err != nil {
 		return ReplaySignalSourceDomain{}, fmt.Errorf(
-			"%w: %w", ErrBacktestValidation, parametersError)
+			"%w: %w", ErrBacktestValidation, err)
 	}
 
-	parameters, applyError := declaredParameters.Applying(signalSource.ParameterValues)
-	if applyError != nil {
+	parameters, err := declaredParameters.Applying(signalSource.ParameterValues)
+	if err != nil {
 		return ReplaySignalSourceDomain{}, fmt.Errorf(
-			"%w: %w", ErrBacktestValidation, applyError)
+			"%w: %w", ErrBacktestValidation, err)
 	}
 
 	if kindError := parameters.CheckMarketDataKind(replayedMarketDataKind); kindError != nil {
@@ -172,22 +172,22 @@ func NewTradingStrategyReplaySourcesDomain(
 	sources := make([]ReplaySignalSourceDomain, 0, len(signalSources))
 	labels := make([]string, 0, len(signalSources))
 	for _, signalSource := range signalSources {
-		source, sourceError := NewReplaySignalSourceDomain(signalSource, replayedMarketDataKind)
-		if sourceError != nil {
-			return TradingStrategyReplaySourcesDomain{}, sourceError
+		source, err := NewReplaySignalSourceDomain(signalSource, replayedMarketDataKind)
+		if err != nil {
+			return TradingStrategyReplaySourcesDomain{}, err
 		}
 		sources = append(sources, source)
 		labels = append(labels, source.label)
 	}
 
-	buyCondition, buyError := tradingstrategy.NewTradingStrategyConditionDomain(buyConditionDto, labels)
-	if buyError != nil {
-		return TradingStrategyReplaySourcesDomain{}, fmt.Errorf("%w（買入條件）", buyError)
+	buyCondition, err := tradingstrategy.NewTradingStrategyConditionDomain(buyConditionDto, labels)
+	if err != nil {
+		return TradingStrategyReplaySourcesDomain{}, fmt.Errorf("%w（買入條件）", err)
 	}
 
-	sellCondition, sellError := tradingstrategy.NewTradingStrategyConditionDomain(sellConditionDto, labels)
-	if sellError != nil {
-		return TradingStrategyReplaySourcesDomain{}, fmt.Errorf("%w（賣出條件）", sellError)
+	sellCondition, err := tradingstrategy.NewTradingStrategyConditionDomain(sellConditionDto, labels)
+	if err != nil {
+		return TradingStrategyReplaySourcesDomain{}, fmt.Errorf("%w（賣出條件）", err)
 	}
 
 	intervals := make([]market.AggregationIntervalDomain, 0, len(sources))

@@ -89,8 +89,8 @@ func (s StrategyScriptAccessDomain) IsAdoptedFromMarketplace() bool {
 // CheckRewritable guards rewriting and publishing: only the owner's own work, never a marketplace copy, whose
 // algorithm stays its author's.
 func (s StrategyScriptAccessDomain) CheckRewritable(refusal error) error {
-	if ownershipError := s.RequireOwnership(); ownershipError != nil {
-		return ownershipError
+	if err := s.RequireOwnership(); err != nil {
+		return err
 	}
 	if s.IsAdoptedFromMarketplace() {
 		return refusal
@@ -104,9 +104,9 @@ func (s StrategyScriptAccessDomain) CheckRewritable(refusal error) error {
 func (s StrategyScriptAccessDomain) RewrittenAs(
 	writeDto StrategyScriptWriteDto,
 ) (StrategyScriptDomain, error) {
-	if rewritableError := s.CheckRewritable(
-		StrategyScriptFromMarketplaceNotRewritable()); rewritableError != nil {
-		return StrategyScriptDomain{}, rewritableError
+	if err := s.CheckRewritable(
+		StrategyScriptFromMarketplaceNotRewritable()); err != nil {
+		return StrategyScriptDomain{}, err
 	}
 
 	// Usage is switched on its own; a rewrite keeps the stored one.
@@ -116,15 +116,15 @@ func (s StrategyScriptAccessDomain) RewrittenAs(
 	writeDto.Usage = s.strategyScript.Usage
 
 	// The market data kind is judged against the stored one: omitting it keeps it, changing it is refused.
-	existingMarketDataKind, existingKindError := market.NewMarketDataKindDomain(
+	existingMarketDataKind, err := market.NewMarketDataKindDomain(
 		s.strategyScript.MarketDataKind)
-	if existingKindError != nil {
-		return StrategyScriptDomain{}, existingKindError
+	if err != nil {
+		return StrategyScriptDomain{}, err
 	}
-	marketDataKind, retainingError := NewStrategyScriptMarketDataKindDomain(existingMarketDataKind).
+	marketDataKind, err := NewStrategyScriptMarketDataKindDomain(existingMarketDataKind).
 		Retaining(writeDto.MarketDataKind)
-	if retainingError != nil {
-		return StrategyScriptDomain{}, retainingError
+	if err != nil {
+		return StrategyScriptDomain{}, err
 	}
 	writeDto.MarketDataKind = string(marketDataKind.Value())
 
@@ -212,14 +212,14 @@ func NewStrategyScriptAuthorshipDomain(
 // AttributeFailure marks every failure that came out of the script compartment, a timeout included, because
 // the compartment hands back one message and cannot vouch that none of it was written by the script.
 // Refusals the system makes before the script runs are left alone.
-func (s StrategyScriptAuthorshipDomain) AttributeFailure(runError error) error {
-	if runError == nil || s.ownedByViewer {
-		return runError
+func (s StrategyScriptAuthorshipDomain) AttributeFailure(err error) error {
+	if err == nil || s.ownedByViewer {
+		return err
 	}
 
-	if !errors.Is(runError, ErrIndicatorScriptFailed) && !errors.Is(runError, ErrIndicatorParameterNotDeclared) {
-		return runError
+	if !errors.Is(err, ErrIndicatorScriptFailed) && !errors.Is(err, ErrIndicatorParameterNotDeclared) {
+		return err
 	}
 
-	return &foreignStrategyScriptFailureError{cause: runError}
+	return &foreignStrategyScriptFailureError{cause: err}
 }

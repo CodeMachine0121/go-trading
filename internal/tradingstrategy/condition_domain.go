@@ -55,9 +55,9 @@ func NewTradingStrategyConditionDomain(
 
 	children := make([]TradingStrategyConditionDomain, 0, len(conditionDto.Conditions))
 	for _, childDto := range conditionDto.Conditions {
-		child, childError := NewTradingStrategyConditionDomain(childDto, declaredLabels)
-		if childError != nil {
-			return TradingStrategyConditionDomain{}, childError
+		child, err := NewTradingStrategyConditionDomain(childDto, declaredLabels)
+		if err != nil {
+			return TradingStrategyConditionDomain{}, err
 		}
 
 		children = append(children, child)

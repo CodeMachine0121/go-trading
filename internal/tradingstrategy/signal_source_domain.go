@@ -40,9 +40,9 @@ func NewTradingStrategySignalSourcesDomain(
 	labels := make([]string, 0, len(sources))
 
 	for _, source := range sources {
-		settledSource, sourceError := NewTradingStrategySignalSourceDomain(source, labels)
-		if sourceError != nil {
-			return TradingStrategySignalSourcesDomain{}, sourceError
+		settledSource, err := NewTradingStrategySignalSourceDomain(source, labels)
+		if err != nil {
+			return TradingStrategySignalSourcesDomain{}, err
 		}
 		if scriptError := settledSource.CheckScript(); scriptError != nil {
 			return TradingStrategySignalSourcesDomain{}, scriptError
@@ -61,9 +61,9 @@ func (t TradingStrategySignalSourcesDomain) CheckMarketDataKind(
 ) error {
 	for _, signalSource := range t.sources {
 		source := signalSource.source
-		sourceKind, kindError := market.NewMarketDataKindDomain(source.DeclaredMarketDataKind)
-		if kindError != nil {
-			return fmt.Errorf("%w: %w", ErrTradingStrategyValidation, kindError)
+		sourceKind, err := market.NewMarketDataKindDomain(source.DeclaredMarketDataKind)
+		if err != nil {
+			return fmt.Errorf("%w: %w", ErrTradingStrategyValidation, err)
 		}
 
 		if sourceKind.Value() != marketDataKind.Value() {
@@ -126,10 +126,10 @@ func NewTradingStrategySignalSourceDomain(
 			"%w: 信號來源 %q 必須指名一支策略腳本", ErrTradingStrategyValidation, label)
 	}
 
-	aggregationInterval, intervalError := market.NewAggregationIntervalDomain(source.AggregationInterval)
-	if intervalError != nil {
+	aggregationInterval, err := market.NewAggregationIntervalDomain(source.AggregationInterval)
+	if err != nil {
 		return TradingStrategySignalSourceDomain{}, fmt.Errorf(
-			"%w: 信號來源 %q 的彙總刻度不對：%w", ErrTradingStrategyValidation, label, intervalError)
+			"%w: 信號來源 %q 的彙總刻度不對：%w", ErrTradingStrategyValidation, label, err)
 	}
 
 	source.Label = label
@@ -144,11 +144,11 @@ func (t TradingStrategySignalSourceDomain) CheckScript() error {
 
 	// A source must produce signals to be compared in conditions; this is refused here
 	// because sources can be named by the screen, the assistant or raw requests.
-	declaredResultType, resultTypeError := strategyscript.NewIndicatorResultTypeDomain(t.source.DeclaredResultType)
-	if resultTypeError != nil {
+	declaredResultType, err := strategyscript.NewIndicatorResultTypeDomain(t.source.DeclaredResultType)
+	if err != nil {
 		return fmt.Errorf(
 			"%w: 信號來源 %q 指名的那支策略腳本的指標值種類不對：%w",
-			ErrTradingStrategyValidation, label, resultTypeError)
+			ErrTradingStrategyValidation, label, err)
 	}
 
 	if !declaredResultType.IsSignal() {
@@ -159,10 +159,10 @@ func (t TradingStrategySignalSourceDomain) CheckScript() error {
 			string(declaredResultType.Value()), string(strategyscript.IndicatorResultTypeSignal))
 	}
 
-	declaredUsage, usageError := strategyscript.NewStrategyScriptUsageDomain(t.source.DeclaredUsage)
-	if usageError != nil {
+	declaredUsage, err := strategyscript.NewStrategyScriptUsageDomain(t.source.DeclaredUsage)
+	if err != nil {
 		return fmt.Errorf(
-			"%w: 信號來源 %q 指名的那支策略腳本的用途不對：%w", ErrTradingStrategyValidation, label, usageError)
+			"%w: 信號來源 %q 指名的那支策略腳本的用途不對：%w", ErrTradingStrategyValidation, label, err)
 	}
 
 	if calculationError := declaredUsage.CheckCalculation("當信號來源"); calculationError != nil {

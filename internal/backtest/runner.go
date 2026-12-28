@@ -54,8 +54,8 @@ func (b *backtestRunner) run() {
 	go newCancellationWatch(service.backtestRunRepository, b.claimedRun.ToEntity(),
 		service.settings.StatusCheckInterval, b.cancel).Follow(b.replayContext)
 
-	resultDto, replayError := service.replayClaimed(b.replayContext, b.claimedRun, b)
-	b.end(replayError, resultDto)
+	resultDto, err := service.replayClaimed(b.replayContext, b.claimedRun, b)
+	b.end(err, resultDto)
 }
 
 // ReplayAdvanced lands progress every so many bars; a refused write means the run is no longer running (cancelled or swept), so the replay is stopped.
@@ -77,10 +77,10 @@ func (b *backtestRunner) ReplayAdvanced(completedBarCount int, totalBarCount int
 
 	ctx, endWrite := context.WithTimeout(context.Background(), backtestRunWriteTimeout)
 	defer endWrite()
-	stillRunning, writeError := b.backtestRunUseCase.backtestRunRepository.UpdateIfRunning(
+	stillRunning, err := b.backtestRunUseCase.backtestRunRepository.UpdateIfRunning(
 		ctx, b.backtestRun.ToEntity())
-	if writeError != nil {
-		log.Printf("backtest run %d progress could not be written: %v", b.backtestRunID, writeError)
+	if err != nil {
+		log.Printf("backtest run %d progress could not be written: %v", b.backtestRunID, err)
 
 		return
 	}
@@ -134,9 +134,9 @@ func (b *backtestRunner) end(replayError error, resultDto BacktestRunResultDto) 
 	defer endWrite()
 	writeError := service.transactionRepository.Atomically(ctx,
 		func(transactionContext context.Context) error {
-			stillRunning, updateError := service.backtestRunRepository.UpdateIfRunning(transactionContext, ending)
-			if updateError != nil || !stillRunning || replayError != nil {
-				return updateError
+			stillRunning, err := service.backtestRunRepository.UpdateIfRunning(transactionContext, ending)
+			if err != nil || !stillRunning || replayError != nil {
+				return err
 			}
 
 			return service.backtestRunResultRepository.Save(

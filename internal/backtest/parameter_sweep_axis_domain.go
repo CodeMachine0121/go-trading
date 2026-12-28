@@ -75,9 +75,9 @@ func NewParameterSweepAxisDomain(
 		}
 	}
 
-	values, valuesError := NewParameterSweepValuesDomain(axisDto, axisDomain.Label())
-	if valuesError != nil {
-		return ParameterSweepAxisDomain{}, valuesError
+	values, err := NewParameterSweepValuesDomain(axisDto, axisDomain.Label())
+	if err != nil {
+		return ParameterSweepAxisDomain{}, err
 	}
 	axisDomain.values = values
 

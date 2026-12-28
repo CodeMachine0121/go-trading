@@ -201,16 +201,16 @@ func TestParameterSweepCountsItsCellsAgainstTheMaximum(t *testing.T) {
 				}}, 100)
 			require.NoError(t, err)
 
-			withinError := sweepDomain.CheckCellCount(100)
+			err = sweepDomain.CheckCellCount(100)
 
 			if testCase.expectedReasons != nil {
-				require.ErrorIs(t, withinError, ErrParameterSweepInvalid)
+				require.ErrorIs(t, err, ErrParameterSweepInvalid)
 				for _, expectedReason := range testCase.expectedReasons {
-					assert.Contains(t, withinError.Error(), expectedReason)
+					assert.Contains(t, err.Error(), expectedReason)
 				}
 				return
 			}
-			require.NoError(t, withinError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedCellCount, sweepDomain.CellCount())
 			assert.Equal(t, testCase.expectedCellCount, sweepDomain.ToDescriptionDto().CellCount)
 		})
@@ -341,11 +341,11 @@ func TestParameterSweepCellRequestChangesOnlyTheSweptNumbers(t *testing.T) {
 		axes := ParameterSweepDto{Axes: []ParameterSweepAxisDto{
 			sweepList("leverage", "5"), sweepList("slippagePercentage", "0.2"),
 		}}
-		scriptSweep, scriptError := NewParameterSweepDomain(BacktestRunContractScript, sweptContractScriptRequest(), axes, 100)
-		require.NoError(t, scriptError)
-		strategySweep, strategyError := NewParameterSweepDomain(BacktestRunContractTradingStrategy,
+		scriptSweep, err := NewParameterSweepDomain(BacktestRunContractScript, sweptContractScriptRequest(), axes, 100)
+		require.NoError(t, err)
+		strategySweep, err := NewParameterSweepDomain(BacktestRunContractTradingStrategy,
 			sweptTradingStrategyRequest(BacktestRunContractTradingStrategy), axes, 100)
-		require.NoError(t, strategyError)
+		require.NoError(t, err)
 
 		scriptCell := scriptSweep.CellRequest(sweepDecimals("5", "0.2")).ContractScript
 		strategyCell := strategySweep.CellRequest(sweepDecimals("5", "0.2")).ContractTradingStrategy

@@ -49,20 +49,20 @@ func NewSymbolScreeningProfileDomain(
 	if strings.TrimSpace(tradingModeDeclaration) == "" {
 		tradingModeDeclaration = string(position.ContractTradingModeLongOnly)
 	}
-	tradingMode, tradingModeError := position.NewContractTradingModeDomain(tradingModeDeclaration)
-	if tradingModeError != nil {
-		return SymbolScreeningProfileDomain{}, fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, tradingModeError)
+	tradingMode, err := position.NewContractTradingModeDomain(tradingModeDeclaration)
+	if err != nil {
+		return SymbolScreeningProfileDomain{}, fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, err)
 	}
 
-	figures, figuresError := NewSymbolScreeningFiguresDomain(writeDto)
-	if figuresError != nil {
-		return SymbolScreeningProfileDomain{}, figuresError
+	figures, err := NewSymbolScreeningFiguresDomain(writeDto)
+	if err != nil {
+		return SymbolScreeningProfileDomain{}, err
 	}
 
-	baselineSymbols, baselineError := NewSymbolScreeningSymbolListDomain(
+	baselineSymbols, err := NewSymbolScreeningSymbolListDomain(
 		strings.Join(writeDto.BaselineSymbols, ","), symbolScreeningMaximumBaselineSymbols, true)
-	if baselineError != nil {
-		return SymbolScreeningProfileDomain{}, baselineError
+	if err != nil {
+		return SymbolScreeningProfileDomain{}, err
 	}
 
 	parameterValues := writeDto.ParameterValues
@@ -96,16 +96,16 @@ func (s SymbolScreeningProfileDomain) AcceptScript(runnableScript strategyscript
 	if runnableScript.ResultType != string(strategyscript.IndicatorResultTypeSignal) {
 		return fmt.Errorf("%w: 策略腳本必須產出買賣信號", ErrSymbolScreeningValidation)
 	}
-	usage, usageError := strategyscript.NewStrategyScriptUsageDomain(runnableScript.Usage)
-	if usageError != nil {
-		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, usageError)
+	usage, err := strategyscript.NewStrategyScriptUsageDomain(runnableScript.Usage)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, err)
 	}
 	if calculationError := usage.CheckCalculation("用於篩選"); calculationError != nil {
 		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, calculationError)
 	}
-	parameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(runnableScript.Parameters)
-	if parametersError != nil {
-		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, parametersError)
+	parameters, err := strategyscript.NewStrategyScriptParametersDomain(runnableScript.Parameters)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, err)
 	}
 	if _, declaresOrderFlow := parameters.OrderFlowPriceStep(); declaresOrderFlow {
 		return fmt.Errorf("%w: 篩選用行情沒有逐筆成交明細，不能用需要訂單流的策略腳本", ErrSymbolScreeningValidation)

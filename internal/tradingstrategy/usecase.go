@@ -34,21 +34,21 @@ func (u *TradingStrategyUseCase) Create(
 	// Clearing the ID stops a create from overwriting an existing (possibly foreign) strategy.
 	writeDto.ID = 0
 
-	resolvedWriteDto, resolveError := u.withResolvedStrategyScripts(
+	resolvedWriteDto, err := u.withResolvedStrategyScripts(
 		ctx, viewerID, writeDto)
-	if resolveError != nil {
-		return TradingStrategyDto{}, resolveError
+	if err != nil {
+		return TradingStrategyDto{}, err
 	}
 
-	tradingStrategyDomain, validationError := NewTradingStrategyDomain(resolvedWriteDto)
-	if validationError != nil {
-		return TradingStrategyDto{}, validationError
+	tradingStrategyDomain, err := NewTradingStrategyDomain(resolvedWriteDto)
+	if err != nil {
+		return TradingStrategyDto{}, err
 	}
 
-	savedTradingStrategy, saveError := u.tradingStrategyRepository.Save(
+	savedTradingStrategy, err := u.tradingStrategyRepository.Save(
 		ctx, tradingStrategyDomain.ToEntity())
-	if saveError != nil {
-		return TradingStrategyDto{}, saveError
+	if err != nil {
+		return TradingStrategyDto{}, err
 	}
 
 	return savedTradingStrategy.ToDto(), nil
@@ -58,10 +58,10 @@ func (u *TradingStrategyUseCase) Create(
 func (u *TradingStrategyUseCase) List(
 	ctx context.Context, ownerID uint,
 ) ([]TradingStrategyDto, error) {
-	tradingStrategies, findError := u.tradingStrategyRepository.ListByOwner(
+	tradingStrategies, err := u.tradingStrategyRepository.ListByOwner(
 		ctx, ownerID)
-	if findError != nil {
-		return nil, findError
+	if err != nil {
+		return nil, err
 	}
 
 	tradingStrategyDtos := make([]TradingStrategyDto, 0, len(tradingStrategies))
@@ -76,10 +76,10 @@ func (u *TradingStrategyUseCase) List(
 func (u *TradingStrategyUseCase) Get(
 	ctx context.Context, viewerID uint, id uint,
 ) (TradingStrategyDto, error) {
-	tradingStrategy, findError := u.findOwnedTradingStrategy(
+	tradingStrategy, err := u.findOwnedTradingStrategy(
 		ctx, viewerID, id)
-	if findError != nil {
-		return TradingStrategyDto{}, findError
+	if err != nil {
+		return TradingStrategyDto{}, err
 	}
 
 	return tradingStrategy.ToDto(), nil
@@ -93,37 +93,37 @@ func (u *TradingStrategyUseCase) Update(
 ) (TradingStrategyDto, error) {
 	// Checked first so a running bot is reported before validation errors, and so a stranger's
 	// strategy is refused with the usual not-found sentence.
-	if _, findError := u.findOwnedTradingStrategy(
-		ctx, viewerID, writeDto.ID); findError != nil {
-		return TradingStrategyDto{}, findError
+	if _, err := u.findOwnedTradingStrategy(
+		ctx, viewerID, writeDto.ID); err != nil {
+		return TradingStrategyDto{}, err
 	}
 
-	references, referencesError := u.strategyBotReferenceReader.GetReferencesTo(
+	references, err := u.strategyBotReferenceReader.GetReferencesTo(
 		ctx, writeDto.ID)
-	if referencesError != nil {
-		return TradingStrategyDto{}, referencesError
+	if err != nil {
+		return TradingStrategyDto{}, err
 	}
 
 	if len(references.RunningBotNames) > 0 {
 		return TradingStrategyDto{}, TradingStrategyBotRunning(references.RunningBotNames)
 	}
 
-	resolvedWriteDto, resolveError := u.withResolvedStrategyScripts(
+	resolvedWriteDto, err := u.withResolvedStrategyScripts(
 		ctx, viewerID, writeDto)
-	if resolveError != nil {
-		return TradingStrategyDto{}, resolveError
+	if err != nil {
+		return TradingStrategyDto{}, err
 	}
 
-	_, tradingStrategyDomain, rewriteError := u.preparedRewrite(
+	_, tradingStrategyDomain, err := u.preparedRewrite(
 		ctx, viewerID, resolvedWriteDto)
-	if rewriteError != nil {
-		return TradingStrategyDto{}, rewriteError
+	if err != nil {
+		return TradingStrategyDto{}, err
 	}
 
-	savedTradingStrategy, saveError := u.tradingStrategyRepository.Save(
+	savedTradingStrategy, err := u.tradingStrategyRepository.Save(
 		ctx, tradingStrategyDomain.ToEntity())
-	if saveError != nil {
-		return TradingStrategyDto{}, saveError
+	if err != nil {
+		return TradingStrategyDto{}, err
 	}
 
 	return savedTradingStrategy.ToDto(), nil
@@ -135,27 +135,27 @@ func (u *TradingStrategyUseCase) InspectRewrite(
 	ctx context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
 ) (strategyscript.RewriteTargetDto, error) {
 	// Checked first so a stranger's strategy is refused with the usual not-found sentence.
-	if _, findError := u.findOwnedTradingStrategy(
-		ctx, viewerID, writeDto.ID); findError != nil {
-		return strategyscript.RewriteTargetDto{}, findError
+	if _, err := u.findOwnedTradingStrategy(
+		ctx, viewerID, writeDto.ID); err != nil {
+		return strategyscript.RewriteTargetDto{}, err
 	}
 
-	resolvedWriteDto, resolveError := u.withResolvedStrategyScripts(
+	resolvedWriteDto, err := u.withResolvedStrategyScripts(
 		ctx, viewerID, writeDto)
-	if resolveError != nil {
-		return strategyscript.RewriteTargetDto{}, resolveError
+	if err != nil {
+		return strategyscript.RewriteTargetDto{}, err
 	}
 
-	storedTradingStrategy, _, rewriteError := u.preparedRewrite(
+	storedTradingStrategy, _, err := u.preparedRewrite(
 		ctx, viewerID, resolvedWriteDto)
-	if rewriteError != nil {
-		return strategyscript.RewriteTargetDto{}, rewriteError
+	if err != nil {
+		return strategyscript.RewriteTargetDto{}, err
 	}
 
-	references, referencesError := u.strategyBotReferenceReader.GetReferencesTo(
+	references, err := u.strategyBotReferenceReader.GetReferencesTo(
 		ctx, writeDto.ID)
-	if referencesError != nil {
-		return strategyscript.RewriteTargetDto{}, referencesError
+	if err != nil {
+		return strategyscript.RewriteTargetDto{}, err
 	}
 
 	return strategyscript.RewriteTargetDto{
@@ -170,32 +170,32 @@ func (u *TradingStrategyUseCase) InspectRewrite(
 func (u *TradingStrategyUseCase) preparedRewrite(
 	ctx context.Context, viewerID uint, writeDto TradingStrategyWriteDto,
 ) (TradingStrategy, TradingStrategyDomain, error) {
-	storedTradingStrategy, findError := u.findOwnedTradingStrategy(
+	storedTradingStrategy, err := u.findOwnedTradingStrategy(
 		ctx, viewerID, writeDto.ID)
-	if findError != nil {
-		return TradingStrategy{}, TradingStrategyDomain{}, findError
+	if err != nil {
+		return TradingStrategy{}, TradingStrategyDomain{}, err
 	}
 
 	// The owner always comes from storage, so a strategy cannot change hands.
 	writeDto.OwnerID = storedTradingStrategy.OwnerID
 
 	// Omitting the market data kind keeps the stored one; naming the other kind is refused.
-	storedMarketDataKind, storedKindError := market.NewMarketDataKindDomain(
+	storedMarketDataKind, err := market.NewMarketDataKindDomain(
 		storedTradingStrategy.MarketDataKind)
-	if storedKindError != nil {
-		return TradingStrategy{}, TradingStrategyDomain{}, storedKindError
+	if err != nil {
+		return TradingStrategy{}, TradingStrategyDomain{}, err
 	}
 
-	retainedMarketDataKind, retainError := NewTradingStrategyMarketDataKindDomain(storedMarketDataKind).
+	retainedMarketDataKind, err := NewTradingStrategyMarketDataKindDomain(storedMarketDataKind).
 		Retaining(writeDto.MarketDataKind)
-	if retainError != nil {
-		return TradingStrategy{}, TradingStrategyDomain{}, retainError
+	if err != nil {
+		return TradingStrategy{}, TradingStrategyDomain{}, err
 	}
 	writeDto.MarketDataKind = string(retainedMarketDataKind.Value())
 
-	tradingStrategyDomain, validationError := NewTradingStrategyDomain(writeDto)
-	if validationError != nil {
-		return TradingStrategy{}, TradingStrategyDomain{}, validationError
+	tradingStrategyDomain, err := NewTradingStrategyDomain(writeDto)
+	if err != nil {
+		return TradingStrategy{}, TradingStrategyDomain{}, err
 	}
 
 	return storedTradingStrategy, tradingStrategyDomain, nil
@@ -206,15 +206,15 @@ func (u *TradingStrategyUseCase) preparedRewrite(
 func (u *TradingStrategyUseCase) Delete(
 	ctx context.Context, viewerID uint, id uint,
 ) error {
-	if _, findError := u.findOwnedTradingStrategy(
-		ctx, viewerID, id); findError != nil {
-		return findError
+	if _, err := u.findOwnedTradingStrategy(
+		ctx, viewerID, id); err != nil {
+		return err
 	}
 
-	references, referencesError := u.strategyBotReferenceReader.GetReferencesTo(
+	references, err := u.strategyBotReferenceReader.GetReferencesTo(
 		ctx, id)
-	if referencesError != nil {
-		return referencesError
+	if err != nil {
+		return err
 	}
 
 	if references.TotalCount > 0 {
@@ -240,10 +240,10 @@ func (u *TradingStrategyUseCase) withResolvedStrategyScripts(
 		[]TradingStrategySignalSourceWriteDto, 0, len(writeDto.SignalSources))
 
 	for _, signalSource := range writeDto.SignalSources {
-		runnableStrategyScript, resolveError := u.strategyScriptAccessUseCase.
+		runnableStrategyScript, err := u.strategyScriptAccessUseCase.
 			ResolveOwned(ctx, viewerID, signalSource.StrategyScriptID)
-		if resolveError != nil {
-			return TradingStrategyWriteDto{}, resolveError
+		if err != nil {
+			return TradingStrategyWriteDto{}, err
 		}
 
 		// Only the declarations are copied, never the script body, so an adopted marketplace script
@@ -264,10 +264,10 @@ func (u *TradingStrategyUseCase) withResolvedStrategyScripts(
 func (u *TradingStrategyUseCase) findOwnedTradingStrategy(
 	ctx context.Context, viewerID uint, id uint,
 ) (TradingStrategy, error) {
-	tradingStrategy, findError := u.tradingStrategyRepository.FindByID(
+	tradingStrategy, err := u.tradingStrategyRepository.FindByID(
 		ctx, id)
-	if findError != nil {
-		return TradingStrategy{}, findError
+	if err != nil {
+		return TradingStrategy{}, err
 	}
 
 	if tradingStrategy.OwnerID != viewerID {

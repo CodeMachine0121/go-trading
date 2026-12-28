@@ -49,10 +49,10 @@ func TestSymbolScreeningProfileRefusesTheRestOfWhatItCannotUse(t *testing.T) {
 			writeDto := aScreeningProfileWrite()
 			testCase.change(&writeDto)
 
-			_, profileError := NewSymbolScreeningProfileDomain(7, writeDto)
+			_, err := NewSymbolScreeningProfileDomain(7, writeDto)
 
-			require.Error(t, profileError)
-			assert.Contains(t, profileError.Error(), testCase.expectedMessage)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -60,8 +60,8 @@ func TestSymbolScreeningProfileRefusesTheRestOfWhatItCannotUse(t *testing.T) {
 func TestSymbolScreeningProfileRefusesKnobsTheScriptDoesNotHave(t *testing.T) {
 	writeDto := aScreeningProfileWrite()
 	writeDto.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "沒有這個旋鈕", Value: 3}}
-	profile, profileError := NewSymbolScreeningProfileDomain(7, writeDto)
-	require.NoError(t, profileError)
+	profile, err := NewSymbolScreeningProfileDomain(7, writeDto)
+	require.NoError(t, err)
 	badlyDeclared := aContractSignalScript()
 	badlyDeclared.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "x", Kind: "nonsense", DefaultValue: 1}}
 
@@ -158,10 +158,10 @@ func TestContractReplayInputFiltersWhatAReplayReads(t *testing.T) {
 	}
 	replayInput := backtest.NewContractReplayInputDomain(
 		"LINKUSDT", screeningSpecificationFor("LINKUSDT"), nil, kCandles, settlements, screeningNow)
-	query, queryError := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{
+	query, err := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{
 		Symbol: "LINKUSDT", StartTime: start.Add(time.Hour), EndTime: start.Add(8 * time.Hour),
 	})
-	require.NoError(t, queryError)
+	require.NoError(t, err)
 
 	assert.Len(t, replayInput.CandlesIn(query), 2)
 	assert.Len(t, replayInput.SettlementsIn(query), 1)
@@ -190,7 +190,7 @@ func TestContractReplayInputTradingRules(t *testing.T) {
 		[]contractmarketdata.ContractMaintenanceMarginTierVo{{Tier: 1, NotionalCap: decimal.NewFromInt(50_000),
 			MaintenanceMarginRate: decimal.RequireFromString("0.01"), MaximumLeverage: 20}},
 		nil, nil, screeningNow).TradingRules()
-	unreadableLadderRules, unreadableLadderError := backtest.NewContractReplayInputDomain("LINKUSDT",
+	unreadableLadderRules, err := backtest.NewContractReplayInputDomain("LINKUSDT",
 		screeningSpecificationFor("LINKUSDT"), []contractmarketdata.ContractMaintenanceMarginTierVo{{Tier: 0}}, nil, nil, screeningNow).
 		TradingRules()
 
@@ -199,7 +199,7 @@ func TestContractReplayInputTradingRules(t *testing.T) {
 	maximumLeverage, isLimited := ladderRules.MaximumLeverage()
 	assert.True(t, isLimited)
 	assert.Equal(t, 20, maximumLeverage)
-	require.NoError(t, unreadableLadderError)
+	require.NoError(t, err)
 	_, unreadableIsLimited := unreadableLadderRules.MaximumLeverage()
 	assert.False(t, unreadableIsLimited)
 	assert.Equal(t, "smallestTier", unreadableLadderRules.MaintenanceMarginBasisDto().Kind)
@@ -242,12 +242,12 @@ func TestSymbolScreeningProfileAcceptsExactlyTheEdgesOfEachRange(t *testing.T) {
 			writeDto := aScreeningProfileWrite()
 			testCase.change(&writeDto)
 
-			_, profileError := NewSymbolScreeningProfileDomain(7, writeDto)
+			_, err := NewSymbolScreeningProfileDomain(7, writeDto)
 
 			if testCase.expectAccepted {
-				assert.NoError(t, profileError)
+				assert.NoError(t, err)
 			} else {
-				assert.ErrorIs(t, profileError, ErrSymbolScreeningValidation)
+				assert.ErrorIs(t, err, ErrSymbolScreeningValidation)
 			}
 		})
 	}

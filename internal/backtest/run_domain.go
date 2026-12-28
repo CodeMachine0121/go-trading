@@ -95,16 +95,16 @@ func (b BacktestRunDomain) Succeeded(
 
 // FailedFor closes the run with why it did not finish, in the words the person reads; a stop for a restart says so whatever the replay reported.
 func (b BacktestRunDomain) FailedFor(
-	replayError error, interrupted bool, finishedAt time.Time,
+	err error, interrupted bool, finishedAt time.Time,
 ) BacktestRunDomain {
 	reason := backtestRunBrokeDownReason
 	switch {
 	case interrupted:
 		reason = BacktestRunInterruptedReason
-	case errors.Is(replayError, ErrBacktestTimeAllowanceSpent):
+	case errors.Is(err, ErrBacktestTimeAllowanceSpent):
 		reason = backtestRunOverAllowanceReason
-	case replayError != nil && !errors.Is(replayError, ErrBacktestRunBrokeDown):
-		reason = replayError.Error()
+	case err != nil && !errors.Is(err, ErrBacktestRunBrokeDown):
+		reason = err.Error()
 	}
 
 	finishedAtUtc := finishedAt.UTC()
@@ -202,8 +202,8 @@ func NewSweptRunDomain(run BacktestRunDomain) SweptRunDomain {
 	if request.ParameterSweep == nil {
 		return SweptRunDomain{run: run}
 	}
-	sweepDomain, sweepError := NewParameterSweepDomain(run.kind, request, *request.ParameterSweep, 0)
-	if sweepError != nil {
+	sweepDomain, err := NewParameterSweepDomain(run.kind, request, *request.ParameterSweep, 0)
+	if err != nil {
 		return SweptRunDomain{run: run}
 	}
 	description := sweepDomain.ToDescriptionDto()
@@ -221,9 +221,9 @@ func (s SweptRunDomain) WalkForwardValidationDto() *WalkForwardValidationDescrip
 	if s.description == nil || backtestRun.Request.WalkForwardValidation == nil {
 		return nil
 	}
-	walkForwardDomain, walkForwardError := NewWalkForwardValidationDomain(s.run.kind,
+	walkForwardDomain, err := NewWalkForwardValidationDomain(s.run.kind,
 		backtestRun.Request, s.description.CellCount, 0, backtestRun.SubmittedAt)
-	if walkForwardError != nil {
+	if err != nil {
 		return nil
 	}
 	walkForwardDescription := walkForwardDomain.ToDescriptionDto(

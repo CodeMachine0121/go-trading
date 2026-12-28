@@ -66,9 +66,9 @@ func (u *ContractBacktestUseCase) Validate(
 		}
 	}
 
-	tradingRules, rulesError := u.readTradingRules(ctx, requestDtos[0].Symbol)
-	if rulesError != nil {
-		return -1, rulesError
+	tradingRules, err := u.readTradingRules(ctx, requestDtos[0].Symbol)
+	if err != nil {
+		return -1, err
 	}
 	for requestIndex, requestDto := range requestDtos {
 		requestDto.DefaultWarmupBarCount = cmp.Or(
@@ -94,9 +94,9 @@ func (u *ContractBacktestUseCase) ValidateTradingStrategies(
 		}
 	}
 
-	tradingRules, rulesError := u.readTradingRules(ctx, requestDtos[0].Symbol)
-	if rulesError != nil {
-		return -1, rulesError
+	tradingRules, err := u.readTradingRules(ctx, requestDtos[0].Symbol)
+	if err != nil {
+		return -1, err
 	}
 	for requestIndex, requestDto := range requestDtos {
 		requestDto.DefaultWarmupBarCount = cmp.Or(
@@ -120,27 +120,27 @@ func (u *ContractBacktestUseCase) Run(
 	replayContext, stopReplaying := allowance.Bound(ctx)
 	defer stopReplaying()
 
-	tradingRules, rulesError := u.readTradingRules(replayContext, requestDto.Symbol)
-	if rulesError != nil {
-		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, rulesError)
+	tradingRules, err := u.readTradingRules(replayContext, requestDto.Symbol)
+	if err != nil {
+		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, err)
 	}
 
 	requestDto.DefaultWarmupBarCount = cmp.Or(
 		requestDto.DefaultWarmupBarCount, u.defaultWarmupBarCount)
-	contractBacktestDomain, validationError := NewContractBacktestDomain(
+	contractBacktestDomain, err := NewContractBacktestDomain(
 		requestDto, tradingRules, u.maxCandleCount, u.now())
-	if validationError != nil {
-		return ContractBacktestResultDto{}, validationError
+	if err != nil {
+		return ContractBacktestResultDto{}, err
 	}
 
-	bars, readError := u.readReplayBars(replayContext, contractBacktestDomain)
-	if readError != nil {
-		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, readError)
+	bars, err := u.readReplayBars(replayContext, contractBacktestDomain)
+	if err != nil {
+		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, err)
 	}
-	signals, signalsError := u.signalsOver(replayContext, contractBacktestDomain,
+	signals, err := u.signalsOver(replayContext, contractBacktestDomain,
 		SignalScriptVo{Script: requestDto.Script, Parameters: contractBacktestDomain.Parameters()}, bars, progress)
-	if signalsError != nil {
-		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, signalsError)
+	if err != nil {
+		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, err)
 	}
 
 	return contractBacktestDomain.ReplayOver(bars.Alignment, signals, bars.Settlements, nil), nil
@@ -157,23 +157,23 @@ func (u *ContractBacktestUseCase) RunOn(
 	replayContext, stopReplaying := allowance.Bound(ctx)
 	defer stopReplaying()
 
-	tradingRules, rulesError := replayInput.TradingRules()
-	if rulesError != nil {
-		return ContractBacktestResultDto{}, rulesError
+	tradingRules, err := replayInput.TradingRules()
+	if err != nil {
+		return ContractBacktestResultDto{}, err
 	}
 
 	requestDto.DefaultWarmupBarCount = cmp.Or(
 		requestDto.DefaultWarmupBarCount, u.defaultWarmupBarCount)
-	contractBacktestDomain, validationError := NewContractBacktestDomain(
+	contractBacktestDomain, err := NewContractBacktestDomain(
 		requestDto, tradingRules, u.maxCandleCount, u.now())
-	if validationError != nil {
-		return ContractBacktestResultDto{}, validationError
+	if err != nil {
+		return ContractBacktestResultDto{}, err
 	}
 
-	alignment, selectionError := contractBacktestDomain.SelectInput(
+	alignment, err := contractBacktestDomain.SelectInput(
 		replayInput.CandlesIn(contractBacktestDomain.KCandleQuery()))
-	if selectionError != nil {
-		return ContractBacktestResultDto{}, selectionError
+	if err != nil {
+		return ContractBacktestResultDto{}, err
 	}
 
 	settlements := replayInput.SettlementsIn(alignment.SettlementQuery())
@@ -184,10 +184,10 @@ func (u *ContractBacktestUseCase) RunOn(
 	bars := ContractReplayBarsVo{
 		Alignment: alignment, ScriptBars: alignment.Aligning(settlements, nil), Settlements: settlements,
 	}
-	signals, signalsError := u.signalsOver(replayContext, contractBacktestDomain,
+	signals, err := u.signalsOver(replayContext, contractBacktestDomain,
 		SignalScriptVo{Script: requestDto.Script, Parameters: contractBacktestDomain.Parameters()}, bars, progress)
-	if signalsError != nil {
-		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, signalsError)
+	if err != nil {
+		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, err)
 	}
 
 	return contractBacktestDomain.ReplayOver(alignment, signals, settlements, nil), nil
@@ -203,23 +203,23 @@ func (u *ContractBacktestUseCase) RunTradingStrategy(
 	replayContext, stopReplaying := allowance.Bound(ctx)
 	defer stopReplaying()
 
-	tradingRules, rulesError := u.readTradingRules(replayContext, requestDto.Symbol)
-	if rulesError != nil {
-		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, rulesError)
+	tradingRules, err := u.readTradingRules(replayContext, requestDto.Symbol)
+	if err != nil {
+		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, err)
 	}
 
 	requestDto.DefaultWarmupBarCount = cmp.Or(
 		requestDto.DefaultWarmupBarCount, u.defaultWarmupBarCount)
-	strategyBacktestDomain, validationError := NewContractTradingStrategyBacktestDomain(
+	strategyBacktestDomain, err := NewContractTradingStrategyBacktestDomain(
 		requestDto, tradingRules, u.maxCandleCount, u.now())
-	if validationError != nil {
-		return ContractBacktestResultDto{}, validationError
+	if err != nil {
+		return ContractBacktestResultDto{}, err
 	}
 
 	contractBacktestDomain := strategyBacktestDomain.ContractBacktest()
-	bars, readError := u.readReplayBars(replayContext, contractBacktestDomain)
-	if readError != nil {
-		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, readError)
+	bars, err := u.readReplayBars(replayContext, contractBacktestDomain)
+	if err != nil {
+		return ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, err)
 	}
 
 	sourceCount := strategyBacktestDomain.SourceCount()
@@ -254,22 +254,22 @@ func (u *ContractBacktestUseCase) signalsOver(
 	bars ContractReplayBarsVo,
 	progress indicator.IReplayProgressSink,
 ) ([]position.SignalDomain, error) {
-	orderFlowReach, reachError := bars.Alignment.DeclaredOrderFlowReach(signalScript.Parameters)
-	if reachError != nil {
-		return nil, reachError
+	orderFlowReach, err := bars.Alignment.DeclaredOrderFlowReach(signalScript.Parameters)
+	if err != nil {
+		return nil, err
 	}
 
-	contractKCandles, attachError := u.contractOrderFlowUseCase.AttachFootprints(
+	contractKCandles, err := u.contractOrderFlowUseCase.AttachFootprints(
 		ctx, orderFlowReach, bars.ScriptBars, 0)
-	if attachError != nil {
-		return nil, attachError
+	if err != nil {
+		return nil, err
 	}
 
-	perBarIndicatorValues, executionError := u.contractIndicatorScriptProxy.ExecuteForEachCandle(
+	perBarIndicatorValues, err := u.contractIndicatorScriptProxy.ExecuteForEachCandle(
 		ctx, signalScript.Script, contractBacktestDomain.ResultType(), contractKCandles,
 		signalScript.Parameters, progress)
-	if executionError != nil {
-		return nil, executionError
+	if err != nil {
+		return nil, err
 	}
 
 	return signalsOf(perBarIndicatorValues), nil
@@ -279,22 +279,22 @@ func (u *ContractBacktestUseCase) signalsOver(
 func (u *ContractBacktestUseCase) readTradingRules(
 	ctx context.Context, declaredSymbol string,
 ) (position.ContractTradingRulesDomain, error) {
-	contractSymbol, symbolError := market.NewTradingSymbolDomain(declaredSymbol)
-	if symbolError != nil {
+	contractSymbol, err := market.NewTradingSymbolDomain(declaredSymbol)
+	if err != nil {
 		return position.ContractTradingRulesDomain{}, fmt.Errorf(
-			"%w: %w", ErrBacktestValidation, symbolError)
+			"%w: %w", ErrBacktestValidation, err)
 	}
 
-	contractTradingSymbol, isRegistered, findSymbolError := u.
+	contractTradingSymbol, isRegistered, err := u.
 		contractTradingSymbolReader.FindBySymbol(ctx, contractSymbol.Value())
-	if findSymbolError != nil {
-		return position.ContractTradingRulesDomain{}, findSymbolError
+	if err != nil {
+		return position.ContractTradingRulesDomain{}, err
 	}
 
-	maintenanceMarginTiers, findTiersError := u.
+	maintenanceMarginTiers, err := u.
 		contractMaintenanceMarginTierRepository.ListBySymbol(ctx, contractSymbol.Value())
-	if findTiersError != nil {
-		return position.ContractTradingRulesDomain{}, findTiersError
+	if err != nil {
+		return position.ContractTradingRulesDomain{}, err
 	}
 
 	return NewReplayContractTradingRulesDomain(contractTradingSymbol, isRegistered, maintenanceMarginTiers)
@@ -304,37 +304,37 @@ func (u *ContractBacktestUseCase) readTradingRules(
 func (u *ContractBacktestUseCase) readReplayBars(
 	ctx context.Context, contractBacktestDomain ContractBacktestDomain,
 ) (ContractReplayBarsVo, error) {
-	contractKCandles, findCandlesError := u.contractKCandleRepository.ListInRange(
+	contractKCandles, err := u.contractKCandleRepository.ListInRange(
 		ctx, contractBacktestDomain.KCandleQuery(), contractBacktestDomain.SourceCandleLimit())
-	if findCandlesError != nil {
-		return ContractReplayBarsVo{}, findCandlesError
+	if err != nil {
+		return ContractReplayBarsVo{}, err
 	}
 
-	alignment, selectionError := contractBacktestDomain.SelectInput(contractKCandles)
-	if selectionError != nil {
-		return ContractReplayBarsVo{}, selectionError
+	alignment, err := contractBacktestDomain.SelectInput(contractKCandles)
+	if err != nil {
+		return ContractReplayBarsVo{}, err
 	}
 
-	settlements, findSettlementsError := u.contractFundingRateSettlementRepository.
+	settlements, err := u.contractFundingRateSettlementRepository.
 		ListInRange(ctx, alignment.SettlementQuery(), alignment.SettlementReadLimit())
-	if findSettlementsError != nil {
-		return ContractReplayBarsVo{}, findSettlementsError
+	if err != nil {
+		return ContractReplayBarsVo{}, err
 	}
 
-	leadInSettlement, hasLeadIn, findLeadInError := u.
+	leadInSettlement, hasLeadIn, err := u.
 		contractFundingRateSettlementRepository.
 		FindLatestBefore(ctx, contractBacktestDomain.Symbol(), alignment.SettlementLeadInCutoff())
-	if findLeadInError != nil {
-		return ContractReplayBarsVo{}, findLeadInError
+	if err != nil {
+		return ContractReplayBarsVo{}, err
 	}
 	if hasLeadIn {
 		settlements = append(settlements, leadInSettlement)
 	}
 
-	statistics, findStatisticsError := u.contractPositionStatisticRepository.
+	statistics, err := u.contractPositionStatisticRepository.
 		ListInRange(ctx, alignment.StatisticQuery(), alignment.StatisticReadLimit())
-	if findStatisticsError != nil {
-		return ContractReplayBarsVo{}, findStatisticsError
+	if err != nil {
+		return ContractReplayBarsVo{}, err
 	}
 
 	return ContractReplayBarsVo{

@@ -38,8 +38,8 @@ func (h *TradingStrategyBacktestHandler) Submit(
 
 	var request TradingStrategyBacktestRequest
 
-	if bindError := ginContext.ShouldBindJSON(&request); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&request); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -63,8 +63,8 @@ func (h *TradingStrategyBacktestHandler) SubmitContract(
 
 	var request ContractTradingStrategyBacktestRequest
 
-	if bindError := ginContext.ShouldBindJSON(&request); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&request); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -79,8 +79,8 @@ func (h *TradingStrategyBacktestHandler) SubmitContract(
 }
 
 func (h *TradingStrategyBacktestHandler) readID(ginContext *gin.Context) (uint, bool) {
-	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
-	if parseError != nil || id == 0 || id > math.MaxInt64 {
+	id, err := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
+	if err != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "交易策略識別碼必須是正整數"})
 		return 0, false
 	}

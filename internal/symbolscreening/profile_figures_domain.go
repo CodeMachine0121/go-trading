@@ -87,10 +87,10 @@ func NewSymbolScreeningFiguresDomain(writeDto SymbolScreeningProfileWriteDto) (S
 	leverage, leverageError := symbolScreeningLeverage.settle(writeDto.Leverage)
 	entryCostPercentage, entryCostError := symbolScreeningEntryCostPercentage.settle(writeDto.EntryCostPercentage)
 	slippagePercentage, slippageError := symbolScreeningSlippagePercentage.settle(writeDto.SlippagePercentage)
-	minimumVolume, minimumVolumeError := symbolScreeningMinimumAverageDailyQuoteVolume.settle(
+	minimumVolume, err := symbolScreeningMinimumAverageDailyQuoteVolume.settle(
 		writeDto.MinimumAverageDailyQuoteVolume)
 	if figureError := cmp.Or(historyDaysError, segmentCountError, minimumTradeCountError,
-		leverageError, entryCostError, slippageError, minimumVolumeError); figureError != nil {
+		leverageError, entryCostError, slippageError, err); figureError != nil {
 		return SymbolScreeningFiguresDomain{}, figureError
 	}
 

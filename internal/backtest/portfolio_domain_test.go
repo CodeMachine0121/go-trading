@@ -57,8 +57,8 @@ func replayPortfolio(
 ) BacktestResultDto {
 	t.Helper()
 
-	portfolio, portfolioError := NewBacktestPortfolioDomain(request)
-	require.NoError(t, portfolioError)
+	portfolio, err := NewBacktestPortfolioDomain(request)
+	require.NoError(t, err)
 	sleeves := make([]BacktestSleeveDomain, 0, len(barsBySymbol))
 	for symbolIndex, bars := range barsBySymbol {
 		backtest, validationError := NewBacktestDomain(
@@ -90,14 +90,14 @@ func TestPortfolioWeightsMayMissOneByAThousandth(t *testing.T) {
 		expectedSum string
 	}{{"0.499", ""}, {"0.501", ""}, {"0.4989", "0.9989"}, {"0.5011", "1.0011"}} {
 		t.Run(testCase.lastWeight, func(t *testing.T) {
-			_, portfolioError := NewBacktestPortfolioDomain(
+			_, err := NewBacktestPortfolioDomain(
 				portfolioRequest(t, []string{"0050", "2330"}, "0.5", testCase.lastWeight))
 
 			if testCase.expectedSum == "" {
-				require.NoError(t, portfolioError)
+				require.NoError(t, err)
 				return
 			}
-			assertRefusal(t, portfolioError, "portfolio.weights", testCase.expectedSum)
+			assertRefusal(t, err, "portfolio.weights", testCase.expectedSum)
 		})
 	}
 }
@@ -159,9 +159,9 @@ func TestPortfoliosThatCannotBeReplayedAreRefusedByName(t *testing.T) {
 				testCase.change(&request)
 			}
 
-			_, portfolioError := NewBacktestPortfolioDomain(request)
+			_, err := NewBacktestPortfolioDomain(request)
 
-			assertRefusal(t, portfolioError, testCase.expectedField, testCase.expectedMessage)
+			assertRefusal(t, err, testCase.expectedField, testCase.expectedMessage)
 		})
 	}
 }
@@ -174,9 +174,9 @@ func TestTheLargestPortfolioIsAccepted(t *testing.T) {
 	symbols[0] += "BBBBBB"
 	request := portfolioRequest(t, symbols, "0.1", "0.1", "0.1", "0.1", "0.1", "0.1", "0.1", "0.1", "0.1", "0.1")
 
-	portfolio, portfolioError := NewBacktestPortfolioDomain(request)
+	portfolio, err := NewBacktestPortfolioDomain(request)
 
-	require.NoError(t, portfolioError)
+	require.NoError(t, err)
 	assert.Len(t, portfolio.JoinedSymbol(), 255)
 }
 
@@ -199,10 +199,10 @@ func TestEverySymbolGetsItsShareOfEveryAmount(t *testing.T) {
 				PositionSizingValue: decimal.NewFromInt(6000), Execution: execution,
 			}}
 
-			scriptPortfolio, scriptError := NewBacktestPortfolioDomain(script)
-			require.NoError(t, scriptError)
-			strategyPortfolio, strategyError := NewBacktestPortfolioDomain(strategy)
-			require.NoError(t, strategyError)
+			scriptPortfolio, err := NewBacktestPortfolioDomain(script)
+			require.NoError(t, err)
+			strategyPortfolio, err := NewBacktestPortfolioDomain(strategy)
+			require.NoError(t, err)
 
 			assert.Equal(t, "0050,2330,AAPL", scriptPortfolio.JoinedSymbol())
 			for symbolIndex, expected := range []struct{ symbol, capital, deposit, order string }{
@@ -232,9 +232,9 @@ func TestEverySymbolGetsItsShareOfEveryAmount(t *testing.T) {
 }
 
 func TestSharesAddUpToTheWholeAmount(t *testing.T) {
-	portfolio, portfolioError := NewBacktestPortfolioDomain(
+	portfolio, err := NewBacktestPortfolioDomain(
 		portfolioRequest(t, []string{"0050", "2330", "2454"}, "0.333", "0.333", "0.333"))
-	require.NoError(t, portfolioError)
+	require.NoError(t, err)
 
 	handedOut := decimal.Zero
 	for symbolIndex := range 3 {
@@ -247,9 +247,9 @@ func TestSharesAddUpToTheWholeAmount(t *testing.T) {
 }
 
 func TestAPortfolioStaysInOneMarket(t *testing.T) {
-	portfolio, portfolioError := NewBacktestPortfolioDomain(
+	portfolio, err := NewBacktestPortfolioDomain(
 		portfolioRequest(t, []string{"0050", "2330", "BTCUSDT"}, "0.5", "0.3", "0.2"))
-	require.NoError(t, portfolioError)
+	require.NoError(t, err)
 
 	require.NoError(t, portfolio.CheckOneMarket(
 		[]market.MarketDomain{testsupport.TaiwanStockMarket(), testsupport.TaiwanStockMarket(), testsupport.TaiwanStockMarket()}))
@@ -478,8 +478,8 @@ func TestACorrelationTooLargeToWorkOutIsNotAvailable(t *testing.T) {
 
 	assert.Nil(t, resultDto.CorrelationMatrix[0][1])
 	assert.Nil(t, resultDto.CorrelationMatrix[1][0])
-	_, encodeError := json.Marshal(resultDto.CorrelationMatrix)
-	assert.NoError(t, encodeError)
+	_, err := json.Marshal(resultDto.CorrelationMatrix)
+	assert.NoError(t, err)
 }
 
 func TestCorrelationIsOfDailyClosesOnTheMarketsOwnDates(t *testing.T) {
@@ -587,12 +587,12 @@ func TestMonthsOfAPortfolioCoverEverySymbol(t *testing.T) {
 }
 
 func TestOnlyAPortfolioReportNamesPortfolioFields(t *testing.T) {
-	single, encodeError := json.Marshal(replayDca(t, dcaRequest(t, "2025-01-01", "2025-02-01"), testsupport.TaiwanStockMarket(),
+	single, err := json.Marshal(replayDca(t, dcaRequest(t, "2025-01-01", "2025-02-01"), testsupport.TaiwanStockMarket(),
 		weekdayBars(t, "2025-01-01", "2025-01-31")))
-	require.NoError(t, encodeError)
-	combined, encodeError := json.Marshal(replayPortfolio(t,
+	require.NoError(t, err)
+	combined, err := json.Marshal(replayPortfolio(t,
 		portfolioRequest(t, []string{"0050"}, "1"), testsupport.TaiwanStockMarket(), weekdayBars(t, "2025-01-01", "2025-01-31")))
-	require.NoError(t, encodeError)
+	require.NoError(t, err)
 
 	singleFields, combinedFields := map[string]any{}, map[string]any{}
 	require.NoError(t, json.Unmarshal(single, &singleFields))
@@ -632,10 +632,10 @@ func TestAPortfolioOfOneSymbolReportsWhatTheSymbolAloneDoes(t *testing.T) {
 				assert.InDelta(t, *single.Summary.ExcessReturn, *combined.Summary.ExcessReturn, 1e-12)
 				combined.Summary.BacktestBuyAndHoldBenchmarkDto = single.Summary.BacktestBuyAndHoldBenchmarkDto
 				assert.Equal(t, fillTiming == "close", single.Summary.CostToGrossProfitRatio != nil)
-				singleSummary, encodeError := json.Marshal(single.Summary)
-				require.NoError(t, encodeError)
-				combinedSummary, encodeError := json.Marshal(combined.Summary)
-				require.NoError(t, encodeError)
+				singleSummary, err := json.Marshal(single.Summary)
+				require.NoError(t, err)
+				combinedSummary, err := json.Marshal(combined.Summary)
+				require.NoError(t, err)
 				assert.JSONEq(t, string(singleSummary), string(combinedSummary))
 				assert.Equal(t, writtenPoints(single.EquityCurve), writtenPoints(combined.EquityCurve))
 				assert.Equal(t, single.UsedCandleCount, combined.UsedCandleCount)

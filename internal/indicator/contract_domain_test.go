@@ -57,9 +57,9 @@ func TestStatisticTimesInUseAreTheOnesEachBarTakes(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			alignment, selectionError := calculationFor(t, testCase.declaredInterval, testCase.candleCount).
+			alignment, err := calculationFor(t, testCase.declaredInterval, testCase.candleCount).
 				SelectContractInput(contractCandlesAt(testCase.barOpenTimes...))
-			require.NoError(t, selectionError)
+			require.NoError(t, err)
 			statisticTimes := make([]time.Time, 0, len(testCase.statisticTimes))
 			for _, statisticTime := range testCase.statisticTimes {
 				statisticTimes = append(statisticTimes, momentAt(statisticTime))
@@ -75,15 +75,15 @@ func TestStatisticTimesInUseAreTheOnesEachBarTakes(t *testing.T) {
 }
 
 func TestTheOrderFlowReachOfBarsSpansTheDaysTheyTouch(t *testing.T) {
-	alignment, selectionError := calculationFor(t, "1h", 2).
+	alignment, err := calculationFor(t, "1h", 2).
 		SelectContractInput(contractCandlesAt("2026-09-02T23:00:00Z", "2026-09-03T00:00:00Z"))
-	require.NoError(t, selectionError)
-	priceStep, stepError := contractorderflow.NewOrderFlowPriceStepDomain(10)
-	require.NoError(t, stepError)
+	require.NoError(t, err)
+	priceStep, err := contractorderflow.NewOrderFlowPriceStepDomain(10)
+	require.NoError(t, err)
 
-	reach, reachError := alignment.OrderFlowReach(priceStep)
+	reach, err := alignment.OrderFlowReach(priceStep)
 
-	require.NoError(t, reachError)
+	require.NoError(t, err)
 	assert.Equal(t, "BTCUSDT", reach.Symbol())
 	assert.Equal(t, []time.Time{momentAt("2026-09-02T00:00:00Z"), momentAt("2026-09-03T00:00:00Z")}, reach.Days())
 	assert.Equal(t, momentAt("2026-09-03T01:00:00Z"), reach.End())

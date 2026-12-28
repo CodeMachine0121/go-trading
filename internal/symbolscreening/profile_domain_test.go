@@ -24,9 +24,9 @@ func aContractSignalScript() strategyscript.RunnableStrategyScriptDto {
 }
 
 func TestSymbolScreeningProfileFillsTheDefaults(t *testing.T) {
-	profile, profileError := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
+	profile, err := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
 
-	require.NoError(t, profileError)
+	require.NoError(t, err)
 	stored := profile.ToEntity()
 	assert.Equal(t, 730, stored.HistoryDays)
 	assert.Equal(t, 3, stored.SegmentCount)
@@ -62,10 +62,10 @@ func TestSymbolScreeningProfileRefusesFiguresScreeningCannotUse(t *testing.T) {
 			writeDto := aScreeningProfileWrite()
 			testCase.change(&writeDto)
 
-			_, profileError := NewSymbolScreeningProfileDomain(7, writeDto)
+			_, err := NewSymbolScreeningProfileDomain(7, writeDto)
 
-			require.ErrorIs(t, profileError, ErrSymbolScreeningValidation)
-			assert.Contains(t, profileError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, ErrSymbolScreeningValidation)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -90,29 +90,29 @@ func TestSymbolScreeningProfileAcceptsOnlyAContractSignalScriptWithoutOrderFlow(
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			profile, profileError := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
-			require.NoError(t, profileError)
+			profile, err := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
+			require.NoError(t, err)
 			script := aContractSignalScript()
 			testCase.change(&script)
 
-			acceptError := profile.AcceptScript(script)
+			err = profile.AcceptScript(script)
 
-			require.ErrorIs(t, acceptError, ErrSymbolScreeningValidation)
-			assert.Contains(t, acceptError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, ErrSymbolScreeningValidation)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 
 	t.Run("a contract signal script", func(t *testing.T) {
-		profile, profileError := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
-		require.NoError(t, profileError)
+		profile, err := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
+		require.NoError(t, err)
 
 		assert.NoError(t, profile.AcceptScript(aContractSignalScript()))
 	})
 }
 
 func TestSymbolScreeningProfileSnapshotCarriesTheScriptAsItIsNow(t *testing.T) {
-	profile, profileError := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
-	require.NoError(t, profileError)
+	profile, err := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
+	require.NoError(t, err)
 
 	snapshot := profile.ToSnapshot(aContractSignalScript())
 
@@ -122,21 +122,21 @@ func TestSymbolScreeningProfileSnapshotCarriesTheScriptAsItIsNow(t *testing.T) {
 }
 
 func TestSymbolScreeningProfileRefusesAChartScript(t *testing.T) {
-	profile, profileError := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
-	require.NoError(t, profileError)
+	profile, err := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
+	require.NoError(t, err)
 	script := aContractSignalScript()
 	script.Usage = "chart"
 
-	acceptError := profile.AcceptScript(script)
+	err = profile.AcceptScript(script)
 
-	require.ErrorIs(t, acceptError, ErrSymbolScreeningValidation)
-	assert.Contains(t, acceptError.Error(), "這支策略腳本是圖表用，不能用於篩選")
+	require.ErrorIs(t, err, ErrSymbolScreeningValidation)
+	assert.Contains(t, err.Error(), "這支策略腳本是圖表用，不能用於篩選")
 }
 
 // A stored usage no one can read is refused too, rather than read as either usage.
 func TestAnUnreadableStoredUsageIsRefusedForScreening(t *testing.T) {
-	profile, profileError := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
-	require.NoError(t, profileError)
+	profile, err := NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
+	require.NoError(t, err)
 	script := aContractSignalScript()
 	script.Usage = "sideways"
 
@@ -165,9 +165,9 @@ func TestSymbolScreeningSymbolListTidiesWhatWasPasted(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			symbolList, listError := NewSymbolScreeningSymbolListDomain(testCase.pasted, 20, false)
+			symbolList, err := NewSymbolScreeningSymbolListDomain(testCase.pasted, 20, false)
 
-			require.NoError(t, listError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedSymbols, symbolList.Symbols())
 		})
 	}
@@ -186,24 +186,24 @@ func TestSymbolScreeningSymbolListRefusesWhatCannotBeScreened(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, listError := NewSymbolScreeningSymbolListDomain(testCase.pasted, 20, false)
+			_, err := NewSymbolScreeningSymbolListDomain(testCase.pasted, 20, false)
 
-			require.ErrorIs(t, listError, ErrSymbolScreeningValidation)
-			assert.Contains(t, listError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, ErrSymbolScreeningValidation)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
 
 func TestSymbolScreeningSymbolListAcceptsExactlyTheLimit(t *testing.T) {
-	symbolList, listError := NewSymbolScreeningSymbolListDomain(distinctSymbols(20), 20, false)
+	symbolList, err := NewSymbolScreeningSymbolListDomain(distinctSymbols(20), 20, false)
 
-	require.NoError(t, listError)
+	require.NoError(t, err)
 	assert.Len(t, symbolList.Symbols(), 20)
 }
 
 func TestSymbolScreeningSymbolListMayBeEmptyForABaseline(t *testing.T) {
-	symbolList, listError := NewSymbolScreeningSymbolListDomain("", 10, true)
+	symbolList, err := NewSymbolScreeningSymbolListDomain("", 10, true)
 
-	require.NoError(t, listError)
+	require.NoError(t, err)
 	assert.Empty(t, symbolList.Symbols())
 }

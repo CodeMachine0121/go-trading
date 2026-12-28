@@ -22,9 +22,9 @@ type TradingStrategyBacktestDomain struct {
 func NewTradingStrategyBacktestDomain(
 	requestDto TradingStrategyBacktestRequestDto, maxCandleCount int, now time.Time,
 ) (TradingStrategyBacktestDomain, error) {
-	tradingStrategyKind, kindError := market.NewMarketDataKindDomain(requestDto.TradingStrategyMarketDataKind)
-	if kindError != nil {
-		return TradingStrategyBacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
+	tradingStrategyKind, err := market.NewMarketDataKindDomain(requestDto.TradingStrategyMarketDataKind)
+	if err != nil {
+		return TradingStrategyBacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, err)
 	}
 	if tradingStrategyKind.Value() != market.MarketDataKindKCandle {
 		return TradingStrategyBacktestDomain{}, fmt.Errorf(
@@ -32,23 +32,23 @@ func NewTradingStrategyBacktestDomain(
 			ErrBacktestValidation, tradingStrategyKind.Label())
 	}
 
-	sources, sourcesError := NewTradingStrategyReplaySourcesDomain(
+	sources, err := NewTradingStrategyReplaySourcesDomain(
 		requestDto.SignalSources, requestDto.BuyCondition, requestDto.SellCondition, tradingStrategyKind)
-	if sourcesError != nil {
-		return TradingStrategyBacktestDomain{}, sourcesError
+	if err != nil {
+		return TradingStrategyBacktestDomain{}, err
 	}
 
 	// The interval comes from the trading strategy's sources, not the caller.
 	pace := sources.Pace()
-	backtestDomain, backtestError := NewBacktestDomain(
+	backtestDomain, err := NewBacktestDomain(
 		requestDto.ToBacktestRequestDto(string(pace.Interval().Value())), maxCandleCount, now)
-	if backtestError != nil {
-		return TradingStrategyBacktestDomain{}, backtestError
+	if err != nil {
+		return TradingStrategyBacktestDomain{}, err
 	}
 
-	backtestDomain, paceError := backtestDomain.pacedBy(pace, maxCandleCount)
-	if paceError != nil {
-		return TradingStrategyBacktestDomain{}, paceError
+	backtestDomain, err = backtestDomain.pacedBy(pace, maxCandleCount)
+	if err != nil {
+		return TradingStrategyBacktestDomain{}, err
 	}
 
 	return TradingStrategyBacktestDomain{backtest: backtestDomain, sources: sources}, nil
@@ -116,9 +116,9 @@ func NewContractTradingStrategyBacktestDomain(
 	maxCandleCount int,
 	now time.Time,
 ) (ContractTradingStrategyBacktestDomain, error) {
-	tradingStrategyKind, kindError := market.NewMarketDataKindDomain(requestDto.TradingStrategyMarketDataKind)
-	if kindError != nil {
-		return ContractTradingStrategyBacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
+	tradingStrategyKind, err := market.NewMarketDataKindDomain(requestDto.TradingStrategyMarketDataKind)
+	if err != nil {
+		return ContractTradingStrategyBacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, err)
 	}
 	if tradingStrategyKind.Value() != market.MarketDataKindContractKCandle {
 		return ContractTradingStrategyBacktestDomain{}, fmt.Errorf(
@@ -126,22 +126,22 @@ func NewContractTradingStrategyBacktestDomain(
 			ErrBacktestValidation, tradingStrategyKind.Label())
 	}
 
-	sources, sourcesError := NewTradingStrategyReplaySourcesDomain(
+	sources, err := NewTradingStrategyReplaySourcesDomain(
 		requestDto.SignalSources, requestDto.BuyCondition, requestDto.SellCondition, tradingStrategyKind)
-	if sourcesError != nil {
-		return ContractTradingStrategyBacktestDomain{}, sourcesError
+	if err != nil {
+		return ContractTradingStrategyBacktestDomain{}, err
 	}
 
 	pace := sources.Pace()
-	contractBacktest, contractBacktestError := NewContractBacktestDomain(
+	contractBacktest, err := NewContractBacktestDomain(
 		requestDto.ToContractBacktestRequestDto(string(pace.Interval().Value())), tradingRules, maxCandleCount, now)
-	if contractBacktestError != nil {
-		return ContractTradingStrategyBacktestDomain{}, contractBacktestError
+	if err != nil {
+		return ContractTradingStrategyBacktestDomain{}, err
 	}
 
-	pacedBacktest, paceError := contractBacktest.backtest.pacedBy(pace, maxCandleCount)
-	if paceError != nil {
-		return ContractTradingStrategyBacktestDomain{}, paceError
+	pacedBacktest, err := contractBacktest.backtest.pacedBy(pace, maxCandleCount)
+	if err != nil {
+		return ContractTradingStrategyBacktestDomain{}, err
 	}
 	contractBacktest.backtest = pacedBacktest
 

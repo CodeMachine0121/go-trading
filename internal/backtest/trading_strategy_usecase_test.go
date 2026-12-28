@@ -286,9 +286,9 @@ func TestTradingStrategyBacktestOfOneSourceMatchesReplayingThatScript(t *testing
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(indicatortest.SignalsSaying(signals...), nil).Once()
 
-	scriptResult, scriptError := scriptFixture.backtestUseCase.Run(
+	scriptResult, err := scriptFixture.backtestUseCase.Run(
 		t.Context(), replayRequestDto(), nil)
-	require.NoError(t, scriptError)
+	require.NoError(t, err)
 
 	tradingStrategy := aReplayedTradingStrategy("1h")
 	tradingStrategy.ConditionNodes = []tradingstrategy.TradingStrategyConditionNode{
@@ -305,8 +305,8 @@ func TestTradingStrategyBacktestOfOneSourceMatchesReplayingThatScript(t *testing
 		ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(candles, nil).Once()
 	tradingStrategyFixture.expectSourceSignals(signals)
 
-	tradingStrategyResult, tradingStrategyError := tradingStrategyFixture.run()
-	require.NoError(t, tradingStrategyError)
+	tradingStrategyResult, err := tradingStrategyFixture.run()
+	require.NoError(t, err)
 
 	assert.Equal(t, scriptResult.Summary, tradingStrategyResult.Summary)
 	assert.Equal(t, scriptResult.ClosedTrades, tradingStrategyResult.ClosedTrades)
@@ -433,10 +433,10 @@ func TestTradingStrategyBacktestHearsACoarserSourceOnlyOnceItsBarHasFinished(t *
 	requestDto := tradingStrategyBacktestRequestDto()
 	requestDto.EndTime = backtestStart.Add(8 * time.Hour)
 
-	resultDto, runError := fixture.application.Run(
+	resultDto, err := fixture.application.Run(
 		context.Background(), backtestViewerID, replayedTradingStrategyID, requestDto)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Equal(t, "1h", resultDto.Interval)
 	assert.Equal(t, []int{8, 2}, candleCountsBySource)
 	require.Len(t, resultDto.ClosedTrades, 1)
@@ -460,10 +460,10 @@ func TestTradingStrategyBacktestDoesNotRunACoarserSourceWithNoFinishedBar(t *tes
 	requestDto := tradingStrategyBacktestRequestDto()
 	requestDto.EndTime = backtestStart.Add(2 * time.Hour)
 
-	resultDto, runError := fixture.application.Run(
+	resultDto, err := fixture.application.Run(
 		context.Background(), backtestViewerID, replayedTradingStrategyID, requestDto)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Equal(t, 0, resultDto.Summary.PositionOpenCount)
 }
 
@@ -539,12 +539,12 @@ func TestTradingStrategyBacktestUseCaseRefusesToReplaySomeoneElsesScript(t *test
 	withPublication := strategyscript.NewMockStrategyScriptRepository(t)
 	withPublication.EXPECT().FindByID(mock.Anything, mock.Anything).
 		RunAndReturn(func(ctx context.Context, id uint) (strategyscript.StrategyScript, error) {
-			found, findError := strategyScriptRepository.FindByID(ctx, id)
+			found, err := strategyScriptRepository.FindByID(ctx, id)
 			if id == strategyscripttest.SomeoneElsesID {
 				found.Publication = &strategyscript.PublishedStrategyScript{StrategyScriptID: id}
 			}
 
-			return found, findError
+			return found, err
 		}).Maybe()
 
 	tradingStrategyBacktestUseCase := NewTradingStrategyBacktestUseCase(

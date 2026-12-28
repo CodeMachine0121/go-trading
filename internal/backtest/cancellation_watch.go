@@ -39,12 +39,12 @@ func (c cancellationWatch) Follow(ctx context.Context) {
 		}
 
 		readContext, endRead := context.WithTimeout(ctx, backtestRunWriteTimeout)
-		stored, found, readError := c.backtestRunRepository.FindByOwnerAndID(
+		stored, found, err := c.backtestRunRepository.FindByOwnerAndID(
 			readContext, c.claimed.OwnerID, c.claimed.ID)
 		endRead()
-		if readError != nil {
+		if err != nil {
 			if ctx.Err() == nil {
-				log.Printf("backtest run %d could not be checked for a cancel: %v", c.claimed.ID, readError)
+				log.Printf("backtest run %d could not be checked for a cancel: %v", c.claimed.ID, err)
 			}
 			continue
 		}

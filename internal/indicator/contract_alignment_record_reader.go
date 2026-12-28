@@ -37,34 +37,34 @@ func (c contractAlignmentRecordReader) read(
 
 	reading, readingContext := errgroup.WithContext(ctx)
 	reading.Go(func() error {
-		foundSettlements, findSettlementsError := c.contractFundingRateSettlementRepository.
+		foundSettlements, err := c.contractFundingRateSettlementRepository.
 			ListInRange(readingContext, alignmentDomain.SettlementQuery(), alignmentDomain.SettlementReadLimit())
 		settlements = foundSettlements
 
-		return findSettlementsError
+		return err
 	})
 	reading.Go(func() error {
-		foundLeadIn, foundHasLeadIn, findLeadInError := c.contractFundingRateSettlementRepository.
+		foundLeadIn, foundHasLeadIn, err := c.contractFundingRateSettlementRepository.
 			FindLatestBefore(readingContext, symbol, alignmentDomain.SettlementLeadInCutoff())
 		leadInSettlement, hasLeadIn = foundLeadIn, foundHasLeadIn
 
-		return findLeadInError
+		return err
 	})
 	reading.Go(func() error {
-		statisticTimes, findTimesError := c.contractPositionStatisticRepository.
+		statisticTimes, err := c.contractPositionStatisticRepository.
 			ListStatisticTimesInRange(readingContext, alignmentDomain.StatisticQuery(), alignmentDomain.StatisticReadLimit())
-		if findTimesError != nil {
-			return findTimesError
+		if err != nil {
+			return err
 		}
 
-		foundStatistics, findStatisticsError := c.contractPositionStatisticRepository.
+		foundStatistics, err := c.contractPositionStatisticRepository.
 			ListAtTimes(readingContext, symbol, alignmentDomain.StatisticTimesInUse(statisticTimes))
 		statistics = foundStatistics
 
-		return findStatisticsError
+		return err
 	})
-	if readingError := reading.Wait(); readingError != nil {
-		return nil, nil, readingError
+	if err := reading.Wait(); err != nil {
+		return nil, nil, err
 	}
 	if hasLeadIn {
 		settlements = append(settlements, leadInSettlement)

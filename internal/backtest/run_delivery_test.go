@@ -134,8 +134,8 @@ func TestGetBacktestRunEndpointAnswersTheReportExactlyAsTheReplayWrites(t *testi
 			require.Equal(t, http.StatusOK, response.Code, response.Body.String())
 			body := map[string]json.RawMessage{}
 			require.NoError(t, json.Unmarshal(response.Body.Bytes(), &body))
-			expectedResult, marshalError := json.Marshal(testCase.expectedResult)
-			require.NoError(t, marshalError)
+			expectedResult, err := json.Marshal(testCase.expectedResult)
+			require.NoError(t, err)
 			assert.JSONEq(t, string(expectedResult), string(body["result"]))
 			fields := map[string]any{}
 			require.NoError(t, json.Unmarshal(response.Body.Bytes(), &fields))

@@ -80,9 +80,9 @@ func NewTradingStrategyDomain(writeDto TradingStrategyWriteDto) (TradingStrategy
 			ErrTradingStrategyValidation, tradingStrategyNameMaxLength)
 	}
 
-	marketDataKind, kindError := market.NewMarketDataKindDomain(writeDto.MarketDataKind)
-	if kindError != nil {
-		return TradingStrategyDomain{}, fmt.Errorf("%w: %w", ErrTradingStrategyValidation, kindError)
+	marketDataKind, err := market.NewMarketDataKindDomain(writeDto.MarketDataKind)
+	if err != nil {
+		return TradingStrategyDomain{}, fmt.Errorf("%w: %w", ErrTradingStrategyValidation, err)
 	}
 
 	// A trading strategy only answers buy, sell or hold; what those mean is the bot's or the replay's to say, so a declared trading mode is refused rather than quietly dropped.
@@ -92,25 +92,25 @@ func NewTradingStrategyDomain(writeDto TradingStrategyWriteDto) (TradingStrategy
 			ErrTradingStrategyValidation)
 	}
 
-	signalSources, sourcesError := NewTradingStrategySignalSourcesDomain(writeDto.SignalSources)
-	if sourcesError != nil {
-		return TradingStrategyDomain{}, sourcesError
+	signalSources, err := NewTradingStrategySignalSourcesDomain(writeDto.SignalSources)
+	if err != nil {
+		return TradingStrategyDomain{}, err
 	}
 
 	if kindMismatch := signalSources.CheckMarketDataKind(marketDataKind); kindMismatch != nil {
 		return TradingStrategyDomain{}, kindMismatch
 	}
 
-	buyCondition, buyError := NewTradingStrategyConditionDomain(
+	buyCondition, err := NewTradingStrategyConditionDomain(
 		writeDto.BuyCondition, signalSources.Labels())
-	if buyError != nil {
-		return TradingStrategyDomain{}, fmt.Errorf("%w（買入條件）", buyError)
+	if err != nil {
+		return TradingStrategyDomain{}, fmt.Errorf("%w（買入條件）", err)
 	}
 
-	sellCondition, sellError := NewTradingStrategyConditionDomain(
+	sellCondition, err := NewTradingStrategyConditionDomain(
 		writeDto.SellCondition, signalSources.Labels())
-	if sellError != nil {
-		return TradingStrategyDomain{}, fmt.Errorf("%w（賣出條件）", sellError)
+	if err != nil {
+		return TradingStrategyDomain{}, fmt.Errorf("%w（賣出條件）", err)
 	}
 
 	return TradingStrategyDomain{

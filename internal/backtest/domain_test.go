@@ -218,13 +218,13 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 			backtestRequest(), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
-		inputKCandles, selectionError := backtestDomain.SelectInputCandles([]kcandle.KCandle{
+		inputKCandles, err := backtestDomain.SelectInputCandles([]kcandle.KCandle{
 			storedBacktestCandleAt(0, 100),
 			storedBacktestCandleAt(1, 110),
 			storedBacktestCandleAt(2, 120),
 		})
 
-		require.NoError(t, selectionError)
+		require.NoError(t, err)
 		require.Len(t, inputKCandles, 3)
 		assert.Equal(t, submittedBacktestStart.Unix(), inputKCandles[0].OpenTimeUnixSeconds)
 		assert.Equal(t, 100.0, inputKCandles[0].Close)
@@ -239,13 +239,13 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 			requestDto, backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
-		inputKCandles, selectionError := backtestDomain.SelectInputCandles([]kcandle.KCandle{
+		inputKCandles, err := backtestDomain.SelectInputCandles([]kcandle.KCandle{
 			storedBacktestCandleAt(0, 100),
 			storedBacktestCandleAt(1, 110),
 			storedBacktestCandleAt(2, 120),
 		})
 
-		require.NoError(t, selectionError)
+		require.NoError(t, err)
 		assert.Len(t, inputKCandles, 2)
 	})
 
@@ -254,12 +254,12 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 			backtestRequest(), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
-		inputKCandles, selectionError := backtestDomain.SelectInputCandles([]kcandle.KCandle{
+		inputKCandles, err := backtestDomain.SelectInputCandles([]kcandle.KCandle{
 			storedBacktestCandleAt(0, 100),
 			storedBacktestCandleAt(1, 110),
 		})
 
-		require.NoError(t, selectionError)
+		require.NoError(t, err)
 		assert.Len(t, inputKCandles, 2)
 	})
 
@@ -268,11 +268,11 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 			backtestRequest(), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
-		_, selectionError := backtestDomain.SelectInputCandles([]kcandle.KCandle{
+		_, err = backtestDomain.SelectInputCandles([]kcandle.KCandle{
 			storedBacktestCandleAt(0, 100),
 		})
 
-		assert.ErrorIs(t, selectionError, ErrBacktestValidation)
+		assert.ErrorIs(t, err, ErrBacktestValidation)
 	})
 
 	t.Run("no candles at all is not enough", func(t *testing.T) {
@@ -280,9 +280,9 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 			backtestRequest(), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
-		_, selectionError := backtestDomain.SelectInputCandles(nil)
+		_, err = backtestDomain.SelectInputCandles(nil)
 
-		assert.ErrorIs(t, selectionError, ErrBacktestValidation)
+		assert.ErrorIs(t, err, ErrBacktestValidation)
 	})
 }
 
@@ -585,13 +585,13 @@ const orderFlowOnlyForContracts = "訂單流價位寬度只提供給合約行情
 func TestASpotReplayRefusesAnOrderFlowDeclaration(t *testing.T) {
 	requestDto := backtestRequest()
 	requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("寬", 10)}
-	backtestDomain, validationError := NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
-	require.NoError(t, validationError)
+	backtestDomain, err := NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
+	require.NoError(t, err)
 
-	spotError := backtestDomain.CheckSpotParameters()
+	err = backtestDomain.CheckSpotParameters()
 
-	require.ErrorIs(t, spotError, ErrBacktestValidation)
-	assert.Contains(t, spotError.Error(), orderFlowOnlyForContracts)
+	require.ErrorIs(t, err, ErrBacktestValidation)
+	assert.Contains(t, err.Error(), orderFlowOnlyForContracts)
 }
 
 func TestASpotTradingStrategyReplayRefusesASourceDeclaringOrderFlow(t *testing.T) {
@@ -599,10 +599,10 @@ func TestASpotTradingStrategyReplayRefusesASourceDeclaringOrderFlow(t *testing.T
 	requestDto.SignalSources[0].Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 		orderFlowPriceStepParameter("寬", 10)}
 
-	_, validationError := NewTradingStrategyBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
+	_, err := NewTradingStrategyBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
-	require.ErrorIs(t, validationError, ErrBacktestValidation)
-	assert.Contains(t, validationError.Error(), orderFlowOnlyForContracts)
+	require.ErrorIs(t, err, ErrBacktestValidation)
+	assert.Contains(t, err.Error(), orderFlowOnlyForContracts)
 }
 
 func orderFlowPriceStepParameter(name string, defaultValue float64) strategyscript.StrategyScriptParameterWriteDto {
@@ -703,8 +703,8 @@ func TestBacktestTradesFromTheStretchStartOnceWarmedUp(t *testing.T) {
 	backtestDomain, err := NewBacktestDomain(
 		fourHourlyRequestLookingBack(1500), backtestMaxCandleCount, warmupNow)
 	require.NoError(t, err)
-	inputKCandles, selectionError := backtestDomain.SelectInputCandles(fourHourlyCandlesAround(1500))
-	require.NoError(t, selectionError)
+	inputKCandles, err := backtestDomain.SelectInputCandles(fourHourlyCandlesAround(1500))
+	require.NoError(t, err)
 	require.Len(t, inputKCandles, 1500+warmupStretchBarCount)
 
 	result := backtestDomain.ReplayOver(inputKCandles,
@@ -721,9 +721,9 @@ func TestBacktestRunsWithWhateverHistoryThereIsBeforeTheStretch(t *testing.T) {
 		fourHourlyRequestLookingBack(1500), backtestMaxCandleCount, warmupNow)
 	require.NoError(t, err)
 
-	inputKCandles, selectionError := backtestDomain.SelectInputCandles(fourHourlyCandlesAround(300))
+	inputKCandles, err := backtestDomain.SelectInputCandles(fourHourlyCandlesAround(300))
 
-	require.NoError(t, selectionError)
+	require.NoError(t, err)
 	require.Len(t, inputKCandles, 300+warmupStretchBarCount)
 	result := backtestDomain.ReplayOver(inputKCandles, signalsAt(len(inputKCandles), nil), nil, market.MarketDomain{})
 	assert.Equal(t, warmupStretchStart, result.StartTime)
@@ -734,8 +734,8 @@ func TestBacktestNeverTradesTheWarmUp(t *testing.T) {
 	backtestDomain, err := NewBacktestDomain(
 		fourHourlyRequestLookingBack(300), backtestMaxCandleCount, warmupNow)
 	require.NoError(t, err)
-	inputKCandles, selectionError := backtestDomain.SelectInputCandles(fourHourlyCandlesAround(300))
-	require.NoError(t, selectionError)
+	inputKCandles, err := backtestDomain.SelectInputCandles(fourHourlyCandlesAround(300))
+	require.NoError(t, err)
 
 	result := backtestDomain.ReplayOver(inputKCandles,
 		signalsAt(len(inputKCandles), map[int]position.SignalVo{100: position.SignalBuy, 200: position.SignalSell, 250: position.SignalBuy}), nil, market.MarketDomain{})
@@ -753,9 +753,9 @@ func TestBacktestNeedsTwoBarsInsideTheStretchWhateverTheWarmUp(t *testing.T) {
 	require.NoError(t, err)
 	onlyWarmUpAndOneBar := fourHourlyCandlesAround(300)[:301]
 
-	_, selectionError := backtestDomain.SelectInputCandles(onlyWarmUpAndOneBar)
+	_, err = backtestDomain.SelectInputCandles(onlyWarmUpAndOneBar)
 
-	assert.ErrorIs(t, selectionError, ErrBacktestValidation)
+	assert.ErrorIs(t, err, ErrBacktestValidation)
 }
 
 func TestContractBacktestNeverTradesTheWarmUpAndReportsFromTheStretch(t *testing.T) {
@@ -775,8 +775,8 @@ func TestContractBacktestNeverTradesTheWarmUpAndReportsFromTheStretch(t *testing
 		{close: 100, signal: position.SignalBuy}, {close: 120, signal: position.SignalSell}, {close: 90},
 		{close: 100}, {close: 100}, {close: 100}, {close: 100}, {close: 100},
 	}
-	alignment, selectionError := contractBacktestDomain.SelectInput(contractReplayCandles("1h", bars))
-	require.NoError(t, selectionError)
+	alignment, err := contractBacktestDomain.SelectInput(contractReplayCandles("1h", bars))
+	require.NoError(t, err)
 	signals := make([]position.SignalDomain, 0, len(bars))
 	for _, bar := range bars {
 		signal := bar.signal
@@ -813,8 +813,8 @@ func TestBacktestSplitForValidationStartsEachPartAfterTheWarmUp(t *testing.T) {
 			requestDto.ValidationStartTime = validationStart
 			backtestDomain, err := NewBacktestDomain(requestDto, backtestMaxCandleCount, warmupNow)
 			require.NoError(t, err)
-			inputKCandles, selectionError := backtestDomain.SelectInputCandles(fourHourlyCandlesAround(300))
-			require.NoError(t, selectionError)
+			inputKCandles, err := backtestDomain.SelectInputCandles(fourHourlyCandlesAround(300))
+			require.NoError(t, err)
 
 			result := backtestDomain.ReplayOver(inputKCandles,
 				signalsAt(len(inputKCandles), map[int]position.SignalVo{100: position.SignalBuy, 200: position.SignalSell}), nil, market.MarketDomain{})
@@ -869,8 +869,8 @@ func TestContractBacktestSplitForValidationStartsEachPartAfterTheWarmUp(t *testi
 				{close: 100, signal: position.SignalBuy}, {close: 120, signal: position.SignalSell}, {close: 90},
 				{close: 100}, {close: 100}, {close: 100}, {close: 100}, {close: 100},
 			}
-			alignment, selectionError := contractBacktestDomain.SelectInput(contractReplayCandles("1h", bars))
-			require.NoError(t, selectionError)
+			alignment, err := contractBacktestDomain.SelectInput(contractReplayCandles("1h", bars))
+			require.NoError(t, err)
 			signals := make([]position.SignalDomain, 0, len(bars))
 			for _, bar := range bars {
 				signal := bar.signal

@@ -28,10 +28,10 @@ func TestCreateSymbolScreeningProfile(t *testing.T) {
 				return profile, nil
 			}).Once()
 
-		profile, createError := underTest.profiles.Create(
+		profile, err := underTest.profiles.Create(
 			t.Context(), screeningAdministratorID, aProfileWriteNaming(screeningScriptID))
 
-		require.NoError(t, createError)
+		require.NoError(t, err)
 		assert.Equal(t, 730, profile.HistoryDays)
 		assert.Equal(t, 3, profile.SegmentCount)
 		assert.Equal(t, 6, profile.MinimumTradeCount)
@@ -49,9 +49,9 @@ func TestCreateSymbolScreeningProfile(t *testing.T) {
 		foreignScript.ID, foreignScript.OwnerID = 40, 99
 		underTest.strategyScriptRepo.EXPECT().FindByID(mock.Anything, uint(40)).Return(foreignScript, nil).Once()
 
-		_, createError := underTest.profiles.Create(t.Context(), screeningAdministratorID, aProfileWriteNaming(40))
+		_, err := underTest.profiles.Create(t.Context(), screeningAdministratorID, aProfileWriteNaming(40))
 
-		assert.ErrorIs(t, createError, strategyscript.ErrStrategyScriptNotFound)
+		assert.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 	})
 
 	t.Run("a name already used by another of my profiles", func(t *testing.T) {
@@ -60,10 +60,10 @@ func TestCreateSymbolScreeningProfile(t *testing.T) {
 		underTest.profileRepository.EXPECT().ExistsName(mock.Anything, screeningAdministratorID, "趨勢 V3", uint(0)).
 			Return(true, nil).Once()
 
-		_, createError := underTest.profiles.Create(
+		_, err := underTest.profiles.Create(
 			t.Context(), screeningAdministratorID, aProfileWriteNaming(screeningScriptID))
 
-		assert.ErrorIs(t, createError, ErrSymbolScreeningProfileNameTaken)
+		assert.ErrorIs(t, err, ErrSymbolScreeningProfileNameTaken)
 	})
 }
 
@@ -73,9 +73,9 @@ func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, uint(5)).
 			Return(SymbolScreeningProfile{}, false, nil).Once()
 
-		_, getError := underTest.profiles.Get(t.Context(), screeningAdministratorID, 5)
+		_, err := underTest.profiles.Get(t.Context(), screeningAdministratorID, 5)
 
-		assert.ErrorIs(t, getError, ErrSymbolScreeningProfileNotFound)
+		assert.ErrorIs(t, err, ErrSymbolScreeningProfileNotFound)
 	})
 
 	t.Run("changing the history days keeps the same profile", func(t *testing.T) {
@@ -93,10 +93,10 @@ func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 		threeHundredSixtyFive := 365
 		writeDto.HistoryDays = &threeHundredSixtyFive
 
-		profile, updateError := underTest.profiles.Update(
+		profile, err := underTest.profiles.Update(
 			t.Context(), screeningAdministratorID, screeningProfileID, writeDto)
 
-		require.NoError(t, updateError)
+		require.NoError(t, err)
 		assert.Equal(t, screeningProfileID, profile.ID)
 		assert.Equal(t, 365, profile.HistoryDays)
 	})
@@ -107,9 +107,9 @@ func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 			Return(aStoredScreeningProfile(), true, nil).Once()
 		underTest.runRepository.EXPECT().CountActiveByProfile(mock.Anything, screeningProfileID).Return(1, nil).Once()
 
-		deleteError := underTest.profiles.Delete(t.Context(), screeningAdministratorID, screeningProfileID)
+		err := underTest.profiles.Delete(t.Context(), screeningAdministratorID, screeningProfileID)
 
-		assert.ErrorIs(t, deleteError, ErrSymbolScreeningProfileInUse)
+		assert.ErrorIs(t, err, ErrSymbolScreeningProfileInUse)
 	})
 
 	t.Run("a profile whose runs have all ended is deleted", func(t *testing.T) {
@@ -141,10 +141,10 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 				return run, nil
 			}).Once()
 
-		runDto, submitError := underTest.runs.Submit(t.Context(), screeningAdministratorID,
+		runDto, err := underTest.runs.Submit(t.Context(), screeningAdministratorID,
 			SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: "xrpusdt, DOGEUSDT，linkusdt"})
 
-		require.NoError(t, submitError)
+		require.NoError(t, err)
 		assert.Equal(t, "queued", runDto.Status)
 		assert.Equal(t, 3, runDto.CandidateCount)
 		symbols := []string{}
@@ -166,10 +166,10 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 			Return(false, nil).Once()
 		underTest.runRepository.EXPECT().CountActiveByOwner(mock.Anything, screeningAdministratorID).Return(1, nil).Once()
 
-		_, submitError := underTest.runs.Submit(t.Context(), screeningAdministratorID,
+		_, err := underTest.runs.Submit(t.Context(), screeningAdministratorID,
 			SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: "XRPUSDT"})
 
-		assert.ErrorIs(t, submitError, ErrSymbolScreeningRunAlreadyActive)
+		assert.ErrorIs(t, err, ErrSymbolScreeningRunAlreadyActive)
 	})
 
 	t.Run("nothing left after tidying leaves no run behind", func(t *testing.T) {
@@ -180,11 +180,11 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 		underTest.profileRepository.EXPECT().ExistsName(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(false, nil).Once()
 
-		_, submitError := underTest.runs.Submit(t.Context(), screeningAdministratorID,
+		_, err := underTest.runs.Submit(t.Context(), screeningAdministratorID,
 			SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: " , ，"})
 
-		require.ErrorIs(t, submitError, ErrSymbolScreeningValidation)
-		assert.Contains(t, submitError.Error(), "沒有任何標的")
+		require.ErrorIs(t, err, ErrSymbolScreeningValidation)
+		assert.Contains(t, err.Error(), "沒有任何標的")
 	})
 
 	t.Run("another administrator's profile cannot be found", func(t *testing.T) {
@@ -192,9 +192,9 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, uint(5)).
 			Return(SymbolScreeningProfile{}, false, nil).Once()
 
-		_, submitError := underTest.runs.Submit(t.Context(), screeningAdministratorID,
+		_, err := underTest.runs.Submit(t.Context(), screeningAdministratorID,
 			SymbolScreeningRunSubmissionDto{ProfileID: 5, SymbolList: "XRPUSDT"})
 
-		assert.ErrorIs(t, submitError, ErrSymbolScreeningProfileNotFound)
+		assert.ErrorIs(t, err, ErrSymbolScreeningProfileNotFound)
 	})
 }

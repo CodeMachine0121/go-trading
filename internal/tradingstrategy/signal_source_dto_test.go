@@ -22,8 +22,8 @@ func TestTradingStrategySignalSourceDtoIsWrittenInTheShapeItIsReadIn(t *testing.
 		},
 	}
 
-	written, marshalError := json.Marshal(signalSource)
-	require.NoError(t, marshalError)
+	written, err := json.Marshal(signalSource)
+	require.NoError(t, err)
 
 	assert.JSONEq(t, `{
 		"label": "A",

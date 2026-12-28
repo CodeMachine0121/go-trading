@@ -76,8 +76,8 @@ func (h *BacktestRunHandler) Cancel(ginContext *gin.Context) {
 }
 
 func (h *BacktestRunHandler) readID(ginContext *gin.Context) (uint, bool) {
-	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
-	if parseError != nil || id == 0 || id > math.MaxInt64 {
+	id, err := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
+	if err != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "回測輪次識別碼必須是正整數"})
 		return 0, false
 	}

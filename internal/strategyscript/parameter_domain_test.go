@@ -25,8 +25,8 @@ func booleanParameter(name string, defaultValue float64) StrategyScriptParameter
 func parametersOf(t *testing.T, declared ...StrategyScriptParameterWriteDto) StrategyScriptParametersDomain {
 	t.Helper()
 
-	parameters, buildError := NewStrategyScriptParametersDomain(declared)
-	require.NoError(t, buildError)
+	parameters, err := NewStrategyScriptParametersDomain(declared)
+	require.NoError(t, err)
 
 	return parameters
 }
@@ -72,10 +72,10 @@ func TestDeclaringParametersRefusesWhatCannotBeOne(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, buildError := NewStrategyScriptParametersDomain(testCase.declared)
+			_, err := NewStrategyScriptParametersDomain(testCase.declared)
 
-			require.ErrorIs(t, buildError, ErrStrategyScriptParameterValidation)
-			assert.Contains(t, buildError.Error(), testCase.expectedFragment)
+			require.ErrorIs(t, err, ErrStrategyScriptParameterValidation)
+			assert.Contains(t, err.Error(), testCase.expectedFragment)
 		})
 	}
 }
@@ -182,54 +182,54 @@ func TestReplayWindowStartReadsNoMoreThanTheDeclaredLookback(t *testing.T) {
 // 套值一次處理四件事，呼叫端不必自己排序也不會漏步。
 func TestApplyingThisRunsValues(t *testing.T) {
 	t.Run("給了值就用給的", func(t *testing.T) {
-		applied, applyError := parametersOf(t, lookbackCountParameter("期數", 20)).
+		applied, err := parametersOf(t, lookbackCountParameter("期數", 20)).
 			Applying([]StrategyScriptParameterValueDto{{Name: "期數", Value: 50}})
 
-		require.NoError(t, applyError)
+		require.NoError(t, err)
 		lookbackCount, _ := applied.LookbackCountOf("期數")
 		assert.Equal(t, 50, lookbackCount)
 	})
 
 	t.Run("沒給值就用宣告的預設值", func(t *testing.T) {
-		applied, applyError := parametersOf(t, lookbackCountParameter("期數", 20)).
+		applied, err := parametersOf(t, lookbackCountParameter("期數", 20)).
 			Applying(nil)
 
-		require.NoError(t, applyError)
+		require.NoError(t, err)
 		lookbackCount, _ := applied.LookbackCountOf("期數")
 		assert.Equal(t, 20, lookbackCount)
 	})
 
 	t.Run("給了沒有宣告的名稱就整次拒絕", func(t *testing.T) {
 		// 安靜忽略會讓人以為調整有作用。
-		_, applyError := parametersOf(t, lookbackCountParameter("期數", 20)).
+		_, err := parametersOf(t, lookbackCountParameter("期數", 20)).
 			Applying([]StrategyScriptParameterValueDto{{Name: "週期", Value: 50}})
 
-		require.ErrorIs(t, applyError, ErrStrategyScriptParameterValidation)
-		assert.Contains(t, applyError.Error(), "週期")
+		require.ErrorIs(t, err, ErrStrategyScriptParameterValidation)
+		assert.Contains(t, err.Error(), "週期")
 	})
 
 	t.Run("給的回看根數不合法就整次拒絕", func(t *testing.T) {
-		_, applyError := parametersOf(t, lookbackCountParameter("期數", 20)).
+		_, err := parametersOf(t, lookbackCountParameter("期數", 20)).
 			Applying([]StrategyScriptParameterValueDto{{Name: "期數", Value: 0}})
 
-		require.ErrorIs(t, applyError, ErrStrategyScriptParameterValidation)
-		assert.Contains(t, applyError.Error(), "大於零的整數")
+		require.ErrorIs(t, err, ErrStrategyScriptParameterValidation)
+		assert.Contains(t, err.Error(), "大於零的整數")
 	})
 
 	t.Run("套值之後最大回看根數跟著變——要拿幾根就是照這個算的", func(t *testing.T) {
-		applied, applyError := parametersOf(t, lookbackCountParameter("期數", 20)).
+		applied, err := parametersOf(t, lookbackCountParameter("期數", 20)).
 			Applying([]StrategyScriptParameterValueDto{{Name: "期數", Value: 100}})
 
-		require.NoError(t, applyError)
+		require.NoError(t, err)
 		assert.Equal(t, 100, applied.MaximumLookbackCount())
 	})
 
 	t.Run("沒有人取用的參數值不是錯誤", func(t *testing.T) {
 		// 系統無法得知算式用了哪些名字。
-		applied, applyError := parametersOf(t, lookbackCountParameter("期數", 20)).
+		applied, err := parametersOf(t, lookbackCountParameter("期數", 20)).
 			Applying([]StrategyScriptParameterValueDto{{Name: "期數", Value: 50}})
 
-		require.NoError(t, applyError)
+		require.NoError(t, err)
 		assert.Len(t, applied.ToDtos(), 1)
 	})
 }
@@ -289,10 +289,10 @@ func TestABooleanIsOneNumberReadAsYesOrNo(t *testing.T) {
 	t.Run("這一次改成別的數字，收回來的仍然是零或一", func(t *testing.T) {
 		parameters := parametersOf(t, booleanParameter("要濾掉假突破", 1))
 
-		applied, applyError := parameters.Applying(
+		applied, err := parameters.Applying(
 			[]StrategyScriptParameterValueDto{{Name: "要濾掉假突破", Value: 2}})
 
-		require.NoError(t, applyError)
+		require.NoError(t, err)
 		assert.InDelta(t, 1.0, applied.ToDtos()[0].DefaultValue, 0)
 	})
 
@@ -304,10 +304,10 @@ func TestABooleanIsOneNumberReadAsYesOrNo(t *testing.T) {
 	})
 
 	t.Run("零不會被當成不合法——是非沒有大於零這回事", func(t *testing.T) {
-		_, buildError := NewStrategyScriptParametersDomain(
+		_, err := NewStrategyScriptParametersDomain(
 			[]StrategyScriptParameterWriteDto{booleanParameter("只看多方", 0)})
 
-		assert.NoError(t, buildError)
+		assert.NoError(t, err)
 	})
 }
 
@@ -324,10 +324,10 @@ func contractStrategyScriptWriteDto(parameters ...StrategyScriptParameterWriteDt
 }
 
 func TestAContractStrategyScriptDeclaresAnOrderFlowPriceStep(t *testing.T) {
-	strategyScriptDomain, validationError := NewStrategyScriptDomain(
+	strategyScriptDomain, err := NewStrategyScriptDomain(
 		contractStrategyScriptWriteDto(orderFlowPriceStepParameter("價位寬度", 10)))
 
-	require.NoError(t, validationError)
+	require.NoError(t, err)
 	storedParameters := strategyScriptDomain.ToEntity().Parameters
 	require.Len(t, storedParameters, 1)
 	assert.Equal(t, "orderFlowPriceStep", storedParameters[0].Kind)
@@ -338,10 +338,10 @@ func TestAKCandleStrategyScriptCannotDeclareAnOrderFlowPriceStep(t *testing.T) {
 	writeDto := aStrategyScriptWriteDto()
 	writeDto.Parameters = []StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("價位寬度", 10)}
 
-	_, validationError := NewStrategyScriptDomain(writeDto)
+	_, err := NewStrategyScriptDomain(writeDto)
 
-	require.ErrorIs(t, validationError, ErrStrategyScriptValidation)
-	assert.Contains(t, validationError.Error(), orderFlowOnlyForContracts)
+	require.ErrorIs(t, err, ErrStrategyScriptValidation)
+	assert.Contains(t, err.Error(), orderFlowOnlyForContracts)
 }
 
 func TestOrderFlowPriceStepDeclarationRules(t *testing.T) {
@@ -370,10 +370,10 @@ func TestOrderFlowPriceStepDeclarationRules(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, validationError := NewStrategyScriptParametersDomain(testCase.declared)
+			_, err := NewStrategyScriptParametersDomain(testCase.declared)
 
-			require.ErrorIs(t, validationError, ErrStrategyScriptParameterValidation)
-			assert.Contains(t, validationError.Error(), testCase.expectedFragment)
+			require.ErrorIs(t, err, ErrStrategyScriptParameterValidation)
+			assert.Contains(t, err.Error(), testCase.expectedFragment)
 		})
 	}
 }
@@ -390,17 +390,17 @@ func TestOrderFlowPriceStepMayBeAFraction(t *testing.T) {
 func TestThisRunsOrderFlowPriceStepMustBePositive(t *testing.T) {
 	parameters := parametersOf(t, orderFlowPriceStepParameter("寬", 10))
 
-	_, applyError := parameters.Applying([]StrategyScriptParameterValueDto{{Name: "寬", Value: -5}})
+	_, err := parameters.Applying([]StrategyScriptParameterValueDto{{Name: "寬", Value: -5}})
 
-	require.ErrorIs(t, applyError, ErrStrategyScriptParameterValidation)
-	assert.Contains(t, applyError.Error(), `參數 "寬" 是訂單流價位寬度，必須大於零`)
+	require.ErrorIs(t, err, ErrStrategyScriptParameterValidation)
+	assert.Contains(t, err.Error(), `參數 "寬" 是訂單流價位寬度，必須大於零`)
 }
 
 func TestThisRunsOrderFlowPriceStepReplacesTheDefault(t *testing.T) {
 	parameters := parametersOf(t, orderFlowPriceStepParameter("寬", 10))
 
-	applied, applyError := parameters.Applying([]StrategyScriptParameterValueDto{{Name: "寬", Value: 25}})
-	require.NoError(t, applyError)
+	applied, err := parameters.Applying([]StrategyScriptParameterValueDto{{Name: "寬", Value: 25}})
+	require.NoError(t, err)
 
 	priceStep, declaresOrderFlow := applied.OrderFlowPriceStep()
 	require.True(t, declaresOrderFlow)
@@ -449,12 +449,12 @@ func TestApplyingReadsTheSuppliedValuesBeforeItJudgesThem(t *testing.T) {
 
 	_, undeclared := parameters.Applying([]StrategyScriptParameterValueDto{{Name: "期數", Value: 0}, {Name: " 沒有 ", Value: 1}})
 	_, unusable := parameters.Applying([]StrategyScriptParameterValueDto{{Name: "期數", Value: 0}})
-	applied, applyError := parameters.Applying([]StrategyScriptParameterValueDto{
+	applied, err := parameters.Applying([]StrategyScriptParameterValueDto{
 		{Name: "期數", Value: 0}, {Name: " 期數 ", Value: 30}, {Name: "開", Value: -3}})
 
 	assert.EqualError(t, undeclared, `strategy script parameter validation failed: " 沒有 " 不是這支策略腳本的參數`)
 	assert.EqualError(t, unusable, `strategy script parameter validation failed: 參數 "期數" 是回看根數，必須是大於零的整數，收到 0`)
-	require.NoError(t, applyError)
+	require.NoError(t, err)
 	assert.Equal(t, []StrategyScriptParameterDto{
 		{Name: "期數", Kind: "lookbackCount", DefaultValue: 30}, {Name: "開", Kind: "boolean", DefaultValue: 1},
 	}, applied.ToDtos(), "the last value given to a name wins")
@@ -466,9 +466,9 @@ func TestABooleanGivenAsNegativeZeroIsSettledAsZero(t *testing.T) {
 	negativeZero := math.Copysign(0, -1)
 
 	declared := parametersOf(t, booleanParameter("開關", negativeZero))
-	applied, applyError := parametersOf(t, booleanParameter("開關", 1)).
+	applied, err := parametersOf(t, booleanParameter("開關", 1)).
 		Applying([]StrategyScriptParameterValueDto{{Name: "開關", Value: negativeZero}})
-	require.NoError(t, applyError)
+	require.NoError(t, err)
 
 	for name, parameters := range map[string]StrategyScriptParametersDomain{"declared": declared, "applied": applied} {
 		t.Run(name, func(t *testing.T) {

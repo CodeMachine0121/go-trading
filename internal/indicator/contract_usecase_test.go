@@ -1580,12 +1580,12 @@ func TestARunWaitingBehindAnotherForTheSameDayStillStopsWhenItsOwnTimeRunsOut(t 
 	boundedRequest := requestDto
 	boundedRequest.OrderFlowPreparationAllowance = 50 * time.Millisecond
 	startedAt := time.Now()
-	_, waitingError := fixture.indicatorCalculationUseCase.CalculateContract(
+	_, err := fixture.indicatorCalculationUseCase.CalculateContract(
 		t.Context(), indicatorViewerID, carryingOrderFlow(10), boundedRequest)
 	close(releaseFirst)
 	<-firstDone
 
-	require.ErrorIs(t, waitingError, contractorderflow.ErrContractOrderFlowNotReady)
+	require.ErrorIs(t, err, contractorderflow.ErrContractOrderFlowNotReady)
 	assert.Less(t, time.Since(startedAt), 2*time.Second)
 }
 

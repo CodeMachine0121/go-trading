@@ -83,14 +83,14 @@ func TestDcaSettingsThatDoNotFitAreRefusedByName(t *testing.T) {
 			requestDto := dcaRequest(t, "2025-01-02", "2025-01-31")
 			testCase.request(&requestDto)
 
-			_, validationError := NewBacktestDomain(
+			_, err := NewBacktestDomain(
 				requestDto, 10000, time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC))
 
-			require.ErrorIs(t, validationError, ErrBacktestValidation)
-			field, namesField := BacktestFieldName(validationError)
+			require.ErrorIs(t, err, ErrBacktestValidation)
+			field, namesField := BacktestFieldName(err)
 			require.True(t, namesField)
 			assert.Equal(t, testCase.expectedField, field)
-			assert.Contains(t, validationError.Error(), testCase.expectedMessage)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -99,9 +99,9 @@ func TestSinglePositionAcceptsScaleInBeingOff(t *testing.T) {
 	requestDto := backtestRequest()
 	requestDto.Execution = BacktestExecutionDto{ExecutionMode: "SinglePosition", AllowScaleIn: new(false)}
 
-	_, validationError := NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
+	_, err := NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
-	assert.NoError(t, validationError)
+	assert.NoError(t, err)
 }
 
 func TestARequestWithoutAnExecutionModeIsStoredAsBefore(t *testing.T) {
@@ -112,9 +112,9 @@ func TestARequestWithoutAnExecutionModeIsStoredAsBefore(t *testing.T) {
 		"contract trading strategy": ContractTradingStrategyBacktestRequestDto{},
 	} {
 		t.Run(name, func(t *testing.T) {
-			stored, encodeError := json.Marshal(request)
+			stored, err := json.Marshal(request)
 
-			require.NoError(t, encodeError)
+			require.NoError(t, err)
 			assert.NotContains(t, string(stored), "Execution")
 		})
 	}
@@ -122,8 +122,8 @@ func TestARequestWithoutAnExecutionModeIsStoredAsBefore(t *testing.T) {
 
 func TestADcaRequestReadsBackAsItWasStored(t *testing.T) {
 	requestDto := dcaRequest(t, "2025-01-02", "2025-01-31")
-	stored, encodeError := json.Marshal(BacktestRunRequestDto{SpotScript: &requestDto})
-	require.NoError(t, encodeError)
+	stored, err := json.Marshal(BacktestRunRequestDto{SpotScript: &requestDto})
+	require.NoError(t, err)
 
 	readBack := BacktestRunRequestDto{}
 	require.NoError(t, json.Unmarshal(stored, &readBack))
@@ -191,8 +191,8 @@ func dcaMoment(t *testing.T, written string) time.Time {
 	if len(written) > len(time.DateOnly) {
 		layout = "2006-01-02T15:04"
 	}
-	moment, parseError := time.Parse(layout, written)
-	require.NoError(t, parseError)
+	moment, err := time.Parse(layout, written)
+	require.NoError(t, err)
 
 	return moment
 }
@@ -368,9 +368,9 @@ func replayDca(
 ) BacktestResultDto {
 	t.Helper()
 
-	backtestDomain, validationError := NewBacktestDomain(
+	backtestDomain, err := NewBacktestDomain(
 		requestDto, 10000, time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC))
-	require.NoError(t, validationError)
+	require.NoError(t, err)
 	candles := make([]kcandle.KCandleVo, 0, len(bars))
 	signals := make([]position.SignalDomain, 0, len(bars))
 	for _, bar := range bars {
@@ -905,8 +905,8 @@ func TestDcaReportJsonNames(t *testing.T) {
 	resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), weekdayBars(t, "2025-01-01", "2025-01-31",
 		dcaBar{at: "2025-01-02", close: 100, signal: position.SignalBuy}))
 
-	encoded, encodeError := json.Marshal(resultDto)
-	require.NoError(t, encodeError)
+	encoded, err := json.Marshal(resultDto)
+	require.NoError(t, err)
 	report := map[string]any{}
 	require.NoError(t, json.Unmarshal(encoded, &report))
 

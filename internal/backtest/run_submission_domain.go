@@ -40,9 +40,9 @@ func NewSubmittedBacktestRunDomain(
 		}
 		backtestRun.Symbol, backtestRun.Interval = request.Symbol, request.AggregationInterval
 		backtestRun.StartTime, backtestRun.EndTime = request.StartTime.UTC(), request.EndTime.UTC()
-		terms, termsError := NewContractRunTermsDomain(request.Leverage, request.TradingMode)
-		if termsError != nil {
-			return BacktestRunDomain{}, termsError
+		terms, err := NewContractRunTermsDomain(request.Leverage, request.TradingMode)
+		if err != nil {
+			return BacktestRunDomain{}, err
 		}
 		backtestRun.Leverage, backtestRun.TradingMode = terms.Leverage(), terms.TradingMode()
 	case BacktestRunSpotTradingStrategy:
@@ -61,9 +61,9 @@ func NewSubmittedBacktestRunDomain(
 		backtestRun.Symbol = request.Symbol
 		backtestRun.Interval = NewSignalSourceIntervalsDomain(request.SignalSources).Finest()
 		backtestRun.StartTime, backtestRun.EndTime = request.StartTime.UTC(), request.EndTime.UTC()
-		terms, termsError := NewContractRunTermsDomain(request.Leverage, request.TradingMode)
-		if termsError != nil {
-			return BacktestRunDomain{}, termsError
+		terms, err := NewContractRunTermsDomain(request.Leverage, request.TradingMode)
+		if err != nil {
+			return BacktestRunDomain{}, err
 		}
 		backtestRun.Leverage, backtestRun.TradingMode = terms.Leverage(), terms.TradingMode()
 	default:
@@ -71,9 +71,9 @@ func NewSubmittedBacktestRunDomain(
 	}
 
 	if submission.Request.Portfolio != nil {
-		portfolio, portfolioError := NewBacktestPortfolioDomain(submission.Request)
-		if portfolioError != nil {
-			return BacktestRunDomain{}, portfolioError
+		portfolio, err := NewBacktestPortfolioDomain(submission.Request)
+		if err != nil {
+			return BacktestRunDomain{}, err
 		}
 		backtestRun.Symbol = portfolio.JoinedSymbol()
 	}
@@ -90,9 +90,9 @@ type ContractRunTermsDomain struct {
 func NewContractRunTermsDomain(
 	declaredLeverage decimal.Decimal, declaredTradingMode string,
 ) (ContractRunTermsDomain, error) {
-	tradingMode, tradingModeError := position.NewContractTradingModeDomain(declaredTradingMode)
-	if tradingModeError != nil {
-		return ContractRunTermsDomain{}, BacktestValidationFailure(BacktestTradingModeField, tradingModeError.Error())
+	tradingMode, err := position.NewContractTradingModeDomain(declaredTradingMode)
+	if err != nil {
+		return ContractRunTermsDomain{}, BacktestValidationFailure(BacktestTradingModeField, err.Error())
 	}
 	if declaredLeverage.IsZero() {
 		declaredLeverage = smallestBacktestLeverage
@@ -119,7 +119,7 @@ type SignalSourceIntervalsDomain struct {
 func NewSignalSourceIntervalsDomain(signalSources []ResolvedSignalSourceDto) SignalSourceIntervalsDomain {
 	readable := make([]market.AggregationIntervalDomain, 0, len(signalSources))
 	for _, source := range signalSources {
-		if sourceInterval, intervalError := market.NewAggregationIntervalDomain(source.AggregationInterval); intervalError == nil {
+		if sourceInterval, err := market.NewAggregationIntervalDomain(source.AggregationInterval); err == nil {
 			readable = append(readable, sourceInterval)
 		}
 	}
@@ -164,9 +164,9 @@ func (b BacktestRunAdmissionDomain) CheckActiveCount(ownerActiveCount int) error
 type BacktestRunCompositionDomain struct{}
 
 func NewBacktestRunCompositionDomain(request BacktestRunRequestDto) (BacktestRunCompositionDomain, error) {
-	plan, planError := NewDcaPlanDomain(request.SpotExecution())
-	if planError != nil {
-		return BacktestRunCompositionDomain{}, planError
+	plan, err := NewDcaPlanDomain(request.SpotExecution())
+	if err != nil {
+		return BacktestRunCompositionDomain{}, err
 	}
 	if request.Portfolio != nil {
 		if _, portfolioError := NewBacktestPortfolioDomain(request); portfolioError != nil {

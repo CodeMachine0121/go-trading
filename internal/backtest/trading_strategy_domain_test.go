@@ -51,52 +51,52 @@ func aSourceLookingBack(label string, interval market.AggregationIntervalVo, loo
 func TestTradingStrategyBacktestReadsEnoughForTheCoarsestSourceOnItsFirstPaceBar(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
-	backtestDomain, buildError := NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
+	backtestDomain, err := NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
 		aSourceLookingBack("A", market.AggregationIntervalFifteenMinutes, 100),
 		aSourceLookingBack("B", market.AggregationIntervalOneDay, 80),
 	), 50000, replayStart.Add(48*time.Hour))
 
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 	assert.Equal(t, replayStart.Add(-80*24*time.Hour), backtestDomain.Backtest().KCandleQuery().StartTime())
 }
 
 func TestTradingStrategyBacktestStartsTheReadOnAWholeCoarsestBar(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
-	backtestDomain, buildError := NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
+	backtestDomain, err := NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
 		aSourceLookingBack("A", market.AggregationIntervalFifteenMinutes, 10),
 		aSourceLookingBack("B", market.AggregationIntervalOneDay, 0),
 	), 50000, replayStart.Add(48*time.Hour))
 
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 	assert.Equal(t, time.Date(2026, 3, 31, 0, 0, 0, 0, time.UTC), backtestDomain.Backtest().KCandleQuery().StartTime())
 }
 
 func TestTradingStrategyBacktestOnOneIntervalReadsAsBefore(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
-	backtestDomain, buildError := NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
+	backtestDomain, err := NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
 		aSourceLookingBack("A", market.AggregationIntervalFifteenMinutes, 100),
 		aSourceLookingBack("B", market.AggregationIntervalFifteenMinutes, 40),
 	), 50000, replayStart.Add(48*time.Hour))
 
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 	assert.Equal(t, replayStart.Add(-100*15*time.Minute), backtestDomain.Backtest().KCandleQuery().StartTime())
 }
 
 func TestTradingStrategyBacktestRefusesACoarseLookbackBeyondOneReplay(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
-	_, buildError := NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
+	_, err := NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
 		aSourceLookingBack("A", market.AggregationIntervalFifteenMinutes, 10),
 		aSourceLookingBack("B", market.AggregationIntervalOneDay, 600),
 	), 50000, replayStart.Add(48*time.Hour))
 
-	require.ErrorIs(t, buildError, ErrBacktestValidation)
-	assert.ErrorContains(t, buildError, "57600")
-	assert.ErrorContains(t, buildError, "最多 50000 根")
-	assert.ErrorContains(t, buildError, "回看根數")
-	assert.ErrorContains(t, buildError, "縮短重演期間")
+	require.ErrorIs(t, err, ErrBacktestValidation)
+	assert.ErrorContains(t, err, "57600")
+	assert.ErrorContains(t, err, "最多 50000 根")
+	assert.ErrorContains(t, err, "回看根數")
+	assert.ErrorContains(t, err, "縮短重演期間")
 }
 
 func TestTradingStrategyBacktestHandsACoarserSourceOnlyItsFinishedBars(t *testing.T) {
@@ -106,8 +106,8 @@ func TestTradingStrategyBacktestHandsACoarserSourceOnlyItsFinishedBars(t *testin
 		aSourceLookingBack("B", market.AggregationIntervalFourHours, 0),
 	)
 	requestDto.EndTime = replayStart.Add(7 * time.Hour)
-	backtestDomain, buildError := NewTradingStrategyBacktestDomain(requestDto, 50000, replayStart.Add(48*time.Hour))
-	require.NoError(t, buildError)
+	backtestDomain, err := NewTradingStrategyBacktestDomain(requestDto, 50000, replayStart.Add(48*time.Hour))
+	require.NoError(t, err)
 
 	kCandles := []kcandle.KCandle{}
 	for hour := range 7 {
@@ -127,17 +127,17 @@ func TestTradingStrategyBacktestHandsACoarserSourceOnlyItsFinishedBars(t *testin
 func TestTradingStrategyBacktestRefusesAStrategyWithoutSources(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
-	_, buildError := NewTradingStrategyBacktestDomain(
+	_, err := NewTradingStrategyBacktestDomain(
 		aPacedReplayRequest(replayStart), 50000, replayStart.Add(48*time.Hour))
 
-	require.ErrorIs(t, buildError, ErrBacktestValidation)
-	assert.ErrorContains(t, buildError, "這一份交易策略沒有任何信號來源")
+	require.ErrorIs(t, err, ErrBacktestValidation)
+	assert.ErrorContains(t, err, "這一份交易策略沒有任何信號來源")
 }
 
 func intervalOf(t *testing.T, declared market.AggregationIntervalVo) market.AggregationIntervalDomain {
 	t.Helper()
-	interval, intervalError := market.NewAggregationIntervalDomain(string(declared))
-	require.NoError(t, intervalError)
+	interval, err := market.NewAggregationIntervalDomain(string(declared))
+	require.NoError(t, err)
 
 	return interval
 }

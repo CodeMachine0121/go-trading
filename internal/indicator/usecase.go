@@ -33,16 +33,16 @@ func (u *IndicatorCalculationUseCase) Calculate(
 	runSubjectDto strategyscript.RunSubjectDto,
 	requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
-	runnableRequestDto, authorship, resolveError := u.resolveRunnable(
+	runnableRequestDto, authorship, err := u.resolveRunnable(
 		ctx, viewerID, runSubjectDto, market.MarketDataKindKCandle, requestDto)
-	if resolveError != nil {
-		return IndicatorCalculationResultDto{}, resolveError
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 
-	resultDto, calculateError := u.spotIndicatorCalculationUseCase.Calculate(
+	resultDto, err := u.spotIndicatorCalculationUseCase.Calculate(
 		ctx, runnableRequestDto)
 
-	return resultDto, authorship.AttributeFailure(calculateError)
+	return resultDto, authorship.AttributeFailure(err)
 }
 
 // CalculateContract is Calculate over perpetual contract bars.
@@ -52,16 +52,16 @@ func (u *IndicatorCalculationUseCase) CalculateContract(
 	runSubjectDto strategyscript.RunSubjectDto,
 	requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
-	runnableRequestDto, authorship, resolveError := u.resolveRunnable(
+	runnableRequestDto, authorship, err := u.resolveRunnable(
 		ctx, viewerID, runSubjectDto, market.MarketDataKindContractKCandle, requestDto)
-	if resolveError != nil {
-		return IndicatorCalculationResultDto{}, resolveError
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 
-	resultDto, calculateError := u.contractIndicatorCalculationUseCase.
+	resultDto, err := u.contractIndicatorCalculationUseCase.
 		Calculate(ctx, runnableRequestDto)
 
-	return resultDto, authorship.AttributeFailure(calculateError)
+	return resultDto, authorship.AttributeFailure(err)
 }
 
 // resolveRunnable refuses a named script built for the other market kind so it isn't misreported as broken; the caller's own algorithm is assumed to target this market.
@@ -73,9 +73,9 @@ func (u *IndicatorCalculationUseCase) resolveRunnable(
 	fedMarketDataKind market.MarketDataKindVo,
 	requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationRequestDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
-	runSubjectDomain, subjectError := runSubjectDto.ToDomain()
-	if subjectError != nil {
-		return IndicatorCalculationRequestDto{}, strategyscript.StrategyScriptAuthorshipDomain{}, subjectError
+	runSubjectDomain, err := runSubjectDto.ToDomain()
+	if err != nil {
+		return IndicatorCalculationRequestDto{}, strategyscript.StrategyScriptAuthorshipDomain{}, err
 	}
 	runnableStrategyScriptDto := runSubjectDomain.ToRunnableDto()
 

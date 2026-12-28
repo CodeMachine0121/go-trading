@@ -660,9 +660,9 @@ func TestStrategyScriptUseCaseReportsBotsThatCannotBeRead(t *testing.T) {
 			act: func(fixture strategyScriptUseCaseUnderTest) error {
 				writeDto := aStrategyScriptWrite()
 				writeDto.ID = 7
-				_, updateError := fixture.strategyScriptUseCase.Update(t.Context(), writeDto)
+				_, err := fixture.strategyScriptUseCase.Update(t.Context(), writeDto)
 
-				return updateError
+				return err
 			},
 		},
 		{
@@ -670,9 +670,9 @@ func TestStrategyScriptUseCaseReportsBotsThatCannotBeRead(t *testing.T) {
 			act: func(fixture strategyScriptUseCaseUnderTest) error {
 				writeDto := aStrategyScriptWrite()
 				writeDto.ID = 7
-				_, inspectError := fixture.strategyScriptUseCase.InspectRewrite(t.Context(), writeDto)
+				_, err := fixture.strategyScriptUseCase.InspectRewrite(t.Context(), writeDto)
 
-				return inspectError
+				return err
 			},
 		},
 	}
@@ -699,9 +699,9 @@ func TestStrategyScriptUseCaseInspectRewriteCountsEveryBotUsingTheScript(t *test
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 7
 
-	target, inspectError := fixture.strategyScriptUseCase.InspectRewrite(t.Context(), writeDto)
+	target, err := fixture.strategyScriptUseCase.InspectRewrite(t.Context(), writeDto)
 
-	require.NoError(t, inspectError)
+	require.NoError(t, err)
 	assert.Equal(t, uint(7), target.ID)
 	assert.Equal(t, "二十根均線", target.Name)
 	assert.Equal(t, time.Date(2026, 9, 3, 8, 0, 0, 0, time.UTC), target.UpdatedAt)
@@ -926,10 +926,10 @@ func TestStrategyScriptUseCaseDoesNotAskTheMarketplaceAboutTheCallersOwnStrategy
 	fixture.strategyScriptRepository.EXPECT().
 		FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "我的"), nil).Once()
 
-	_, runError := fixture.strategyScriptAccessUseCase.ResolveRunnable(
+	_, err := fixture.strategyScriptAccessUseCase.ResolveRunnable(
 		t.Context(), strategyScriptOwnerID, 7)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestStrategyScriptUseCaseStillAsksTheMarketplaceAboutSomebodyElsesStrategyScript(t *testing.T) {
@@ -941,10 +941,10 @@ func TestStrategyScriptUseCaseStillAsksTheMarketplaceAboutSomebodyElsesStrategyS
 		FindByStrategyScript(mock.Anything, uint(7)).
 		Return(strategyscript.PublishedStrategyScript{StrategyScriptID: 7}, nil).Once()
 
-	_, runError := fixture.strategyScriptAccessUseCase.ResolveRunnable(
+	_, err := fixture.strategyScriptAccessUseCase.ResolveRunnable(
 		t.Context(), strategyScriptOwnerID, 7)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 // aStoredContractStrategyScript is a strategy script that eats perpetual contract bars.
@@ -1164,10 +1164,10 @@ func TestStrategyScriptUseCaseSwitchesUsage(t *testing.T) {
 			fixture.strategyScriptRepository.EXPECT().
 				UpdateUsage(mock.Anything, uint(4), testCase.expectedUsage).Return(switched, nil).Once()
 
-			strategyScriptDto, switchError := fixture.strategyScriptUseCase.SwitchUsage(
+			strategyScriptDto, err := fixture.strategyScriptUseCase.SwitchUsage(
 				t.Context(), strategyScriptOwnerID, 4, testCase.requested)
 
-			require.NoError(t, switchError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedUsage, strategyScriptDto.Usage)
 			if testCase.stored.IsAdoptedFromMarketplace {
 				assert.Empty(t, strategyScriptDto.Script, "a copy's algorithm stays its author's")
@@ -1185,9 +1185,9 @@ func TestStrategyScriptUseCaseKeepsASwitchedCopyUnrewritable(t *testing.T) {
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 4
 
-	_, rewriteError := fixture.strategyScriptUseCase.Update(t.Context(), writeDto)
+	_, err := fixture.strategyScriptUseCase.Update(t.Context(), writeDto)
 
-	require.ErrorIs(t, rewriteError, strategyscript.ErrStrategyScriptFromMarketplace)
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptFromMarketplace)
 }
 
 func TestStrategyScriptUseCaseKeepsAUsageSwitchedToItself(t *testing.T) {
@@ -1197,10 +1197,10 @@ func TestStrategyScriptUseCaseKeepsAUsageSwitchedToItself(t *testing.T) {
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(4)).
 		Return(aStoredScriptUsedAs(4, "calculation"), nil).Once()
 
-	strategyScriptDto, switchError := fixture.strategyScriptUseCase.SwitchUsage(
+	strategyScriptDto, err := fixture.strategyScriptUseCase.SwitchUsage(
 		t.Context(), strategyScriptOwnerID, 4, "calculation")
 
-	require.NoError(t, switchError)
+	require.NoError(t, err)
 	assert.Equal(t, "calculation", strategyScriptDto.Usage)
 }
 
@@ -1243,11 +1243,11 @@ func TestStrategyScriptUseCaseRefusesAUsageSwitch(t *testing.T) {
 			fixture.expectComputingWith(4, testCase.tradingStrategyNames, testCase.screeningProfileNames)
 			fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(4)).Return(testCase.stored, nil).Once()
 
-			_, switchError := fixture.strategyScriptUseCase.SwitchUsage(
+			_, err := fixture.strategyScriptUseCase.SwitchUsage(
 				t.Context(), strategyScriptOwnerID, 4, testCase.requested)
 
-			require.ErrorIs(t, switchError, testCase.expectedError)
-			assert.Contains(t, switchError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, testCase.expectedError)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -1260,10 +1260,10 @@ func TestStrategyScriptUseCaseRefusesAUsageCarriedByARewrite(t *testing.T) {
 	writeDto.ID = 4
 	writeDto.Usage = "chart"
 
-	_, rewriteError := fixture.strategyScriptUseCase.Update(t.Context(), writeDto)
+	_, err := fixture.strategyScriptUseCase.Update(t.Context(), writeDto)
 
-	require.ErrorIs(t, rewriteError, strategyscript.ErrStrategyScriptUsageNotRewritable)
-	assert.Contains(t, rewriteError.Error(), "請改用切換用途")
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptUsageNotRewritable)
+	assert.Contains(t, err.Error(), "請改用切換用途")
 }
 
 func TestStrategyScriptUseCaseRewriteKeepsTheStoredUsage(t *testing.T) {
@@ -1276,9 +1276,9 @@ func TestStrategyScriptUseCaseRewriteKeepsTheStoredUsage(t *testing.T) {
 			return rewritten, nil
 		}).Once()
 
-	strategyScriptDto, rewriteError := fixture.strategyScriptUseCase.Update(t.Context(), writeDto)
+	strategyScriptDto, err := fixture.strategyScriptUseCase.Update(t.Context(), writeDto)
 
-	require.NoError(t, rewriteError)
+	require.NoError(t, err)
 	assert.Equal(t, "chart", strategyScriptDto.Usage)
 }
 
@@ -1308,10 +1308,10 @@ func TestStrategyScriptUseCaseReportsAUsageSwitchItCouldNotCarryOut(t *testing.T
 			fixture := newStrategyScriptUseCaseUnderTest(t)
 			testCase.setUp(fixture)
 
-			_, switchError := fixture.strategyScriptUseCase.SwitchUsage(
+			_, err := fixture.strategyScriptUseCase.SwitchUsage(
 				t.Context(), strategyScriptOwnerID, 4, "chart")
 
-			require.ErrorIs(t, switchError, storageFailure)
+			require.ErrorIs(t, err, storageFailure)
 		})
 	}
 }
@@ -1322,11 +1322,11 @@ func TestStrategyScriptUseCaseRefusesASwitchThatSaysNoUsage(t *testing.T) {
 	fixture.expectComputingWith(4, []string{}, []string{})
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(4)).Return(aStoredScriptUsedAs(4, "chart"), nil).Once()
 
-	_, switchError := fixture.strategyScriptUseCase.SwitchUsage(
+	_, err := fixture.strategyScriptUseCase.SwitchUsage(
 		t.Context(), strategyScriptOwnerID, 4, "  ")
 
-	require.ErrorIs(t, switchError, strategyscript.ErrStrategyScriptValidation)
-	assert.Contains(t, switchError.Error(), "切換用途時必須說要切成 chart 或 calculation")
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
+	assert.Contains(t, err.Error(), "切換用途時必須說要切成 chart 或 calculation")
 }
 
 // What a bot depends on has to be the viewer's own script, and for a signal source one that computes.
@@ -1388,9 +1388,9 @@ func TestStrategyScriptUseCaseReportsAScriptThatCannotBeReadOrRewritten(t *testi
 			fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, storageFailure).Once(),
 		)
 
-		_, updateError := fixture.strategyScriptUseCase.Update(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.Update(t.Context(), writeDto)
 
-		assert.ErrorIs(t, updateError, storageFailure)
+		assert.ErrorIs(t, err, storageFailure)
 	})
 
 	t.Run("the rewrite cannot be stored", func(t *testing.T) {
@@ -1398,9 +1398,9 @@ func TestStrategyScriptUseCaseReportsAScriptThatCannotBeReadOrRewritten(t *testi
 		fixture.expectStoredForRewrite(aStoredStrategyScript(7, "均線"), nil)
 		fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).Return(strategyscript.StrategyScript{}, storageFailure).Once()
 
-		_, updateError := fixture.strategyScriptUseCase.Update(t.Context(), writeDto)
+		_, err := fixture.strategyScriptUseCase.Update(t.Context(), writeDto)
 
-		assert.ErrorIs(t, updateError, storageFailure)
+		assert.ErrorIs(t, err, storageFailure)
 	})
 
 	t.Run("an inspected rewrite that breaks a rule asks nothing of the bots", func(t *testing.T) {
@@ -1410,8 +1410,8 @@ func TestStrategyScriptUseCaseReportsAScriptThatCannotBeReadOrRewritten(t *testi
 		nameless := writeDto
 		nameless.Name = " "
 
-		_, inspectError := fixture.strategyScriptUseCase.InspectRewrite(t.Context(), nameless)
+		_, err := fixture.strategyScriptUseCase.InspectRewrite(t.Context(), nameless)
 
-		assert.ErrorIs(t, inspectError, strategyscript.ErrStrategyScriptValidation)
+		assert.ErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
 	})
 }

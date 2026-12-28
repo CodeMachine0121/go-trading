@@ -41,10 +41,10 @@ func NewBacktestPortfolioDomain(request BacktestRunRequestDto) (BacktestPortfoli
 
 	symbols := make([]string, 0, len(portfolio.Symbols))
 	for _, declaredSymbol := range portfolio.Symbols {
-		tradingSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(declaredSymbol))
-		if symbolError != nil {
+		tradingSymbol, err := market.NewTradingSymbolDomain(strings.TrimSpace(declaredSymbol))
+		if err != nil {
 			return BacktestPortfolioDomain{}, BacktestValidationFailure(
-				BacktestPortfolioSymbolsField, symbolError.Error())
+				BacktestPortfolioSymbolsField, err.Error())
 		}
 		if slices.Contains(symbols, tradingSymbol.Value()) {
 			return BacktestPortfolioDomain{}, BacktestValidationFailure(BacktestPortfolioSymbolsField, fmt.Sprintf(

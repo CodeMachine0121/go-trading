@@ -30,9 +30,9 @@ func (u *BacktestParameterSweepUseCase) Validate(
 	ctx context.Context, kind string, request BacktestRunRequestDto, sweepDto ParameterSweepDto,
 ) error {
 	runKind := NewBacktestRunKindVo(kind)
-	sweepDomain, sweepError := NewParameterSweepDomain(runKind, request, sweepDto, u.maximumCellCount)
-	if sweepError != nil {
-		return sweepError
+	sweepDomain, err := NewParameterSweepDomain(runKind, request, sweepDto, u.maximumCellCount)
+	if err != nil {
+		return err
 	}
 
 	trials := sweepDomain.AxisValueTrials()
@@ -68,9 +68,9 @@ func (u *BacktestParameterSweepUseCase) Run(
 
 	runKind := NewBacktestRunKindVo(requestDto.Kind)
 	// A sweep is judged against the cell cap when submitted; one already queued runs even if the cap is lowered meanwhile.
-	sweepDomain, sweepError := NewParameterSweepDomain(runKind, requestDto.Request, requestDto.Sweep, 0)
-	if sweepError != nil {
-		return ParameterSweepResultDto{}, sweepError
+	sweepDomain, err := NewParameterSweepDomain(runKind, requestDto.Request, requestDto.Sweep, 0)
+	if err != nil {
+		return ParameterSweepResultDto{}, err
 	}
 
 	cells := sweepDomain.Cells()

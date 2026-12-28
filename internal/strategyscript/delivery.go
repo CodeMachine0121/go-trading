@@ -121,8 +121,8 @@ func NewStrategyScriptHandler(
 func (h *StrategyScriptHandler) Create(ginContext *gin.Context) {
 	var strategyScriptRequest StrategyScriptRequest
 
-	if bindError := ginContext.ShouldBindJSON(&strategyScriptRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&strategyScriptRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -174,8 +174,8 @@ func (h *StrategyScriptHandler) Update(ginContext *gin.Context) {
 
 	var strategyScriptRequest StrategyScriptRequest
 
-	if bindError := ginContext.ShouldBindJSON(&strategyScriptRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&strategyScriptRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -198,8 +198,8 @@ func (h *StrategyScriptHandler) SwitchUsage(ginContext *gin.Context) {
 
 	var usageRequest StrategyScriptUsageRequest
 
-	if bindError := ginContext.ShouldBindJSON(&usageRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&usageRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -231,8 +231,8 @@ func (h *StrategyScriptHandler) Delete(ginContext *gin.Context) {
 
 // readID answers a bad request itself for zero or IDs wider than the column (a wider read would wrap onto another script, an unchecked one would surface as a storage failure); false means the response was already sent.
 func (h *StrategyScriptHandler) readID(ginContext *gin.Context) (uint, bool) {
-	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
-	if parseError != nil || id == 0 || id > math.MaxInt64 {
+	id, err := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
+	if err != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "策略腳本識別碼必須是正整數"})
 		return 0, false
 	}

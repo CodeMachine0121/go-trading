@@ -102,9 +102,9 @@ func TestTradingStrategyConditionHolds(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			condition, buildError := NewTradingStrategyConditionDomain(
+			condition, err := NewTradingStrategyConditionDomain(
 				testCase.condition, []string{"A", "B", "C"})
-			require.NoError(t, buildError)
+			require.NoError(t, err)
 
 			assert.Equal(t, testCase.expectedToHold, condition.Holds(testCase.signalsByLabel))
 		})
@@ -157,20 +157,20 @@ func TestNewTradingStrategyConditionDomainRefusals(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, buildError := NewTradingStrategyConditionDomain(
+			_, err := NewTradingStrategyConditionDomain(
 				testCase.condition, []string{"A", "B", "C"})
 
-			require.ErrorIs(t, buildError, ErrTradingStrategyValidation)
-			assert.ErrorContains(t, buildError, testCase.expectedMessage)
+			require.ErrorIs(t, err, ErrTradingStrategyValidation)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
 		})
 	}
 }
 
 func TestNewTradingStrategyConditionDomainAcceptsTheDeepestAllowedNesting(t *testing.T) {
-	condition, buildError := NewTradingStrategyConditionDomain(
+	condition, err := NewTradingStrategyConditionDomain(
 		nestedToDepth(5), []string{"A", "B"})
 
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 	assert.Equal(t, 5, condition.Depth())
 }
 
@@ -181,29 +181,29 @@ func TestNewTradingStrategyConditionDomainRefusesATreeWithTooManyNodes(t *testin
 		comparisons = append(comparisons, comparing("A", position.SignalBuy))
 	}
 
-	_, buildError := NewTradingStrategyConditionDomain(
+	_, err := NewTradingStrategyConditionDomain(
 		joining(ConditionOperatorOr, comparisons...), []string{"A"})
 
-	require.ErrorIs(t, buildError, ErrTradingStrategyValidation)
-	assert.ErrorContains(t, buildError, "節點數上限是 32 個")
+	require.ErrorIs(t, err, ErrTradingStrategyValidation)
+	assert.ErrorContains(t, err, "節點數上限是 32 個")
 }
 
 func TestTradingStrategyConditionNodeCountCountsEveryConditionIncludingItself(t *testing.T) {
-	condition, buildError := NewTradingStrategyConditionDomain(
+	condition, err := NewTradingStrategyConditionDomain(
 		joining(ConditionOperatorOr,
 			joining(ConditionOperatorAnd, comparing("A", position.SignalBuy), comparing("B", position.SignalBuy)),
 			comparing("C", position.SignalBuy)),
 		[]string{"A", "B", "C"})
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 
 	assert.Equal(t, 5, condition.NodeCount())
 }
 
 func TestTradingStrategyConditionToEntityKeepsTheShapeAndTheOrder(t *testing.T) {
-	condition, buildError := NewTradingStrategyConditionDomain(
+	condition, err := NewTradingStrategyConditionDomain(
 		joining(ConditionOperatorOr, comparing("A", position.SignalBuy), comparing("B", position.SignalSell)),
 		[]string{"A", "B"})
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 
 	rootNode := condition.ToEntity(TradingStrategyConditionSideBuy, 0)
 
@@ -224,7 +224,7 @@ func TestTradingStrategyConditionToEntityKeepsTheShapeAndTheOrder(t *testing.T) 
 
 // A group is refused for what is wrong inside it, before its own depth or size is looked at.
 func TestAConditionGroupIsRefusedForTheFirstConditionInsideThatIsWrong(t *testing.T) {
-	_, conditionError := NewTradingStrategyConditionDomain(TradingStrategyConditionDto{
+	_, err := NewTradingStrategyConditionDomain(TradingStrategyConditionDto{
 		Operator: "and",
 		Conditions: []TradingStrategyConditionDto{
 			{SourceLabel: "A", Signal: "buy"},
@@ -233,6 +233,6 @@ func TestAConditionGroupIsRefusedForTheFirstConditionInsideThatIsWrong(t *testin
 		},
 	}, []string{"A"})
 
-	require.ErrorIs(t, conditionError, ErrTradingStrategyValidation)
-	assert.Contains(t, conditionError.Error(), `條件指到了一個沒有宣告的信號來源 "nobody"`)
+	require.ErrorIs(t, err, ErrTradingStrategyValidation)
+	assert.Contains(t, err.Error(), `條件指到了一個沒有宣告的信號來源 "nobody"`)
 }

@@ -362,8 +362,8 @@ func TestWalkForwardValidationAddsUpTheWindows(t *testing.T) {
 			assertWalkForwardFigure(t, testCase.expectedCombined, resultDto.CombinedValidationReturnRate)
 			assertWalkForwardFigure(t, testCase.expectedEfficiency, resultDto.WalkForwardEfficiency)
 			// The result is stored as JSON, which holds no infinity and no NaN.
-			_, marshalError := json.Marshal(resultDto)
-			assert.NoError(t, marshalError)
+			_, err = json.Marshal(resultDto)
+			assert.NoError(t, err)
 		})
 	}
 }

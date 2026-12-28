@@ -516,8 +516,8 @@ func TestParameterSweepUseCaseRunsEveryCellAsASingleReplayWould(t *testing.T) {
 	single := sweptSpotScript()
 	single.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "門檻", Value: 30}}
 	single.StopLossPercentage = decimal.NewFromInt(60)
-	singleResult, singleError := fixture.backtestUseCase.Run(t.Context(), single, nil)
-	require.NoError(t, singleError)
+	singleResult, err := fixture.backtestUseCase.Run(t.Context(), single, nil)
+	require.NoError(t, err)
 	assert.Equal(t, singleResult.Summary, *resultDto.Cells[3].Summary.Spot)
 }
 

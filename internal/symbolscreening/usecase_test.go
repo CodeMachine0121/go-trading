@@ -461,9 +461,9 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).Return(aQueuedRun(), true, nil).Once()
 		underTest.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(false, nil).Once()
 
-		_, cancelError := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
+		_, err := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
 
-		assert.ErrorIs(t, cancelError, ErrSymbolScreeningRunAlreadyEnded)
+		assert.ErrorIs(t, err, ErrSymbolScreeningRunAlreadyEnded)
 	})
 
 	t.Run("a run that cannot be found to cancel", func(t *testing.T) {
@@ -471,9 +471,9 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 			Return(SymbolScreeningRun{}, false, nil).Once()
 
-		_, cancelError := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
+		_, err := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
 
-		assert.ErrorIs(t, cancelError, ErrSymbolScreeningRunNotFound)
+		assert.ErrorIs(t, err, ErrSymbolScreeningRunNotFound)
 	})
 
 	t.Run("a profile that cannot be found to change or delete", func(t *testing.T) {
@@ -496,9 +496,9 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 		writeDto := aProfileWriteNaming(screeningScriptID)
 		writeDto.AggregationInterval = "15m"
 
-		_, updateError := underTest.profiles.Update(t.Context(), screeningAdministratorID, screeningProfileID, writeDto)
+		_, err := underTest.profiles.Update(t.Context(), screeningAdministratorID, screeningProfileID, writeDto)
 
-		assert.ErrorIs(t, updateError, ErrSymbolScreeningValidation)
+		assert.ErrorIs(t, err, ErrSymbolScreeningValidation)
 	})
 
 	t.Run("a script that no longer suits screening by the time of submission", func(t *testing.T) {
@@ -509,19 +509,19 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 			Return(aStoredScreeningProfile(), true, nil).Once()
 
-		_, submitError := underTest.runs.Submit(t.Context(), screeningAdministratorID,
+		_, err := underTest.runs.Submit(t.Context(), screeningAdministratorID,
 			SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: "XRPUSDT"})
 
-		assert.ErrorIs(t, submitError, ErrSymbolScreeningValidation)
+		assert.ErrorIs(t, err, ErrSymbolScreeningValidation)
 	})
 
 	t.Run("nothing queued means nothing is started", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(SymbolScreeningRun{}, false, nil).Once()
 
-		started, claimError := underTest.runs.RunClaimed(t.Context())
+		started, err := underTest.runs.RunClaimed(t.Context())
 
-		require.NoError(t, claimError)
+		require.NoError(t, err)
 		assert.False(t, started)
 	})
 }
@@ -740,10 +740,10 @@ func TestSymbolScreeningRunOnThisReplica(t *testing.T) {
 
 		underTest.startsScreening(t)
 		<-waiting
-		cancelled, cancelError := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
+		cancelled, err := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
 		underTest.runs.StopRunner()
 
-		require.NoError(t, cancelError)
+		require.NoError(t, err)
 		assert.Equal(t, "cancelled", cancelled.Status)
 		assert.Equal(t, screeningRunID, <-underTest.unfinishedCancelled)
 	})
@@ -756,10 +756,10 @@ func TestSymbolScreeningRunOnThisReplica(t *testing.T) {
 
 		underTest.startsScreening(t)
 		<-waiting
-		started, claimError := underTest.runs.RunClaimed(t.Context())
+		started, err := underTest.runs.RunClaimed(t.Context())
 		underTest.runs.StopRunner()
 
-		require.NoError(t, claimError)
+		require.NoError(t, err)
 		assert.False(t, started)
 	})
 }

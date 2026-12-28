@@ -110,16 +110,16 @@ func (s SymbolScreeningRunDomain) Succeeded(
 
 // FailedFor words why the run stopped: a restart says so whatever the screening reported.
 func (s SymbolScreeningRunDomain) FailedFor(
-	screeningError error, interrupted bool, finishedAt time.Time,
+	err error, interrupted bool, finishedAt time.Time,
 ) SymbolScreeningRunDomain {
 	reason := symbolScreeningBrokeDownReason
 	switch {
 	case interrupted:
 		reason = SymbolScreeningInterruptedReason
-	case errors.Is(screeningError, backtest.ErrBacktestTimeAllowanceSpent):
+	case errors.Is(err, backtest.ErrBacktestTimeAllowanceSpent):
 		reason = symbolScreeningOverAllowanceReason
-	case screeningError != nil && !errors.Is(screeningError, ErrSymbolScreeningBrokeDown):
-		reason = screeningError.Error()
+	case err != nil && !errors.Is(err, ErrSymbolScreeningBrokeDown):
+		reason = err.Error()
 	}
 
 	finishedAtUtc := finishedAt.UTC()
@@ -236,7 +236,7 @@ func NewSymbolScreeningPeriodDomain(
 	}
 
 	warmupBarCount := defaultWarmupBarCount
-	if parameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(snapshot.Parameters); parametersError == nil {
+	if parameters, err := strategyscript.NewStrategyScriptParametersDomain(snapshot.Parameters); err == nil {
 		if applied, applyError := parameters.Applying(snapshot.ParameterValues); applyError == nil &&
 			applied.MaximumLookbackCount() > 0 {
 			warmupBarCount = applied.MaximumLookbackCount()

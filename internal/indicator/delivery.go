@@ -151,8 +151,8 @@ func (h *IndicatorCalculationHandler) calculate(
 ) {
 	var indicatorCalculationRequest IndicatorCalculationRequest
 
-	if bindError := ginContext.ShouldBindJSON(&indicatorCalculationRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&indicatorCalculationRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 

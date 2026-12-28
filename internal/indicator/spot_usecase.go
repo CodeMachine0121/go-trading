@@ -46,44 +46,44 @@ func (u *SpotIndicatorCalculationUseCase) Calculate(
 	ctx context.Context, requestDto IndicatorCalculationRequestDto,
 ) (IndicatorCalculationResultDto, error) {
 	// An unregistered symbol reads as the round-the-clock market, matching its behaviour before markets existed.
-	registeredSymbol, _, findSymbolError := u.tradingSymbolReader.
+	registeredSymbol, _, err := u.tradingSymbolReader.
 		FindBySymbol(ctx, requestDto.Symbol)
-	if findSymbolError != nil {
-		return IndicatorCalculationResultDto{}, findSymbolError
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 
 	marketDomain := u.marketCatalogDomain.MarketOf(registeredSymbol.Market)
 
 	now := u.now()
-	calculationDomain, validationError := NewIndicatorCalculationDomain(
+	calculationDomain, err := NewIndicatorCalculationDomain(
 		requestDto,
 		marketDomain,
 		u.maxCandleCount,
 		now,
 	)
-	if validationError != nil {
-		return IndicatorCalculationResultDto{}, validationError
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 	if kindError := calculationDomain.CheckSpotParameters(); kindError != nil {
 		return IndicatorCalculationResultDto{}, kindError
 	}
 
-	sourceKCandles, findError := u.summarizedSeriesReader.ReadLatestBuckets(
+	sourceKCandles, err := u.summarizedSeriesReader.ReadLatestBuckets(
 		ctx, calculationDomain.SourceReach(), now)
-	if findError != nil {
-		return IndicatorCalculationResultDto{}, findError
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 
-	inputKCandleVos, selectionError := calculationDomain.SelectInputCandles(sourceKCandles)
-	if selectionError != nil {
-		return IndicatorCalculationResultDto{}, selectionError
+	inputKCandleVos, err := calculationDomain.SelectInputCandles(sourceKCandles)
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 
-	indicatorValues, executionError := u.indicatorScriptProxy.Execute(
+	indicatorValues, err := u.indicatorScriptProxy.Execute(
 		ctx, requestDto.Script, calculationDomain.ResultType(), inputKCandleVos,
 		calculationDomain.Parameters())
-	if executionError != nil {
-		return IndicatorCalculationResultDto{}, executionError
+	if err != nil {
+		return IndicatorCalculationResultDto{}, err
 	}
 
 	// Candle open times in script order, so callers can align list values.

@@ -25,22 +25,22 @@ func TestRunSubjectDomainTakesOneOrTheOther(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, subjectError := NewRunSubjectDomain(
+			_, err := NewRunSubjectDomain(
 				testCase.strategyScriptID, testCase.ownScript, "", nil)
 
 			if testCase.refused {
-				require.ErrorIs(t, subjectError, ErrRunSubjectAmbiguous)
+				require.ErrorIs(t, err, ErrRunSubjectAmbiguous)
 				return
 			}
 
-			require.NoError(t, subjectError)
+			require.NoError(t, err)
 		})
 	}
 }
 
 func TestRunSubjectDomainSaysWhichStrategyScriptWasNamed(t *testing.T) {
-	runSubjectDomain, subjectError := NewRunSubjectDomain(7, "", "", nil)
-	require.NoError(t, subjectError)
+	runSubjectDomain, err := NewRunSubjectDomain(7, "", "", nil)
+	require.NoError(t, err)
 
 	strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID()
 
@@ -50,10 +50,10 @@ func TestRunSubjectDomainSaysWhichStrategyScriptWasNamed(t *testing.T) {
 
 func TestRunSubjectDomainHandsOverAnUnsavedAlgorithmToRun(t *testing.T) {
 	// With no strategy script, the result type and parameters come from the caller.
-	runSubjectDomain, subjectError := NewRunSubjectDomain(
+	runSubjectDomain, err := NewRunSubjectDomain(
 		0, "func Calculate() {}", "floatList",
 		[]StrategyScriptParameterWriteDto{{Name: "期數", Kind: "lookbackCount", DefaultValue: 20}})
-	require.NoError(t, subjectError)
+	require.NoError(t, err)
 
 	_, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID()
 	runnableStrategyScriptDto := runSubjectDomain.ToRunnableDto()
@@ -149,9 +149,9 @@ func TestStrategyScriptAccessDomainSaysWhoMayRunIt(t *testing.T) {
 func TestStrategyScriptAccessDomainHandsTheWholeStrategyScriptToItsOwner(t *testing.T) {
 	accessDomain := NewStrategyScriptAccessDomain(anOwnedStrategyScript(), accessOwnerID, false)
 
-	strategyScriptDto, readError := accessDomain.ToOwnerDto()
+	strategyScriptDto, err := accessDomain.ToOwnerDto()
 
-	require.NoError(t, readError)
+	require.NoError(t, err)
 	assert.Equal(t, "二十根均線", strategyScriptDto.Name)
 	assert.Equal(t, "抓短線轉折", strategyScriptDto.Description)
 	assert.Contains(t, strategyScriptDto.Script, "func Calculate")
@@ -184,9 +184,9 @@ func TestStrategyScriptAccessDomainResolvesWhatARunNeeds(t *testing.T) {
 	t.Run("for the owner", func(t *testing.T) {
 		accessDomain := NewStrategyScriptAccessDomain(anOwnedStrategyScript(), accessOwnerID, false)
 
-		runnableStrategyScriptDto, resolveError := accessDomain.ToRunnableDto()
+		runnableStrategyScriptDto, err := accessDomain.ToRunnableDto()
 
-		require.NoError(t, resolveError)
+		require.NoError(t, err)
 		assert.Contains(t, runnableStrategyScriptDto.Script, "func Calculate")
 		assert.Equal(t, "floatList", runnableStrategyScriptDto.ResultType)
 		require.Len(t, runnableStrategyScriptDto.Parameters, 1)
@@ -199,9 +199,9 @@ func TestStrategyScriptAccessDomainResolvesWhatARunNeeds(t *testing.T) {
 		// rather than just unreadable.
 		accessDomain := NewStrategyScriptAccessDomain(anOwnedStrategyScript(), accessStrangerID, true)
 
-		runnableStrategyScriptDto, resolveError := accessDomain.ToRunnableDto()
+		runnableStrategyScriptDto, err := accessDomain.ToRunnableDto()
 
-		require.NoError(t, resolveError)
+		require.NoError(t, err)
 		assert.Contains(t, runnableStrategyScriptDto.Script, "func Calculate")
 	})
 }

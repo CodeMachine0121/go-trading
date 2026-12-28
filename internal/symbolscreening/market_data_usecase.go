@@ -47,12 +47,12 @@ func NewSymbolScreeningMarketDataUseCase(
 func (u *SymbolScreeningMarketDataUseCase) MarginTiersBySymbol(
 	ctx context.Context,
 ) (map[string][]contractmarketdata.ContractMaintenanceMarginTierVo, error) {
-	ladders, fetchError := u.maintenanceMarginTierProxy.FetchMaintenanceMarginLadders(ctx)
-	if errors.Is(fetchError, contractmarketdata.ErrContractAccountCredentialsMissing) {
+	ladders, err := u.maintenanceMarginTierProxy.FetchMaintenanceMarginLadders(ctx)
+	if errors.Is(err, contractmarketdata.ErrContractAccountCredentialsMissing) {
 		return map[string][]contractmarketdata.ContractMaintenanceMarginTierVo{}, nil
 	}
-	if fetchError != nil {
-		return nil, fetchError
+	if err != nil {
+		return nil, err
 	}
 
 	tiersBySymbol := make(map[string][]contractmarketdata.ContractMaintenanceMarginTierVo, len(ladders))
@@ -70,9 +70,9 @@ func (u *SymbolScreeningMarketDataUseCase) Prepare(
 	period SymbolScreeningPeriodDomain,
 	marginTiers []contractmarketdata.ContractMaintenanceMarginTierVo,
 ) (SymbolScreeningMarketDataDomain, error) {
-	listing, lookUpError := u.contractSymbolLookupProxy.LookUpSymbol(ctx, symbol)
-	if lookUpError != nil {
-		return SymbolScreeningMarketDataDomain{}, fmt.Errorf("行情取不到：%w", lookUpError)
+	listing, err := u.contractSymbolLookupProxy.LookUpSymbol(ctx, symbol)
+	if err != nil {
+		return SymbolScreeningMarketDataDomain{}, fmt.Errorf("行情取不到：%w", err)
 	}
 	if !listing.IsListed {
 		return NewSymbolScreeningMarketDataDomain(symbol, listing, nil, backtest.ContractReplayInputDomain{}), nil
@@ -82,13 +82,13 @@ func (u *SymbolScreeningMarketDataUseCase) Prepare(
 	}
 
 	now := u.now()
-	kCandles, kCandlesError := u.kCandleStore.covering(ctx, symbol, period, now)
-	if kCandlesError != nil {
-		return SymbolScreeningMarketDataDomain{}, kCandlesError
+	kCandles, err := u.kCandleStore.covering(ctx, symbol, period, now)
+	if err != nil {
+		return SymbolScreeningMarketDataDomain{}, err
 	}
-	settlements, settlementsError := u.settlementStore.covering(ctx, symbol, period, now)
-	if settlementsError != nil {
-		return SymbolScreeningMarketDataDomain{}, settlementsError
+	settlements, err := u.settlementStore.covering(ctx, symbol, period, now)
+	if err != nil {
+		return SymbolScreeningMarketDataDomain{}, err
 	}
 
 	return NewSymbolScreeningMarketDataDomain(symbol, listing, kCandles, backtest.NewContractReplayInputDomain(
@@ -100,12 +100,12 @@ func (u *SymbolScreeningMarketDataUseCase) DeleteExpired(
 	ctx context.Context, retention time.Duration,
 ) (int, error) {
 	cutoff := u.now().Add(-retention)
-	deletedKCandles, deleteKCandlesError := u.kCandleStore.kCandleRepository.DeleteFetchedBefore(ctx, cutoff)
-	if deleteKCandlesError != nil {
-		return 0, deleteKCandlesError
+	deletedKCandles, err := u.kCandleStore.kCandleRepository.DeleteFetchedBefore(ctx, cutoff)
+	if err != nil {
+		return 0, err
 	}
-	deletedSettlements, deleteSettlementsError := u.settlementStore.settlementRepository.DeleteFetchedBefore(
+	deletedSettlements, err := u.settlementStore.settlementRepository.DeleteFetchedBefore(
 		ctx, cutoff)
 
-	return deletedKCandles + deletedSettlements, deleteSettlementsError
+	return deletedKCandles + deletedSettlements, err
 }

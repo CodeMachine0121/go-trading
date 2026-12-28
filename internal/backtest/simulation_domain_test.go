@@ -611,12 +611,12 @@ func replayWithExitsOf(
 ) BacktestResultDto {
 	t.Helper()
 
-	positionSizing, sizingError := position.NewPositionSizingDomain("allIn", decimal.Zero)
-	require.NoError(t, sizingError)
+	positionSizing, err := position.NewPositionSizingDomain("allIn", decimal.Zero)
+	require.NoError(t, err)
 
-	exitLevels, exitLevelsError := position.NewExitLevelsDomain(
+	exitLevels, err := position.NewExitLevelsDomain(
 		decimal.NewFromInt(stopLossPercentage), decimal.NewFromInt(takeProfitPercentage))
-	require.NoError(t, exitLevelsError)
+	require.NoError(t, err)
 
 	inputKCandles := make([]kcandle.KCandleVo, 0, len(bars))
 	for candleIndex, candleBar := range bars {
@@ -1130,12 +1130,12 @@ func slippedSpotRequest(slippagePercentage string) BacktestRequestDto {
 func spotReplayRefusal(t *testing.T, requestDto BacktestRequestDto) (string, string) {
 	t.Helper()
 
-	_, buildError := NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
-	require.ErrorIs(t, buildError, ErrBacktestValidation)
+	_, err := NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
+	require.ErrorIs(t, err, ErrBacktestValidation)
 
-	fieldName, _ := BacktestFieldName(buildError)
+	fieldName, _ := BacktestFieldName(err)
 
-	return fieldName, buildError.Error()
+	return fieldName, err.Error()
 }
 
 func TestSpotReplaySlipsEverySignalFillAgainstTheTrader(t *testing.T) {
@@ -1362,9 +1362,9 @@ func TestSpotReplayOfATradingStrategyCarriesItsSlippage(t *testing.T) {
 	tradingStrategyRequest.InitialCapital = decimal.NewFromInt(10100)
 	tradingStrategyRequest.SlippagePercentage = decimal.NewFromInt(1)
 
-	tradingStrategyBacktest, buildError := NewTradingStrategyBacktestDomain(
+	tradingStrategyBacktest, err := NewTradingStrategyBacktestDomain(
 		tradingStrategyRequest, backtestMaxCandleCount, submittedBacktestNow)
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 
 	tradingStrategyResult := tradingStrategyBacktest.ReadyToReplay(
 		candles, [][]position.SignalDomain{signals}, market.MarketDomain{}).ToDto()
@@ -1385,11 +1385,11 @@ func TestSpotReplayOfATradingStrategyRefusesItsSlippageOnTheSameField(t *testing
 	tradingStrategyRequest.SignalSources[0].MarketDataKind = string(market.MarketDataKindKCandle)
 	tradingStrategyRequest.SlippagePercentage = decimal.NewFromInt(-1)
 
-	_, buildError := NewTradingStrategyBacktestDomain(
+	_, err := NewTradingStrategyBacktestDomain(
 		tradingStrategyRequest, backtestMaxCandleCount, submittedBacktestNow)
 
-	require.ErrorIs(t, buildError, ErrBacktestValidation)
-	fieldName, _ := BacktestFieldName(buildError)
+	require.ErrorIs(t, err, ErrBacktestValidation)
+	fieldName, _ := BacktestFieldName(err)
 	assert.Equal(t, BacktestSlippageField, fieldName)
 }
 
@@ -1407,15 +1407,15 @@ type costedReplaySpec struct {
 func (c costedReplaySpec) run(t *testing.T) BacktestResultDto {
 	t.Helper()
 
-	positionSizing, sizingError := position.NewPositionSizingDomain(
+	positionSizing, err := position.NewPositionSizingDomain(
 		c.sizingMode,
 		decimal.RequireFromString(c.sizingValue))
-	require.NoError(t, sizingError)
+	require.NoError(t, err)
 
-	transactionCosts, costsError := position.NewTransactionCostsDomain(
+	transactionCosts, err := position.NewTransactionCostsDomain(
 		decimal.RequireFromString(c.entryCostPercentage),
 		decimal.RequireFromString(c.exitCostPercentage))
-	require.NoError(t, costsError)
+	require.NoError(t, err)
 
 	inputKCandles := make([]kcandle.KCandleVo, 0, len(c.closePrices))
 	for candleIndex, closePrice := range c.closePrices {
@@ -1705,9 +1705,9 @@ func TestBacktestSimulationChargesTheEntryRateOnTheWayOutWhenNoneWasNamed(t *tes
 
 // No rates means no charges, preserving the pre-cost behaviour.
 func TestBacktestSimulationChargesNothingWhenNoRatesAreNamed(t *testing.T) {
-	transactionCosts, buildError := position.NewTransactionCostsDomain(
+	transactionCosts, err := position.NewTransactionCostsDomain(
 		decimal.Zero, decimal.Zero)
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 
 	assert.Equal(t, "10100",
 		transactionCosts.MaximumStakeFrom(decimal.NewFromInt(10100)).String())

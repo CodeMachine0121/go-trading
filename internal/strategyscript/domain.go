@@ -248,24 +248,24 @@ func NewStrategyScriptDomain(writeDto StrategyScriptWriteDto) (StrategyScriptDom
 			"%w: 策略腳本算式不得包含空字元（NUL）", ErrStrategyScriptValidation)
 	}
 
-	resultType, resultTypeError := NewIndicatorResultTypeDomain(writeDto.ResultType)
-	if resultTypeError != nil {
-		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, resultTypeError)
+	resultType, err := NewIndicatorResultTypeDomain(writeDto.ResultType)
+	if err != nil {
+		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, err)
 	}
 
-	marketDataKind, marketDataKindError := market.NewMarketDataKindDomain(writeDto.MarketDataKind)
-	if marketDataKindError != nil {
-		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, marketDataKindError)
+	marketDataKind, err := market.NewMarketDataKindDomain(writeDto.MarketDataKind)
+	if err != nil {
+		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, err)
 	}
 
-	usage, usageError := NewStrategyScriptUsageDomain(writeDto.Usage)
-	if usageError != nil {
-		return StrategyScriptDomain{}, usageError
+	usage, err := NewStrategyScriptUsageDomain(writeDto.Usage)
+	if err != nil {
+		return StrategyScriptDomain{}, err
 	}
 
-	parameters, parametersError := NewStrategyScriptParametersDomain(writeDto.Parameters)
-	if parametersError != nil {
-		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, parametersError)
+	parameters, err := NewStrategyScriptParametersDomain(writeDto.Parameters)
+	if err != nil {
+		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, err)
 	}
 
 	if kindError := parameters.CheckMarketDataKind(marketDataKind); kindError != nil {

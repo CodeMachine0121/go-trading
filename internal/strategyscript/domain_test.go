@@ -25,9 +25,9 @@ func aStrategyScriptWriteDto() StrategyScriptWriteDto {
 }
 
 func TestNewStrategyScriptDomainKeepsWhatItWasGiven(t *testing.T) {
-	strategyScriptDomain, validationError := NewStrategyScriptDomain(aStrategyScriptWriteDto())
+	strategyScriptDomain, err := NewStrategyScriptDomain(aStrategyScriptWriteDto())
 
-	require.NoError(t, validationError)
+	require.NoError(t, err)
 
 	strategyScript := strategyScriptDomain.ToEntity()
 	assert.Equal(t, "二十根均線", strategyScript.Name)
@@ -40,9 +40,9 @@ func TestNewStrategyScriptDomainAppliesTheSameDefaultAsEverywhereElse(t *testing
 	writeDto := aStrategyScriptWriteDto()
 	writeDto.ResultType = ""
 
-	strategyScriptDomain, validationError := NewStrategyScriptDomain(writeDto)
+	strategyScriptDomain, err := NewStrategyScriptDomain(writeDto)
 
-	require.NoError(t, validationError)
+	require.NoError(t, err)
 	assert.Equal(t, "float", strategyScriptDomain.ToEntity().ResultType)
 }
 
@@ -74,9 +74,9 @@ func TestNewStrategyScriptDomainNamesAreJudgedWithoutTheBlanksAroundThem(t *test
 			writeDto := aStrategyScriptWriteDto()
 			writeDto.Name = testCase.declaredName
 
-			strategyScriptDomain, validationError := NewStrategyScriptDomain(writeDto)
+			strategyScriptDomain, err := NewStrategyScriptDomain(writeDto)
 
-			require.NoError(t, validationError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedName, strategyScriptDomain.ToEntity().Name)
 		})
 	}
@@ -127,10 +127,10 @@ func TestNewStrategyScriptDomainRefusesContentThatBreaksARule(t *testing.T) {
 			writeDto := aStrategyScriptWriteDto()
 			testCase.breakIt(&writeDto)
 
-			_, validationError := NewStrategyScriptDomain(writeDto)
+			_, err := NewStrategyScriptDomain(writeDto)
 
-			require.ErrorIs(t, validationError, ErrStrategyScriptValidation)
-			assert.Contains(t, validationError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, ErrStrategyScriptValidation)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -140,9 +140,9 @@ func TestNewStrategyScriptDomainSavesAScriptItCannotVouchFor(t *testing.T) {
 	writeDto := aStrategyScriptWriteDto()
 	writeDto.Script = "這根本不是一段程式碼 ¯\\_(ツ)_/¯"
 
-	strategyScriptDomain, validationError := NewStrategyScriptDomain(writeDto)
+	strategyScriptDomain, err := NewStrategyScriptDomain(writeDto)
 
-	require.NoError(t, validationError)
+	require.NoError(t, err)
 	assert.Equal(t, writeDto.Script, strategyScriptDomain.ToEntity().Script)
 }
 
@@ -152,9 +152,9 @@ func TestNewStrategyScriptDomainSavesAScriptThatContradictsItsDeclaredKind(t *te
 	writeDto.ResultType = "bool"
 	writeDto.Script = "func Calculate(candles []vo.KCandleVo) map[string]float64 { return nil }"
 
-	strategyScriptDomain, validationError := NewStrategyScriptDomain(writeDto)
+	strategyScriptDomain, err := NewStrategyScriptDomain(writeDto)
 
-	require.NoError(t, validationError)
+	require.NoError(t, err)
 	assert.Equal(t, "bool", strategyScriptDomain.ToEntity().ResultType)
 	assert.Equal(t, writeDto.Script, strategyScriptDomain.ToEntity().Script)
 }
@@ -174,9 +174,9 @@ func TestNewStrategyScriptDomainCarriesTheIdentifierItWasNamedBy(t *testing.T) {
 			writeDto := aStrategyScriptWriteDto()
 			writeDto.ID = testCase.id
 
-			strategyScriptDomain, validationError := NewStrategyScriptDomain(writeDto)
+			strategyScriptDomain, err := NewStrategyScriptDomain(writeDto)
 
-			require.NoError(t, validationError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedID, strategyScriptDomain.ToEntity().ID)
 		})
 	}
@@ -187,9 +187,9 @@ func TestNewStrategyScriptDomainAcceptsTheSignalKind(t *testing.T) {
 		writeDto := aStrategyScriptWriteDto()
 		writeDto.ResultType = "signal"
 
-		strategyScriptDomain, validationError := NewStrategyScriptDomain(writeDto)
+		strategyScriptDomain, err := NewStrategyScriptDomain(writeDto)
 
-		require.NoError(t, validationError)
+		require.NoError(t, err)
 		assert.Equal(t, "signal", strategyScriptDomain.ToEntity().ResultType)
 		assert.True(t, strategyScriptDomain.ResultType().IsSignal())
 	})
@@ -199,9 +199,9 @@ func TestNewStrategyScriptDomainAcceptsTheSignalKind(t *testing.T) {
 		writeDto.ID = 7
 		writeDto.ResultType = "signal"
 
-		strategyScriptDomain, validationError := NewStrategyScriptDomain(writeDto)
+		strategyScriptDomain, err := NewStrategyScriptDomain(writeDto)
 
-		require.NoError(t, validationError)
+		require.NoError(t, err)
 		assert.Equal(t, uint(7), strategyScriptDomain.ToEntity().ID)
 		assert.True(t, strategyScriptDomain.ResultType().IsSignal())
 	})
@@ -211,17 +211,17 @@ func TestNewStrategyScriptDomainHandsOutTheKindAlreadyRead(t *testing.T) {
 	writeDto := aStrategyScriptWriteDto()
 	writeDto.ResultType = "boolList"
 
-	strategyScriptDomain, validationError := NewStrategyScriptDomain(writeDto)
+	strategyScriptDomain, err := NewStrategyScriptDomain(writeDto)
 
-	require.NoError(t, validationError)
+	require.NoError(t, err)
 	assert.Equal(t, IndicatorResultTypeBoolList, strategyScriptDomain.ResultType().Value())
 	assert.True(t, strategyScriptDomain.ResultType().IsList())
 }
 
 func TestNewStrategyScriptDomainToEntityLeavesTheTimesToWhoeverSavesIt(t *testing.T) {
-	strategyScriptDomain, validationError := NewStrategyScriptDomain(aStrategyScriptWriteDto())
+	strategyScriptDomain, err := NewStrategyScriptDomain(aStrategyScriptWriteDto())
 
-	require.NoError(t, validationError)
+	require.NoError(t, err)
 	assert.True(t, strategyScriptDomain.ToEntity().CreatedAt.IsZero())
 	assert.True(t, strategyScriptDomain.ToEntity().UpdatedAt.IsZero())
 }
@@ -251,19 +251,19 @@ func TestNewStrategyScriptDomainSettlesTheUsageOnCreation(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			strategyScript, buildError := NewStrategyScriptDomain(aStrategyScriptWriteDtoUsedAs(testCase.declared))
+			strategyScript, err := NewStrategyScriptDomain(aStrategyScriptWriteDtoUsedAs(testCase.declared))
 
-			require.NoError(t, buildError)
+			require.NoError(t, err)
 			assert.Equal(t, string(testCase.expectedUsage), strategyScript.ToEntity().Usage)
 		})
 	}
 }
 
 func TestNewStrategyScriptDomainRefusesAUsageOutsideTheTwo(t *testing.T) {
-	_, buildError := NewStrategyScriptDomain(aStrategyScriptWriteDtoUsedAs("backtest"))
+	_, err := NewStrategyScriptDomain(aStrategyScriptWriteDtoUsedAs("backtest"))
 
-	require.ErrorIs(t, buildError, ErrStrategyScriptValidation)
-	assert.Contains(t, buildError.Error(), "策略腳本的用途只能是 chart、calculation 其中之一")
+	require.ErrorIs(t, err, ErrStrategyScriptValidation)
+	assert.Contains(t, err.Error(), "策略腳本的用途只能是 chart、calculation 其中之一")
 }
 
 func TestStrategyScriptUsageDomainLetsOnlyCalculationScriptsCompute(t *testing.T) {
@@ -278,17 +278,17 @@ func TestStrategyScriptUsageDomainLetsOnlyCalculationScriptsCompute(t *testing.T
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			usage, parseError := NewStrategyScriptUsageDomain(testCase.declared)
-			require.NoError(t, parseError)
+			usage, err := NewStrategyScriptUsageDomain(testCase.declared)
+			require.NoError(t, err)
 
-			calculationError := usage.CheckCalculation("當信號來源")
+			err = usage.CheckCalculation("當信號來源")
 
 			if !testCase.expectRefuse {
-				assert.NoError(t, calculationError)
+				assert.NoError(t, err)
 				return
 			}
-			require.ErrorIs(t, calculationError, ErrStrategyScriptUsageNotCalculation)
-			assert.Contains(t, calculationError.Error(), "這支策略腳本是圖表用，不能當信號來源")
+			require.ErrorIs(t, err, ErrStrategyScriptUsageNotCalculation)
+			assert.Contains(t, err.Error(), "這支策略腳本是圖表用，不能當信號來源")
 		})
 	}
 }
@@ -336,20 +336,20 @@ func TestStrategyScriptMarketDataKindDomainRefusesToRunWhereTheOtherKindOfMarket
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			marketDataKind, declarationError := market.NewMarketDataKindDomain(testCase.declared)
-			require.NoError(t, declarationError)
+			marketDataKind, err := market.NewMarketDataKindDomain(testCase.declared)
+			require.NoError(t, err)
 
-			mismatchError := NewStrategyScriptMarketDataKindDomain(marketDataKind).CheckRunnableAs(testCase.expected)
+			err = NewStrategyScriptMarketDataKindDomain(marketDataKind).CheckRunnableAs(testCase.expected)
 
-			require.ErrorIs(t, mismatchError, ErrStrategyScriptMarketDataKindMismatch)
-			assert.Contains(t, mismatchError.Error(), testCase.expectedWords)
+			require.ErrorIs(t, err, ErrStrategyScriptMarketDataKindMismatch)
+			assert.Contains(t, err.Error(), testCase.expectedWords)
 		})
 	}
 }
 
 func TestStrategyScriptMarketDataKindDomainRunsWhereItsOwnKindOfMarketIsHandedOver(t *testing.T) {
-	marketDataKind, declarationError := market.NewMarketDataKindDomain("")
-	require.NoError(t, declarationError)
+	marketDataKind, err := market.NewMarketDataKindDomain("")
+	require.NoError(t, err)
 
 	assert.NoError(t, NewStrategyScriptMarketDataKindDomain(marketDataKind).CheckRunnableAs(market.MarketDataKindKCandle))
 }

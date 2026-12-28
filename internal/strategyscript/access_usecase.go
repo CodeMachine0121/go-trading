@@ -26,9 +26,9 @@ func NewStrategyScriptAccessUseCase(
 func (u *StrategyScriptAccessUseCase) Get(
 	ctx context.Context, viewerID uint, id uint,
 ) (StrategyScriptDto, error) {
-	strategyScript, findError := u.strategyScriptRepository.FindByID(ctx, id)
-	if findError != nil {
-		return StrategyScriptDto{}, findError
+	strategyScript, err := u.strategyScriptRepository.FindByID(ctx, id)
+	if err != nil {
+		return StrategyScriptDto{}, err
 	}
 
 	return NewStrategyScriptAccessDomain(strategyScript, viewerID, false).ToOwnerDto()
@@ -38,9 +38,9 @@ func (u *StrategyScriptAccessUseCase) Get(
 func (u *StrategyScriptAccessUseCase) ResolveRunnable(
 	ctx context.Context, viewerID uint, id uint,
 ) (RunnableStrategyScriptDto, error) {
-	strategyScript, findError := u.strategyScriptRepository.FindByID(ctx, id)
-	if findError != nil {
-		return RunnableStrategyScriptDto{}, findError
+	strategyScript, err := u.strategyScriptRepository.FindByID(ctx, id)
+	if err != nil {
+		return RunnableStrategyScriptDto{}, err
 	}
 
 	// Owners skip the publication read: bots resolve their own scripts every round, so it would be a wasted query (and a spurious "record not found" log) per source per round.
@@ -49,10 +49,10 @@ func (u *StrategyScriptAccessUseCase) ResolveRunnable(
 		return access.ToRunnableDto()
 	}
 
-	_, publicationError := u.publishedStrategyScriptRepository.FindByStrategyScript(ctx, id)
-	isUnpublished := errors.Is(publicationError, ErrStrategyScriptNotPublished)
-	if publicationError != nil && !isUnpublished {
-		return RunnableStrategyScriptDto{}, publicationError
+	_, err = u.publishedStrategyScriptRepository.FindByStrategyScript(ctx, id)
+	isUnpublished := errors.Is(err, ErrStrategyScriptNotPublished)
+	if err != nil && !isUnpublished {
+		return RunnableStrategyScriptDto{}, err
 	}
 
 	return NewStrategyScriptAccessDomain(strategyScript, viewerID, !isUnpublished).ToRunnableDto()
@@ -63,9 +63,9 @@ func (u *StrategyScriptAccessUseCase) ResolveRunnable(
 func (u *StrategyScriptAccessUseCase) ResolveOwned(
 	ctx context.Context, viewerID uint, id uint,
 ) (RunnableStrategyScriptDto, error) {
-	strategyScript, findError := u.strategyScriptRepository.FindByID(ctx, id)
-	if findError != nil {
-		return RunnableStrategyScriptDto{}, findError
+	strategyScript, err := u.strategyScriptRepository.FindByID(ctx, id)
+	if err != nil {
+		return RunnableStrategyScriptDto{}, err
 	}
 
 	return NewStrategyScriptAccessDomain(
@@ -76,14 +76,14 @@ func (u *StrategyScriptAccessUseCase) ResolveOwned(
 func (u *StrategyScriptAccessUseCase) ResolveOwnedCalculationScript(
 	ctx context.Context, viewerID uint, id uint,
 ) (RunnableStrategyScriptDto, error) {
-	runnableStrategyScript, resolveError := u.ResolveOwned(ctx, viewerID, id)
-	if resolveError != nil {
-		return RunnableStrategyScriptDto{}, resolveError
+	runnableStrategyScript, err := u.ResolveOwned(ctx, viewerID, id)
+	if err != nil {
+		return RunnableStrategyScriptDto{}, err
 	}
 
-	usage, usageError := NewStrategyScriptUsageDomain(runnableStrategyScript.Usage)
-	if usageError != nil {
-		return RunnableStrategyScriptDto{}, usageError
+	usage, err := NewStrategyScriptUsageDomain(runnableStrategyScript.Usage)
+	if err != nil {
+		return RunnableStrategyScriptDto{}, err
 	}
 	if calculationError := usage.CheckCalculation("當信號來源"); calculationError != nil {
 		return RunnableStrategyScriptDto{}, calculationError

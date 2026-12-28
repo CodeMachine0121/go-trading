@@ -132,10 +132,10 @@ func TestTradingStrategyUseCaseCreateResolvesEveryNamedScriptThroughTheGates(t *
 			return storedTradingStrategy(), nil
 		}).Once()
 
-	tradingStrategyDto, createError := underTest.tradingStrategyUseCase.Create(
+	tradingStrategyDto, err := underTest.tradingStrategyUseCase.Create(
 		context.Background(), tradingStrategyOwnerID, aTradingStrategyWrite())
 
-	require.NoError(t, createError)
+	require.NoError(t, err)
 	assert.Equal(t, tradingStrategyID, tradingStrategyDto.ID)
 	assert.Equal(t, "黃金交叉", tradingStrategyDto.Name)
 	require.Len(t, tradingStrategyDto.SignalSources, 1)
@@ -152,11 +152,11 @@ func TestTradingStrategyUseCaseCreateRefusesAScriptThisPersonCannotSee(t *testin
 		Return(strangersScript, nil).Once()
 	underTest.expectMarketplaceQuestion()
 
-	_, createError := underTest.tradingStrategyUseCase.Create(
+	_, err := underTest.tradingStrategyUseCase.Create(
 		context.Background(), tradingStrategyOwnerID, aTradingStrategyWrite())
 
 	// Same sentence as a nonexistent script, so a source cannot probe for other people's scripts.
-	require.ErrorIs(t, createError, strategyscript.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
 
 func TestTradingStrategyUseCaseCreateRefusesAValueOnAKnobNobodyDeclared(t *testing.T) {
@@ -170,12 +170,12 @@ func TestTradingStrategyUseCaseCreateRefusesAValueOnAKnobNobodyDeclared(t *testi
 		{Name: "週期", Value: 20},
 	}
 
-	_, createError := underTest.tradingStrategyUseCase.Create(
+	_, err := underTest.tradingStrategyUseCase.Create(
 		context.Background(), tradingStrategyOwnerID, writeDto)
 
 	// Caught at save time rather than as a script failure that would stop every following bot.
-	require.ErrorIs(t, createError, tradingstrategy.ErrTradingStrategyValidation)
-	assert.ErrorContains(t, createError, "沒有宣告這個名字")
+	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyValidation)
+	assert.ErrorContains(t, err, "沒有宣告這個名字")
 }
 
 func TestTradingStrategyUseCaseReadsAndListsOnlyThisPersons(t *testing.T) {
@@ -184,17 +184,17 @@ func TestTradingStrategyUseCaseReadsAndListsOnlyThisPersons(t *testing.T) {
 	underTest.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, tradingStrategyID).
 		Return(storedTradingStrategy(), nil).Times(2)
 
-	own, readError := underTest.tradingStrategyUseCase.Get(
+	own, err := underTest.tradingStrategyUseCase.Get(
 		context.Background(), tradingStrategyOwnerID, tradingStrategyID)
-	require.NoError(t, readError)
+	require.NoError(t, err)
 	assert.Equal(t, "黃金交叉", own.Name)
 
-	_, strangersError := underTest.tradingStrategyUseCase.Get(
+	_, err = underTest.tradingStrategyUseCase.Get(
 		context.Background(), tradingStrategyStrangerID, tradingStrategyID)
 
 	// Somebody else's and one that does not exist share one sentence, so that
 	// walking the identifiers teaches nobody what exists.
-	require.ErrorIs(t, strangersError, tradingstrategy.ErrTradingStrategyNotFound)
+	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
 func TestTradingStrategyUseCaseListHandsBackAnEmptyListRatherThanARefusal(t *testing.T) {
@@ -204,11 +204,11 @@ func TestTradingStrategyUseCaseListHandsBackAnEmptyListRatherThanARefusal(t *tes
 		ListByOwner(mock.Anything, tradingStrategyOwnerID).
 		Return([]tradingstrategy.TradingStrategy{}, nil).Once()
 
-	tradingStrategyDtos, listError := underTest.tradingStrategyUseCase.List(
+	tradingStrategyDtos, err := underTest.tradingStrategyUseCase.List(
 		context.Background(), tradingStrategyOwnerID)
 
 	// Having none is the ordinary state of somebody who has not built one yet.
-	require.NoError(t, listError)
+	require.NoError(t, err)
 	assert.Empty(t, tradingStrategyDtos)
 }
 
@@ -224,12 +224,12 @@ func TestTradingStrategyUseCaseUpdateRefusesWhileABotFollowingItIsRunning(t *tes
 	writeDto := aTradingStrategyWrite()
 	writeDto.ID = tradingStrategyID
 
-	_, updateError := underTest.tradingStrategyUseCase.Update(
+	_, err := underTest.tradingStrategyUseCase.Update(
 		context.Background(), tradingStrategyOwnerID, writeDto)
 
-	require.ErrorIs(t, updateError, tradingstrategy.ErrTradingStrategyBotRunning)
+	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyBotRunning)
 	// The refusal names the bot to stop, not just a count.
-	assert.ErrorContains(t, updateError, "幣安盯盤")
+	assert.ErrorContains(t, err, "幣安盯盤")
 }
 
 func TestTradingStrategyUseCaseUpdateGoesAheadWhenEveryFollowingBotIsStopped(t *testing.T) {
@@ -248,11 +248,11 @@ func TestTradingStrategyUseCaseUpdateGoesAheadWhenEveryFollowingBotIsStopped(t *
 	writeDto := aTradingStrategyWrite()
 	writeDto.ID = tradingStrategyID
 
-	_, updateError := underTest.tradingStrategyUseCase.Update(
+	_, err := underTest.tradingStrategyUseCase.Update(
 		context.Background(), tradingStrategyOwnerID, writeDto)
 
 	// A stopped bot picks up the new rules on its next start.
-	require.NoError(t, updateError)
+	require.NoError(t, err)
 }
 
 func TestTradingStrategyUseCaseDeleteRefusesWhileAnyBotFollowsIt(t *testing.T) {
@@ -272,13 +272,13 @@ func TestTradingStrategyUseCaseDeleteRefusesWhileAnyBotFollowsIt(t *testing.T) {
 				Return(storedTradingStrategy(), nil).Once()
 			underTest.expectFollowingBots(aBotFollowingTheRules("在用它的", testCase.runState))
 
-			deleteError := underTest.tradingStrategyUseCase.Delete(
+			err := underTest.tradingStrategyUseCase.Delete(
 				context.Background(), tradingStrategyOwnerID, tradingStrategyID)
 
 			// Whether it is switched on makes no difference: deleting would leave it
 			// pointing at something that is gone.
-			require.ErrorIs(t, deleteError, tradingstrategy.ErrTradingStrategyInUse)
-			assert.ErrorContains(t, deleteError, "1 台")
+			require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyInUse)
+			assert.ErrorContains(t, err, "1 台")
 		})
 	}
 }
@@ -292,10 +292,10 @@ func TestTradingStrategyUseCaseDeleteGoesAheadWhenNothingFollowsIt(t *testing.T)
 	underTest.tradingStrategyRepository.EXPECT().
 		Delete(mock.Anything, tradingStrategyID).Return(nil).Once()
 
-	deleteError := underTest.tradingStrategyUseCase.Delete(
+	err := underTest.tradingStrategyUseCase.Delete(
 		context.Background(), tradingStrategyOwnerID, tradingStrategyID)
 
-	require.NoError(t, deleteError)
+	require.NoError(t, err)
 }
 
 func TestTradingStrategyUseCaseRefusesToTouchSomebodyElses(t *testing.T) {
@@ -308,10 +308,10 @@ func TestTradingStrategyUseCaseRefusesToTouchSomebodyElses(t *testing.T) {
 			act: func(underTest tradingStrategyUseCaseUnderTest) error {
 				writeDto := aTradingStrategyWrite()
 				writeDto.ID = tradingStrategyID
-				_, updateError := underTest.tradingStrategyUseCase.Update(
+				_, err := underTest.tradingStrategyUseCase.Update(
 					context.Background(), tradingStrategyStrangerID, writeDto)
 
-				return updateError
+				return err
 			},
 		},
 		{
@@ -350,10 +350,10 @@ func TestTradingStrategyUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 					Return(nil, errors.New("the database went away")).Once()
 			},
 			act: func(underTest tradingStrategyUseCaseUnderTest) error {
-				_, listError := underTest.tradingStrategyUseCase.List(
+				_, err := underTest.tradingStrategyUseCase.List(
 					context.Background(), tradingStrategyOwnerID)
 
-				return listError
+				return err
 			},
 		},
 		{
@@ -382,10 +382,10 @@ func TestTradingStrategyUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			act: func(underTest tradingStrategyUseCaseUnderTest) error {
 				writeDto := aTradingStrategyWrite()
 				writeDto.ID = tradingStrategyID
-				_, updateError := underTest.tradingStrategyUseCase.Update(
+				_, err := underTest.tradingStrategyUseCase.Update(
 					context.Background(), tradingStrategyOwnerID, writeDto)
 
-				return updateError
+				return err
 			},
 		},
 	}
@@ -422,10 +422,10 @@ func TestTradingStrategyUseCaseReadsAMixedOneBackUnchanged(t *testing.T) {
 	underTest.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, tradingStrategyID).
 		Return(aMixedCoarsenessTradingStrategy(), nil).Once()
 
-	tradingStrategyDto, readError := underTest.tradingStrategyUseCase.Get(
+	tradingStrategyDto, err := underTest.tradingStrategyUseCase.Get(
 		context.Background(), tradingStrategyOwnerID, tradingStrategyID)
 
-	require.NoError(t, readError)
+	require.NoError(t, err)
 	require.Len(t, tradingStrategyDto.SignalSources, 2)
 	assert.Equal(t, "1h", tradingStrategyDto.SignalSources[0].AggregationInterval)
 	assert.Equal(t, "5m", tradingStrategyDto.SignalSources[1].AggregationInterval)
@@ -447,10 +447,10 @@ func TestTradingStrategyUseCaseUpdateAcceptsSourcesOnTheSameInterval(t *testing.
 		tradingstrategy.TradingStrategySignalSourceWriteDto{
 			Label: "B", StrategyScriptID: 9, AggregationInterval: "1h"})
 
-	_, updateError := underTest.tradingStrategyUseCase.Update(
+	_, err := underTest.tradingStrategyUseCase.Update(
 		context.Background(), tradingStrategyOwnerID, writeDto)
 
-	require.NoError(t, updateError)
+	require.NoError(t, err)
 }
 
 func TestTradingStrategyUseCaseBuildsOnlyOnThisPersonsOwnScripts(t *testing.T) {
@@ -479,15 +479,15 @@ func TestTradingStrategyUseCaseBuildsOnlyOnThisPersonsOwnScripts(t *testing.T) {
 				underTest.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(storedTradingStrategy(), nil).Once()
 			}
 
-			_, createError := underTest.tradingStrategyUseCase.Create(
+			_, err := underTest.tradingStrategyUseCase.Create(
 				context.Background(), tradingStrategyOwnerID, aTradingStrategyWrite())
 
 			if testCase.expectedError == nil {
-				require.NoError(t, createError)
+				require.NoError(t, err)
 				return
 			}
-			require.ErrorIs(t, createError, testCase.expectedError)
-			assert.Contains(t, createError.Error(), "不是你的，請先把它加入你的策略腳本")
+			require.ErrorIs(t, err, testCase.expectedError)
+			assert.Contains(t, err.Error(), "不是你的，請先把它加入你的策略腳本")
 		})
 	}
 }
@@ -506,11 +506,11 @@ func TestTradingStrategyUseCaseRewriteRefusesSomeoneElsesScript(t *testing.T) {
 	writeDto := aTradingStrategyWrite()
 	writeDto.ID = tradingStrategyID
 
-	_, updateError := underTest.tradingStrategyUseCase.Update(
+	_, err := underTest.tradingStrategyUseCase.Update(
 		context.Background(), tradingStrategyOwnerID, writeDto)
 
-	require.ErrorIs(t, updateError, strategyscript.ErrStrategyScriptNotYours)
-	assert.Contains(t, updateError.Error(), "不是你的，請先把它加入你的策略腳本")
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotYours)
+	assert.Contains(t, err.Error(), "不是你的，請先把它加入你的策略腳本")
 }
 
 func TestTradingStrategyUseCaseCreateRefusesAChartScriptAsASource(t *testing.T) {
@@ -520,11 +520,11 @@ func TestTradingStrategyUseCaseCreateRefusesAChartScriptAsASource(t *testing.T) 
 	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(9)).Return(chartScript, nil).Once()
 
 	// No Save is stubbed: the refusal lands before anything is written.
-	_, createError := underTest.tradingStrategyUseCase.Create(
+	_, err := underTest.tradingStrategyUseCase.Create(
 		context.Background(), tradingStrategyOwnerID, aTradingStrategyWrite())
 
-	require.ErrorIs(t, createError, tradingstrategy.ErrTradingStrategyValidation)
-	assert.ErrorContains(t, createError, "這支策略腳本是圖表用，不能當信號來源")
+	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyValidation)
+	assert.ErrorContains(t, err, "這支策略腳本是圖表用，不能當信號來源")
 }
 
 func aContractScriptOwnedByTheCaller(id uint) strategyscript.StrategyScript {
@@ -552,10 +552,10 @@ func TestTradingStrategyUseCaseCreatesAContractTradingStrategy(t *testing.T) {
 	writeDto := aTradingStrategyWrite()
 	writeDto.MarketDataKind = "contractKCandle"
 
-	tradingStrategyDto, createError := underTest.tradingStrategyUseCase.Create(
+	tradingStrategyDto, err := underTest.tradingStrategyUseCase.Create(
 		context.Background(), tradingStrategyOwnerID, writeDto)
 
-	require.NoError(t, createError)
+	require.NoError(t, err)
 	assert.Equal(t, "contractKCandle", tradingStrategyDto.MarketDataKind)
 }
 
@@ -585,18 +585,18 @@ func TestTradingStrategyUseCaseRefusesATradingModeBeforeAnythingIsWritten(t *tes
 			writeDto.MarketDataKind = "contractKCandle"
 			writeDto.DeclaredTradingMode = "shortOnly"
 
-			var writeError error
+			var err error
 			if testCase.rewrite {
 				writeDto.ID = tradingStrategyID
-				_, writeError = underTest.tradingStrategyUseCase.Update(
+				_, err = underTest.tradingStrategyUseCase.Update(
 					context.Background(), tradingStrategyOwnerID, writeDto)
 			} else {
-				_, writeError = underTest.tradingStrategyUseCase.Create(
+				_, err = underTest.tradingStrategyUseCase.Create(
 					context.Background(), tradingStrategyOwnerID, writeDto)
 			}
 
-			require.ErrorIs(t, writeError, tradingstrategy.ErrTradingStrategyValidation)
-			assert.ErrorContains(t, writeError, "交易方向改由機器人在自己身上選")
+			require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyValidation)
+			assert.ErrorContains(t, err, "交易方向改由機器人在自己身上選")
 		})
 	}
 }
@@ -607,11 +607,11 @@ func TestTradingStrategyUseCaseRefusesAKCandleTradingStrategyOfContractScripts(t
 	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(9)).
 		Return(aContractScriptOwnedByTheCaller(9), nil).Once()
 
-	_, createError := underTest.tradingStrategyUseCase.Create(
+	_, err := underTest.tradingStrategyUseCase.Create(
 		context.Background(), tradingStrategyOwnerID, aTradingStrategyWrite())
 
-	require.ErrorIs(t, createError, tradingstrategy.ErrTradingStrategyValidation)
-	assert.ErrorContains(t, createError, `信號來源 "A"`)
+	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyValidation)
+	assert.ErrorContains(t, err, `信號來源 "A"`)
 }
 
 func TestTradingStrategyUseCaseKeepsTheKindOnARewrite(t *testing.T) {
@@ -637,10 +637,10 @@ func TestTradingStrategyUseCaseKeepsTheKindOnARewrite(t *testing.T) {
 		writeDto := aTradingStrategyWrite()
 		writeDto.ID = tradingStrategyID
 
-		_, updateError := underTest.tradingStrategyUseCase.Update(
+		_, err := underTest.tradingStrategyUseCase.Update(
 			context.Background(), tradingStrategyOwnerID, writeDto)
 
-		require.NoError(t, updateError)
+		require.NoError(t, err)
 	})
 
 	t.Run("a rewrite naming the other kind is refused", func(t *testing.T) {
@@ -655,11 +655,11 @@ func TestTradingStrategyUseCaseKeepsTheKindOnARewrite(t *testing.T) {
 		writeDto.ID = tradingStrategyID
 		writeDto.MarketDataKind = "contractKCandle"
 
-		_, updateError := underTest.tradingStrategyUseCase.Update(
+		_, err := underTest.tradingStrategyUseCase.Update(
 			context.Background(), tradingStrategyOwnerID, writeDto)
 
-		require.ErrorIs(t, updateError, tradingstrategy.ErrTradingStrategyValidation)
-		assert.ErrorContains(t, updateError, "行情種類建立後不得更換")
+		require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyValidation)
+		assert.ErrorContains(t, err, "行情種類建立後不得更換")
 	})
 }
 
@@ -676,10 +676,10 @@ func TestTradingStrategyUseCaseRefusesARewriteOfAStoredStrategyOfAnUnreadableKin
 	writeDto := aTradingStrategyWrite()
 	writeDto.ID = tradingStrategyID
 
-	_, updateError := underTest.tradingStrategyUseCase.Update(
+	_, err := underTest.tradingStrategyUseCase.Update(
 		context.Background(), tradingStrategyOwnerID, writeDto)
 
-	assert.Error(t, updateError)
+	assert.Error(t, err)
 }
 
 var errBotStorageUnreachable = errors.New("bot storage unreachable")
@@ -695,11 +695,11 @@ func TestTradingStrategyUseCaseInspectRewriteAnswersWithoutWriting(t *testing.T)
 	writeDto := aTradingStrategyWrite()
 	writeDto.ID = tradingStrategyID
 
-	target, inspectError := underTest.tradingStrategyUseCase.InspectRewrite(
+	target, err := underTest.tradingStrategyUseCase.InspectRewrite(
 		t.Context(), tradingStrategyOwnerID, writeDto)
 
 	// A running bot does not refuse an inspection; it is counted, and refused when the rewrite is carried out.
-	require.NoError(t, inspectError)
+	require.NoError(t, err)
 	assert.Equal(t, tradingStrategyID, target.ID)
 	assert.Equal(t, "黃金交叉", target.Name)
 	assert.Equal(t, stored.UpdatedAt, target.UpdatedAt)
@@ -765,10 +765,10 @@ func TestTradingStrategyUseCaseInspectRewriteRefuses(t *testing.T) {
 				testCase.breakIt(&writeDto.Name)
 			}
 
-			_, inspectError := underTest.tradingStrategyUseCase.InspectRewrite(
+			_, err := underTest.tradingStrategyUseCase.InspectRewrite(
 				t.Context(), tradingStrategyOwnerID, writeDto)
 
-			require.ErrorIs(t, inspectError, testCase.expectedError)
+			require.ErrorIs(t, err, testCase.expectedError)
 		})
 	}
 }
@@ -779,12 +779,12 @@ func TestTradingStrategyUseCaseStopsAtTheStepThatFails(t *testing.T) {
 	writeDto := aTradingStrategyWrite()
 	writeDto.ID = tradingStrategyID
 	rewrite := func(underTest tradingStrategyUseCaseUnderTest) error {
-		_, updateError := underTest.tradingStrategyUseCase.Update(t.Context(), tradingStrategyOwnerID, writeDto)
-		return updateError
+		_, err := underTest.tradingStrategyUseCase.Update(t.Context(), tradingStrategyOwnerID, writeDto)
+		return err
 	}
 	inspect := func(underTest tradingStrategyUseCaseUnderTest) error {
-		_, inspectError := underTest.tradingStrategyUseCase.InspectRewrite(t.Context(), tradingStrategyOwnerID, writeDto)
-		return inspectError
+		_, err := underTest.tradingStrategyUseCase.InspectRewrite(t.Context(), tradingStrategyOwnerID, writeDto)
+		return err
 	}
 	readsOnceThenFails := func(underTest tradingStrategyUseCaseUnderTest) {
 		mock.InOrder(
@@ -806,8 +806,8 @@ func TestTradingStrategyUseCaseStopsAtTheStepThatFails(t *testing.T) {
 			underTest.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
 				Return(tradingstrategy.TradingStrategy{}, storageFailure).Once()
 		}, act: func(underTest tradingStrategyUseCaseUnderTest) error {
-			_, createError := underTest.tradingStrategyUseCase.Create(t.Context(), tradingStrategyOwnerID, writeDto)
-			return createError
+			_, err := underTest.tradingStrategyUseCase.Create(t.Context(), tradingStrategyOwnerID, writeDto)
+			return err
 		}},
 		{name: "rewriting one that goes missing after the bots were asked", act: rewrite,
 			arrange: func(underTest tradingStrategyUseCaseUnderTest) {

@@ -55,9 +55,9 @@ func effectiveEndTime(declaredEndTime time.Time, now time.Time) time.Time {
 func NewBacktestDomain(
 	requestDto BacktestRequestDto, maxCandleCount int, now time.Time,
 ) (BacktestDomain, error) {
-	tradingSymbol, symbolError := market.NewTradingSymbolDomain(requestDto.Symbol)
-	if symbolError != nil {
-		return BacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, symbolError)
+	tradingSymbol, err := market.NewTradingSymbolDomain(requestDto.Symbol)
+	if err != nil {
+		return BacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, err)
 	}
 
 	// Spot-only is checked first because it refuses a different kind of replay entirely.
@@ -73,18 +73,18 @@ func NewBacktestDomain(
 			refusedField, spotOnlyRefusal.Error())
 	}
 
-	interval, intervalError := market.NewAggregationIntervalDomain(requestDto.AggregationInterval)
-	if intervalError != nil {
-		return BacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, intervalError)
+	interval, err := market.NewAggregationIntervalDomain(requestDto.AggregationInterval)
+	if err != nil {
+		return BacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, err)
 	}
 
-	dcaPlan, planError := NewDcaPlanDomain(requestDto.Execution)
-	if planError != nil {
-		return BacktestDomain{}, planError
+	dcaPlan, err := NewDcaPlanDomain(requestDto.Execution)
+	if err != nil {
+		return BacktestDomain{}, err
 	}
-	requestDto, settleError := dcaPlan.Settle(requestDto)
-	if settleError != nil {
-		return BacktestDomain{}, settleError
+	requestDto, err = dcaPlan.Settle(requestDto)
+	if err != nil {
+		return BacktestDomain{}, err
 	}
 
 	if !dcaPlan.Accumulates() && !requestDto.InitialCapital.IsPositive() {
@@ -92,37 +92,37 @@ func NewBacktestDomain(
 			BacktestInitialCapitalField, "初始資金必須大於零")
 	}
 
-	positionSizing, positionSizingError := position.NewPositionSizingDomain(
+	positionSizing, err := position.NewPositionSizingDomain(
 		requestDto.PositionSizingMode, requestDto.PositionSizingValue)
-	if positionSizingError != nil {
+	if err != nil {
 		// Only a bad figure names a field; an unknown mode is answered by listing the valid modes.
-		if position.PositionSizingFailureAboutFigure(positionSizingError) {
+		if position.PositionSizingFailureAboutFigure(err) {
 			return BacktestDomain{}, BacktestValidationFailure(
-				BacktestPositionSizingValueField, positionSizingError.Error())
+				BacktestPositionSizingValueField, err.Error())
 		}
 
 		return BacktestDomain{}, fmt.Errorf(
-			"%w: %w", ErrBacktestValidation, positionSizingError)
+			"%w: %w", ErrBacktestValidation, err)
 	}
 
-	exitLevels, exitLevelsError := position.NewExitLevelsDomain(
+	exitLevels, err := position.NewExitLevelsDomain(
 		requestDto.StopLossPercentage, requestDto.TakeProfitPercentage)
-	if exitLevelsError != nil {
+	if err != nil {
 		return BacktestDomain{}, BacktestValidationFailure(
-			BacktestExitLevelsField, exitLevelsError.Error())
+			BacktestExitLevelsField, err.Error())
 	}
 
-	transactionCosts, transactionCostsError := position.NewTransactionCostsDomain(
+	transactionCosts, err := position.NewTransactionCostsDomain(
 		requestDto.EntryCostPercentage, requestDto.ExitCostPercentage)
-	if transactionCostsError != nil {
+	if err != nil {
 		return BacktestDomain{}, BacktestValidationFailure(
-			BacktestTransactionCostsField, transactionCostsError.Error())
+			BacktestTransactionCostsField, err.Error())
 	}
 
-	slippage, slippageError := position.NewSlippageDomain(requestDto.SlippagePercentage)
-	if slippageError != nil {
+	slippage, err := position.NewSlippageDomain(requestDto.SlippagePercentage)
+	if err != nil {
 		return BacktestDomain{}, BacktestValidationFailure(
-			BacktestSlippageField, slippageError.Error())
+			BacktestSlippageField, err.Error())
 	}
 
 	// A percentage whose entry cost is unaffordable would never open a trade, so refuse it on the sizing field rather than return an empty report.
@@ -136,19 +136,19 @@ func NewBacktestDomain(
 				"這次重演一筆交易都不會有。要押滿請改用全押——它會自己留出手續費")
 	}
 
-	declaredParameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(requestDto.Parameters)
-	if parametersError != nil {
-		return BacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, parametersError)
+	declaredParameters, err := strategyscript.NewStrategyScriptParametersDomain(requestDto.Parameters)
+	if err != nil {
+		return BacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, err)
 	}
 
-	parameters, applyError := declaredParameters.Applying(requestDto.ParameterValues)
-	if applyError != nil {
-		return BacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, applyError)
+	parameters, err := declaredParameters.Applying(requestDto.ParameterValues)
+	if err != nil {
+		return BacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, err)
 	}
 
-	fillTiming, fillTimingError := NewBacktestFillTimingDomain(requestDto.FillTiming)
-	if fillTimingError != nil {
-		return BacktestDomain{}, BacktestValidationFailure(BacktestFillTimingField, fillTimingError.Error())
+	fillTiming, err := NewBacktestFillTimingDomain(requestDto.FillTiming)
+	if err != nil {
+		return BacktestDomain{}, BacktestValidationFailure(BacktestFillTimingField, err.Error())
 	}
 
 	startTime := requestDto.StartTime.UTC()
@@ -162,9 +162,9 @@ func NewBacktestDomain(
 	}
 
 	// The validation start is judged only once the stretch is known to be non-empty.
-	segments, segmentsError := NewBacktestSegmentsDomain(requestDto.ValidationStartTime, startTime, endTime)
-	if segmentsError != nil {
-		return BacktestDomain{}, segmentsError
+	segments, err := NewBacktestSegmentsDomain(requestDto.ValidationStartTime, startTime, endTime)
+	if err != nil {
+		return BacktestDomain{}, err
 	}
 
 	bucketCount := interval.BucketCount(startTime, readCutoff)
@@ -274,9 +274,9 @@ func (b BacktestDomain) Interval() market.AggregationIntervalDomain {
 
 // CheckSpotParameters refuses an order flow declaration on a spot replay, whose bars carry no footprint; contract replays never ask.
 func (b BacktestDomain) CheckSpotParameters() error {
-	if kindError := b.parameters.CheckMarketDataKind(
-		market.NewSpotMarketDataKindDomain()); kindError != nil {
-		return fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
+	if err := b.parameters.CheckMarketDataKind(
+		market.NewSpotMarketDataKindDomain()); err != nil {
+		return fmt.Errorf("%w: %w", ErrBacktestValidation, err)
 	}
 
 	return nil
@@ -304,9 +304,9 @@ func (b BacktestDomain) checkOrderFlowReach(parameters strategyscript.StrategySc
 		return nil
 	}
 
-	if _, reachError := contractorderflow.NewOrderFlowReachDomain(b.symbol, priceStep, b.interval.Duration(),
-		b.readStart(), b.readCutoff); reachError != nil {
-		return fmt.Errorf("%w: %w", ErrBacktestValidation, reachError)
+	if _, err := contractorderflow.NewOrderFlowReachDomain(b.symbol, priceStep, b.interval.Duration(),
+		b.readStart(), b.readCutoff); err != nil {
+		return fmt.Errorf("%w: %w", ErrBacktestValidation, err)
 	}
 
 	return nil
@@ -353,8 +353,8 @@ func (b BacktestDomain) SelectInputCandles(
 	}
 
 	// Refuse a split lacking a bar on either side before any script runs.
-	if _, splitError := b.splitIndexOf(tradedKCandleVos); splitError != nil {
-		return nil, splitError
+	if _, err := b.splitIndexOf(tradedKCandleVos); err != nil {
+		return nil, err
 	}
 
 	return inputKCandleVos, nil
@@ -449,8 +449,8 @@ func (b BacktestDomain) ReplayOver(
 	}
 
 	// Already checked in SelectInputCandles; if it fails anyway, the whole replay still stands.
-	splitIndex, splitError := b.splitIndexOf(inputKCandles)
-	if splitError != nil {
+	splitIndex, err := b.splitIndexOf(inputKCandles)
+	if err != nil {
 		return wholeResultDto
 	}
 

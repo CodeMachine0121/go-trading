@@ -21,10 +21,10 @@ func (s symbolScreeningKCandleStore) covering(
 	ctx context.Context, symbol string, period SymbolScreeningPeriodDomain, now time.Time,
 ) ([]contractkcandle.ContractKCandle, error) {
 	window := period.FetchWindow(symbol)
-	stored, findError := s.kCandleRepository.ListInRange(
+	stored, err := s.kCandleRepository.ListInRange(
 		ctx, symbol, window.Interval, window.StartTime, period.EndTime())
-	if findError != nil {
-		return nil, findError
+	if err != nil {
+		return nil, err
 	}
 
 	kept := NewSymbolScreeningKeptKCandlesDomain(stored, window)
@@ -33,9 +33,9 @@ func (s symbolScreeningKCandleStore) covering(
 		return kept.CompletedWith(nil), nil
 	}
 
-	venueKCandles, fetchError := s.contractMarketDataProxy.FetchAggregatedKCandles(ctx, missingWindow)
-	if fetchError != nil {
-		return nil, fmt.Errorf("行情取不到：%w", fetchError)
+	venueKCandles, err := s.contractMarketDataProxy.FetchAggregatedKCandles(ctx, missingWindow)
+	if err != nil {
+		return nil, fmt.Errorf("行情取不到：%w", err)
 	}
 	fetched := kept.Fetched(venueKCandles, now)
 	if saveError := s.kCandleRepository.SaveAll(ctx, fetched); saveError != nil {
@@ -55,10 +55,10 @@ type symbolScreeningSettlementStore struct {
 func (s symbolScreeningSettlementStore) covering(
 	ctx context.Context, symbol string, period SymbolScreeningPeriodDomain, now time.Time,
 ) ([]contractmarketdata.ContractFundingRateSettlement, error) {
-	stored, findError := s.settlementRepository.ListInRange(
+	stored, err := s.settlementRepository.ListInRange(
 		ctx, symbol, period.SettlementStartTime(), period.EndTime())
-	if findError != nil {
-		return nil, findError
+	if err != nil {
+		return nil, err
 	}
 
 	kept := NewSymbolScreeningKeptSettlementsDomain(stored, period)
@@ -67,10 +67,10 @@ func (s symbolScreeningSettlementStore) covering(
 		return kept.CompletedWith(nil), nil
 	}
 
-	venueSettlements, fetchError := s.contractFundingRateProxy.FetchFundingRateSettlements(
+	venueSettlements, err := s.contractFundingRateProxy.FetchFundingRateSettlements(
 		ctx, symbol, missingAfter)
-	if fetchError != nil {
-		return nil, fmt.Errorf("資金費率取不到：%w", fetchError)
+	if err != nil {
+		return nil, fmt.Errorf("資金費率取不到：%w", err)
 	}
 	fetched := kept.Fetched(symbol, venueSettlements, now)
 	if saveError := s.settlementRepository.SaveAll(ctx, fetched); saveError != nil {

@@ -464,12 +464,12 @@ func (w *wholeFeatureUnderTest) transactionRepository(t *testing.T) *MockTransac
 		func(ctx context.Context, work func(context.Context) error) error {
 			heardBefore := w.heardSoFar()
 			wasClaimed := strings.Contains(strings.Join(heardBefore, "\n"), "claim run")
-			workError := work(ctx)
+			err := work(ctx)
 			if wasClaimed && len(w.heardSoFar()) > len(heardBefore) {
 				close(w.ended)
 			}
 
-			return workError
+			return err
 		}).Maybe()
 
 	return transactionRepository
@@ -480,9 +480,9 @@ func (w *wholeFeatureUnderTest) transactionRepository(t *testing.T) *MockTransac
 var wholeFeatureFraction = regexp.MustCompile(`[:\[,]-?\d+(\.\d+)?([eE][-+]?\d+)?\b`)
 
 func wholeFeatureJSON(value any) string {
-	encoded, encodeError := json.Marshal(value)
-	if encodeError != nil {
-		return encodeError.Error()
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return err.Error()
 	}
 
 	return string(encoded)
@@ -497,8 +497,8 @@ func (w *wholeFeatureUnderTest) submitted(t *testing.T, path string, body string
 	w.engine.ServeHTTP(recorder, request)
 
 	if recorder.Code == http.StatusAccepted {
-		startedCount, claimError := w.feature.Runs.RunClaimedBacktests(t.Context())
-		require.NoError(t, claimError)
+		startedCount, err := w.feature.Runs.RunClaimedBacktests(t.Context())
+		require.NoError(t, err)
 		require.Equal(t, 1, startedCount)
 		select {
 		case <-w.ended:
@@ -513,8 +513,8 @@ func (w *wholeFeatureUnderTest) submitted(t *testing.T, path string, body string
 	seen = append(seen, w.heardSoFar()...)
 	if w.savedResult != nil {
 		encoded := wholeFeatureFraction.ReplaceAllStringFunc(wholeFeatureJSON(w.savedResult), func(fraction string) string {
-			value, parseError := strconv.ParseFloat(fraction[1:], 64)
-			require.NoError(t, parseError)
+			value, err := strconv.ParseFloat(fraction[1:], 64)
+			require.NoError(t, err)
 
 			return fraction[:1] + strconv.FormatFloat(value, 'g', 10, 64)
 		})
@@ -668,8 +668,8 @@ func TestEverySubmissionIsAnsweredReadAndRunTheSameWay(t *testing.T) {
 	rewritesGolden := os.Getenv("UPDATE_GOLDEN") == "1"
 	recorded := map[string]string{}
 	if !rewritesGolden {
-		golden, readError := os.ReadFile(goldenPath)
-		require.NoError(t, readError)
+		golden, err := os.ReadFile(goldenPath)
+		require.NoError(t, err)
 		for _, section := range strings.Split(string(golden), "=== ")[1:] {
 			name, seen, _ := strings.Cut(section, "\n")
 			recorded[name] = strings.TrimRight(seen, "\n")

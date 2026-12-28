@@ -24,13 +24,13 @@ func (s symbolScreening) judge(
 	ctx context.Context, candidate SymbolScreeningCandidateDomain,
 ) (SymbolScreeningCandidateDomain, []position.ContractClosedTradeDto, error) {
 	symbol := candidate.Symbol()
-	marketData, prepareError := s.marketDataUseCase.Prepare(
+	marketData, err := s.marketDataUseCase.Prepare(
 		ctx, symbol, s.period, s.marginTiersBySymbol[symbol])
 	if stopped := s.stopCause(ctx); stopped != nil {
 		return candidate, nil, stopped
 	}
-	if prepareError != nil {
-		return candidate.Unfinished(prepareError.Error(), SymbolScreeningFindingsDto{}), nil, nil
+	if err != nil {
+		return candidate.Unfinished(err.Error(), SymbolScreeningFindingsDto{}), nil, nil
 	}
 
 	passed, reason, findings := NewSymbolScreeningBasicConditionDomain(
@@ -39,12 +39,12 @@ func (s symbolScreening) judge(
 		return candidate.Rejected(SymbolScreeningStageBasicCondition, reason, findings), nil, nil
 	}
 
-	results, replayError := s.replay(ctx, marketData)
+	results, err := s.replay(ctx, marketData)
 	if stopped := s.stopCause(ctx); stopped != nil {
 		return candidate, nil, stopped
 	}
-	if replayError != nil {
-		return candidate.Unfinished(replayError.Error(), findings), nil, nil
+	if err != nil {
+		return candidate.Unfinished(err.Error(), findings), nil, nil
 	}
 
 	closedTrades := s.period.ClosedTradesOf(results)
@@ -61,21 +61,21 @@ func (s symbolScreening) judge(
 func (s symbolScreening) baseline(ctx context.Context) (SymbolScreeningBaselineDomain, error) {
 	baseline := NewSymbolScreeningBaselineDomain(s.period)
 	for _, symbol := range s.snapshot.BaselineSymbols {
-		marketData, replayError := s.marketDataUseCase.Prepare(
+		marketData, err := s.marketDataUseCase.Prepare(
 			ctx, symbol, s.period, s.marginTiersBySymbol[symbol])
 		results := []backtest.ContractBacktestResultDto{}
 		switch {
-		case replayError != nil:
+		case err != nil:
 		case !marketData.IsTrading():
-			replayError = ErrSymbolScreeningSymbolNotTrading
+			err = ErrSymbolScreeningSymbolNotTrading
 		default:
-			results, replayError = s.replay(ctx, marketData)
+			results, err = s.replay(ctx, marketData)
 		}
 		if stopped := s.stopCause(ctx); stopped != nil {
 			return baseline, stopped
 		}
-		if replayError != nil {
-			return baseline.Unavailable(symbol, replayError), nil
+		if err != nil {
+			return baseline.Unavailable(symbol, err), nil
 		}
 		baseline = baseline.Including(results)
 	}
@@ -89,10 +89,10 @@ func (s symbolScreening) replay(
 ) ([]backtest.ContractBacktestResultDto, error) {
 	results := []backtest.ContractBacktestResultDto{}
 	for _, request := range s.period.ReplayRequests(marketData.Symbol()) {
-		result, replayError := s.contractBacktestUseCase.RunOn(
+		result, err := s.contractBacktestUseCase.RunOn(
 			ctx, request, marketData.ReplayInput(), nil)
-		if replayError != nil {
-			return nil, replayError
+		if err != nil {
+			return nil, err
 		}
 		results = append(results, result)
 	}
