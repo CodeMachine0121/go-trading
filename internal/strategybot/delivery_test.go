@@ -723,7 +723,7 @@ func TestStrategyBotRouterRefusesABotThatAsksToBorrow(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
-	// Nothing is stored: gomock has no expectation for Save.
+	// Nothing is stored: no call of Save is expected, so one would fail the test.
 	response := fixture.send(http.MethodPost, "/strategy-bots", strings.Replace(
 		aPositionPlannedStrategyBotBody,
 		`"capital": "50000",`, `"capital": "50000", "leverage": "3",`, 1))
@@ -737,7 +737,7 @@ func TestStrategyBotRouterRefusesAPositionPlanItCannotUse(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectResolvableTradingStrategy()
 
-	// Nothing is stored: gomock has no expectation for Save.
+	// Nothing is stored: no call of Save is expected, so one would fail the test.
 	response := fixture.send(http.MethodPost, "/strategy-bots", strings.Replace(
 		aPositionPlannedStrategyBotBody, `"sizingValue": "10"`, `"sizingValue": "150"`, 1))
 

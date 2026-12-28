@@ -124,7 +124,7 @@ type strategyBotRunUnderTest struct {
 	tradingStrategy        *tradingstrategy.TradingStrategy
 	tradeHistoryProxy      *contractorderflow.MockContractTradeHistoryProxy
 	tradingStrategyFailure *error
-	// Captured by the fixture's own AnyTimes expectation, since gomock would match it before any later one a test adds.
+	// Captured by the fixture's own Maybe expectation, since testify would match it before any later one a test adds.
 	appendedRunRecords *[]strategybot.StrategyBotRunRecordWriteDto
 	// publishedStrategyScriptIDs are on the marketplace; everything else reads as unpublished.
 	publishedStrategyScriptIDs map[uint]bool
