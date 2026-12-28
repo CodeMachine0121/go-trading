@@ -36,8 +36,8 @@ func (pendingMessageRepository *PendingMessageRepository) Enqueue(
 	return nil
 }
 
-// FindDispatchCandidates reads the head of each person's queue in its own step, so the second read is bounded by people, not by how much one of them has queued.
-func (pendingMessageRepository *PendingMessageRepository) FindDispatchCandidates(
+// ListDispatchCandidates reads the head of each person's queue in its own step, so the second read is bounded by people, not by how much one of them has queued.
+func (pendingMessageRepository *PendingMessageRepository) ListDispatchCandidates(
 	executionContext context.Context, moment time.Time, limit int,
 ) ([]pendingmessage.PendingMessage, error) {
 	unsettled := clause.Or(

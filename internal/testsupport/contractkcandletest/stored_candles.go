@@ -20,7 +20,7 @@ func HoldingCandles(
 	symbol string,
 	contractKCandles []contractkcandle.ContractKCandle,
 ) {
-	contractKCandleRepository.EXPECT().FindLatestBefore(mock.Anything, symbol, mock.Anything, mock.Anything).
+	contractKCandleRepository.EXPECT().ListLatestBefore(mock.Anything, symbol, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]contractkcandle.ContractKCandle, error) {
 			newestFirst := []contractkcandle.ContractKCandle{}
 			for _, contractKCandle := range contractKCandles {
@@ -34,7 +34,7 @@ func HoldingCandles(
 			return newestFirst[:min(limit, len(newestFirst))], nil
 		}).Maybe()
 	// Only range reads of that symbol.
-	contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.MatchedBy(func(query kcandle.KCandleQueryDomain) bool { return query.Symbol() == symbol }),
+	contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.MatchedBy(func(query kcandle.KCandleQueryDomain) bool { return query.Symbol() == symbol }),
 		mock.Anything).
 		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.ContractKCandle, error) {
 			earliestFirst := []contractkcandle.ContractKCandle{}
@@ -48,7 +48,7 @@ func HoldingCandles(
 			})
 			return earliestFirst[:min(limit, len(earliestFirst))], nil
 		}).Maybe()
-	summaryDayRepository.EXPECT().FindDaysInRange(mock.Anything, symbol, mock.Anything, mock.Anything, mock.Anything).
+	summaryDayRepository.EXPECT().ListDaysInRange(mock.Anything, symbol, mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
 	summaryDayRepository.EXPECT().SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Maybe()
 }

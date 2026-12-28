@@ -68,8 +68,8 @@ type IContractAutoOrderRepository interface {
 	// Enqueue takes part in a surrounding transaction; a second order for the same watched symbol's round is silently dropped.
 	Enqueue(executionContext context.Context, contractAutoOrder ContractAutoOrder) error
 
-	// FindDispatchCandidates returns, oldest first and at most limit, each bot's oldest unsettled order per watched symbol, so one symbol's orders run one after another while different symbols never wait on each other.
-	FindDispatchCandidates(executionContext context.Context, limit int) ([]ContractAutoOrder, error)
+	// ListDispatchCandidates returns, oldest first and at most limit, each bot's oldest unsettled order per watched symbol, so one symbol's orders run one after another while different symbols never wait on each other.
+	ListDispatchCandidates(executionContext context.Context, limit int) ([]ContractAutoOrder, error)
 
 	// Claim takes the order for claimant when it is ready and due at moment, or its holder's claim ran out by moment; false means another replica has it.
 	Claim(
@@ -90,8 +90,8 @@ type IContractAutoOrderRepository interface {
 	// ExistsOutstandingEntry reports whether an unsettled order of the bot has an entry order at the venue that has not been resolved.
 	ExistsOutstandingEntry(executionContext context.Context, strategyBotID uint) (bool, error)
 
-	// FindByBotRunNumbers returns the bot's orders queued by the given rounds.
-	FindByBotRunNumbers(
+	// ListByBotRunNumbers returns the bot's orders queued by the given rounds.
+	ListByBotRunNumbers(
 		executionContext context.Context, strategyBotID uint, runNumbers []int,
 	) ([]ContractAutoOrder, error)
 }

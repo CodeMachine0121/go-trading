@@ -69,7 +69,7 @@ func TestBacktestEndpointsTakeAParameterSweep(t *testing.T) {
 
 	t.Run("a spot trading strategy sweep is queued, and one it cannot take is a bad request", func(t *testing.T) {
 		fixture := newTradingStrategyBacktestRouterUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 			Return(aRoutedTradingStrategy("1h"), nil).Times(2)
 		fixture.runs.expectQueued()
 
@@ -101,7 +101,7 @@ func TestBacktestEndpointsTakeAParameterSweep(t *testing.T) {
 	t.Run("a contract trading strategy sweep it cannot take is a bad request", func(t *testing.T) {
 		fixture := newContractBacktestRouterUnderTest(t)
 		fixture.expectASpecifiedSymbol()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractRouterStrategyID).
 			Return(aContractRouterStrategy(), nil).Once()
 
 		response := fixture.post(fmt.Sprintf("/trading-strategies/%d/contract-backtests", contractRouterStrategyID),
@@ -165,7 +165,7 @@ func TestContractEndpointsJudgeASweepByTheCellsThatWillRun(t *testing.T) {
 			t.Run(route.name+": "+testCase.name, func(t *testing.T) {
 				fixture := newContractBacktestRouterUnderTest(t)
 				fixture.expectASpecifiedSymbol()
-				fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+				fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractRouterStrategyID).
 					Return(aContractRouterStrategy(), nil).Maybe()
 				if testCase.expectedStatus == http.StatusAccepted {
 					fixture.runs.expectQueued()

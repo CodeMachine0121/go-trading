@@ -52,7 +52,7 @@ func newSpotTradeJournalUseCaseUnderTest(t *testing.T) spotTradeJournalUseCaseUn
 		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(t),
 	}
 	now := func() time.Time { return journalMoment }
-	fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.MatchedBy(func(ids []uint) bool { return len(ids) == 0 })).Return(nil, nil).Maybe()
+	fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.MatchedBy(func(ids []uint) bool { return len(ids) == 0 })).Return(nil, nil).Maybe()
 
 	fixture.useCase = spotTradeJournalOver(Deps{
 		SpotTradeRecords:  fixture.spotTradeRecordRepository,
@@ -70,7 +70,7 @@ func newSpotTradeJournalUseCaseUnderTest(t *testing.T) spotTradeJournalUseCaseUn
 
 // quietMarket answers every spot market read with nothing, so a test only arranges the reads it is about.
 func (fixture spotTradeJournalUseCaseUnderTest) quietMarket() {
-	fixture.kCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	fixture.kCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(kcandle.PriceExtremesVo{}, nil).Maybe()
 }
@@ -207,12 +207,12 @@ func TestSpotTradeJournalUseCaseRecordTrade(t *testing.T) {
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.createsWhatItIsGiven()
 		ownSpot, ownContract, strangers := uint(11), uint(12), uint(13)
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{ownSpot}).
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{ownSpot}).
 			Return([]tradingstrategy.TradingStrategy{{ID: ownSpot, OwnerID: journalOwnerID, Name: "台積電波段", MarketDataKind: "kCandle"}}, nil).Maybe()
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{ownContract}).
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{ownContract}).
 			Return([]tradingstrategy.TradingStrategy{{ID: ownContract, OwnerID: journalOwnerID, MarketDataKind: "contractKCandle"}}, nil).Once()
 		// Somebody else's strategy is absent among the person's own.
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{strangers}).
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{strangers}).
 			Return([]tradingstrategy.TradingStrategy{}, nil).Once()
 
 		trade, ownError := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
@@ -233,7 +233,7 @@ func TestSpotTradeJournalUseCaseRecordTrade(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
 		unreadable := uint(14)
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{unreadable}).
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{unreadable}).
 			Return(nil, errStorageDown).Once()
 
 		_, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
@@ -245,7 +245,7 @@ func TestSpotTradeJournalUseCaseRecordTrade(t *testing.T) {
 	t.Run("somebody else's setup tag is not found", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, []uint{9}).
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, []uint{9}).
 			Return([]TradeTag{{ID: 9, OwnerID: journalOwnerID + 1, Kind: "setup", Name: "突破"}}, nil).Once()
 
 		_, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
@@ -258,7 +258,7 @@ func TestSpotTradeJournalUseCaseRecordTrade(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "0050").Return(tradingsymbol.TradingSymbol{}, false, errStorageDown).Once()
 		fixture.knowsSymbol("2330", "taiwanStock")
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(mock.Anything, journalOwnerID, "2330").
 			Return(SpotTradeRecord{}, false, errStorageDown).Once()
 
@@ -277,7 +277,7 @@ func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.savesWhatItIsGiven()
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Once()
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Once()
 		soldAt := journalBuyAt.Add(26 * time.Hour)
 		fee := decimal.NewNullDecimal(decimal.RequireFromString("2100"))
 
@@ -296,7 +296,7 @@ func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
 
 	t.Run("selling more than is held is refused", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Once()
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Once()
 		soldAt := journalBuyAt.Add(time.Hour)
 
 		_, err := fixture.useCase.AddFill(context.Background(), journalOwnerID, 5, SpotTradeFillWriteDto{
@@ -312,7 +312,7 @@ func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
 		fixture.savesWhatItIsGiven()
 		held := aHeldTaiwanTrade()
 		held.Fills = append(held.Fills, spotFillAt(2, SpotTradeFillKindBuy, journalBuyAt, "1060", "100"))
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(held, nil).Times(2)
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(held, nil).Times(2)
 
 		amended, amendError := fixture.useCase.AmendFill(context.Background(), journalOwnerID, 5, 1, SpotTradeFillWriteDto{
 			Kind: "buy", FilledAt: &journalBuyAt, Price: decimal.RequireFromString("1040"), Quantity: decimal.RequireFromString("1000")})
@@ -333,12 +333,12 @@ func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
 		closed.Fills = append(closed.Fills, spotFillAt(2, SpotTradeFillKindSell, closedAt, "1100", "1000"))
 		closed.Status = "closed"
 		closed.ClosedAt = &closedAt
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Once()
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(closed, nil).Times(3)
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Once()
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(closed, nil).Times(3)
 		chasing := TradeTag{ID: 3, OwnerID: journalOwnerID, Kind: "mistake", Name: "追價進場"}
 		breakout := TradeTag{ID: 4, OwnerID: journalOwnerID, Kind: "setup", Name: "突破"}
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, []uint{3}).Return([]TradeTag{chasing}, nil).Once()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, []uint{4}).Return([]TradeTag{breakout}, nil).Once()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, []uint{3}).Return([]TradeTag{chasing}, nil).Once()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, []uint{4}).Return([]TradeTag{breakout}, nil).Once()
 
 		planned, planError := fixture.useCase.AmendPlan(context.Background(), journalOwnerID, 5, TradePlanWriteDto{
 			PlannedStopLossPrice: decimal.NewNullDecimal(decimal.RequireFromString("1000"))})
@@ -362,8 +362,8 @@ func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		closed := aHeldTaiwanTrade()
 		closed.Status = "closed"
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(closed, nil).Once()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.MatchedBy(func(ids []uint) bool { return len(ids) == 1 })).Return(nil, errStorageDown).Times(2)
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(closed, nil).Once()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.MatchedBy(func(ids []uint) bool { return len(ids) == 1 })).Return(nil, errStorageDown).Times(2)
 
 		_, planError := fixture.useCase.AmendPlan(context.Background(), journalOwnerID, 5, TradePlanWriteDto{})
 		_, reviewError := fixture.useCase.WriteReview(context.Background(), journalOwnerID, 5, TradeReviewWriteDto{
@@ -377,9 +377,9 @@ func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
 
 	t.Run("a deleted spot trade answers not found to every change and is never saved", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(20)).
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(20)).
 			Return(SpotTradeRecord{}, SpotTradeNotFound(20)).Maybe()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 		ctx := context.Background()
 
 		_, addError := fixture.useCase.AddFill(ctx, journalOwnerID, 20, SpotTradeFillWriteDto{})
@@ -402,7 +402,7 @@ func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
 		strangers := aHeldTaiwanTrade()
 		strangers.OwnerID = journalOwnerID + 1
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(strangers, nil).Maybe()
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(strangers, nil).Maybe()
 
 		_, getError := fixture.useCase.GetTrade(context.Background(), journalOwnerID, 5)
 		_, noteError := fixture.useCase.AddNote(context.Background(), journalOwnerID, 5, "偷看")
@@ -416,7 +416,7 @@ func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
 
 	t.Run("a spot trade deleted by a concurrent request is not found", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Once()
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().MarkDeleted(mock.Anything, uint(5), mock.Anything).
 			Return(SpotTradeNotFound(5)).Once()
 
@@ -427,8 +427,8 @@ func TestSpotTradeJournalUseCaseChangesATrade(t *testing.T) {
 
 	t.Run("the owner deletes a trade, and failed reads or saves come back", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Times(2)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(6)).Return(SpotTradeRecord{}, errStorageDown).Times(2)
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Times(2)
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(6)).Return(SpotTradeRecord{}, errStorageDown).Times(2)
 		fixture.spotTradeRecordRepository.EXPECT().MarkDeleted(mock.Anything, uint(5), journalMoment.UTC()).Return(nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(SpotTradeRecord{}, errStorageDown).Once()
 
@@ -450,13 +450,13 @@ func TestSpotTradeJournalUseCaseReadsTrades(t *testing.T) {
 		held.PlannedStopLossPrice = decimal.NewNullDecimal(decimal.RequireFromString("1000"))
 		followed := uint(11)
 		held.TradingStrategyID = &followed
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(held, nil).Once()
-		fixture.kCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, []string{"2330"}).
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(held, nil).Once()
+		fixture.kCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, []string{"2330"}).
 			Return([]kcandle.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil).Once()
 		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, "2330", journalBuyAt, journalMoment).
 			Return(kcandle.PriceExtremesVo{Has: true, LowestPrice: decimal.RequireFromString("1020"),
 				HighestPrice: decimal.RequireFromString("1090")}, nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{followed}).
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{followed}).
 			Return([]tradingstrategy.TradingStrategy{}, nil).Once()
 
 		trade, err := fixture.useCase.GetTrade(context.Background(), journalOwnerID, 5)
@@ -470,8 +470,8 @@ func TestSpotTradeJournalUseCaseReadsTrades(t *testing.T) {
 
 	t.Run("an unreadable market only leaves its own figures unavailable", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Once()
-		fixture.kCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Once()
+		fixture.kCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
 		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(kcandle.PriceExtremesVo{}, errStorageDown).Once()
 
@@ -492,10 +492,10 @@ func TestSpotTradeJournalUseCaseReadsTrades(t *testing.T) {
 		second.ID = 6
 		second.TradingStrategyID = &deleted
 		openedSince := journalMoment.AddDate(0, 0, -7)
-		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(mock.Anything, journalOwnerID, TradeListFilterVo{
+		fixture.spotTradeRecordRepository.EXPECT().ListPageByOwner(mock.Anything, journalOwnerID, TradeListFilterVo{
 			Status: "open", Symbol: "2330", Market: "taiwanStock", OpenedSince: &openedSince, Limit: 200,
 		}).Return([]SpotTradeRecord{first, second}, int64(2), nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{followed, deleted}).
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{followed, deleted}).
 			Return([]tradingstrategy.TradingStrategy{{ID: followed, Name: "台積電波段"}}, nil).Once()
 
 		page, err := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{
@@ -514,9 +514,9 @@ func TestSpotTradeJournalUseCaseReadsTrades(t *testing.T) {
 		followed := uint(11)
 		trade := aHeldTaiwanTrade()
 		trade.TradingStrategyID = &followed
-		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(mock.Anything, journalOwnerID, TradeListFilterVo{Limit: 20}).
+		fixture.spotTradeRecordRepository.EXPECT().ListPageByOwner(mock.Anything, journalOwnerID, TradeListFilterVo{Limit: 20}).
 			Return([]SpotTradeRecord{trade}, int64(1), nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{followed}).
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{followed}).
 			Return(nil, errStorageDown).Once()
 
 		page, err := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
@@ -527,7 +527,7 @@ func TestSpotTradeJournalUseCaseReadsTrades(t *testing.T) {
 
 	t.Run("an unknown status, market, symbol or period is refused, and a failed read comes back", func(t *testing.T) {
 		fixture := newSpotTradeJournalUseCaseUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(mock.Anything, mock.Anything, mock.Anything).
+		fixture.spotTradeRecordRepository.EXPECT().ListPageByOwner(mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, int64(0), errStorageDown).Once()
 
 		_, statusError := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Status: "planned"})
@@ -554,9 +554,9 @@ func TestSpotTradeJournalUseCaseReadsTrades(t *testing.T) {
 		closed.Status = "closed"
 		closed.ClosedAt = &closedAt
 		since := journalMoment.AddDate(0, 0, -30)
-		fixture.spotTradeRecordRepository.EXPECT().FindClosedByOwner(mock.Anything, journalOwnerID, &since).
+		fixture.spotTradeRecordRepository.EXPECT().ListClosedByOwner(mock.Anything, journalOwnerID, &since).
 			Return([]SpotTradeRecord{closed}, nil).Once()
-		fixture.spotTradeRecordRepository.EXPECT().FindClosedByOwner(mock.Anything, journalOwnerID, (*time.Time)(nil)).
+		fixture.spotTradeRecordRepository.EXPECT().ListClosedByOwner(mock.Anything, journalOwnerID, (*time.Time)(nil)).
 			Return(nil, errStorageDown).Once()
 
 		statistics, err := fixture.useCase.GetStatistics(context.Background(), journalOwnerID, "")
@@ -592,7 +592,7 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
 			Return(aSpotRound("buy"), true, nil).Once()
-		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(aSpotBot(), nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(aSpotBot(), nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(mock.Anything, journalOwnerID, "2330").
 			Return(SpotTradeRecord{}, false, nil).Once()
 
@@ -610,7 +610,7 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
 			Return(aSpotRound("sell"), true, nil).Once()
-		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(aSpotBot(), nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(aSpotBot(), nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(mock.Anything, journalOwnerID, "2330").
 			Return(aHeldTaiwanTrade(), true, nil).Once()
 
@@ -628,7 +628,7 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 		contractBot.MarketDataKind = "contractKCandle"
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
 			Return(aSpotRound("buy"), true, nil).Once()
-		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(contractBot, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(contractBot, nil).Once()
 
 		_, err := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "abc")
 
@@ -642,7 +642,7 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 			Return(strategybot.StrategyBotRunRecord{}, false, nil).Once()
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
 			Return(aSpotRound("buy"), true, nil).Times(2)
-		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(aSpotBot(), nil).Times(2)
+		fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(aSpotBot(), nil).Times(2)
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").Return(tradingsymbol.TradingSymbol{}, false, errStorageDown).Once()
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").Return(tradingsymbol.TradingSymbol{Market: "taiwanStock"}, true, nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(mock.Anything, journalOwnerID, "2330").
@@ -665,7 +665,7 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 		fixture.createsWhatItIsGiven()
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
 			Return(aSpotRound("buy"), true, nil).Once()
-		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(aSpotBot(), nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(aSpotBot(), nil).Once()
 
 		trade, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "100"), JournalLinkIdentifier: "abc"})
@@ -687,7 +687,7 @@ func TestSpotTradeJournalUseCaseJournalLinks(t *testing.T) {
 		contractBot.MarketDataKind = "contractKCandle"
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
 			Return(aSpotRound("buy"), true, nil).Once()
-		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(contractBot, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(contractBot, nil).Once()
 
 		trade, err := fixture.useCase.RecordTrade(context.Background(), journalOwnerID, SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "100"), JournalLinkIdentifier: "abc"})
@@ -736,7 +736,7 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 		kCandleRepository := kcandle.NewMockKCandleRepository(t)
 		indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 		publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-		publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 			Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 		comparisonUseCase := NewSpotTradeLiveComparisonUseCase(
@@ -760,15 +760,15 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 	t.Run("each symbol is replayed without costs beside its live figures", func(t *testing.T) {
 		comparisonUseCase, spotTradeRecordRepository, tradingStrategyRepository, strategyScriptRepository,
 			kCandleRepository, indicatorScriptProxy := newComparison(t, time.Minute)
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, spotTradingStrategyID).
+		spotTradeRecordRepository.EXPECT().ListClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, spotTradingStrategyID).
 			Return([]SpotTradeRecord{
 				aLinkedClosedSpotTrade(1, "2330", "100", "110", 2),
 				aLinkedClosedSpotTrade(2, "2330", "100", "95", 3),
 			}, nil).Once()
-		tradingStrategyRepository.EXPECT().FindOne(mock.Anything, spotTradingStrategyID).Return(spotTradingStrategy, nil).Once()
-		strategyScriptRepository.EXPECT().FindOne(mock.Anything, spotScriptID).Return(strategyscript.StrategyScript{
+		tradingStrategyRepository.EXPECT().FindByID(mock.Anything, spotTradingStrategyID).Return(spotTradingStrategy, nil).Once()
+		strategyScriptRepository.EXPECT().FindByID(mock.Anything, spotScriptID).Return(strategyscript.StrategyScript{
 			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).Maybe()
-		kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return([]kcandle.KCandle{
+		kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return([]kcandle.KCandle{
 			{Symbol: "2330", OpenTime: comparisonStart.AddDate(0, 0, 1), Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
 				Low: decimal.NewFromInt(100), Close: decimal.NewFromInt(100), Volume: decimal.NewFromInt(1)},
 			{Symbol: "2330", OpenTime: comparisonStart.AddDate(0, 0, 1).Add(time.Hour), Open: decimal.NewFromInt(110), High: decimal.NewFromInt(110),
@@ -795,12 +795,12 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 	t.Run("a replay outlasting the on-demand allowance is cut off by it", func(t *testing.T) {
 		comparisonUseCase, spotTradeRecordRepository, tradingStrategyRepository, strategyScriptRepository,
 			kCandleRepository, _ := newComparison(t, 20*time.Millisecond)
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, spotTradingStrategyID).
+		spotTradeRecordRepository.EXPECT().ListClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, spotTradingStrategyID).
 			Return([]SpotTradeRecord{aLinkedClosedSpotTrade(1, "2330", "100", "110", 2)}, nil).Once()
-		tradingStrategyRepository.EXPECT().FindOne(mock.Anything, spotTradingStrategyID).Return(spotTradingStrategy, nil).Once()
-		strategyScriptRepository.EXPECT().FindOne(mock.Anything, spotScriptID).Return(strategyscript.StrategyScript{
+		tradingStrategyRepository.EXPECT().FindByID(mock.Anything, spotTradingStrategyID).Return(spotTradingStrategy, nil).Once()
+		strategyScriptRepository.EXPECT().FindByID(mock.Anything, spotScriptID).Return(strategyscript.StrategyScript{
 			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).Maybe()
-		kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 				<-executionContext.Done()
 				return nil, executionContext.Err()
@@ -816,9 +816,9 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 
 	t.Run("a deleted strategy keeps its live figures without replaying", func(t *testing.T) {
 		comparisonUseCase, spotTradeRecordRepository, tradingStrategyRepository, _, _, _ := newComparison(t, time.Minute)
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, spotTradingStrategyID).
+		spotTradeRecordRepository.EXPECT().ListClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, spotTradingStrategyID).
 			Return([]SpotTradeRecord{aLinkedClosedSpotTrade(1, "2330", "100", "110", 2)}, nil).Once()
-		tradingStrategyRepository.EXPECT().FindOne(mock.Anything, spotTradingStrategyID).
+		tradingStrategyRepository.EXPECT().FindByID(mock.Anything, spotTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(spotTradingStrategyID)).Once()
 
 		comparison, err := comparisonUseCase.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
@@ -830,10 +830,10 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 
 	t.Run("sources that cannot be resolved leave the row without a replay", func(t *testing.T) {
 		comparisonUseCase, spotTradeRecordRepository, tradingStrategyRepository, strategyScriptRepository, _, _ := newComparison(t, time.Minute)
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, spotTradingStrategyID).
+		spotTradeRecordRepository.EXPECT().ListClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, spotTradingStrategyID).
 			Return([]SpotTradeRecord{aLinkedClosedSpotTrade(1, "2330", "100", "110", 2)}, nil).Once()
-		tradingStrategyRepository.EXPECT().FindOne(mock.Anything, spotTradingStrategyID).Return(spotTradingStrategy, nil).Once()
-		strategyScriptRepository.EXPECT().FindOne(mock.Anything, spotScriptID).
+		tradingStrategyRepository.EXPECT().FindByID(mock.Anything, spotTradingStrategyID).Return(spotTradingStrategy, nil).Once()
+		strategyScriptRepository.EXPECT().FindByID(mock.Anything, spotScriptID).
 			Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(spotScriptID)).Once()
 
 		comparison, err := comparisonUseCase.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
@@ -846,14 +846,14 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 	t.Run("a replay that fails costs only its own row, and failed reads come back", func(t *testing.T) {
 		comparisonUseCase, spotTradeRecordRepository, tradingStrategyRepository, strategyScriptRepository,
 			kCandleRepository, _ := newComparison(t, time.Minute)
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, spotTradingStrategyID).
+		spotTradeRecordRepository.EXPECT().ListClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, spotTradingStrategyID).
 			Return([]SpotTradeRecord{aLinkedClosedSpotTrade(1, "2330", "100", "110", 2)}, nil).Once()
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, uint(99)).
+		spotTradeRecordRepository.EXPECT().ListClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, uint(99)).
 			Return(nil, errStorageDown).Once()
-		tradingStrategyRepository.EXPECT().FindOne(mock.Anything, spotTradingStrategyID).Return(spotTradingStrategy, nil).Once()
-		strategyScriptRepository.EXPECT().FindOne(mock.Anything, spotScriptID).Return(strategyscript.StrategyScript{
+		tradingStrategyRepository.EXPECT().FindByID(mock.Anything, spotTradingStrategyID).Return(spotTradingStrategy, nil).Once()
+		strategyScriptRepository.EXPECT().FindByID(mock.Anything, spotScriptID).Return(strategyscript.StrategyScript{
 			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).Maybe()
-		kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, errStorageDown).Maybe()
+		kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, errStorageDown).Maybe()
 
 		comparison, err := comparisonUseCase.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
 		_, readError := comparisonUseCase.CompareWithBacktest(context.Background(), comparisonViewerID, 99)
@@ -866,9 +866,9 @@ func TestSpotTradeLiveComparisonUseCase(t *testing.T) {
 
 	t.Run("a strategy that is not the person's and has no trades is not found", func(t *testing.T) {
 		comparisonUseCase, spotTradeRecordRepository, tradingStrategyRepository, _, _, _ := newComparison(t, time.Minute)
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, spotTradingStrategyID).
+		spotTradeRecordRepository.EXPECT().ListClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, spotTradingStrategyID).
 			Return(nil, nil).Once()
-		tradingStrategyRepository.EXPECT().FindOne(mock.Anything, spotTradingStrategyID).
+		tradingStrategyRepository.EXPECT().FindByID(mock.Anything, spotTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(spotTradingStrategyID)).Once()
 
 		_, err := comparisonUseCase.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
@@ -906,7 +906,7 @@ func TestSpotTradeJournalUseCaseReadsLatestPricesOncePerPage(t *testing.T) {
 			name:    "every held symbol is priced in one read",
 			records: []SpotTradeRecord{aHeldTradeOf(5, "2330"), aHeldTradeOf(6, "0050"), aSoldTrade(7, "2317")},
 			arrange: func(fixture spotTradeJournalUseCaseUnderTest) {
-				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, []string{"2330", "0050"}).
+				fixture.kCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, []string{"2330", "0050"}).
 					Return([]kcandle.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil).Once()
 			},
 			verify: func(t *testing.T, page SpotTradeRecordPageDto) {
@@ -929,7 +929,7 @@ func TestSpotTradeJournalUseCaseReadsLatestPricesOncePerPage(t *testing.T) {
 			name:    "an unreadable price is reported missing, not zero",
 			records: []SpotTradeRecord{aHeldTradeOf(5, "2330")},
 			arrange: func(fixture spotTradeJournalUseCaseUnderTest) {
-				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
+				fixture.kCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
 			},
 			verify: func(t *testing.T, page SpotTradeRecordPageDto) {
 				require.Len(t, page.Trades, 1)
@@ -942,7 +942,7 @@ func TestSpotTradeJournalUseCaseReadsLatestPricesOncePerPage(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newSpotTradeJournalUseCaseUnderTest(t)
 			testCase.arrange(fixture)
-			fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(mock.Anything, journalOwnerID, mock.Anything).
+			fixture.spotTradeRecordRepository.EXPECT().ListPageByOwner(mock.Anything, journalOwnerID, mock.Anything).
 				Return(testCase.records, int64(len(testCase.records)), nil).Once()
 
 			page, err := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
@@ -1036,7 +1036,7 @@ func TestSpotTradeJournalUseCaseRecordsAndAddsSeveralFillsAtOnce(t *testing.T) {
 		for _, testCase := range testCases {
 			t.Run(testCase.name, func(t *testing.T) {
 				fixture := newSpotTradeJournalUseCaseUnderTest(t)
-				fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Once()
+				fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(aHeldTaiwanTrade(), nil).Once()
 				if testCase.expectedSaves > 0 {
 					fixture.spotTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 						func(_ context.Context, record SpotTradeRecord) (SpotTradeRecord, error) {

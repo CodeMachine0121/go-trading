@@ -84,7 +84,7 @@ func (figuresUseCase *SpotTradeFiguresUseCase) latestPricesOf(
 		return factsBySymbol
 	}
 
-	latestCandles, latestError := figuresUseCase.kCandleRepository.FindLatestBySymbols(executionContext, heldSymbols)
+	latestCandles, latestError := figuresUseCase.kCandleRepository.ListLatestBySymbols(executionContext, heldSymbols)
 	if latestError != nil {
 		return factsBySymbol
 	}

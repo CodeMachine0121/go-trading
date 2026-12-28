@@ -54,7 +54,7 @@ func newRosterJobUnderTestEvery(
 			return make(chan livefollow.LiveKCandleVo), nil
 		}).Maybe()
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).RunAndReturn(
+	tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).RunAndReturn(
 		func(context.Context) ([]tradingsymbol.TradingSymbol, error) {
 			rosterReads <- "roster"
 
@@ -135,7 +135,7 @@ func allowingSnapshots(t *testing.T) *livefollow.MockLiveKCandleSnapshotReposito
 
 	snapshotRepository := livefollow.NewMockLiveKCandleSnapshotRepository(t)
 	snapshotRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Maybe()
-	snapshotRepository.EXPECT().FindObservedAfter(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	snapshotRepository.EXPECT().ListObservedAfter(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	snapshotRepository.EXPECT().DeleteObservedBefore(mock.Anything, mock.Anything).Return(nil).Maybe()
 
 	return snapshotRepository

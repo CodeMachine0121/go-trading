@@ -19,31 +19,31 @@ type IKCandleRepository interface {
 		executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
 	) (int, error)
 	Update(executionContext context.Context, kCandle KCandle) (KCandle, error)
-	FindOne(executionContext context.Context, symbol string, openTime time.Time) (KCandle, error)
-	FindInRange(
+	FindBySymbolAndOpenTime(executionContext context.Context, symbol string, openTime time.Time) (KCandle, error)
+	ListInRange(
 		executionContext context.Context, query KCandleQueryDomain, limit int,
 	) ([]KCandle, error)
-	// FindDistinctSymbols returns each symbol with stored candles once, ordered by name.
-	FindDistinctSymbols(executionContext context.Context) ([]string, error)
-	// FindLatest returns newest first, the opposite order to FindInRange.
-	FindLatest(executionContext context.Context, symbol string, limit int) ([]KCandle, error)
+	// ListDistinctSymbols returns each symbol with stored candles once, ordered by name.
+	ListDistinctSymbols(executionContext context.Context) ([]string, error)
+	// ListLatest returns newest first, the opposite order to ListInRange.
+	ListLatest(executionContext context.Context, symbol string, limit int) ([]KCandle, error)
 	// FindPriceExtremesInRange is the highest high and lowest low in the range, Has false when no candle falls in it.
 	FindPriceExtremesInRange(
 		executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
 	) (PriceExtremesVo, error)
-	// FindLatestBefore returns candles strictly before cutoffTime, newest first.
-	FindLatestBefore(
+	// ListLatestBefore returns candles strictly before cutoffTime, newest first.
+	ListLatestBefore(
 		executionContext context.Context, symbol string, cutoffTime time.Time, limit int,
 	) ([]KCandle, error)
 	Delete(executionContext context.Context, symbol string, openTime time.Time) error
-	// FindLatestBySymbols returns the newest candle of each symbol that has any; symbols without candles are absent and duplicates count once.
-	FindLatestBySymbols(executionContext context.Context, symbols []string) ([]KCandle, error)
+	// ListLatestBySymbols returns the newest candle of each symbol that has any; symbols without candles are absent and duplicates count once.
+	ListLatestBySymbols(executionContext context.Context, symbols []string) ([]KCandle, error)
 }
 
 // IKCandleSummaryDayRepository keeps spot summaries a whole UTC day at a time; minute writes invalidate a day on their own, inside the same transaction.
 type IKCandleSummaryDayRepository interface {
-	// FindDaysInRange reads day states and their summaries from one snapshot, so an invalidation cannot strip a summarized day of its summaries mid-read.
-	FindDaysInRange(
+	// ListDaysInRange reads day states and their summaries from one snapshot, so an invalidation cannot strip a summarized day of its summaries mid-read.
+	ListDaysInRange(
 		executionContext context.Context,
 		symbol string,
 		interval market.AggregationIntervalVo,
@@ -67,16 +67,16 @@ type ISummaryDay[Candle IOpenedCandle] interface {
 
 // ISummarizedCandleRepository is the part of a market's K candle storage that reading a series needs.
 type ISummarizedCandleRepository[Candle IOpenedCandle] interface {
-	FindInRange(executionContext context.Context, query KCandleQueryDomain, limit int) ([]Candle, error)
-	// FindLatestBefore returns candles strictly before cutoffTime, newest first.
-	FindLatestBefore(
+	ListInRange(executionContext context.Context, query KCandleQueryDomain, limit int) ([]Candle, error)
+	// ListLatestBefore returns candles strictly before cutoffTime, newest first.
+	ListLatestBefore(
 		executionContext context.Context, symbol string, cutoffTime time.Time, limit int,
 	) ([]Candle, error)
 }
 
 // ISummaryDayRepository is a market's stored days of summaries, under the promises of IKCandleSummaryDayRepository.
 type ISummaryDayRepository[SummaryDay any] interface {
-	FindDaysInRange(
+	ListDaysInRange(
 		executionContext context.Context,
 		symbol string,
 		interval market.AggregationIntervalVo,
@@ -106,7 +106,7 @@ type IIngestedCandleRepository[Candle IOpenedCandle] interface {
 	CountInRange(
 		executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
 	) (int, error)
-	FindLatest(executionContext context.Context, symbol string, limit int) ([]Candle, error)
+	ListLatest(executionContext context.Context, symbol string, limit int) ([]Candle, error)
 }
 
 // IKCandleHistorySyncRunRepository persists runs before fetching and updates them as they go, since syncs outlive the request that started them.
@@ -114,7 +114,7 @@ type IKCandleHistorySyncRunRepository interface {
 	Save(
 		executionContext context.Context, syncRun KCandleHistorySyncRun,
 	) (KCandleHistorySyncRun, error)
-	FindOne(
+	FindByID(
 		executionContext context.Context, id uint,
 	) (KCandleHistorySyncRun, bool, error)
 	// CountRunning is the source of truth for the concurrency limit, since runs live only as rows.
@@ -136,7 +136,7 @@ type IHistorySyncRunDomain[Run any] interface {
 // IHistorySyncRunRepository is a market's history sync runs, under the promises of IKCandleHistorySyncRunRepository.
 type IHistorySyncRunRepository[Run any] interface {
 	Save(executionContext context.Context, syncRun Run) (Run, error)
-	FindOne(executionContext context.Context, id uint) (Run, bool, error)
+	FindByID(executionContext context.Context, id uint) (Run, bool, error)
 	CountRunning(executionContext context.Context) (int, error)
 	FailRunningOutside(
 		executionContext context.Context, liveReplicaNames []string, reason string, finishedAt time.Time,
@@ -154,7 +154,7 @@ type IMarketDataProxy interface {
 type ITradingSymbolReader interface {
 	// FindBySymbol returns false when nobody registered the symbol.
 	FindBySymbol(executionContext context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error)
-	FindWatched(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error)
+	ListWatched(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error)
 }
 
 // ITradingSymbolRegistrar makes a symbol whose K candle was saved by hand known to the system.

@@ -53,7 +53,7 @@ func (underTest marginTierUseCaseUnderTest) registered(symbols ...string) {
 	for _, symbol := range symbols {
 		registeredSymbols = append(registeredSymbols, tradingsymbol.ContractTradingSymbol{Symbol: symbol})
 	}
-	underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return(registeredSymbols, nil).Once()
+	underTest.symbolRepository.EXPECT().List(mock.Anything).Return(registeredSymbols, nil).Once()
 }
 
 func TestMaintenanceMarginRefreshReplacesTheLadderOfEveryRegisteredContractReported(t *testing.T) {
@@ -146,7 +146,7 @@ func TestMaintenanceMarginRefreshChangesNothingWhenItCannotFinish(t *testing.T) 
 		}, expectedError: tradingsymbol.ErrMarketDataSourceUnavailable},
 		{name: "讀不到認得哪些合約", arrange: func(underTest marginTierUseCaseUnderTest) {
 			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(nil, nil).Once()
-			underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return(nil, errStorageUnreachable).Once()
+			underTest.symbolRepository.EXPECT().List(mock.Anything).Return(nil, errStorageUnreachable).Once()
 		}, expectedError: errStorageUnreachable},
 		{name: "存不進去", arrange: func(underTest marginTierUseCaseUnderTest) {
 			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(
@@ -172,7 +172,7 @@ func TestMaintenanceMarginRefreshChangesNothingWhenItCannotFinish(t *testing.T) 
 
 func TestMaintenanceMarginTiersReadBack(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
-	underTest.tierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+	underTest.tierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").Return(
 		[]ContractMaintenanceMarginTier{
 			{Symbol: "BTCUSDT", Tier: 1, NotionalCap: decimal.RequireFromString("50000"), ConfirmedAt: ladderConfirmedAt},
 			{Symbol: "BTCUSDT", Tier: 2, NotionalCap: decimal.RequireFromString("250000"), ConfirmedAt: ladderConfirmedAt},
@@ -198,7 +198,7 @@ func TestMaintenanceMarginTiersRefuseAQueryWithoutAContract(t *testing.T) {
 
 func TestMaintenanceMarginTiersPassAStorageFailureOn(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
-	underTest.tierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(nil, errStorageUnreachable).Once()
+	underTest.tierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").Return(nil, errStorageUnreachable).Once()
 
 	_, findError := underTest.useCase.GetTiers(t.Context(), "BTCUSDT")
 

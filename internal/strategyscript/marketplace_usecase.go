@@ -27,7 +27,7 @@ func NewStrategyScriptMarketplaceUseCase(
 func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) PublishStrategyScript(
 	executionContext context.Context, ownerID uint, strategyScriptID uint,
 ) error {
-	strategyScript, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindOne(
+	strategyScript, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindByID(
 		executionContext, strategyScriptID)
 	if findError != nil {
 		return findError
@@ -46,7 +46,7 @@ func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) Publis
 func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) WithdrawStrategyScript(
 	executionContext context.Context, ownerID uint, strategyScriptID uint,
 ) error {
-	strategyScript, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindOne(
+	strategyScript, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindByID(
 		executionContext, strategyScriptID)
 	if findError != nil {
 		return findError
@@ -62,7 +62,7 @@ func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) Withdr
 func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) BrowseMarketplace(
 	executionContext context.Context,
 ) ([]PublishedStrategyScriptDto, error) {
-	publications, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindAllPublished(executionContext)
+	publications, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.ListPublished(executionContext)
 	if findError != nil {
 		return nil, findError
 	}
@@ -80,7 +80,7 @@ func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) Browse
 func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) AdoptStrategyScript(
 	executionContext context.Context, userID uint, strategyScriptID uint,
 ) error {
-	original, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindOne(
+	original, findError := strategyScriptMarketplaceUseCase.strategyScriptRepository.FindByID(
 		executionContext, strategyScriptID)
 	if findError != nil {
 		return findError

@@ -40,7 +40,7 @@ func (contractKCandleHistorySyncRunRepository *ContractKCandleHistorySyncRunRepo
 	return syncRun, nil
 }
 
-func (contractKCandleHistorySyncRunRepository *ContractKCandleHistorySyncRunRepository) FindOne(
+func (contractKCandleHistorySyncRunRepository *ContractKCandleHistorySyncRunRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (contractkcandle.ContractKCandleHistorySyncRun, bool, error) {
 	syncRun := contractkcandle.ContractKCandleHistorySyncRun{}

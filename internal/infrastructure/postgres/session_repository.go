@@ -33,8 +33,8 @@ func (sessionRepository *SessionRepository) Save(
 	return session, nil
 }
 
-// FindOneByDigest does not filter revoked or expired sessions, because presenting a revoked token is the only signal of theft.
-func (sessionRepository *SessionRepository) FindOneByDigest(
+// FindByDigest does not filter revoked or expired sessions, because presenting a revoked token is the only signal of theft.
+func (sessionRepository *SessionRepository) FindByDigest(
 	executionContext context.Context, refreshTokenDigest string,
 ) (user.Session, error) {
 	session := user.Session{}

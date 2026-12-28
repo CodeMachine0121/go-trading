@@ -47,12 +47,12 @@ func (_m *MockWatchedTradingSymbolLister) EXPECT() *MockWatchedTradingSymbolList
 	return &MockWatchedTradingSymbolLister_Expecter{mock: &_m.Mock}
 }
 
-// FindWatched provides a mock function for the type MockWatchedTradingSymbolLister
-func (_mock *MockWatchedTradingSymbolLister) FindWatched(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error) {
+// ListWatched provides a mock function for the type MockWatchedTradingSymbolLister
+func (_mock *MockWatchedTradingSymbolLister) ListWatched(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error) {
 	ret := _mock.Called(executionContext)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindWatched")
+		panic("no return value specified for ListWatched")
 	}
 
 	var r0 []tradingsymbol.TradingSymbol
@@ -75,18 +75,18 @@ func (_mock *MockWatchedTradingSymbolLister) FindWatched(executionContext contex
 	return r0, r1
 }
 
-// MockWatchedTradingSymbolLister_FindWatched_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindWatched'
-type MockWatchedTradingSymbolLister_FindWatched_Call struct {
+// MockWatchedTradingSymbolLister_ListWatched_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListWatched'
+type MockWatchedTradingSymbolLister_ListWatched_Call struct {
 	*mock.Call
 }
 
-// FindWatched is a helper method to define mock.On call
+// ListWatched is a helper method to define mock.On call
 //   - executionContext context.Context
-func (_e *MockWatchedTradingSymbolLister_Expecter) FindWatched(executionContext any) *MockWatchedTradingSymbolLister_FindWatched_Call {
-	return &MockWatchedTradingSymbolLister_FindWatched_Call{Call: _e.mock.On("FindWatched", executionContext)}
+func (_e *MockWatchedTradingSymbolLister_Expecter) ListWatched(executionContext any) *MockWatchedTradingSymbolLister_ListWatched_Call {
+	return &MockWatchedTradingSymbolLister_ListWatched_Call{Call: _e.mock.On("ListWatched", executionContext)}
 }
 
-func (_c *MockWatchedTradingSymbolLister_FindWatched_Call) Run(run func(executionContext context.Context)) *MockWatchedTradingSymbolLister_FindWatched_Call {
+func (_c *MockWatchedTradingSymbolLister_ListWatched_Call) Run(run func(executionContext context.Context)) *MockWatchedTradingSymbolLister_ListWatched_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -99,12 +99,12 @@ func (_c *MockWatchedTradingSymbolLister_FindWatched_Call) Run(run func(executio
 	return _c
 }
 
-func (_c *MockWatchedTradingSymbolLister_FindWatched_Call) Return(tradingSymbols []tradingsymbol.TradingSymbol, err error) *MockWatchedTradingSymbolLister_FindWatched_Call {
+func (_c *MockWatchedTradingSymbolLister_ListWatched_Call) Return(tradingSymbols []tradingsymbol.TradingSymbol, err error) *MockWatchedTradingSymbolLister_ListWatched_Call {
 	_c.Call.Return(tradingSymbols, err)
 	return _c
 }
 
-func (_c *MockWatchedTradingSymbolLister_FindWatched_Call) RunAndReturn(run func(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error)) *MockWatchedTradingSymbolLister_FindWatched_Call {
+func (_c *MockWatchedTradingSymbolLister_ListWatched_Call) RunAndReturn(run func(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error)) *MockWatchedTradingSymbolLister_ListWatched_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -145,12 +145,12 @@ func (_m *MockWatchedContractTradingSymbolLister) EXPECT() *MockWatchedContractT
 	return &MockWatchedContractTradingSymbolLister_Expecter{mock: &_m.Mock}
 }
 
-// FindWatched provides a mock function for the type MockWatchedContractTradingSymbolLister
-func (_mock *MockWatchedContractTradingSymbolLister) FindWatched(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
+// ListWatched provides a mock function for the type MockWatchedContractTradingSymbolLister
+func (_mock *MockWatchedContractTradingSymbolLister) ListWatched(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 	ret := _mock.Called(executionContext)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindWatched")
+		panic("no return value specified for ListWatched")
 	}
 
 	var r0 []tradingsymbol.ContractTradingSymbol
@@ -173,18 +173,18 @@ func (_mock *MockWatchedContractTradingSymbolLister) FindWatched(executionContex
 	return r0, r1
 }
 
-// MockWatchedContractTradingSymbolLister_FindWatched_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindWatched'
-type MockWatchedContractTradingSymbolLister_FindWatched_Call struct {
+// MockWatchedContractTradingSymbolLister_ListWatched_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListWatched'
+type MockWatchedContractTradingSymbolLister_ListWatched_Call struct {
 	*mock.Call
 }
 
-// FindWatched is a helper method to define mock.On call
+// ListWatched is a helper method to define mock.On call
 //   - executionContext context.Context
-func (_e *MockWatchedContractTradingSymbolLister_Expecter) FindWatched(executionContext any) *MockWatchedContractTradingSymbolLister_FindWatched_Call {
-	return &MockWatchedContractTradingSymbolLister_FindWatched_Call{Call: _e.mock.On("FindWatched", executionContext)}
+func (_e *MockWatchedContractTradingSymbolLister_Expecter) ListWatched(executionContext any) *MockWatchedContractTradingSymbolLister_ListWatched_Call {
+	return &MockWatchedContractTradingSymbolLister_ListWatched_Call{Call: _e.mock.On("ListWatched", executionContext)}
 }
 
-func (_c *MockWatchedContractTradingSymbolLister_FindWatched_Call) Run(run func(executionContext context.Context)) *MockWatchedContractTradingSymbolLister_FindWatched_Call {
+func (_c *MockWatchedContractTradingSymbolLister_ListWatched_Call) Run(run func(executionContext context.Context)) *MockWatchedContractTradingSymbolLister_ListWatched_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -197,12 +197,12 @@ func (_c *MockWatchedContractTradingSymbolLister_FindWatched_Call) Run(run func(
 	return _c
 }
 
-func (_c *MockWatchedContractTradingSymbolLister_FindWatched_Call) Return(contractTradingSymbols []tradingsymbol.ContractTradingSymbol, err error) *MockWatchedContractTradingSymbolLister_FindWatched_Call {
+func (_c *MockWatchedContractTradingSymbolLister_ListWatched_Call) Return(contractTradingSymbols []tradingsymbol.ContractTradingSymbol, err error) *MockWatchedContractTradingSymbolLister_ListWatched_Call {
 	_c.Call.Return(contractTradingSymbols, err)
 	return _c
 }
 
-func (_c *MockWatchedContractTradingSymbolLister_FindWatched_Call) RunAndReturn(run func(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error)) *MockWatchedContractTradingSymbolLister_FindWatched_Call {
+func (_c *MockWatchedContractTradingSymbolLister_ListWatched_Call) RunAndReturn(run func(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error)) *MockWatchedContractTradingSymbolLister_ListWatched_Call {
 	_c.Call.Return(run)
 	return _c
 }

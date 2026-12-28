@@ -64,7 +64,7 @@ func TestTelegramDeliveryUseCaseGetDeliverySetting(t *testing.T) {
 	t.Run("a stored setting comes back without the token", func(t *testing.T) {
 		fixture := newTelegramDeliveryUseCaseUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, deliveryOwnerID).
+			FindByUser(mock.Anything, deliveryOwnerID).
 			Return(aStoredDelivery(), nil).Once()
 
 		deliveryDto, err := fixture.telegramDeliveryUseCase.GetDeliverySetting(
@@ -82,7 +82,7 @@ func TestTelegramDeliveryUseCaseGetDeliverySetting(t *testing.T) {
 	t.Run("reading a setting never opens the token", func(t *testing.T) {
 		fixture := newTelegramDeliveryUseCaseUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, deliveryOwnerID).
+			FindByUser(mock.Anything, deliveryOwnerID).
 			Return(aStoredDelivery(), nil).Once()
 
 		_, err := fixture.telegramDeliveryUseCase.GetDeliverySetting(
@@ -95,7 +95,7 @@ func TestTelegramDeliveryUseCaseGetDeliverySetting(t *testing.T) {
 	t.Run("having never set one up is not a failure", func(t *testing.T) {
 		fixture := newTelegramDeliveryUseCaseUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, deliveryOwnerID).
+			FindByUser(mock.Anything, deliveryOwnerID).
 			Return(TelegramDelivery{}, ErrTelegramDeliveryNotConfigured).Once()
 
 		deliveryDto, err := fixture.telegramDeliveryUseCase.GetDeliverySetting(
@@ -111,7 +111,7 @@ func TestTelegramDeliveryUseCaseGetDeliverySetting(t *testing.T) {
 		fixture := newTelegramDeliveryUseCaseUnderTest(t)
 		storageFailure := errors.New("the database is not there")
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, deliveryOwnerID).
+			FindByUser(mock.Anything, deliveryOwnerID).
 			Return(TelegramDelivery{}, storageFailure).Once()
 
 		_, err := fixture.telegramDeliveryUseCase.GetDeliverySetting(
@@ -248,7 +248,7 @@ func TestTelegramDeliveryUseCaseSendTestMessage(t *testing.T) {
 	t.Run("the message goes out as the stored bot into the stored chat", func(t *testing.T) {
 		fixture := newTelegramDeliveryUseCaseUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, deliveryOwnerID).
+			FindByUser(mock.Anything, deliveryOwnerID).
 			Return(aStoredDelivery(), nil).Once()
 		fixture.secretSealProxy.EXPECT().
 			Unseal("the-sealed-token").
@@ -288,7 +288,7 @@ func TestTelegramDeliveryUseCaseSendTestMessage(t *testing.T) {
 			t.Run(testCase.name, func(t *testing.T) {
 				fixture := newTelegramDeliveryUseCaseUnderTest(t)
 				fixture.telegramDeliveryRepository.EXPECT().
-					FindOneByUser(mock.Anything, deliveryOwnerID).
+					FindByUser(mock.Anything, deliveryOwnerID).
 					Return(aStoredDelivery(), nil).Once()
 				fixture.secretSealProxy.EXPECT().
 					Unseal(mock.Anything).
@@ -310,7 +310,7 @@ func TestTelegramDeliveryUseCaseSendTestMessage(t *testing.T) {
 	t.Run("being told to slow down reads as nothing answered, sent at once and never queued", func(t *testing.T) {
 		fixture := newTelegramDeliveryUseCaseUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, deliveryOwnerID).Return(aStoredDelivery(), nil).Once()
+			FindByUser(mock.Anything, deliveryOwnerID).Return(aStoredDelivery(), nil).Once()
 		fixture.secretSealProxy.EXPECT().Unseal(mock.Anything).Return("123456:AAH", nil).Once()
 		fixture.messageDeliveryProxy.EXPECT().
 			Deliver(mock.Anything, mock.Anything, mock.Anything).
@@ -327,7 +327,7 @@ func TestTelegramDeliveryUseCaseSendTestMessage(t *testing.T) {
 	t.Run("without a setting there is nothing to send with", func(t *testing.T) {
 		fixture := newTelegramDeliveryUseCaseUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, deliveryOwnerID).
+			FindByUser(mock.Anything, deliveryOwnerID).
 			Return(TelegramDelivery{}, ErrTelegramDeliveryNotConfigured).Once()
 
 		_, err := fixture.telegramDeliveryUseCase.SendTestMessage(
@@ -371,7 +371,7 @@ func TestTelegramDeliveryUseCaseSendTestMessage(t *testing.T) {
 	t.Run("a token that cannot be opened is not a rejected token", func(t *testing.T) {
 		fixture := newTelegramDeliveryUseCaseUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, deliveryOwnerID).
+			FindByUser(mock.Anything, deliveryOwnerID).
 			Return(aStoredDelivery(), nil).Once()
 		fixture.secretSealProxy.EXPECT().
 			Unseal("the-sealed-token").
@@ -388,7 +388,7 @@ func TestTelegramDeliveryUseCaseSendTestMessage(t *testing.T) {
 		fixture := newTelegramDeliveryUseCaseUnderTest(t)
 		deliverFailure := errors.New("build message request failed")
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, deliveryOwnerID).
+			FindByUser(mock.Anything, deliveryOwnerID).
 			Return(aStoredDelivery(), nil).Once()
 		fixture.secretSealProxy.EXPECT().Unseal(mock.Anything).Return("123456:AAH", nil).Once()
 		fixture.messageDeliveryProxy.EXPECT().

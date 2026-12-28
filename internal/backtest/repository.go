@@ -10,8 +10,8 @@ import (
 // IBacktestRunRepository keeps the runs replicas claim and callers poll; the conditional writes guard against a run cancelled or swept while its replica still writes to it.
 type IBacktestRunRepository interface {
 	Save(executionContext context.Context, backtestRun BacktestRun) (BacktestRun, error)
-	FindOneOwned(executionContext context.Context, ownerID uint, id uint) (BacktestRun, bool, error)
-	FindPageByOwner(
+	FindByOwnerAndID(executionContext context.Context, ownerID uint, id uint) (BacktestRun, bool, error)
+	ListPageByOwner(
 		executionContext context.Context, ownerID uint, query BacktestRunListQueryDto,
 	) ([]BacktestRun, int64, error)
 	CountActiveByOwner(executionContext context.Context, ownerID uint) (int, error)
@@ -29,7 +29,7 @@ type IBacktestRunRepository interface {
 
 type IBacktestRunResultRepository interface {
 	Save(executionContext context.Context, result BacktestRunResult) error
-	FindOne(executionContext context.Context, backtestRunID uint) (BacktestRunResult, bool, error)
+	FindByRun(executionContext context.Context, backtestRunID uint) (BacktestRunResult, bool, error)
 }
 
 // ITradingSymbolReader tells a spot replay which market its symbol trades on.

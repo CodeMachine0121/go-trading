@@ -35,7 +35,7 @@ func watchlistSignalling(
 
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	watched := []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}
-	symbolRepository.EXPECT().FindWatched(mock.Anything).RunAndReturn(
+	symbolRepository.EXPECT().ListWatched(mock.Anything).RunAndReturn(
 		func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			rounds <- "round"
 			if watchlistError != nil {
@@ -44,7 +44,7 @@ func watchlistSignalling(
 
 			return watched, nil
 		}).Maybe()
-	symbolRepository.EXPECT().FindAll(mock.Anything).RunAndReturn(
+	symbolRepository.EXPECT().List(mock.Anything).RunAndReturn(
 		func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			rounds <- "round"
 			if watchlistError != nil {
@@ -248,7 +248,7 @@ func fundingRateJobWithASlowRound(t *testing.T) (startableJob, chan string, chan
 	rounds := make(chan string, 256)
 	release := make(chan struct{})
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-	symbolRepository.EXPECT().FindWatched(mock.Anything).RunAndReturn(
+	symbolRepository.EXPECT().ListWatched(mock.Anything).RunAndReturn(
 		func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			rounds <- "round"
 			<-release
@@ -316,7 +316,7 @@ func newMarginTierRefreshJobUnderTest(
 			return ladders, fetchError
 		}).Maybe()
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-	symbolRepository.EXPECT().FindAll(mock.Anything).
+	symbolRepository.EXPECT().List(mock.Anything).
 		Return([]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil).Maybe()
 	tierRepository.EXPECT().ReplaceLadders(mock.Anything, mock.Anything).Return(nil).Maybe()
 

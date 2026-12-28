@@ -83,7 +83,7 @@ func aStoredBinanceTradingKeyFor(userID uint) BinanceTradingKey {
 func TestBinanceTradingKeyRouterReads(t *testing.T) {
 	t.Run("the owner reads the tail, markets and time but no sealed string", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, testsupport.SignedInViewerID).
 			Return(aStoredBinanceTradingKeyFor(testsupport.SignedInViewerID), nil).Once()
 
 		response := fixture.send(http.MethodGet, "/users/me/binance-trading-key", "", true)
@@ -96,7 +96,7 @@ func TestBinanceTradingKeyRouterReads(t *testing.T) {
 
 	t.Run("the status carries no part of the key", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, testsupport.SignedInViewerID).
 			Return(aStoredBinanceTradingKeyFor(testsupport.SignedInViewerID), nil).Once()
 
 		response := fixture.send(http.MethodGet, "/users/me/binance-trading-key/status", "", true)
@@ -109,7 +109,7 @@ func TestBinanceTradingKeyRouterReads(t *testing.T) {
 
 	t.Run("never having stored one answers 200 saying so", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, testsupport.SignedInViewerID).
 			Return(BinanceTradingKey{}, ErrBinanceTradingKeyNotConfigured).Once()
 
 		response := fixture.send(http.MethodGet, "/users/me/binance-trading-key", "", true)
@@ -121,7 +121,7 @@ func TestBinanceTradingKeyRouterReads(t *testing.T) {
 
 	t.Run("storage failing is the system's problem on both reads", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, testsupport.SignedInViewerID).
 			Return(BinanceTradingKey{}, errors.New("the database is not there")).Times(2)
 
 		assert.Equal(t, http.StatusBadGateway,

@@ -227,7 +227,7 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 
 	t.Run("a contract trading strategy is queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 		for range 2 {
 			fixture.expectTheSymbolIsSpecified()
@@ -247,7 +247,7 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 
 	t.Run("a contract trading strategy is refused and nothing queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 		for range 2 {
 			fixture.expectTheSymbolIsSpecified()
@@ -265,7 +265,7 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 
 	t.Run("a spot trading strategy is queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(spotTradingStrategy, nil).Once()
 		saved := fixture.runQueue.acceptsOneRun(0)
 
@@ -283,7 +283,7 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 
 	t.Run("a spot trading strategy is refused and nothing queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(spotTradingStrategy, nil).Once()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
@@ -326,7 +326,7 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 	now := func() time.Time { return backtestRunUseCaseNow }
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	// Every hour from the read's start to its end, at a price one higher each hour, so holding longer earns more.
-	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			kCandles := []kcandle.KCandle{}
 			for openTime := query.StartTime().Truncate(time.Hour); !openTime.After(query.EndTime()); openTime = openTime.Add(time.Hour) {

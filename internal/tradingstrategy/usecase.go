@@ -58,7 +58,7 @@ func (tradingStrategyUseCase *TradingStrategyUseCase) CreateTradingStrategy(
 func (tradingStrategyUseCase *TradingStrategyUseCase) ListTradingStrategies(
 	executionContext context.Context, ownerID uint,
 ) ([]TradingStrategyDto, error) {
-	tradingStrategies, findError := tradingStrategyUseCase.tradingStrategyRepository.FindAllByOwner(
+	tradingStrategies, findError := tradingStrategyUseCase.tradingStrategyRepository.ListByOwner(
 		executionContext, ownerID)
 	if findError != nil {
 		return nil, findError
@@ -264,7 +264,7 @@ func (tradingStrategyUseCase *TradingStrategyUseCase) withResolvedStrategyScript
 func (tradingStrategyUseCase *TradingStrategyUseCase) findOwnedTradingStrategy(
 	executionContext context.Context, viewerID uint, id uint,
 ) (TradingStrategy, error) {
-	tradingStrategy, findError := tradingStrategyUseCase.tradingStrategyRepository.FindOne(
+	tradingStrategy, findError := tradingStrategyUseCase.tradingStrategyRepository.FindByID(
 		executionContext, id)
 	if findError != nil {
 		return TradingStrategy{}, findError
@@ -281,5 +281,5 @@ func (tradingStrategyUseCase *TradingStrategyUseCase) findOwnedTradingStrategy(
 func (tradingStrategyUseCase *TradingStrategyUseCase) ReadNamesUsingStrategyScript(
 	executionContext context.Context, strategyScriptID uint,
 ) ([]string, error) {
-	return tradingStrategyUseCase.tradingStrategyRepository.FindNamesByStrategyScript(executionContext, strategyScriptID)
+	return tradingStrategyUseCase.tradingStrategyRepository.ListNamesByStrategyScript(executionContext, strategyScriptID)
 }

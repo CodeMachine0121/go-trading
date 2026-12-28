@@ -44,7 +44,7 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 		strategyScriptRepo: strategyscript.NewMockStrategyScriptRepository(t),
 	}
 	candidateRepository := NewMockSymbolScreeningCandidateRepository(t)
-	candidateRepository.EXPECT().FindByRun(mock.Anything, mock.Anything).Return([]SymbolScreeningCandidate{
+	candidateRepository.EXPECT().ListByRun(mock.Anything, mock.Anything).Return([]SymbolScreeningCandidate{
 		{Position: 1, Symbol: "LINKUSDT", Status: "passed"},
 	}, nil).Maybe()
 	candidateRepository.EXPECT().CancelUnfinished(mock.Anything, mock.Anything).Return(nil).Maybe()
@@ -91,11 +91,11 @@ func (underTest screeningRouterUnderTest) send(method string, target string, bod
 }
 
 func (underTest screeningRouterUnderTest) theProfileAndScriptAreMine() {
-	underTest.strategyScriptRepo.EXPECT().FindOne(mock.Anything, uint(108)).Return(strategyscript.StrategyScript{
+	underTest.strategyScriptRepo.EXPECT().FindByID(mock.Anything, uint(108)).Return(strategyscript.StrategyScript{
 		ID: 108, OwnerID: testsupport.SignedInViewerID, Script: "the script", ResultType: "signal",
 		MarketDataKind: string(market.MarketDataKindContractKCandle),
 	}, nil).Maybe()
-	underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(4)).
+	underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(4)).
 		Return(SymbolScreeningProfile{
 			ID: 4, OwnerID: testsupport.SignedInViewerID, Name: "趨勢 V3", StrategyScriptID: 108, AggregationInterval: "4h",
 			ParameterValues: []strategyscript.StrategyScriptParameterValueDto{}, TradingMode: "longOnly",
@@ -154,7 +154,7 @@ func TestSymbolScreeningRunEndpoints(t *testing.T) {
 
 	t.Run("someone else's run answers 404", func(t *testing.T) {
 		underTest := newScreeningRouterUnderTest(t)
-		underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(70)).
+		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(70)).
 			Return(SymbolScreeningRun{}, false, nil).Once()
 
 		recorder := underTest.send(http.MethodGet, "/symbol-screening-runs/70", "")
@@ -164,7 +164,7 @@ func TestSymbolScreeningRunEndpoints(t *testing.T) {
 
 	t.Run("cancelling an ended run answers 409", func(t *testing.T) {
 		underTest := newScreeningRouterUnderTest(t)
-		underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(9)).
+		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(9)).
 			Return(SymbolScreeningRun{ID: 9, OwnerID: testsupport.SignedInViewerID, Status: "succeeded"}, true, nil).Once()
 
 		recorder := underTest.send(http.MethodPost, "/symbol-screening-runs/9/cancel", "")
@@ -229,7 +229,7 @@ func TestSymbolScreeningEndpointsAnswerWhatTheyRead(t *testing.T) {
 	}{
 		{name: "my profiles", method: http.MethodGet, target: "/symbol-screening-profiles",
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.profileRepository.EXPECT().FindAllByOwner(mock.Anything, testsupport.SignedInViewerID).
+				underTest.profileRepository.EXPECT().ListByOwner(mock.Anything, testsupport.SignedInViewerID).
 					Return([]SymbolScreeningProfile{{ID: 4, Name: "趨勢 V3"}}, nil).Once()
 			}, expectedCode: http.StatusOK, expectedInBody: `"name":"趨勢 V3"`},
 		{name: "one of my profiles", method: http.MethodGet, target: "/symbol-screening-profiles/4",
@@ -265,18 +265,18 @@ func TestSymbolScreeningEndpointsAnswerWhatTheyRead(t *testing.T) {
 			arrange: func(screeningRouterUnderTest) {}, expectedCode: http.StatusBadRequest},
 		{name: "my runs", method: http.MethodGet, target: "/symbol-screening-runs?status=queued&limit=5",
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.runRepository.EXPECT().FindPageByOwner(mock.Anything, testsupport.SignedInViewerID,
+				underTest.runRepository.EXPECT().ListPageByOwner(mock.Anything, testsupport.SignedInViewerID,
 					SymbolScreeningRunListQueryDto{Status: "queued", Limit: 5}).
 					Return([]SymbolScreeningRun{{ID: 9, Status: "queued"}}, int64(1), nil).Once()
 			}, expectedCode: http.StatusOK, expectedInBody: `"totalCount":1`},
 		{name: "one of my runs with its candidates", method: http.MethodGet, target: "/symbol-screening-runs/9",
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(9)).
+				underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(9)).
 					Return(SymbolScreeningRun{ID: 9, Status: "succeeded"}, true, nil).Once()
 			}, expectedCode: http.StatusOK, expectedInBody: `"symbol":"LINKUSDT"`},
 		{name: "cancelling my queued run", method: http.MethodPost, target: "/symbol-screening-runs/9/cancel",
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(9)).
+				underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(9)).
 					Return(SymbolScreeningRun{ID: 9, OwnerID: testsupport.SignedInViewerID, Status: "queued"}, true, nil).Once()
 				underTest.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(true, nil).Once()
 			}, expectedCode: http.StatusOK, expectedInBody: `"status":"cancelled"`},
@@ -287,28 +287,28 @@ func TestSymbolScreeningEndpointsAnswerWhatTheyRead(t *testing.T) {
 		{name: "a profile naming a script I cannot use", method: http.MethodPost, target: "/symbol-screening-profiles",
 			body: `{"name":"別人的","strategyScriptId":40,"aggregationInterval":"4h"}`,
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.strategyScriptRepo.EXPECT().FindOne(mock.Anything, uint(40)).
+				underTest.strategyScriptRepo.EXPECT().FindByID(mock.Anything, uint(40)).
 					Return(strategyscript.StrategyScript{ID: 40, OwnerID: 99}, nil).Once()
 			}, expectedCode: http.StatusNotFound, expectedInBody: "找不到這支策略腳本"},
 		{name: "a broken store answers 502", method: http.MethodGet, target: "/symbol-screening-profiles",
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.profileRepository.EXPECT().FindAllByOwner(mock.Anything, testsupport.SignedInViewerID).
+				underTest.profileRepository.EXPECT().ListByOwner(mock.Anything, testsupport.SignedInViewerID).
 					Return(nil, errors.New("storage unavailable")).Once()
 			}, expectedCode: http.StatusBadGateway},
 		{name: "a broken store answers 502 for runs too", method: http.MethodGet, target: "/symbol-screening-runs",
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.runRepository.EXPECT().FindPageByOwner(mock.Anything, mock.Anything, mock.Anything).
+				underTest.runRepository.EXPECT().ListPageByOwner(mock.Anything, mock.Anything, mock.Anything).
 					Return(nil, int64(0), errors.New("storage unavailable")).Once()
 			}, expectedCode: http.StatusBadGateway},
 		{name: "a broken store while reading a profile", method: http.MethodGet, target: "/symbol-screening-profiles/5",
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, uint(5)).
+				underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, uint(5)).
 					Return(SymbolScreeningProfile{}, false, errors.New("storage unavailable")).Once()
 			}, expectedCode: http.StatusBadGateway},
 		{name: "a broken store while changing a profile", method: http.MethodPut, target: "/symbol-screening-profiles/5",
 			body: `{"name":"x","strategyScriptId":108,"aggregationInterval":"4h"}`,
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, uint(5)).
+				underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, uint(5)).
 					Return(SymbolScreeningProfile{}, false, errors.New("storage unavailable")).Once()
 			}, expectedCode: http.StatusBadGateway},
 	}

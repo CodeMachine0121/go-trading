@@ -42,7 +42,7 @@ func (accessUseCase *StrategyBotAccessUseCase) GetStrategyBot(
 func (accessUseCase *StrategyBotAccessUseCase) ReadReferencesTo(
 	executionContext context.Context, tradingStrategyID uint,
 ) (tradingstrategy.TradingStrategyReferencesDto, error) {
-	bots, findError := accessUseCase.strategyBotRepository.FindAllByTradingStrategy(
+	bots, findError := accessUseCase.strategyBotRepository.ListByTradingStrategy(
 		executionContext, tradingStrategyID)
 	if findError != nil {
 		return tradingstrategy.TradingStrategyReferencesDto{}, findError
@@ -65,7 +65,7 @@ func (accessUseCase *StrategyBotAccessUseCase) ReadReferencesTo(
 func (accessUseCase *StrategyBotAccessUseCase) ReadReferencesToStrategyScript(
 	executionContext context.Context, ownerID uint, strategyScriptID uint,
 ) (strategyscript.StrategyScriptReferencesDto, error) {
-	bots, findError := accessUseCase.strategyBotRepository.FindAllByStrategyScript(
+	bots, findError := accessUseCase.strategyBotRepository.ListByStrategyScript(
 		executionContext, strategyScriptID)
 	if findError != nil {
 		return strategyscript.StrategyScriptReferencesDto{}, findError
@@ -88,7 +88,7 @@ func (accessUseCase *StrategyBotAccessUseCase) ReadReferencesToStrategyScript(
 func (accessUseCase *StrategyBotAccessUseCase) ReadAutoOrderBot(
 	executionContext context.Context, strategyBotID uint, symbol string,
 ) (autoorder.AutoOrderBotVo, error) {
-	bot, findError := accessUseCase.strategyBotRepository.FindOne(executionContext, strategyBotID)
+	bot, findError := accessUseCase.strategyBotRepository.FindByID(executionContext, strategyBotID)
 	if findError != nil {
 		return autoorder.AutoOrderBotVo{}, findError
 	}
@@ -102,7 +102,7 @@ func (accessUseCase *StrategyBotAccessUseCase) HaltForRefusedMessage(
 ) error {
 	return accessUseCase.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
-			bot, findError := accessUseCase.strategyBotRepository.FindOneLocked(transactionContext, strategyBotID)
+			bot, findError := accessUseCase.strategyBotRepository.FindByIDLocked(transactionContext, strategyBotID)
 			if errors.Is(findError, ErrStrategyBotNotFound) {
 				return nil
 			}
@@ -134,7 +134,7 @@ func (accessUseCase *StrategyBotAccessUseCase) ForgetSentSignal(
 func (accessUseCase *StrategyBotAccessUseCase) findOwnedBot(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBot, error) {
-	bot, findError := accessUseCase.strategyBotRepository.FindOne(executionContext, id)
+	bot, findError := accessUseCase.strategyBotRepository.FindByID(executionContext, id)
 	if findError != nil {
 		return StrategyBot{}, findError
 	}

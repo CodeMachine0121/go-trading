@@ -57,7 +57,7 @@ func newJobUnderTestWith(
 	stages := make(chan string, 64)
 	backfillSymbols := make(chan string, 64)
 
-	kCandleRepository.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).
+	kCandleRepository.EXPECT().ListLatest(mock.Anything, mock.Anything, 1).
 		RunAndReturn(func(_ context.Context, symbol string, limit int) ([]kcandle.KCandle, error) {
 			stages <- "backfill"
 			backfillSymbols <- symbol
@@ -79,7 +79,7 @@ func newJobUnderTestWith(
 	}
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().
-		FindWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
+		ListWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
 
 	ingestionJob := NewKCandleIngestionJob(
 		kcandle.NewKCandleIngestionUseCase(
@@ -201,7 +201,7 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 	heldRound := make(chan struct{})
 	releaseTheRound := sync.OnceFunc(func() { close(heldRound) })
 
-	kCandleRepository.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).
+	kCandleRepository.EXPECT().ListLatest(mock.Anything, mock.Anything, 1).
 		RunAndReturn(func(_ context.Context, _ string, _ int) ([]kcandle.KCandle, error) {
 			stages <- "backfill"
 			return []kcandle.KCandle{}, nil
@@ -219,7 +219,7 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 		}).Maybe()
 
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return([]tradingsymbol.TradingSymbol{
+	tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return([]tradingsymbol.TradingSymbol{
 		{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 	}, nil).Maybe()
 

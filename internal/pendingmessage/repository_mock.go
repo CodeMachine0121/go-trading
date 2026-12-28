@@ -320,12 +320,12 @@ func (_c *MockPendingMessageRepository_Enqueue_Call) RunAndReturn(run func(execu
 	return _c
 }
 
-// FindDispatchCandidates provides a mock function for the type MockPendingMessageRepository
-func (_mock *MockPendingMessageRepository) FindDispatchCandidates(executionContext context.Context, moment time.Time, limit int) ([]PendingMessage, error) {
+// ListDispatchCandidates provides a mock function for the type MockPendingMessageRepository
+func (_mock *MockPendingMessageRepository) ListDispatchCandidates(executionContext context.Context, moment time.Time, limit int) ([]PendingMessage, error) {
 	ret := _mock.Called(executionContext, moment, limit)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindDispatchCandidates")
+		panic("no return value specified for ListDispatchCandidates")
 	}
 
 	var r0 []PendingMessage
@@ -348,20 +348,20 @@ func (_mock *MockPendingMessageRepository) FindDispatchCandidates(executionConte
 	return r0, r1
 }
 
-// MockPendingMessageRepository_FindDispatchCandidates_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindDispatchCandidates'
-type MockPendingMessageRepository_FindDispatchCandidates_Call struct {
+// MockPendingMessageRepository_ListDispatchCandidates_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListDispatchCandidates'
+type MockPendingMessageRepository_ListDispatchCandidates_Call struct {
 	*mock.Call
 }
 
-// FindDispatchCandidates is a helper method to define mock.On call
+// ListDispatchCandidates is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - moment time.Time
 //   - limit int
-func (_e *MockPendingMessageRepository_Expecter) FindDispatchCandidates(executionContext any, moment any, limit any) *MockPendingMessageRepository_FindDispatchCandidates_Call {
-	return &MockPendingMessageRepository_FindDispatchCandidates_Call{Call: _e.mock.On("FindDispatchCandidates", executionContext, moment, limit)}
+func (_e *MockPendingMessageRepository_Expecter) ListDispatchCandidates(executionContext any, moment any, limit any) *MockPendingMessageRepository_ListDispatchCandidates_Call {
+	return &MockPendingMessageRepository_ListDispatchCandidates_Call{Call: _e.mock.On("ListDispatchCandidates", executionContext, moment, limit)}
 }
 
-func (_c *MockPendingMessageRepository_FindDispatchCandidates_Call) Run(run func(executionContext context.Context, moment time.Time, limit int)) *MockPendingMessageRepository_FindDispatchCandidates_Call {
+func (_c *MockPendingMessageRepository_ListDispatchCandidates_Call) Run(run func(executionContext context.Context, moment time.Time, limit int)) *MockPendingMessageRepository_ListDispatchCandidates_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -384,12 +384,12 @@ func (_c *MockPendingMessageRepository_FindDispatchCandidates_Call) Run(run func
 	return _c
 }
 
-func (_c *MockPendingMessageRepository_FindDispatchCandidates_Call) Return(pendingMessages []PendingMessage, err error) *MockPendingMessageRepository_FindDispatchCandidates_Call {
+func (_c *MockPendingMessageRepository_ListDispatchCandidates_Call) Return(pendingMessages []PendingMessage, err error) *MockPendingMessageRepository_ListDispatchCandidates_Call {
 	_c.Call.Return(pendingMessages, err)
 	return _c
 }
 
-func (_c *MockPendingMessageRepository_FindDispatchCandidates_Call) RunAndReturn(run func(executionContext context.Context, moment time.Time, limit int) ([]PendingMessage, error)) *MockPendingMessageRepository_FindDispatchCandidates_Call {
+func (_c *MockPendingMessageRepository_ListDispatchCandidates_Call) RunAndReturn(run func(executionContext context.Context, moment time.Time, limit int) ([]PendingMessage, error)) *MockPendingMessageRepository_ListDispatchCandidates_Call {
 	_c.Call.Return(run)
 	return _c
 }

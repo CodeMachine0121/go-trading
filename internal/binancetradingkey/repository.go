@@ -4,8 +4,8 @@ import "context"
 
 // IBinanceTradingKeyRepository keys every method by user; both writes also switch auto order off in the same transaction, so no bot is ever left on without a key covering it.
 type IBinanceTradingKeyRepository interface {
-	// FindOneByUser returns ErrBinanceTradingKeyNotConfigured when none is stored.
-	FindOneByUser(executionContext context.Context, userID uint) (BinanceTradingKey, error)
+	// FindByUser returns ErrBinanceTradingKeyNotConfigured when none is stored.
+	FindByUser(executionContext context.Context, userID uint) (BinanceTradingKey, error)
 	// Replace upserts the key on the unique user index and switches auto order off on the owner's bots of the given kinds.
 	Replace(
 		executionContext context.Context,

@@ -33,7 +33,7 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 	t.Helper()
 	now := func() time.Time { return currentTime }
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
-	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(context.Context, kcandle.KCandleQueryDomain, int) ([]kcandle.KCandle, error) {
 			kCandles := []kcandle.KCandle{}
 			for hour := range 2 {

@@ -95,7 +95,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) Save(
 		return tradingstrategy.TradingStrategy{}, fmt.Errorf("save trading strategy: %w", transactionError)
 	}
 
-	return tradingStrategyRepository.FindOne(executionContext, savedTradingStrategy.ID)
+	return tradingStrategyRepository.FindByID(executionContext, savedTradingStrategy.ID)
 }
 
 // writeConditionSubtree writes nodes recursively, giving each child its parent's new identifier, rather than trusting ORM nested association writes.
@@ -128,7 +128,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) writeConditionSubtre
 
 const TradingStrategyNameIndex = "idx_trading_strategies_owner_name"
 
-func (tradingStrategyRepository *TradingStrategyRepository) FindOne(
+func (tradingStrategyRepository *TradingStrategyRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (tradingstrategy.TradingStrategy, error) {
 	tradingStrategy := tradingstrategy.TradingStrategy{}
@@ -150,7 +150,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) FindOne(
 	return tradingStrategy, nil
 }
 
-func (tradingStrategyRepository *TradingStrategyRepository) FindAllByOwner(
+func (tradingStrategyRepository *TradingStrategyRepository) ListByOwner(
 	executionContext context.Context, ownerID uint,
 ) ([]tradingstrategy.TradingStrategy, error) {
 	tradingStrategies := []tradingstrategy.TradingStrategy{}
@@ -183,8 +183,8 @@ func (tradingStrategyRepository *TradingStrategyRepository) Delete(
 	return nil
 }
 
-// FindNamesByStrategyScript reaches the strategies through their signal sources, which is where a script is named.
-func (tradingStrategyRepository *TradingStrategyRepository) FindNamesByStrategyScript(
+// ListNamesByStrategyScript reaches the strategies through their signal sources, which is where a script is named.
+func (tradingStrategyRepository *TradingStrategyRepository) ListNamesByStrategyScript(
 	executionContext context.Context, strategyScriptID uint,
 ) ([]string, error) {
 	database := tradingStrategyRepository.database.WithContext(executionContext)
@@ -222,7 +222,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) FindNamesByStrategyS
 	return names, nil
 }
 
-func (tradingStrategyRepository *TradingStrategyRepository) FindSummariesByOwnerAndIDs(
+func (tradingStrategyRepository *TradingStrategyRepository) ListSummariesByOwnerAndIDs(
 	executionContext context.Context, ownerID uint, ids []uint,
 ) ([]tradingstrategy.TradingStrategy, error) {
 	tradingStrategies := []tradingstrategy.TradingStrategy{}

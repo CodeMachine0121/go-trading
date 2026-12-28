@@ -40,26 +40,26 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 	now := func() time.Time { return indicatorRouterNow }
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, contractRouterSpotStrategyScriptID).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, contractRouterSpotStrategyScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: contractRouterSpotStrategyScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the spot script",
 			MarketDataKind: "kCandle",
 		}, nil).Maybe()
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Maybe()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 
 	contractKCandleRepository := contractkcandle.NewMockContractKCandleRepository(t)
 	contractKCandleSummaryDayRepository := contractkcandle.NewMockContractKCandleSummaryDayRepository(t)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
-	contractFundingRateSettlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	contractFundingRateSettlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
 	contractFundingRateSettlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
 	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
-	contractPositionStatisticRepository.EXPECT().FindStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).
+	contractPositionStatisticRepository.EXPECT().ListStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
-	contractPositionStatisticRepository.EXPECT().FindAtTimes(mock.Anything, mock.Anything, mock.Anything).
+	contractPositionStatisticRepository.EXPECT().ListAtTimes(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
 	contractIndicatorScriptProxy := NewMockContractIndicatorScriptProxy(t)
 	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(t)
@@ -103,7 +103,7 @@ func (fixture contractIndicatorRouterUnderTest) post(body string) *httptest.Resp
 func (fixture contractIndicatorRouterUnderTest) expectOneStoredContractCandle() {
 	figure := decimal.RequireFromString("100")
 	fixture.contractKCandleRepository.EXPECT().
-		FindLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
+		ListLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
 		Return([]contractkcandle.ContractKCandle{{
 			Symbol: "BTCUSDT", OpenTime: indicatorRouterNow.Add(-2 * time.Minute),
 			Open: figure, High: figure, Low: figure, Close: figure,
@@ -170,7 +170,7 @@ func TestContractIndicatorRouteAnswersLikeTheSpotRouteWhenSomethingGoesWrong(t *
 	t.Run("a stretch too thin to yield a value, with both counts", func(t *testing.T) {
 		fixture := newContractIndicatorRouterUnderTest(t)
 		fixture.contractKCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
+			ListLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
 
 		recorder := fixture.post(aContractAlgorithmBody())
 
@@ -226,9 +226,9 @@ func (fixture contractIndicatorRouterUnderTest) expectDailyContractCandles(dayCo
 		})
 	}
 	fixture.contractKCandleSummaryDayRepository.EXPECT().
-		FindDaysInRange(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+		ListDaysInRange(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	fixture.contractKCandleSummaryDayRepository.EXPECT().SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Maybe()
-	fixture.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.ContractKCandle, error) {
 			earliestFirst := []contractkcandle.ContractKCandle{}
 			for index := len(newestFirst) - 1; index >= 0; index-- {

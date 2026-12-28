@@ -118,8 +118,8 @@ func storedFigure(figure decimal.Decimal) decimal.NullDecimal {
 	return decimal.NullDecimal{Decimal: figure, Valid: true}
 }
 
-// FindLatestByBot returns the bot's remembered runs, newest first, narrowed to one symbol when one is given; the read is capped at what a full bot remembers, since symbols removed from a bot keep their last rounds.
-func (strategyBotRunRecordRepository *StrategyBotRunRecordRepository) FindLatestByBot(
+// ListLatestByBot returns the bot's remembered runs, newest first, narrowed to one symbol when one is given; the read is capped at what a full bot remembers, since symbols removed from a bot keep their last rounds.
+func (strategyBotRunRecordRepository *StrategyBotRunRecordRepository) ListLatestByBot(
 	executionContext context.Context, strategyBotID uint, symbol string,
 ) ([]strategybot.StrategyBotRunRecord, error) {
 	runRecords := []strategybot.StrategyBotRunRecord{}

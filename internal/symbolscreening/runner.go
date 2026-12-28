@@ -77,7 +77,7 @@ func (runner *symbolScreeningRunner) run() {
 		marginTiersBySymbol:     marginTiersBySymbol,
 	}
 
-	candidates, findError := useCase.candidateRepository.FindByRun(runner.screeningContext, runner.runID)
+	candidates, findError := useCase.candidateRepository.ListByRun(runner.screeningContext, runner.runID)
 	if findError != nil {
 		runner.end(findError, nil, "")
 		return

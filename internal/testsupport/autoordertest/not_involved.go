@@ -14,7 +14,7 @@ func NotInvolved(t *testing.T) *autoorder.MockContractAutoOrderRepository {
 	t.Helper()
 
 	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(t)
-	contractAutoOrderRepository.EXPECT().FindByBotRunNumbers(mock.Anything, mock.Anything, mock.Anything).
+	contractAutoOrderRepository.EXPECT().ListByBotRunNumbers(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
 
 	return contractAutoOrderRepository

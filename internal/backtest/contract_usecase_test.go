@@ -53,21 +53,21 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	contractKCandleRepository := contractkcandle.NewMockContractKCandleRepository(t)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
-	contractFundingRateSettlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	contractFundingRateSettlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
 	contractFundingRateSettlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
 	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
-	contractPositionStatisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	contractPositionStatisticRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractPositionStatistic{}, nil).Maybe()
 	contractTradingSymbolReader := NewMockContractTradingSymbolReader(t)
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
-	contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+	contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).Maybe()
 	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(t)
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			marketDataKind := string(market.MarketDataKindContractKCandle)
 			if id == contractReplayKCandleScriptID {
@@ -83,7 +83,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 			}, nil
 		}).Maybe()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 
@@ -146,7 +146,7 @@ func (fixture contractBacktestUnderTest) expectHourlyContractBars(closes ...stri
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})
 	}
-	fixture.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(contractKCandles, nil).Once()
 }
 
@@ -314,7 +314,7 @@ func contractTradingStrategyBacktestRequestDto() ContractTradingStrategyBacktest
 func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 	t.Run("a queued contract trading strategy replays by the trading mode it was sent", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 		fixture.expectTheSymbolIsSpecified()
 		fixture.expectHourlyContractBars("100", "90")
@@ -358,7 +358,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		switchedRules := aContractTradingStrategy("contractKCandle")
 		switchedRules.SignalSources[0].StrategyScriptID = contractReplayChartScriptID
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(switchedRules, nil).Once()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
@@ -371,7 +371,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 
 	t.Run("a K candle trading strategy cannot be replayed on a contract account", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy(""), nil).Once()
 		fixture.expectTheSymbolIsSpecified()
 
@@ -385,7 +385,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 
 	t.Run("a contract trading strategy cannot be replayed on spot", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(context.Background(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
@@ -414,7 +414,7 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 
 	t.Run("a named script whose kind cannot be read is refused", func(t *testing.T) {
 		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-		strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 			Return(strategyscript.StrategyScript{ID: 5, OwnerID: backtestViewerID, MarketDataKind: "option"}, nil).Once()
 		backtestSubmissionUseCase := NewBacktestSubmissionUseCase(
 			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository,
@@ -429,7 +429,7 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 
 	t.Run("a contract trading strategy that is not this person's is not found", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNotFound).Once()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(context.Background(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
@@ -441,10 +441,10 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 
 	t.Run("a contract trading strategy naming a script nobody may read is not found", func(t *testing.T) {
 		tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
-		tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-		strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+		strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 			Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
 		tradingStrategyBacktestUseCase := NewTradingStrategyBacktestUseCase(
 			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
@@ -510,7 +510,7 @@ func newContractBacktestUseCaseWarmingUp(
 			FundingIntervalHours:   &fundingIntervalHours,
 			SpecificationUpdatedAt: &confirmedAt,
 		}, true, nil).Maybe()
-	boundaries.tierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+	boundaries.tierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).Maybe()
 
 	contractKCandles := make([]contractkcandle.ContractKCandle, 0, 2)
@@ -522,13 +522,13 @@ func newContractBacktestUseCaseWarmingUp(
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})
 	}
-	boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	boundaries.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(contractKCandles, nil).Maybe()
-	boundaries.settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	boundaries.settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
 	boundaries.settlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
-	boundaries.statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	boundaries.statisticRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractPositionStatistic{}, nil).Maybe()
 	boundaries.contractIndicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -587,15 +587,15 @@ func contractBacktestUseCaseFailures() []contractBacktestUseCaseFailure {
 				Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageUnavailable).Once()
 		}},
 		{name: "the ladder cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.tierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+			boundaries.tierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).
 				Return(nil, errStorageUnavailable).Once()
 		}},
 		{name: "the contract K candles cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			boundaries.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 				Return(nil, errStorageUnavailable).Once()
 		}},
 		{name: "the settlements cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			boundaries.settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 				Return(nil, errStorageUnavailable).Once()
 		}},
 		{name: "the settlement before the stretch cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
@@ -603,7 +603,7 @@ func contractBacktestUseCaseFailures() []contractBacktestUseCaseFailure {
 				Return(contractmarketdata.ContractFundingRateSettlement{}, false, errStorageUnavailable).Once()
 		}},
 		{name: "the position statistics cannot be read", failWith: func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			boundaries.statisticRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 				Return(nil, errStorageUnavailable).Once()
 		}},
 		{name: "the script fails", failWith: func(boundaries contractBacktestUseCaseMocks) {
@@ -661,7 +661,7 @@ func TestContractBacktestUseCaseRefusals(t *testing.T) {
 
 	t.Run("a stretch too short for two bars is refused", func(t *testing.T) {
 		contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-			boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			boundaries.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 				Return([]contractkcandle.ContractKCandle{}, nil).Once()
 		})
 
@@ -884,7 +884,7 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 	}
 	barCountsBySource := []int{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		boundaries.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(hourlyCandles, nil).Once()
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -987,7 +987,7 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 	}
 	captured := [][]contractkcandle.ContractKCandleVo{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		boundaries.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(hourlyCandles, nil).Once()
 		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", contractBacktestUseCaseStart, mock.Anything).
 			RunAndReturn(archivedTrade(contractBacktestUseCaseStart.Add(150*time.Minute), 104)).Once()
@@ -1043,7 +1043,7 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 	var readQuery kcandle.KCandleQueryDomain
 	barCountsBySource := []int{}
 	contractBacktestUseCase := newContractBacktestUseCaseUnderTest(t, func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		boundaries.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.ContractKCandle, error) {
 				readQuery = query
 

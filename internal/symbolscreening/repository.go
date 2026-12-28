@@ -6,7 +6,7 @@ import (
 )
 
 type ISymbolScreeningCandidateRepository interface {
-	FindByRun(executionContext context.Context, runID uint) ([]SymbolScreeningCandidate, error)
+	ListByRun(executionContext context.Context, runID uint) ([]SymbolScreeningCandidate, error)
 	Save(executionContext context.Context, candidate SymbolScreeningCandidate) error
 	// CancelUnfinished marks every candidate still waiting or being screened as cancelled.
 	CancelUnfinished(executionContext context.Context, runID uint) error
@@ -14,8 +14,8 @@ type ISymbolScreeningCandidateRepository interface {
 }
 
 type ISymbolScreeningFundingRateSettlementRepository interface {
-	// FindInRange includes the start and excludes the end, oldest first.
-	FindInRange(
+	// ListInRange includes the start and excludes the end, oldest first.
+	ListInRange(
 		executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
 	) ([]SymbolScreeningFundingRateSettlement, error)
 	SaveAll(executionContext context.Context, settlements []SymbolScreeningFundingRateSettlement) error
@@ -23,8 +23,8 @@ type ISymbolScreeningFundingRateSettlementRepository interface {
 }
 
 type ISymbolScreeningKCandleRepository interface {
-	// FindInRange includes the start and excludes the end, oldest first.
-	FindInRange(
+	// ListInRange includes the start and excludes the end, oldest first.
+	ListInRange(
 		executionContext context.Context, symbol string, interval string, startTime time.Time, endTime time.Time,
 	) ([]SymbolScreeningKCandle, error)
 	// SaveAll replaces candles already kept for the same symbol, interval and open time.
@@ -35,21 +35,21 @@ type ISymbolScreeningKCandleRepository interface {
 type ISymbolScreeningProfileRepository interface {
 	// Save creates a profile without an ID and rewrites the one with it.
 	Save(executionContext context.Context, profile SymbolScreeningProfile) (SymbolScreeningProfile, error)
-	FindOneOwned(executionContext context.Context, ownerID uint, id uint) (SymbolScreeningProfile, bool, error)
-	FindAllByOwner(executionContext context.Context, ownerID uint) ([]SymbolScreeningProfile, error)
+	FindByOwnerAndID(executionContext context.Context, ownerID uint, id uint) (SymbolScreeningProfile, bool, error)
+	ListByOwner(executionContext context.Context, ownerID uint) ([]SymbolScreeningProfile, error)
 	// ExistsName ignores the profile being rewritten, so keeping one's own name is not a clash.
 	ExistsName(executionContext context.Context, ownerID uint, name string, exceptID uint) (bool, error)
 	DeleteOwned(executionContext context.Context, ownerID uint, id uint) error
-	// FindNamesByStrategyScript names, in name order, the profiles screening with the script.
-	FindNamesByStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error)
+	// ListNamesByStrategyScript names, in name order, the profiles screening with the script.
+	ListNamesByStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error)
 }
 
 // ISymbolScreeningRunRepository guards writes from a runner with the run still running under its replica, so a cancel or a sweep is never overwritten.
 type ISymbolScreeningRunRepository interface {
 	// Save writes a new run together with its candidates.
 	Save(executionContext context.Context, run SymbolScreeningRun) (SymbolScreeningRun, error)
-	FindOneOwned(executionContext context.Context, ownerID uint, id uint) (SymbolScreeningRun, bool, error)
-	FindPageByOwner(
+	FindByOwnerAndID(executionContext context.Context, ownerID uint, id uint) (SymbolScreeningRun, bool, error)
+	ListPageByOwner(
 		executionContext context.Context, ownerID uint, query SymbolScreeningRunListQueryDto,
 	) ([]SymbolScreeningRun, int64, error)
 	CountActiveByOwner(executionContext context.Context, ownerID uint) (int, error)

@@ -21,8 +21,8 @@ type IReplicaHeartbeatRepository interface {
 	// Beat records that replicaName was alive at seenAt.
 	Beat(executionContext context.Context, replicaName string, seenAt time.Time) error
 
-	// FindSeenSince returns every replica that beat at or after since.
-	FindSeenSince(executionContext context.Context, since time.Time) ([]string, error)
+	// ListSeenSince returns every replica that beat at or after since.
+	ListSeenSince(executionContext context.Context, since time.Time) ([]string, error)
 }
 
 // IInterruptedWorkFailer is one kind of work that lives only in the replica that started it.

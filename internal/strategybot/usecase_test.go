@@ -91,7 +91,7 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 	storedAutoOrders := []autoorder.ContractAutoOrder{}
 	autoOrderReadFailure := error(nil)
 	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(t)
-	contractAutoOrderRepository.EXPECT().FindByBotRunNumbers(mock.Anything, mock.Anything, mock.Anything).
+	contractAutoOrderRepository.EXPECT().ListByBotRunNumbers(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(context.Context, uint, []int) ([]autoorder.ContractAutoOrder, error) {
 			return storedAutoOrders, autoOrderReadFailure
 		}).Maybe()
@@ -113,9 +113,9 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 			return work(executionContext)
 		}).Maybe()
 	// The locked read answers whatever the plain read is set up to answer in each test.
-	strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, mock.Anything).
+	strategyBotRepository.EXPECT().FindByIDLocked(mock.Anything, mock.Anything).
 		RunAndReturn(func(executionContext context.Context, id uint) (strategybot.StrategyBot, error) {
-			return strategyBotRepository.FindOne(executionContext, id)
+			return strategyBotRepository.FindByID(executionContext, id)
 		}).Maybe()
 
 	telegramDeliveryUseCase := telegramdelivery.NewTelegramDeliveryUseCase(
@@ -160,7 +160,7 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 
 func (underTest strategyBotUseCaseUnderTest) expectTheNamedTradingStrategyIsThisPersons() {
 	underTest.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, botsTradingStrategyID).
+		FindByID(mock.Anything, botsTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "黃金交叉",
 		}, nil).Once()
@@ -216,7 +216,7 @@ func TestStrategyBotUseCaseCreateRefusesATradingStrategyThisPersonCannotSee(t *t
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, botsTradingStrategyID).
+		FindByID(mock.Anything, botsTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotStrangerID, Name: "別人的",
 		}, nil).Once()
@@ -231,7 +231,7 @@ func TestStrategyBotUseCaseCreateRefusesATradingStrategyThisPersonCannotSee(t *t
 func TestStrategyBotUseCaseReadsAndListsOnlyThisPersonsBots(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotStopped), nil).Times(2)
 
 	botDto, getError := underTest.strategyBotUseCase.GetStrategyBot(
@@ -249,7 +249,7 @@ func TestStrategyBotUseCaseListHandsBackAnEmptyListRatherThanARefusal(t *testing
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.strategyBotRepository.EXPECT().
-		FindAllByOwner(mock.Anything, strategyBotOwnerID).
+		ListByOwner(mock.Anything, strategyBotOwnerID).
 		Return([]strategybot.StrategyBot{}, nil).Once()
 
 	botDtos, listError := underTest.strategyBotUseCase.ListStrategyBots(
@@ -263,7 +263,7 @@ func TestStrategyBotUseCaseUpdateRefusesWhileTheBotIsRunning(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Maybe()
 
 	writeDto := aBotWrite()
@@ -279,7 +279,7 @@ func TestStrategyBotUseCaseUpdateRefusesWhileTheBotIsRunning(t *testing.T) {
 func TestStrategyBotUseCaseDeleteDoesNotAskForAStopFirst(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 	underTest.strategyBotRepository.EXPECT().Delete(mock.Anything, strategyBotID).Return(nil).Once()
 
@@ -290,7 +290,7 @@ func TestStrategyBotUseCaseDeleteDoesNotAskForAStopFirst(t *testing.T) {
 func TestStrategyBotUseCaseDeleteKeepsABotWhoseEntryOrderStillRests(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	*underTest.outstandingEntry = true
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 	// No Delete expectation: deleting fails the test.
 
@@ -304,7 +304,7 @@ func TestStrategyBotUseCaseDeleteKeepsABotWhoseEntryOrderStillRests(t *testing.T
 func TestStrategyBotUseCaseDeleteReportsEntryOrdersThatCannotBeRead(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	*underTest.autoOrderReadFailure = errors.New("the database went away")
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotStopped), nil).Once()
 
 	deleteError := underTest.strategyBotUseCase.DeleteStrategyBot(
@@ -318,9 +318,9 @@ func TestStrategyBotUseCaseStartRefusesWithNowhereToBeSpokenTo(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.telegramDeliveryRepository.EXPECT().
-		FindOneByUser(mock.Anything, strategyBotOwnerID).
+		FindByUser(mock.Anything, strategyBotOwnerID).
 		Return(telegramdelivery.TelegramDelivery{}, telegramdelivery.ErrTelegramDeliveryNotConfigured).Once()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotStopped), nil).Once()
 	underTest.strategyBotRepository.EXPECT().
 		CountRunningByOwner(mock.Anything, strategyBotOwnerID).Return(0, nil).Once()
@@ -335,9 +335,9 @@ func TestStrategyBotUseCaseStartRefusesAtTheRunningLimitWithoutStoppingAnything(
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.telegramDeliveryRepository.EXPECT().
-		FindOneByUser(mock.Anything, strategyBotOwnerID).
+		FindByUser(mock.Anything, strategyBotOwnerID).
 		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Maybe()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotStopped), nil).Once()
 	underTest.strategyBotRepository.EXPECT().
 		CountRunningByOwner(mock.Anything, strategyBotOwnerID).Return(10, nil).Once()
@@ -356,9 +356,9 @@ func TestStrategyBotUseCaseStartPutsTheBotToWorkDueImmediately(t *testing.T) {
 	stopped.HaltReason = string(strategybot.StrategyBotHaltScriptFailed)
 
 	underTest.telegramDeliveryRepository.EXPECT().
-		FindOneByUser(mock.Anything, strategyBotOwnerID).
+		FindByUser(mock.Anything, strategyBotOwnerID).
 		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Maybe()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(stopped, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(stopped, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().
 		CountRunningByOwner(mock.Anything, strategyBotOwnerID).Return(0, nil).Once()
 	underTest.strategyBotRepository.EXPECT().
@@ -386,9 +386,9 @@ func TestStrategyBotUseCaseStartingAlreadyRunningChangesNothing(t *testing.T) {
 	running.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 
 	underTest.telegramDeliveryRepository.EXPECT().
-		FindOneByUser(mock.Anything, strategyBotOwnerID).
+		FindByUser(mock.Anything, strategyBotOwnerID).
 		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Once()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(running, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(running, nil).Maybe()
 
 	botDto, startError := underTest.strategyBotUseCase.StartStrategyBot(
 		context.Background(), strategyBotOwnerID, strategyBotID)
@@ -402,7 +402,7 @@ func TestStrategyBotUseCaseStartingAlreadyRunningChangesNothing(t *testing.T) {
 func TestStrategyBotUseCaseStoppingAnAlreadyStoppedBotIsNotAFailure(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotStopped), nil).Once()
 	underTest.strategyBotRepository.EXPECT().
 		UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
@@ -417,7 +417,7 @@ func TestStrategyBotUseCaseStoppingAnAlreadyStoppedBotIsNotAFailure(t *testing.T
 func TestStrategyBotUseCaseStopRefusesToTouchSomebodyElsesBot(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 
 	_, stopError := underTest.strategyBotUseCase.StopStrategyBot(
@@ -435,7 +435,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 		{
 			name: "deleting one that cannot be read",
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
-				underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+				underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 					Return(strategybot.StrategyBot{}, errors.New("the database went away")).Once()
 			},
 			act: func(underTest strategyBotUseCaseUnderTest) error {
@@ -447,7 +447,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			name: "listing when the read fails",
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.strategyBotRepository.EXPECT().
-					FindAllByOwner(mock.Anything, strategyBotOwnerID).
+					ListByOwner(mock.Anything, strategyBotOwnerID).
 					Return(nil, errors.New("the database went away")).Once()
 			},
 			act: func(underTest strategyBotUseCaseUnderTest) error {
@@ -461,7 +461,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			name: "starting when the delivery setting cannot be read",
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.telegramDeliveryRepository.EXPECT().
-					FindOneByUser(mock.Anything, strategyBotOwnerID).
+					FindByUser(mock.Anything, strategyBotOwnerID).
 					Return(telegramdelivery.TelegramDelivery{}, errors.New("the database went away")).Once()
 			},
 			act: func(underTest strategyBotUseCaseUnderTest) error {
@@ -475,9 +475,9 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			name: "starting when the running bots cannot be counted",
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.telegramDeliveryRepository.EXPECT().
-					FindOneByUser(mock.Anything, strategyBotOwnerID).
+					FindByUser(mock.Anything, strategyBotOwnerID).
 					Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Once()
-				underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+				underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 					Return(storedBot(strategybot.StrategyBotStopped), nil).Maybe()
 				underTest.strategyBotRepository.EXPECT().
 					CountRunningByOwner(mock.Anything, strategyBotOwnerID).
@@ -494,9 +494,9 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			name: "starting when the new state cannot be written",
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.telegramDeliveryRepository.EXPECT().
-					FindOneByUser(mock.Anything, strategyBotOwnerID).
+					FindByUser(mock.Anything, strategyBotOwnerID).
 					Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Once()
-				underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+				underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 					Return(storedBot(strategybot.StrategyBotStopped), nil).Maybe()
 				underTest.strategyBotRepository.EXPECT().
 					CountRunningByOwner(mock.Anything, strategyBotOwnerID).Return(0, nil).Once()
@@ -514,7 +514,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 		{
 			name: "stopping when the new state cannot be written",
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
-				underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+				underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 					Return(storedBot(strategybot.StrategyBotRunning), nil).Maybe()
 				underTest.strategyBotRepository.EXPECT().
 					UpdateRunState(mock.Anything, mock.Anything).
@@ -545,7 +545,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			name: "rewriting when the bot cannot be read",
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.expectTheNamedTradingStrategyIsThisPersons()
-				underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+				underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 					Return(strategybot.StrategyBot{}, errors.New("the database went away")).Once()
 			},
 			act: func(underTest strategyBotUseCaseUnderTest) error {
@@ -561,7 +561,7 @@ func TestStrategyBotUseCaseReportsStorageThatCouldNotAnswer(t *testing.T) {
 			name: "rewriting when the write fails",
 			arrange: func(underTest strategyBotUseCaseUnderTest) {
 				underTest.expectTheNamedTradingStrategyIsThisPersons()
-				underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+				underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 					Return(storedBot(strategybot.StrategyBotStopped), nil).Maybe()
 				underTest.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
 					Return(strategybot.StrategyBot{}, errors.New("the database went away")).Once()
@@ -591,7 +591,7 @@ func TestStrategyBotUseCaseRewriteRefusesATradingStrategyThisPersonCannotSee(t *
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, botsTradingStrategyID).
+		FindByID(mock.Anything, botsTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotStrangerID, Name: "別人的",
 		}, nil).Once()
@@ -609,9 +609,9 @@ func TestStrategyBotUseCaseTellsItsOwnerWhenABotStartsAndStops(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.telegramDeliveryRepository.EXPECT().
-		FindOneByUser(mock.Anything, strategyBotOwnerID).
+		FindByUser(mock.Anything, strategyBotOwnerID).
 		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Maybe()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotStopped), nil).Once()
 	underTest.strategyBotRepository.EXPECT().
 		CountRunningByOwner(mock.Anything, strategyBotOwnerID).Return(0, nil).Once()
@@ -630,9 +630,9 @@ func TestStrategyBotUseCaseSaysNothingWhenTheButtonChangedNothing(t *testing.T) 
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
 	underTest.telegramDeliveryRepository.EXPECT().
-		FindOneByUser(mock.Anything, strategyBotOwnerID).
+		FindByUser(mock.Anything, strategyBotOwnerID).
 		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Maybe()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 	_, startError := underTest.strategyBotUseCase.StartStrategyBot(
 		context.Background(), strategyBotOwnerID, strategyBotID)
@@ -646,7 +646,7 @@ func TestStrategyBotUseCaseStopsEvenWhenItCannotSaySo(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	*underTest.enqueueFailure = errors.New("the database went away")
 
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 	underTest.strategyBotRepository.EXPECT().
 		UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
@@ -660,7 +660,7 @@ func TestStrategyBotUseCaseStopsEvenWhenItCannotSaySo(t *testing.T) {
 
 func TestStrategyBotUseCaseQueuesWhatABotSaysAboutItselfForAnHour(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 
@@ -680,10 +680,10 @@ func TestStrategyBotUseCaseQueuesWhatABotSaysAboutItselfForAnHour(t *testing.T) 
 func TestStrategyBotUseCaseListsWhatABotHasBeenDoing(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 	underTest.strategyBotRunRecordRepository.EXPECT().
-		FindLatestByBot(mock.Anything, strategyBotID, "").
+		ListLatestByBot(mock.Anything, strategyBotID, "").
 		Return([]strategybot.StrategyBotRunRecord{
 			{RunNumber: 2, RanAt: time.Date(2026, 9, 16, 13, 5, 0, 0, time.UTC), Result: "buy"},
 			{RunNumber: 1, RanAt: time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC), Result: "hold"},
@@ -702,7 +702,7 @@ func TestStrategyBotUseCaseListsWhatABotHasBeenDoing(t *testing.T) {
 func TestStrategyBotUseCaseRefusesSomebodyElsesHistory(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 
 	_, listError := underTest.strategyBotUseCase.ListRunRecords(
@@ -770,7 +770,7 @@ func TestStrategyBotUseCaseRewritesTheListOfWatchedSymbols(t *testing.T) {
 			underTest.expectTheNamedTradingStrategyIsThisPersons()
 			underTest.unsettledAutoOrderSymbols["ETHUSDT"] = testCase.ethereumInWork
 			stored := aStoppedBotWatchingBitcoinAndEthereum(testCase.ethereumHolds)
-			underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(stored, nil).Maybe()
+			underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(stored, nil).Maybe()
 			if testCase.expectedRefusal == nil {
 				underTest.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
 					RunAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
@@ -802,9 +802,9 @@ func TestStrategyBotUseCaseStartRevivesEveryWatchedSymbolButKeepsWhatAutoOrdersO
 	stopped.WatchedSymbols[1].AutoOrderPositionQuantity = decimal.RequireFromString("0.5")
 	stopped.WatchedSymbols[1].HaltReason = string(strategybot.StrategyBotHaltScriptFailed)
 	stopped.WatchedSymbols[1].Conflicting = true
-	underTest.telegramDeliveryRepository.EXPECT().FindOneByUser(mock.Anything, strategyBotOwnerID).
+	underTest.telegramDeliveryRepository.EXPECT().FindByUser(mock.Anything, strategyBotOwnerID).
 		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).Maybe()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(stopped, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(stopped, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().CountRunningByOwner(mock.Anything, strategyBotOwnerID).Return(0, nil).Once()
 	started := strategybot.StrategyBot{}
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).
@@ -833,7 +833,7 @@ func TestStrategyBotUseCaseStartRevivesEveryWatchedSymbolButKeepsWhatAutoOrdersO
 func TestStrategyBotUseCaseKeepsTheSymbolsWhenItCannotTellWhetherOneIsDone(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(aStoppedBotWatchingBitcoinAndEthereum(""), nil).Maybe()
 	*underTest.autoOrderReadFailure = errors.New("the database went away")
 	writeDto := aBotWrite()
@@ -848,9 +848,9 @@ func TestStrategyBotUseCaseKeepsTheSymbolsWhenTheBotCannotBeHeld(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
 	lockFailure := errors.New("the database went away")
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(aStoppedBotWatchingBitcoinAndEthereum(""), nil).Once()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(strategybot.StrategyBot{}, lockFailure).Once()
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
@@ -862,7 +862,7 @@ func TestStrategyBotUseCaseKeepsTheSymbolsWhenTheBotCannotBeHeld(t *testing.T) {
 
 func TestStrategyBotUseCaseRefusesAHistoryNarrowedToAnUnreadableSymbol(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 
 	_, listError := underTest.strategyBotUseCase.ListRunRecords(
@@ -891,7 +891,7 @@ func TestStrategyBotUseCaseRefusesAContractBotWhenAnyOfItsSymbolsCannotBeTraded(
 			underTest.expectTheContract(true, aLadderAllowing(125))
 			underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "DOGEUSDT").
 				Return(tradingsymbol.ContractTradingSymbol{Symbol: "DOGEUSDT", IsWatched: testCase.dogeWatched}, true, nil).Once()
-			underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, "DOGEUSDT").
+			underTest.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, "DOGEUSDT").
 				Return(testCase.dogeLadder, nil).Once()
 			writeDto := aContractBotWrite()
 			writeDto.Symbols = []string{"BTCUSDT", "DOGEUSDT"}
@@ -910,9 +910,9 @@ func TestStrategyBotUseCaseRefusesAContractBotWhenAnyOfItsSymbolsCannotBeTraded(
 func TestStrategyBotUseCaseRefusesARewriteOfABotStartedMeanwhile(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(aStoppedBotWatchingBitcoinAndEthereum(""), nil).Once()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(storedBot(strategybot.StrategyBotRunning), nil).Once()
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
@@ -940,7 +940,7 @@ func TestHaltForRefusedMessageLeavesTheBotRunningForAReasonThatHaltsNothing(t *t
 					return work(executionContext)
 				}).Once()
 			strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
-			strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, uint(3)).
+			strategyBotRepository.EXPECT().FindByIDLocked(mock.Anything, uint(3)).
 				Return(strategybot.StrategyBot{ID: 3, RunState: string(strategybot.StrategyBotRunning)}, nil).Once()
 			// No UpdateRunState expectation: a bot that was not halted is not written.
 			strategyBotAccessUseCase := strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, transactionRepository)

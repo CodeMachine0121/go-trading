@@ -58,32 +58,32 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 
 	contractKCandleRepository := contractkcandle.NewMockContractKCandleRepository(t)
 	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
-	settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
 	settlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
 	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
-	statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	statisticRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractPositionStatistic{}, nil).Maybe()
 	contractTradingSymbolReader := NewMockContractTradingSymbolReader(t)
 	tierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
-	tierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+	tierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).Maybe()
 	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(t)
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, contractRouterScriptID).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, contractRouterScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: contractRouterScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 			MarketDataKind: string(market.MarketDataKindContractKCandle),
 		}, nil).Maybe()
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, contractRouterKCandleScriptID).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, contractRouterKCandleScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: contractRouterKCandleScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 			MarketDataKind: string(market.MarketDataKindKCandle),
 		}, nil).Maybe()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 
@@ -211,7 +211,7 @@ func TestSubmitContractBacktestEndpoint(t *testing.T) {
 	t.Run("a contract trading strategy is queued under the trading mode it was sent and its name", func(t *testing.T) {
 		fixture := newContractBacktestRouterUnderTest(t)
 		fixture.expectASpecifiedSymbol()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractRouterStrategyID).
 			Return(aContractRouterStrategy(), nil).Once()
 		fixture.runs.expectQueued()
 
@@ -276,7 +276,7 @@ func TestSubmitContractBacktestEndpointRefusesBeforeQueueing(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newContractBacktestRouterUnderTest(t)
 			fixture.expectASpecifiedSymbol()
-			fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+			fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractRouterStrategyID).
 				Return(aContractRouterStrategy(), nil).Maybe()
 			fixture.runs.ownerHasActive(0)
 
@@ -296,7 +296,7 @@ func TestSubmitContractBacktestEndpointRefusesBeforeQueueing(t *testing.T) {
 
 func TestSubmitContractTradingStrategyBacktestEndpointForSomebodyElsesStrategy(t *testing.T) {
 	fixture := newContractBacktestRouterUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractRouterStrategyID).
 		Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(contractRouterStrategyID)).Once()
 
 	response := fixture.post("/trading-strategies/11/contract-backtests", fmt.Sprintf(contractTradingStrategyBacktestBody, ""))
@@ -309,7 +309,7 @@ func TestSubmitContractBacktestEndpointsAtTheOwnerLimit(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			fixture := newContractBacktestRouterUnderTest(t)
 			fixture.expectASpecifiedSymbol()
-			fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+			fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractRouterStrategyID).
 				Return(aContractRouterStrategy(), nil).Maybe()
 			fixture.runs.ownerHasActive(routerBacktestRunOwnerActiveLimit)
 

@@ -14,7 +14,7 @@ func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 
 		userDto, err := fixture.authenticationUseCase.IdentifyUser(t.Context(), "a-signed-token")
@@ -47,7 +47,7 @@ func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(mock.Anything).Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(User{}, ErrUserNotFound).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyUser(t.Context(), "a-signed-token")
@@ -61,7 +61,7 @@ func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
 		storageFailure := errors.New("find user: connection closed")
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(mock.Anything).Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(User{}, storageFailure).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyUser(t.Context(), "a-signed-token")
@@ -76,7 +76,7 @@ func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 
 		userDto, err := fixture.authenticationUseCase.IdentifyUser(t.Context(), "a-signed-token")
@@ -92,7 +92,7 @@ func TestAuthenticationUseCaseIdentifyUser(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(aLetInUser(7, "james@example.com"), nil).Once()
 
 		userDto, err := fixture.authenticationUseCase.IdentifyUser(t.Context(), "a-signed-token")
@@ -108,7 +108,7 @@ func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(aLetInUser(7, "james@example.com"), nil).Once()
 
 		userDto, err := fixture.authenticationUseCase.IdentifyActivatedUser(t.Context(), "a-signed-token")
@@ -122,7 +122,7 @@ func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyActivatedUser(t.Context(), "a-signed-token")
@@ -140,7 +140,7 @@ func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyActivatedUser(t.Context(), "a-signed-token")
@@ -181,7 +181,7 @@ func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(mock.Anything).Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(User{}, ErrUserNotFound).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyActivatedUser(t.Context(), "a-signed-token")
@@ -195,7 +195,7 @@ func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 		storageFailure := errors.New("find user: connection closed")
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(mock.Anything).Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(User{}, storageFailure).Once()
 
 		_, err := fixture.authenticationUseCase.IdentifyActivatedUser(t.Context(), "a-signed-token")
@@ -213,10 +213,10 @@ func TestAuthenticationUseCaseIdentifyActivatedUser(t *testing.T) {
 			UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Times(2)
 		mock.InOrder(
 			fixture.userRepository.EXPECT().
-				FindOne(mock.Anything, uint(7)).
+				FindByID(mock.Anything, uint(7)).
 				Return(aStoredUser(7, "james@example.com"), nil).Once(),
 			fixture.userRepository.EXPECT().
-				FindOne(mock.Anything, uint(7)).
+				FindByID(mock.Anything, uint(7)).
 				Return(aLetInUser(7, "james@example.com"), nil).Once(),
 		)
 
@@ -252,7 +252,7 @@ func TestAuthenticationUseCaseIdentifyActivatedWebUser(t *testing.T) {
 				UserID: 7, Audience: testCase.audience, ConnectorClientIdentifier: testCase.connectorClientIdentifier,
 				ExpiresAt: accessTokenExpiry,
 			}, nil).Once()
-			fixture.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+			fixture.userRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 				Return(aLetInUser(7, "james@example.com"), nil).Maybe()
 
 			userDto, err := fixture.authenticationUseCase.IdentifyActivatedWebUser(t.Context(), "a-signed-token")

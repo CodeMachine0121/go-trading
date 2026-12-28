@@ -81,7 +81,7 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 	markets := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
 	candles := kcandle.NewMockKCandleRepository(t)
-	candles.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
+	candles.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
 			desk.lines = append(desk.lines, fmt.Sprintf("  reads candles of %s from %s to %s at most %d",
 				query.Symbol(), query.StartTime().Format(time.RFC3339), query.EndTime().Format(time.RFC3339), limit))
@@ -94,13 +94,13 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 
 			return candles, nil
 		}).Maybe()
-	candles.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	candles.EXPECT().ListLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	candleDays := kcandle.NewMockKCandleSummaryDayRepository(t)
-	candleDays.EXPECT().FindDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+	candleDays.EXPECT().ListDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
 
 	symbols := tradingsymbol.NewMockTradingSymbolRepository(t)
-	symbols.EXPECT().FindAll(mock.Anything).
+	symbols.EXPECT().List(mock.Anything).
 		Return([]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil).Maybe()
 	symbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
@@ -108,15 +108,15 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 		}).Maybe()
 
 	scripts := strategyscript.NewMockStrategyScriptRepository(t)
-	scripts.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
+	scripts.EXPECT().FindByID(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (strategyscript.StrategyScript, error) { return deskScript(id) }).Maybe()
-	scripts.EXPECT().FindAllOwnedBy(mock.Anything, mock.Anything).RunAndReturn(
+	scripts.EXPECT().ListByOwner(mock.Anything, mock.Anything).RunAndReturn(
 		func(context.Context, uint) ([]strategyscript.StrategyScript, error) {
 			script, _ := deskScript(deskViewersID)
 
 			return []strategyscript.StrategyScript{script}, nil
 		}).Maybe()
-	scripts.EXPECT().FindAllPublished(mock.Anything).Return(nil, nil).Maybe()
+	scripts.EXPECT().ListPublished(mock.Anything).Return(nil, nil).Maybe()
 	scripts.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, script strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 			desk.keep("saves script", script)
@@ -131,7 +131,7 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 			return script, nil
 		}).Maybe()
 	publishedScripts := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedScripts.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedScripts.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 	scriptAccess := strategyscript.NewStrategyScriptAccessUseCase(scripts, publishedScripts)
 
@@ -143,14 +143,14 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 
 		return nil, nil
 	}
-	bots.EXPECT().FindAllByStrategyScript(mock.Anything, mock.Anything).RunAndReturn(botsUsing).Maybe()
-	bots.EXPECT().FindAllByTradingStrategy(mock.Anything, mock.Anything).RunAndReturn(botsUsing).Maybe()
+	bots.EXPECT().ListByStrategyScript(mock.Anything, mock.Anything).RunAndReturn(botsUsing).Maybe()
+	bots.EXPECT().ListByTradingStrategy(mock.Anything, mock.Anything).RunAndReturn(botsUsing).Maybe()
 	botAccess := strategybot.NewStrategyBotAccessUseCase(bots, nil)
 
 	strategies := tradingstrategy.NewMockTradingStrategyRepository(t)
-	strategies.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
+	strategies.EXPECT().FindByID(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (tradingstrategy.TradingStrategy, error) { return deskStrategy(id) }).Maybe()
-	strategies.EXPECT().FindAllByOwner(mock.Anything, mock.Anything).RunAndReturn(
+	strategies.EXPECT().ListByOwner(mock.Anything, mock.Anything).RunAndReturn(
 		func(context.Context, uint) ([]tradingstrategy.TradingStrategy, error) {
 			strategy, _ := deskStrategy(deskViewersID)
 
@@ -165,7 +165,7 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 
 			return strategy, nil
 		}).Maybe()
-	strategies.EXPECT().FindNamesByStrategyScript(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	strategies.EXPECT().ListNamesByStrategyScript(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	strategyUseCase := tradingstrategy.NewTradingStrategyUseCase(strategies, scriptAccess, botAccess)
 
 	scriptRuns := indicator.NewMockIndicatorScriptProxy(t)
@@ -193,7 +193,7 @@ func newAssistantDesk(t *testing.T) *assistantDesk {
 		}).Maybe()
 
 	boards := chartdrawing.NewMockChartDrawingBoardRepository(t)
-	boards.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
+	boards.EXPECT().FindByOwnerAndSymbol(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, boardMarket string, symbol string) (chartdrawing.ChartDrawingBoard, bool, error) {
 			conversationID, turnID := uint(4), uint(40)
 
@@ -266,7 +266,7 @@ func (desk *assistantDesk) conversations(t *testing.T) *MockConversationReposito
 	}
 	conversations := NewMockConversationRepository(t)
 	conversations.EXPECT().SumUsageBetween(mock.Anything, mock.Anything, mock.Anything).Return(999, nil).Maybe()
-	conversations.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
+	conversations.EXPECT().FindByID(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (Conversation, error) {
 			switch id {
 			case deskViewersID:
@@ -281,7 +281,7 @@ func (desk *assistantDesk) conversations(t *testing.T) *MockConversationReposito
 
 			return Conversation{}, ConversationNotFound(id)
 		}).Maybe()
-	conversations.EXPECT().FindAllOwnedBy(mock.Anything, mock.Anything).
+	conversations.EXPECT().ListByOwner(mock.Anything, mock.Anything).
 		Return([]Conversation{{ID: deskViewersID, OwnerID: assistantViewerID, LastActiveAt: deskNow, Turns: turns}}, nil).Maybe()
 	conversations.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, conversation Conversation) (Conversation, error) {
@@ -317,7 +317,7 @@ func (desk *assistantDesk) pendingRevisions(t *testing.T) *MockAssistantPendingR
 
 			return revision, nil
 		}).Maybe()
-	revisions.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
+	revisions.EXPECT().FindByID(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (AssistantPendingRevision, error) {
 			if revision, found := desk.revisions[id]; found {
 				return revision, nil

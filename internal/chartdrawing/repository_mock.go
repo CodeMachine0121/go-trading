@@ -46,12 +46,12 @@ func (_m *MockChartDrawingBoardRepository) EXPECT() *MockChartDrawingBoardReposi
 	return &MockChartDrawingBoardRepository_Expecter{mock: &_m.Mock}
 }
 
-// FindOne provides a mock function for the type MockChartDrawingBoardRepository
-func (_mock *MockChartDrawingBoardRepository) FindOne(executionContext context.Context, ownerID uint, market string, symbol string) (ChartDrawingBoard, bool, error) {
+// FindByOwnerAndSymbol provides a mock function for the type MockChartDrawingBoardRepository
+func (_mock *MockChartDrawingBoardRepository) FindByOwnerAndSymbol(executionContext context.Context, ownerID uint, market string, symbol string) (ChartDrawingBoard, bool, error) {
 	ret := _mock.Called(executionContext, ownerID, market, symbol)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOne")
+		panic("no return value specified for FindByOwnerAndSymbol")
 	}
 
 	var r0 ChartDrawingBoard
@@ -78,21 +78,21 @@ func (_mock *MockChartDrawingBoardRepository) FindOne(executionContext context.C
 	return r0, r1, r2
 }
 
-// MockChartDrawingBoardRepository_FindOne_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOne'
-type MockChartDrawingBoardRepository_FindOne_Call struct {
+// MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByOwnerAndSymbol'
+type MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call struct {
 	*mock.Call
 }
 
-// FindOne is a helper method to define mock.On call
+// FindByOwnerAndSymbol is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - ownerID uint
 //   - market string
 //   - symbol string
-func (_e *MockChartDrawingBoardRepository_Expecter) FindOne(executionContext any, ownerID any, market any, symbol any) *MockChartDrawingBoardRepository_FindOne_Call {
-	return &MockChartDrawingBoardRepository_FindOne_Call{Call: _e.mock.On("FindOne", executionContext, ownerID, market, symbol)}
+func (_e *MockChartDrawingBoardRepository_Expecter) FindByOwnerAndSymbol(executionContext any, ownerID any, market any, symbol any) *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call {
+	return &MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call{Call: _e.mock.On("FindByOwnerAndSymbol", executionContext, ownerID, market, symbol)}
 }
 
-func (_c *MockChartDrawingBoardRepository_FindOne_Call) Run(run func(executionContext context.Context, ownerID uint, market string, symbol string)) *MockChartDrawingBoardRepository_FindOne_Call {
+func (_c *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call) Run(run func(executionContext context.Context, ownerID uint, market string, symbol string)) *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -120,12 +120,12 @@ func (_c *MockChartDrawingBoardRepository_FindOne_Call) Run(run func(executionCo
 	return _c
 }
 
-func (_c *MockChartDrawingBoardRepository_FindOne_Call) Return(chartDrawingBoard ChartDrawingBoard, b bool, err error) *MockChartDrawingBoardRepository_FindOne_Call {
+func (_c *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call) Return(chartDrawingBoard ChartDrawingBoard, b bool, err error) *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call {
 	_c.Call.Return(chartDrawingBoard, b, err)
 	return _c
 }
 
-func (_c *MockChartDrawingBoardRepository_FindOne_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, market string, symbol string) (ChartDrawingBoard, bool, error)) *MockChartDrawingBoardRepository_FindOne_Call {
+func (_c *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, market string, symbol string) (ChartDrawingBoard, bool, error)) *MockChartDrawingBoardRepository_FindByOwnerAndSymbol_Call {
 	_c.Call.Return(run)
 	return _c
 }

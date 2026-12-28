@@ -51,7 +51,7 @@ func newPortfolioUseCase(
 	t.Helper()
 	now := func() time.Time { return backtestRunUseCaseNow }
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
-	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			kCandles := make([]kcandle.KCandle, 0)
 			for hour, closePrice := range closes[query.Symbol()] {

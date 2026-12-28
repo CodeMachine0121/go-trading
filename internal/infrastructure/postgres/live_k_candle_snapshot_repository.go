@@ -34,7 +34,7 @@ func (liveKCandleSnapshotRepository *LiveKCandleSnapshotRepository) Save(
 	return nil
 }
 
-func (liveKCandleSnapshotRepository *LiveKCandleSnapshotRepository) FindObservedAfter(
+func (liveKCandleSnapshotRepository *LiveKCandleSnapshotRepository) ListObservedAfter(
 	executionContext context.Context, symbols []string, since time.Time,
 ) ([]livefollow.LiveKCandleSnapshot, error) {
 	snapshots := []livefollow.LiveKCandleSnapshot{}

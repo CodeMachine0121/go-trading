@@ -15,7 +15,7 @@ func NewOwnedConversationUseCase(conversationRepository IConversationRepository)
 func (ownedConversationUseCase *OwnedConversationUseCase) Get(
 	executionContext context.Context, viewerID uint, id uint,
 ) (ConversationDomain, error) {
-	conversation, findError := ownedConversationUseCase.conversationRepository.FindOne(executionContext, id)
+	conversation, findError := ownedConversationUseCase.conversationRepository.FindByID(executionContext, id)
 	if findError != nil {
 		return ConversationDomain{}, findError
 	}

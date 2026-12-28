@@ -9,8 +9,8 @@ import (
 
 type IConnectorClientRepository interface {
 	Save(executionContext context.Context, connectorClient ConnectorClient) (ConnectorClient, error)
-	// FindOneByClientIdentifier returns ErrConnectorClientNotFound when absent.
-	FindOneByClientIdentifier(executionContext context.Context, clientIdentifier string) (ConnectorClient, error)
+	// FindByClientIdentifier returns ErrConnectorClientNotFound when absent.
+	FindByClientIdentifier(executionContext context.Context, clientIdentifier string) (ConnectorClient, error)
 }
 
 // IConnectorAuthorizationRequestRepository decides a request at write time, so two concurrent decisions cannot both succeed.
@@ -18,8 +18,8 @@ type IConnectorAuthorizationRequestRepository interface {
 	Save(
 		executionContext context.Context, authorizationRequest ConnectorAuthorizationRequest,
 	) (ConnectorAuthorizationRequest, error)
-	// FindOneByRequestIdentifier returns decided and expired requests too; ErrConnectorAuthorizationRequestNotFound when absent.
-	FindOneByRequestIdentifier(
+	// FindByRequestIdentifier returns decided and expired requests too; ErrConnectorAuthorizationRequestNotFound when absent.
+	FindByRequestIdentifier(
 		executionContext context.Context, requestIdentifier string,
 	) (ConnectorAuthorizationRequest, error)
 	// Approve marks the request decided at decidedAt and stores the code in one transaction, only if still undecided; otherwise ErrConnectorAuthorizationRequestNotFound.
@@ -32,8 +32,8 @@ type IConnectorAuthorizationRequestRepository interface {
 }
 
 type IConnectorAuthorizationCodeRepository interface {
-	// FindOneByDigest returns redeemed codes too, because presenting one is the signal of a leaked code; ErrConnectorAuthorizationCodeNotFound when absent.
-	FindOneByDigest(executionContext context.Context, codeDigest string) (ConnectorAuthorizationCode, error)
+	// FindByDigest returns redeemed codes too, because presenting one is the signal of a leaked code; ErrConnectorAuthorizationCodeNotFound when absent.
+	FindByDigest(executionContext context.Context, codeDigest string) (ConnectorAuthorizationCode, error)
 	// Redeem records the new session's chain on the code and stores the session in one transaction, only if not yet redeemed; otherwise ErrConnectorAuthorizationCodeAlreadyRedeemed.
 	Redeem(
 		executionContext context.Context, codeID uint, session user.Session,
@@ -42,8 +42,8 @@ type IConnectorAuthorizationCodeRepository interface {
 
 // IUserReader looks up the user a code or a token names.
 type IUserReader interface {
-	// FindOne returns user.ErrUserNotFound when absent.
-	FindOne(executionContext context.Context, id uint) (user.User, error)
+	// FindByID returns user.ErrUserNotFound when absent.
+	FindByID(executionContext context.Context, id uint) (user.User, error)
 }
 
 // IUserIdentityRecaller shares what the sign-in guard remembers about a user, so an introspection and the request after it read the user once.

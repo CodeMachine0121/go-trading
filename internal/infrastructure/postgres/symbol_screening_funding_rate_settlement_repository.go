@@ -21,7 +21,7 @@ func NewSymbolScreeningFundingRateSettlementRepository(
 	return &SymbolScreeningFundingRateSettlementRepository{database: database}
 }
 
-func (settlementRepository *SymbolScreeningFundingRateSettlementRepository) FindInRange(
+func (settlementRepository *SymbolScreeningFundingRateSettlementRepository) ListInRange(
 	executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
 ) ([]symbolscreening.SymbolScreeningFundingRateSettlement, error) {
 	settlements := []symbolscreening.SymbolScreeningFundingRateSettlement{}

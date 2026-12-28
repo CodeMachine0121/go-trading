@@ -180,160 +180,12 @@ func (_c *MockContractTradeRecordRepository_Create_Call) RunAndReturn(run func(e
 	return _c
 }
 
-// FindClosedByOwner provides a mock function for the type MockContractTradeRecordRepository
-func (_mock *MockContractTradeRecordRepository) FindClosedByOwner(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]ContractTradeRecord, error) {
-	ret := _mock.Called(executionContext, ownerID, closedSince)
-
-	if len(ret) == 0 {
-		panic("no return value specified for FindClosedByOwner")
-	}
-
-	var r0 []ContractTradeRecord
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, *time.Time) ([]ContractTradeRecord, error)); ok {
-		return returnFunc(executionContext, ownerID, closedSince)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, *time.Time) []ContractTradeRecord); ok {
-		r0 = returnFunc(executionContext, ownerID, closedSince)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]ContractTradeRecord)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, *time.Time) error); ok {
-		r1 = returnFunc(executionContext, ownerID, closedSince)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockContractTradeRecordRepository_FindClosedByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindClosedByOwner'
-type MockContractTradeRecordRepository_FindClosedByOwner_Call struct {
-	*mock.Call
-}
-
-// FindClosedByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
-//   - ownerID uint
-//   - closedSince *time.Time
-func (_e *MockContractTradeRecordRepository_Expecter) FindClosedByOwner(executionContext any, ownerID any, closedSince any) *MockContractTradeRecordRepository_FindClosedByOwner_Call {
-	return &MockContractTradeRecordRepository_FindClosedByOwner_Call{Call: _e.mock.On("FindClosedByOwner", executionContext, ownerID, closedSince)}
-}
-
-func (_c *MockContractTradeRecordRepository_FindClosedByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, closedSince *time.Time)) *MockContractTradeRecordRepository_FindClosedByOwner_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 uint
-		if args[1] != nil {
-			arg1 = args[1].(uint)
-		}
-		var arg2 *time.Time
-		if args[2] != nil {
-			arg2 = args[2].(*time.Time)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *MockContractTradeRecordRepository_FindClosedByOwner_Call) Return(contractTradeRecords []ContractTradeRecord, err error) *MockContractTradeRecordRepository_FindClosedByOwner_Call {
-	_c.Call.Return(contractTradeRecords, err)
-	return _c
-}
-
-func (_c *MockContractTradeRecordRepository_FindClosedByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]ContractTradeRecord, error)) *MockContractTradeRecordRepository_FindClosedByOwner_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// FindClosedByOwnerAndTradingStrategy provides a mock function for the type MockContractTradeRecordRepository
-func (_mock *MockContractTradeRecordRepository) FindClosedByOwnerAndTradingStrategy(executionContext context.Context, ownerID uint, tradingStrategyID uint) ([]ContractTradeRecord, error) {
-	ret := _mock.Called(executionContext, ownerID, tradingStrategyID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for FindClosedByOwnerAndTradingStrategy")
-	}
-
-	var r0 []ContractTradeRecord
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) ([]ContractTradeRecord, error)); ok {
-		return returnFunc(executionContext, ownerID, tradingStrategyID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) []ContractTradeRecord); ok {
-		r0 = returnFunc(executionContext, ownerID, tradingStrategyID)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]ContractTradeRecord)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID, tradingStrategyID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockContractTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindClosedByOwnerAndTradingStrategy'
-type MockContractTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call struct {
-	*mock.Call
-}
-
-// FindClosedByOwnerAndTradingStrategy is a helper method to define mock.On call
-//   - executionContext context.Context
-//   - ownerID uint
-//   - tradingStrategyID uint
-func (_e *MockContractTradeRecordRepository_Expecter) FindClosedByOwnerAndTradingStrategy(executionContext any, ownerID any, tradingStrategyID any) *MockContractTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call {
-	return &MockContractTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call{Call: _e.mock.On("FindClosedByOwnerAndTradingStrategy", executionContext, ownerID, tradingStrategyID)}
-}
-
-func (_c *MockContractTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call) Run(run func(executionContext context.Context, ownerID uint, tradingStrategyID uint)) *MockContractTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 uint
-		if args[1] != nil {
-			arg1 = args[1].(uint)
-		}
-		var arg2 uint
-		if args[2] != nil {
-			arg2 = args[2].(uint)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *MockContractTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call) Return(contractTradeRecords []ContractTradeRecord, err error) *MockContractTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call {
-	_c.Call.Return(contractTradeRecords, err)
-	return _c
-}
-
-func (_c *MockContractTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, tradingStrategyID uint) ([]ContractTradeRecord, error)) *MockContractTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// FindOne provides a mock function for the type MockContractTradeRecordRepository
-func (_mock *MockContractTradeRecordRepository) FindOne(executionContext context.Context, id uint) (ContractTradeRecord, error) {
+// FindByID provides a mock function for the type MockContractTradeRecordRepository
+func (_mock *MockContractTradeRecordRepository) FindByID(executionContext context.Context, id uint) (ContractTradeRecord, error) {
 	ret := _mock.Called(executionContext, id)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOne")
+		panic("no return value specified for FindByID")
 	}
 
 	var r0 ContractTradeRecord
@@ -354,19 +206,19 @@ func (_mock *MockContractTradeRecordRepository) FindOne(executionContext context
 	return r0, r1
 }
 
-// MockContractTradeRecordRepository_FindOne_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOne'
-type MockContractTradeRecordRepository_FindOne_Call struct {
+// MockContractTradeRecordRepository_FindByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByID'
+type MockContractTradeRecordRepository_FindByID_Call struct {
 	*mock.Call
 }
 
-// FindOne is a helper method to define mock.On call
+// FindByID is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - id uint
-func (_e *MockContractTradeRecordRepository_Expecter) FindOne(executionContext any, id any) *MockContractTradeRecordRepository_FindOne_Call {
-	return &MockContractTradeRecordRepository_FindOne_Call{Call: _e.mock.On("FindOne", executionContext, id)}
+func (_e *MockContractTradeRecordRepository_Expecter) FindByID(executionContext any, id any) *MockContractTradeRecordRepository_FindByID_Call {
+	return &MockContractTradeRecordRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
 }
 
-func (_c *MockContractTradeRecordRepository_FindOne_Call) Run(run func(executionContext context.Context, id uint)) *MockContractTradeRecordRepository_FindOne_Call {
+func (_c *MockContractTradeRecordRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockContractTradeRecordRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -384,12 +236,12 @@ func (_c *MockContractTradeRecordRepository_FindOne_Call) Run(run func(execution
 	return _c
 }
 
-func (_c *MockContractTradeRecordRepository_FindOne_Call) Return(contractTradeRecord ContractTradeRecord, err error) *MockContractTradeRecordRepository_FindOne_Call {
+func (_c *MockContractTradeRecordRepository_FindByID_Call) Return(contractTradeRecord ContractTradeRecord, err error) *MockContractTradeRecordRepository_FindByID_Call {
 	_c.Call.Return(contractTradeRecord, err)
 	return _c
 }
 
-func (_c *MockContractTradeRecordRepository_FindOne_Call) RunAndReturn(run func(executionContext context.Context, id uint) (ContractTradeRecord, error)) *MockContractTradeRecordRepository_FindOne_Call {
+func (_c *MockContractTradeRecordRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (ContractTradeRecord, error)) *MockContractTradeRecordRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -478,12 +330,160 @@ func (_c *MockContractTradeRecordRepository_FindOpenByOwnerSymbolDirection_Call)
 	return _c
 }
 
-// FindPageByOwner provides a mock function for the type MockContractTradeRecordRepository
-func (_mock *MockContractTradeRecordRepository) FindPageByOwner(executionContext context.Context, ownerID uint, filter TradeListFilterVo) ([]ContractTradeRecord, int64, error) {
+// ListClosedByOwner provides a mock function for the type MockContractTradeRecordRepository
+func (_mock *MockContractTradeRecordRepository) ListClosedByOwner(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]ContractTradeRecord, error) {
+	ret := _mock.Called(executionContext, ownerID, closedSince)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListClosedByOwner")
+	}
+
+	var r0 []ContractTradeRecord
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, *time.Time) ([]ContractTradeRecord, error)); ok {
+		return returnFunc(executionContext, ownerID, closedSince)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, *time.Time) []ContractTradeRecord); ok {
+		r0 = returnFunc(executionContext, ownerID, closedSince)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]ContractTradeRecord)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, *time.Time) error); ok {
+		r1 = returnFunc(executionContext, ownerID, closedSince)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockContractTradeRecordRepository_ListClosedByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListClosedByOwner'
+type MockContractTradeRecordRepository_ListClosedByOwner_Call struct {
+	*mock.Call
+}
+
+// ListClosedByOwner is a helper method to define mock.On call
+//   - executionContext context.Context
+//   - ownerID uint
+//   - closedSince *time.Time
+func (_e *MockContractTradeRecordRepository_Expecter) ListClosedByOwner(executionContext any, ownerID any, closedSince any) *MockContractTradeRecordRepository_ListClosedByOwner_Call {
+	return &MockContractTradeRecordRepository_ListClosedByOwner_Call{Call: _e.mock.On("ListClosedByOwner", executionContext, ownerID, closedSince)}
+}
+
+func (_c *MockContractTradeRecordRepository_ListClosedByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, closedSince *time.Time)) *MockContractTradeRecordRepository_ListClosedByOwner_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uint
+		if args[1] != nil {
+			arg1 = args[1].(uint)
+		}
+		var arg2 *time.Time
+		if args[2] != nil {
+			arg2 = args[2].(*time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockContractTradeRecordRepository_ListClosedByOwner_Call) Return(contractTradeRecords []ContractTradeRecord, err error) *MockContractTradeRecordRepository_ListClosedByOwner_Call {
+	_c.Call.Return(contractTradeRecords, err)
+	return _c
+}
+
+func (_c *MockContractTradeRecordRepository_ListClosedByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]ContractTradeRecord, error)) *MockContractTradeRecordRepository_ListClosedByOwner_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListClosedByOwnerAndTradingStrategy provides a mock function for the type MockContractTradeRecordRepository
+func (_mock *MockContractTradeRecordRepository) ListClosedByOwnerAndTradingStrategy(executionContext context.Context, ownerID uint, tradingStrategyID uint) ([]ContractTradeRecord, error) {
+	ret := _mock.Called(executionContext, ownerID, tradingStrategyID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListClosedByOwnerAndTradingStrategy")
+	}
+
+	var r0 []ContractTradeRecord
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) ([]ContractTradeRecord, error)); ok {
+		return returnFunc(executionContext, ownerID, tradingStrategyID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) []ContractTradeRecord); ok {
+		r0 = returnFunc(executionContext, ownerID, tradingStrategyID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]ContractTradeRecord)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, uint) error); ok {
+		r1 = returnFunc(executionContext, ownerID, tradingStrategyID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListClosedByOwnerAndTradingStrategy'
+type MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call struct {
+	*mock.Call
+}
+
+// ListClosedByOwnerAndTradingStrategy is a helper method to define mock.On call
+//   - executionContext context.Context
+//   - ownerID uint
+//   - tradingStrategyID uint
+func (_e *MockContractTradeRecordRepository_Expecter) ListClosedByOwnerAndTradingStrategy(executionContext any, ownerID any, tradingStrategyID any) *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+	return &MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call{Call: _e.mock.On("ListClosedByOwnerAndTradingStrategy", executionContext, ownerID, tradingStrategyID)}
+}
+
+func (_c *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) Run(run func(executionContext context.Context, ownerID uint, tradingStrategyID uint)) *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uint
+		if args[1] != nil {
+			arg1 = args[1].(uint)
+		}
+		var arg2 uint
+		if args[2] != nil {
+			arg2 = args[2].(uint)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) Return(contractTradeRecords []ContractTradeRecord, err error) *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+	_c.Call.Return(contractTradeRecords, err)
+	return _c
+}
+
+func (_c *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, tradingStrategyID uint) ([]ContractTradeRecord, error)) *MockContractTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListPageByOwner provides a mock function for the type MockContractTradeRecordRepository
+func (_mock *MockContractTradeRecordRepository) ListPageByOwner(executionContext context.Context, ownerID uint, filter TradeListFilterVo) ([]ContractTradeRecord, int64, error) {
 	ret := _mock.Called(executionContext, ownerID, filter)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindPageByOwner")
+		panic("no return value specified for ListPageByOwner")
 	}
 
 	var r0 []ContractTradeRecord
@@ -512,20 +512,20 @@ func (_mock *MockContractTradeRecordRepository) FindPageByOwner(executionContext
 	return r0, r1, r2
 }
 
-// MockContractTradeRecordRepository_FindPageByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindPageByOwner'
-type MockContractTradeRecordRepository_FindPageByOwner_Call struct {
+// MockContractTradeRecordRepository_ListPageByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListPageByOwner'
+type MockContractTradeRecordRepository_ListPageByOwner_Call struct {
 	*mock.Call
 }
 
-// FindPageByOwner is a helper method to define mock.On call
+// ListPageByOwner is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - ownerID uint
 //   - filter TradeListFilterVo
-func (_e *MockContractTradeRecordRepository_Expecter) FindPageByOwner(executionContext any, ownerID any, filter any) *MockContractTradeRecordRepository_FindPageByOwner_Call {
-	return &MockContractTradeRecordRepository_FindPageByOwner_Call{Call: _e.mock.On("FindPageByOwner", executionContext, ownerID, filter)}
+func (_e *MockContractTradeRecordRepository_Expecter) ListPageByOwner(executionContext any, ownerID any, filter any) *MockContractTradeRecordRepository_ListPageByOwner_Call {
+	return &MockContractTradeRecordRepository_ListPageByOwner_Call{Call: _e.mock.On("ListPageByOwner", executionContext, ownerID, filter)}
 }
 
-func (_c *MockContractTradeRecordRepository_FindPageByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, filter TradeListFilterVo)) *MockContractTradeRecordRepository_FindPageByOwner_Call {
+func (_c *MockContractTradeRecordRepository_ListPageByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, filter TradeListFilterVo)) *MockContractTradeRecordRepository_ListPageByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -548,12 +548,12 @@ func (_c *MockContractTradeRecordRepository_FindPageByOwner_Call) Run(run func(e
 	return _c
 }
 
-func (_c *MockContractTradeRecordRepository_FindPageByOwner_Call) Return(contractTradeRecords []ContractTradeRecord, n int64, err error) *MockContractTradeRecordRepository_FindPageByOwner_Call {
+func (_c *MockContractTradeRecordRepository_ListPageByOwner_Call) Return(contractTradeRecords []ContractTradeRecord, n int64, err error) *MockContractTradeRecordRepository_ListPageByOwner_Call {
 	_c.Call.Return(contractTradeRecords, n, err)
 	return _c
 }
 
-func (_c *MockContractTradeRecordRepository_FindPageByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, filter TradeListFilterVo) ([]ContractTradeRecord, int64, error)) *MockContractTradeRecordRepository_FindPageByOwner_Call {
+func (_c *MockContractTradeRecordRepository_ListPageByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, filter TradeListFilterVo) ([]ContractTradeRecord, int64, error)) *MockContractTradeRecordRepository_ListPageByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -855,160 +855,12 @@ func (_c *MockSpotTradeRecordRepository_Create_Call) RunAndReturn(run func(execu
 	return _c
 }
 
-// FindClosedByOwner provides a mock function for the type MockSpotTradeRecordRepository
-func (_mock *MockSpotTradeRecordRepository) FindClosedByOwner(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]SpotTradeRecord, error) {
-	ret := _mock.Called(executionContext, ownerID, closedSince)
-
-	if len(ret) == 0 {
-		panic("no return value specified for FindClosedByOwner")
-	}
-
-	var r0 []SpotTradeRecord
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, *time.Time) ([]SpotTradeRecord, error)); ok {
-		return returnFunc(executionContext, ownerID, closedSince)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, *time.Time) []SpotTradeRecord); ok {
-		r0 = returnFunc(executionContext, ownerID, closedSince)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]SpotTradeRecord)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, *time.Time) error); ok {
-		r1 = returnFunc(executionContext, ownerID, closedSince)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockSpotTradeRecordRepository_FindClosedByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindClosedByOwner'
-type MockSpotTradeRecordRepository_FindClosedByOwner_Call struct {
-	*mock.Call
-}
-
-// FindClosedByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
-//   - ownerID uint
-//   - closedSince *time.Time
-func (_e *MockSpotTradeRecordRepository_Expecter) FindClosedByOwner(executionContext any, ownerID any, closedSince any) *MockSpotTradeRecordRepository_FindClosedByOwner_Call {
-	return &MockSpotTradeRecordRepository_FindClosedByOwner_Call{Call: _e.mock.On("FindClosedByOwner", executionContext, ownerID, closedSince)}
-}
-
-func (_c *MockSpotTradeRecordRepository_FindClosedByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, closedSince *time.Time)) *MockSpotTradeRecordRepository_FindClosedByOwner_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 uint
-		if args[1] != nil {
-			arg1 = args[1].(uint)
-		}
-		var arg2 *time.Time
-		if args[2] != nil {
-			arg2 = args[2].(*time.Time)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *MockSpotTradeRecordRepository_FindClosedByOwner_Call) Return(spotTradeRecords []SpotTradeRecord, err error) *MockSpotTradeRecordRepository_FindClosedByOwner_Call {
-	_c.Call.Return(spotTradeRecords, err)
-	return _c
-}
-
-func (_c *MockSpotTradeRecordRepository_FindClosedByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]SpotTradeRecord, error)) *MockSpotTradeRecordRepository_FindClosedByOwner_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// FindClosedByOwnerAndTradingStrategy provides a mock function for the type MockSpotTradeRecordRepository
-func (_mock *MockSpotTradeRecordRepository) FindClosedByOwnerAndTradingStrategy(executionContext context.Context, ownerID uint, tradingStrategyID uint) ([]SpotTradeRecord, error) {
-	ret := _mock.Called(executionContext, ownerID, tradingStrategyID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for FindClosedByOwnerAndTradingStrategy")
-	}
-
-	var r0 []SpotTradeRecord
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) ([]SpotTradeRecord, error)); ok {
-		return returnFunc(executionContext, ownerID, tradingStrategyID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) []SpotTradeRecord); ok {
-		r0 = returnFunc(executionContext, ownerID, tradingStrategyID)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]SpotTradeRecord)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID, tradingStrategyID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockSpotTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindClosedByOwnerAndTradingStrategy'
-type MockSpotTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call struct {
-	*mock.Call
-}
-
-// FindClosedByOwnerAndTradingStrategy is a helper method to define mock.On call
-//   - executionContext context.Context
-//   - ownerID uint
-//   - tradingStrategyID uint
-func (_e *MockSpotTradeRecordRepository_Expecter) FindClosedByOwnerAndTradingStrategy(executionContext any, ownerID any, tradingStrategyID any) *MockSpotTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call {
-	return &MockSpotTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call{Call: _e.mock.On("FindClosedByOwnerAndTradingStrategy", executionContext, ownerID, tradingStrategyID)}
-}
-
-func (_c *MockSpotTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call) Run(run func(executionContext context.Context, ownerID uint, tradingStrategyID uint)) *MockSpotTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 uint
-		if args[1] != nil {
-			arg1 = args[1].(uint)
-		}
-		var arg2 uint
-		if args[2] != nil {
-			arg2 = args[2].(uint)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *MockSpotTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call) Return(spotTradeRecords []SpotTradeRecord, err error) *MockSpotTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call {
-	_c.Call.Return(spotTradeRecords, err)
-	return _c
-}
-
-func (_c *MockSpotTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, tradingStrategyID uint) ([]SpotTradeRecord, error)) *MockSpotTradeRecordRepository_FindClosedByOwnerAndTradingStrategy_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// FindOne provides a mock function for the type MockSpotTradeRecordRepository
-func (_mock *MockSpotTradeRecordRepository) FindOne(executionContext context.Context, id uint) (SpotTradeRecord, error) {
+// FindByID provides a mock function for the type MockSpotTradeRecordRepository
+func (_mock *MockSpotTradeRecordRepository) FindByID(executionContext context.Context, id uint) (SpotTradeRecord, error) {
 	ret := _mock.Called(executionContext, id)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOne")
+		panic("no return value specified for FindByID")
 	}
 
 	var r0 SpotTradeRecord
@@ -1029,19 +881,19 @@ func (_mock *MockSpotTradeRecordRepository) FindOne(executionContext context.Con
 	return r0, r1
 }
 
-// MockSpotTradeRecordRepository_FindOne_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOne'
-type MockSpotTradeRecordRepository_FindOne_Call struct {
+// MockSpotTradeRecordRepository_FindByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByID'
+type MockSpotTradeRecordRepository_FindByID_Call struct {
 	*mock.Call
 }
 
-// FindOne is a helper method to define mock.On call
+// FindByID is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - id uint
-func (_e *MockSpotTradeRecordRepository_Expecter) FindOne(executionContext any, id any) *MockSpotTradeRecordRepository_FindOne_Call {
-	return &MockSpotTradeRecordRepository_FindOne_Call{Call: _e.mock.On("FindOne", executionContext, id)}
+func (_e *MockSpotTradeRecordRepository_Expecter) FindByID(executionContext any, id any) *MockSpotTradeRecordRepository_FindByID_Call {
+	return &MockSpotTradeRecordRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
 }
 
-func (_c *MockSpotTradeRecordRepository_FindOne_Call) Run(run func(executionContext context.Context, id uint)) *MockSpotTradeRecordRepository_FindOne_Call {
+func (_c *MockSpotTradeRecordRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockSpotTradeRecordRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1059,12 +911,12 @@ func (_c *MockSpotTradeRecordRepository_FindOne_Call) Run(run func(executionCont
 	return _c
 }
 
-func (_c *MockSpotTradeRecordRepository_FindOne_Call) Return(spotTradeRecord SpotTradeRecord, err error) *MockSpotTradeRecordRepository_FindOne_Call {
+func (_c *MockSpotTradeRecordRepository_FindByID_Call) Return(spotTradeRecord SpotTradeRecord, err error) *MockSpotTradeRecordRepository_FindByID_Call {
 	_c.Call.Return(spotTradeRecord, err)
 	return _c
 }
 
-func (_c *MockSpotTradeRecordRepository_FindOne_Call) RunAndReturn(run func(executionContext context.Context, id uint) (SpotTradeRecord, error)) *MockSpotTradeRecordRepository_FindOne_Call {
+func (_c *MockSpotTradeRecordRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (SpotTradeRecord, error)) *MockSpotTradeRecordRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1147,12 +999,160 @@ func (_c *MockSpotTradeRecordRepository_FindOpenByOwnerSymbol_Call) RunAndReturn
 	return _c
 }
 
-// FindPageByOwner provides a mock function for the type MockSpotTradeRecordRepository
-func (_mock *MockSpotTradeRecordRepository) FindPageByOwner(executionContext context.Context, ownerID uint, filter TradeListFilterVo) ([]SpotTradeRecord, int64, error) {
+// ListClosedByOwner provides a mock function for the type MockSpotTradeRecordRepository
+func (_mock *MockSpotTradeRecordRepository) ListClosedByOwner(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]SpotTradeRecord, error) {
+	ret := _mock.Called(executionContext, ownerID, closedSince)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListClosedByOwner")
+	}
+
+	var r0 []SpotTradeRecord
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, *time.Time) ([]SpotTradeRecord, error)); ok {
+		return returnFunc(executionContext, ownerID, closedSince)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, *time.Time) []SpotTradeRecord); ok {
+		r0 = returnFunc(executionContext, ownerID, closedSince)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]SpotTradeRecord)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, *time.Time) error); ok {
+		r1 = returnFunc(executionContext, ownerID, closedSince)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockSpotTradeRecordRepository_ListClosedByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListClosedByOwner'
+type MockSpotTradeRecordRepository_ListClosedByOwner_Call struct {
+	*mock.Call
+}
+
+// ListClosedByOwner is a helper method to define mock.On call
+//   - executionContext context.Context
+//   - ownerID uint
+//   - closedSince *time.Time
+func (_e *MockSpotTradeRecordRepository_Expecter) ListClosedByOwner(executionContext any, ownerID any, closedSince any) *MockSpotTradeRecordRepository_ListClosedByOwner_Call {
+	return &MockSpotTradeRecordRepository_ListClosedByOwner_Call{Call: _e.mock.On("ListClosedByOwner", executionContext, ownerID, closedSince)}
+}
+
+func (_c *MockSpotTradeRecordRepository_ListClosedByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, closedSince *time.Time)) *MockSpotTradeRecordRepository_ListClosedByOwner_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uint
+		if args[1] != nil {
+			arg1 = args[1].(uint)
+		}
+		var arg2 *time.Time
+		if args[2] != nil {
+			arg2 = args[2].(*time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockSpotTradeRecordRepository_ListClosedByOwner_Call) Return(spotTradeRecords []SpotTradeRecord, err error) *MockSpotTradeRecordRepository_ListClosedByOwner_Call {
+	_c.Call.Return(spotTradeRecords, err)
+	return _c
+}
+
+func (_c *MockSpotTradeRecordRepository_ListClosedByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]SpotTradeRecord, error)) *MockSpotTradeRecordRepository_ListClosedByOwner_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListClosedByOwnerAndTradingStrategy provides a mock function for the type MockSpotTradeRecordRepository
+func (_mock *MockSpotTradeRecordRepository) ListClosedByOwnerAndTradingStrategy(executionContext context.Context, ownerID uint, tradingStrategyID uint) ([]SpotTradeRecord, error) {
+	ret := _mock.Called(executionContext, ownerID, tradingStrategyID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListClosedByOwnerAndTradingStrategy")
+	}
+
+	var r0 []SpotTradeRecord
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) ([]SpotTradeRecord, error)); ok {
+		return returnFunc(executionContext, ownerID, tradingStrategyID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, uint) []SpotTradeRecord); ok {
+		r0 = returnFunc(executionContext, ownerID, tradingStrategyID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]SpotTradeRecord)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, uint) error); ok {
+		r1 = returnFunc(executionContext, ownerID, tradingStrategyID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListClosedByOwnerAndTradingStrategy'
+type MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call struct {
+	*mock.Call
+}
+
+// ListClosedByOwnerAndTradingStrategy is a helper method to define mock.On call
+//   - executionContext context.Context
+//   - ownerID uint
+//   - tradingStrategyID uint
+func (_e *MockSpotTradeRecordRepository_Expecter) ListClosedByOwnerAndTradingStrategy(executionContext any, ownerID any, tradingStrategyID any) *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+	return &MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call{Call: _e.mock.On("ListClosedByOwnerAndTradingStrategy", executionContext, ownerID, tradingStrategyID)}
+}
+
+func (_c *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) Run(run func(executionContext context.Context, ownerID uint, tradingStrategyID uint)) *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uint
+		if args[1] != nil {
+			arg1 = args[1].(uint)
+		}
+		var arg2 uint
+		if args[2] != nil {
+			arg2 = args[2].(uint)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) Return(spotTradeRecords []SpotTradeRecord, err error) *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+	_c.Call.Return(spotTradeRecords, err)
+	return _c
+}
+
+func (_c *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, tradingStrategyID uint) ([]SpotTradeRecord, error)) *MockSpotTradeRecordRepository_ListClosedByOwnerAndTradingStrategy_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListPageByOwner provides a mock function for the type MockSpotTradeRecordRepository
+func (_mock *MockSpotTradeRecordRepository) ListPageByOwner(executionContext context.Context, ownerID uint, filter TradeListFilterVo) ([]SpotTradeRecord, int64, error) {
 	ret := _mock.Called(executionContext, ownerID, filter)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindPageByOwner")
+		panic("no return value specified for ListPageByOwner")
 	}
 
 	var r0 []SpotTradeRecord
@@ -1181,20 +1181,20 @@ func (_mock *MockSpotTradeRecordRepository) FindPageByOwner(executionContext con
 	return r0, r1, r2
 }
 
-// MockSpotTradeRecordRepository_FindPageByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindPageByOwner'
-type MockSpotTradeRecordRepository_FindPageByOwner_Call struct {
+// MockSpotTradeRecordRepository_ListPageByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListPageByOwner'
+type MockSpotTradeRecordRepository_ListPageByOwner_Call struct {
 	*mock.Call
 }
 
-// FindPageByOwner is a helper method to define mock.On call
+// ListPageByOwner is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - ownerID uint
 //   - filter TradeListFilterVo
-func (_e *MockSpotTradeRecordRepository_Expecter) FindPageByOwner(executionContext any, ownerID any, filter any) *MockSpotTradeRecordRepository_FindPageByOwner_Call {
-	return &MockSpotTradeRecordRepository_FindPageByOwner_Call{Call: _e.mock.On("FindPageByOwner", executionContext, ownerID, filter)}
+func (_e *MockSpotTradeRecordRepository_Expecter) ListPageByOwner(executionContext any, ownerID any, filter any) *MockSpotTradeRecordRepository_ListPageByOwner_Call {
+	return &MockSpotTradeRecordRepository_ListPageByOwner_Call{Call: _e.mock.On("ListPageByOwner", executionContext, ownerID, filter)}
 }
 
-func (_c *MockSpotTradeRecordRepository_FindPageByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, filter TradeListFilterVo)) *MockSpotTradeRecordRepository_FindPageByOwner_Call {
+func (_c *MockSpotTradeRecordRepository_ListPageByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, filter TradeListFilterVo)) *MockSpotTradeRecordRepository_ListPageByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1217,12 +1217,12 @@ func (_c *MockSpotTradeRecordRepository_FindPageByOwner_Call) Run(run func(execu
 	return _c
 }
 
-func (_c *MockSpotTradeRecordRepository_FindPageByOwner_Call) Return(spotTradeRecords []SpotTradeRecord, n int64, err error) *MockSpotTradeRecordRepository_FindPageByOwner_Call {
+func (_c *MockSpotTradeRecordRepository_ListPageByOwner_Call) Return(spotTradeRecords []SpotTradeRecord, n int64, err error) *MockSpotTradeRecordRepository_ListPageByOwner_Call {
 	_c.Call.Return(spotTradeRecords, n, err)
 	return _c
 }
 
-func (_c *MockSpotTradeRecordRepository_FindPageByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, filter TradeListFilterVo) ([]SpotTradeRecord, int64, error)) *MockSpotTradeRecordRepository_FindPageByOwner_Call {
+func (_c *MockSpotTradeRecordRepository_ListPageByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, filter TradeListFilterVo) ([]SpotTradeRecord, int64, error)) *MockSpotTradeRecordRepository_ListPageByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1552,12 +1552,12 @@ func (_m *MockTradeJournalSettingRepository) EXPECT() *MockTradeJournalSettingRe
 	return &MockTradeJournalSettingRepository_Expecter{mock: &_m.Mock}
 }
 
-// FindOneByUser provides a mock function for the type MockTradeJournalSettingRepository
-func (_mock *MockTradeJournalSettingRepository) FindOneByUser(executionContext context.Context, userID uint) (TradeJournalSetting, bool, error) {
+// FindByUser provides a mock function for the type MockTradeJournalSettingRepository
+func (_mock *MockTradeJournalSettingRepository) FindByUser(executionContext context.Context, userID uint) (TradeJournalSetting, bool, error) {
 	ret := _mock.Called(executionContext, userID)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOneByUser")
+		panic("no return value specified for FindByUser")
 	}
 
 	var r0 TradeJournalSetting
@@ -1584,19 +1584,19 @@ func (_mock *MockTradeJournalSettingRepository) FindOneByUser(executionContext c
 	return r0, r1, r2
 }
 
-// MockTradeJournalSettingRepository_FindOneByUser_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOneByUser'
-type MockTradeJournalSettingRepository_FindOneByUser_Call struct {
+// MockTradeJournalSettingRepository_FindByUser_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByUser'
+type MockTradeJournalSettingRepository_FindByUser_Call struct {
 	*mock.Call
 }
 
-// FindOneByUser is a helper method to define mock.On call
+// FindByUser is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - userID uint
-func (_e *MockTradeJournalSettingRepository_Expecter) FindOneByUser(executionContext any, userID any) *MockTradeJournalSettingRepository_FindOneByUser_Call {
-	return &MockTradeJournalSettingRepository_FindOneByUser_Call{Call: _e.mock.On("FindOneByUser", executionContext, userID)}
+func (_e *MockTradeJournalSettingRepository_Expecter) FindByUser(executionContext any, userID any) *MockTradeJournalSettingRepository_FindByUser_Call {
+	return &MockTradeJournalSettingRepository_FindByUser_Call{Call: _e.mock.On("FindByUser", executionContext, userID)}
 }
 
-func (_c *MockTradeJournalSettingRepository_FindOneByUser_Call) Run(run func(executionContext context.Context, userID uint)) *MockTradeJournalSettingRepository_FindOneByUser_Call {
+func (_c *MockTradeJournalSettingRepository_FindByUser_Call) Run(run func(executionContext context.Context, userID uint)) *MockTradeJournalSettingRepository_FindByUser_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1614,12 +1614,12 @@ func (_c *MockTradeJournalSettingRepository_FindOneByUser_Call) Run(run func(exe
 	return _c
 }
 
-func (_c *MockTradeJournalSettingRepository_FindOneByUser_Call) Return(tradeJournalSetting TradeJournalSetting, b bool, err error) *MockTradeJournalSettingRepository_FindOneByUser_Call {
+func (_c *MockTradeJournalSettingRepository_FindByUser_Call) Return(tradeJournalSetting TradeJournalSetting, b bool, err error) *MockTradeJournalSettingRepository_FindByUser_Call {
 	_c.Call.Return(tradeJournalSetting, b, err)
 	return _c
 }
 
-func (_c *MockTradeJournalSettingRepository_FindOneByUser_Call) RunAndReturn(run func(executionContext context.Context, userID uint) (TradeJournalSetting, bool, error)) *MockTradeJournalSettingRepository_FindOneByUser_Call {
+func (_c *MockTradeJournalSettingRepository_FindByUser_Call) RunAndReturn(run func(executionContext context.Context, userID uint) (TradeJournalSetting, bool, error)) *MockTradeJournalSettingRepository_FindByUser_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1969,47 +1969,45 @@ func (_c *MockTradeTagRepository_Delete_Call) RunAndReturn(run func(executionCon
 	return _c
 }
 
-// FindAllByOwner provides a mock function for the type MockTradeTagRepository
-func (_mock *MockTradeTagRepository) FindAllByOwner(executionContext context.Context, ownerID uint) ([]TradeTag, error) {
-	ret := _mock.Called(executionContext, ownerID)
+// FindByID provides a mock function for the type MockTradeTagRepository
+func (_mock *MockTradeTagRepository) FindByID(executionContext context.Context, id uint) (TradeTag, error) {
+	ret := _mock.Called(executionContext, id)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindAllByOwner")
+		panic("no return value specified for FindByID")
 	}
 
-	var r0 []TradeTag
+	var r0 TradeTag
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]TradeTag, error)); ok {
-		return returnFunc(executionContext, ownerID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (TradeTag, error)); ok {
+		return returnFunc(executionContext, id)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []TradeTag); ok {
-		r0 = returnFunc(executionContext, ownerID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) TradeTag); ok {
+		r0 = returnFunc(executionContext, id)
 	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]TradeTag)
-		}
+		r0 = ret.Get(0).(TradeTag)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID)
+		r1 = returnFunc(executionContext, id)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// MockTradeTagRepository_FindAllByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindAllByOwner'
-type MockTradeTagRepository_FindAllByOwner_Call struct {
+// MockTradeTagRepository_FindByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByID'
+type MockTradeTagRepository_FindByID_Call struct {
 	*mock.Call
 }
 
-// FindAllByOwner is a helper method to define mock.On call
+// FindByID is a helper method to define mock.On call
 //   - executionContext context.Context
-//   - ownerID uint
-func (_e *MockTradeTagRepository_Expecter) FindAllByOwner(executionContext any, ownerID any) *MockTradeTagRepository_FindAllByOwner_Call {
-	return &MockTradeTagRepository_FindAllByOwner_Call{Call: _e.mock.On("FindAllByOwner", executionContext, ownerID)}
+//   - id uint
+func (_e *MockTradeTagRepository_Expecter) FindByID(executionContext any, id any) *MockTradeTagRepository_FindByID_Call {
+	return &MockTradeTagRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
 }
 
-func (_c *MockTradeTagRepository_FindAllByOwner_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockTradeTagRepository_FindAllByOwner_Call {
+func (_c *MockTradeTagRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockTradeTagRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2027,22 +2025,22 @@ func (_c *MockTradeTagRepository_FindAllByOwner_Call) Run(run func(executionCont
 	return _c
 }
 
-func (_c *MockTradeTagRepository_FindAllByOwner_Call) Return(tradeTags []TradeTag, err error) *MockTradeTagRepository_FindAllByOwner_Call {
-	_c.Call.Return(tradeTags, err)
+func (_c *MockTradeTagRepository_FindByID_Call) Return(tradeTag TradeTag, err error) *MockTradeTagRepository_FindByID_Call {
+	_c.Call.Return(tradeTag, err)
 	return _c
 }
 
-func (_c *MockTradeTagRepository_FindAllByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) ([]TradeTag, error)) *MockTradeTagRepository_FindAllByOwner_Call {
+func (_c *MockTradeTagRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (TradeTag, error)) *MockTradeTagRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// FindByIDs provides a mock function for the type MockTradeTagRepository
-func (_mock *MockTradeTagRepository) FindByIDs(executionContext context.Context, ids []uint) ([]TradeTag, error) {
+// ListByIDs provides a mock function for the type MockTradeTagRepository
+func (_mock *MockTradeTagRepository) ListByIDs(executionContext context.Context, ids []uint) ([]TradeTag, error) {
 	ret := _mock.Called(executionContext, ids)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindByIDs")
+		panic("no return value specified for ListByIDs")
 	}
 
 	var r0 []TradeTag
@@ -2065,19 +2063,19 @@ func (_mock *MockTradeTagRepository) FindByIDs(executionContext context.Context,
 	return r0, r1
 }
 
-// MockTradeTagRepository_FindByIDs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByIDs'
-type MockTradeTagRepository_FindByIDs_Call struct {
+// MockTradeTagRepository_ListByIDs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListByIDs'
+type MockTradeTagRepository_ListByIDs_Call struct {
 	*mock.Call
 }
 
-// FindByIDs is a helper method to define mock.On call
+// ListByIDs is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - ids []uint
-func (_e *MockTradeTagRepository_Expecter) FindByIDs(executionContext any, ids any) *MockTradeTagRepository_FindByIDs_Call {
-	return &MockTradeTagRepository_FindByIDs_Call{Call: _e.mock.On("FindByIDs", executionContext, ids)}
+func (_e *MockTradeTagRepository_Expecter) ListByIDs(executionContext any, ids any) *MockTradeTagRepository_ListByIDs_Call {
+	return &MockTradeTagRepository_ListByIDs_Call{Call: _e.mock.On("ListByIDs", executionContext, ids)}
 }
 
-func (_c *MockTradeTagRepository_FindByIDs_Call) Run(run func(executionContext context.Context, ids []uint)) *MockTradeTagRepository_FindByIDs_Call {
+func (_c *MockTradeTagRepository_ListByIDs_Call) Run(run func(executionContext context.Context, ids []uint)) *MockTradeTagRepository_ListByIDs_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2095,55 +2093,57 @@ func (_c *MockTradeTagRepository_FindByIDs_Call) Run(run func(executionContext c
 	return _c
 }
 
-func (_c *MockTradeTagRepository_FindByIDs_Call) Return(tradeTags []TradeTag, err error) *MockTradeTagRepository_FindByIDs_Call {
+func (_c *MockTradeTagRepository_ListByIDs_Call) Return(tradeTags []TradeTag, err error) *MockTradeTagRepository_ListByIDs_Call {
 	_c.Call.Return(tradeTags, err)
 	return _c
 }
 
-func (_c *MockTradeTagRepository_FindByIDs_Call) RunAndReturn(run func(executionContext context.Context, ids []uint) ([]TradeTag, error)) *MockTradeTagRepository_FindByIDs_Call {
+func (_c *MockTradeTagRepository_ListByIDs_Call) RunAndReturn(run func(executionContext context.Context, ids []uint) ([]TradeTag, error)) *MockTradeTagRepository_ListByIDs_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// FindOne provides a mock function for the type MockTradeTagRepository
-func (_mock *MockTradeTagRepository) FindOne(executionContext context.Context, id uint) (TradeTag, error) {
-	ret := _mock.Called(executionContext, id)
+// ListByOwner provides a mock function for the type MockTradeTagRepository
+func (_mock *MockTradeTagRepository) ListByOwner(executionContext context.Context, ownerID uint) ([]TradeTag, error) {
+	ret := _mock.Called(executionContext, ownerID)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOne")
+		panic("no return value specified for ListByOwner")
 	}
 
-	var r0 TradeTag
+	var r0 []TradeTag
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (TradeTag, error)); ok {
-		return returnFunc(executionContext, id)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]TradeTag, error)); ok {
+		return returnFunc(executionContext, ownerID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) TradeTag); ok {
-		r0 = returnFunc(executionContext, id)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []TradeTag); ok {
+		r0 = returnFunc(executionContext, ownerID)
 	} else {
-		r0 = ret.Get(0).(TradeTag)
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]TradeTag)
+		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, id)
+		r1 = returnFunc(executionContext, ownerID)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// MockTradeTagRepository_FindOne_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOne'
-type MockTradeTagRepository_FindOne_Call struct {
+// MockTradeTagRepository_ListByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListByOwner'
+type MockTradeTagRepository_ListByOwner_Call struct {
 	*mock.Call
 }
 
-// FindOne is a helper method to define mock.On call
+// ListByOwner is a helper method to define mock.On call
 //   - executionContext context.Context
-//   - id uint
-func (_e *MockTradeTagRepository_Expecter) FindOne(executionContext any, id any) *MockTradeTagRepository_FindOne_Call {
-	return &MockTradeTagRepository_FindOne_Call{Call: _e.mock.On("FindOne", executionContext, id)}
+//   - ownerID uint
+func (_e *MockTradeTagRepository_Expecter) ListByOwner(executionContext any, ownerID any) *MockTradeTagRepository_ListByOwner_Call {
+	return &MockTradeTagRepository_ListByOwner_Call{Call: _e.mock.On("ListByOwner", executionContext, ownerID)}
 }
 
-func (_c *MockTradeTagRepository_FindOne_Call) Run(run func(executionContext context.Context, id uint)) *MockTradeTagRepository_FindOne_Call {
+func (_c *MockTradeTagRepository_ListByOwner_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockTradeTagRepository_ListByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2161,12 +2161,12 @@ func (_c *MockTradeTagRepository_FindOne_Call) Run(run func(executionContext con
 	return _c
 }
 
-func (_c *MockTradeTagRepository_FindOne_Call) Return(tradeTag TradeTag, err error) *MockTradeTagRepository_FindOne_Call {
-	_c.Call.Return(tradeTag, err)
+func (_c *MockTradeTagRepository_ListByOwner_Call) Return(tradeTags []TradeTag, err error) *MockTradeTagRepository_ListByOwner_Call {
+	_c.Call.Return(tradeTags, err)
 	return _c
 }
 
-func (_c *MockTradeTagRepository_FindOne_Call) RunAndReturn(run func(executionContext context.Context, id uint) (TradeTag, error)) *MockTradeTagRepository_FindOne_Call {
+func (_c *MockTradeTagRepository_ListByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) ([]TradeTag, error)) *MockTradeTagRepository_ListByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2351,12 +2351,12 @@ func (_c *MockContractTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run fu
 	return _c
 }
 
-// FindBySymbols provides a mock function for the type MockContractTradingSymbolReader
-func (_mock *MockContractTradingSymbolReader) FindBySymbols(executionContext context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error) {
+// ListBySymbols provides a mock function for the type MockContractTradingSymbolReader
+func (_mock *MockContractTradingSymbolReader) ListBySymbols(executionContext context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error) {
 	ret := _mock.Called(executionContext, symbols)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindBySymbols")
+		panic("no return value specified for ListBySymbols")
 	}
 
 	var r0 []tradingsymbol.ContractTradingSymbol
@@ -2379,19 +2379,19 @@ func (_mock *MockContractTradingSymbolReader) FindBySymbols(executionContext con
 	return r0, r1
 }
 
-// MockContractTradingSymbolReader_FindBySymbols_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindBySymbols'
-type MockContractTradingSymbolReader_FindBySymbols_Call struct {
+// MockContractTradingSymbolReader_ListBySymbols_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListBySymbols'
+type MockContractTradingSymbolReader_ListBySymbols_Call struct {
 	*mock.Call
 }
 
-// FindBySymbols is a helper method to define mock.On call
+// ListBySymbols is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - symbols []string
-func (_e *MockContractTradingSymbolReader_Expecter) FindBySymbols(executionContext any, symbols any) *MockContractTradingSymbolReader_FindBySymbols_Call {
-	return &MockContractTradingSymbolReader_FindBySymbols_Call{Call: _e.mock.On("FindBySymbols", executionContext, symbols)}
+func (_e *MockContractTradingSymbolReader_Expecter) ListBySymbols(executionContext any, symbols any) *MockContractTradingSymbolReader_ListBySymbols_Call {
+	return &MockContractTradingSymbolReader_ListBySymbols_Call{Call: _e.mock.On("ListBySymbols", executionContext, symbols)}
 }
 
-func (_c *MockContractTradingSymbolReader_FindBySymbols_Call) Run(run func(executionContext context.Context, symbols []string)) *MockContractTradingSymbolReader_FindBySymbols_Call {
+func (_c *MockContractTradingSymbolReader_ListBySymbols_Call) Run(run func(executionContext context.Context, symbols []string)) *MockContractTradingSymbolReader_ListBySymbols_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -2409,12 +2409,12 @@ func (_c *MockContractTradingSymbolReader_FindBySymbols_Call) Run(run func(execu
 	return _c
 }
 
-func (_c *MockContractTradingSymbolReader_FindBySymbols_Call) Return(contractTradingSymbols []tradingsymbol.ContractTradingSymbol, err error) *MockContractTradingSymbolReader_FindBySymbols_Call {
+func (_c *MockContractTradingSymbolReader_ListBySymbols_Call) Return(contractTradingSymbols []tradingsymbol.ContractTradingSymbol, err error) *MockContractTradingSymbolReader_ListBySymbols_Call {
 	_c.Call.Return(contractTradingSymbols, err)
 	return _c
 }
 
-func (_c *MockContractTradingSymbolReader_FindBySymbols_Call) RunAndReturn(run func(executionContext context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error)) *MockContractTradingSymbolReader_FindBySymbols_Call {
+func (_c *MockContractTradingSymbolReader_ListBySymbols_Call) RunAndReturn(run func(executionContext context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error)) *MockContractTradingSymbolReader_ListBySymbols_Call {
 	_c.Call.Return(run)
 	return _c
 }

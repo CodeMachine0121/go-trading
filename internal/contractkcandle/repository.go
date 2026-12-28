@@ -26,7 +26,7 @@ type IContractKCandleHistorySyncRunRepository interface {
 	Save(
 		executionContext context.Context, syncRun ContractKCandleHistorySyncRun,
 	) (ContractKCandleHistorySyncRun, error)
-	FindOne(
+	FindByID(
 		executionContext context.Context, id uint,
 	) (ContractKCandleHistorySyncRun, bool, error)
 	CountRunning(executionContext context.Context) (int, error)
@@ -54,20 +54,20 @@ type IContractKCandleRepository interface {
 	Update(
 		executionContext context.Context, contractKCandle ContractKCandle,
 	) (ContractKCandle, error)
-	FindOne(
+	FindBySymbolAndOpenTime(
 		executionContext context.Context, symbol string, openTime time.Time,
 	) (ContractKCandle, error)
-	FindInRange(
+	ListInRange(
 		executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 	) ([]ContractKCandle, error)
-	// FindDistinctSymbols returns each symbol with stored candles once, ordered by name.
-	FindDistinctSymbols(executionContext context.Context) ([]string, error)
-	// FindLatest returns newest first; a backfill uses it to find where to resume.
-	FindLatest(
+	// ListDistinctSymbols returns each symbol with stored candles once, ordered by name.
+	ListDistinctSymbols(executionContext context.Context) ([]string, error)
+	// ListLatest returns newest first; a backfill uses it to find where to resume.
+	ListLatest(
 		executionContext context.Context, symbol string, limit int,
 	) ([]ContractKCandle, error)
-	// FindLatestBefore returns candles strictly before cutoffTime, newest first.
-	FindLatestBefore(
+	// ListLatestBefore returns candles strictly before cutoffTime, newest first.
+	ListLatestBefore(
 		executionContext context.Context, symbol string, cutoffTime time.Time, limit int,
 	) ([]ContractKCandle, error)
 	Delete(executionContext context.Context, symbol string, openTime time.Time) error
@@ -75,14 +75,14 @@ type IContractKCandleRepository interface {
 	FindPriceExtremesInRange(
 		executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
 	) (kcandle.PriceExtremesVo, error)
-	// FindLatestBySymbols returns the newest candle of each symbol that has any; symbols without candles are absent and duplicates count once.
-	FindLatestBySymbols(
+	// ListLatestBySymbols returns the newest candle of each symbol that has any; symbols without candles are absent and duplicates count once.
+	ListLatestBySymbols(
 		executionContext context.Context, symbols []string,
 	) ([]ContractKCandle, error)
 }
 
 type IContractKCandleSummaryDayRepository interface {
-	FindDaysInRange(
+	ListDaysInRange(
 		executionContext context.Context,
 		symbol string,
 		interval market.AggregationIntervalVo,
@@ -98,7 +98,7 @@ type IContractKCandleSummaryDayRepository interface {
 type IContractTradingSymbolReader interface {
 	// FindBySymbol returns false when nobody registered the contract.
 	FindBySymbol(executionContext context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error)
-	FindWatched(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error)
+	ListWatched(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error)
 }
 
 // IContractTradingSymbolRegistrar makes a contract whose K candle was saved by hand known to the system.

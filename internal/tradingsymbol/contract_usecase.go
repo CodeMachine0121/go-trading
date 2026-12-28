@@ -38,7 +38,7 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) ListContractTr
 	executionContext context.Context,
 ) ([]ContractTradingSymbolDto, error) {
 	registeredSymbols, findRegisteredError := contractTradingSymbolUseCase.
-		contractTradingSymbolRepository.FindAll(executionContext)
+		contractTradingSymbolRepository.List(executionContext)
 	if findRegisteredError != nil {
 		return nil, findRegisteredError
 	}
@@ -61,13 +61,13 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RegisterHeldCo
 	executionContext context.Context,
 ) ([]string, error) {
 	registeredSymbols, findRegisteredError := contractTradingSymbolUseCase.
-		contractTradingSymbolRepository.FindAll(executionContext)
+		contractTradingSymbolRepository.List(executionContext)
 	if findRegisteredError != nil {
 		return nil, findRegisteredError
 	}
 
 	heldSymbols, findHeldError := contractTradingSymbolUseCase.
-		contractKCandleSymbolLister.FindDistinctSymbols(executionContext)
+		contractKCandleSymbolLister.ListDistinctSymbols(executionContext)
 	if findHeldError != nil {
 		return nil, findHeldError
 	}
@@ -141,7 +141,7 @@ func (contractTradingSymbolUseCase *ContractTradingSymbolUseCase) RefreshTrading
 	executionContext context.Context,
 ) (int, error) {
 	registeredSymbols, findError := contractTradingSymbolUseCase.contractTradingSymbolRepository.
-		FindAll(executionContext)
+		List(executionContext)
 	if findError != nil {
 		return 0, findError
 	}

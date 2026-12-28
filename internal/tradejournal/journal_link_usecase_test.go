@@ -94,7 +94,7 @@ func TestTradeJournalLinkUseCaseFindOwnedRound(t *testing.T) {
 		runRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "abc").
 			Return(rememberedRound, found, nil).Maybe()
 		botRepository := strategybot.NewMockStrategyBotRepository(t)
-		botRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(bot, botError).Maybe()
+		botRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(bot, botError).Maybe()
 
 		return NewTradeJournalLinkUseCase(
 			user.NewMockOpaqueIdentifierProxy(t), runRecordRepository, botRepository, "https://app.example.com")

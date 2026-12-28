@@ -106,7 +106,7 @@ func (assistantConversationUseCase *AssistantConversationUseCase) Ask(
 func (assistantConversationUseCase *AssistantConversationUseCase) ListConversations(
 	executionContext context.Context, viewerID uint,
 ) ([]ConversationSummaryDto, error) {
-	conversations, findError := assistantConversationUseCase.conversationRepository.FindAllOwnedBy(
+	conversations, findError := assistantConversationUseCase.conversationRepository.ListByOwner(
 		executionContext, viewerID)
 	if findError != nil {
 		return nil, findError

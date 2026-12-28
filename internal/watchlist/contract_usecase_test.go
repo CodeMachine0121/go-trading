@@ -106,7 +106,7 @@ func TestContractApplicationCatchesAContractUpTheMomentItIsAdded(t *testing.T) {
 	}).Return(nil).Once()
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
-	underTest.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+	underTest.candleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 		Return([]contractkcandle.ContractKCandle{}, nil).Once()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
@@ -155,7 +155,7 @@ func TestContractApplicationDoesNotCatchUpAContractItRefusedToAdd(t *testing.T) 
 
 func TestContractApplicationListsAndStopsFollowingContracts(t *testing.T) {
 	underTest := newContractWatchlistUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindAll(mock.Anything).Return(
+	underTest.symbolRepository.EXPECT().List(mock.Anything).Return(
 		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Once()
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
@@ -199,7 +199,7 @@ func TestContractApplicationSaysWhichSeriesCouldNotBeCaughtUpWhenAContractIsAdde
 	underTest.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
-	underTest.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+	underTest.candleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 		Return([]contractkcandle.ContractKCandle{}, nil).Once()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
@@ -231,7 +231,7 @@ func (underTest contractWatchlistUnderTest) addingBitcoinCatchesTheOtherSeriesUp
 	underTest.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
-	underTest.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).Return([]contractkcandle.ContractKCandle{}, nil).Once()
+	underTest.candleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).Return([]contractkcandle.ContractKCandle{}, nil).Once()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
 	underTest.settlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Once()
@@ -270,7 +270,7 @@ func TestContractApplicationFetchesTheMaintenanceMarginLadderWhenAContractIsAdde
 			Tier: 1, NotionalFloor: decimal.Zero, NotionalCap: decimal.RequireFromString("50000"),
 			MaintenanceMarginRate: decimal.RequireFromString("0.004"), MaximumLeverage: 125,
 		}}}}, nil).Once()
-	underTest.symbolRepository.EXPECT().FindAll(mock.Anything).
+	underTest.symbolRepository.EXPECT().List(mock.Anything).
 		Return([]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Once()
 	underTest.tierRepository.EXPECT().ReplaceLadders(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, laddersBySymbol map[string][]contractmarketdata.ContractMaintenanceMarginTier) error {
@@ -309,7 +309,7 @@ func TestContractApplicationSaysWhenTheLadderCouldNotBeFetchedOrWasKept(t *testi
 		{name: "分級說不通", arrange: func(underTest contractWatchlistUnderTest) {
 			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
 				Return([]contractmarketdata.ContractMaintenanceMarginLadderVo{{Symbol: "BTCUSDT"}}, nil).Once()
-			underTest.symbolRepository.EXPECT().FindAll(mock.Anything).
+			underTest.symbolRepository.EXPECT().List(mock.Anything).
 				Return([]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil).Once()
 		}, recorded: "the maintenance margin ladder of BTCUSDT was kept as it was: contract maintenance margin tier validation failed: 至少要有一級"},
 	}
@@ -351,13 +351,13 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	symbolRepository.EXPECT().Save(mock.Anything, tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: false}).
 		Return(nil).Once()
 	// What the watchlist holds once BTCUSDT has left it.
-	symbolRepository.EXPECT().FindWatched(mock.Anything).Return([]tradingsymbol.ContractTradingSymbol{}, nil).Times(2)
+	symbolRepository.EXPECT().ListWatched(mock.Anything).Return([]tradingsymbol.ContractTradingSymbol{}, nil).Times(2)
 	settledAt := time.Date(2026, 9, 23, 8, 0, 0, 0, time.UTC)
-	settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(
+	settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(
 		[]contractmarketdata.ContractFundingRateSettlement{
 			{Symbol: "BTCUSDT", SettlementTime: settledAt, FundingRate: decimal.RequireFromString("0.0001")},
 		}, nil).Once()
-	statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(
+	statisticRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(
 		[]contractmarketdata.ContractPositionStatistic{{Symbol: "BTCUSDT", StatisticTime: settledAt}}, nil).Once()
 
 	removeError := watchlistUseCase.RemoveFromWatchlist(t.Context(), "BTCUSDT")

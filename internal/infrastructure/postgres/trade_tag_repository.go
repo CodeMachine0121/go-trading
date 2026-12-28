@@ -21,7 +21,7 @@ func NewTradeTagRepository(database *gorm.DB) *TradeTagRepository {
 	return &TradeTagRepository{database: database}
 }
 
-func (tradeTagRepository *TradeTagRepository) FindAllByOwner(
+func (tradeTagRepository *TradeTagRepository) ListByOwner(
 	executionContext context.Context, ownerID uint,
 ) ([]tradejournal.TradeTag, error) {
 	tags := []tradejournal.TradeTag{}
@@ -37,7 +37,7 @@ func (tradeTagRepository *TradeTagRepository) FindAllByOwner(
 	return tags, nil
 }
 
-func (tradeTagRepository *TradeTagRepository) FindOne(
+func (tradeTagRepository *TradeTagRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (tradejournal.TradeTag, error) {
 	tag := tradejournal.TradeTag{}
@@ -55,7 +55,7 @@ func (tradeTagRepository *TradeTagRepository) FindOne(
 	return tag, nil
 }
 
-func (tradeTagRepository *TradeTagRepository) FindByIDs(
+func (tradeTagRepository *TradeTagRepository) ListByIDs(
 	executionContext context.Context, ids []uint,
 ) ([]tradejournal.TradeTag, error) {
 	tags := []tradejournal.TradeTag{}
@@ -113,7 +113,7 @@ func (tradeTagRepository *TradeTagRepository) Rename(
 		return tradejournal.TradeTag{}, tradeTagRepository.writeFailureOf(result.Error, name)
 	}
 
-	return tradeTagRepository.FindOne(executionContext, id)
+	return tradeTagRepository.FindByID(executionContext, id)
 }
 
 func (tradeTagRepository *TradeTagRepository) Delete(executionContext context.Context, id uint) error {

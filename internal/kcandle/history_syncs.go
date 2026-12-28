@@ -98,7 +98,7 @@ func (syncs *KCandleHistorySyncs[Run]) SaveProgress(syncRun IHistorySyncRunDomai
 
 func (syncs *KCandleHistorySyncs[Run]) Get(executionContext context.Context, id uint) (Run, error) {
 	var notFound Run
-	syncRun, found, findError := syncs.runRepository.FindOne(executionContext, id)
+	syncRun, found, findError := syncs.runRepository.FindByID(executionContext, id)
 	if findError != nil {
 		return notFound, findError
 	}

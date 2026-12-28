@@ -310,7 +310,7 @@ func TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn(t *testing.T) {
 			ExpiresAt: baseTime.Add(15 * time.Minute),
 		}, nil).Once()
 		// UserIdentifiedBy is deliberately NOT expected; calling it would fail the mock.
-		userRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+		userRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 			Return(User{ID: 7, Email: "alice@example.com", IsEnabled: true}, nil).Once()
 
 		userDto, identifyError := authenticationUseCase.IdentifyActivatedWebUser(t.Context(), "web-jwt")
@@ -349,7 +349,7 @@ func TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn(t *testing.T) {
 		// 1) Initial IdentifyActivatedUser populates cache;
 		// 2) ChangePassword MUST bypass cache to read fresh PasswordProof;
 		// 3) IdentifyActivatedUser after ChangePassword MUST miss cache because ChangePassword called Forget.
-		userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(storedUser, nil).Times(3)
+		userRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(storedUser, nil).Times(3)
 		passwordProofProxy.EXPECT().Matches("CurrentPass123!", "old-proof").Return(true).Once()
 		passwordProofProxy.EXPECT().Prove("NewStrongPass123!").Return("new-proof", nil).Once()
 		userRepository.EXPECT().ChangePasswordProof(mock.Anything, uint(7), "new-proof").Return(nil).Once()
@@ -406,13 +406,13 @@ func TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn(t *testing.T) {
 		// Warm cache first via IdentifyActivatedUser.
 		accessTokenProxy.EXPECT().UserIdentifiedBy("web-jwt").Return(uint(7), nil).Once()
 		mock.InOrder(
-			userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(storedUser, nil).Once(),
-			userRepository.EXPECT().FindOneByEmail(mock.Anything, "alice@example.com").Return(storedUser, nil).Once(),
+			userRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(storedUser, nil).Once(),
+			userRepository.EXPECT().FindByEmail(mock.Anything, "alice@example.com").Return(storedUser, nil).Once(),
 			passwordProofProxy.EXPECT().Matches("wrong-password", "stored-proof").Return(false).Once(),
 			userRepository.EXPECT().SaveSignInLockoutState(mock.Anything, uint(7), 0, mock.Anything).
 				Return(ErrSignInLockoutStateStale).Once(),
 			// countFailedSignIn MUST reload fresh lockout count directly from userRepository (not cached zero).
-			userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(reloadedUser, nil).Once(),
+			userRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(reloadedUser, nil).Once(),
 			userRepository.EXPECT().SaveSignInLockoutState(mock.Anything, uint(7), 1, mock.Anything).
 				Return(nil).Once(),
 		)

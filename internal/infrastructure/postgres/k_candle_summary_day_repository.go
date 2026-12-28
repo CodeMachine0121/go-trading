@@ -22,7 +22,7 @@ func NewKCandleSummaryDayRepository(database *gorm.DB) *KCandleSummaryDayReposit
 	return &KCandleSummaryDayRepository{database: database}
 }
 
-func (kCandleSummaryDayRepository *KCandleSummaryDayRepository) FindDaysInRange(
+func (kCandleSummaryDayRepository *KCandleSummaryDayRepository) ListDaysInRange(
 	executionContext context.Context,
 	symbol string,
 	interval market.AggregationIntervalVo,

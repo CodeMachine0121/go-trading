@@ -20,7 +20,7 @@ func NewContractTradingSymbolRepository(database *gorm.DB) *ContractTradingSymbo
 	return &ContractTradingSymbolRepository{database: database}
 }
 
-func (contractTradingSymbolRepository *ContractTradingSymbolRepository) FindAll(
+func (contractTradingSymbolRepository *ContractTradingSymbolRepository) List(
 	executionContext context.Context,
 ) ([]tradingsymbol.ContractTradingSymbol, error) {
 	contractTradingSymbols := make([]tradingsymbol.ContractTradingSymbol, 0)
@@ -35,8 +35,8 @@ func (contractTradingSymbolRepository *ContractTradingSymbolRepository) FindAll(
 	return contractTradingSymbols, nil
 }
 
-// FindWatched orders by name only, since contracts have no follow positions.
-func (contractTradingSymbolRepository *ContractTradingSymbolRepository) FindWatched(
+// ListWatched orders by name only, since contracts have no follow positions.
+func (contractTradingSymbolRepository *ContractTradingSymbolRepository) ListWatched(
 	executionContext context.Context,
 ) ([]tradingsymbol.ContractTradingSymbol, error) {
 	watchedSymbols := make([]tradingsymbol.ContractTradingSymbol, 0)
@@ -144,7 +144,7 @@ func (contractTradingSymbolRepository *ContractTradingSymbolRepository) Register
 	return nil
 }
 
-func (contractTradingSymbolRepository *ContractTradingSymbolRepository) FindBySymbols(
+func (contractTradingSymbolRepository *ContractTradingSymbolRepository) ListBySymbols(
 	executionContext context.Context, symbols []string,
 ) ([]tradingsymbol.ContractTradingSymbol, error) {
 	contractTradingSymbols := []tradingsymbol.ContractTradingSymbol{}

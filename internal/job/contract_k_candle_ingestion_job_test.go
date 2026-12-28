@@ -46,7 +46,7 @@ func newContractJobUnderTestWith(
 	stages := make(chan string, 64)
 	backfillSymbols := make(chan string, 64)
 
-	candleRepository.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).
+	candleRepository.EXPECT().ListLatest(mock.Anything, mock.Anything, 1).
 		RunAndReturn(func(
 			_ context.Context, symbol string, _ int,
 		) ([]contractkcandle.ContractKCandle, error) {
@@ -72,7 +72,7 @@ func newContractJobUnderTestWith(
 			tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
 	}
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-	symbolRepository.EXPECT().FindWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
+	symbolRepository.EXPECT().ListWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
 
 	ingestionJob := NewContractKCandleIngestionJob(
 		contractkcandle.NewContractKCandleIngestionUseCase(
@@ -157,10 +157,10 @@ func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(t)
 	now := func() time.Time { return currentTime }
 	sleep := func(time.Duration) {}
-	candleRepository.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).
+	candleRepository.EXPECT().ListLatest(mock.Anything, mock.Anything, 1).
 		Return([]contractkcandle.ContractKCandle{}, nil).Maybe()
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-	symbolRepository.EXPECT().FindWatched(mock.Anything).Return(
+	symbolRepository.EXPECT().ListWatched(mock.Anything).Return(
 		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Maybe()
 
 	rounds := make(chan struct{}, 64)
@@ -206,12 +206,12 @@ func contractJobReaching(
 	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(t)
 	now := func() time.Time { return currentTime }
 	sleep := func(time.Duration) {}
-	candleRepository.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).
+	candleRepository.EXPECT().ListLatest(mock.Anything, mock.Anything, 1).
 		Return([]contractkcandle.ContractKCandle{}, nil).Maybe()
 	candleRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		Return(contractkcandle.ContractKCandle{}, nil).Maybe()
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-	symbolRepository.EXPECT().FindWatched(mock.Anything).
+	symbolRepository.EXPECT().ListWatched(mock.Anything).
 		RunAndReturn(func(_ context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			return watchedSymbols()
 		}).Maybe()

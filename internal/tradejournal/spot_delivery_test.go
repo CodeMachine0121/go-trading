@@ -49,10 +49,10 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.TradingSymbol{Market: "taiwanStock"}, true, nil).Maybe()
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
-	kCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	kCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	kCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(kcandle.PriceExtremesVo{}, nil).Maybe()
-	fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 
 	journalUseCase := spotTradeJournalOver(Deps{
 		SpotTradeRecords:  fixture.spotTradeRecordRepository,
@@ -188,7 +188,7 @@ func TestSpotTradeRouterRecordTrade(t *testing.T) {
 func TestSpotTradeRouterReads(t *testing.T) {
 	t.Run("the list narrows by the query and falls back on an unreadable limit", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(mock.Anything, testsupport.SignedInViewerID, TradeListFilterVo{
+		fixture.spotTradeRecordRepository.EXPECT().ListPageByOwner(mock.Anything, testsupport.SignedInViewerID, TradeListFilterVo{
 			Status: "closed", Symbol: "2330", Market: "taiwanStock", Limit: 20,
 		}).Return([]SpotTradeRecord{}, int64(0), nil).Once()
 
@@ -200,7 +200,7 @@ func TestSpotTradeRouterReads(t *testing.T) {
 
 	t.Run("an unknown market answers 400 and statistics answer by market", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindClosedByOwner(mock.Anything, testsupport.SignedInViewerID, (*time.Time)(nil)).Return(nil, nil).Once()
+		fixture.spotTradeRecordRepository.EXPECT().ListClosedByOwner(mock.Anything, testsupport.SignedInViewerID, (*time.Time)(nil)).Return(nil, nil).Once()
 
 		unknownMarket := fixture.send(http.MethodGet, "/spot-trade-records?market=futures", ``)
 		statistics := fixture.send(http.MethodGet, "/spot-trade-records/statistics?period=all", ``)
@@ -220,7 +220,7 @@ func TestSpotTradeRouterReads(t *testing.T) {
 				ReferencePrice: decimal.NewNullDecimal(decimal.RequireFromString("1100"))}, true, nil).Once()
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "gone").
 			Return(strategybot.StrategyBotRunRecord{}, false, nil).Once()
-		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).
+		fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).
 			Return(strategybot.StrategyBot{ID: 3, OwnerID: testsupport.SignedInViewerID, WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{{Symbol: "2330"}}, MarketDataKind: "kCandle"}, nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(mock.Anything, testsupport.SignedInViewerID, "2330").
 			Return(SpotTradeRecord{}, false, nil).Once()
@@ -235,9 +235,9 @@ func TestSpotTradeRouterReads(t *testing.T) {
 
 	t.Run("a trade answers 200, somebody else's 404, a failed read 502 and a bad identifier 400", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil).Once()
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(6)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID+1), nil).Once()
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(SpotTradeRecord{}, context.DeadlineExceeded).Once()
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil).Once()
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(6)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID+1), nil).Once()
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(SpotTradeRecord{}, context.DeadlineExceeded).Once()
 
 		own := fixture.send(http.MethodGet, "/spot-trade-records/5", ``)
 		strangers := fixture.send(http.MethodGet, "/spot-trade-records/6", ``)
@@ -252,11 +252,11 @@ func TestSpotTradeRouterReads(t *testing.T) {
 
 	t.Run("a comparison answers 200 with nothing closed, 404 for somebody else's strategy and 400 for a bad identifier", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(mock.Anything, testsupport.SignedInViewerID, mock.Anything).
+		fixture.spotTradeRecordRepository.EXPECT().ListClosedByOwnerAndTradingStrategy(mock.Anything, testsupport.SignedInViewerID, mock.Anything).
 			Return(nil, nil).Times(2)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(41)).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(41)).
 			Return(tradingstrategy.TradingStrategy{ID: 41, OwnerID: testsupport.SignedInViewerID, Name: "台股均線"}, nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(42)).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(42)).
 			Return(tradingstrategy.TradingStrategy{ID: 42, OwnerID: testsupport.SignedInViewerID + 1}, nil).Once()
 
 		nothingClosed := fixture.send(http.MethodGet, "/trading-strategies/41/spot-trade-comparison", ``)
@@ -273,7 +273,7 @@ func TestSpotTradeRouterReads(t *testing.T) {
 func TestSpotTradeRouterChanges(t *testing.T) {
 	t.Run("each change answers the trade as it now stands", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil).Maybe()
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil).Maybe()
 		fixture.spotTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(echoingSpotSave).Maybe()
 
 		requests := []struct {
@@ -299,7 +299,7 @@ func TestSpotTradeRouterChanges(t *testing.T) {
 
 	t.Run("reviewing a held trade answers 400, and a bad body or identifier answers 400", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil).Maybe()
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil).Maybe()
 
 		cases := []struct {
 			method string
@@ -338,7 +338,7 @@ func TestSpotTradeRouterChanges(t *testing.T) {
 		closedAt := tradeRouterNow
 		closed.Status = "closed"
 		closed.ClosedAt = &closedAt
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(closed, nil).Times(3)
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(closed, nil).Times(3)
 		fixture.spotTradeRecordRepository.EXPECT().MarkDeleted(mock.Anything, uint(5), mock.Anything).Return(nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().MarkDeleted(mock.Anything, uint(5), mock.Anything).Return(context.DeadlineExceeded).Once()
 
@@ -356,8 +356,8 @@ func TestSpotTradeRouterChanges(t *testing.T) {
 func TestSpotTradeRouterTakesSeveralFillsAtOnce(t *testing.T) {
 	t.Run("a batch answers the trade as it now stands, and a bad batch, body or trade is refused", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil).Maybe()
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(99)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID+1), nil).Once()
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil).Maybe()
+		fixture.spotTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(99)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID+1), nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(echoingSpotSave).Once()
 
 		cases := []struct {
@@ -382,7 +382,7 @@ func TestSpotTradeRouterTakesSeveralFillsAtOnce(t *testing.T) {
 
 	t.Run("a new trade may carry further fills, stored with it", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(mock.Anything, mock.Anything, mock.Anything).
 			Return(SpotTradeRecord{}, false, nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().Create(mock.Anything, mock.Anything).

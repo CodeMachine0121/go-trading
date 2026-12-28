@@ -67,7 +67,7 @@ func TestCatchingUpASymbolReportsWhatItCollected(t *testing.T) {
 		tradingsymbol.TradingSymbol{
 			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).Once()
-	underTest.kCandleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+	underTest.kCandleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 		Return([]KCandle{}, nil).Once()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		Return([]MarketKCandleVo{}, nil).Once()
@@ -86,7 +86,7 @@ func TestCatchingUpAnswersWithASkippedListEvenWhenTheSourceWillNotAnswer(t *test
 		tradingsymbol.TradingSymbol{
 			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).Once()
-	underTest.kCandleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+	underTest.kCandleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 		Return([]KCandle{}, nil).Once()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		Return(nil, errors.New("source unavailable")).Once()

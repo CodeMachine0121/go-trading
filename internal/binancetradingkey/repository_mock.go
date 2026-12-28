@@ -103,12 +103,12 @@ func (_c *MockBinanceTradingKeyRepository_DeleteByUser_Call) RunAndReturn(run fu
 	return _c
 }
 
-// FindOneByUser provides a mock function for the type MockBinanceTradingKeyRepository
-func (_mock *MockBinanceTradingKeyRepository) FindOneByUser(executionContext context.Context, userID uint) (BinanceTradingKey, error) {
+// FindByUser provides a mock function for the type MockBinanceTradingKeyRepository
+func (_mock *MockBinanceTradingKeyRepository) FindByUser(executionContext context.Context, userID uint) (BinanceTradingKey, error) {
 	ret := _mock.Called(executionContext, userID)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOneByUser")
+		panic("no return value specified for FindByUser")
 	}
 
 	var r0 BinanceTradingKey
@@ -129,19 +129,19 @@ func (_mock *MockBinanceTradingKeyRepository) FindOneByUser(executionContext con
 	return r0, r1
 }
 
-// MockBinanceTradingKeyRepository_FindOneByUser_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOneByUser'
-type MockBinanceTradingKeyRepository_FindOneByUser_Call struct {
+// MockBinanceTradingKeyRepository_FindByUser_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByUser'
+type MockBinanceTradingKeyRepository_FindByUser_Call struct {
 	*mock.Call
 }
 
-// FindOneByUser is a helper method to define mock.On call
+// FindByUser is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - userID uint
-func (_e *MockBinanceTradingKeyRepository_Expecter) FindOneByUser(executionContext any, userID any) *MockBinanceTradingKeyRepository_FindOneByUser_Call {
-	return &MockBinanceTradingKeyRepository_FindOneByUser_Call{Call: _e.mock.On("FindOneByUser", executionContext, userID)}
+func (_e *MockBinanceTradingKeyRepository_Expecter) FindByUser(executionContext any, userID any) *MockBinanceTradingKeyRepository_FindByUser_Call {
+	return &MockBinanceTradingKeyRepository_FindByUser_Call{Call: _e.mock.On("FindByUser", executionContext, userID)}
 }
 
-func (_c *MockBinanceTradingKeyRepository_FindOneByUser_Call) Run(run func(executionContext context.Context, userID uint)) *MockBinanceTradingKeyRepository_FindOneByUser_Call {
+func (_c *MockBinanceTradingKeyRepository_FindByUser_Call) Run(run func(executionContext context.Context, userID uint)) *MockBinanceTradingKeyRepository_FindByUser_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -159,12 +159,12 @@ func (_c *MockBinanceTradingKeyRepository_FindOneByUser_Call) Run(run func(execu
 	return _c
 }
 
-func (_c *MockBinanceTradingKeyRepository_FindOneByUser_Call) Return(binanceTradingKey BinanceTradingKey, err error) *MockBinanceTradingKeyRepository_FindOneByUser_Call {
+func (_c *MockBinanceTradingKeyRepository_FindByUser_Call) Return(binanceTradingKey BinanceTradingKey, err error) *MockBinanceTradingKeyRepository_FindByUser_Call {
 	_c.Call.Return(binanceTradingKey, err)
 	return _c
 }
 
-func (_c *MockBinanceTradingKeyRepository_FindOneByUser_Call) RunAndReturn(run func(executionContext context.Context, userID uint) (BinanceTradingKey, error)) *MockBinanceTradingKeyRepository_FindOneByUser_Call {
+func (_c *MockBinanceTradingKeyRepository_FindByUser_Call) RunAndReturn(run func(executionContext context.Context, userID uint) (BinanceTradingKey, error)) *MockBinanceTradingKeyRepository_FindByUser_Call {
 	_c.Call.Return(run)
 	return _c
 }

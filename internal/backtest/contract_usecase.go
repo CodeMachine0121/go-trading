@@ -292,7 +292,7 @@ func (contractBacktestUseCase *ContractBacktestUseCase) readTradingRules(
 	}
 
 	maintenanceMarginTiers, findTiersError := contractBacktestUseCase.
-		contractMaintenanceMarginTierRepository.FindBySymbol(executionContext, contractSymbol.Value())
+		contractMaintenanceMarginTierRepository.ListBySymbol(executionContext, contractSymbol.Value())
 	if findTiersError != nil {
 		return position.ContractTradingRulesDomain{}, findTiersError
 	}
@@ -304,7 +304,7 @@ func (contractBacktestUseCase *ContractBacktestUseCase) readTradingRules(
 func (contractBacktestUseCase *ContractBacktestUseCase) readReplayBars(
 	executionContext context.Context, contractBacktestDomain ContractBacktestDomain,
 ) (ContractReplayBarsVo, error) {
-	contractKCandles, findCandlesError := contractBacktestUseCase.contractKCandleRepository.FindInRange(
+	contractKCandles, findCandlesError := contractBacktestUseCase.contractKCandleRepository.ListInRange(
 		executionContext, contractBacktestDomain.KCandleQuery(), contractBacktestDomain.SourceCandleLimit())
 	if findCandlesError != nil {
 		return ContractReplayBarsVo{}, findCandlesError
@@ -316,7 +316,7 @@ func (contractBacktestUseCase *ContractBacktestUseCase) readReplayBars(
 	}
 
 	settlements, findSettlementsError := contractBacktestUseCase.contractFundingRateSettlementRepository.
-		FindInRange(executionContext, alignment.SettlementQuery(), alignment.SettlementReadLimit())
+		ListInRange(executionContext, alignment.SettlementQuery(), alignment.SettlementReadLimit())
 	if findSettlementsError != nil {
 		return ContractReplayBarsVo{}, findSettlementsError
 	}
@@ -332,7 +332,7 @@ func (contractBacktestUseCase *ContractBacktestUseCase) readReplayBars(
 	}
 
 	statistics, findStatisticsError := contractBacktestUseCase.contractPositionStatisticRepository.
-		FindInRange(executionContext, alignment.StatisticQuery(), alignment.StatisticReadLimit())
+		ListInRange(executionContext, alignment.StatisticQuery(), alignment.StatisticReadLimit())
 	if findStatisticsError != nil {
 		return ContractReplayBarsVo{}, findStatisticsError
 	}

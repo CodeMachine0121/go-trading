@@ -118,7 +118,7 @@ func (strategyBotRepository *StrategyBotRepository) Save(
 		return strategybot.StrategyBot{}, fmt.Errorf("save strategy bot: %w", transactionError)
 	}
 
-	return strategyBotRepository.FindOne(executionContext, botRow.ID)
+	return strategyBotRepository.FindByID(executionContext, botRow.ID)
 }
 
 // withWatchedSymbols brings a bot's watched symbols along in the order they were added, so every read sees the whole bot.
@@ -131,7 +131,7 @@ func (strategyBotRepository *StrategyBotRepository) withWatchedSymbols(database 
 // StrategyBotNameIndex enforces unique bot names per owner; the write path recognises its violation as a name conflict.
 const StrategyBotNameIndex = "idx_strategy_bots_owner_name"
 
-func (strategyBotRepository *StrategyBotRepository) FindOne(
+func (strategyBotRepository *StrategyBotRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (strategybot.StrategyBot, error) {
 	bot := strategybot.StrategyBot{}
@@ -151,7 +151,7 @@ func (strategyBotRepository *StrategyBotRepository) FindOne(
 	return bot, nil
 }
 
-func (strategyBotRepository *StrategyBotRepository) FindAllByOwner(
+func (strategyBotRepository *StrategyBotRepository) ListByOwner(
 	executionContext context.Context, ownerID uint,
 ) ([]strategybot.StrategyBot, error) {
 	bots := []strategybot.StrategyBot{}
@@ -168,8 +168,8 @@ func (strategyBotRepository *StrategyBotRepository) FindAllByOwner(
 	return bots, nil
 }
 
-// FindAllByStrategyScript reaches the script through the signal sources, because a bot names a trading strategy, never a script.
-func (strategyBotRepository *StrategyBotRepository) FindAllByStrategyScript(
+// ListByStrategyScript reaches the script through the signal sources, because a bot names a trading strategy, never a script.
+func (strategyBotRepository *StrategyBotRepository) ListByStrategyScript(
 	executionContext context.Context, strategyScriptID uint,
 ) ([]strategybot.StrategyBot, error) {
 	database := strategyBotRepository.database.within(executionContext)
@@ -206,8 +206,8 @@ func (strategyBotRepository *StrategyBotRepository) FindAllByStrategyScript(
 	return bots, nil
 }
 
-// FindAllByTradingStrategy does not filter by owner, since a strategy already has exactly one owner who alone can reference it.
-func (strategyBotRepository *StrategyBotRepository) FindAllByTradingStrategy(
+// ListByTradingStrategy does not filter by owner, since a strategy already has exactly one owner who alone can reference it.
+func (strategyBotRepository *StrategyBotRepository) ListByTradingStrategy(
 	executionContext context.Context, tradingStrategyID uint,
 ) ([]strategybot.StrategyBot, error) {
 	bots := []strategybot.StrategyBot{}
@@ -482,8 +482,8 @@ func (strategyBotRepository *StrategyBotRepository) unclaimedAt(moment time.Time
 	)
 }
 
-// FindOneLocked holds the bot's row and its watched symbols' rows until the surrounding transaction ends, so a round being booked and a halt from a failed send never overwrite each other.
-func (strategyBotRepository *StrategyBotRepository) FindOneLocked(
+// FindByIDLocked holds the bot's row and its watched symbols' rows until the surrounding transaction ends, so a round being booked and a halt from a failed send never overwrite each other.
+func (strategyBotRepository *StrategyBotRepository) FindByIDLocked(
 	executionContext context.Context, id uint,
 ) (strategybot.StrategyBot, error) {
 	bot := strategybot.StrategyBot{}

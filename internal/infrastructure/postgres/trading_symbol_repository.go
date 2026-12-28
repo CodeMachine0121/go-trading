@@ -19,7 +19,7 @@ func NewTradingSymbolRepository(database *gorm.DB) *TradingSymbolRepository {
 	return &TradingSymbolRepository{database: database}
 }
 
-func (tradingSymbolRepository *TradingSymbolRepository) FindAll(
+func (tradingSymbolRepository *TradingSymbolRepository) List(
 	executionContext context.Context,
 ) ([]tradingsymbol.TradingSymbol, error) {
 	tradingSymbols := make([]tradingsymbol.TradingSymbol, 0)
@@ -34,8 +34,8 @@ func (tradingSymbolRepository *TradingSymbolRepository) FindAll(
 	return tradingSymbols, nil
 }
 
-// FindWatched orders by registration time with name as tiebreak, since older rows share a zero registration time.
-func (tradingSymbolRepository *TradingSymbolRepository) FindWatched(
+// ListWatched orders by registration time with name as tiebreak, since older rows share a zero registration time.
+func (tradingSymbolRepository *TradingSymbolRepository) ListWatched(
 	executionContext context.Context,
 ) ([]tradingsymbol.TradingSymbol, error) {
 	watchedSymbols := make([]tradingsymbol.TradingSymbol, 0)

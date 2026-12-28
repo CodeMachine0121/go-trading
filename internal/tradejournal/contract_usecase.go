@@ -183,7 +183,7 @@ func (journalUseCase *ContractTradeJournalUseCase) ListTrades(
 		return ContractTradeRecordPageDto{}, queryError
 	}
 
-	records, totalCount, findError := journalUseCase.contractTradeRecordRepository.FindPageByOwner(
+	records, totalCount, findError := journalUseCase.contractTradeRecordRepository.ListPageByOwner(
 		executionContext, viewerID, filter)
 	if findError != nil {
 		return ContractTradeRecordPageDto{}, findError
@@ -210,7 +210,7 @@ func (journalUseCase *ContractTradeJournalUseCase) GetStatistics(
 		return ContractTradeStatisticsDto{}, periodError
 	}
 
-	records, findError := journalUseCase.contractTradeRecordRepository.FindClosedByOwner(
+	records, findError := journalUseCase.contractTradeRecordRepository.ListClosedByOwner(
 		executionContext, viewerID, periodDomain.Since(journalUseCase.now()))
 	if findError != nil {
 		return ContractTradeStatisticsDto{}, findError
@@ -225,13 +225,13 @@ func (journalUseCase *ContractTradeJournalUseCase) GetStatistics(
 func (journalUseCase *ContractTradeJournalUseCase) PlanLiveComparison(
 	executionContext context.Context, viewerID uint, tradingStrategyID uint,
 ) (ContractTradeComparisonPlanDto, error) {
-	records, findError := journalUseCase.contractTradeRecordRepository.FindClosedByOwnerAndTradingStrategy(
+	records, findError := journalUseCase.contractTradeRecordRepository.ListClosedByOwnerAndTradingStrategy(
 		executionContext, viewerID, tradingStrategyID)
 	if findError != nil {
 		return ContractTradeComparisonPlanDto{}, findError
 	}
 
-	setting, _, settingError := journalUseCase.tradeJournalSettingRepository.FindOneByUser(executionContext, viewerID)
+	setting, _, settingError := journalUseCase.tradeJournalSettingRepository.FindByUser(executionContext, viewerID)
 	if settingError != nil {
 		return ContractTradeComparisonPlanDto{}, settingError
 	}
@@ -274,7 +274,7 @@ func (journalUseCase *ContractTradeJournalUseCase) changeTrade(
 		return ContractTradeRecordDto{}, findError
 	}
 
-	setting, _, settingError := journalUseCase.tradeJournalSettingRepository.FindOneByUser(executionContext, viewerID)
+	setting, _, settingError := journalUseCase.tradeJournalSettingRepository.FindByUser(executionContext, viewerID)
 	if settingError != nil {
 		return ContractTradeRecordDto{}, settingError
 	}
@@ -296,7 +296,7 @@ func (journalUseCase *ContractTradeJournalUseCase) changeTrade(
 func (journalUseCase *ContractTradeJournalUseCase) findOwnedTrade(
 	executionContext context.Context, viewerID uint, id uint,
 ) (ContractTradeRecord, error) {
-	record, findError := journalUseCase.contractTradeRecordRepository.FindOne(executionContext, id)
+	record, findError := journalUseCase.contractTradeRecordRepository.FindByID(executionContext, id)
 	if findError != nil {
 		return ContractTradeRecord{}, findError
 	}

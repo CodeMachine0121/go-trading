@@ -26,7 +26,7 @@ func NewStrategyScriptAccessUseCase(
 func (accessUseCase *StrategyScriptAccessUseCase) GetStrategyScript(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyScriptDto, error) {
-	strategyScript, findError := accessUseCase.strategyScriptRepository.FindOne(executionContext, id)
+	strategyScript, findError := accessUseCase.strategyScriptRepository.FindByID(executionContext, id)
 	if findError != nil {
 		return StrategyScriptDto{}, findError
 	}
@@ -38,7 +38,7 @@ func (accessUseCase *StrategyScriptAccessUseCase) GetStrategyScript(
 func (accessUseCase *StrategyScriptAccessUseCase) ResolveRunnableStrategyScript(
 	executionContext context.Context, viewerID uint, id uint,
 ) (RunnableStrategyScriptDto, error) {
-	strategyScript, findError := accessUseCase.strategyScriptRepository.FindOne(executionContext, id)
+	strategyScript, findError := accessUseCase.strategyScriptRepository.FindByID(executionContext, id)
 	if findError != nil {
 		return RunnableStrategyScriptDto{}, findError
 	}
@@ -49,7 +49,7 @@ func (accessUseCase *StrategyScriptAccessUseCase) ResolveRunnableStrategyScript(
 		return access.ToRunnableDto()
 	}
 
-	_, publicationError := accessUseCase.publishedStrategyScriptRepository.FindOne(executionContext, id)
+	_, publicationError := accessUseCase.publishedStrategyScriptRepository.FindByStrategyScript(executionContext, id)
 	isUnpublished := errors.Is(publicationError, ErrStrategyScriptNotPublished)
 	if publicationError != nil && !isUnpublished {
 		return RunnableStrategyScriptDto{}, publicationError
@@ -63,7 +63,7 @@ func (accessUseCase *StrategyScriptAccessUseCase) ResolveRunnableStrategyScript(
 func (accessUseCase *StrategyScriptAccessUseCase) ResolveOwnedStrategyScript(
 	executionContext context.Context, viewerID uint, id uint,
 ) (RunnableStrategyScriptDto, error) {
-	strategyScript, findError := accessUseCase.strategyScriptRepository.FindOne(executionContext, id)
+	strategyScript, findError := accessUseCase.strategyScriptRepository.FindByID(executionContext, id)
 	if findError != nil {
 		return RunnableStrategyScriptDto{}, findError
 	}

@@ -8,10 +8,10 @@ import (
 
 // ITradingSymbolRepository stores and retrieves the markets the system knows about.
 type ITradingSymbolRepository interface {
-	// FindAll is ordered by name.
-	FindAll(executionContext context.Context) ([]TradingSymbol, error)
-	// FindWatched is ordered by registration time (how follow-limited markets allocate places), ties broken by name.
-	FindWatched(executionContext context.Context) ([]TradingSymbol, error)
+	// List is ordered by name.
+	List(executionContext context.Context) ([]TradingSymbol, error)
+	// ListWatched is ordered by registration time (how follow-limited markets allocate places), ties broken by name.
+	ListWatched(executionContext context.Context) ([]TradingSymbol, error)
 	FindBySymbol(executionContext context.Context, symbol string) (TradingSymbol, bool, error)
 	// Save replaces any symbol with the same name, making re-adding a no-op.
 	Save(executionContext context.Context, tradingSymbol TradingSymbol) error
@@ -21,9 +21,9 @@ type ITradingSymbolRepository interface {
 
 // IContractTradingSymbolRepository is separate from ITradingSymbolRepository because the same name (e.g. BTCUSDT) is a different instrument on each venue.
 type IContractTradingSymbolRepository interface {
-	FindAll(executionContext context.Context) ([]ContractTradingSymbol, error)
-	// FindWatched is re-read every round so watch changes take effect without a restart.
-	FindWatched(executionContext context.Context) ([]ContractTradingSymbol, error)
+	List(executionContext context.Context) ([]ContractTradingSymbol, error)
+	// ListWatched is re-read every round so watch changes take effect without a restart.
+	ListWatched(executionContext context.Context) ([]ContractTradingSymbol, error)
 	FindBySymbol(
 		executionContext context.Context, symbol string,
 	) (ContractTradingSymbol, bool, error)
@@ -37,8 +37,8 @@ type IContractTradingSymbolRepository interface {
 	RegisterAll(
 		executionContext context.Context, contractTradingSymbols []ContractTradingSymbol,
 	) error
-	// FindBySymbols reads several contracts in one call; unregistered symbols are simply absent and an empty list reads nothing.
-	FindBySymbols(
+	// ListBySymbols reads several contracts in one call; unregistered symbols are simply absent and an empty list reads nothing.
+	ListBySymbols(
 		executionContext context.Context, symbols []string,
 	) ([]ContractTradingSymbol, error)
 }
@@ -60,12 +60,12 @@ type IContractSymbolLookupProxy interface {
 
 // IKCandleSymbolLister names the symbols the system holds spot K candles of.
 type IKCandleSymbolLister interface {
-	// FindDistinctSymbols returns each symbol with stored candles once, ordered by name.
-	FindDistinctSymbols(executionContext context.Context) ([]string, error)
+	// ListDistinctSymbols returns each symbol with stored candles once, ordered by name.
+	ListDistinctSymbols(executionContext context.Context) ([]string, error)
 }
 
 // IContractKCandleSymbolLister names the symbols the system holds contract K candles of.
 type IContractKCandleSymbolLister interface {
-	// FindDistinctSymbols returns each symbol with stored candles once, ordered by name.
-	FindDistinctSymbols(executionContext context.Context) ([]string, error)
+	// ListDistinctSymbols returns each symbol with stored candles once, ordered by name.
+	ListDistinctSymbols(executionContext context.Context) ([]string, error)
 }

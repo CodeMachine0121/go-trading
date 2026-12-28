@@ -229,7 +229,7 @@ func TestSymbolScreeningRunStopsEarly(t *testing.T) {
 func TestCancelSymbolScreeningRun(t *testing.T) {
 	t.Run("a queued run is cancelled with its waiting candidates", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningRunID).
+		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningRunID).
 			Return(aQueuedRun(), true, nil).Once()
 		underTest.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(true, nil).Once()
 		underTest.candidateRepository.EXPECT().CancelUnfinished(mock.Anything, screeningRunID).Return(nil).Once()
@@ -244,7 +244,7 @@ func TestCancelSymbolScreeningRun(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		ended := aQueuedRun()
 		ended.Status = "succeeded"
-		underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningRunID).
+		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningRunID).
 			Return(ended, true, nil).Once()
 
 		_, cancelError := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
@@ -256,7 +256,7 @@ func TestCancelSymbolScreeningRun(t *testing.T) {
 func TestGetSymbolScreeningRun(t *testing.T) {
 	t.Run("another administrator's run cannot be found", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, uint(70)).
+		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, uint(70)).
 			Return(SymbolScreeningRun{}, false, nil).Once()
 
 		_, getError := underTest.runs.Get(t.Context(), screeningAdministratorID, 70, 0)
@@ -271,13 +271,13 @@ func TestGetSymbolScreeningRun(t *testing.T) {
 		ended := aQueuedRun()
 		ended.Status = "succeeded"
 		mock.InOrder(
-			underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningRunID).
+			underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningRunID).
 				Return(running, true, nil).Once(),
-			underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningRunID).
+			underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningRunID).
 				Return(ended, true, nil).Once(),
 		)
 		first, second := 1, 2
-		underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).Return([]SymbolScreeningCandidate{
+		underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).Return([]SymbolScreeningCandidate{
 			{Position: 1, Symbol: "FOOUSDT", Status: "rejected", RecommendationRank: &second},
 			{Position: 2, Symbol: "LINKUSDT", Status: "passed", RecommendationRank: &first},
 		}, nil).Once()
@@ -294,9 +294,9 @@ func TestGetSymbolScreeningRun(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		running := aQueuedRun()
 		running.Status = "running"
-		underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningRunID).
+		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningRunID).
 			Return(running, true, nil).Once()
-		underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).Return(nil, nil).Once()
+		underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).Return(nil, nil).Once()
 
 		underTest.runs.StopWaiting()
 		detail, getError := underTest.runs.Get(t.Context(), screeningAdministratorID, screeningRunID, time.Minute)
@@ -353,7 +353,7 @@ func TestSymbolScreeningReusesMarketDataStillKept(t *testing.T) {
 					MarkLow: bar.MarkLow.Decimal, MarkClose: bar.MarkClose.Decimal,
 				})
 			}
-			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", fetchStart, screeningPeriodEnd).
+			underTest.kCandleRepository.EXPECT().ListInRange(mock.Anything, "LINKUSDT", "1d", fetchStart, screeningPeriodEnd).
 				Return(kept, nil).Once()
 			keptSettlements := []SymbolScreeningFundingRateSettlement{}
 			for _, settlementTime := range testCase.keptSettlementTimes {
@@ -362,7 +362,7 @@ func TestSymbolScreeningReusesMarketDataStillKept(t *testing.T) {
 				})
 			}
 			underTest.settlementRepository.EXPECT().
-				FindInRange(mock.Anything, "LINKUSDT", settlementStart, screeningPeriodEnd).Return(keptSettlements, nil).Once()
+				ListInRange(mock.Anything, "LINKUSDT", settlementStart, screeningPeriodEnd).Return(keptSettlements, nil).Once()
 			if !testCase.expectedFetchAfter.IsZero() {
 				underTest.fundingRateProxy.EXPECT().
 					FetchFundingRateSettlements(mock.Anything, "LINKUSDT", testCase.expectedFetchAfter).Return(nil, nil).Once()

@@ -25,14 +25,14 @@ func newSummaryJobUnderTest(
 
 	rounds := make(chan string, 256)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).RunAndReturn(
+	tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).RunAndReturn(
 		func(context.Context) ([]tradingsymbol.TradingSymbol, error) {
 			rounds <- "round"
 
 			return nil, watchlistError
 		}).Maybe()
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
-	contractTradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(nil, nil).Maybe()
+	contractTradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(nil, nil).Maybe()
 	now := func() time.Time { return currentTime }
 
 	summaryJob := NewKCandleSummaryJob(

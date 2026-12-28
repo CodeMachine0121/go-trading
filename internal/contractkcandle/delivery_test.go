@@ -184,7 +184,7 @@ func TestContractCandleWriteResponses(t *testing.T) {
 func TestContractCandleReadResponses(t *testing.T) {
 	t.Run("reads a range earliest first", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
-		fixture.candleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.candleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]ContractKCandle{contractCandleAt(at(9, 0), "120")}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -208,7 +208,7 @@ func TestContractCandleReadResponses(t *testing.T) {
 		completeCandle.PremiumIndexHigh = decimal.NewNullDecimal(decimal.RequireFromString("0.0002"))
 		completeCandle.PremiumIndexLow = decimal.NewNullDecimal(decimal.RequireFromString("-0.0003"))
 		completeCandle.PremiumIndexClose = decimal.NewNullDecimal(decimal.RequireFromString("0.0001"))
-		fixture.candleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.candleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]ContractKCandle{completeCandle}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -240,7 +240,7 @@ func TestContractCandleReadResponses(t *testing.T) {
 
 	t.Run("reports a candle nobody stored as not found", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
-		fixture.candleRepository.EXPECT().FindOne(mock.Anything, "BTCUSDT", at(9, 0)).
+		fixture.candleRepository.EXPECT().FindBySymbolAndOpenTime(mock.Anything, "BTCUSDT", at(9, 0)).
 			Return(ContractKCandle{}, ErrContractKCandleNotFound).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -251,7 +251,7 @@ func TestContractCandleReadResponses(t *testing.T) {
 
 	t.Run("reads one stored candle", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
-		fixture.candleRepository.EXPECT().FindOne(mock.Anything, "BTCUSDT", at(9, 0)).
+		fixture.candleRepository.EXPECT().FindBySymbolAndOpenTime(mock.Anything, "BTCUSDT", at(9, 0)).
 			Return(contractCandleAt(at(9, 0), "120"), nil).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -336,7 +336,7 @@ func TestContractBackfillResponses(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
-		fixture.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+		fixture.candleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 			Return([]ContractKCandle{}, nil).Once()
 		fixture.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 			Return([]ContractMarketKCandleVo{}, nil).Once()
@@ -444,14 +444,14 @@ func TestContractHistorySyncResponses(t *testing.T) {
 
 	t.Run("reads a run back by its number", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
-		fixture.syncRunRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(
+		fixture.syncRunRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(
 			ContractKCandleHistorySyncRun{
 				ID: 5, Symbol: "BTCUSDT", Status: string(kcandle.KCandleHistorySyncSucceeded),
 				StartedAt: at(9, 0),
 			}, true, nil).Once()
-		fixture.syncRunRepository.EXPECT().FindOne(mock.Anything, uint(6)).Return(
+		fixture.syncRunRepository.EXPECT().FindByID(mock.Anything, uint(6)).Return(
 			ContractKCandleHistorySyncRun{}, false, nil).Once()
-		fixture.syncRunRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(
+		fixture.syncRunRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(
 			ContractKCandleHistorySyncRun{}, false, errStorageUnreachable).Once()
 
 		foundRecorder := fixture.call(http.MethodGet, "/contract-k-candles/history/5", "")
@@ -470,7 +470,7 @@ func TestContractHistorySyncResponses(t *testing.T) {
 func TestContractCandleFailureResponses(t *testing.T) {
 	t.Run("reports a range read failing as a bad gateway", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
-		fixture.candleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.candleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, errStorageUnreachable).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -506,7 +506,7 @@ func TestContractCandleSeriesResponses(t *testing.T) {
 	t.Run("merges a stretch and says which interval it used", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		first, second := contractCandleAt(at(9, 0), "110"), contractCandleAt(at(9, 1), "111")
-		fixture.candleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.candleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]ContractKCandle{first, second}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet, "/contract-k-candles/series?symbol=BTCUSDT&interval=5m&"+aStretch, "")
@@ -520,7 +520,7 @@ func TestContractCandleSeriesResponses(t *testing.T) {
 
 	t.Run("picks an interval from how many the caller can show", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
-		fixture.candleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.candleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]ContractKCandle{}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -557,7 +557,7 @@ func TestContractCandleSeriesResponses(t *testing.T) {
 
 	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
-		fixture.candleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.candleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, errStorageUnreachable).Once()
 
 		recorder := fixture.call(http.MethodGet, "/contract-k-candles/series?symbol=BTCUSDT&interval=5m&"+aStretch, "")

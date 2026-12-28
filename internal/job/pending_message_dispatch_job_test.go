@@ -14,7 +14,7 @@ func TestPendingMessageDispatchJobLooksAtTheQueueOnStartAndThenEveryInterval(t *
 	looks := make(chan string, 64)
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
 	pendingMessageRepository.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).Return(nil).Maybe()
-	pendingMessageRepository.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).
+	pendingMessageRepository.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(context.Context, time.Time, int) ([]pendingmessage.PendingMessage, error) {
 			looks <- "look"
 

@@ -37,8 +37,8 @@ func (userRepository *UserRepository) Save(
 	return newUser, nil
 }
 
-// FindOneByEmail uses the address as given; normalization is the domain's job.
-func (userRepository *UserRepository) FindOneByEmail(
+// FindByEmail uses the address as given; normalization is the domain's job.
+func (userRepository *UserRepository) FindByEmail(
 	executionContext context.Context, email string,
 ) (user.User, error) {
 	storedUser := user.User{}
@@ -57,7 +57,7 @@ func (userRepository *UserRepository) FindOneByEmail(
 	return storedUser, nil
 }
 
-func (userRepository *UserRepository) FindOne(
+func (userRepository *UserRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (user.User, error) {
 	storedUser := user.User{}

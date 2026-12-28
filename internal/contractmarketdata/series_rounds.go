@@ -28,7 +28,7 @@ func (seriesRounds contractSeriesRounds) runForWatched(
 ) (ContractSeriesIngestionReportDto, error) {
 	currentTime := seriesRounds.now()
 
-	watchedSymbols, findError := seriesRounds.contractTradingSymbols.FindWatched(executionContext)
+	watchedSymbols, findError := seriesRounds.contractTradingSymbols.ListWatched(executionContext)
 	if findError != nil {
 		return ContractSeriesIngestionReportDto{}, findError
 	}

@@ -87,7 +87,7 @@ func TestWatchlistUseCaseAddToWatchlist(t *testing.T) {
 			tradingsymbol.TradingSymbol{
 				Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 			}, true, nil).Once()
-		fixture.kCandleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+		fixture.kCandleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 			Return([]kcandle.KCandle{}, nil).Once()
 		caughtUp := make(chan struct{}, 1)
 		fixture.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).

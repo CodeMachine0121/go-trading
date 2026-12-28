@@ -31,7 +31,7 @@ func (assistantPendingRevisionRepository *AssistantPendingRevisionRepository) Sa
 	return assistantPendingRevision, nil
 }
 
-func (assistantPendingRevisionRepository *AssistantPendingRevisionRepository) FindOne(
+func (assistantPendingRevisionRepository *AssistantPendingRevisionRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (assistant.AssistantPendingRevision, error) {
 	assistantPendingRevision := assistant.AssistantPendingRevision{}

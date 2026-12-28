@@ -78,7 +78,7 @@ func NewContractAutoOrderUseCase(
 func (contractAutoOrderUseCase *ContractAutoOrderUseCase) ExecuteDueAutoOrders(
 	executionContext context.Context,
 ) (int, error) {
-	candidates, findError := contractAutoOrderUseCase.contractAutoOrderRepository.FindDispatchCandidates(
+	candidates, findError := contractAutoOrderUseCase.contractAutoOrderRepository.ListDispatchCandidates(
 		executionContext, contractAutoOrderReadLimit)
 	if findError != nil {
 		return 0, findError

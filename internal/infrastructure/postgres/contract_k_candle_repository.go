@@ -168,7 +168,7 @@ func (contractKCandleRepository *ContractKCandleRepository) Update(
 	return contractKCandle, nil
 }
 
-func (contractKCandleRepository *ContractKCandleRepository) FindOne(
+func (contractKCandleRepository *ContractKCandleRepository) FindBySymbolAndOpenTime(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) (contractkcandle.ContractKCandle, error) {
 	var contractKCandle contractkcandle.ContractKCandle
@@ -186,8 +186,8 @@ func (contractKCandleRepository *ContractKCandleRepository) FindOne(
 	return contractKCandle, nil
 }
 
-// FindInRange returns at most limit candles in the inclusive range, earliest first.
-func (contractKCandleRepository *ContractKCandleRepository) FindInRange(
+// ListInRange returns at most limit candles in the inclusive range, earliest first.
+func (contractKCandleRepository *ContractKCandleRepository) ListInRange(
 	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]contractkcandle.ContractKCandle, error) {
 	contractKCandles := make([]contractkcandle.ContractKCandle, 0, min(limit, preallocationCeiling))
@@ -208,7 +208,7 @@ func (contractKCandleRepository *ContractKCandleRepository) FindInRange(
 	return contractKCandles, nil
 }
 
-func (contractKCandleRepository *ContractKCandleRepository) FindDistinctSymbols(
+func (contractKCandleRepository *ContractKCandleRepository) ListDistinctSymbols(
 	executionContext context.Context,
 ) ([]string, error) {
 	symbols := make([]string, 0)
@@ -225,8 +225,8 @@ func (contractKCandleRepository *ContractKCandleRepository) FindDistinctSymbols(
 	return symbols, nil
 }
 
-// FindLatest returns at most limit candles, newest first.
-func (contractKCandleRepository *ContractKCandleRepository) FindLatest(
+// ListLatest returns at most limit candles, newest first.
+func (contractKCandleRepository *ContractKCandleRepository) ListLatest(
 	executionContext context.Context, symbol string, limit int,
 ) ([]contractkcandle.ContractKCandle, error) {
 	contractKCandles := make([]contractkcandle.ContractKCandle, 0, min(limit, preallocationCeiling))
@@ -243,8 +243,8 @@ func (contractKCandleRepository *ContractKCandleRepository) FindLatest(
 	return contractKCandles, nil
 }
 
-// FindLatestBefore returns at most limit candles strictly before the cut-off, newest first.
-func (contractKCandleRepository *ContractKCandleRepository) FindLatestBefore(
+// ListLatestBefore returns at most limit candles strictly before the cut-off, newest first.
+func (contractKCandleRepository *ContractKCandleRepository) ListLatestBefore(
 	executionContext context.Context, symbol string, cutoffTime time.Time, limit int,
 ) ([]contractkcandle.ContractKCandle, error) {
 	contractKCandles := make([]contractkcandle.ContractKCandle, 0, min(limit, preallocationCeiling))
@@ -313,7 +313,7 @@ func (contractKCandleRepository *ContractKCandleRepository) FindPriceExtremesInR
 	}, nil
 }
 
-func (contractKCandleRepository *ContractKCandleRepository) FindLatestBySymbols(
+func (contractKCandleRepository *ContractKCandleRepository) ListLatestBySymbols(
 	executionContext context.Context, symbols []string,
 ) ([]contractkcandle.ContractKCandle, error) {
 	requestedSymbols := slices.Clone(symbols)

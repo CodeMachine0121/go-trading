@@ -15,7 +15,7 @@ func NewOwnedTradeTagUseCase(tradeTagRepository ITradeTagRepository) *OwnedTrade
 func (ownedTradeTagUseCase *OwnedTradeTagUseCase) ListByIDs(
 	executionContext context.Context, viewerID uint, tagIDs []uint,
 ) ([]TradeTag, error) {
-	foundTags, findError := ownedTradeTagUseCase.tradeTagRepository.FindByIDs(executionContext, tagIDs)
+	foundTags, findError := ownedTradeTagUseCase.tradeTagRepository.ListByIDs(executionContext, tagIDs)
 	if findError != nil {
 		return nil, findError
 	}

@@ -73,7 +73,7 @@ func (fixture chartDrawingRouterUnderTest) send(method string, path string, body
 }
 
 func (fixture chartDrawingRouterUnderTest) boardIs(board ChartDrawingBoard) {
-	fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, testsupport.SignedInViewerID, mock.Anything, "BTCUSDT").
+	fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, testsupport.SignedInViewerID, mock.Anything, "BTCUSDT").
 		Return(board, board.ID != 0, nil).Maybe()
 }
 
@@ -142,7 +142,7 @@ func TestChartDrawingRouterReadsABoard(t *testing.T) {
 
 	t.Run("a failed read is a bad gateway", func(t *testing.T) {
 		fixture := newChartDrawingRouterUnderTest(t)
-		fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(ChartDrawingBoard{}, false, context.DeadlineExceeded).Once()
 
 		assert.Equal(t, http.StatusBadGateway, fixture.send(http.MethodGet, "/users/me/chart-drawings/spot/BTCUSDT", "").Code)
@@ -216,7 +216,7 @@ func TestChartDrawingRouterSavesABoardWhole(t *testing.T) {
 func TestChartDrawingRouterAssistantDrawings(t *testing.T) {
 	t.Run("a batch is drawn as the assistant's and answered as created", func(t *testing.T) {
 		fixture := newChartDrawingRouterUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{{
 				Symbol: "BTCUSDT", OpenTime: chartDrawingRouteHour, Open: decimal.RequireFromString("61500"),
 				High: decimal.RequireFromString("62400"), Low: decimal.RequireFromString("61200"),

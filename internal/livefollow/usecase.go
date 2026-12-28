@@ -124,7 +124,7 @@ func (kCandleFollowUseCase *KCandleFollowUseCase) RefreshRelayedFollows(
 func (kCandleFollowUseCase *KCandleFollowUseCase) followRoster(
 	executionContext context.Context, feed *kCandleFollowFeed,
 ) error {
-	watchedSymbols, findError := kCandleFollowUseCase.tradingSymbols.FindWatched(
+	watchedSymbols, findError := kCandleFollowUseCase.tradingSymbols.ListWatched(
 		executionContext)
 	if findError != nil {
 		return findError

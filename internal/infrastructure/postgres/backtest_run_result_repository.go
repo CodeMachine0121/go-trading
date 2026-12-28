@@ -32,7 +32,7 @@ func (backtestRunResultRepository *BacktestRunResultRepository) Save(
 	return nil
 }
 
-func (backtestRunResultRepository *BacktestRunResultRepository) FindOne(
+func (backtestRunResultRepository *BacktestRunResultRepository) FindByRun(
 	executionContext context.Context, backtestRunID uint,
 ) (backtest.BacktestRunResult, bool, error) {
 	result := backtest.BacktestRunResult{}

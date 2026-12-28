@@ -324,12 +324,12 @@ func (_c *MockBacktestRunRepository_FailRunningOutside_Call) RunAndReturn(run fu
 	return _c
 }
 
-// FindOneOwned provides a mock function for the type MockBacktestRunRepository
-func (_mock *MockBacktestRunRepository) FindOneOwned(executionContext context.Context, ownerID uint, id uint) (BacktestRun, bool, error) {
+// FindByOwnerAndID provides a mock function for the type MockBacktestRunRepository
+func (_mock *MockBacktestRunRepository) FindByOwnerAndID(executionContext context.Context, ownerID uint, id uint) (BacktestRun, bool, error) {
 	ret := _mock.Called(executionContext, ownerID, id)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOneOwned")
+		panic("no return value specified for FindByOwnerAndID")
 	}
 
 	var r0 BacktestRun
@@ -356,20 +356,20 @@ func (_mock *MockBacktestRunRepository) FindOneOwned(executionContext context.Co
 	return r0, r1, r2
 }
 
-// MockBacktestRunRepository_FindOneOwned_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOneOwned'
-type MockBacktestRunRepository_FindOneOwned_Call struct {
+// MockBacktestRunRepository_FindByOwnerAndID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByOwnerAndID'
+type MockBacktestRunRepository_FindByOwnerAndID_Call struct {
 	*mock.Call
 }
 
-// FindOneOwned is a helper method to define mock.On call
+// FindByOwnerAndID is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - ownerID uint
 //   - id uint
-func (_e *MockBacktestRunRepository_Expecter) FindOneOwned(executionContext any, ownerID any, id any) *MockBacktestRunRepository_FindOneOwned_Call {
-	return &MockBacktestRunRepository_FindOneOwned_Call{Call: _e.mock.On("FindOneOwned", executionContext, ownerID, id)}
+func (_e *MockBacktestRunRepository_Expecter) FindByOwnerAndID(executionContext any, ownerID any, id any) *MockBacktestRunRepository_FindByOwnerAndID_Call {
+	return &MockBacktestRunRepository_FindByOwnerAndID_Call{Call: _e.mock.On("FindByOwnerAndID", executionContext, ownerID, id)}
 }
 
-func (_c *MockBacktestRunRepository_FindOneOwned_Call) Run(run func(executionContext context.Context, ownerID uint, id uint)) *MockBacktestRunRepository_FindOneOwned_Call {
+func (_c *MockBacktestRunRepository_FindByOwnerAndID_Call) Run(run func(executionContext context.Context, ownerID uint, id uint)) *MockBacktestRunRepository_FindByOwnerAndID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -392,22 +392,22 @@ func (_c *MockBacktestRunRepository_FindOneOwned_Call) Run(run func(executionCon
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_FindOneOwned_Call) Return(backtestRun BacktestRun, b bool, err error) *MockBacktestRunRepository_FindOneOwned_Call {
+func (_c *MockBacktestRunRepository_FindByOwnerAndID_Call) Return(backtestRun BacktestRun, b bool, err error) *MockBacktestRunRepository_FindByOwnerAndID_Call {
 	_c.Call.Return(backtestRun, b, err)
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_FindOneOwned_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, id uint) (BacktestRun, bool, error)) *MockBacktestRunRepository_FindOneOwned_Call {
+func (_c *MockBacktestRunRepository_FindByOwnerAndID_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, id uint) (BacktestRun, bool, error)) *MockBacktestRunRepository_FindByOwnerAndID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// FindPageByOwner provides a mock function for the type MockBacktestRunRepository
-func (_mock *MockBacktestRunRepository) FindPageByOwner(executionContext context.Context, ownerID uint, query BacktestRunListQueryDto) ([]BacktestRun, int64, error) {
+// ListPageByOwner provides a mock function for the type MockBacktestRunRepository
+func (_mock *MockBacktestRunRepository) ListPageByOwner(executionContext context.Context, ownerID uint, query BacktestRunListQueryDto) ([]BacktestRun, int64, error) {
 	ret := _mock.Called(executionContext, ownerID, query)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindPageByOwner")
+		panic("no return value specified for ListPageByOwner")
 	}
 
 	var r0 []BacktestRun
@@ -436,20 +436,20 @@ func (_mock *MockBacktestRunRepository) FindPageByOwner(executionContext context
 	return r0, r1, r2
 }
 
-// MockBacktestRunRepository_FindPageByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindPageByOwner'
-type MockBacktestRunRepository_FindPageByOwner_Call struct {
+// MockBacktestRunRepository_ListPageByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListPageByOwner'
+type MockBacktestRunRepository_ListPageByOwner_Call struct {
 	*mock.Call
 }
 
-// FindPageByOwner is a helper method to define mock.On call
+// ListPageByOwner is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - ownerID uint
 //   - query BacktestRunListQueryDto
-func (_e *MockBacktestRunRepository_Expecter) FindPageByOwner(executionContext any, ownerID any, query any) *MockBacktestRunRepository_FindPageByOwner_Call {
-	return &MockBacktestRunRepository_FindPageByOwner_Call{Call: _e.mock.On("FindPageByOwner", executionContext, ownerID, query)}
+func (_e *MockBacktestRunRepository_Expecter) ListPageByOwner(executionContext any, ownerID any, query any) *MockBacktestRunRepository_ListPageByOwner_Call {
+	return &MockBacktestRunRepository_ListPageByOwner_Call{Call: _e.mock.On("ListPageByOwner", executionContext, ownerID, query)}
 }
 
-func (_c *MockBacktestRunRepository_FindPageByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, query BacktestRunListQueryDto)) *MockBacktestRunRepository_FindPageByOwner_Call {
+func (_c *MockBacktestRunRepository_ListPageByOwner_Call) Run(run func(executionContext context.Context, ownerID uint, query BacktestRunListQueryDto)) *MockBacktestRunRepository_ListPageByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -472,12 +472,12 @@ func (_c *MockBacktestRunRepository_FindPageByOwner_Call) Run(run func(execution
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_FindPageByOwner_Call) Return(backtestRuns []BacktestRun, n int64, err error) *MockBacktestRunRepository_FindPageByOwner_Call {
+func (_c *MockBacktestRunRepository_ListPageByOwner_Call) Return(backtestRuns []BacktestRun, n int64, err error) *MockBacktestRunRepository_ListPageByOwner_Call {
 	_c.Call.Return(backtestRuns, n, err)
 	return _c
 }
 
-func (_c *MockBacktestRunRepository_FindPageByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, query BacktestRunListQueryDto) ([]BacktestRun, int64, error)) *MockBacktestRunRepository_FindPageByOwner_Call {
+func (_c *MockBacktestRunRepository_ListPageByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint, query BacktestRunListQueryDto) ([]BacktestRun, int64, error)) *MockBacktestRunRepository_ListPageByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -773,12 +773,12 @@ func (_m *MockBacktestRunResultRepository) EXPECT() *MockBacktestRunResultReposi
 	return &MockBacktestRunResultRepository_Expecter{mock: &_m.Mock}
 }
 
-// FindOne provides a mock function for the type MockBacktestRunResultRepository
-func (_mock *MockBacktestRunResultRepository) FindOne(executionContext context.Context, backtestRunID uint) (BacktestRunResult, bool, error) {
+// FindByRun provides a mock function for the type MockBacktestRunResultRepository
+func (_mock *MockBacktestRunResultRepository) FindByRun(executionContext context.Context, backtestRunID uint) (BacktestRunResult, bool, error) {
 	ret := _mock.Called(executionContext, backtestRunID)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOne")
+		panic("no return value specified for FindByRun")
 	}
 
 	var r0 BacktestRunResult
@@ -805,19 +805,19 @@ func (_mock *MockBacktestRunResultRepository) FindOne(executionContext context.C
 	return r0, r1, r2
 }
 
-// MockBacktestRunResultRepository_FindOne_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOne'
-type MockBacktestRunResultRepository_FindOne_Call struct {
+// MockBacktestRunResultRepository_FindByRun_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByRun'
+type MockBacktestRunResultRepository_FindByRun_Call struct {
 	*mock.Call
 }
 
-// FindOne is a helper method to define mock.On call
+// FindByRun is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - backtestRunID uint
-func (_e *MockBacktestRunResultRepository_Expecter) FindOne(executionContext any, backtestRunID any) *MockBacktestRunResultRepository_FindOne_Call {
-	return &MockBacktestRunResultRepository_FindOne_Call{Call: _e.mock.On("FindOne", executionContext, backtestRunID)}
+func (_e *MockBacktestRunResultRepository_Expecter) FindByRun(executionContext any, backtestRunID any) *MockBacktestRunResultRepository_FindByRun_Call {
+	return &MockBacktestRunResultRepository_FindByRun_Call{Call: _e.mock.On("FindByRun", executionContext, backtestRunID)}
 }
 
-func (_c *MockBacktestRunResultRepository_FindOne_Call) Run(run func(executionContext context.Context, backtestRunID uint)) *MockBacktestRunResultRepository_FindOne_Call {
+func (_c *MockBacktestRunResultRepository_FindByRun_Call) Run(run func(executionContext context.Context, backtestRunID uint)) *MockBacktestRunResultRepository_FindByRun_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -835,12 +835,12 @@ func (_c *MockBacktestRunResultRepository_FindOne_Call) Run(run func(executionCo
 	return _c
 }
 
-func (_c *MockBacktestRunResultRepository_FindOne_Call) Return(backtestRunResult BacktestRunResult, b bool, err error) *MockBacktestRunResultRepository_FindOne_Call {
+func (_c *MockBacktestRunResultRepository_FindByRun_Call) Return(backtestRunResult BacktestRunResult, b bool, err error) *MockBacktestRunResultRepository_FindByRun_Call {
 	_c.Call.Return(backtestRunResult, b, err)
 	return _c
 }
 
-func (_c *MockBacktestRunResultRepository_FindOne_Call) RunAndReturn(run func(executionContext context.Context, backtestRunID uint) (BacktestRunResult, bool, error)) *MockBacktestRunResultRepository_FindOne_Call {
+func (_c *MockBacktestRunResultRepository_FindByRun_Call) RunAndReturn(run func(executionContext context.Context, backtestRunID uint) (BacktestRunResult, bool, error)) *MockBacktestRunResultRepository_FindByRun_Call {
 	_c.Call.Return(run)
 	return _c
 }

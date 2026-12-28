@@ -95,7 +95,7 @@ func newBacktestRunUseCaseReading(
 	t.Helper()
 	now := func() time.Time { return backtestRunUseCaseNow }
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
-	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			return kCandlesFor(query), nil
 		}).Maybe()
@@ -550,7 +550,7 @@ func TestBacktestRunnerEndsConsistentlyWhileProgressIsStillArriving(t *testing.T
 		{
 			name: "the owner cancelling", timeAllowance: time.Minute,
 			stop: func(t *testing.T, fixture *backtestRunUseCaseUnderTest) {
-				fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
+				fixture.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, uint(1), claimedBacktestRunID).
 					Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning), true, nil).Once()
 				fixture.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(true, nil).Once()
 				require.Eventually(t, func() bool { return len(fixture.writtenSoFar()) > 0 },
@@ -609,14 +609,14 @@ func TestBacktestRunnerStopsPromptlyOnceItsRunIsCancelled(t *testing.T) {
 		{
 			name: "cancelled on another replica, seen at the next status check", statusCheckInterval: 20 * time.Millisecond,
 			cancel: func(_ *testing.T, fixture *backtestRunUseCaseUnderTest) {
-				fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
+				fixture.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, uint(1), claimedBacktestRunID).
 					Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunCancelled), true, nil).Once()
 			},
 		},
 		{
 			name: "cancelled on this replica, stopped at once", statusCheckInterval: time.Minute,
 			cancel: func(t *testing.T, fixture *backtestRunUseCaseUnderTest) {
-				fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
+				fixture.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, uint(1), claimedBacktestRunID).
 					Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning), true, nil).Once()
 				fixture.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(true, nil).Once()
 
@@ -648,7 +648,7 @@ func TestBacktestRunnerKeepsReplayingWhileItsRunIsStillRunningHere(t *testing.T)
 			time.Sleep(50 * time.Millisecond)
 			return buyingThenSelling(executionContext, kCandles, progress)
 		})
-	fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
+	fixture.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, uint(1), claimedBacktestRunID).
 		Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning), true, nil).Maybe()
 	fixture.resultRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
 	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
@@ -661,7 +661,7 @@ func TestBacktestRunnerKeepsReplayingWhileItsRunIsStillRunningHere(t *testing.T)
 func TestBacktestRunUseCaseAnswersAWaitingReadOnceWaitingIsStopped(t *testing.T) {
 	fixture := newBacktestRunUseCaseUnderTest(t, time.Minute, 100, buyingThenSelling)
 	running := claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning)
-	fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
+	fixture.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, uint(1), claimedBacktestRunID).
 		Return(running, true, nil).Times(3)
 	pauses := []time.Duration{}
 	fixture.sleep = func(pause time.Duration) {
@@ -690,7 +690,7 @@ type backtestRunWorkersUnderTest struct {
 func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWorkersUnderTest {
 	now := func() time.Time { return backtestNow }
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
-	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil).Maybe()
 	finishOne := make(chan struct{})
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)

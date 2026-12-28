@@ -164,7 +164,7 @@ func TestLookingUpAHistorySyncAnswersWithWhereItGotTo(t *testing.T) {
 	// The returned identifier must lead to an observable run.
 	underTest := newHistorySyncRouterUnderTest(t)
 	finishedAt := time.Date(2026, 9, 7, 2, 0, 0, 0, time.UTC)
-	underTest.historySyncRunRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(
+	underTest.historySyncRunRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(
 		KCandleHistorySyncRun{
 			ID: 7, Symbol: "BTCUSDT", LookbackDays: 30,
 			Status:      string(KCandleHistorySyncSucceeded),
@@ -191,7 +191,7 @@ func TestLookingUpAHistorySyncSaysWhenThereIsNoSuchRun(t *testing.T) {
 			path:               "/k-candles/history/7",
 			expectedStatusCode: http.StatusNotFound,
 			arrange: func(underTest historySyncRouterUnderTest) {
-				underTest.historySyncRunRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+				underTest.historySyncRunRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 					Return(KCandleHistorySyncRun{}, false, nil).Once()
 			},
 		},
@@ -207,7 +207,7 @@ func TestLookingUpAHistorySyncSaysWhenThereIsNoSuchRun(t *testing.T) {
 			path:               "/k-candles/history/7",
 			expectedStatusCode: http.StatusBadGateway,
 			arrange: func(underTest historySyncRouterUnderTest) {
-				underTest.historySyncRunRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+				underTest.historySyncRunRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 					Return(KCandleHistorySyncRun{}, false, errors.New("storage unavailable")).Once()
 			},
 		},

@@ -70,7 +70,7 @@ func (underTest positionStatisticUseCaseUnderTest) watching(symbols ...string) {
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
 	}
-	underTest.symbolRepository.EXPECT().FindWatched(mock.Anything).Return(watchedSymbols, nil).Once()
+	underTest.symbolRepository.EXPECT().ListWatched(mock.Anything).Return(watchedSymbols, nil).Once()
 }
 
 func (underTest positionStatisticUseCaseUnderTest) latestHeld(symbol string, statisticTime time.Time) {
@@ -217,7 +217,7 @@ func TestPositionStatisticRoundAsksNothingOfAnEmptyWatchlist(t *testing.T) {
 
 func TestPositionStatisticRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing.T) {
 	underTest := newPositionStatisticUseCaseUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindWatched(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
+	underTest.symbolRepository.EXPECT().ListWatched(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
 
 	_, roundError := underTest.useCase.RunRound(t.Context())
 
@@ -305,7 +305,7 @@ func TestPositionStatisticsReadBack(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newPositionStatisticUseCaseUnderTest(t)
 			if testCase.queryDto.Symbol != "" {
-				underTest.statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, 4).
+				underTest.statisticRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, 4).
 					Return(testCase.held, testCase.heldError).Once()
 			}
 
@@ -385,7 +385,7 @@ func TestContractPositionStatisticUseCaseRecordsContractsThroughToStorage(t *tes
 			statisticProxy := NewMockContractPositionStatisticProxy(t)
 			now := func() time.Time { return roundTime }
 			watched := tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}
-			symbolRepository.EXPECT().FindWatched(mock.Anything).Return([]tradingsymbol.ContractTradingSymbol{watched}, nil).Maybe()
+			symbolRepository.EXPECT().ListWatched(mock.Anything).Return([]tradingsymbol.ContractTradingSymbol{watched}, nil).Maybe()
 			symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(watched, true, nil).Maybe()
 			statisticRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
 				Return(ContractPositionStatistic{}, false, nil).Once()

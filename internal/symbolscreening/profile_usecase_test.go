@@ -47,7 +47,7 @@ func TestCreateSymbolScreeningProfile(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		foreignScript := anOwnedContractSignalScript()
 		foreignScript.ID, foreignScript.OwnerID = 40, 99
-		underTest.strategyScriptRepo.EXPECT().FindOne(mock.Anything, uint(40)).Return(foreignScript, nil).Once()
+		underTest.strategyScriptRepo.EXPECT().FindByID(mock.Anything, uint(40)).Return(foreignScript, nil).Once()
 
 		_, createError := underTest.profiles.Create(t.Context(), screeningAdministratorID, aProfileWriteNaming(40))
 
@@ -70,7 +70,7 @@ func TestCreateSymbolScreeningProfile(t *testing.T) {
 func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 	t.Run("another administrator's profile cannot be found", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, uint(5)).
+		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, uint(5)).
 			Return(SymbolScreeningProfile{}, false, nil).Once()
 
 		_, getError := underTest.profiles.Get(t.Context(), screeningAdministratorID, 5)
@@ -81,7 +81,7 @@ func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 	t.Run("changing the history days keeps the same profile", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.theScriptIsOwned()
-		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningProfileID).
 			Return(aStoredScreeningProfile(), true, nil).Once()
 		underTest.profileRepository.EXPECT().ExistsName(mock.Anything, screeningAdministratorID, "趨勢 V3", screeningProfileID).
 			Return(false, nil).Once()
@@ -103,7 +103,7 @@ func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 
 	t.Run("a profile a queued run uses cannot be deleted", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningProfileID).
 			Return(aStoredScreeningProfile(), true, nil).Once()
 		underTest.runRepository.EXPECT().CountActiveByProfile(mock.Anything, screeningProfileID).Return(1, nil).Once()
 
@@ -114,7 +114,7 @@ func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 
 	t.Run("a profile whose runs have all ended is deleted", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningProfileID).
 			Return(aStoredScreeningProfile(), true, nil).Once()
 		underTest.runRepository.EXPECT().CountActiveByProfile(mock.Anything, screeningProfileID).Return(0, nil).Once()
 		underTest.profileRepository.EXPECT().DeleteOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
@@ -128,7 +128,7 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 	t.Run("the pasted list is tidied and the profile and script are frozen into the queued run", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.theScriptIsOwned()
-		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningProfileID).
 			Return(aStoredScreeningProfile(), true, nil).Once()
 		underTest.profileRepository.EXPECT().ExistsName(mock.Anything, screeningAdministratorID, "趨勢 V3", screeningProfileID).
 			Return(false, nil).Once()
@@ -160,7 +160,7 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 	t.Run("one run of mine is already queued", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.theScriptIsOwned()
-		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningProfileID).
 			Return(aStoredScreeningProfile(), true, nil).Once()
 		underTest.profileRepository.EXPECT().ExistsName(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(false, nil).Once()
@@ -175,7 +175,7 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 	t.Run("nothing left after tidying leaves no run behind", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.theScriptIsOwned()
-		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningProfileID).
 			Return(aStoredScreeningProfile(), true, nil).Once()
 		underTest.profileRepository.EXPECT().ExistsName(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(false, nil).Once()
@@ -189,7 +189,7 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 
 	t.Run("another administrator's profile cannot be found", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, uint(5)).
+		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, uint(5)).
 			Return(SymbolScreeningProfile{}, false, nil).Once()
 
 		_, submitError := underTest.runs.Submit(t.Context(), screeningAdministratorID,

@@ -187,7 +187,7 @@ func TestAskStartsAConversationWhenTheQuestionNamesNone(t *testing.T) {
 func TestAskAddsToTheConversationTheQuestionNames(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
-	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(Conversation{ID: 7, OwnerID: 3, Turns: []AssistantTurn{
 			{Ask: "BTCUSDT 呢", Answer: "在盤整", CreatedAt: askedAt},
 		}}, nil).Once()
@@ -209,7 +209,7 @@ func TestAskAddsToTheConversationTheQuestionNames(t *testing.T) {
 func TestAskShowsTheAssistantWhatTheConversationAlreadySaid(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
-	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(Conversation{ID: 7, OwnerID: 3, Turns: []AssistantTurn{
 			{Ask: "BTCUSDT 最近走勢如何", Answer: "在盤整", CreatedAt: askedAt},
 		}}, nil).Once()
@@ -272,7 +272,7 @@ func TestAskRefusesAQuestionThatSaidNothingBeforeSpendingAnything(t *testing.T) 
 func TestAskReportsAConversationThatIsNotThere(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
-	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(99)).
+	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(Conversation{}, ConversationNotFound(99)).Once()
 
 	_, askError := fixture.assistantConversationUseCase.Ask(
@@ -621,7 +621,7 @@ func TestAskRecordsAFailureWhenTheAssistantDoesNotAnswer(t *testing.T) {
 			// Answers can take minutes with nobody watching, so a failed row is the only way to tell this apart from one still running or never sent.
 			fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 			fixture.expectUsageToday(0)
-			fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+			fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 				Return(Conversation{ID: 7, OwnerID: 3}, nil).Once()
 			fixture.assistantProxy.EXPECT().Reply(mock.Anything, mock.Anything).
 				Return(testCase.reply, testCase.err).Once()
@@ -647,7 +647,7 @@ func TestAskRefusesASecondQuestionWhileTheFirstAnswerIsStillBeingWritten(t *test
 	// Two concurrent answers in one conversation would leave the record ambiguous.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
-	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(Conversation{ID: 7, OwnerID: 3, Turns: []AssistantTurn{
 			{ID: 1, Ask: "前一句", Status: string(AssistantTurnRunning), CreatedAt: askedAt},
 		}}, nil).Once()
@@ -672,7 +672,7 @@ func TestAskAcceptsTheNextQuestionOnceTheExchangeBeforeItHasEnded(t *testing.T) 
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 			fixture.expectUsageToday(0)
-			fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+			fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 				Return(Conversation{ID: 7, OwnerID: 3, Turns: []AssistantTurn{
 					{ID: 1, Ask: "前一句", Answer: "上次的答案",
 						Status: testCase.previousState, CreatedAt: askedAt},
@@ -694,7 +694,7 @@ func TestAskDoesNotShowTheAssistantAQuestionThatWasNeverAnswered(t *testing.T) {
 	// An unanswered question would read to the assistant as one it declined, and it would explain a refusal that never happened.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
-	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(Conversation{ID: 7, OwnerID: 3, Turns: []AssistantTurn{
 			{ID: 1, Ask: "答得出來的那句", Answer: "答案", CreatedAt: askedAt,
 				Status: string(AssistantTurnAnswered)},
@@ -783,7 +783,7 @@ func TestAskReportsAFailureToReserveThePlaceTheAnswerWouldGo(t *testing.T) {
 func TestListConversationsPutsTheMostRecentlyActiveFirst(t *testing.T) {
 	// Storage does the ordering; this checks it survives conversion and that the message count comes along.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
-	fixture.conversationRepository.EXPECT().FindAllOwnedBy(mock.Anything, uint(3)).
+	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, uint(3)).
 		Return([]Conversation{
 			{ID: 2, LastActiveAt: askedAt, Turns: []AssistantTurn{
 				{Ask: "問", Answer: "答", CreatedAt: askedAt},
@@ -803,7 +803,7 @@ func TestListConversationsPutsTheMostRecentlyActiveFirst(t *testing.T) {
 
 func TestListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
-	fixture.conversationRepository.EXPECT().FindAllOwnedBy(mock.Anything, uint(3)).
+	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, uint(3)).
 		Return([]Conversation{}, nil).Once()
 
 	summaryDtos, listError := fixture.assistantConversationUseCase.ListConversations(t.Context(), 3)
@@ -814,7 +814,7 @@ func TestListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 
 func TestListConversationsReportsAFailureToRead(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
-	fixture.conversationRepository.EXPECT().FindAllOwnedBy(mock.Anything, uint(3)).
+	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, uint(3)).
 		Return(nil, errors.New("storage unavailable")).Once()
 
 	_, listError := fixture.assistantConversationUseCase.ListConversations(t.Context(), 3)
@@ -825,7 +825,7 @@ func TestListConversationsReportsAFailureToRead(t *testing.T) {
 func TestGetConversationHandsBackEveryMessageEverSaid(t *testing.T) {
 	// Neither the allowance nor the assistant is consulted, so an assistant outage cannot hide the record.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
-	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(Conversation{ID: 7, OwnerID: 3, LastActiveAt: askedAt, Turns: []AssistantTurn{
 			{Ask: "問 1", Answer: "答 1", CreatedAt: askedAt},
 			{Ask: "問 2", Answer: "答 2", CreatedAt: askedAt},
@@ -842,7 +842,7 @@ func TestGetConversationHandsBackEveryMessageEverSaid(t *testing.T) {
 func TestGetConversationRefusesSomebodyElsesAsOneThatIsNotThere(t *testing.T) {
 	// Transcripts can hold the owner's algorithms, and a distinct refusal would reveal whose conversation it is.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
-	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(Conversation{ID: 7, OwnerID: 9, LastActiveAt: askedAt}, nil).Once()
 
 	_, findError := fixture.assistantConversationUseCase.GetConversation(t.Context(), 3, 7)
@@ -854,7 +854,7 @@ func TestAskRefusesSomebodyElsesConversationBeforeAskingTheAssistant(t *testing.
 	// Refused at the first read, so the assistant never sees or bills for it.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
-	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(Conversation{ID: 7, OwnerID: 9, Turns: []AssistantTurn{
 			{Ask: "別人問的", Answer: "別人的答案", CreatedAt: askedAt},
 		}}, nil).Once()
@@ -867,7 +867,7 @@ func TestAskRefusesSomebodyElsesConversationBeforeAskingTheAssistant(t *testing.
 
 func TestGetConversationReportsOneThatIsNotThere(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
-	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(99)).
+	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(Conversation{}, ConversationNotFound(99)).Once()
 
 	_, findError := fixture.assistantConversationUseCase.GetConversation(t.Context(), 3, 99)

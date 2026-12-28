@@ -100,7 +100,7 @@ func (botUseCase *StrategyBotUseCase) ListStrategyBots(
 		return nil, fmt.Errorf("%w: %w", ErrStrategyBotValidation, kindError)
 	}
 
-	bots, findError := botUseCase.strategyBotRepository.FindAllByOwner(
+	bots, findError := botUseCase.strategyBotRepository.ListByOwner(
 		executionContext, ownerID)
 	if findError != nil {
 		return nil, findError
@@ -154,7 +154,7 @@ func (botUseCase *StrategyBotUseCase) UpdateStrategyBot(
 	// Locked, so the bot and the symbols checked are the ones the save replaces: a start, an auto order or a position may have come meanwhile.
 	transactionError := botUseCase.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
-			lockedBot, lockError := botUseCase.strategyBotRepository.FindOneLocked(transactionContext, storedBot.ID)
+			lockedBot, lockError := botUseCase.strategyBotRepository.FindByIDLocked(transactionContext, storedBot.ID)
 			if lockError != nil {
 				return lockError
 			}
@@ -339,7 +339,7 @@ func (botUseCase *StrategyBotUseCase) ListRunRecords(
 		narrowedSymbol = tradingSymbol.Value()
 	}
 
-	runRecords, listError := botUseCase.strategyBotRunRecordRepository.FindLatestByBot(
+	runRecords, listError := botUseCase.strategyBotRunRecordRepository.ListLatestByBot(
 		executionContext, id, narrowedSymbol)
 	if listError != nil {
 		return nil, listError
@@ -350,7 +350,7 @@ func (botUseCase *StrategyBotUseCase) ListRunRecords(
 		runNumbers = append(runNumbers, runRecord.RunNumber)
 	}
 
-	contractAutoOrders, findOrdersError := botUseCase.contractAutoOrderRepository.FindByBotRunNumbers(
+	contractAutoOrders, findOrdersError := botUseCase.contractAutoOrderRepository.ListByBotRunNumbers(
 		executionContext, id, runNumbers)
 	if findOrdersError != nil {
 		return nil, findOrdersError
@@ -423,7 +423,7 @@ func (botUseCase *StrategyBotUseCase) settle(
 		}
 
 		maintenanceMarginTiers, findTiersError := botUseCase.
-			contractMaintenanceMarginTierRepository.FindBySymbol(executionContext, symbol)
+			contractMaintenanceMarginTierRepository.ListBySymbol(executionContext, symbol)
 		if findTiersError != nil {
 			return StrategyBotDomain{}, findTiersError
 		}

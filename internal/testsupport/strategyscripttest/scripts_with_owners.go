@@ -22,7 +22,7 @@ func OwnedByViewerExceptSomeoneElses(
 	t *testing.T, viewerID uint,
 ) (*strategyscript.MockStrategyScriptRepository, *strategyscript.MockPublishedStrategyScriptRepository) {
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			ownerID := viewerID
 			if id == SomeoneElsesID {
@@ -36,7 +36,7 @@ func OwnedByViewerExceptSomeoneElses(
 		}).Maybe()
 
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.PublishedStrategyScript, error) {
 			if id == SomeoneElsesID {
 				return strategyscript.PublishedStrategyScript{StrategyScriptID: id}, nil

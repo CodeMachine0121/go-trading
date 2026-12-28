@@ -27,7 +27,7 @@ const SignedInProof = "Bearer a-proof"
 func DoorOpenFor(t *testing.T, viewerID uint) gin.HandlerFunc {
 
 	userRepository := user.NewMockUserRepository(t)
-	userRepository.EXPECT().FindOne(mock.Anything, viewerID).
+	userRepository.EXPECT().FindByID(mock.Anything, viewerID).
 		Return(user.User{
 			ID: viewerID, Email: "viewer@example.com",
 			// Enabled, because tests using this door are about the route; being disabled is tested beside the middleware.

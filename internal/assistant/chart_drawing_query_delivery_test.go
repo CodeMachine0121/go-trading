@@ -66,7 +66,7 @@ func assistantBoardDrawing(id uint, source string) chartdrawing.ChartDrawingDto 
 }
 
 func (fixture chartDrawingAssistantQueriesUnderTest) boardOfTheViewerIs(revision int64, drawings ...chartdrawing.ChartDrawingDto) {
-	fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, assistantViewerID, "spot", "BTCUSDT").
+	fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, assistantViewerID, "spot", "BTCUSDT").
 		Return(chartdrawing.ChartDrawingBoard{
 			ID: 3, OwnerID: assistantViewerID, Market: "spot", Symbol: "BTCUSDT",
 			Revision: revision, LastDrawingID: uint(len(drawings)), Drawings: drawings,
@@ -88,7 +88,7 @@ func (fixture chartDrawingAssistantQueriesUnderTest) savedBoard() *chartdrawing.
 func TestChartDrawingCreateAssistantQuery(t *testing.T) {
 	t.Run("drawings land on the asker's board tied to the answer they came from", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{{
 				Symbol: "BTCUSDT", OpenTime: assistantDrawingHour, Open: decimal.RequireFromString("61500"),
 				High: decimal.RequireFromString("62400"), Low: decimal.RequireFromString("61200"),

@@ -44,7 +44,7 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: assistantViewerID, Name: "均線", Script: "the script",
@@ -55,7 +55,7 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 			}, nil
 		}).Maybe()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	tradingStrategyUseCase := tradingstrategy.NewTradingStrategyUseCase(
@@ -184,10 +184,10 @@ func TestTradingStrategyUpdateAssistantQueryRewritesTheNamedOne(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	*fixture.revision.createdInConversation = true
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, assistantTradingStrategyID).
+		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).Maybe()
 	fixture.strategyBotRepository.EXPECT().
-		FindAllByTradingStrategy(mock.Anything, assistantTradingStrategyID).
+		ListByTradingStrategy(mock.Anything, assistantTradingStrategyID).
 		Return([]strategybot.StrategyBot{}, nil).Maybe()
 	fixture.tradingStrategyRepository.EXPECT().
 		Save(mock.Anything, mock.Anything).
@@ -215,10 +215,10 @@ func TestTradingStrategyUpdateAssistantQueryLeavesTheRewriteForTheOwnerOnceABotF
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	*fixture.revision.createdInConversation = true
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, assistantTradingStrategyID).
+		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).Maybe()
 	fixture.strategyBotRepository.EXPECT().
-		FindAllByTradingStrategy(mock.Anything, assistantTradingStrategyID).
+		ListByTradingStrategy(mock.Anything, assistantTradingStrategyID).
 		Return([]strategybot.StrategyBot{
 			{ID: 3, Name: "夜班", TradingStrategyID: assistantTradingStrategyID, RunState: "stopped"},
 		}, nil).Once()
@@ -246,7 +246,7 @@ func TestTradingStrategyGetAssistantQueryReadsItInFull(t *testing.T) {
 	// A full read is needed because a rewrite replaces everything.
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, assistantTradingStrategyID).
+		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).Once()
 
 	outcome, runError := fixture.getAssistantQuery.Run(
@@ -261,7 +261,7 @@ func TestTradingStrategyGetAssistantQueryReadsItInFull(t *testing.T) {
 func TestTradingStrategyGetAssistantQueryAnswersSomebodyElsesAsNotFound(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, assistantTradingStrategyID).
+		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aStoredTradingStrategy(assistantTradingStrategyID, "別人的", assistantViewerID+1), nil).Once()
 
 	_, runError := fixture.getAssistantQuery.Run(
@@ -275,7 +275,7 @@ func TestTradingStrategyListAssistantQueryNamesEachOneWithItsCoarseness(t *testi
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 
 	fixture.tradingStrategyRepository.EXPECT().
-		FindAllByOwner(mock.Anything, assistantViewerID).
+		ListByOwner(mock.Anything, assistantViewerID).
 		Return([]tradingstrategy.TradingStrategy{
 			aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID),
 		}, nil).Once()
@@ -303,7 +303,7 @@ func TestTradingStrategyListAssistantQueryNamesEachOneWithItsCoarseness(t *testi
 func TestTradingStrategyListAssistantQueryAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindAllByOwner(mock.Anything, assistantViewerID).
+		ListByOwner(mock.Anything, assistantViewerID).
 		Return([]tradingstrategy.TradingStrategy{}, nil).Once()
 
 	outcome, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "")
@@ -325,10 +325,10 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 	// Someone else's unpublished script reads as missing, so a strategy's sources can't probe other people's algorithms.
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(9)).
 		Return(strategyscript.StrategyScript{ID: 9, OwnerID: assistantViewerID + 1, Script: "別人的"}, nil).Once()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
@@ -416,14 +416,14 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: assistantViewerID, Script: "the script",
 			}, nil
 		}).Maybe()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	tradingStrategyBacktestUseCase := backtest.NewTradingStrategyBacktestUseCase(
@@ -539,9 +539,9 @@ func (fixture tradingStrategyBacktestAssistantQueryUnderTest) replay(
 func TestTradingStrategyBacktestAssistantQueryHandsBackTheReportCard(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, assistantTradingStrategyID).
+		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil).Once()
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "110"), replayedCandle(2, "120"),
 		}, nil).Once()
@@ -564,9 +564,9 @@ func TestTradingStrategyBacktestAssistantQueryLeavesTheEquityCurveOut(t *testing
 	// The equity curve is omitted since it crowds the report and is derivable from the trades and opening capital.
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, assistantTradingStrategyID).
+		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil).Once()
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "110"),
 		}, nil).Once()
@@ -583,9 +583,9 @@ func TestTradingStrategyBacktestAssistantQueryAlwaysReportsTheConflictCount(t *t
 	// Without this, a report with almost no trades reads as a steady strategy rather than one that decided nothing.
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, assistantTradingStrategyID).
+		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aConflictingTradingStrategy(), nil).Once()
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "110"), replayedCandle(2, "120"),
 		}, nil).Once()
@@ -604,7 +604,7 @@ func TestTradingStrategyBacktestAssistantQueryHandsBackTheUnknownIntervalRefusal
 	// The refusal names the interval so the assistant can correct it.
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, assistantTradingStrategyID).
+		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h", "3h"), nil).Once()
 
 	_, runError := fixture.backtestAssistantQuery.Run(
@@ -617,9 +617,9 @@ func TestTradingStrategyBacktestAssistantQueryHandsBackTheUnknownIntervalRefusal
 func TestTradingStrategyBacktestAssistantQueryIsCutOffByTheOnDemandAllowance(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryAllowing(t, 20*time.Millisecond)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, assistantTradingStrategyID).
+		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil).Once()
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{replayedCandle(0, "100"), replayedCandle(1, "110")}, nil).Once()
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -641,7 +641,7 @@ func TestTradingStrategyBacktestAssistantQueryAnswersSomebodyElsesAsNotFound(t *
 	strangersTradingStrategy := aReplayableTradingStrategy("1h")
 	strangersTradingStrategy.OwnerID = assistantViewerID + 1
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, assistantTradingStrategyID).
+		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(strangersTradingStrategy, nil).Once()
 
 	_, runError := fixture.backtestAssistantQuery.Run(
@@ -681,7 +681,7 @@ func TestTradingStrategyBacktestAssistantQueryCapsTheTradesItHandsOverAndSaysSo(
 	// Trades are capped because the result is replayed on every later round of the answer, and the cap is reported so a partial list isn't read as complete.
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, assistantTradingStrategyID).
+		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil).Once()
 
 	// Alternating buy and sell every candle maximises round trips.
@@ -697,7 +697,7 @@ func TestTradingStrategyBacktestAssistantQueryCapsTheTradesItHandsOverAndSaysSo(
 		signals = append(signals, position.SignalSell)
 	}
 
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(candles, nil).Once()
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -721,9 +721,9 @@ func TestTradingStrategyBacktestAssistantQueryCapsTheTradesItHandsOverAndSaysSo(
 func TestTradingStrategyBacktestAssistantQuerySaysNothingAboutTruncationWhenNothingWasLeftOut(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, assistantTradingStrategyID).
+		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil).Once()
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "110"), replayedCandle(2, "120"),
 		}, nil).Once()
@@ -740,9 +740,9 @@ func TestTradingStrategyBacktestAssistantQuerySaysNothingAboutTruncationWhenNoth
 func TestTradingStrategyBacktestAssistantQueryReplaysSpot(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, assistantTradingStrategyID).
+		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil).Once()
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
 		}, nil).Once()
@@ -766,9 +766,9 @@ func TestTradingStrategyBacktestAssistantQueryChargesWhatTheAssistantSaysItCosts
 
 		fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 		fixture.tradingStrategyRepository.EXPECT().
-			FindOne(mock.Anything, assistantTradingStrategyID).
+			FindByID(mock.Anything, assistantTradingStrategyID).
 			Return(aReplayableTradingStrategy("1h"), nil).Once()
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{
 				replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
 			}, nil).Once()
@@ -813,7 +813,7 @@ func TestTradingStrategyBacktestAssistantQueryChargesWhatTheAssistantSaysItCosts
 	t.Run("a rate nobody could charge is refused, and nothing partial gets through", func(t *testing.T) {
 		fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 		fixture.tradingStrategyRepository.EXPECT().
-			FindOne(mock.Anything, assistantTradingStrategyID).
+			FindByID(mock.Anything, assistantTradingStrategyID).
 			Return(aReplayableTradingStrategy("1h"), nil).Once()
 
 		outcome, runError := fixture.backtestAssistantQuery.Run(
@@ -840,9 +840,9 @@ func TestTradingStrategyBacktestAssistantQuerySlipsEveryFillItWasToldTo(t *testi
 
 		fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 		fixture.tradingStrategyRepository.EXPECT().
-			FindOne(mock.Anything, assistantTradingStrategyID).
+			FindByID(mock.Anything, assistantTradingStrategyID).
 			Return(aReplayableTradingStrategy("1h"), nil).Once()
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{
 				replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
 			}, nil).Once()
@@ -890,9 +890,9 @@ func TestTradingStrategyBacktestAssistantQuerySimulatesTheExitDistancesItWasGive
 
 		fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 		fixture.tradingStrategyRepository.EXPECT().
-			FindOne(mock.Anything, assistantTradingStrategyID).
+			FindByID(mock.Anything, assistantTradingStrategyID).
 			Return(aReplayableTradingStrategy("1h"), nil).Once()
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{
 				replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
 			}, nil).Once()

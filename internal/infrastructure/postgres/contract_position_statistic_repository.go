@@ -84,7 +84,7 @@ func (statisticRepository *ContractPositionStatisticRepository) CountInRange(
 	return int(heldCount), nil
 }
 
-func (statisticRepository *ContractPositionStatisticRepository) FindInRange(
+func (statisticRepository *ContractPositionStatisticRepository) ListInRange(
 	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]contractmarketdata.ContractPositionStatistic, error) {
 	statistics := make([]contractmarketdata.ContractPositionStatistic, 0, min(limit, preallocationCeiling))
@@ -105,7 +105,7 @@ func (statisticRepository *ContractPositionStatisticRepository) FindInRange(
 	return statistics, nil
 }
 
-func (statisticRepository *ContractPositionStatisticRepository) FindStatisticTimesInRange(
+func (statisticRepository *ContractPositionStatisticRepository) ListStatisticTimesInRange(
 	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]time.Time, error) {
 	statisticTimes := make([]time.Time, 0, min(limit, preallocationCeiling))
@@ -131,8 +131,8 @@ func (statisticRepository *ContractPositionStatisticRepository) FindStatisticTim
 	return statisticTimes, nil
 }
 
-// FindAtTimes skips the query for no times, since an empty IN list matches nothing anyway.
-func (statisticRepository *ContractPositionStatisticRepository) FindAtTimes(
+// ListAtTimes skips the query for no times, since an empty IN list matches nothing anyway.
+func (statisticRepository *ContractPositionStatisticRepository) ListAtTimes(
 	executionContext context.Context, symbol string, statisticTimes []time.Time,
 ) ([]contractmarketdata.ContractPositionStatistic, error) {
 	statistics := make([]contractmarketdata.ContractPositionStatistic, 0, len(statisticTimes))

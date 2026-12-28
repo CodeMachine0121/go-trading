@@ -50,26 +50,26 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 		contractIndicatorScriptProxy:    indicator.NewMockContractIndicatorScriptProxy(t),
 	}
 	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
-	fundingRateSettlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fundingRateSettlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
-	fundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).
+	fundingRateSettlementRepository.EXPECT().ListInSymbolWindows(mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
 	// The journal's live figures read every traded contract at once; only the replay reads one by name.
-	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).
+	fixture.contractTradingSymbolRepository.EXPECT().ListBySymbols(mock.Anything, mock.Anything).
 		RunAndReturn(registeredContracts).Maybe()
 	fundingRateSettlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
 	positionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
-	positionStatisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	positionStatisticRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractPositionStatistic{}, nil).Maybe()
 	maintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
-	maintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+	maintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).Maybe()
 	tradeJournalSettingRepository := NewMockTradeJournalSettingRepository(t)
-	tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, comparisonViewerID).
+	tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, comparisonViewerID).
 		Return(TradeJournalSetting{TakerFeeRate: percentage("0.05")}, true, nil).Maybe()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	fixture.useCase = NewContractTradeLiveComparisonUseCase(
@@ -96,7 +96,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 }
 
 func (fixture liveComparisonUnderTest) theScriptIsOwned() {
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, comparedContractScriptID).Return(strategyscript.StrategyScript{
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, comparedContractScriptID).Return(strategyscript.StrategyScript{
 		ID: comparedContractScriptID, OwnerID: comparisonViewerID, Script: "the script",
 		MarketDataKind: string(market.MarketDataKindContractKCandle),
 	}, nil).Maybe()
@@ -133,9 +133,9 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 		fixture := newLiveComparisonAllowing(t, 20*time.Millisecond)
 		fixture.theScriptIsOwned()
 		fixture.contractTradeRecordRepository.EXPECT().
-			FindClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, comparedContractTradingStrategyID).
+			ListClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, comparedContractTradingStrategyID).
 			Return([]ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "short", "100", "90", 10, 2)}, nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, comparedContractTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, comparedContractTradingStrategyID).
 			Return(aComparedContractTradingStrategy(), nil).Once()
 		specifiedAt := comparisonStart
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(tradingsymbol.ContractTradingSymbol{
@@ -143,7 +143,7 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 			MinimumQuantity: percentage("0.001"), MinimumNotional: percentage("5"),
 			MaintenanceMarginRate: percentage("0.005"), SpecificationUpdatedAt: &specifiedAt,
 		}, true, nil).Maybe()
-		fixture.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.ContractKCandle, error) {
 				<-executionContext.Done()
 				return nil, executionContext.Err()
@@ -162,13 +162,13 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 		fixture := newLiveComparisonUnderTest(t)
 		fixture.theScriptIsOwned()
 		fixture.contractTradeRecordRepository.EXPECT().
-			FindClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, comparedContractTradingStrategyID).
+			ListClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, comparedContractTradingStrategyID).
 			Return([]ContractTradeRecord{
 				slippedLinkedTrade(aLinkedClosedTrade(1, "BTCUSDT", "short", "100", "90", 10, 2), "100.5"),
 				aLinkedClosedTrade(2, "BTCUSDT", "long", "100", "95", 5, 3),
 				aLinkedClosedTrade(3, "ETHUSDT", "long", "3000", "3100", 5, 4),
 			}, nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, comparedContractTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, comparedContractTradingStrategyID).
 			Return(aComparedContractTradingStrategy(), nil).Once()
 		specifiedAt := comparisonStart
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(tradingsymbol.ContractTradingSymbol{
@@ -178,7 +178,7 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 		}, true, nil).Maybe()
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").
 			Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Maybe()
-		fixture.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(
+		fixture.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(
 			[]contractkcandle.ContractKCandle{
 				{Symbol: "BTCUSDT", OpenTime: comparisonStart.AddDate(0, 0, 1), Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
 					Low: decimal.NewFromInt(100), Close: decimal.NewFromInt(100), MarkOpen: decimal.NewFromInt(100),
@@ -228,9 +228,9 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 			Return(tradingsymbol.ContractTradingSymbol{}, true, nil).Maybe()
 		fixture.contractTradeRecordRepository.EXPECT().
-			FindClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, comparedContractTradingStrategyID).
+			ListClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, comparedContractTradingStrategyID).
 			Return([]ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "long", "100", "110", 5, 2)}, nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, comparedContractTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, comparedContractTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(comparedContractTradingStrategyID)).Once()
 
 		comparison, err := fixture.useCase.CompareWithBacktest(
@@ -246,9 +246,9 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 	t.Run("a strategy with no closed trades is not replayed", func(t *testing.T) {
 		fixture := newLiveComparisonUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().
-			FindClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, comparedContractTradingStrategyID).
+			ListClosedByOwnerAndTradingStrategy(mock.Anything, comparisonViewerID, comparedContractTradingStrategyID).
 			Return(nil, nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, comparedContractTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, comparedContractTradingStrategyID).
 			Return(aComparedContractTradingStrategy(), nil).Once()
 		fixture.theScriptIsOwned()
 
@@ -263,8 +263,8 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 	t.Run("a strategy that is not the person's and has no trades is not found", func(t *testing.T) {
 		fixture := newLiveComparisonUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().
-			FindClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, comparedContractTradingStrategyID).
+			ListClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, comparedContractTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(comparedContractTradingStrategyID)).Once()
 
 		_, err := fixture.useCase.CompareWithBacktest(
@@ -278,11 +278,11 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 			Return(tradingsymbol.ContractTradingSymbol{}, true, nil).Maybe()
 		fixture.contractTradeRecordRepository.EXPECT().
-			FindClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).
+			ListClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).
 			Return([]ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "long", "100", "110", 5, 2)}, nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, comparedContractTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, comparedContractTradingStrategyID).
 			Return(aComparedContractTradingStrategy(), nil).Once()
-		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, comparedContractScriptID).
+		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, comparedContractScriptID).
 			Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(comparedContractScriptID)).Once()
 
 		comparison, err := fixture.useCase.CompareWithBacktest(
@@ -296,9 +296,9 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 
 	t.Run("fee rates that cannot be read stop the comparison", func(t *testing.T) {
 		recordRepository := NewMockContractTradeRecordRepository(t)
-		recordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
+		recordRepository.EXPECT().ListClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
 		settingRepository := NewMockTradeJournalSettingRepository(t)
-		settingRepository.EXPECT().FindOneByUser(mock.Anything, mock.Anything).Return(TradeJournalSetting{}, false, errStorageDown).Once()
+		settingRepository.EXPECT().FindByUser(mock.Anything, mock.Anything).Return(TradeJournalSetting{}, false, errStorageDown).Once()
 		journalUseCase := contractTradeJournalOver(Deps{
 			ContractTradeRecords:           recordRepository,
 			TradeTags:                      NewMockTradeTagRepository(t),
@@ -320,11 +320,11 @@ func TestContractTradeLiveComparisonUseCase(t *testing.T) {
 		fixture := newLiveComparisonUnderTest(t)
 		mock.InOrder(
 			fixture.contractTradeRecordRepository.EXPECT().
-				FindClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).Return(nil, errStorageDown).Once(),
+				ListClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).Return(nil, errStorageDown).Once(),
 			fixture.contractTradeRecordRepository.EXPECT().
-				FindClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once(),
+				ListClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once(),
 		)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, comparedContractTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, comparedContractTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, errStorageDown).Once()
 
 		_, tradesError := fixture.useCase.CompareWithBacktest(context.Background(), comparisonViewerID, comparedContractTradingStrategyID)

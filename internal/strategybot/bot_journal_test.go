@@ -346,7 +346,7 @@ func (journal *botJournal) strategyBots() *strategybot.MockStrategyBotRepository
 
 			return journal.copyOfStored(), nil
 		}).Maybe()
-	calls.FindOne(mock.Anything, mock.Anything).RunAndReturn(
+	calls.FindByID(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) (strategybot.StrategyBot, error) {
 			if failure := journal.step(executionContext, "read bot", fmt.Sprint(id)); failure != nil {
 				return strategybot.StrategyBot{}, failure
@@ -354,7 +354,7 @@ func (journal *botJournal) strategyBots() *strategybot.MockStrategyBotRepository
 
 			return journal.findBot(id)
 		}).Maybe()
-	calls.FindOneLocked(mock.Anything, mock.Anything).RunAndReturn(
+	calls.FindByIDLocked(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) (strategybot.StrategyBot, error) {
 			if failure := journal.step(executionContext, "lock bot", fmt.Sprint(id)); failure != nil {
 				return strategybot.StrategyBot{}, failure
@@ -367,15 +367,15 @@ func (journal *botJournal) strategyBots() *strategybot.MockStrategyBotRepository
 
 			return journal.findBot(id)
 		}).Maybe()
-	calls.FindAllByOwner(mock.Anything, mock.Anything).RunAndReturn(
+	calls.ListByOwner(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, ownerID uint) ([]strategybot.StrategyBot, error) {
 			return journal.others, journal.step(executionContext, "list bots of owner", fmt.Sprint(ownerID))
 		}).Maybe()
-	calls.FindAllByTradingStrategy(mock.Anything, mock.Anything).RunAndReturn(
+	calls.ListByTradingStrategy(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) ([]strategybot.StrategyBot, error) {
 			return journal.others, journal.step(executionContext, "list bots following strategy", fmt.Sprint(id))
 		}).Maybe()
-	calls.FindAllByStrategyScript(mock.Anything, mock.Anything).RunAndReturn(
+	calls.ListByStrategyScript(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) ([]strategybot.StrategyBot, error) {
 			return journal.others, journal.step(executionContext, "list bots running script", fmt.Sprint(id))
 		}).Maybe()
@@ -485,7 +485,7 @@ func (journal *botJournal) runRecordBook() *strategybot.MockStrategyBotRunRecord
 
 			return journal.runNumber, nil
 		}).Maybe()
-	repository.EXPECT().FindLatestByBot(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
+	repository.EXPECT().ListLatestByBot(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint, symbol string) ([]strategybot.StrategyBotRunRecord, error) {
 			return journal.runRecords, journal.step(executionContext, "list run records", fmt.Sprintf("%d %q", id, symbol))
 		}).Maybe()
@@ -507,7 +507,7 @@ func (journal *botJournal) autoOrderQueue() *autoorder.MockContractAutoOrderRepo
 		func(executionContext context.Context, id uint) (bool, error) {
 			return journal.entryOutstanding, journal.step(executionContext, "ask for an outstanding entry", fmt.Sprint(id))
 		}).Maybe()
-	repository.EXPECT().FindByBotRunNumbers(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
+	repository.EXPECT().ListByBotRunNumbers(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint, runNumbers []int) ([]autoorder.ContractAutoOrder, error) {
 			return journal.autoOrders, journal.step(executionContext, "read auto orders of runs", fmt.Sprintf("%d %v", id, runNumbers))
 		}).Maybe()
@@ -549,7 +549,7 @@ func (journal *botJournal) answerFor(
 
 func (journal *botJournal) scriptStorage() *strategyscript.StrategyScriptAccessUseCase {
 	scripts := strategyscript.NewMockStrategyScriptRepository(journal.t)
-	scripts.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
+	scripts.EXPECT().FindByID(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) (strategyscript.StrategyScript, error) {
 			if failure := journal.step(executionContext, "read script", fmt.Sprintf("%d, %s", id, timeLeft(executionContext))); failure != nil {
 				return strategyscript.StrategyScript{}, failure
@@ -567,7 +567,7 @@ func (journal *botJournal) scriptStorage() *strategyscript.StrategyScriptAccessU
 
 func (journal *botJournal) strategies() *tradingstrategy.TradingStrategyUseCase {
 	strategies := tradingstrategy.NewMockTradingStrategyRepository(journal.t)
-	strategies.EXPECT().FindOne(mock.Anything, mock.Anything).RunAndReturn(
+	strategies.EXPECT().FindByID(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, id uint) (tradingstrategy.TradingStrategy, error) {
 			if failure := journal.step(executionContext, "read strategy", fmt.Sprint(id)); failure != nil {
 				return tradingstrategy.TradingStrategy{}, failure
@@ -587,7 +587,7 @@ func (journal *botJournal) spotMarket(deps *strategybot.Deps) {
 		earlier.Symbol, later.Symbol = symbol, symbol
 		kcandletest.HoldingCandles(kCandles, summaryDays, symbol, []kcandle.KCandle{earlier, later})
 	}
-	kCandles.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).RunAndReturn(
+	kCandles.EXPECT().ListLatest(mock.Anything, mock.Anything, 1).RunAndReturn(
 		func(_ context.Context, symbol string, _ int) ([]kcandle.KCandle, error) {
 			journal.writeAside(symbol, "read newest candle")
 			if failure := journal.failures["read newest candle of "+symbol]; failure != nil {
@@ -634,7 +634,7 @@ func (journal *botJournal) contractMarket(
 		contractkcandletest.HoldingCandles(kCandles, summaryDays, symbol,
 			[]contractkcandle.ContractKCandle{candleAt(symbol, at(8, 10)), candleAt(symbol, at(9, 10))})
 	}
-	kCandles.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).RunAndReturn(
+	kCandles.EXPECT().ListLatest(mock.Anything, mock.Anything, 1).RunAndReturn(
 		func(_ context.Context, symbol string, _ int) ([]contractkcandle.ContractKCandle, error) {
 			journal.writeAside(symbol, "read newest contract candle")
 			if failure := journal.failures["read newest candle of "+symbol]; failure != nil {
@@ -647,12 +647,12 @@ func (journal *botJournal) contractMarket(
 
 			return []contractkcandle.ContractKCandle{candleAt(symbol, openTime)}, nil
 		}).Maybe()
-	fundingRates.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	fundingRates.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	fundingRates.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
 	statistics := contractmarketdata.NewMockContractPositionStatisticRepository(journal.t)
-	statistics.EXPECT().FindStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
-	statistics.EXPECT().FindAtTimes(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	statistics.EXPECT().ListStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	statistics.EXPECT().ListAtTimes(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	scripts := indicator.NewMockContractIndicatorScriptProxy(journal.t)
 	scripts.EXPECT().Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
@@ -679,7 +679,7 @@ func (journal *botJournal) opensTheFeature() {
 			return contract, isRegistered, journal.failures["read contract of "+symbol]
 		}).Maybe()
 	marginTiers := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(journal.t)
-	marginTiers.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
+	marginTiers.EXPECT().ListBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) ([]contractmarketdata.ContractMaintenanceMarginTier, error) {
 			journal.writeAside(symbol, "read margin tiers")
 
@@ -698,7 +698,7 @@ func (journal *botJournal) opensTheFeature() {
 				true, journal.failures["read funding rate of "+symbol]
 		}).Maybe()
 	deliveries := telegramdelivery.NewMockTelegramDeliveryRepository(journal.t)
-	deliveries.EXPECT().FindOneByUser(mock.Anything, mock.Anything).RunAndReturn(
+	deliveries.EXPECT().FindByUser(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, userID uint) (telegramdelivery.TelegramDelivery, error) {
 			failure := journal.step(executionContext, "read delivery setting", fmt.Sprint(userID))
 			if failure == nil && !journal.hasDelivery {
@@ -708,7 +708,7 @@ func (journal *botJournal) opensTheFeature() {
 			return telegramdelivery.TelegramDelivery{UserID: userID}, failure
 		}).Maybe()
 	tradingKeys := binancetradingkey.NewMockBinanceTradingKeyRepository(journal.t)
-	tradingKeys.EXPECT().FindOneByUser(mock.Anything, mock.Anything).RunAndReturn(
+	tradingKeys.EXPECT().FindByUser(mock.Anything, mock.Anything).RunAndReturn(
 		func(executionContext context.Context, userID uint) (binancetradingkey.BinanceTradingKey, error) {
 			if failure := journal.step(executionContext, "read trading key", fmt.Sprint(userID)); failure != nil {
 				return binancetradingkey.BinanceTradingKey{}, failure

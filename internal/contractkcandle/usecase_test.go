@@ -141,7 +141,7 @@ func TestContractKCandleUseCaseReadsARangeAndRefusesOneTooWide(t *testing.T) {
 	queryDto := kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: ingestionAt(9, 0, 0), EndTime: ingestionAt(9, 9, 0),
 	}
-	underTest.repository.EXPECT().FindInRange(mock.Anything, mock.Anything, contractQueryMaxResults+1).
+	underTest.repository.EXPECT().ListInRange(mock.Anything, mock.Anything, contractQueryMaxResults+1).
 		Return([]ContractKCandle{
 			storedContractCandle(ingestionAt(9, 0, 0), "100"),
 			storedContractCandle(ingestionAt(9, 1, 0), "101"),
@@ -153,7 +153,7 @@ func TestContractKCandleUseCaseReadsARangeAndRefusesOneTooWide(t *testing.T) {
 	require.Len(t, contractCandles, 2)
 	assert.True(t, decimal.RequireFromString("111").Equal(contractCandles[0].MarkClose))
 
-	underTest.repository.EXPECT().FindInRange(mock.Anything, mock.Anything, contractQueryMaxResults+1).
+	underTest.repository.EXPECT().ListInRange(mock.Anything, mock.Anything, contractQueryMaxResults+1).
 		Return(make([]ContractKCandle, contractQueryMaxResults+1), nil).Once()
 
 	_, tooWideError := underTest.useCase.GetContractKCandlesInRange(t.Context(), queryDto)
@@ -164,7 +164,7 @@ func TestContractKCandleUseCaseReadsARangeAndRefusesOneTooWide(t *testing.T) {
 
 func TestContractKCandleUseCaseAnswersAnEmptyRangeWithNothingRatherThanAFailure(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
-	underTest.repository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	underTest.repository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]ContractKCandle{}, nil).Once()
 
 	contractCandles, findError := underTest.useCase.GetContractKCandlesInRange(
@@ -178,7 +178,7 @@ func TestContractKCandleUseCaseAnswersAnEmptyRangeWithNothingRatherThanAFailure(
 
 func TestContractKCandleUseCaseReadsUpdatesAndDeletesOneNamedCandle(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
-	underTest.repository.EXPECT().FindOne(mock.Anything, "BTCUSDT", ingestionAt(9, 0, 0)).
+	underTest.repository.EXPECT().FindBySymbolAndOpenTime(mock.Anything, "BTCUSDT", ingestionAt(9, 0, 0)).
 		Return(storedContractCandle(ingestionAt(9, 0, 0), "110"), nil).Once()
 	underTest.repository.EXPECT().Update(mock.Anything, mock.Anything).
 		Return(storedContractCandle(ingestionAt(9, 0, 0), "120"), nil).Once()
@@ -222,9 +222,9 @@ func TestContractKCandleUseCasePassesStorageFailuresOn(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
 	underTest.repository.EXPECT().Save(mock.Anything, mock.Anything).
 		Return(ContractKCandle{}, errSourceUnreachable).Once()
-	underTest.repository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	underTest.repository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, errSourceUnreachable).Once()
-	underTest.repository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything).
+	underTest.repository.EXPECT().FindBySymbolAndOpenTime(mock.Anything, mock.Anything, mock.Anything).
 		Return(ContractKCandle{}, errSourceUnreachable).Once()
 	underTest.repository.EXPECT().Update(mock.Anything, mock.Anything).
 		Return(ContractKCandle{}, errSourceUnreachable).Once()
@@ -253,7 +253,7 @@ func TestContractKCandleUseCaseRefusesAQueryItCannotRead(t *testing.T) {
 
 func TestContractKCandleUseCaseMergesAStretchByInterval(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
-	underTest.repository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
+	underTest.repository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]ContractKCandle, error) {
 			assert.Equal(t, "BTCUSDT", query.Symbol())
 			// Enough to read every minute of the stretch asked about.
@@ -280,7 +280,7 @@ func TestContractKCandleUseCaseMergesAWeekendStretchBecauseContractsNeverClose(t
 	underTest := newContractServiceUnderTest(t)
 	// The hours asked about are on a Sunday: a market that closes has no trading time in them.
 	require.Equal(t, time.Sunday, ingestionAt(3, 0, 0).Weekday())
-	underTest.repository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
+	underTest.repository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, _ kcandle.KCandleQueryDomain, limit int) ([]ContractKCandle, error) {
 			// Every minute of all three hours can be read.
 			assert.GreaterOrEqual(t, limit, 3*60)
@@ -334,7 +334,7 @@ func TestContractKCandleUseCaseRefusesASeriesItCannotAnswerInItsOwnWords(t *test
 
 func TestContractKCandleUseCasePassesAStorageFailureOnWhenMergingASeries(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
-	underTest.repository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	underTest.repository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, errors.New("storage unreachable")).Once()
 
 	_, seriesError := underTest.useCase.GetContractKCandleSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
@@ -361,7 +361,7 @@ func TestContractKCandleUseCaseReadsAContractsNewestCandle(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newContractServiceUnderTest(t)
-			underTest.repository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+			underTest.repository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 				Return(testCase.storedCandles, nil).Once()
 
 			latestCandle, found, readError := underTest.useCase.GetLatestContractKCandle(t.Context(), "BTCUSDT")
@@ -385,7 +385,7 @@ func TestContractKCandleUseCaseRefusesTheNewestCandleOfNoSymbol(t *testing.T) {
 
 func TestContractKCandleUseCaseReportsANewestCandleItCouldNotRead(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
-	underTest.repository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+	underTest.repository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 		Return(nil, errors.New("the database went away")).Once()
 
 	_, _, readError := underTest.useCase.GetLatestContractKCandle(t.Context(), "BTCUSDT")
@@ -495,9 +495,9 @@ func TestContractApplicationCarriesACandleThroughToStorage(t *testing.T) {
 func TestContractApplicationReadsUpdatesAndDeletesOneCandle(t *testing.T) {
 	underTest := newContractApplicationsUnderTest(t)
 	storedCandle := ContractKCandle{Symbol: "BTCUSDT", OpenTime: contractAt(9, 0)}
-	underTest.candleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	underTest.candleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]ContractKCandle{storedCandle}, nil).Once()
-	underTest.candleRepository.EXPECT().FindOne(mock.Anything, "BTCUSDT", contractAt(9, 0)).
+	underTest.candleRepository.EXPECT().FindBySymbolAndOpenTime(mock.Anything, "BTCUSDT", contractAt(9, 0)).
 		Return(storedCandle, nil).Once()
 	underTest.candleRepository.EXPECT().Update(mock.Anything, mock.Anything).Return(storedCandle, nil).Once()
 	underTest.candleRepository.EXPECT().Delete(mock.Anything, "BTCUSDT", contractAt(9, 0)).Return(nil).Once()
@@ -523,11 +523,11 @@ func TestContractApplicationReadsUpdatesAndDeletesOneCandle(t *testing.T) {
 
 func TestContractIngestionApplicationDrivesEveryWayOfFetching(t *testing.T) {
 	underTest := newContractApplicationsUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindWatched(mock.Anything).Return(
+	underTest.symbolRepository.EXPECT().ListWatched(mock.Anything).Return(
 		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Maybe()
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Maybe()
-	underTest.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+	underTest.candleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 		Return([]ContractKCandle{}, nil).Maybe()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 		Return([]ContractMarketKCandleVo{}, nil).Maybe()
@@ -560,7 +560,7 @@ func TestContractIngestionApplicationStartsAndReadsAHistorySync(t *testing.T) {
 	underTest.candleRepository.EXPECT().
 		CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(100000, nil).Maybe()
-	underTest.syncRunRepository.EXPECT().FindOne(mock.Anything, uint(11)).Return(
+	underTest.syncRunRepository.EXPECT().FindByID(mock.Anything, uint(11)).Return(
 		ContractKCandleHistorySyncRun{
 			ID: 11, Symbol: "BTCUSDT", Status: string(kcandle.KCandleHistorySyncSucceeded),
 			StartedAt: contractAt(9, 0),

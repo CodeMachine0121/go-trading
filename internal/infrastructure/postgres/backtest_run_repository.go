@@ -34,7 +34,7 @@ func (backtestRunRepository *BacktestRunRepository) Save(
 	return backtestRun, nil
 }
 
-func (backtestRunRepository *BacktestRunRepository) FindOneOwned(
+func (backtestRunRepository *BacktestRunRepository) FindByOwnerAndID(
 	executionContext context.Context, ownerID uint, id uint,
 ) (backtest.BacktestRun, bool, error) {
 	backtestRun := backtest.BacktestRun{}
@@ -52,7 +52,7 @@ func (backtestRunRepository *BacktestRunRepository) FindOneOwned(
 	return backtestRun, true, nil
 }
 
-func (backtestRunRepository *BacktestRunRepository) FindPageByOwner(
+func (backtestRunRepository *BacktestRunRepository) ListPageByOwner(
 	executionContext context.Context, ownerID uint, query backtest.BacktestRunListQueryDto,
 ) ([]backtest.BacktestRun, int64, error) {
 	matching := backtestRunRepository.database.within(executionContext).

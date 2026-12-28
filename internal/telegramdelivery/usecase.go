@@ -28,7 +28,7 @@ func NewTelegramDeliveryUseCase(
 func (telegramDeliveryUseCase *TelegramDeliveryUseCase) GetDeliverySetting(
 	executionContext context.Context, userID uint,
 ) (TelegramDeliveryDto, error) {
-	delivery, findError := telegramDeliveryUseCase.telegramDeliveryRepository.FindOneByUser(
+	delivery, findError := telegramDeliveryUseCase.telegramDeliveryRepository.FindByUser(
 		executionContext, userID)
 	if errors.Is(findError, ErrTelegramDeliveryNotConfigured) {
 		return TelegramDeliveryDto{Configured: false}, nil
@@ -100,7 +100,7 @@ func (telegramDeliveryUseCase *TelegramDeliveryUseCase) DeliverPendingMessage(
 func (telegramDeliveryUseCase *TelegramDeliveryUseCase) deliver(
 	executionContext context.Context, userID uint, message string,
 ) (DeliveryResultVo, error) {
-	delivery, findError := telegramDeliveryUseCase.telegramDeliveryRepository.FindOneByUser(
+	delivery, findError := telegramDeliveryUseCase.telegramDeliveryRepository.FindByUser(
 		executionContext, userID)
 	if findError != nil {
 		return DeliveryResultVo{}, findError

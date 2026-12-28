@@ -43,12 +43,12 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 	now := func() time.Time { return backtestRouterNow }
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		Return(strategyscript.StrategyScript{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 		}, nil).Maybe()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	backtestUseCase := NewBacktestUseCase(
@@ -102,7 +102,7 @@ func aRoutedTradingStrategy(interval string) tradingstrategy.TradingStrategy {
 
 func TestTradingStrategyBacktestRouterQueuesTheStrategyAndAnswersWithTheRun(t *testing.T) {
 	fixture := newTradingStrategyBacktestRouterUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 		Return(aRoutedTradingStrategy("1h"), nil).Once()
 	saved := fixture.runs.expectQueued()
 
@@ -152,7 +152,7 @@ func TestTradingStrategyBacktestRouterMapsEachRefusalOntoItsOwnStatus(t *testing
 				strangers := aRoutedTradingStrategy("1h")
 				strangers.OwnerID = testsupport.SignedInViewerID + 1
 				fixture.tradingStrategyRepository.EXPECT().
-					FindOne(mock.Anything, uint(11)).Return(strangers, nil).Once()
+					FindByID(mock.Anything, uint(11)).Return(strangers, nil).Once()
 			},
 			target:         "/trading-strategies/11/backtests",
 			body:           tradingStrategyBacktestBody,
@@ -168,7 +168,7 @@ func TestTradingStrategyBacktestRouterMapsEachRefusalOntoItsOwnStatus(t *testing
 						StrategyScriptID: 9, AggregationInterval: "3h",
 					})
 				fixture.tradingStrategyRepository.EXPECT().
-					FindOne(mock.Anything, uint(11)).Return(disagreeing, nil).Once()
+					FindByID(mock.Anything, uint(11)).Return(disagreeing, nil).Once()
 			},
 			target:         "/trading-strategies/11/backtests",
 			body:           tradingStrategyBacktestBody,
@@ -178,7 +178,7 @@ func TestTradingStrategyBacktestRouterMapsEachRefusalOntoItsOwnStatus(t *testing
 			name: "a capital of nothing is the caller's mistake",
 			arrange: func(fixture tradingStrategyBacktestRouterUnderTest) {
 				fixture.tradingStrategyRepository.EXPECT().
-					FindOne(mock.Anything, uint(11)).Return(aRoutedTradingStrategy("1h"), nil).Once()
+					FindByID(mock.Anything, uint(11)).Return(aRoutedTradingStrategy("1h"), nil).Once()
 			},
 			target: "/trading-strategies/11/backtests",
 			body: `{"symbol":"BTCUSDT","startTime":"2026-08-29T00:00:00Z",` +
@@ -212,7 +212,7 @@ func TestTradingStrategyBacktestRouterNamesTheInputAtFault(t *testing.T) {
 			StrategyScriptID: 9, AggregationInterval: "3h",
 		})
 	fixture.tradingStrategyRepository.EXPECT().
-		FindOne(mock.Anything, uint(11)).Return(disagreeing, nil).Once()
+		FindByID(mock.Anything, uint(11)).Return(disagreeing, nil).Once()
 
 	response := fixture.send("/trading-strategies/11/backtests", tradingStrategyBacktestBody)
 
@@ -225,7 +225,7 @@ func TestTradingStrategyBacktestRouterNamesTheInputAtFault(t *testing.T) {
 
 func TestTradingStrategyBacktestRouterAtTheOwnerLimit(t *testing.T) {
 	fixture := newTradingStrategyBacktestRouterUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 		Return(aRoutedTradingStrategy("1h"), nil).Once()
 	fixture.runs.ownerHasActive(routerBacktestRunOwnerActiveLimit)
 
@@ -239,7 +239,7 @@ func TestTradingStrategyBacktestRouterAtTheOwnerLimit(t *testing.T) {
 // Another mode is refused here too, since an undeclared field would otherwise be silently dropped and a spot result returned.
 func TestTradingStrategyBacktestRouterRefusesAnotherSetOfRules(t *testing.T) {
 	fixture := newTradingStrategyBacktestRouterUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 		Return(aRoutedTradingStrategy("1h"), nil).Once()
 
 	response := fixture.send("/trading-strategies/11/backtests", `{
@@ -258,7 +258,7 @@ func TestTradingStrategyBacktestRouterRefusesAnotherSetOfRules(t *testing.T) {
 // Borrowing is refused with the same message as a script replay, because both use the same gate.
 func TestTradingStrategyBacktestRouterRefusesBorrowing(t *testing.T) {
 	fixture := newTradingStrategyBacktestRouterUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 		Return(aRoutedTradingStrategy("1h"), nil).Once()
 
 	response := fixture.send("/trading-strategies/11/backtests", `{
@@ -277,7 +277,7 @@ func TestTradingStrategyBacktestRouterRefusesBorrowing(t *testing.T) {
 // A maintenance margin rate is refused because an undeclared field would be silently dropped and a spot result returned.
 func TestTradingStrategyBacktestRouterRefusesAMaintenanceMarginRate(t *testing.T) {
 	fixture := newTradingStrategyBacktestRouterUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 		Return(aRoutedTradingStrategy("1h"), nil).Once()
 
 	response := fixture.send("/trading-strategies/11/backtests", `{
@@ -296,7 +296,7 @@ func TestTradingStrategyBacktestRouterRefusesAMaintenanceMarginRate(t *testing.T
 // Slippage is refused on its own box, the same one a script replay names.
 func TestTradingStrategyBacktestRouterRefusesASlippageAboveAHundred(t *testing.T) {
 	fixture := newTradingStrategyBacktestRouterUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 		Return(aRoutedTradingStrategy("1h"), nil).Once()
 
 	response := fixture.send("/trading-strategies/11/backtests", `{

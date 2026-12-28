@@ -27,7 +27,7 @@ func (suggester positionSuggester) suggest(executionContext context.Context, rou
 	contractTradingSymbol, isRegistered, findSymbolError := suggester.contractTradingSymbolReader.
 		FindBySymbol(executionContext, round.Symbol)
 	maintenanceMarginTiers, findTiersError := suggester.contractMaintenanceMarginTierRepository.
-		FindBySymbol(executionContext, round.Symbol)
+		ListBySymbol(executionContext, round.Symbol)
 	if findTiersError != nil {
 		maintenanceMarginTiers = nil
 	}

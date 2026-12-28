@@ -62,7 +62,7 @@ func (contractPositionStatisticUseCase *ContractPositionStatisticUseCase) GetSta
 		return nil, fmt.Errorf("%w: %w", ErrContractPositionStatisticValidation, validationError)
 	}
 
-	statistics, findError := contractPositionStatisticUseCase.statisticRepository.FindInRange(
+	statistics, findError := contractPositionStatisticUseCase.statisticRepository.ListInRange(
 		executionContext, queryDomain, contractPositionStatisticUseCase.queryMaxResults+1)
 	if findError != nil {
 		return nil, findError

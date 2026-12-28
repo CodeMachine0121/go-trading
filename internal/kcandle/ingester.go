@@ -25,7 +25,7 @@ func NewKCandleIngester[Reported IReportedKCandle[Candle], Candle IOpenedCandle]
 func (ingester KCandleIngester[Reported, Candle]) BackfillWindow(
 	executionContext context.Context, ingestionDomain KCandleIngestionDomain, target KCandleIngestionTargetVo,
 ) (market.KCandleFetchWindowVo, error) {
-	latestStored, findError := ingester.candleRepository.FindLatest(executionContext, target.Symbol, 1)
+	latestStored, findError := ingester.candleRepository.ListLatest(executionContext, target.Symbol, 1)
 	if findError != nil {
 		return market.KCandleFetchWindowVo{}, findError
 	}

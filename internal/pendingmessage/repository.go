@@ -10,9 +10,9 @@ type IPendingMessageRepository interface {
 	// Enqueue takes part in a surrounding transaction; a second message for the same watched symbol's round is silently dropped.
 	Enqueue(executionContext context.Context, pendingMessage PendingMessage) error
 
-	// FindDispatchCandidates returns, oldest first and at most limit, each person's oldest unsettled message plus every unsettled one already expired at moment.
+	// ListDispatchCandidates returns, oldest first and at most limit, each person's oldest unsettled message plus every unsettled one already expired at moment.
 	// Reading only these keeps a person with a long backlog from crowding everyone else out of a look at the queue.
-	FindDispatchCandidates(
+	ListDispatchCandidates(
 		executionContext context.Context, moment time.Time, limit int,
 	) ([]PendingMessage, error)
 

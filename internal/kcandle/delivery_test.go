@@ -109,7 +109,7 @@ func TestGetKCandlesInRangeResponses(t *testing.T) {
 	t.Run("returns the candles found in the range", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, queryMaxResults+1).
+			ListInRange(mock.Anything, mock.Anything, queryMaxResults+1).
 			Return([]KCandle{kCandleAt(at(9, 0), "100")}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -122,7 +122,7 @@ func TestGetKCandlesInRangeResponses(t *testing.T) {
 	t.Run("returns an empty list when the range holds nothing", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, queryMaxResults+1).
+			ListInRange(mock.Anything, mock.Anything, queryMaxResults+1).
 			Return([]KCandle{}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -166,7 +166,7 @@ func TestGetKCandleSeriesResponses(t *testing.T) {
 	t.Run("returns the merged series and names the interval it was cut at", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]KCandle{kCandleAt(at(9, 0), "100"), kCandleAt(at(9, 55), "150")}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -182,7 +182,7 @@ func TestGetKCandleSeriesResponses(t *testing.T) {
 	t.Run("returns an empty series when the range holds nothing", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]KCandle{}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -197,7 +197,7 @@ func TestGetKCandleSeriesResponses(t *testing.T) {
 		// The coarseness is chosen, and ten minutes is short enough that the finest fits.
 		fixture := newRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]KCandle{kCandleAt(at(9, 0), "100")}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -211,7 +211,7 @@ func TestGetKCandleSeriesResponses(t *testing.T) {
 		// This is a chart's request for the stretch the user is looking at.
 		fixture := newRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]KCandle{kCandleAt(at(9, 0), "100")}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -287,7 +287,7 @@ func TestGetKCandleSeriesResponses(t *testing.T) {
 	t.Run("reports a storage failure as a bad gateway", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, errors.New("storage unreachable")).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -301,7 +301,7 @@ func TestGetKCandleSeriesResponses(t *testing.T) {
 func TestNamedKCandleResponses(t *testing.T) {
 	t.Run("returns the named candle", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindOne(mock.Anything, "BTCUSDT", at(9, 0)).Return(kCandleAt(at(9, 0), "110"), nil).Once()
+		fixture.kCandleRepository.EXPECT().FindBySymbolAndOpenTime(mock.Anything, "BTCUSDT", at(9, 0)).Return(kCandleAt(at(9, 0), "110"), nil).Once()
 
 		recorder := fixture.call(http.MethodGet, "/k-candles/BTCUSDT/2026-08-29T09:00:00Z", "")
 
@@ -312,7 +312,7 @@ func TestNamedKCandleResponses(t *testing.T) {
 	t.Run("reports a candle that does not exist as not found", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindOne(mock.Anything, "BTCUSDT", at(9, 0)).
+			FindBySymbolAndOpenTime(mock.Anything, "BTCUSDT", at(9, 0)).
 			Return(KCandle{}, ErrKCandleNotFound).Once()
 
 		recorder := fixture.call(http.MethodGet, "/k-candles/BTCUSDT/2026-08-29T09:00:00Z", "")
@@ -498,7 +498,7 @@ func TestGetKCandleSeriesLetsTheMarketChooseHowLongOneCandleCovers(t *testing.T)
 		fixture := newRouterUnderTest(t)
 		// 全天候市場的兩小時：一分鐘 120 根擺得下 400 根，加上多留的一格。
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, 121).
+			ListInRange(mock.Anything, mock.Anything, 121).
 			Return([]KCandle{}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet,
@@ -545,7 +545,7 @@ func TestGetKCandleSeriesLetsTheMarketChooseHowLongOneCandleCovers(t *testing.T)
 	t.Run("什麼都不說仍然是一分鐘", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, 121).
+			ListInRange(mock.Anything, mock.Anything, 121).
 			Return([]KCandle{}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet,

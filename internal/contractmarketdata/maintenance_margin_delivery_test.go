@@ -31,7 +31,7 @@ func marginTierRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractMaintena
 func TestContractMaintenanceMarginTierResponses(t *testing.T) {
 	t.Run("reads a ladder first tier first", func(t *testing.T) {
 		engine, tierRepository := marginTierRouterUnderTest(t)
-		tierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+		tierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").Return(
 			[]ContractMaintenanceMarginTier{{
 				Symbol: "BTCUSDT", Tier: 1, NotionalFloor: decimal.Zero, NotionalCap: decimal.RequireFromString("50000"),
 				MaintenanceMarginRate: decimal.RequireFromString("0.004"), MaintenanceAmount: decimal.Zero,
@@ -48,7 +48,7 @@ func TestContractMaintenanceMarginTierResponses(t *testing.T) {
 
 	t.Run("answers a contract never fetched with an empty list", func(t *testing.T) {
 		engine, tierRepository := marginTierRouterUnderTest(t)
-		tierRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").Return([]ContractMaintenanceMarginTier{}, nil).Once()
+		tierRepository.EXPECT().ListBySymbol(mock.Anything, "ETHUSDT").Return([]ContractMaintenanceMarginTier{}, nil).Once()
 
 		recorder := askFor(engine, "/contract-maintenance-margin-tiers?symbol=ETHUSDT")
 
@@ -67,7 +67,7 @@ func TestContractMaintenanceMarginTierResponses(t *testing.T) {
 
 	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
 		engine, tierRepository := marginTierRouterUnderTest(t)
-		tierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(nil, errors.New("storage unreachable")).Once()
+		tierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").Return(nil, errors.New("storage unreachable")).Once()
 
 		recorder := askFor(engine, "/contract-maintenance-margin-tiers?symbol=BTCUSDT")
 

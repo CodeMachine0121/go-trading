@@ -36,7 +36,7 @@ func (marketFactsUseCase *ContractTradeMarketFactsUseCase) FactsOf(
 	contractSymbols map[string]tradingsymbol.ContractTradingSymbol,
 ) map[uint]ContractTradeMarketFactsVo {
 	settlementsBySymbol := map[string][]FundingSettlementVo{}
-	settlements, settlementsError := marketFactsUseCase.contractFundingRateSettlementRepository.FindInSymbolWindows(
+	settlements, settlementsError := marketFactsUseCase.contractFundingRateSettlementRepository.ListInSymbolWindows(
 		executionContext, holdings.Windows(marketFactsUseCase.now))
 	if settlementsError == nil {
 		for _, settlement := range settlements {
@@ -50,7 +50,7 @@ func (marketFactsUseCase *ContractTradeMarketFactsUseCase) FactsOf(
 
 	latestPricesBySymbol := map[string]ContractTradeMarketFactsVo{}
 	if openSymbols := holdings.OpenSymbols(); len(openSymbols) > 0 {
-		latestCandles, latestError := marketFactsUseCase.contractKCandleRepository.FindLatestBySymbols(executionContext, openSymbols)
+		latestCandles, latestError := marketFactsUseCase.contractKCandleRepository.ListLatestBySymbols(executionContext, openSymbols)
 		if latestError == nil {
 			for _, latestCandle := range latestCandles {
 				latestPricesBySymbol[latestCandle.Symbol] = ContractTradeMarketFactsVo{

@@ -80,7 +80,7 @@ func aStoredBoard(revision int64, drawings ...ChartDrawingDto) ChartDrawingBoard
 }
 
 func (fixture chartDrawingUseCaseUnderTest) boardIs(board ChartDrawingBoard, found bool) {
-	fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, chartDrawingOwnerID, board.Market, "BTCUSDT").
+	fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, chartDrawingOwnerID, board.Market, "BTCUSDT").
 		Return(board, found, nil).Once()
 }
 
@@ -99,7 +99,7 @@ func (fixture chartDrawingUseCaseUnderTest) savesEcho(expectedRevision int64) *C
 
 // minutesOfTheHour answers the hourly bucket at 08:00 with three minutes whose lowest low is 61200.
 func (fixture chartDrawingUseCaseUnderTest) minutesOfTheHour() {
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			if !query.StartTime().Equal(chartDrawingAnchorHour) {
 				return []kcandle.KCandle{}, nil
@@ -134,7 +134,7 @@ func snapLowBatch(market string) AssistantChartDrawingBatchDto {
 func TestChartDrawingUseCaseGetBoard(t *testing.T) {
 	t.Run("a board never drawn on is empty at revision zero", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, chartDrawingOwnerID, "contract", "BTCUSDT").
+		fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, chartDrawingOwnerID, "contract", "BTCUSDT").
 			Return(ChartDrawingBoard{}, false, nil).Once()
 
 		boardDto, getError := fixture.useCase.GetBoard(context.Background(),
@@ -168,7 +168,7 @@ func TestChartDrawingUseCaseGetBoard(t *testing.T) {
 
 	t.Run("a failed read passes through", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown).Once()
 
 		_, getError := fixture.useCase.GetBoard(context.Background(), spotPlace())
@@ -294,11 +294,11 @@ func TestChartDrawingUseCaseReplaceBoard(t *testing.T) {
 	t.Run("a write that loses the race is refused with the board the other write left", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
 		mock.InOrder(
-			fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Return(aStoredBoard(3), true, nil).Once(),
 			fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, int64(3)).
 				Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict).Once(),
-			fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Return(aStoredBoard(4, aBoardDrawing(1, ChartDrawingSourceAssistant)), true, nil).Once(),
 		)
 
@@ -336,7 +336,7 @@ func TestChartDrawingUseCaseReplaceBoard(t *testing.T) {
 
 	t.Run("a failed read passes through", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown).Once()
 
 		_, replaceError := fixture.useCase.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{Place: spotPlace()})
@@ -347,11 +347,11 @@ func TestChartDrawingUseCaseReplaceBoard(t *testing.T) {
 	t.Run("a conflict whose reread fails reports the failed read", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
 		mock.InOrder(
-			fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Return(aStoredBoard(3), true, nil).Once(),
 			fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, int64(3)).
 				Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict).Once(),
-			fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown).Once(),
 		)
 
@@ -385,7 +385,7 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 
 	t.Run("a contract board pins anchors to contract candles", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		fixture.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]contractkcandle.ContractKCandle{{
 				Symbol: "BTCUSDT", OpenTime: chartDrawingAnchorHour,
 				Open: decimal.RequireFromString("61500"), High: decimal.RequireFromString("62400"),
@@ -403,7 +403,7 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 
 	t.Run("an anchor with no candle refuses the batch and writes nothing", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{}, nil).Once()
 
 		_, addError := fixture.useCase.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
@@ -418,9 +418,9 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 		tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2330").
 			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil).Once()
 		kCandleRepository := kcandle.NewMockKCandleRepository(t)
-		kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return([]kcandle.KCandle{}, nil).Maybe()
+		kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return([]kcandle.KCandle{}, nil).Maybe()
 		summaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(t)
-		summaryDayRepository.EXPECT().FindDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		summaryDayRepository.EXPECT().ListDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, nil).Maybe()
 		marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}, market.MarketTaiwanStock: {}})
 		taiwanUseCase := NewChartDrawingUseCase(
@@ -469,7 +469,7 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 
 	t.Run("a failed market read refuses the batch", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, errChartDrawingStorageDown).Once()
 
 		_, addError := fixture.useCase.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
@@ -479,7 +479,7 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 
 	t.Run("a failed contract market read refuses the batch", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
-		fixture.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, errChartDrawingStorageDown).Once()
 
 		_, addError := fixture.useCase.AddAssistantDrawings(context.Background(), snapLowBatch("contract"))
@@ -505,11 +505,11 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
 		fixture.minutesOfTheHour()
 		mock.InOrder(
-			fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Return(aStoredBoard(2), true, nil).Once(),
 			fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, int64(2)).
 				Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict).Once(),
-			fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Return(aStoredBoard(3, aBoardDrawing(1, ChartDrawingSourceManual)), true, nil).Once(),
 			fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, int64(3)).
 				Return(ChartDrawingBoard{}, nil).Once(),
@@ -525,7 +525,7 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 	t.Run("losing the race three times reports a revision conflict", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
 		fixture.minutesOfTheHour()
-		fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(aStoredBoard(2), true, nil).Times(4)
 		fixture.chartDrawingBoardRepository.EXPECT().Save(mock.Anything, mock.Anything, int64(2)).
 			Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict).Times(3)
@@ -539,7 +539,7 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 	t.Run("a failed board read passes through", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
 		fixture.minutesOfTheHour()
-		fixture.chartDrawingBoardRepository.EXPECT().FindOne(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown).Once()
 
 		_, addError := fixture.useCase.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))

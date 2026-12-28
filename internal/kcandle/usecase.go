@@ -73,7 +73,7 @@ func (kCandleUseCase *KCandleUseCase) GetKCandlesInRange(
 		return nil, validationError
 	}
 
-	kCandles, findError := kCandleUseCase.kCandleRepository.FindInRange(
+	kCandles, findError := kCandleUseCase.kCandleRepository.ListInRange(
 		executionContext, queryDomain, kCandleUseCase.queryMaxResults+1)
 	if findError != nil {
 		return nil, findError
@@ -131,7 +131,7 @@ func (kCandleUseCase *KCandleUseCase) GetKCandle(
 		return KCandleDto{}, fmt.Errorf("%w: %w", ErrKCandleValidation, symbolError)
 	}
 
-	kCandle, findError := kCandleUseCase.kCandleRepository.FindOne(
+	kCandle, findError := kCandleUseCase.kCandleRepository.FindBySymbolAndOpenTime(
 		executionContext, tradingSymbol.Value(), openTime.UTC())
 	if findError != nil {
 		return KCandleDto{}, findError
@@ -150,7 +150,7 @@ func (kCandleUseCase *KCandleUseCase) GetLatestKCandle(
 			"%w: %w", ErrKCandleValidation, symbolError)
 	}
 
-	kCandles, findError := kCandleUseCase.kCandleRepository.FindLatest(
+	kCandles, findError := kCandleUseCase.kCandleRepository.ListLatest(
 		executionContext, tradingSymbol.Value(), 1)
 	if findError != nil {
 		return KCandleDto{}, false, findError

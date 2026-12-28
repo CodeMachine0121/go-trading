@@ -317,7 +317,7 @@ func (backtestUseCase *BacktestUseCase) readReplayCandles(
 	}
 	market := backtestUseCase.marketCatalogDomain.MarketOf(registeredSymbol.Market)
 
-	kCandles, findError := backtestUseCase.kCandleRepository.FindInRange(
+	kCandles, findError := backtestUseCase.kCandleRepository.ListInRange(
 		replayContext, backtestDomain.KCandleQuery(), backtestDomain.SourceCandleLimit())
 	if findError != nil {
 		return SpotReplayCandlesVo{}, findError

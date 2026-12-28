@@ -30,7 +30,7 @@ func (connectorClientRepository *ConnectorClientRepository) Save(
 	return connectorClient, nil
 }
 
-func (connectorClientRepository *ConnectorClientRepository) FindOneByClientIdentifier(
+func (connectorClientRepository *ConnectorClientRepository) FindByClientIdentifier(
 	executionContext context.Context, clientIdentifier string,
 ) (connectorauthorization.ConnectorClient, error) {
 	connectorClient := connectorauthorization.ConnectorClient{}

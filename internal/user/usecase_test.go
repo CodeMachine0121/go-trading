@@ -287,7 +287,7 @@ func TestUserUseCaseSignIn(t *testing.T) {
 	t.Run("hands back both halves of the session it opened", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, "james@example.com").
+			FindByEmail(mock.Anything, "james@example.com").
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.passwordProofProxy.EXPECT().
 			Matches("correct horse", "a-password-proof").
@@ -317,7 +317,7 @@ func TestUserUseCaseSignIn(t *testing.T) {
 		// Pending users still get a session so they can see their own standing.
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil).Once()
@@ -340,7 +340,7 @@ func TestUserUseCaseSignIn(t *testing.T) {
 	t.Run("stores a session holding the digest, never the proof itself", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil).Once()
@@ -371,7 +371,7 @@ func TestUserUseCaseSignIn(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, SessionLifetimesVo{
 			AccessToken: time.Hour, RefreshToken: 30 * 24 * time.Hour})
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil).Once()
@@ -392,7 +392,7 @@ func TestUserUseCaseSignIn(t *testing.T) {
 	t.Run("nothing is minted or stored when the pair does not match", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 
@@ -405,7 +405,7 @@ func TestUserUseCaseSignIn(t *testing.T) {
 		// Signing before writing avoids storing a session whose proofs were never handed out.
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil).Once()
@@ -422,7 +422,7 @@ func TestUserUseCaseSignIn(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		mintFailure := errors.New("mint refresh token: no randomness")
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.refreshTokenProxy.EXPECT().Mint().Return(RefreshTokenVo{}, mintFailure).Once()
@@ -436,7 +436,7 @@ func TestUserUseCaseSignIn(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		storageFailure := errors.New("save session: connection closed")
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil).Once()
@@ -456,7 +456,7 @@ func TestUserUseCaseSignIn(t *testing.T) {
 	t.Run("an address nobody holds is still put through the check", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(User{}, ErrUserNotFound).Once()
 		// The comparison still runs with no account, so response timing does not reveal whether the
 		// address is registered.
@@ -470,14 +470,14 @@ func TestUserUseCaseSignIn(t *testing.T) {
 	t.Run("both failures say exactly the same sentence", func(t *testing.T) {
 		wrongPassword := newUserUseCaseUnderTest(t, sessionLifetimes)
 		wrongPassword.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		wrongPassword.passwordProofProxy.EXPECT().
 			Matches(mock.Anything, mock.Anything).Return(false).Once()
 
 		noSuchAccount := newUserUseCaseUnderTest(t, sessionLifetimes)
 		noSuchAccount.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(User{}, ErrUserNotFound).Once()
 		noSuchAccount.passwordProofProxy.EXPECT().
 			Matches(mock.Anything, mock.Anything).Return(false).Once()
@@ -501,7 +501,7 @@ func TestUserUseCaseSignIn(t *testing.T) {
 	t.Run("a password shorter than registering allows still signs in when it matches", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches("1234567", "a-password-proof").Return(true).Once()
 		fixture.expectSessionOpened()
@@ -516,7 +516,7 @@ func TestUserUseCaseSignIn(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		storageFailure := errors.New("find user by email: connection closed")
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(User{}, storageFailure).Once()
 
 		_, err := fixture.userUseCase.SignIn(t.Context(), aSignInDto())
@@ -554,10 +554,10 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, "a-refresh-token-digest").
+			FindByDigest(mock.Anything, "a-refresh-token-digest").
 			Return(aStoredSession(), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.refreshTokenProxy.EXPECT().
 			Mint().
@@ -585,10 +585,10 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(aStoredSession(), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, mock.Anything).
+			FindByID(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.refreshTokenProxy.EXPECT().
 			Mint().
@@ -620,7 +620,7 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(Session{}, ErrSessionNotFound).Once()
 
 		_, err := fixture.userUseCase.RenewSession(t.Context(), aRenewal())
@@ -637,7 +637,7 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		revokedSession.RevokedAt = &revokedAt
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(revokedSession, nil).Once()
 		fixture.sessionRepository.EXPECT().RevokeChain(mock.Anything, "a-chain").Return(nil).Once()
 
@@ -653,7 +653,7 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		expiredSession.ExpiresAt = signInMoment.Add(-time.Second)
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(expiredSession, nil).Once()
 
 		_, err := fixture.userUseCase.RenewSession(t.Context(), aRenewal())
@@ -665,10 +665,10 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(aStoredSession(), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(User{}, ErrUserNotFound).Once()
 
 		_, err := fixture.userUseCase.RenewSession(t.Context(), aRenewal())
@@ -680,7 +680,7 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		notFound := newUserUseCaseUnderTest(t, sessionLifetimes)
 		notFound.expectDigestLookup()
 		notFound.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(Session{}, ErrSessionNotFound).Once()
 
 		expired := newUserUseCaseUnderTest(t, sessionLifetimes)
@@ -688,16 +688,16 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		expiredSession.ExpiresAt = signInMoment.Add(-time.Second)
 		expired.expectDigestLookup()
 		expired.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(expiredSession, nil).Once()
 
 		gone := newUserUseCaseUnderTest(t, sessionLifetimes)
 		gone.expectDigestLookup()
 		gone.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(aStoredSession(), nil).Once()
 		gone.userRepository.EXPECT().
-			FindOne(mock.Anything, mock.Anything).
+			FindByID(mock.Anything, mock.Anything).
 			Return(User{}, ErrUserNotFound).Once()
 
 		_, notFoundError := notFound.userUseCase.RenewSession(t.Context(), aRenewal())
@@ -722,7 +722,7 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		storageFailure := errors.New("find session: connection closed")
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(Session{}, storageFailure).Once()
 
 		_, err := fixture.userUseCase.RenewSession(t.Context(), aRenewal())
@@ -736,10 +736,10 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		storageFailure := errors.New("find user: connection closed")
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(aStoredSession(), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(User{}, storageFailure).Once()
 
 		_, err := fixture.userUseCase.RenewSession(t.Context(), aRenewal())
@@ -756,7 +756,7 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		revokedSession.RevokedAt = &revokedAt
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(revokedSession, nil).Once()
 		fixture.sessionRepository.EXPECT().
 			RevokeChain(mock.Anything, mock.Anything).
@@ -774,10 +774,10 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(aStoredSession(), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, mock.Anything).
+			FindByID(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil).Once()
 		fixture.accessTokenProxy.EXPECT().
@@ -798,10 +798,10 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		revokeFailure := errors.New("revoke session chain: connection closed")
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(aStoredSession(), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, mock.Anything).
+			FindByID(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil).Once()
 		fixture.accessTokenProxy.EXPECT().
@@ -825,10 +825,10 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		rotateFailure := errors.New("save renewed session: connection closed")
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(aStoredSession(), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, mock.Anything).
+			FindByID(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.refreshTokenProxy.EXPECT().
 			Mint().
@@ -849,10 +849,10 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(aStoredSession(), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, mock.Anything).
+			FindByID(mock.Anything, mock.Anything).
 			Return(aStoredUser(7, "james@example.com"), nil).Once()
 		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil).Once()
 		fixture.accessTokenProxy.EXPECT().
@@ -870,7 +870,7 @@ func TestUserUseCaseRevokeSession(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, "a-refresh-token-digest").
+			FindByDigest(mock.Anything, "a-refresh-token-digest").
 			Return(aStoredSession(), nil).Once()
 		fixture.sessionRepository.EXPECT().RevokeChain(mock.Anything, "a-chain").Return(nil).Once()
 
@@ -881,7 +881,7 @@ func TestUserUseCaseRevokeSession(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(Session{}, ErrSessionNotFound).Once()
 
 		require.NoError(t, fixture.userUseCase.RevokeSession(t.Context(), aRenewal()))
@@ -894,7 +894,7 @@ func TestUserUseCaseRevokeSession(t *testing.T) {
 		revokedSession.RevokedAt = &revokedAt
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(revokedSession, nil).Once()
 		fixture.sessionRepository.EXPECT().RevokeChain(mock.Anything, "a-chain").Return(nil).Once()
 
@@ -907,7 +907,7 @@ func TestUserUseCaseRevokeSession(t *testing.T) {
 		expiredSession.ExpiresAt = signInMoment.Add(-time.Second)
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(expiredSession, nil).Once()
 		fixture.sessionRepository.EXPECT().RevokeChain(mock.Anything, "a-chain").Return(nil).Once()
 
@@ -925,7 +925,7 @@ func TestUserUseCaseRevokeSession(t *testing.T) {
 		storageFailure := errors.New("find session: connection closed")
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(Session{}, storageFailure).Once()
 
 		require.ErrorIs(t, fixture.userUseCase.RevokeSession(t.Context(), aRenewal()), storageFailure)
@@ -936,7 +936,7 @@ func TestUserUseCaseRevokeSession(t *testing.T) {
 		revokeFailure := errors.New("revoke session chain: connection closed")
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(aStoredSession(), nil).Once()
 		fixture.sessionRepository.EXPECT().RevokeChain(mock.Anything, mock.Anything).Return(revokeFailure).Once()
 
@@ -955,7 +955,7 @@ func TestUserUseCaseChangePassword(t *testing.T) {
 
 	t.Run("the right current password replaces the proof and ends every session", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
-		fixture.userRepository.EXPECT().FindOne(mock.Anything, userID).Return(storedUser, nil).Once()
+		fixture.userRepository.EXPECT().FindByID(mock.Anything, userID).Return(storedUser, nil).Once()
 		fixture.passwordProofProxy.EXPECT().
 			Matches("correct horse", "the-stored-proof").
 			Return(true).Once()
@@ -974,7 +974,7 @@ func TestUserUseCaseChangePassword(t *testing.T) {
 
 	t.Run("the wrong current password is refused and nothing is written", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
-		fixture.userRepository.EXPECT().FindOne(mock.Anything, userID).Return(storedUser, nil).Once()
+		fixture.userRepository.EXPECT().FindByID(mock.Anything, userID).Return(storedUser, nil).Once()
 		fixture.passwordProofProxy.EXPECT().
 			Matches("wrong horse", "the-stored-proof").
 			Return(false).Once()
@@ -990,7 +990,7 @@ func TestUserUseCaseChangePassword(t *testing.T) {
 	// the form.
 	t.Run("a wrong current password is not the refusal a failed sign-in gives", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
-		fixture.userRepository.EXPECT().FindOne(mock.Anything, userID).Return(storedUser, nil).Once()
+		fixture.userRepository.EXPECT().FindByID(mock.Anything, userID).Return(storedUser, nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 
 		err := fixture.userUseCase.ChangePassword(context.Background(), userID,
@@ -1003,7 +1003,7 @@ func TestUserUseCaseChangePassword(t *testing.T) {
 	t.Run("a user the identifier matches nobody is told to sign in again", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, userID).
+			FindByID(mock.Anything, userID).
 			Return(User{}, ErrUserNotFound).Once()
 
 		err := fixture.userUseCase.ChangePassword(context.Background(), userID,
@@ -1017,7 +1017,7 @@ func TestUserUseCaseChangePassword(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		storageFailure := errors.New("the database is not there")
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, userID).
+			FindByID(mock.Anything, userID).
 			Return(User{}, storageFailure).Once()
 
 		err := fixture.userUseCase.ChangePassword(context.Background(), userID,
@@ -1030,7 +1030,7 @@ func TestUserUseCaseChangePassword(t *testing.T) {
 	t.Run("a proof that cannot be derived fails the change", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		proveFailure := errors.New("the password is longer than the scheme reads")
-		fixture.userRepository.EXPECT().FindOne(mock.Anything, userID).Return(storedUser, nil).Once()
+		fixture.userRepository.EXPECT().FindByID(mock.Anything, userID).Return(storedUser, nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.passwordProofProxy.EXPECT().
 			Prove("battery staple").
@@ -1045,7 +1045,7 @@ func TestUserUseCaseChangePassword(t *testing.T) {
 	t.Run("a write that fails is reported and leaves the change undone", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		writeFailure := errors.New("the transaction rolled back")
-		fixture.userRepository.EXPECT().FindOne(mock.Anything, userID).Return(storedUser, nil).Once()
+		fixture.userRepository.EXPECT().FindByID(mock.Anything, userID).Return(storedUser, nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.passwordProofProxy.EXPECT().Prove(mock.Anything).Return("the-new-proof", nil).Once()
 		fixture.userRepository.EXPECT().
@@ -1101,7 +1101,7 @@ func TestUserUseCaseChangePassword(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		const otherUserID = uint(9)
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, otherUserID).
+			FindByID(mock.Anything, otherUserID).
 			Return(User{ID: otherUserID, PasswordProof: "another-proof"}, nil).Once()
 		fixture.passwordProofProxy.EXPECT().
 			Matches("correct horse", "another-proof").
@@ -1134,7 +1134,7 @@ func TestUserUseCaseSignInLockout(t *testing.T) {
 	t.Run("a wrong password on a clean account is counted and nothing more", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(0, nil), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 
@@ -1149,7 +1149,7 @@ func TestUserUseCaseSignInLockout(t *testing.T) {
 	t.Run("the third wrong password shuts the account for a week", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(2, nil), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 
@@ -1166,7 +1166,7 @@ func TestUserUseCaseSignInLockout(t *testing.T) {
 	t.Run("getting the third one right shuts nothing and clears the streak", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(2, nil), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.expectSessionOpened()
@@ -1184,7 +1184,7 @@ func TestUserUseCaseSignInLockout(t *testing.T) {
 		// a locked account never reaches counting, so retries cannot extend the lock.
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(3, shutUntilMoment(lockoutExpiry)), nil).Once()
 
 		_, err := fixture.userUseCase.SignIn(t.Context(), aSignInDto())
@@ -1199,7 +1199,7 @@ func TestUserUseCaseSignInLockout(t *testing.T) {
 	t.Run("the right password during the lock is refused just the same", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(3, shutUntilMoment(lockoutExpiry)), nil).Once()
 
 		_, err := fixture.userUseCase.SignIn(t.Context(), aSignInDto())
@@ -1211,7 +1211,7 @@ func TestUserUseCaseSignInLockout(t *testing.T) {
 	t.Run("a lock ending exactly now lets the right password through", func(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(3, shutUntilMoment(signInMoment)), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.expectSessionOpened()
@@ -1228,7 +1228,7 @@ func TestUserUseCaseSignInLockout(t *testing.T) {
 		// Otherwise a user who waited out the lock would get one attempt back instead of three.
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(3, shutUntilMoment(signInMoment.Add(-time.Second))), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 
@@ -1245,7 +1245,7 @@ func TestUserUseCaseSignInLockout(t *testing.T) {
 			// Still pays for the comparison so timing does not reveal whether the address exists.
 			fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 			fixture.userRepository.EXPECT().
-				FindOneByEmail(mock.Anything, mock.Anything).
+				FindByEmail(mock.Anything, mock.Anything).
 				Return(User{}, ErrUserNotFound).Times(5)
 			fixture.passwordProofProxy.EXPECT().
 				Matches(mock.Anything, mock.Anything).
@@ -1267,7 +1267,7 @@ func TestUserUseCaseSignInLockout(t *testing.T) {
 		waiting := anAccountWithStanding(2, nil)
 		waiting.IsEnabled = false
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(waiting, nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 
@@ -1284,7 +1284,7 @@ func TestUserUseCaseSignInLockout(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.signInOutcome.failure = errors.New("store is unwell")
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(2, nil), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 
@@ -1299,7 +1299,7 @@ func TestUserUseCaseSignInLockout(t *testing.T) {
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.signInOutcome.failure = errors.New("store is unwell")
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(2, nil), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 
@@ -1317,10 +1317,10 @@ func TestUserUseCaseLockingAnAccountLeavesWhoeverIsAlreadyInsideAlone(t *testing
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, "a-refresh-token-digest").
+			FindByDigest(mock.Anything, "a-refresh-token-digest").
 			Return(aStoredSession(), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(anAccountWithStanding(3, shutUntilMoment(lockoutExpiry)), nil).Once()
 		fixture.refreshTokenProxy.EXPECT().
 			Mint().
@@ -1346,7 +1346,7 @@ func TestUserUseCaseLockingAnAccountLeavesWhoeverIsAlreadyInsideAlone(t *testing
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.expectDigestLookup()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, "a-refresh-token-digest").
+			FindByDigest(mock.Anything, "a-refresh-token-digest").
 			Return(aStoredSession(), nil).Once()
 		fixture.sessionRepository.EXPECT().RevokeChain(mock.Anything, "a-chain").Return(nil).Once()
 
@@ -1361,11 +1361,11 @@ func TestUserUseCaseSignInCountsEveryWrongPasswordWhenTheyArriveTogether(t *test
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.signInOutcome.staleWrites = 1
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(0, nil), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(anAccountWithStanding(1, nil), nil).Once()
 
 		_, err := fixture.userUseCase.SignIn(t.Context(), aSignInDto())
@@ -1382,11 +1382,11 @@ func TestUserUseCaseSignInCountsEveryWrongPasswordWhenTheyArriveTogether(t *test
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.signInOutcome.staleWrites = 1
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(0, nil), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(anAccountWithStanding(2, nil), nil).Once()
 
 		_, err := fixture.userUseCase.SignIn(t.Context(), aSignInDto())
@@ -1404,11 +1404,11 @@ func TestUserUseCaseSignInCountsEveryWrongPasswordWhenTheyArriveTogether(t *test
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.signInOutcome.staleWrites = 1
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(2, nil), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(anAccountWithStanding(3, shutUntilMoment(lockoutExpiry)), nil).Once()
 
 		_, err := fixture.userUseCase.SignIn(t.Context(), aSignInDto())
@@ -1424,11 +1424,11 @@ func TestUserUseCaseSignInCountsEveryWrongPasswordWhenTheyArriveTogether(t *test
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.signInOutcome.staleWrites = 1
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(0, nil), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(User{}, errors.New("store is unwell")).Once()
 
 		_, err := fixture.userUseCase.SignIn(t.Context(), aSignInDto())
@@ -1442,11 +1442,11 @@ func TestUserUseCaseSignInCountsEveryWrongPasswordWhenTheyArriveTogether(t *test
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.signInOutcome.staleWrites = 99
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(0, nil), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(anAccountWithStanding(1, nil), nil).Maybe()
 
 		_, err := fixture.userUseCase.SignIn(t.Context(), aSignInDto())
@@ -1461,15 +1461,15 @@ func TestUserUseCaseSignInCountsEveryWrongPasswordWhenTheyArriveTogether(t *test
 		fixture := newUserUseCaseUnderTest(t, sessionLifetimes)
 		fixture.signInOutcome.staleWrites = 99
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(anAccountWithStanding(0, nil), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 		mock.InOrder(
 			fixture.userRepository.EXPECT().
-				FindOne(mock.Anything, uint(7)).
+				FindByID(mock.Anything, uint(7)).
 				Return(anAccountWithStanding(1, nil), nil).Times(2),
 			fixture.userRepository.EXPECT().
-				FindOne(mock.Anything, uint(7)).
+				FindByID(mock.Anything, uint(7)).
 				Return(anAccountWithStanding(3, shutUntilMoment(lockoutExpiry)), nil).Once(),
 		)
 

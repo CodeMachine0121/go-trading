@@ -46,7 +46,7 @@ func (tierUseCase *ContractMaintenanceMarginTierUseCase) RefreshLadders(
 			"%w: %w", tradingsymbol.ErrMarketDataSourceUnavailable, fetchError)
 	}
 
-	registeredSymbols, findError := tierUseCase.contractTradingSymbolRepository.FindAll(executionContext)
+	registeredSymbols, findError := tierUseCase.contractTradingSymbolRepository.List(executionContext)
 	if findError != nil {
 		return ContractMaintenanceMarginRefreshReportDto{}, findError
 	}
@@ -95,7 +95,7 @@ func (tierUseCase *ContractMaintenanceMarginTierUseCase) GetTiers(
 		return nil, fmt.Errorf("%w: %w", ErrContractMaintenanceMarginTierValidation, symbolError)
 	}
 
-	tiers, findError := tierUseCase.tierRepository.FindBySymbol(executionContext, contractSymbol.Value())
+	tiers, findError := tierUseCase.tierRepository.ListBySymbol(executionContext, contractSymbol.Value())
 	if findError != nil {
 		return nil, findError
 	}

@@ -54,8 +54,8 @@ func (tierRepository *ContractMaintenanceMarginTierRepository) ReplaceLadders(
 	return nil
 }
 
-// FindBySymbol returns one contract's ladder, first tier first.
-func (tierRepository *ContractMaintenanceMarginTierRepository) FindBySymbol(
+// ListBySymbol returns one contract's ladder, first tier first.
+func (tierRepository *ContractMaintenanceMarginTierRepository) ListBySymbol(
 	executionContext context.Context, symbol string,
 ) ([]contractmarketdata.ContractMaintenanceMarginTier, error) {
 	tiers := make([]contractmarketdata.ContractMaintenanceMarginTier, 0)

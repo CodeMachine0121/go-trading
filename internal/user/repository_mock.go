@@ -109,78 +109,12 @@ func (_c *MockUserRepository_ChangePasswordProof_Call) RunAndReturn(run func(exe
 	return _c
 }
 
-// FindOne provides a mock function for the type MockUserRepository
-func (_mock *MockUserRepository) FindOne(executionContext context.Context, id uint) (User, error) {
-	ret := _mock.Called(executionContext, id)
-
-	if len(ret) == 0 {
-		panic("no return value specified for FindOne")
-	}
-
-	var r0 User
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (User, error)); ok {
-		return returnFunc(executionContext, id)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) User); ok {
-		r0 = returnFunc(executionContext, id)
-	} else {
-		r0 = ret.Get(0).(User)
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, id)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockUserRepository_FindOne_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOne'
-type MockUserRepository_FindOne_Call struct {
-	*mock.Call
-}
-
-// FindOne is a helper method to define mock.On call
-//   - executionContext context.Context
-//   - id uint
-func (_e *MockUserRepository_Expecter) FindOne(executionContext any, id any) *MockUserRepository_FindOne_Call {
-	return &MockUserRepository_FindOne_Call{Call: _e.mock.On("FindOne", executionContext, id)}
-}
-
-func (_c *MockUserRepository_FindOne_Call) Run(run func(executionContext context.Context, id uint)) *MockUserRepository_FindOne_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 uint
-		if args[1] != nil {
-			arg1 = args[1].(uint)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockUserRepository_FindOne_Call) Return(user User, err error) *MockUserRepository_FindOne_Call {
-	_c.Call.Return(user, err)
-	return _c
-}
-
-func (_c *MockUserRepository_FindOne_Call) RunAndReturn(run func(executionContext context.Context, id uint) (User, error)) *MockUserRepository_FindOne_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// FindOneByEmail provides a mock function for the type MockUserRepository
-func (_mock *MockUserRepository) FindOneByEmail(executionContext context.Context, email string) (User, error) {
+// FindByEmail provides a mock function for the type MockUserRepository
+func (_mock *MockUserRepository) FindByEmail(executionContext context.Context, email string) (User, error) {
 	ret := _mock.Called(executionContext, email)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOneByEmail")
+		panic("no return value specified for FindByEmail")
 	}
 
 	var r0 User
@@ -201,19 +135,19 @@ func (_mock *MockUserRepository) FindOneByEmail(executionContext context.Context
 	return r0, r1
 }
 
-// MockUserRepository_FindOneByEmail_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOneByEmail'
-type MockUserRepository_FindOneByEmail_Call struct {
+// MockUserRepository_FindByEmail_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByEmail'
+type MockUserRepository_FindByEmail_Call struct {
 	*mock.Call
 }
 
-// FindOneByEmail is a helper method to define mock.On call
+// FindByEmail is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - email string
-func (_e *MockUserRepository_Expecter) FindOneByEmail(executionContext any, email any) *MockUserRepository_FindOneByEmail_Call {
-	return &MockUserRepository_FindOneByEmail_Call{Call: _e.mock.On("FindOneByEmail", executionContext, email)}
+func (_e *MockUserRepository_Expecter) FindByEmail(executionContext any, email any) *MockUserRepository_FindByEmail_Call {
+	return &MockUserRepository_FindByEmail_Call{Call: _e.mock.On("FindByEmail", executionContext, email)}
 }
 
-func (_c *MockUserRepository_FindOneByEmail_Call) Run(run func(executionContext context.Context, email string)) *MockUserRepository_FindOneByEmail_Call {
+func (_c *MockUserRepository_FindByEmail_Call) Run(run func(executionContext context.Context, email string)) *MockUserRepository_FindByEmail_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -231,12 +165,78 @@ func (_c *MockUserRepository_FindOneByEmail_Call) Run(run func(executionContext 
 	return _c
 }
 
-func (_c *MockUserRepository_FindOneByEmail_Call) Return(user User, err error) *MockUserRepository_FindOneByEmail_Call {
+func (_c *MockUserRepository_FindByEmail_Call) Return(user User, err error) *MockUserRepository_FindByEmail_Call {
 	_c.Call.Return(user, err)
 	return _c
 }
 
-func (_c *MockUserRepository_FindOneByEmail_Call) RunAndReturn(run func(executionContext context.Context, email string) (User, error)) *MockUserRepository_FindOneByEmail_Call {
+func (_c *MockUserRepository_FindByEmail_Call) RunAndReturn(run func(executionContext context.Context, email string) (User, error)) *MockUserRepository_FindByEmail_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// FindByID provides a mock function for the type MockUserRepository
+func (_mock *MockUserRepository) FindByID(executionContext context.Context, id uint) (User, error) {
+	ret := _mock.Called(executionContext, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for FindByID")
+	}
+
+	var r0 User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (User, error)); ok {
+		return returnFunc(executionContext, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) User); ok {
+		r0 = returnFunc(executionContext, id)
+	} else {
+		r0 = ret.Get(0).(User)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
+		r1 = returnFunc(executionContext, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserRepository_FindByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByID'
+type MockUserRepository_FindByID_Call struct {
+	*mock.Call
+}
+
+// FindByID is a helper method to define mock.On call
+//   - executionContext context.Context
+//   - id uint
+func (_e *MockUserRepository_Expecter) FindByID(executionContext any, id any) *MockUserRepository_FindByID_Call {
+	return &MockUserRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
+}
+
+func (_c *MockUserRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockUserRepository_FindByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uint
+		if args[1] != nil {
+			arg1 = args[1].(uint)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserRepository_FindByID_Call) Return(user User, err error) *MockUserRepository_FindByID_Call {
+	_c.Call.Return(user, err)
+	return _c
+}
+
+func (_c *MockUserRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (User, error)) *MockUserRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -412,12 +412,12 @@ func (_m *MockSessionRepository) EXPECT() *MockSessionRepository_Expecter {
 	return &MockSessionRepository_Expecter{mock: &_m.Mock}
 }
 
-// FindOneByDigest provides a mock function for the type MockSessionRepository
-func (_mock *MockSessionRepository) FindOneByDigest(executionContext context.Context, refreshTokenDigest string) (Session, error) {
+// FindByDigest provides a mock function for the type MockSessionRepository
+func (_mock *MockSessionRepository) FindByDigest(executionContext context.Context, refreshTokenDigest string) (Session, error) {
 	ret := _mock.Called(executionContext, refreshTokenDigest)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOneByDigest")
+		panic("no return value specified for FindByDigest")
 	}
 
 	var r0 Session
@@ -438,19 +438,19 @@ func (_mock *MockSessionRepository) FindOneByDigest(executionContext context.Con
 	return r0, r1
 }
 
-// MockSessionRepository_FindOneByDigest_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOneByDigest'
-type MockSessionRepository_FindOneByDigest_Call struct {
+// MockSessionRepository_FindByDigest_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByDigest'
+type MockSessionRepository_FindByDigest_Call struct {
 	*mock.Call
 }
 
-// FindOneByDigest is a helper method to define mock.On call
+// FindByDigest is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - refreshTokenDigest string
-func (_e *MockSessionRepository_Expecter) FindOneByDigest(executionContext any, refreshTokenDigest any) *MockSessionRepository_FindOneByDigest_Call {
-	return &MockSessionRepository_FindOneByDigest_Call{Call: _e.mock.On("FindOneByDigest", executionContext, refreshTokenDigest)}
+func (_e *MockSessionRepository_Expecter) FindByDigest(executionContext any, refreshTokenDigest any) *MockSessionRepository_FindByDigest_Call {
+	return &MockSessionRepository_FindByDigest_Call{Call: _e.mock.On("FindByDigest", executionContext, refreshTokenDigest)}
 }
 
-func (_c *MockSessionRepository_FindOneByDigest_Call) Run(run func(executionContext context.Context, refreshTokenDigest string)) *MockSessionRepository_FindOneByDigest_Call {
+func (_c *MockSessionRepository_FindByDigest_Call) Run(run func(executionContext context.Context, refreshTokenDigest string)) *MockSessionRepository_FindByDigest_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -468,12 +468,12 @@ func (_c *MockSessionRepository_FindOneByDigest_Call) Run(run func(executionCont
 	return _c
 }
 
-func (_c *MockSessionRepository_FindOneByDigest_Call) Return(session Session, err error) *MockSessionRepository_FindOneByDigest_Call {
+func (_c *MockSessionRepository_FindByDigest_Call) Return(session Session, err error) *MockSessionRepository_FindByDigest_Call {
 	_c.Call.Return(session, err)
 	return _c
 }
 
-func (_c *MockSessionRepository_FindOneByDigest_Call) RunAndReturn(run func(executionContext context.Context, refreshTokenDigest string) (Session, error)) *MockSessionRepository_FindOneByDigest_Call {
+func (_c *MockSessionRepository_FindByDigest_Call) RunAndReturn(run func(executionContext context.Context, refreshTokenDigest string) (Session, error)) *MockSessionRepository_FindByDigest_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -42,7 +42,7 @@ func askFor(engine *gin.Engine, target string) *httptest.ResponseRecorder {
 func TestContractFundingRateSettlementResponses(t *testing.T) {
 	t.Run("reads a range earliest first", func(t *testing.T) {
 		engine, settlementRepository := fundingRateRouterUnderTest(t)
-		settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(
+		settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(
 			[]ContractFundingRateSettlement{
 				{Symbol: "BTCUSDT", SettlementTime: at(0, 0), FundingRate: decimal.RequireFromString("0.0001")},
 				{Symbol: "BTCUSDT", SettlementTime: at(8, 0), FundingRate: decimal.RequireFromString("-0.00003"),
@@ -61,7 +61,7 @@ func TestContractFundingRateSettlementResponses(t *testing.T) {
 
 	t.Run("answers an empty stretch with an empty list", func(t *testing.T) {
 		engine, settlementRepository := fundingRateRouterUnderTest(t)
-		settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]ContractFundingRateSettlement{}, nil).Once()
 
 		recorder := askFor(engine,
@@ -97,7 +97,7 @@ func TestContractFundingRateSettlementResponses(t *testing.T) {
 
 	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
 		engine, settlementRepository := fundingRateRouterUnderTest(t)
-		settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, errors.New("storage unreachable")).Once()
 
 		recorder := askFor(engine,

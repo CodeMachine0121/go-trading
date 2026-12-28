@@ -64,7 +64,7 @@ func newSnapshotFollowUnderTest(
 	kCandles := NewMockKCandleSaver(t)
 	kCandles.EXPECT().Save(mock.Anything, mock.Anything).Return(kcandle.KCandle{}, nil).Maybe()
 	tradingSymbols := NewMockTradingSymbolReader(t)
-	tradingSymbols.EXPECT().FindWatched(mock.Anything).Return(taiwanWatchlist("2330"), nil).Maybe()
+	tradingSymbols.EXPECT().ListWatched(mock.Anything).Return(taiwanWatchlist("2330"), nil).Maybe()
 	tradingSymbols.EXPECT().FindBySymbol(mock.Anything, "2330").RunAndReturn(
 		func(context.Context, string) (tradingsymbol.TradingSymbol, bool, error) {
 			return taiwanWatchlist("2330")[0], true, nil
@@ -121,16 +121,16 @@ func TestARelayThatCannotReadIsToldAsStalledAndTriesAgainFromTheSamePlace(t *tes
 	}
 	letTheFirstReadFail := make(chan struct{})
 	mock.InOrder(
-		snapshots.EXPECT().FindObservedAfter(mock.Anything, []string{"2330"}, since(freshSince)).RunAndReturn(
+		snapshots.EXPECT().ListObservedAfter(mock.Anything, []string{"2330"}, since(freshSince)).RunAndReturn(
 			func(context.Context, []string, time.Time) ([]LiveKCandleSnapshot, error) {
 				<-letTheFirstReadFail
 
 				return nil, errors.New("snapshots unreachable")
 			}).Once(),
-		snapshots.EXPECT().FindObservedAfter(mock.Anything, []string{"2330"}, since(freshSince)).Return(
+		snapshots.EXPECT().ListObservedAfter(mock.Anything, []string{"2330"}, since(freshSince)).Return(
 			[]LiveKCandleSnapshot{NewLiveKCandleSnapshotDomain(
 				taiwanLiveKCandleOf(observedAt.Truncate(time.Minute), "1005", true), observedAt).ToEntity()}, nil).Once(),
-		snapshots.EXPECT().FindObservedAfter(mock.Anything, []string{"2330"}, since(observedAt)).Return(nil, nil).Maybe(),
+		snapshots.EXPECT().ListObservedAfter(mock.Anything, []string{"2330"}, since(observedAt)).Return(nil, nil).Maybe(),
 	)
 	useCase := newSnapshotFollowUnderTest(t, snapshots, nil)
 	require.NoError(t, useCase.RefreshRelayedFollows(t.Context()))

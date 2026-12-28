@@ -61,7 +61,7 @@ func (contractFundingRateUseCase *ContractFundingRateUseCase) GetSettlementsInRa
 	}
 
 	// Fetch one more than the maximum so "too many" shows without a separate count.
-	settlements, findError := contractFundingRateUseCase.settlementRepository.FindInRange(
+	settlements, findError := contractFundingRateUseCase.settlementRepository.ListInRange(
 		executionContext, queryDomain, contractFundingRateUseCase.queryMaxResults+1)
 	if findError != nil {
 		return nil, findError

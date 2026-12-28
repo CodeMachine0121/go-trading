@@ -39,7 +39,7 @@ func newTradingSymbolListAssistantQueryUnderTest(t *testing.T) tradingSymbolList
 
 func TestTradingSymbolListAssistantQueryHandsOverEveryMarketTheSystemKnows(t *testing.T) {
 	fixture := newTradingSymbolListAssistantQueryUnderTest(t)
-	fixture.tradingSymbolRepository.EXPECT().FindAll(mock.Anything).
+	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).
 		Return([]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil).Once()
 
 	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
@@ -51,7 +51,7 @@ func TestTradingSymbolListAssistantQueryHandsOverEveryMarketTheSystemKnows(t *te
 func TestTradingSymbolListAssistantQueryAnswersKnowingNoneAsAnEmptyList(t *testing.T) {
 	// An empty system is an answer to relay, not a refusal.
 	fixture := newTradingSymbolListAssistantQueryUnderTest(t)
-	fixture.tradingSymbolRepository.EXPECT().FindAll(mock.Anything).
+	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).
 		Return([]tradingsymbol.TradingSymbol{}, nil).Once()
 
 	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
@@ -62,7 +62,7 @@ func TestTradingSymbolListAssistantQueryAnswersKnowingNoneAsAnEmptyList(t *testi
 
 func TestTradingSymbolListAssistantQueryReportsAFailureToRead(t *testing.T) {
 	fixture := newTradingSymbolListAssistantQueryUnderTest(t)
-	fixture.tradingSymbolRepository.EXPECT().FindAll(mock.Anything).
+	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).
 		Return(nil, errors.New("storage unavailable")).Once()
 
 	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
@@ -144,7 +144,7 @@ const seriesArguments = `{"symbol":"BTCUSDT","startTime":"2026-08-29T09:00:00Z",
 
 func TestKCandleSeriesAssistantQueryReadsTheStretchAtTheCoarsenessAsked(t *testing.T) {
 	fixture := newKCandleAssistantQueriesUnderTest(t)
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(storedCandles(2), nil).Once()
 
 	outcome, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, seriesArguments)
@@ -161,7 +161,7 @@ func TestKCandleSeriesAssistantQueryReadsTheStretchAtTheCoarsenessAsked(t *testi
 func TestKCandleSeriesAssistantQueryTellsTheAssistantWhenItIsSeeingLessThanTheStretchHolds(t *testing.T) {
 	// A truncated slice must be reported, or the assistant will describe a trend that isn't there.
 	fixture := newKCandleAssistantQueriesUnderTest(t)
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(storedCandles(5), nil).Once()
 
 	outcome, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin,
@@ -179,7 +179,7 @@ func TestKCandleSeriesAssistantQueryTellsTheAssistantWhenItIsSeeingLessThanTheSt
 func TestKCandleSeriesAssistantQueryTreatsNamingNoCountAsTheCeiling(t *testing.T) {
 	// Omitting the count is not asking for everything, so nothing is reported as withheld.
 	fixture := newKCandleAssistantQueriesUnderTest(t)
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(storedCandles(3), nil).Once()
 
 	outcome, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin,
@@ -194,7 +194,7 @@ func TestKCandleSeriesAssistantQueryTreatsNamingNoCountAsTheCeiling(t *testing.T
 func TestKCandleSeriesAssistantQuerySaysWhenTheStretchHeldNothing(t *testing.T) {
 	// An empty result is an answer, not a refusal.
 	fixture := newKCandleAssistantQueriesUnderTest(t)
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{}, nil).Once()
 
 	outcome, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, seriesArguments)
@@ -283,7 +283,7 @@ func TestKCandleSeriesAssistantQueryRefusesArgumentsItCannotRead(t *testing.T) {
 
 func TestKCandleRangeAssistantQueryObeysTheSameCeiling(t *testing.T) {
 	fixture := newKCandleAssistantQueriesUnderTest(t)
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(storedCandles(5), nil).Once()
 
 	outcome, runError := fixture.rangeAssistantQuery.Run(t.Context(), assistantOrigin,
@@ -299,7 +299,7 @@ func TestKCandleRangeAssistantQueryObeysTheSameCeiling(t *testing.T) {
 
 func TestKCandleRangeAssistantQueryHandsOverWhatFitsWithinTheCeiling(t *testing.T) {
 	fixture := newKCandleAssistantQueriesUnderTest(t)
-	fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(storedCandles(2), nil).Once()
 
 	outcome, runError := fixture.rangeAssistantQuery.Run(t.Context(), assistantOrigin,
@@ -380,7 +380,7 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 	now := func() time.Time { return indicatorNow }
 
@@ -410,7 +410,7 @@ func (fixture indicatorCalculationAssistantQueryUnderTest) expectMarketRead(cand
 	}
 
 	fixture.kCandleRepository.EXPECT().
-		FindLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
+		ListLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
 		Return(kCandles, nil).Once()
 }
 
@@ -432,7 +432,7 @@ func TestIndicatorCalculationAssistantQueryRunsAnAlgorithmTheAssistantBrought(t 
 func TestIndicatorCalculationAssistantQueryRunsTheStrategyScriptItNames(t *testing.T) {
 	// Naming a script spares the assistant reading it and sending the algorithm back through the conversation.
 	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(1)).
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
 		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Once()
 	fixture.expectMarketRead(40)
 	fixture.indicatorScriptProxy.EXPECT().
@@ -471,7 +471,7 @@ func TestIndicatorCalculationAssistantQueryRefusesNeitherAStrategyScriptNorAnAlg
 func TestIndicatorCalculationAssistantQueryReadsUpToTheMomentItWasGiven(t *testing.T) {
 	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
 	fixture.kCandleRepository.EXPECT().
-		FindLatestBefore(mock.Anything, "BTCUSDT", at(9, 0), mock.Anything).
+		ListLatestBefore(mock.Anything, "BTCUSDT", at(9, 0), mock.Anything).
 		Return([]kcandle.KCandle{
 			kCandleAt(at(8, 55), "100"), kCandleAt(at(8, 50), "100"), kCandleAt(at(8, 45), "100"),
 		}, nil).Once()
@@ -488,7 +488,7 @@ func TestIndicatorCalculationAssistantQueryReadsUpToTheMomentItWasGiven(t *testi
 
 func TestIndicatorCalculationAssistantQueryReportsAStrategyScriptThatIsNotThere(t *testing.T) {
 	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(99)).
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99)).Once()
 
 	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,

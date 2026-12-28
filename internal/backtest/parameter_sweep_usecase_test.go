@@ -263,7 +263,7 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 
 	t.Run("a combination that never opens anything is refused and nothing is queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 		fixture.expectTheSymbolIsSpecified()
 		fixture.expectTheSymbolIsSpecified()
@@ -279,7 +279,7 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 
 	t.Run("venue rules that cannot be read are not called a refused sweep", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 		fixture.expectTheSymbolIsSpecified()
 		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
@@ -298,7 +298,7 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 	t.Run("a contract trading strategy sweep is queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 		for range 2 {
 			fixture.expectTheSymbolIsSpecified()
@@ -316,7 +316,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 
 	t.Run("a contract trading strategy parameter with no signal source is refused", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil).Once()
 		fixture.expectTheSymbolIsSpecified()
 
@@ -331,7 +331,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 
 	t.Run("a sweep over someone else's trading strategy is not found and queues nothing", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNotFound).Once()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitContractTradingStrategyBacktest(t.Context(), backtestViewerID, ContractTradingStrategyBacktestSubmissionDto{
@@ -347,7 +347,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 
 	t.Run("a spot trading strategy sweep is queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(spotTradingStrategy, nil).Once()
 		fixture.runQueue.acceptsOneRun(0)
 
@@ -362,7 +362,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 
 	t.Run("a spot trading strategy cannot sweep leverage", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractReplayTradingStrategyID).
 			Return(spotTradingStrategy, nil).Once()
 
 		_, err := fixture.tradingStrategyBacktestUseCase.SubmitTradingStrategyBacktest(t.Context(), backtestViewerID, TradingStrategyBacktestSubmissionDto{
@@ -391,7 +391,7 @@ func newParameterSweepUseCaseUnderTest(
 	t.Helper()
 	now := func() time.Time { return backtestRunUseCaseNow }
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
-	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(context.Context, kcandle.KCandleQueryDomain, int) ([]kcandle.KCandle, error) {
 			kCandles := make([]kcandle.KCandle, 0, 3)
 			for hour, closePrice := range []int64{100, 110, 120} {
@@ -726,7 +726,7 @@ func TestParameterSweepUseCaseEndsWithNoMatrixWhenStopped(t *testing.T) {
 
 func withBitcoinLeverageCappedAt(maximumLeverage int) func(contractBacktestUseCaseMocks) {
 	return func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.tierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		boundaries.tierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).
 			Return([]contractmarketdata.ContractMaintenanceMarginTier{{
 				Symbol: "BTCUSDT", Tier: 1, NotionalFloor: decimal.Zero, NotionalCap: decimal.RequireFromString("1000000"),
 				MaintenanceMarginRate: decimal.RequireFromString("0.004"), MaximumLeverage: maximumLeverage,
@@ -834,7 +834,7 @@ func TestParameterSweepUseCasePassesOnAFailureToReadTheVenueRules(t *testing.T) 
 		t.Run(testCase.kind, func(t *testing.T) {
 			fixture := newParameterSweepUseCaseUnderTest(t, sellingAfterThreshold,
 				func(boundaries contractBacktestUseCaseMocks) {
-					boundaries.tierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+					boundaries.tierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).
 						Return(nil, errStorageUnavailable).Once()
 				})
 

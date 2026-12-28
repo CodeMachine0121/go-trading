@@ -185,7 +185,7 @@ func (journalUseCase *SpotTradeJournalUseCase) ListTrades(
 		return SpotTradeRecordPageDto{}, queryError
 	}
 
-	records, totalCount, findError := journalUseCase.spotTradeRecordRepository.FindPageByOwner(
+	records, totalCount, findError := journalUseCase.spotTradeRecordRepository.ListPageByOwner(
 		executionContext, viewerID, filter)
 	if findError != nil {
 		return SpotTradeRecordPageDto{}, findError
@@ -212,7 +212,7 @@ func (journalUseCase *SpotTradeJournalUseCase) GetStatistics(
 		return SpotTradeStatisticsDto{}, periodError
 	}
 
-	records, findError := journalUseCase.spotTradeRecordRepository.FindClosedByOwner(
+	records, findError := journalUseCase.spotTradeRecordRepository.ListClosedByOwner(
 		executionContext, viewerID, periodDomain.Since(journalUseCase.now()))
 	if findError != nil {
 		return SpotTradeStatisticsDto{}, findError
@@ -226,7 +226,7 @@ func (journalUseCase *SpotTradeJournalUseCase) GetStatistics(
 func (journalUseCase *SpotTradeJournalUseCase) PlanLiveComparison(
 	executionContext context.Context, viewerID uint, tradingStrategyID uint,
 ) (SpotTradeComparisonPlanDto, error) {
-	records, findError := journalUseCase.spotTradeRecordRepository.FindClosedByOwnerAndTradingStrategy(
+	records, findError := journalUseCase.spotTradeRecordRepository.ListClosedByOwnerAndTradingStrategy(
 		executionContext, viewerID, tradingStrategyID)
 	if findError != nil {
 		return SpotTradeComparisonPlanDto{}, findError
@@ -287,7 +287,7 @@ func (journalUseCase *SpotTradeJournalUseCase) changeTrade(
 func (journalUseCase *SpotTradeJournalUseCase) findOwnedTrade(
 	executionContext context.Context, viewerID uint, id uint,
 ) (SpotTradeRecord, error) {
-	record, findError := journalUseCase.spotTradeRecordRepository.FindOne(executionContext, id)
+	record, findError := journalUseCase.spotTradeRecordRepository.FindByID(executionContext, id)
 	if findError != nil {
 		return SpotTradeRecord{}, findError
 	}

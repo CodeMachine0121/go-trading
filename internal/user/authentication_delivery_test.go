@@ -33,7 +33,7 @@ func newGuard(t *testing.T, storedUser User, proofIsGood bool) *AuthenticationMi
 	if proofIsGood {
 		accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").
 			Return(storedUser.ID, nil).Maybe()
-		userRepository.EXPECT().FindOne(mock.Anything, storedUser.ID).
+		userRepository.EXPECT().FindByID(mock.Anything, storedUser.ID).
 			Return(storedUser, nil).Maybe()
 	}
 
@@ -218,7 +218,7 @@ func TestTheWebOnlyDoorTurnsAwayAConnectorsSignIn(t *testing.T) {
 			gin.SetMode(gin.TestMode)
 			storedUser := User{ID: 7, Email: "alice@example.com", IsEnabled: true}
 			userRepository := NewMockUserRepository(t)
-			userRepository.EXPECT().FindOne(mock.Anything, storedUser.ID).Return(storedUser, nil).Maybe()
+			userRepository.EXPECT().FindByID(mock.Anything, storedUser.ID).Return(storedUser, nil).Maybe()
 			accessTokenProxy := NewMockAccessTokenProxy(t)
 			accessTokenProxy.EXPECT().ClaimsOf("a-proof").Return(AccessTokenClaimsVo{
 				UserID: storedUser.ID, Audience: testCase.audience,
@@ -250,7 +250,7 @@ func administratorDoorFor(t *testing.T, storedUser User) *gin.Engine {
 	userRepository := NewMockUserRepository(t)
 	accessTokenProxy := NewMockAccessTokenProxy(t)
 	accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(storedUser.ID, nil).Maybe()
-	userRepository.EXPECT().FindOne(mock.Anything, storedUser.ID).Return(storedUser, nil).Maybe()
+	userRepository.EXPECT().FindByID(mock.Anything, storedUser.ID).Return(storedUser, nil).Maybe()
 
 	middleware := NewAuthenticationMiddleware(NewAuthenticationUseCase(userRepository, accessTokenProxy, doorActivationPolicy, nil))
 

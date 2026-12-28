@@ -17,7 +17,7 @@ type singleUseCodes struct {
 func (codes singleUseCodes) unredeemed(
 	executionContext context.Context, codeDigest string,
 ) (ConnectorAuthorizationCodeDomain, error) {
-	storedCode, findError := codes.connectorAuthorizationCodeRepository.FindOneByDigest(executionContext, codeDigest)
+	storedCode, findError := codes.connectorAuthorizationCodeRepository.FindByDigest(executionContext, codeDigest)
 	if errors.Is(findError, ErrConnectorAuthorizationCodeNotFound) {
 		return ConnectorAuthorizationCodeDomain{}, ErrConnectorGrantInvalid
 	}
@@ -43,7 +43,7 @@ func (codes singleUseCodes) redeem(
 	}
 
 	// The winner's chain is only known after it committed.
-	redeemedCode, rereadError := codes.connectorAuthorizationCodeRepository.FindOneByDigest(executionContext, codeDigest)
+	redeemedCode, rereadError := codes.connectorAuthorizationCodeRepository.FindByDigest(executionContext, codeDigest)
 	if rereadError != nil {
 		return user.Session{}, rereadError
 	}

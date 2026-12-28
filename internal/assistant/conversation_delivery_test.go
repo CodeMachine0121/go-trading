@@ -159,7 +159,7 @@ func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 			expectedStatusCode: http.StatusNotFound,
 			arrange: func(fixture chatRouterUnderTest) {
 				fixture.expectUsageToday(0)
-				fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(99)).
+				fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 					Return(Conversation{}, ConversationNotFound(99)).Once()
 			},
 		},
@@ -179,7 +179,7 @@ func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 			expectedStatusCode: http.StatusConflict,
 			arrange: func(fixture chatRouterUnderTest) {
 				fixture.expectUsageToday(0)
-				fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+				fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 					Return(Conversation{
 						ID: 7, OwnerID: testsupport.SignedInViewerID,
 						Turns: []AssistantTurn{
@@ -215,7 +215,7 @@ func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 
 func TestChatListConversationsAnswersWhateverIsThere(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindAllOwnedBy(mock.Anything, testsupport.SignedInViewerID).
+	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, testsupport.SignedInViewerID).
 		Return([]Conversation{
 			{ID: 2, LastActiveAt: chatAskedAt},
 			{ID: 1, LastActiveAt: chatAskedAt.Add(-time.Hour)},
@@ -234,7 +234,7 @@ func TestChatListConversationsAnswersWhateverIsThere(t *testing.T) {
 
 func TestChatListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindAllOwnedBy(mock.Anything, testsupport.SignedInViewerID).
+	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, testsupport.SignedInViewerID).
 		Return([]Conversation{}, nil).Once()
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations", "")
@@ -245,7 +245,7 @@ func TestChatListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 
 func TestChatListConversationsReportsAFailureToRead(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindAllOwnedBy(mock.Anything, testsupport.SignedInViewerID).
+	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, testsupport.SignedInViewerID).
 		Return(nil, errors.New("storage unavailable")).Once()
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations", "")
@@ -255,7 +255,7 @@ func TestChatListConversationsReportsAFailureToRead(t *testing.T) {
 
 func TestChatGetConversationHandsBackEveryMessage(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(Conversation{
 			ID: 7, OwnerID: testsupport.SignedInViewerID, LastActiveAt: chatAskedAt,
 			Turns: []AssistantTurn{{Ask: "問 1", Answer: "答 1", CreatedAt: chatAskedAt}},
@@ -294,7 +294,7 @@ func TestChatGetConversationRefusesAnIdentifierThatIsNotOne(t *testing.T) {
 func TestChatGetConversationAnswersSomebodyElsesAsNotFound(t *testing.T) {
 	// Same status as a nonexistent conversation, so identifiers don't reveal which ones exist.
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(Conversation{
 			ID: 7, OwnerID: testsupport.SignedInViewerID + 1, LastActiveAt: chatAskedAt,
 			Turns: []AssistantTurn{{Ask: "別人問的", Answer: "別人的答案", CreatedAt: chatAskedAt}},
@@ -335,7 +335,7 @@ func TestChatRefusesEveryRouteWithoutAProof(t *testing.T) {
 
 func TestChatGetConversationReportsOneThatIsNotThere(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindOne(mock.Anything, uint(99)).
+	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(Conversation{}, ConversationNotFound(99)).Once()
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations/99", "")

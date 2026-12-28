@@ -72,15 +72,15 @@ func newContractTradeJournalUseCaseUnderTest(t *testing.T) contractTradeJournalU
 func (fixture contractTradeJournalUseCaseUnderTest) quietMarket() {
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.ContractTradingSymbol{}, true, nil).Maybe()
-	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).
+	fixture.contractTradingSymbolRepository.EXPECT().ListBySymbols(mock.Anything, mock.Anything).
 		RunAndReturn(registeredContracts).Maybe()
-	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).
+	fixture.contractFundingRateSettlementRepository.EXPECT().ListInSymbolWindows(mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
-	fixture.contractKCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).
+	fixture.contractKCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).
 		Return([]contractkcandle.ContractKCandle{}, nil).Maybe()
 	fixture.contractKCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(kcandle.PriceExtremesVo{}, nil).Maybe()
-	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+	fixture.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).Maybe()
 }
 
@@ -95,7 +95,7 @@ func registeredContracts(_ context.Context, symbols []string) ([]tradingsymbol.C
 }
 
 func (fixture contractTradeJournalUseCaseUnderTest) withoutFeeRates() {
-	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+	fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 		Return(TradeJournalSetting{}, false, nil).Maybe()
 }
 
@@ -146,9 +146,9 @@ func echoSaved(_ context.Context, record ContractTradeRecord) (ContractTradeReco
 func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 	t.Run("a long is recorded for the person, priced at their taker rate", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
-		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 			Return(TradeJournalSetting{TakerFeeRate: percentage("0.05")}, true, nil).Once()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.MatchedBy(func(ids []uint) bool { return len(ids) == 0 })).Return([]TradeTag{}, nil).Once()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.MatchedBy(func(ids []uint) bool { return len(ids) == 0 })).Return([]TradeTag{}, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().
 			FindOpenByOwnerSymbolDirection(mock.Anything, journalOwnerID, "BTCUSDT", "long").
 			Return(ContractTradeRecord{}, false, nil).Once()
@@ -194,7 +194,7 @@ func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.withoutFeeRates()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return([]TradeTag{}, nil).Once()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return([]TradeTag{}, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().
 			FindOpenByOwnerSymbolDirection(mock.Anything, journalOwnerID, "BTCUSDT", "long").
 			Return(aStoredOpenTrade(), true, nil).Once()
@@ -210,9 +210,9 @@ func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 		fixture.quietMarket()
 		fixture.withoutFeeRates()
 		strategy := tradingstrategy.TradingStrategy{ID: 12, OwnerID: journalOwnerID, Name: "BTC 趨勢跟隨", MarketDataKind: "contractKCandle"}
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{12}).
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{12}).
 			Return([]tradingstrategy.TradingStrategy{strategy}, nil).Times(2)
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return([]TradeTag{}, nil).Once()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return([]TradeTag{}, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(ContractTradeRecord{}, false, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().Create(mock.Anything, mock.Anything).RunAndReturn(echoCreated).Once()
@@ -229,12 +229,12 @@ func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 	t.Run("a spot strategy or somebody else's strategy cannot be linked", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{13}).
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{13}).
 			Return([]tradingstrategy.TradingStrategy{{ID: 13, OwnerID: journalOwnerID, MarketDataKind: "kCandle"}}, nil).Once()
 		// Somebody else's strategy and a missing one both read as absent among the person's own.
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{14}).
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{14}).
 			Return([]tradingstrategy.TradingStrategy{}, nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{15}).
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{15}).
 			Return([]tradingstrategy.TradingStrategy{}, nil).Once()
 		spotWrite, strangerWrite, missingWrite := aLongWrite(), aLongWrite(), aLongWrite()
 		spotWrite.TradingStrategyID = new(uint(13))
@@ -254,7 +254,7 @@ func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 	t.Run("somebody else's tag cannot be put on the trade", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, []uint{6}).
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, []uint{6}).
 			Return([]TradeTag{{ID: 6, OwnerID: 99, Kind: "setup", Name: "突破"}}, nil).Once()
 		write := aLongWrite()
 		write.SetupTagIDs = []uint{6}
@@ -273,20 +273,20 @@ func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 			},
 			"reading tags": func(fixture contractTradeJournalUseCaseUnderTest) (ContractTradeRecordWriteDto, error) {
 				fixture.quietMarket()
-				fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
+				fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
 				return aLongWrite(), errStorageDown
 			},
 			"reading fee rates": func(fixture contractTradeJournalUseCaseUnderTest) (ContractTradeRecordWriteDto, error) {
 				fixture.quietMarket()
-				fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
-				fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, mock.Anything).
+				fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
+				fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, mock.Anything).
 					Return(TradeJournalSetting{}, false, errStorageDown).Once()
 				return aLongWrite(), errStorageDown
 			},
 			"a leverage below one": func(fixture contractTradeJournalUseCaseUnderTest) (ContractTradeRecordWriteDto, error) {
 				fixture.quietMarket()
 				fixture.withoutFeeRates()
-				fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
+				fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
 				write := aLongWrite()
 				write.Leverage = decimal.RequireFromString("0.5")
 				return write, ErrContractTradeValidation
@@ -294,7 +294,7 @@ func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 			"looking for an open trade": func(fixture contractTradeJournalUseCaseUnderTest) (ContractTradeRecordWriteDto, error) {
 				fixture.quietMarket()
 				fixture.withoutFeeRates()
-				fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
+				fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
 				fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 					Return(ContractTradeRecord{}, false, errStorageDown).Once()
 				return aLongWrite(), errStorageDown
@@ -302,7 +302,7 @@ func TestContractTradeJournalUseCaseRecordTrade(t *testing.T) {
 			"a race lost to the open-trade rule": func(fixture contractTradeJournalUseCaseUnderTest) (ContractTradeRecordWriteDto, error) {
 				fixture.quietMarket()
 				fixture.withoutFeeRates()
-				fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
+				fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
 				fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 					Return(ContractTradeRecord{}, false, nil).Once()
 				fixture.contractTradeRecordRepository.EXPECT().Create(mock.Anything, mock.Anything).
@@ -327,7 +327,7 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.withoutFeeRates()
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(echoSaved).Once()
 		exitAt := journalEntryAt.Add(26 * time.Hour)
 
@@ -348,7 +348,7 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.withoutFeeRates()
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(echoSaved).Once()
 
 		recordDto, err := fixture.useCase.AddFill(context.Background(), journalOwnerID, 27, ContractTradeFillWriteDto{
@@ -363,8 +363,8 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		strangersTrade := aStoredOpenTrade()
 		strangersTrade.OwnerID = 99
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(strangersTrade, nil).Maybe()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(strangersTrade, nil).Maybe()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 		ctx := context.Background()
 
 		_, addError := fixture.useCase.AddFill(ctx, journalOwnerID, 27, ContractTradeFillWriteDto{})
@@ -386,7 +386,7 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 	t.Run("a closed trade's plan stays as it was", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.withoutFeeRates()
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(aStoredClosedTrade(), nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(aStoredClosedTrade(), nil).Once()
 
 		_, err := fixture.useCase.AmendPlan(context.Background(), journalOwnerID, 27, TradePlanWriteDto{
 			PlannedStopLossPrice: percentage("96380")})
@@ -400,9 +400,9 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 		fixture.withoutFeeRates()
 		stored := aStoredOpenTrade()
 		stored.Fills = append(stored.Fills, journalFill(2, ContractTradeFillKindEntry, journalEntryAt.Add(time.Minute), "97960", "0.021"))
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(stored, nil).Maybe()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(stored, nil).Maybe()
 		fixture.contractTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(echoSaved).Maybe()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, []uint{8}).
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, []uint{8}).
 			Return([]TradeTag{{ID: 8, OwnerID: journalOwnerID, Kind: "setup", Name: "突破"}}, nil).Once()
 		ctx := context.Background()
 
@@ -430,9 +430,9 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.withoutFeeRates()
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(aStoredClosedTrade(), nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(aStoredClosedTrade(), nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(echoSaved).Once()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, []uint{4}).
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, []uint{4}).
 			Return([]TradeTag{{ID: 4, OwnerID: journalOwnerID, Kind: "mistake", Name: "提早出場"}}, nil).Once()
 
 		recordDto, err := fixture.useCase.WriteReview(context.Background(), journalOwnerID, 27,
@@ -447,9 +447,9 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 
 	t.Run("a deleted trade answers not found to every change and is never saved", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(12)).
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(12)).
 			Return(ContractTradeRecord{}, ContractTradeNotFound(12)).Maybe()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 		ctx := context.Background()
 
 		_, addError := fixture.useCase.AddFill(ctx, journalOwnerID, 12, ContractTradeFillWriteDto{})
@@ -470,11 +470,11 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 
 	t.Run("failures while changing come back as they are", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(40)).Return(ContractTradeRecord{}, ContractTradeNotFound(40)).Once()
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Maybe()
-		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(40)).Return(ContractTradeRecord{}, ContractTradeNotFound(40)).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Maybe()
+		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 			Return(TradeJournalSetting{}, false, errStorageDown).Once()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, errStorageDown).Times(2)
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, errStorageDown).Times(2)
 		ctx := context.Background()
 
 		_, missingError := fixture.useCase.AddNote(ctx, journalOwnerID, 40, "x")
@@ -491,7 +491,7 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 	t.Run("a refused change or a failed save writes nothing more", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.withoutFeeRates()
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Times(2)
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Times(2)
 		fixture.contractTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(ContractTradeRecord{}, errStorageDown).Once()
 
 		_, blankNoteError := fixture.useCase.AddNote(context.Background(), journalOwnerID, 27, " ")
@@ -506,9 +506,9 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 		fixture.quietMarket()
 		stored := aStoredOpenTrade()
 		stored.Fills[0].Fee = decimal.RequireFromString("1.47")
-		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 			Return(TradeJournalSetting{TakerFeeRate: percentage("0.04")}, true, nil).Once()
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(stored, nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(stored, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(echoSaved).Once()
 
 		recordDto, err := fixture.useCase.AddNote(context.Background(), journalOwnerID, 27, "費率改了")
@@ -519,7 +519,7 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 
 	t.Run("the person's own trade is kept on record as deleted at this moment", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(33)).Return(aStoredClosedTrade(), nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(33)).Return(aStoredClosedTrade(), nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().MarkDeleted(mock.Anything, uint(33), journalMoment.UTC()).Return(nil).Once()
 
 		require.NoError(t, fixture.useCase.DeleteTrade(context.Background(), journalOwnerID, 33))
@@ -527,7 +527,7 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 
 	t.Run("a trade deleted by a concurrent request is not found", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(33)).Return(aStoredClosedTrade(), nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(33)).Return(aStoredClosedTrade(), nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().MarkDeleted(mock.Anything, uint(33), mock.Anything).
 			Return(ContractTradeNotFound(33)).Once()
 
@@ -540,7 +540,7 @@ func TestContractTradeJournalUseCaseChangesATrade(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		othersTrade := aStoredClosedTrade()
 		othersTrade.OwnerID = journalOwnerID + 1
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(33)).Return(othersTrade, nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(33)).Return(othersTrade, nil).Once()
 
 		err := fixture.useCase.DeleteTrade(context.Background(), journalOwnerID, 33)
 
@@ -556,25 +556,25 @@ func TestContractTradeJournalUseCaseGetTrade(t *testing.T) {
 		stored.TradingStrategyID = new(uint(12))
 		specifiedAt := journalMoment
 		// The contract read for the market facts also sets the trading rules, so it is read once.
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, []string{"BTCUSDT"}).Return(
+		fixture.contractTradingSymbolRepository.EXPECT().ListBySymbols(mock.Anything, []string{"BTCUSDT"}).Return(
 			[]tradingsymbol.ContractTradingSymbol{{
 				Symbol: "BTCUSDT", TickSize: percentage("0.1"), MaintenanceMarginRate: percentage("0.005"), SpecificationUpdatedAt: &specifiedAt,
 			}}, nil).Once()
-		fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(nil, nil).Once()
-		fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, []kcandle.SymbolTimeWindowVo{
+		fixture.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").Return(nil, nil).Once()
+		fixture.contractFundingRateSettlementRepository.EXPECT().ListInSymbolWindows(mock.Anything, []kcandle.SymbolTimeWindowVo{
 			{Symbol: "BTCUSDT", StartTime: journalEntryAt, EndTime: journalMoment},
 		}).Return(
 			[]contractmarketdata.ContractFundingRateSettlement{{
 				Symbol: "BTCUSDT", SettlementTime: time.Date(2026, 9, 25, 16, 0, 0, 0, time.UTC),
 				FundingRate: decimal.RequireFromString("0.0001"), MarkPrice: percentage("100000"),
 			}}, nil).Once()
-		fixture.contractKCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, []string{"BTCUSDT"}).
+		fixture.contractKCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, []string{"BTCUSDT"}).
 			Return([]contractkcandle.ContractKCandle{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil).Once()
 		fixture.contractKCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, "BTCUSDT", journalEntryAt, journalMoment).
 			Return(kcandle.PriceExtremesVo{HighestPrice: decimal.RequireFromString("100960"), LowestPrice: decimal.RequireFromString("97110"), Has: true}, nil).
 			Once()
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(stored, nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{12}).
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(stored, nil).Once()
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{12}).
 			Return([]tradingstrategy.TradingStrategy{}, nil).Once()
 
 		recordDto, err := fixture.useCase.GetTrade(context.Background(), journalOwnerID, 27)
@@ -590,13 +590,13 @@ func TestContractTradeJournalUseCaseGetTrade(t *testing.T) {
 
 	t.Run("failed market reads only leave their own figures unavailable", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
-		fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
-		fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
-		fixture.contractKCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
+		fixture.contractTradingSymbolRepository.EXPECT().ListBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
+		fixture.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+		fixture.contractFundingRateSettlementRepository.EXPECT().ListInSymbolWindows(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
+		fixture.contractKCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
 		fixture.contractKCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(kcandle.PriceExtremesVo{}, errStorageDown).Once()
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Once()
 
 		recordDto, err := fixture.useCase.GetTrade(context.Background(), journalOwnerID, 27)
 
@@ -609,9 +609,9 @@ func TestContractTradeJournalUseCaseGetTrade(t *testing.T) {
 
 	t.Run("margin tiers that cannot be read leave no estimate", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
-		fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
+		fixture.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
 		fixture.quietMarket()
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Once()
 
 		recordDto, err := fixture.useCase.GetTrade(context.Background(), journalOwnerID, 27)
 
@@ -627,10 +627,10 @@ func TestContractTradeJournalUseCaseGetTrade(t *testing.T) {
 				Symbol: "BTCUSDT", SettlementTime: journalEntryAt.Add(time.Duration(index+1) * time.Minute), FundingRate: decimal.Zero,
 			}
 		}
-		fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).
+		fixture.contractFundingRateSettlementRepository.EXPECT().ListInSymbolWindows(mock.Anything, mock.Anything).
 			Return(settlements, nil).Once()
 		fixture.quietMarket()
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(aStoredOpenTrade(), nil).Once()
 
 		recordDto, err := fixture.useCase.GetTrade(context.Background(), journalOwnerID, 27)
 
@@ -649,10 +649,10 @@ func TestContractTradeJournalUseCaseListTrades(t *testing.T) {
 		orphaned.ID = 26
 		orphaned.TradingStrategyID = new(uint(13))
 		openedSince := journalMoment.AddDate(0, 0, -7)
-		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(mock.Anything, journalOwnerID, TradeListFilterVo{
+		fixture.contractTradeRecordRepository.EXPECT().ListPageByOwner(mock.Anything, journalOwnerID, TradeListFilterVo{
 			Status: "open", Symbol: "BTCUSDT", OpenedSince: &openedSince, Limit: 20,
 		}).Return([]ContractTradeRecord{linked, orphaned}, int64(2), nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{12, 13}).
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{12, 13}).
 			Return([]tradingstrategy.TradingStrategy{{ID: 12, Name: "BTC 趨勢跟隨"}}, nil).Once()
 
 		page, err := fixture.useCase.ListTrades(context.Background(), journalOwnerID,
@@ -671,9 +671,9 @@ func TestContractTradeJournalUseCaseListTrades(t *testing.T) {
 		fixture.quietMarket()
 		linked := aStoredOpenTrade()
 		linked.TradingStrategyID = new(uint(12))
-		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(mock.Anything, journalOwnerID, TradeListFilterVo{Limit: 200}).
+		fixture.contractTradeRecordRepository.EXPECT().ListPageByOwner(mock.Anything, journalOwnerID, TradeListFilterVo{Limit: 200}).
 			Return([]ContractTradeRecord{linked}, int64(1), nil).Once()
-		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{12}).
+		fixture.tradingStrategyRepository.EXPECT().ListSummariesByOwnerAndIDs(mock.Anything, journalOwnerID, []uint{12}).
 			Return(nil, errStorageDown).Once()
 
 		page, err := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Limit: 500})
@@ -684,7 +684,7 @@ func TestContractTradeJournalUseCaseListTrades(t *testing.T) {
 
 	t.Run("an unknown status, symbol or period is refused, and a failed read comes back", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(mock.Anything, mock.Anything, mock.Anything).Return(nil, int64(0), errStorageDown).Once()
+		fixture.contractTradeRecordRepository.EXPECT().ListPageByOwner(mock.Anything, mock.Anything, mock.Anything).Return(nil, int64(0), errStorageDown).Once()
 
 		_, statusError := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Status: "planned"})
 		_, symbolError := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{Symbol: "BTC\x00USDT"})
@@ -712,12 +712,12 @@ func TestContractTradeJournalUseCaseGivesEachTradeOnlyItsOwnSettlements(t *testi
 	stillOpen := aStoredOpenTrade()
 	stillOpen.ID = 21
 	stillOpen.Direction = "short"
-	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).Return(
+	fixture.contractFundingRateSettlementRepository.EXPECT().ListInSymbolWindows(mock.Anything, mock.Anything).Return(
 		[]contractmarketdata.ContractFundingRateSettlement{
 			{Symbol: "BTCUSDT", SettlementTime: journalEntryAt.Add(2 * time.Hour), FundingRate: decimal.RequireFromString("0.0001"), MarkPrice: percentage("100000")},
 		}, nil).Once()
 	fixture.quietMarket()
-	fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(mock.Anything, journalOwnerID, mock.Anything).
+	fixture.contractTradeRecordRepository.EXPECT().ListPageByOwner(mock.Anything, journalOwnerID, mock.Anything).
 		Return([]ContractTradeRecord{later, earlier, stillOpen}, int64(3), nil).Once()
 
 	page, err := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
@@ -738,7 +738,7 @@ func TestContractTradeJournalUseCaseGetStatistics(t *testing.T) {
 		losing := aStoredClosedTrade()
 		losing.ID = 28
 		losing.Fills[1].Price = decimal.RequireFromString("97000")
-		fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwner(mock.Anything, journalOwnerID, &closedSince).
+		fixture.contractTradeRecordRepository.EXPECT().ListClosedByOwner(mock.Anything, journalOwnerID, &closedSince).
 			Return([]ContractTradeRecord{winning, losing}, nil).Once()
 
 		statistics, err := fixture.useCase.GetStatistics(context.Background(), journalOwnerID, "")
@@ -752,7 +752,7 @@ func TestContractTradeJournalUseCaseGetStatistics(t *testing.T) {
 
 	t.Run("an unknown period is refused and a failed read comes back", func(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwner(mock.Anything, journalOwnerID, (*time.Time)(nil)).Return(nil, errStorageDown).Once()
+		fixture.contractTradeRecordRepository.EXPECT().ListClosedByOwner(mock.Anything, journalOwnerID, (*time.Time)(nil)).Return(nil, errStorageDown).Once()
 
 		_, periodError := fixture.useCase.GetStatistics(context.Background(), journalOwnerID, "1y")
 		_, readError := fixture.useCase.GetStatistics(context.Background(), journalOwnerID, "all")
@@ -780,7 +780,7 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 		strategyBot, runRecord := theBotAndItsRound()
 		strategyBot.MarketDataKind = string(market.MarketDataKindKCandle)
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Once()
-		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
 
 		_, err := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
 
@@ -792,7 +792,7 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		strategyBot, runRecord := theBotAndItsRound()
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Once()
-		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, journalOwnerID, "BTCUSDT", "long").
 			Return(ContractTradeRecord{}, false, nil).Once()
 
@@ -818,7 +818,7 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		strategyBot, runRecord := theBotAndItsRound()
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Once()
-		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, journalOwnerID, "BTCUSDT", "long").
 			Return(aStoredOpenTrade(), true, nil).Once()
 
@@ -836,7 +836,7 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 		runRecord.ReferencePrice = decimal.NullDecimal{}
 		runRecord.SuggestedQuantity = decimal.NullDecimal{}
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Once()
-		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(ContractTradeRecord{}, false, nil).Once()
 
@@ -855,8 +855,8 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "gone").Return(strategybot.StrategyBotRunRecord{}, false, nil).Once()
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Times(2)
 		mock.InOrder(
-			fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strangersBot, nil).Once(),
-			fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(3)).Once(),
+			fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(strangersBot, nil).Once(),
+			fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(3)).Once(),
 		)
 
 		_, forgottenError := fixture.useCase.PrepareJournalLink(context.Background(), journalOwnerID, "gone")
@@ -876,8 +876,8 @@ func TestContractTradeJournalUseCasePrepareJournalLink(t *testing.T) {
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "a").Return(strategybot.StrategyBotRunRecord{}, false, errStorageDown).Once()
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Times(2)
 		mock.InOrder(
-			fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategybot.StrategyBot{}, errStorageDown).Once(),
-			fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategyBot, nil).Once(),
+			fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(strategybot.StrategyBot{}, errStorageDown).Once(),
+			fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(strategyBot, nil).Once(),
 		)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(ContractTradeRecord{}, false, errStorageDown).Once()
@@ -898,9 +898,9 @@ func TestContractTradeJournalUseCaseRecordsWhereATradeCameFrom(t *testing.T) {
 		fixture.quietMarket()
 		fixture.withoutFeeRates()
 		strategyBot, runRecord := theBotAndItsRound()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "round-link-1").Return(runRecord, true, nil).Once()
-		fixture.strategyBotRepository.EXPECT().FindOne(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).Return(strategyBot, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(ContractTradeRecord{}, false, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().Create(mock.Anything, mock.Anything).RunAndReturn(echoCreated).Once()
@@ -924,7 +924,7 @@ func TestContractTradeJournalUseCaseRecordsWhereATradeCameFrom(t *testing.T) {
 		fixture := newContractTradeJournalUseCaseUnderTest(t)
 		fixture.quietMarket()
 		fixture.withoutFeeRates()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "gone").
 			Return(strategybot.StrategyBotRunRecord{}, false, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -968,13 +968,13 @@ func TestContractTradeJournalUseCaseReadsMarketFactsOncePerPage(t *testing.T) {
 				aClosedTradeOn(25, "ETHUSDT", journalEntryAt, closedAt),
 			},
 			arrange: func(fixture contractTradeJournalUseCaseUnderTest) {
-				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, []string{"BTCUSDT", "ETHUSDT"}).
+				fixture.contractTradingSymbolRepository.EXPECT().ListBySymbols(mock.Anything, []string{"BTCUSDT", "ETHUSDT"}).
 					RunAndReturn(registeredContracts).Once()
-				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, []kcandle.SymbolTimeWindowVo{
+				fixture.contractFundingRateSettlementRepository.EXPECT().ListInSymbolWindows(mock.Anything, []kcandle.SymbolTimeWindowVo{
 					{Symbol: "BTCUSDT", StartTime: journalEntryAt.Add(-10 * time.Hour), EndTime: journalMoment},
 					{Symbol: "ETHUSDT", StartTime: journalEntryAt, EndTime: closedAt},
 				}).Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Once()
-				fixture.contractKCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, []string{"BTCUSDT"}).
+				fixture.contractKCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, []string{"BTCUSDT"}).
 					Return([]contractkcandle.ContractKCandle{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil).Once()
 			},
 			verify: func(t *testing.T, page ContractTradeRecordPageDto) {
@@ -986,9 +986,9 @@ func TestContractTradeJournalUseCaseReadsMarketFactsOncePerPage(t *testing.T) {
 			name:    "a page with nothing open and no strategy reads no latest price and no names",
 			records: []ContractTradeRecord{aClosedTradeOn(25, "ETHUSDT", journalEntryAt, closedAt)},
 			arrange: func(fixture contractTradeJournalUseCaseUnderTest) {
-				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).
+				fixture.contractTradingSymbolRepository.EXPECT().ListBySymbols(mock.Anything, mock.Anything).
 					RunAndReturn(registeredContracts).Once()
-				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).
+				fixture.contractFundingRateSettlementRepository.EXPECT().ListInSymbolWindows(mock.Anything, mock.Anything).
 					Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Once()
 			},
 			verify: func(t *testing.T, page ContractTradeRecordPageDto) {
@@ -1003,10 +1003,10 @@ func TestContractTradeJournalUseCaseReadsMarketFactsOncePerPage(t *testing.T) {
 				aClosedTradeOn(25, "ETHUSDT", journalEntryAt, closedAt),
 			},
 			arrange: func(fixture contractTradeJournalUseCaseUnderTest) {
-				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
-				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, mock.Anything).
+				fixture.contractTradingSymbolRepository.EXPECT().ListBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
+				fixture.contractFundingRateSettlementRepository.EXPECT().ListInSymbolWindows(mock.Anything, mock.Anything).
 					Return(nil, errStorageDown).Once()
-				fixture.contractKCandleRepository.EXPECT().FindLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
+				fixture.contractKCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).Return(nil, errStorageDown).Once()
 			},
 			verify: func(t *testing.T, page ContractTradeRecordPageDto) {
 				require.Len(t, page.Trades, 2)
@@ -1020,7 +1020,7 @@ func TestContractTradeJournalUseCaseReadsMarketFactsOncePerPage(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newContractTradeJournalUseCaseUnderTest(t)
 			testCase.arrange(fixture)
-			fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(mock.Anything, journalOwnerID, mock.Anything).
+			fixture.contractTradeRecordRepository.EXPECT().ListPageByOwner(mock.Anything, journalOwnerID, mock.Anything).
 				Return(testCase.records, int64(len(testCase.records)), nil).Once()
 
 			page, err := fixture.useCase.ListTrades(context.Background(), journalOwnerID, TradeListQueryDto{})
@@ -1037,11 +1037,11 @@ func TestContractTradeJournalUseCaseStatisticsReadFundingOverTheWholeHolding(t *
 	closedAt := journalMoment.AddDate(0, 0, -5)
 	longHeld := aClosedTradeOn(30, "BTCUSDT", openedAt, closedAt)
 	closedSince := journalMoment.AddDate(0, 0, -30)
-	fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwner(mock.Anything, journalOwnerID, &closedSince).
+	fixture.contractTradeRecordRepository.EXPECT().ListClosedByOwner(mock.Anything, journalOwnerID, &closedSince).
 		Return([]ContractTradeRecord{longHeld}, nil).Once()
-	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(mock.Anything, mock.Anything).RunAndReturn(registeredContracts).Once()
+	fixture.contractTradingSymbolRepository.EXPECT().ListBySymbols(mock.Anything, mock.Anything).RunAndReturn(registeredContracts).Once()
 	// The window starts at the opening, not at the start of the period, so funding paid before the period still counts.
-	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(mock.Anything, []kcandle.SymbolTimeWindowVo{
+	fixture.contractFundingRateSettlementRepository.EXPECT().ListInSymbolWindows(mock.Anything, []kcandle.SymbolTimeWindowVo{
 		{Symbol: "BTCUSDT", StartTime: openedAt, EndTime: closedAt},
 	}).Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Once()
 
@@ -1088,7 +1088,7 @@ func TestContractTradeJournalUseCaseRecordsSeveralFillsAtOnce(t *testing.T) {
 			fixture := newContractTradeJournalUseCaseUnderTest(t)
 			fixture.quietMarket()
 			fixture.withoutFeeRates()
-			fixture.tradeTagRepository.EXPECT().FindByIDs(mock.Anything, mock.Anything).Return([]TradeTag{}, nil).Once()
+			fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return([]TradeTag{}, nil).Once()
 			createdFillCount := 0
 			if testCase.expectedCreates > 0 {
 				fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -1165,7 +1165,7 @@ func TestContractTradeJournalUseCaseAddsSeveralFillsAtOnce(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newContractTradeJournalUseCaseUnderTest(t)
 			fixture.withoutFeeRates()
-			fixture.contractTradeRecordRepository.EXPECT().FindOne(mock.Anything, uint(27)).Return(testCase.stored, nil).Once()
+			fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(testCase.stored, nil).Once()
 			if testCase.expectedSaves > 0 {
 				fixture.contractTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(echoSaved).
 					Times(testCase.expectedSaves)

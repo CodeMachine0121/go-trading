@@ -466,7 +466,7 @@ func TestContractHistorySyncRefusingALookbackAsksTheArchiveNothing(t *testing.T)
 
 func TestContractHistorySyncRunReadsBackWithBothGroupsApart(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
-	underTest.syncRunRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(
+	underTest.syncRunRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(
 		ContractKCandleHistorySyncRun{
 			ID: 7, Symbol: "BTCUSDT", Status: string(kcandle.KCandleHistorySyncRunning),
 			StoredCount: 1000, SkippedCount: 2, FetchFailureReason: "candles refused",
@@ -489,7 +489,7 @@ func TestContractHistorySyncRunReadsBackWithBothGroupsApart(t *testing.T) {
 
 func TestContractHistorySyncRunCannotBeReadWhenStorageBreaks(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
-	underTest.syncRunRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+	underTest.syncRunRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(ContractKCandleHistorySyncRun{}, false, errStatisticsBroken).Once()
 
 	_, readError := underTest.useCase.GetSymbolHistorySync(t.Context(), 7)

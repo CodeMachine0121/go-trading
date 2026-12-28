@@ -19,8 +19,8 @@ type IAssistantPendingRevisionRepository interface {
 	Save(
 		executionContext context.Context, assistantPendingRevision AssistantPendingRevision,
 	) (AssistantPendingRevision, error)
-	// FindOne maps storage not-found to ErrAssistantPendingRevisionNotFound.
-	FindOne(executionContext context.Context, id uint) (AssistantPendingRevision, error)
+	// FindByID maps storage not-found to ErrAssistantPendingRevisionNotFound.
+	FindByID(executionContext context.Context, id uint) (AssistantPendingRevision, error)
 	// TransitionStatus moves the proposal only if it is still in the from status, and reports whether it did,
 	// so two presses at once can never both act.
 	TransitionStatus(executionContext context.Context, id uint, from string, to string) (bool, error)
@@ -62,10 +62,10 @@ type IConversationRepository interface {
 	AppendTurn(
 		executionContext context.Context, conversationId uint, turn AssistantTurn,
 	) (AssistantTurn, error)
-	// FindOne returns exchanges earliest first, or ErrConversationNotFound.
-	FindOne(executionContext context.Context, id uint) (Conversation, error)
-	// FindAllOwnedBy filters by owner in the query itself, most recently active first.
-	FindAllOwnedBy(executionContext context.Context, ownerID uint) ([]Conversation, error)
+	// FindByID returns exchanges earliest first, or ErrConversationNotFound.
+	FindByID(executionContext context.Context, id uint) (Conversation, error)
+	// ListByOwner filters by owner in the query itself, most recently active first.
+	ListByOwner(executionContext context.Context, ownerID uint) ([]Conversation, error)
 	// CompleteTurn writes only the ending fields (answer, cost, lookups, failure), never the question; ErrConversationNotFound means the conversation was deleted mid-answer.
 	CompleteTurn(executionContext context.Context, turn AssistantTurn) error
 	// FailRunningTurnsOutside fails running turns whose replica is not among liveReplicaNames: in-flight answers live only in that replica's memory and die with it.

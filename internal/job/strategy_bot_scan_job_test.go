@@ -64,7 +64,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 		}).Maybe()
 
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)

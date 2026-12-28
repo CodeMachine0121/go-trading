@@ -35,7 +35,7 @@ func NewTradeJournalSettingUseCase(
 func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) GetSetting(
 	executionContext context.Context, userID uint,
 ) (TradeJournalSettingDto, error) {
-	setting, _, findError := tradeJournalSettingUseCase.tradeJournalSettingRepository.FindOneByUser(
+	setting, _, findError := tradeJournalSettingUseCase.tradeJournalSettingRepository.FindByUser(
 		executionContext, userID)
 	if findError != nil {
 		return TradeJournalSettingDto{}, findError
@@ -47,7 +47,7 @@ func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) GetSetting(
 func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) SaveFeeRates(
 	executionContext context.Context, userID uint, writeDto TradeJournalSettingWriteDto,
 ) (TradeJournalSettingDto, error) {
-	setting, _, findError := tradeJournalSettingUseCase.tradeJournalSettingRepository.FindOneByUser(
+	setting, _, findError := tradeJournalSettingUseCase.tradeJournalSettingRepository.FindByUser(
 		executionContext, userID)
 	if findError != nil {
 		return TradeJournalSettingDto{}, findError
@@ -71,7 +71,7 @@ func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) SaveFeeRates(
 func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) ListTags(
 	executionContext context.Context, ownerID uint,
 ) ([]TradeTagDto, error) {
-	setting, _, findError := tradeJournalSettingUseCase.tradeJournalSettingRepository.FindOneByUser(
+	setting, _, findError := tradeJournalSettingUseCase.tradeJournalSettingRepository.FindByUser(
 		executionContext, ownerID)
 	if findError != nil {
 		return nil, findError
@@ -89,7 +89,7 @@ func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) ListTags(
 		}
 	}
 
-	tags, listError := tradeJournalSettingUseCase.tradeTagRepository.FindAllByOwner(executionContext, ownerID)
+	tags, listError := tradeJournalSettingUseCase.tradeTagRepository.ListByOwner(executionContext, ownerID)
 	if listError != nil {
 		return nil, listError
 	}
@@ -173,7 +173,7 @@ func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) DeleteTag(
 func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) findOwnedTag(
 	executionContext context.Context, ownerID uint, id uint,
 ) (TradeTag, error) {
-	tag, findError := tradeJournalSettingUseCase.tradeTagRepository.FindOne(executionContext, id)
+	tag, findError := tradeJournalSettingUseCase.tradeTagRepository.FindByID(executionContext, id)
 	if findError != nil {
 		return TradeTag{}, findError
 	}

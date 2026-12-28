@@ -50,7 +50,7 @@ func (publishedStrategyScriptRepository *PublishedStrategyScriptRepository) With
 	return nil
 }
 
-func (publishedStrategyScriptRepository *PublishedStrategyScriptRepository) FindOne(
+func (publishedStrategyScriptRepository *PublishedStrategyScriptRepository) FindByStrategyScript(
 	executionContext context.Context, strategyScriptID uint,
 ) (strategyscript.PublishedStrategyScript, error) {
 	publication := strategyscript.PublishedStrategyScript{}

@@ -37,7 +37,7 @@ func TestContractPositionStatisticResponses(t *testing.T) {
 
 	t.Run("reads a range earliest first", func(t *testing.T) {
 		engine, statisticRepository := positionStatisticRouterUnderTest(t)
-		statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(
+		statisticRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(
 			[]ContractPositionStatistic{{
 				Symbol: "BTCUSDT", StatisticTime: at(9, 0),
 				OpenInterest: decimal.RequireFromString("106479.865"), OpenInterestValue: decimal.RequireFromString("9262820059.48"),
@@ -58,7 +58,7 @@ func TestContractPositionStatisticResponses(t *testing.T) {
 
 	t.Run("answers an empty stretch with an empty list", func(t *testing.T) {
 		engine, statisticRepository := positionStatisticRouterUnderTest(t)
-		statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		statisticRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]ContractPositionStatistic{}, nil).Once()
 
 		recorder := askFor(engine, "/contract-position-statistics?symbol=BTCUSDT"+aStretch)
@@ -90,7 +90,7 @@ func TestContractPositionStatisticResponses(t *testing.T) {
 
 	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
 		engine, statisticRepository := positionStatisticRouterUnderTest(t)
-		statisticRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		statisticRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, errors.New("storage unreachable")).Once()
 
 		recorder := askFor(engine, "/contract-position-statistics?symbol=BTCUSDT"+aStretch)

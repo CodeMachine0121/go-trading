@@ -43,7 +43,7 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 		endings:              make(chan symbolscreening.SymbolScreeningRun, 4),
 	}
 	candidateRepository := symbolscreening.NewMockSymbolScreeningCandidateRepository(t)
-	candidateRepository.EXPECT().FindByRun(mock.Anything, mock.Anything).Return([]symbolscreening.SymbolScreeningCandidate{
+	candidateRepository.EXPECT().ListByRun(mock.Anything, mock.Anything).Return([]symbolscreening.SymbolScreeningCandidate{
 		{ID: 1, RunID: 9, Position: 1, Symbol: "LINKUSDT", Status: "waiting"},
 	}, nil).Maybe()
 	candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Maybe()

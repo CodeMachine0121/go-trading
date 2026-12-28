@@ -28,12 +28,12 @@ type IContractFundingRateSettlementRepository interface {
 	FindLatestBefore(
 		executionContext context.Context, symbol string, cutoffTime time.Time,
 	) (ContractFundingRateSettlement, bool, error)
-	// FindInRange includes both ends, earliest first, at most limit.
-	FindInRange(
+	// ListInRange includes both ends, earliest first, at most limit.
+	ListInRange(
 		executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 	) ([]ContractFundingRateSettlement, error)
-	// FindInSymbolWindows returns every settlement inside each symbol's own window, both ends included, ordered by symbol then time, with no cap.
-	FindInSymbolWindows(
+	// ListInSymbolWindows returns every settlement inside each symbol's own window, both ends included, ordered by symbol then time, with no cap.
+	ListInSymbolWindows(
 		executionContext context.Context, windows []kcandle.SymbolTimeWindowVo,
 	) ([]ContractFundingRateSettlement, error)
 }
@@ -48,8 +48,8 @@ type IContractMaintenanceMarginTierRepository interface {
 	ReplaceLadders(
 		executionContext context.Context, laddersBySymbol map[string][]ContractMaintenanceMarginTier,
 	) error
-	// FindBySymbol returns the ladder first tier first, empty when none is held.
-	FindBySymbol(executionContext context.Context, symbol string) ([]ContractMaintenanceMarginTier, error)
+	// ListBySymbol returns the ladder first tier first, empty when none is held.
+	ListBySymbol(executionContext context.Context, symbol string) ([]ContractMaintenanceMarginTier, error)
 }
 
 // IContractPositionStatisticArchiveProxy reads one UTC day's archive file per call, returned raw (ratios, blanks absent) for the domain to interpret.
@@ -81,24 +81,24 @@ type IContractPositionStatisticRepository interface {
 	CountInRange(
 		executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
 	) (int, error)
-	// FindInRange includes both ends, earliest first, at most limit.
-	FindInRange(
+	// ListInRange includes both ends, earliest first, at most limit.
+	ListInRange(
 		executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 	) ([]ContractPositionStatistic, error)
-	// FindStatisticTimesInRange includes both ends, earliest first, at most limit, reading only the times so a caller can pick the few it needs.
-	FindStatisticTimesInRange(
+	// ListStatisticTimesInRange includes both ends, earliest first, at most limit, reading only the times so a caller can pick the few it needs.
+	ListStatisticTimesInRange(
 		executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 	) ([]time.Time, error)
-	// FindAtTimes returns the symbol's statistics stamped at exactly these times, earliest first; times with none are skipped.
-	FindAtTimes(
+	// ListAtTimes returns the symbol's statistics stamped at exactly these times, earliest first; times with none are skipped.
+	ListAtTimes(
 		executionContext context.Context, symbol string, statisticTimes []time.Time,
 	) ([]ContractPositionStatistic, error)
 }
 
 // IContractTradingSymbolReader tells the contract market data which contracts are registered and which are followed.
 type IContractTradingSymbolReader interface {
-	FindAll(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error)
-	FindWatched(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error)
+	List(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error)
+	ListWatched(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error)
 	// FindBySymbol returns false when nobody registered the contract.
 	FindBySymbol(executionContext context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error)
 }

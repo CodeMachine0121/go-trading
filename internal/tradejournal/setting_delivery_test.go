@@ -62,7 +62,7 @@ func (fixture tradeJournalSettingRouterUnderTest) send(method string, path strin
 
 func TestTradeJournalSettingRouterFeeRates(t *testing.T) {
 	fixture := newTradeJournalSettingRouterUnderTest(t)
-	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+	fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, testsupport.SignedInViewerID).
 		Return(TradeJournalSetting{}, false, nil).Times(3)
 	fixture.tradeJournalSettingRepository.EXPECT().SaveFeeRates(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, setting TradeJournalSetting) (TradeJournalSetting, error) {
@@ -84,7 +84,7 @@ func TestTradeJournalSettingRouterFeeRates(t *testing.T) {
 
 func TestTradeJournalSettingRouterFailsAsABadGateway(t *testing.T) {
 	fixture := newTradeJournalSettingRouterUnderTest(t)
-	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+	fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, testsupport.SignedInViewerID).
 		Return(TradeJournalSetting{}, false, context.DeadlineExceeded).Times(3)
 
 	assert.Equal(t, http.StatusBadGateway, fixture.send(http.MethodGet, "/users/me/trade-journal-settings", "").Code)
@@ -97,11 +97,11 @@ func TestTradeJournalSettingRouterTags(t *testing.T) {
 		fixture := newTradeJournalSettingRouterUnderTest(t)
 		seededAt := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
 		ownTag := TradeTag{ID: 5, OwnerID: testsupport.SignedInViewerID, Kind: "setup", Name: "突破"}
-		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, testsupport.SignedInViewerID).
 			Return(TradeJournalSetting{DefaultMistakeTagsSeededAt: &seededAt}, true, nil).Once()
-		fixture.tradeTagRepository.EXPECT().FindAllByOwner(mock.Anything, testsupport.SignedInViewerID).Return([]TradeTag{ownTag}, nil).Once()
+		fixture.tradeTagRepository.EXPECT().ListByOwner(mock.Anything, testsupport.SignedInViewerID).Return([]TradeTag{ownTag}, nil).Once()
 		fixture.tradeTagRepository.EXPECT().Create(mock.Anything, mock.Anything).Return(ownTag, nil).Once()
-		fixture.tradeTagRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(ownTag, nil).Times(2)
+		fixture.tradeTagRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(ownTag, nil).Times(2)
 		fixture.tradeTagRepository.EXPECT().Rename(mock.Anything, uint(5), "回踩").
 			Return(TradeTag{ID: 5, OwnerID: testsupport.SignedInViewerID, Kind: "setup", Name: "回踩"}, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(mock.Anything, uint(5)).Return(int64(0), nil).Once()
@@ -124,9 +124,9 @@ func TestTradeJournalSettingRouterTags(t *testing.T) {
 		fixture := newTradeJournalSettingRouterUnderTest(t)
 		ownTag := TradeTag{ID: 5, OwnerID: testsupport.SignedInViewerID, Kind: "mistake", Name: "移動止損"}
 		fixture.tradeTagRepository.EXPECT().Create(mock.Anything, mock.Anything).Return(TradeTag{}, ErrTradeTagNameConflict).Once()
-		fixture.tradeTagRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(ownTag, nil).Once()
+		fixture.tradeTagRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(ownTag, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(mock.Anything, uint(5)).Return(int64(4), nil).Once()
-		fixture.tradeTagRepository.EXPECT().FindOne(mock.Anything, uint(6)).Return(TradeTag{ID: 6, OwnerID: 99}, nil).Once()
+		fixture.tradeTagRepository.EXPECT().FindByID(mock.Anything, uint(6)).Return(TradeTag{ID: 6, OwnerID: 99}, nil).Once()
 
 		duplicate := fixture.send(http.MethodPost, "/users/me/trade-tags", `{"kind":"setup","name":"突破"}`)
 		inUse := fixture.send(http.MethodDelete, "/users/me/trade-tags/5", "")

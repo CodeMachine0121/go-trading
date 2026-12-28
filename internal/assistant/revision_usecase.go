@@ -182,7 +182,7 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) applierFor(
 func (assistantRevisionUseCase *AssistantRevisionUseCase) findActionable(
 	executionContext context.Context, viewerID uint, id uint,
 ) (AssistantPendingRevisionDomain, error) {
-	assistantPendingRevision, findError := assistantRevisionUseCase.pendingRevisionRepository.FindOne(
+	assistantPendingRevision, findError := assistantRevisionUseCase.pendingRevisionRepository.FindByID(
 		executionContext, id)
 	if findError != nil {
 		return AssistantPendingRevisionDomain{}, findError

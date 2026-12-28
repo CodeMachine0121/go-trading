@@ -93,7 +93,7 @@ func (bookingUseCase *StrategyBotRoundBookingUseCase) RecordRound(
 	transactionError := bookingUseCase.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
 			// Locked so a halt from a failed send cannot interleave with this write.
-			storedBot, findError := bookingUseCase.strategyBotRepository.FindOneLocked(transactionContext, id)
+			storedBot, findError := bookingUseCase.strategyBotRepository.FindByIDLocked(transactionContext, id)
 			if findError != nil {
 				return findError
 			}

@@ -76,7 +76,7 @@ func (openingUseCase *ContractTradeOpeningUseCase) Open(
 		return ContractTradeRecordDomain{}, tagError
 	}
 
-	setting, _, settingError := openingUseCase.tradeJournalSettingRepository.FindOneByUser(executionContext, viewerID)
+	setting, _, settingError := openingUseCase.tradeJournalSettingRepository.FindByUser(executionContext, viewerID)
 	if settingError != nil {
 		return ContractTradeRecordDomain{}, settingError
 	}

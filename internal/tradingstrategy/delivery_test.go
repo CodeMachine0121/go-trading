@@ -35,7 +35,7 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	tradingStrategyHandler := tradingstrategy.NewTradingStrategyHandler(
@@ -104,7 +104,7 @@ const aTradingStrategyBody = `{
 }`
 
 func (fixture tradingStrategyRouterUnderTest) expectResolvableStrategyScript() {
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(9)).
 		Return(strategyscript.StrategyScript{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "均線", Script: "//", ResultType: "signal",
 			Parameters: []strategyscript.StrategyScriptParameter{
@@ -157,9 +157,9 @@ func TestTradingStrategyRouterCreatesOneAndAnswersWithIt(t *testing.T) {
 func TestTradingStrategyRouterListsAndReadsThem(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 
-	fixture.tradingStrategyRepository.EXPECT().FindAllByOwner(mock.Anything, testsupport.SignedInViewerID).
+	fixture.tradingStrategyRepository.EXPECT().ListByOwner(mock.Anything, testsupport.SignedInViewerID).
 		Return([]tradingstrategy.TradingStrategy{aStoredTradingStrategyRow()}, nil).Once()
-	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 		Return(aStoredTradingStrategyRow(), nil).Once()
 
 	listResponse := fixture.send(http.MethodGet, "/trading-strategies", "")
@@ -182,10 +182,10 @@ func TestTradingStrategyRouterRewritesAndDeletes(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 	fixture.expectResolvableStrategyScript()
 
-	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 		Return(aStoredTradingStrategyRow(), nil).Maybe()
 	fixture.strategyBotRepository.EXPECT().
-		FindAllByTradingStrategy(mock.Anything, uint(11)).
+		ListByTradingStrategy(mock.Anything, uint(11)).
 		Return([]strategybot.StrategyBot{}, nil).Maybe()
 	fixture.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		Return(aStoredTradingStrategyRow(), nil).Once()
@@ -221,7 +221,7 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 			arrange: func(fixture tradingStrategyRouterUnderTest) {
 				strangers := aStoredTradingStrategyRow()
 				strangers.OwnerID = 4242
-				fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+				fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 					Return(strangers, nil).Once()
 			},
 			method:         http.MethodGet,
@@ -243,10 +243,10 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 		{
 			name: "a rewrite while a following bot runs is a conflict",
 			arrange: func(fixture tradingStrategyRouterUnderTest) {
-				fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+				fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 					Return(aStoredTradingStrategyRow(), nil).Once()
 				fixture.strategyBotRepository.EXPECT().
-					FindAllByTradingStrategy(mock.Anything, uint(11)).
+					ListByTradingStrategy(mock.Anything, uint(11)).
 					Return([]strategybot.StrategyBot{{
 						ID: 3, OwnerID: testsupport.SignedInViewerID, Name: "幣安盯盤",
 						TradingStrategyID: 11, RunState: string(strategybot.StrategyBotRunning),
@@ -260,10 +260,10 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 		{
 			name: "a delete while any bot follows it is a conflict",
 			arrange: func(fixture tradingStrategyRouterUnderTest) {
-				fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+				fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 					Return(aStoredTradingStrategyRow(), nil).Once()
 				fixture.strategyBotRepository.EXPECT().
-					FindAllByTradingStrategy(mock.Anything, uint(11)).
+					ListByTradingStrategy(mock.Anything, uint(11)).
 					Return([]strategybot.StrategyBot{{
 						ID: 3, OwnerID: testsupport.SignedInViewerID, Name: "已停止的",
 						TradingStrategyID: 11, RunState: string(strategybot.StrategyBotStopped),
@@ -280,7 +280,7 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 					ID: 9, OwnerID: 4242, Name: "別人的", Script: "//", ResultType: "signal",
 					Publication: &strategyscript.PublishedStrategyScript{StrategyScriptID: 9},
 				}
-				fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
+				fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(9)).
 					Return(strangersPublishedScript, nil).Once()
 			},
 			method:         http.MethodPost,
@@ -294,7 +294,7 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 				strangersScript := strategyscript.StrategyScript{
 					ID: 9, OwnerID: 4242, Name: "別人的", Script: "//", ResultType: "signal",
 				}
-				fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(9)).
+				fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(9)).
 					Return(strangersScript, nil).Once()
 			},
 			method:         http.MethodPost,
@@ -316,7 +316,7 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 			name: "storage that could not answer is not the caller's fault",
 			arrange: func(fixture tradingStrategyRouterUnderTest) {
 				fixture.tradingStrategyRepository.EXPECT().
-					FindAllByOwner(mock.Anything, testsupport.SignedInViewerID).
+					ListByOwner(mock.Anything, testsupport.SignedInViewerID).
 					Return(nil, errors.New("the database went away")).Once()
 			},
 			method:         http.MethodGet,
@@ -397,9 +397,9 @@ func TestTradingStrategyRouterRefusesATradingMode(t *testing.T) {
 func TestTradingStrategyRouterRefusesAnotherKindOfMarketWordForWord(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 	fixture.expectResolvableStrategyScript()
-	fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
 		Return(aStoredTradingStrategyRow(), nil).Maybe()
-	fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(mock.Anything, uint(11)).
+	fixture.strategyBotRepository.EXPECT().ListByTradingStrategy(mock.Anything, uint(11)).
 		Return([]strategybot.StrategyBot{}, nil).Maybe()
 
 	response := fixture.send(http.MethodPut, "/trading-strategies/11",

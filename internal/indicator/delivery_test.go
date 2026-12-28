@@ -36,13 +36,13 @@ func indicatorRouterStrategyScriptStore(
 	t *testing.T, declaredResultType string,
 ) *strategyscript.StrategyScriptAccessUseCase {
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, indicatorRouterStrategyScriptID).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, indicatorRouterStrategyScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: indicatorRouterStrategyScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 			ResultType: declaredResultType,
 		}, nil).Maybe()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	return strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
@@ -104,7 +104,7 @@ func (fixture indicatorRouterUnderTest) post(body string) *httptest.ResponseReco
 
 func (fixture indicatorRouterUnderTest) expectTwoUsableCandles() {
 	fixture.kCandleRepository.EXPECT().
-		FindLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
+		ListLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
 		Return([]kcandle.KCandle{
 			kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100"),
 		}, nil).Once()
@@ -138,10 +138,10 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 			kCandleAt(time.Date(2025, 3, 1, 14, 0, 0, 0, time.UTC), "100"),
 		}
 		fixture.kCandleSummaryDayRepository.EXPECT().
-			FindDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneHour,
+			ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneHour,
 				time.Date(2025, 3, 1, 12, 0, 0, 0, time.UTC), time.Date(2025, 3, 1, 14, 0, 0, 0, time.UTC)).
 			Return(nil, nil).Once()
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
 				inRange := []kcandle.KCandle{}
 				for _, storedCandle := range storedCandles {
@@ -204,7 +204,7 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 		// Two buckets asked for, one stored: a success carrying the shortfall so the caller can explain the shorter line.
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
+			ListLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
 			Return([]kcandle.KCandle{kCandleAt(at(9, 0), "100")}, nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -221,7 +221,7 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 		// The two numbers are returned as fields so callers don't have to parse the message.
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
+			ListLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
 			Return(nil, nil).Once()
 
 		recorder := fixture.post(indicatorBody)
@@ -271,7 +271,7 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 	t.Run("reports a storage failure as a bad gateway", func(t *testing.T) {
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
+			ListLatestBefore(mock.Anything, "BTCUSDT", indicatorRouterNow, 3).
 			Return(nil, errors.New("storage unreachable")).Once()
 
 		recorder := fixture.post(indicatorBody)

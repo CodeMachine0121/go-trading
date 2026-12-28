@@ -196,7 +196,7 @@ func TestUserRouterSignIn(t *testing.T) {
 	t.Run("answers with both proofs and both moments", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, "james@example.com").
+			FindByEmail(mock.Anything, "james@example.com").
 			Return(aStoredUserRow(7), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.expectSessionOpened()
@@ -223,7 +223,7 @@ func TestUserRouterSignIn(t *testing.T) {
 	t.Run("answers unauthorized with the one sentence a failed sign-in has", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(aStoredUserRow(7), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 
@@ -241,7 +241,7 @@ func TestUserRouterSignIn(t *testing.T) {
 		shutUser.FailedSignInCount = 3
 		shutUser.LockedUntil = &shutUntil
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(shutUser, nil).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions", aCredentialsBody, "")
@@ -262,7 +262,7 @@ func TestUserRouterSignIn(t *testing.T) {
 	t.Run("answers service unavailable when there is no key to sign with", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(aStoredUserRow(7), nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(true).Once()
 		fixture.refreshTokenProxy.EXPECT().
@@ -281,7 +281,7 @@ func TestUserRouterSignIn(t *testing.T) {
 	t.Run("answers bad gateway when storage broke", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOneByEmail(mock.Anything, mock.Anything).
+			FindByEmail(mock.Anything, mock.Anything).
 			Return(User{}, errors.New("find user by email: connection closed")).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions", aCredentialsBody, "")
@@ -297,7 +297,7 @@ func TestUserRouterGetCurrentUser(t *testing.T) {
 			UserIdentifiedBy("a-signed-token").
 			Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(aStoredUserRow(7), nil).Once()
 
 		recorder := fixture.send(http.MethodGet, "/users/me", "", "Bearer a-signed-token")
@@ -311,7 +311,7 @@ func TestUserRouterGetCurrentUser(t *testing.T) {
 		administrator := aStoredUserRow(7)
 		administrator.IsEnabled, administrator.IsAdmin = true, true
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).Once()
-		fixture.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(administrator, nil).Once()
+		fixture.userRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(administrator, nil).Once()
 
 		recorder := fixture.send(http.MethodGet, "/users/me", "", "Bearer a-signed-token")
 
@@ -326,7 +326,7 @@ func TestUserRouterGetCurrentUser(t *testing.T) {
 			UserIdentifiedBy("a-signed-token").
 			Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(aStoredUserRow(7), nil).Once()
 
 		recorder := fixture.send(http.MethodGet, "/users/me", "", "Bearer a-signed-token")
@@ -341,7 +341,7 @@ func TestUserRouterGetCurrentUser(t *testing.T) {
 			UserIdentifiedBy("a-signed-token").
 			Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(aLetInUserRow(7), nil).Once()
 
 		recorder := fixture.send(http.MethodGet, "/users/me", "", "Bearer a-signed-token")
@@ -357,7 +357,7 @@ func TestUserRouterGetCurrentUser(t *testing.T) {
 			UserIdentifiedBy("a-signed-token").
 			Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(aStoredUserRow(7), nil).Once()
 
 		recorder := fixture.send(http.MethodGet, "/users/me", "", "bearer a-signed-token")
@@ -405,7 +405,7 @@ func TestUserRouterGetCurrentUser(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.accessTokenProxy.EXPECT().UserIdentifiedBy(mock.Anything).Return(uint(7), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(User{}, errors.New("find user: connection closed")).Once()
 
 		recorder := fixture.send(http.MethodGet, "/users/me", "", "Bearer a-signed-token")
@@ -433,10 +433,10 @@ func TestUserRouterRenewSession(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.refreshTokenProxy.EXPECT().DigestOf("a-refresh-token").Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, "a-digest").
+			FindByDigest(mock.Anything, "a-digest").
 			Return(aStoredSessionRow(), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).
+			FindByID(mock.Anything, uint(7)).
 			Return(aStoredUserRow(7), nil).Once()
 		fixture.refreshTokenProxy.EXPECT().
 			Mint().
@@ -477,7 +477,7 @@ func TestUserRouterRenewSession(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.refreshTokenProxy.EXPECT().DigestOf(mock.Anything).Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(Session{}, ErrSessionNotFound).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions/renewal", aRenewalBody, "")
@@ -490,10 +490,10 @@ func TestUserRouterRenewSession(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.refreshTokenProxy.EXPECT().DigestOf(mock.Anything).Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(aStoredSessionRow(), nil).Once()
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, mock.Anything).
+			FindByID(mock.Anything, mock.Anything).
 			Return(aStoredUserRow(7), nil).Once()
 		fixture.refreshTokenProxy.EXPECT().
 			Mint().
@@ -511,7 +511,7 @@ func TestUserRouterRenewSession(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.refreshTokenProxy.EXPECT().DigestOf(mock.Anything).Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(Session{}, errors.New("find session: connection closed")).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions/renewal", aRenewalBody, "")
@@ -525,7 +525,7 @@ func TestUserRouterRevokeSession(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.refreshTokenProxy.EXPECT().DigestOf("a-refresh-token").Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, "a-digest").
+			FindByDigest(mock.Anything, "a-digest").
 			Return(aStoredSessionRow(), nil).Once()
 		fixture.sessionRepository.EXPECT().RevokeChain(mock.Anything, "a-chain").Return(nil).Once()
 
@@ -540,7 +540,7 @@ func TestUserRouterRevokeSession(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.refreshTokenProxy.EXPECT().DigestOf(mock.Anything).Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(Session{}, ErrSessionNotFound).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions/revocation", aRenewalBody, "")
@@ -560,7 +560,7 @@ func TestUserRouterRevokeSession(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.refreshTokenProxy.EXPECT().DigestOf(mock.Anything).Return("a-digest").Once()
 		fixture.sessionRepository.EXPECT().
-			FindOneByDigest(mock.Anything, mock.Anything).
+			FindByDigest(mock.Anything, mock.Anything).
 			Return(Session{}, errors.New("find session: connection closed")).Once()
 
 		recorder := fixture.send(http.MethodPost, "/sessions/revocation", aRenewalBody, "")
@@ -580,7 +580,7 @@ func TestUserRouterChangePassword(t *testing.T) {
 	t.Run("a change that goes through answers with no content at all", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, signedInViewerID).
+			FindByID(mock.Anything, signedInViewerID).
 			Return(signedInUser, nil).Once()
 		fixture.passwordProofProxy.EXPECT().
 			Matches("correct horse", "the-stored-proof").
@@ -600,7 +600,7 @@ func TestUserRouterChangePassword(t *testing.T) {
 	t.Run("the wrong current password is forbidden, not unauthorised", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, signedInViewerID).
+			FindByID(mock.Anything, signedInViewerID).
 			Return(signedInUser, nil).Once()
 		fixture.passwordProofProxy.EXPECT().Matches(mock.Anything, mock.Anything).Return(false).Once()
 
@@ -644,7 +644,7 @@ func TestUserRouterChangePassword(t *testing.T) {
 	t.Run("storage failing is reported as the system's problem", func(t *testing.T) {
 		fixture := newUserRouterUnderTest(t)
 		fixture.userRepository.EXPECT().
-			FindOne(mock.Anything, signedInViewerID).
+			FindByID(mock.Anything, signedInViewerID).
 			Return(User{}, errors.New("the database is not there")).Once()
 
 		response := fixture.changePassword(`{"currentPassword":"correct horse","newPassword":"battery staple"}`)

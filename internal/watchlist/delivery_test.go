@@ -121,7 +121,7 @@ func TestAnActivatedUserAddsASymbolToTheWatchlist(t *testing.T) {
 			return nil
 		}).Once()
 	// Joining the watchlist catches the symbol up; the source has nothing new.
-	fixture.kCandleRepository.EXPECT().FindLatest(mock.Anything, "ETHUSDT", 1).Return([]kcandle.KCandle{}, nil).Once()
+	fixture.kCandleRepository.EXPECT().ListLatest(mock.Anything, "ETHUSDT", 1).Return([]kcandle.KCandle{}, nil).Once()
 	fixture.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).Return([]kcandle.MarketKCandleVo{}, nil).Once()
 	request := httptest.NewRequest(http.MethodPost, "/watchlist", strings.NewReader(`{"symbol":"ETHUSDT","market":"crypto"}`))
 	request.Header.Set("Content-Type", "application/json")

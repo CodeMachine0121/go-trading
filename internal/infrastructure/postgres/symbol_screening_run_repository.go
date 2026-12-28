@@ -36,7 +36,7 @@ func (runRepository *SymbolScreeningRunRepository) Save(
 	return run, nil
 }
 
-func (runRepository *SymbolScreeningRunRepository) FindOneOwned(
+func (runRepository *SymbolScreeningRunRepository) FindByOwnerAndID(
 	executionContext context.Context, ownerID uint, id uint,
 ) (symbolscreening.SymbolScreeningRun, bool, error) {
 	run := symbolscreening.SymbolScreeningRun{}
@@ -54,7 +54,7 @@ func (runRepository *SymbolScreeningRunRepository) FindOneOwned(
 	return run, true, nil
 }
 
-func (runRepository *SymbolScreeningRunRepository) FindPageByOwner(
+func (runRepository *SymbolScreeningRunRepository) ListPageByOwner(
 	executionContext context.Context, ownerID uint, query symbolscreening.SymbolScreeningRunListQueryDto,
 ) ([]symbolscreening.SymbolScreeningRun, int64, error) {
 	matching := runRepository.database.within(executionContext).

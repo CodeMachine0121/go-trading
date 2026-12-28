@@ -29,7 +29,7 @@ func (underTest symbolScreeningUnderTest) writesDownEveryStep(run SymbolScreenin
 			*steps = append(*steps, "read the margin ladders")
 			return nil, nil
 		}).Once()
-	underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).
+	underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).
 		RunAndReturn(func(context.Context, uint) ([]SymbolScreeningCandidate, error) {
 			*steps = append(*steps, "read the candidates")
 			return screeningCandidates(symbols...), nil
@@ -167,7 +167,7 @@ func TestSymbolScreeningFetchesOnlyTheCandlesItIsMissing(t *testing.T) {
 			underTest.runWritesSucceed()
 			underTest.scriptTradesEveryTenBars()
 			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "LINKUSDT").Return(screeningListing("LINKUSDT"), nil).Once()
-			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", fetchStart, screeningPeriodEnd).
+			underTest.kCandleRepository.EXPECT().ListInRange(mock.Anything, "LINKUSDT", "1d", fetchStart, screeningPeriodEnd).
 				Return(testCase.kept, nil).Once()
 			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, kcandle.AggregatedKCandleFetchWindowVo{
 				Symbol: "LINKUSDT", Interval: "1d", Step: screeningDay,
@@ -176,7 +176,7 @@ func TestSymbolScreeningFetchesOnlyTheCandlesItIsMissing(t *testing.T) {
 			underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.MatchedBy(func(items []SymbolScreeningKCandle) bool {
 				return len(items) == len(allBars)-testCase.expectedFetchFrom
 			})).Return(nil).Once()
-			underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).Return(nil, nil).Once()
+			underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).Return(nil, nil).Once()
 			underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, "LINKUSDT", mock.Anything).Return(nil, nil).Once()
 			underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.MatchedBy(func(items []SymbolScreeningFundingRateSettlement) bool { return len(items) == 0 })).Return(nil).Once()
 
@@ -203,7 +203,7 @@ func TestSymbolScreeningKeepsWhatItFetchedWithTheMomentItWasFetched(t *testing.T
 	underTest.scriptTradesEveryTenBars()
 	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "LINKUSDT").Return(tradingsymbol.ContractSymbolListingVo{
 		IsListed: true, IsKnownToVenue: true, Specification: screeningSpecification}, nil).Once()
-	underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).Return(nil, nil).Once()
+	underTest.kCandleRepository.EXPECT().ListInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).Return(nil, nil).Once()
 	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).Return(bars, nil).Once()
 	keptKCandles := []SymbolScreeningKCandle{}
 	underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).
@@ -211,7 +211,7 @@ func TestSymbolScreeningKeepsWhatItFetchedWithTheMomentItWasFetched(t *testing.T
 			keptKCandles = kCandles
 			return nil
 		}).Once()
-	underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).Return(nil, nil).Once()
+	underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).Return(nil, nil).Once()
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, "LINKUSDT", mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlementVo{
 			{Symbol: "LINKUSDT", SettlementTime: settledEarly, FundingRate: decimal.RequireFromString("0.0001")},
@@ -280,11 +280,11 @@ func TestSymbolScreeningFetchesOnlyTheSettlementsItIsMissing(t *testing.T) {
 			underTest.runWritesSucceed()
 			underTest.scriptTradesEveryTenBars()
 			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "LINKUSDT").Return(screeningListing("LINKUSDT"), nil).Once()
-			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).Return(nil, nil).Once()
+			underTest.kCandleRepository.EXPECT().ListInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).Return(nil, nil).Once()
 			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).
 				Return(dailyBars("LINKUSDT", fetchStart.Add(400*screeningDay), 0.01), nil).Once()
 			underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Once()
-			underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", settlementStart, screeningPeriodEnd).
+			underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, "LINKUSDT", settlementStart, screeningPeriodEnd).
 				Return(testCase.kept, nil).Once()
 			if testCase.isAskedFor {
 				underTest.fundingRateProxy.EXPECT().

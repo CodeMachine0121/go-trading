@@ -219,12 +219,12 @@ func (_m *MockAssistantPendingRevisionRepository) EXPECT() *MockAssistantPending
 	return &MockAssistantPendingRevisionRepository_Expecter{mock: &_m.Mock}
 }
 
-// FindOne provides a mock function for the type MockAssistantPendingRevisionRepository
-func (_mock *MockAssistantPendingRevisionRepository) FindOne(executionContext context.Context, id uint) (AssistantPendingRevision, error) {
+// FindByID provides a mock function for the type MockAssistantPendingRevisionRepository
+func (_mock *MockAssistantPendingRevisionRepository) FindByID(executionContext context.Context, id uint) (AssistantPendingRevision, error) {
 	ret := _mock.Called(executionContext, id)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOne")
+		panic("no return value specified for FindByID")
 	}
 
 	var r0 AssistantPendingRevision
@@ -245,19 +245,19 @@ func (_mock *MockAssistantPendingRevisionRepository) FindOne(executionContext co
 	return r0, r1
 }
 
-// MockAssistantPendingRevisionRepository_FindOne_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOne'
-type MockAssistantPendingRevisionRepository_FindOne_Call struct {
+// MockAssistantPendingRevisionRepository_FindByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByID'
+type MockAssistantPendingRevisionRepository_FindByID_Call struct {
 	*mock.Call
 }
 
-// FindOne is a helper method to define mock.On call
+// FindByID is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - id uint
-func (_e *MockAssistantPendingRevisionRepository_Expecter) FindOne(executionContext any, id any) *MockAssistantPendingRevisionRepository_FindOne_Call {
-	return &MockAssistantPendingRevisionRepository_FindOne_Call{Call: _e.mock.On("FindOne", executionContext, id)}
+func (_e *MockAssistantPendingRevisionRepository_Expecter) FindByID(executionContext any, id any) *MockAssistantPendingRevisionRepository_FindByID_Call {
+	return &MockAssistantPendingRevisionRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
 }
 
-func (_c *MockAssistantPendingRevisionRepository_FindOne_Call) Run(run func(executionContext context.Context, id uint)) *MockAssistantPendingRevisionRepository_FindOne_Call {
+func (_c *MockAssistantPendingRevisionRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockAssistantPendingRevisionRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -275,12 +275,12 @@ func (_c *MockAssistantPendingRevisionRepository_FindOne_Call) Run(run func(exec
 	return _c
 }
 
-func (_c *MockAssistantPendingRevisionRepository_FindOne_Call) Return(assistantPendingRevision AssistantPendingRevision, err error) *MockAssistantPendingRevisionRepository_FindOne_Call {
+func (_c *MockAssistantPendingRevisionRepository_FindByID_Call) Return(assistantPendingRevision AssistantPendingRevision, err error) *MockAssistantPendingRevisionRepository_FindByID_Call {
 	_c.Call.Return(assistantPendingRevision, err)
 	return _c
 }
 
-func (_c *MockAssistantPendingRevisionRepository_FindOne_Call) RunAndReturn(run func(executionContext context.Context, id uint) (AssistantPendingRevision, error)) *MockAssistantPendingRevisionRepository_FindOne_Call {
+func (_c *MockAssistantPendingRevisionRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (AssistantPendingRevision, error)) *MockAssistantPendingRevisionRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1232,12 +1232,78 @@ func (_c *MockConversationRepository_FailRunningTurnsOutside_Call) RunAndReturn(
 	return _c
 }
 
-// FindAllOwnedBy provides a mock function for the type MockConversationRepository
-func (_mock *MockConversationRepository) FindAllOwnedBy(executionContext context.Context, ownerID uint) ([]Conversation, error) {
+// FindByID provides a mock function for the type MockConversationRepository
+func (_mock *MockConversationRepository) FindByID(executionContext context.Context, id uint) (Conversation, error) {
+	ret := _mock.Called(executionContext, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for FindByID")
+	}
+
+	var r0 Conversation
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (Conversation, error)); ok {
+		return returnFunc(executionContext, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) Conversation); ok {
+		r0 = returnFunc(executionContext, id)
+	} else {
+		r0 = ret.Get(0).(Conversation)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
+		r1 = returnFunc(executionContext, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockConversationRepository_FindByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByID'
+type MockConversationRepository_FindByID_Call struct {
+	*mock.Call
+}
+
+// FindByID is a helper method to define mock.On call
+//   - executionContext context.Context
+//   - id uint
+func (_e *MockConversationRepository_Expecter) FindByID(executionContext any, id any) *MockConversationRepository_FindByID_Call {
+	return &MockConversationRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
+}
+
+func (_c *MockConversationRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockConversationRepository_FindByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uint
+		if args[1] != nil {
+			arg1 = args[1].(uint)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockConversationRepository_FindByID_Call) Return(conversation Conversation, err error) *MockConversationRepository_FindByID_Call {
+	_c.Call.Return(conversation, err)
+	return _c
+}
+
+func (_c *MockConversationRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (Conversation, error)) *MockConversationRepository_FindByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListByOwner provides a mock function for the type MockConversationRepository
+func (_mock *MockConversationRepository) ListByOwner(executionContext context.Context, ownerID uint) ([]Conversation, error) {
 	ret := _mock.Called(executionContext, ownerID)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindAllOwnedBy")
+		panic("no return value specified for ListByOwner")
 	}
 
 	var r0 []Conversation
@@ -1260,19 +1326,19 @@ func (_mock *MockConversationRepository) FindAllOwnedBy(executionContext context
 	return r0, r1
 }
 
-// MockConversationRepository_FindAllOwnedBy_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindAllOwnedBy'
-type MockConversationRepository_FindAllOwnedBy_Call struct {
+// MockConversationRepository_ListByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListByOwner'
+type MockConversationRepository_ListByOwner_Call struct {
 	*mock.Call
 }
 
-// FindAllOwnedBy is a helper method to define mock.On call
+// ListByOwner is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - ownerID uint
-func (_e *MockConversationRepository_Expecter) FindAllOwnedBy(executionContext any, ownerID any) *MockConversationRepository_FindAllOwnedBy_Call {
-	return &MockConversationRepository_FindAllOwnedBy_Call{Call: _e.mock.On("FindAllOwnedBy", executionContext, ownerID)}
+func (_e *MockConversationRepository_Expecter) ListByOwner(executionContext any, ownerID any) *MockConversationRepository_ListByOwner_Call {
+	return &MockConversationRepository_ListByOwner_Call{Call: _e.mock.On("ListByOwner", executionContext, ownerID)}
 }
 
-func (_c *MockConversationRepository_FindAllOwnedBy_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockConversationRepository_FindAllOwnedBy_Call {
+func (_c *MockConversationRepository_ListByOwner_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockConversationRepository_ListByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1290,78 +1356,12 @@ func (_c *MockConversationRepository_FindAllOwnedBy_Call) Run(run func(execution
 	return _c
 }
 
-func (_c *MockConversationRepository_FindAllOwnedBy_Call) Return(conversations []Conversation, err error) *MockConversationRepository_FindAllOwnedBy_Call {
+func (_c *MockConversationRepository_ListByOwner_Call) Return(conversations []Conversation, err error) *MockConversationRepository_ListByOwner_Call {
 	_c.Call.Return(conversations, err)
 	return _c
 }
 
-func (_c *MockConversationRepository_FindAllOwnedBy_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) ([]Conversation, error)) *MockConversationRepository_FindAllOwnedBy_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// FindOne provides a mock function for the type MockConversationRepository
-func (_mock *MockConversationRepository) FindOne(executionContext context.Context, id uint) (Conversation, error) {
-	ret := _mock.Called(executionContext, id)
-
-	if len(ret) == 0 {
-		panic("no return value specified for FindOne")
-	}
-
-	var r0 Conversation
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (Conversation, error)); ok {
-		return returnFunc(executionContext, id)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) Conversation); ok {
-		r0 = returnFunc(executionContext, id)
-	} else {
-		r0 = ret.Get(0).(Conversation)
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, id)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockConversationRepository_FindOne_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOne'
-type MockConversationRepository_FindOne_Call struct {
-	*mock.Call
-}
-
-// FindOne is a helper method to define mock.On call
-//   - executionContext context.Context
-//   - id uint
-func (_e *MockConversationRepository_Expecter) FindOne(executionContext any, id any) *MockConversationRepository_FindOne_Call {
-	return &MockConversationRepository_FindOne_Call{Call: _e.mock.On("FindOne", executionContext, id)}
-}
-
-func (_c *MockConversationRepository_FindOne_Call) Run(run func(executionContext context.Context, id uint)) *MockConversationRepository_FindOne_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 uint
-		if args[1] != nil {
-			arg1 = args[1].(uint)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockConversationRepository_FindOne_Call) Return(conversation Conversation, err error) *MockConversationRepository_FindOne_Call {
-	_c.Call.Return(conversation, err)
-	return _c
-}
-
-func (_c *MockConversationRepository_FindOne_Call) RunAndReturn(run func(executionContext context.Context, id uint) (Conversation, error)) *MockConversationRepository_FindOne_Call {
+func (_c *MockConversationRepository_ListByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) ([]Conversation, error)) *MockConversationRepository_ListByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }

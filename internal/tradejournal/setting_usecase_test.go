@@ -51,7 +51,7 @@ var errStorageDown = errors.New("storage down")
 func TestTradeJournalSettingUseCaseFeeRates(t *testing.T) {
 	t.Run("a person who never set rates gets none", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
-		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 			Return(TradeJournalSetting{}, false, nil).Once()
 
 		settingDto, err := fixture.useCase.GetSetting(context.Background(), journalOwnerID)
@@ -63,7 +63,7 @@ func TestTradeJournalSettingUseCaseFeeRates(t *testing.T) {
 
 	t.Run("rates are saved for the person", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
-		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 			Return(TradeJournalSetting{}, false, nil).Once()
 		fixture.tradeJournalSettingRepository.EXPECT().SaveFeeRates(mock.Anything, TradeJournalSetting{
 			UserID: journalOwnerID, MakerFeeRate: percentage("0.02"), TakerFeeRate: percentage("0.05"),
@@ -80,7 +80,7 @@ func TestTradeJournalSettingUseCaseFeeRates(t *testing.T) {
 
 	t.Run("a negative rate is refused before anything is written", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
-		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 			Return(TradeJournalSetting{}, false, nil).Once()
 
 		_, err := fixture.useCase.SaveFeeRates(context.Background(), journalOwnerID,
@@ -92,7 +92,7 @@ func TestTradeJournalSettingUseCaseFeeRates(t *testing.T) {
 
 	t.Run("storage failures come back as they are", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
-		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 			Return(TradeJournalSetting{}, false, errStorageDown).Times(2)
 
 		_, getError := fixture.useCase.GetSetting(context.Background(), journalOwnerID)
@@ -104,7 +104,7 @@ func TestTradeJournalSettingUseCaseFeeRates(t *testing.T) {
 
 	t.Run("a failed save comes back as it is", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
-		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 			Return(TradeJournalSetting{}, false, nil).Once()
 		fixture.tradeJournalSettingRepository.EXPECT().SaveFeeRates(mock.Anything, mock.Anything).
 			Return(TradeJournalSetting{}, errStorageDown).Once()
@@ -118,7 +118,7 @@ func TestTradeJournalSettingUseCaseFeeRates(t *testing.T) {
 func TestTradeJournalSettingUseCaseListTags(t *testing.T) {
 	t.Run("the first listing hands out the five default mistake tags", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
-		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 			Return(TradeJournalSetting{}, false, nil).Once()
 		seeded := []TradeTag{}
 		fixture.tradeTagRepository.EXPECT().CreateIfAbsent(mock.Anything, mock.Anything).
@@ -127,7 +127,7 @@ func TestTradeJournalSettingUseCaseListTags(t *testing.T) {
 				return nil
 			}).Once()
 		fixture.tradeJournalSettingRepository.EXPECT().MarkDefaultMistakeTagsSeeded(mock.Anything, journalOwnerID, journalMoment).Return(nil).Once()
-		fixture.tradeTagRepository.EXPECT().FindAllByOwner(mock.Anything, journalOwnerID).
+		fixture.tradeTagRepository.EXPECT().ListByOwner(mock.Anything, journalOwnerID).
 			RunAndReturn(func(context.Context, uint) ([]TradeTag, error) { return seeded, nil }).Once()
 
 		tagDtos, err := fixture.useCase.ListTags(context.Background(), journalOwnerID)
@@ -144,9 +144,9 @@ func TestTradeJournalSettingUseCaseListTags(t *testing.T) {
 	t.Run("deleted defaults do not come back", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
 		seededAt := journalMoment.Add(-time.Hour)
-		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+		fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 			Return(TradeJournalSetting{DefaultMistakeTagsSeededAt: &seededAt}, true, nil).Once()
-		fixture.tradeTagRepository.EXPECT().FindAllByOwner(mock.Anything, journalOwnerID).Return([]TradeTag{}, nil).Once()
+		fixture.tradeTagRepository.EXPECT().ListByOwner(mock.Anything, journalOwnerID).Return([]TradeTag{}, nil).Once()
 
 		tagDtos, err := fixture.useCase.ListTags(context.Background(), journalOwnerID)
 
@@ -158,25 +158,25 @@ func TestTradeJournalSettingUseCaseListTags(t *testing.T) {
 		seededAt := journalMoment
 		for name, arrange := range map[string]func(fixture tradeJournalSettingUseCaseUnderTest){
 			"reading the setting": func(fixture tradeJournalSettingUseCaseUnderTest) {
-				fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+				fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 					Return(TradeJournalSetting{}, false, errStorageDown).Once()
 			},
 			"seeding": func(fixture tradeJournalSettingUseCaseUnderTest) {
-				fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+				fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 					Return(TradeJournalSetting{}, false, nil).Once()
 				fixture.tradeTagRepository.EXPECT().CreateIfAbsent(mock.Anything, mock.Anything).Return(errStorageDown).Once()
 			},
 			"marking": func(fixture tradeJournalSettingUseCaseUnderTest) {
-				fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+				fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 					Return(TradeJournalSetting{}, false, nil).Once()
 				fixture.tradeTagRepository.EXPECT().CreateIfAbsent(mock.Anything, mock.Anything).Return(nil).Once()
 				fixture.tradeJournalSettingRepository.EXPECT().MarkDefaultMistakeTagsSeeded(
 					mock.Anything, journalOwnerID, journalMoment).Return(errStorageDown).Once()
 			},
 			"listing": func(fixture tradeJournalSettingUseCaseUnderTest) {
-				fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+				fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 					Return(TradeJournalSetting{DefaultMistakeTagsSeededAt: &seededAt}, true, nil).Once()
-				fixture.tradeTagRepository.EXPECT().FindAllByOwner(mock.Anything, journalOwnerID).Return(nil, errStorageDown).Once()
+				fixture.tradeTagRepository.EXPECT().ListByOwner(mock.Anything, journalOwnerID).Return(nil, errStorageDown).Once()
 			},
 		} {
 			t.Run(name, func(t *testing.T) {
@@ -224,7 +224,7 @@ func TestTradeJournalSettingUseCaseTags(t *testing.T) {
 
 	t.Run("a tag is renamed within its kind", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
-		fixture.tradeTagRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(ownTag, nil).Once()
+		fixture.tradeTagRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(ownTag, nil).Once()
 		fixture.tradeTagRepository.EXPECT().Rename(mock.Anything, uint(5), "放寬止損").
 			Return(TradeTag{ID: 5, OwnerID: journalOwnerID, Kind: "mistake", Name: "放寬止損"}, nil).Once()
 
@@ -236,8 +236,8 @@ func TestTradeJournalSettingUseCaseTags(t *testing.T) {
 
 	t.Run("renaming refuses a blank name, somebody else's tag and a failed write", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
-		fixture.tradeTagRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(ownTag, nil).Times(2)
-		fixture.tradeTagRepository.EXPECT().FindOne(mock.Anything, uint(6)).Return(strangersTag, nil).Once()
+		fixture.tradeTagRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(ownTag, nil).Times(2)
+		fixture.tradeTagRepository.EXPECT().FindByID(mock.Anything, uint(6)).Return(strangersTag, nil).Once()
 		fixture.tradeTagRepository.EXPECT().Rename(mock.Anything, uint(5), "追價進場").
 			Return(TradeTag{}, ErrTradeTagNameConflict).Once()
 
@@ -252,7 +252,7 @@ func TestTradeJournalSettingUseCaseTags(t *testing.T) {
 
 	t.Run("a tag still carried by trades cannot be deleted", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
-		fixture.tradeTagRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(ownTag, nil).Once()
+		fixture.tradeTagRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(ownTag, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(mock.Anything, uint(5)).Return(int64(4), nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().CountByTag(mock.Anything, uint(5)).Return(int64(0), nil).Once()
 
@@ -264,7 +264,7 @@ func TestTradeJournalSettingUseCaseTags(t *testing.T) {
 
 	t.Run("a tag carried only by a spot trade cannot be deleted either", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
-		fixture.tradeTagRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(ownTag, nil).Once()
+		fixture.tradeTagRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(ownTag, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(mock.Anything, uint(5)).Return(int64(0), nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().CountByTag(mock.Anything, uint(5)).Return(int64(1), nil).Once()
 
@@ -276,7 +276,7 @@ func TestTradeJournalSettingUseCaseTags(t *testing.T) {
 
 	t.Run("a failed spot count stops the delete", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
-		fixture.tradeTagRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(ownTag, nil).Once()
+		fixture.tradeTagRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(ownTag, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(mock.Anything, uint(5)).Return(int64(0), nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().CountByTag(mock.Anything, uint(5)).Return(int64(0), errStorageDown).Once()
 
@@ -285,7 +285,7 @@ func TestTradeJournalSettingUseCaseTags(t *testing.T) {
 
 	t.Run("an unused tag is deleted", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
-		fixture.tradeTagRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(ownTag, nil).Once()
+		fixture.tradeTagRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(ownTag, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(mock.Anything, uint(5)).Return(int64(0), nil).Once()
 		fixture.spotTradeRecordRepository.EXPECT().CountByTag(mock.Anything, uint(5)).Return(int64(0), nil).Once()
 		fixture.tradeTagRepository.EXPECT().Delete(mock.Anything, uint(5)).Return(nil).Once()
@@ -295,9 +295,9 @@ func TestTradeJournalSettingUseCaseTags(t *testing.T) {
 
 	t.Run("deleting refuses somebody else's or a missing tag and reports a failed count", func(t *testing.T) {
 		fixture := newTradeJournalSettingUseCaseUnderTest(t)
-		fixture.tradeTagRepository.EXPECT().FindOne(mock.Anything, uint(6)).Return(strangersTag, nil).Once()
-		fixture.tradeTagRepository.EXPECT().FindOne(mock.Anything, uint(9)).Return(TradeTag{}, TradeTagNotFound(9)).Once()
-		fixture.tradeTagRepository.EXPECT().FindOne(mock.Anything, uint(5)).Return(ownTag, nil).Once()
+		fixture.tradeTagRepository.EXPECT().FindByID(mock.Anything, uint(6)).Return(strangersTag, nil).Once()
+		fixture.tradeTagRepository.EXPECT().FindByID(mock.Anything, uint(9)).Return(TradeTag{}, TradeTagNotFound(9)).Once()
+		fixture.tradeTagRepository.EXPECT().FindByID(mock.Anything, uint(5)).Return(ownTag, nil).Once()
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(mock.Anything, uint(5)).Return(int64(0), errStorageDown).Once()
 
 		require.ErrorIs(t, fixture.useCase.DeleteTag(context.Background(), journalOwnerID, 6), ErrTradeTagNotFound)

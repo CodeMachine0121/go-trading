@@ -37,7 +37,7 @@ func (kCandleHistorySyncRunRepository *KCandleHistorySyncRunRepository) Save(
 	return syncRun, nil
 }
 
-func (kCandleHistorySyncRunRepository *KCandleHistorySyncRunRepository) FindOne(
+func (kCandleHistorySyncRunRepository *KCandleHistorySyncRunRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (kcandle.KCandleHistorySyncRun, bool, error) {
 	syncRun := kcandle.KCandleHistorySyncRun{}

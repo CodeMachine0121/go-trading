@@ -149,7 +149,7 @@ func journalState(progress ContractOrderProgressVo, executed string, averagePric
 
 func (journal *journalledExecution) useCase() *ContractAutoOrderUseCase {
 	orders := NewMockContractAutoOrderRepository(journal.t)
-	orders.EXPECT().FindDispatchCandidates(mock.Anything, 200).Return([]ContractAutoOrder{journal.order}, nil).Maybe()
+	orders.EXPECT().ListDispatchCandidates(mock.Anything, 200).Return([]ContractAutoOrder{journal.order}, nil).Maybe()
 	orders.EXPECT().Claim(mock.Anything, journalOrderID, journalReplica, mock.Anything, mock.Anything).
 		RunAndReturn(func(writeContext context.Context, _ uint, _ string, moment time.Time, until time.Time) (bool, error) {
 			claimError := journal.store(writeContext, "claim", moment.Format(time.TimeOnly)+" to "+until.Format(time.TimeOnly))
@@ -192,7 +192,7 @@ func (journal *journalledExecution) useCase() *ContractAutoOrderUseCase {
 				true, journal.failures["read tick size"]
 		}).Maybe()
 	keys := binancetradingkey.NewMockBinanceTradingKeyRepository(journal.t)
-	keys.EXPECT().FindOneByUser(mock.Anything, journalOwnerID).
+	keys.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 		RunAndReturn(func(context.Context, uint) (binancetradingkey.BinanceTradingKey, error) {
 			journal.write("read key")
 
@@ -781,7 +781,7 @@ func TestAutoOrdersAreCarriedOutSideBySideUpToTheLimit(t *testing.T) {
 				ID: id + 1, StrategyBotID: id + 1, Symbol: "BTCUSDT", TargetPosition: "flat", Status: string(ContractAutoOrderReady),
 			})
 		}
-		orders.EXPECT().FindDispatchCandidates(mock.Anything, 200).Return(candidates, nil).Once()
+		orders.EXPECT().ListDispatchCandidates(mock.Anything, 200).Return(candidates, nil).Once()
 		inHand := atomic.Int32{}
 		mayGoOn := make(chan struct{})
 		orders.EXPECT().Claim(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -801,7 +801,7 @@ func TestAutoOrdersAreCarriedOutSideBySideUpToTheLimit(t *testing.T) {
 		symbols := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 		symbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Times(3)
 		keys := binancetradingkey.NewMockBinanceTradingKeyRepository(t)
-		keys.EXPECT().FindOneByUser(mock.Anything, mock.Anything).
+		keys.EXPECT().FindByUser(mock.Anything, mock.Anything).
 			Return(binancetradingkey.BinanceTradingKey{}, binancetradingkey.ErrBinanceTradingKeyNotConfigured).Times(3)
 		messages := pendingmessage.NewMockPendingMessageRepository(t)
 		messages.EXPECT().Enqueue(mock.Anything, mock.Anything).Return(nil).Times(3)

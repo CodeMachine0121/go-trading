@@ -125,9 +125,9 @@ func TestGetBacktestRunEndpointAnswersTheReportExactlyAsTheReplayWrites(t *testi
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newBacktestRunRouterUnderTest(t)
 			fixture.now = func() time.Time { return backtestRouterNow }
-			fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(12)).
+			fixture.runs.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(12)).
 				Return(testCase.backtestRun, true, nil).Once()
-			fixture.runs.resultRepository.EXPECT().FindOne(mock.Anything, uint(12)).Return(testCase.result, true, nil).Once()
+			fixture.runs.resultRepository.EXPECT().FindByRun(mock.Anything, uint(12)).Return(testCase.result, true, nil).Once()
 
 			response := fixture.send(http.MethodGet, "/backtest-runs/12")
 
@@ -198,7 +198,7 @@ func TestGetBacktestRunEndpointForARunNotYetDone(t *testing.T) {
 			fixture := newBacktestRunRouterUnderTest(t)
 			fixture.now = func() time.Time { return backtestRouterNow }
 			backtestRun := testCase.backtestRun()
-			fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, backtestRun.ID).
+			fixture.runs.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, backtestRun.ID).
 				Return(backtestRun, true, nil).Once()
 
 			response := fixture.send(http.MethodGet, "/backtest-runs/"+jsonNumber(backtestRun.ID))
@@ -229,8 +229,8 @@ func TestGetBacktestRunEndpointWaitsUntilTheRunEnds(t *testing.T) {
 	running := aStoredBacktestRun(12, BacktestRunRunning)
 	failed := aStoredBacktestRun(12, BacktestRunFailed)
 	mock.InOrder(
-		fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(12)).Return(running, true, nil).Times(2),
-		fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(12)).Return(failed, true, nil).Once(),
+		fixture.runs.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(12)).Return(running, true, nil).Times(2),
+		fixture.runs.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(12)).Return(failed, true, nil).Once(),
 	)
 
 	response := fixture.send(http.MethodGet, "/backtest-runs/12?waitSeconds=30")
@@ -250,7 +250,7 @@ func TestGetBacktestRunEndpointGivesUpWaitingAfterAMinuteAtMost(t *testing.T) {
 		sleeps++
 		clock = clock.Add(pause)
 	}
-	fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(12)).
+	fixture.runs.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(12)).
 		Return(aStoredBacktestRun(12, BacktestRunRunning), true, nil).Maybe()
 
 	response := fixture.send(http.MethodGet, "/backtest-runs/12?waitSeconds=600")
@@ -263,7 +263,7 @@ func TestGetBacktestRunEndpointGivesUpWaitingAfterAMinuteAtMost(t *testing.T) {
 func TestGetBacktestRunEndpointForARunThatIsNotTheViewers(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
 	fixture.now = func() time.Time { return backtestRouterNow }
-	fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(16)).
+	fixture.runs.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(16)).
 		Return(BacktestRun{}, false, nil).Once()
 
 	response := fixture.send(http.MethodGet, "/backtest-runs/16")
@@ -293,7 +293,7 @@ func TestListBacktestRunsEndpoint(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newBacktestRunRouterUnderTest(t)
 			fixture.runs.runRepository.EXPECT().
-				FindPageByOwner(mock.Anything, testsupport.SignedInViewerID, testCase.expectedFilter).
+				ListPageByOwner(mock.Anything, testsupport.SignedInViewerID, testCase.expectedFilter).
 				Return([]BacktestRun{aSucceededBacktestRun(12, BacktestRunSpotScript)}, int64(25), nil).Once()
 
 			response := fixture.send(http.MethodGet, testCase.target)
@@ -363,7 +363,7 @@ func TestListBacktestRunsEndpointRowsKeepTheirJson(t *testing.T) {
 			fixture := newBacktestRunRouterUnderTest(t)
 			backtestRun := aSucceededBacktestRun(12, testCase.kind)
 			backtestRun.Symbol, backtestRun.Request = testCase.symbol, testCase.request
-			fixture.runs.runRepository.EXPECT().FindPageByOwner(mock.Anything, testsupport.SignedInViewerID, mock.Anything).
+			fixture.runs.runRepository.EXPECT().ListPageByOwner(mock.Anything, testsupport.SignedInViewerID, mock.Anything).
 				Return([]BacktestRun{backtestRun}, int64(1), nil).Once()
 
 			response := fixture.send(http.MethodGet, "/backtest-runs")
@@ -376,7 +376,7 @@ func TestListBacktestRunsEndpointRowsKeepTheirJson(t *testing.T) {
 
 func TestListBacktestRunsEndpointWithNoRunsAnswersAnEmptyList(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
-	fixture.runs.runRepository.EXPECT().FindPageByOwner(mock.Anything, testsupport.SignedInViewerID, mock.Anything).
+	fixture.runs.runRepository.EXPECT().ListPageByOwner(mock.Anything, testsupport.SignedInViewerID, mock.Anything).
 		Return(nil, int64(0), nil).Once()
 
 	response := fixture.send(http.MethodGet, "/backtest-runs")
@@ -389,7 +389,7 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 	t.Run("a queued run of the viewer becomes cancelled", func(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
 		fixture.now = func() time.Time { return backtestRouterNow }
-		fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(20)).
+		fixture.runs.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(20)).
 			Return(aStoredBacktestRun(20, BacktestRunQueued), true, nil).Once()
 		fixture.runs.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).
 			RunAndReturn(func(_ context.Context, backtestRun BacktestRun) (bool, error) {
@@ -410,7 +410,7 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 	t.Run("a run already ended is refused as such", func(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
 		fixture.now = func() time.Time { return backtestRouterNow }
-		fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(22)).
+		fixture.runs.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(22)).
 			Return(aSucceededBacktestRun(22, BacktestRunSpotScript), true, nil).Once()
 
 		response := fixture.send(http.MethodPost, "/backtest-runs/22/cancel")
@@ -422,7 +422,7 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 	t.Run("a run that ends between the read and the cancel is refused the same way", func(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
 		fixture.now = func() time.Time { return backtestRouterNow }
-		fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(21)).
+		fixture.runs.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(21)).
 			Return(aStoredBacktestRun(21, BacktestRunRunning), true, nil).Once()
 		fixture.runs.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(false, nil).Once()
 
@@ -434,7 +434,7 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 	t.Run("somebody else's run is not found and left alone", func(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
 		fixture.now = func() time.Time { return backtestRouterNow }
-		fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(25)).
+		fixture.runs.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(25)).
 			Return(BacktestRun{}, false, nil).Once()
 
 		response := fixture.send(http.MethodPost, "/backtest-runs/25/cancel")
@@ -461,7 +461,7 @@ func TestBacktestRunEndpointsRefuseAnUnreadableIdentifier(t *testing.T) {
 
 func TestBacktestRunEndpointsWhenStorageFails(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
-	fixture.runs.runRepository.EXPECT().FindPageByOwner(mock.Anything, testsupport.SignedInViewerID, mock.Anything).
+	fixture.runs.runRepository.EXPECT().ListPageByOwner(mock.Anything, testsupport.SignedInViewerID, mock.Anything).
 		Return(nil, int64(0), assert.AnError).Once()
 
 	response := fixture.send(http.MethodGet, "/backtest-runs")

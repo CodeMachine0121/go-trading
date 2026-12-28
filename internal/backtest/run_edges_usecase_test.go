@@ -31,7 +31,7 @@ func TestBacktestRunUseCaseHandsOnEveryFailedReadAndWrite(t *testing.T) {
 
 	t.Run("a run that cannot be read is neither shown nor cancelled", func(t *testing.T) {
 		fixture := newFixture(t)
-		fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
+		fixture.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, uint(1), claimedBacktestRunID).
 			Return(BacktestRun{}, false, errStorageUnavailable).Times(2)
 
 		_, getError := fixture.backtestRunUseCase.Get(t.Context(), 1, claimedBacktestRunID, 0)
@@ -43,8 +43,8 @@ func TestBacktestRunUseCaseHandsOnEveryFailedReadAndWrite(t *testing.T) {
 
 	t.Run("a report that cannot be read is an error, not a run without one", func(t *testing.T) {
 		fixture := newFixture(t)
-		fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).Return(succeeded, true, nil).Once()
-		fixture.resultRepository.EXPECT().FindOne(mock.Anything, claimedBacktestRunID).
+		fixture.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, uint(1), claimedBacktestRunID).Return(succeeded, true, nil).Once()
+		fixture.resultRepository.EXPECT().FindByRun(mock.Anything, claimedBacktestRunID).
 			Return(BacktestRunResult{}, false, errStorageUnavailable).Once()
 
 		_, err := fixture.backtestRunUseCase.Get(t.Context(), 1, claimedBacktestRunID, 0)
@@ -54,8 +54,8 @@ func TestBacktestRunUseCaseHandsOnEveryFailedReadAndWrite(t *testing.T) {
 
 	t.Run("a succeeded run whose report is gone is shown without it", func(t *testing.T) {
 		fixture := newFixture(t)
-		fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).Return(succeeded, true, nil).Once()
-		fixture.resultRepository.EXPECT().FindOne(mock.Anything, claimedBacktestRunID).Return(BacktestRunResult{}, false, nil).Once()
+		fixture.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, uint(1), claimedBacktestRunID).Return(succeeded, true, nil).Once()
+		fixture.resultRepository.EXPECT().FindByRun(mock.Anything, claimedBacktestRunID).Return(BacktestRunResult{}, false, nil).Once()
 
 		detail, err := fixture.backtestRunUseCase.Get(t.Context(), 1, claimedBacktestRunID, 0)
 
@@ -66,7 +66,7 @@ func TestBacktestRunUseCaseHandsOnEveryFailedReadAndWrite(t *testing.T) {
 
 	t.Run("a cancel that cannot be written is an error", func(t *testing.T) {
 		fixture := newFixture(t)
-		fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).Return(running, true, nil).Once()
+		fixture.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, uint(1), claimedBacktestRunID).Return(running, true, nil).Once()
 		fixture.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(false, errStorageUnavailable).Once()
 
 		_, err := fixture.backtestRunUseCase.Cancel(t.Context(), 1, claimedBacktestRunID)
@@ -143,9 +143,9 @@ func TestBacktestRunnerChecksAgainAfterAStatusItCouldNotRead(t *testing.T) {
 	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 	cancelled := claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunCancelled)
 	mock.InOrder(
-		fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).
+		fixture.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, uint(1), claimedBacktestRunID).
 			Return(BacktestRun{}, false, errStorageUnavailable).Once(),
-		fixture.runRepository.EXPECT().FindOneOwned(mock.Anything, uint(1), claimedBacktestRunID).Return(cancelled, true, nil).Once(),
+		fixture.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, uint(1), claimedBacktestRunID).Return(cancelled, true, nil).Once(),
 	)
 
 	logged := loggedWhile(func() {

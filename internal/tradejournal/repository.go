@@ -17,16 +17,16 @@ type IContractTradeRecordRepository interface {
 	Save(
 		executionContext context.Context, record ContractTradeRecord,
 	) (ContractTradeRecord, error)
-	FindOne(executionContext context.Context, id uint) (ContractTradeRecord, error)
-	// FindPageByOwner orders newest first entry first and also answers how many match without the limit.
-	FindPageByOwner(
+	FindByID(executionContext context.Context, id uint) (ContractTradeRecord, error)
+	// ListPageByOwner orders newest first entry first and also answers how many match without the limit.
+	ListPageByOwner(
 		executionContext context.Context, ownerID uint, filter TradeListFilterVo,
 	) ([]ContractTradeRecord, int64, error)
-	// FindClosedByOwner returns closed and reviewed trades, closed no earlier than closedSince when it is given.
-	FindClosedByOwner(
+	// ListClosedByOwner returns closed and reviewed trades, closed no earlier than closedSince when it is given.
+	ListClosedByOwner(
 		executionContext context.Context, ownerID uint, closedSince *time.Time,
 	) ([]ContractTradeRecord, error)
-	FindClosedByOwnerAndTradingStrategy(
+	ListClosedByOwnerAndTradingStrategy(
 		executionContext context.Context, ownerID uint, tradingStrategyID uint,
 	) ([]ContractTradeRecord, error)
 	FindOpenByOwnerSymbolDirection(
@@ -47,16 +47,16 @@ type ISpotTradeRecordRepository interface {
 	Save(
 		executionContext context.Context, record SpotTradeRecord,
 	) (SpotTradeRecord, error)
-	FindOne(executionContext context.Context, id uint) (SpotTradeRecord, error)
-	// FindPageByOwner orders newest first buy first and also answers how many match without the limit.
-	FindPageByOwner(
+	FindByID(executionContext context.Context, id uint) (SpotTradeRecord, error)
+	// ListPageByOwner orders newest first buy first and also answers how many match without the limit.
+	ListPageByOwner(
 		executionContext context.Context, ownerID uint, filter TradeListFilterVo,
 	) ([]SpotTradeRecord, int64, error)
-	// FindClosedByOwner returns closed and reviewed trades, closed no earlier than closedSince when it is given.
-	FindClosedByOwner(
+	// ListClosedByOwner returns closed and reviewed trades, closed no earlier than closedSince when it is given.
+	ListClosedByOwner(
 		executionContext context.Context, ownerID uint, closedSince *time.Time,
 	) ([]SpotTradeRecord, error)
-	FindClosedByOwnerAndTradingStrategy(
+	ListClosedByOwnerAndTradingStrategy(
 		executionContext context.Context, ownerID uint, tradingStrategyID uint,
 	) ([]SpotTradeRecord, error)
 	FindOpenByOwnerSymbol(
@@ -79,7 +79,7 @@ type ITradeResult interface {
 
 // ITradeJournalSettingRepository keys every method by user, since each person has at most one setting.
 type ITradeJournalSettingRepository interface {
-	FindOneByUser(
+	FindByUser(
 		executionContext context.Context, userID uint,
 	) (TradeJournalSetting, bool, error)
 	// SaveFeeRates writes only the rates, so it never undoes the default-tag marker.
@@ -91,10 +91,10 @@ type ITradeJournalSettingRepository interface {
 
 // ITradeTagRepository leaves ownership checks to the domain; lookups by identifier return any owner's tag.
 type ITradeTagRepository interface {
-	// FindAllByOwner orders by kind, then name.
-	FindAllByOwner(executionContext context.Context, ownerID uint) ([]TradeTag, error)
-	FindOne(executionContext context.Context, id uint) (TradeTag, error)
-	FindByIDs(executionContext context.Context, ids []uint) ([]TradeTag, error)
+	// ListByOwner orders by kind, then name.
+	ListByOwner(executionContext context.Context, ownerID uint) ([]TradeTag, error)
+	FindByID(executionContext context.Context, id uint) (TradeTag, error)
+	ListByIDs(executionContext context.Context, ids []uint) ([]TradeTag, error)
 	// Create reports a name already used by the same owner for the same kind as a name conflict.
 	Create(executionContext context.Context, tag TradeTag) (TradeTag, error)
 	// CreateIfAbsent skips names the owner already has, so seeding twice is harmless.
@@ -107,8 +107,8 @@ type ITradeTagRepository interface {
 type IContractTradingSymbolReader interface {
 	// FindBySymbol returns false when nobody registered the contract.
 	FindBySymbol(executionContext context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error)
-	// FindBySymbols reads several contracts in one call; unregistered symbols are simply absent and an empty list reads nothing.
-	FindBySymbols(executionContext context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error)
+	// ListBySymbols reads several contracts in one call; unregistered symbols are simply absent and an empty list reads nothing.
+	ListBySymbols(executionContext context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error)
 }
 
 // ITradingSymbolReader tells the spot journal which market a symbol is registered on.

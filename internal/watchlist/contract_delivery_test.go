@@ -107,7 +107,7 @@ func (fixture contractWatchlistRouterUnderTest) call(
 func TestContractWatchlistResponses(t *testing.T) {
 	t.Run("lists what the system knows about", func(t *testing.T) {
 		fixture := newContractWatchlistRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindAll(mock.Anything).Return(
+		fixture.symbolRepository.EXPECT().List(mock.Anything).Return(
 			[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Once()
 
 		recorder := fixture.call(http.MethodGet, "/contract-trading-symbols", "")
@@ -119,7 +119,7 @@ func TestContractWatchlistResponses(t *testing.T) {
 
 	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
 		fixture := newContractWatchlistRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindAll(mock.Anything).Return(nil, errWatchlistStorageUnreachable).Once()
+		fixture.symbolRepository.EXPECT().List(mock.Anything).Return(nil, errWatchlistStorageUnreachable).Once()
 
 		recorder := fixture.call(http.MethodGet, "/contract-trading-symbols", "")
 
@@ -133,7 +133,7 @@ func TestContractWatchlistResponses(t *testing.T) {
 		fixture.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
 		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
-		fixture.candleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+		fixture.candleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 			Return([]contractkcandle.ContractKCandle{}, nil).Once()
 		fixture.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
 			Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()

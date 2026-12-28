@@ -30,7 +30,7 @@ func NewBinanceTradingKeyUseCase(
 func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) GetTradingKey(
 	executionContext context.Context, userID uint,
 ) (BinanceTradingKeyDto, error) {
-	binanceTradingKey, findError := binanceTradingKeyUseCase.binanceTradingKeyRepository.FindOneByUser(
+	binanceTradingKey, findError := binanceTradingKeyUseCase.binanceTradingKeyRepository.FindByUser(
 		executionContext, userID)
 	if errors.Is(findError, ErrBinanceTradingKeyNotConfigured) {
 		return BinanceTradingKeyDto{Configured: false, TradableMarkets: []string{}}, nil
@@ -46,7 +46,7 @@ func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) GetTradingKey(
 func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) GetTradingKeyStatus(
 	executionContext context.Context, userID uint,
 ) (BinanceTradingKeyStatusDto, error) {
-	binanceTradingKey, findError := binanceTradingKeyUseCase.binanceTradingKeyRepository.FindOneByUser(
+	binanceTradingKey, findError := binanceTradingKeyUseCase.binanceTradingKeyRepository.FindByUser(
 		executionContext, userID)
 	if errors.Is(findError, ErrBinanceTradingKeyNotConfigured) {
 		return BinanceTradingKeyStatusDto{Configured: false, TradableMarkets: []string{}}, nil

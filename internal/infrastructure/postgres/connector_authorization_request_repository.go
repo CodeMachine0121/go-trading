@@ -33,7 +33,7 @@ func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepo
 	return authorizationRequest, nil
 }
 
-func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepository) FindOneByRequestIdentifier(
+func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepository) FindByRequestIdentifier(
 	executionContext context.Context, requestIdentifier string,
 ) (connectorauthorization.ConnectorAuthorizationRequest, error) {
 	authorizationRequest := connectorauthorization.ConnectorAuthorizationRequest{}

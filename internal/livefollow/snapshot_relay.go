@@ -48,7 +48,7 @@ func (kCandleSnapshotRelay kCandleSnapshotRelay) FollowKCandles(
 		for {
 			since := kCandleSnapshotRelay.cursor.of(
 				channel.Key, kCandleSnapshotRelay.now().Add(-kCandleSnapshotRelay.freshFor))
-			snapshots, findError := kCandleSnapshotRelay.liveKCandleSnapshotRepository.FindObservedAfter(
+			snapshots, findError := kCandleSnapshotRelay.liveKCandleSnapshotRepository.ListObservedAfter(
 				executionContext, channel.Symbols, since)
 			// A read that fails ends the line, so the feed reconnects with its usual back-off.
 			if findError != nil {

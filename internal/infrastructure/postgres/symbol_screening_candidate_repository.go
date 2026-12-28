@@ -18,7 +18,7 @@ func NewSymbolScreeningCandidateRepository(database *gorm.DB) *SymbolScreeningCa
 	return &SymbolScreeningCandidateRepository{database: ambientTransactionDatabase{root: database}}
 }
 
-func (candidateRepository *SymbolScreeningCandidateRepository) FindByRun(
+func (candidateRepository *SymbolScreeningCandidateRepository) ListByRun(
 	executionContext context.Context, runID uint,
 ) ([]symbolscreening.SymbolScreeningCandidate, error) {
 	candidates := []symbolscreening.SymbolScreeningCandidate{}

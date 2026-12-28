@@ -91,7 +91,7 @@ func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) RegisterConn
 func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) StartConnectorAuthorization(
 	executionContext context.Context, startDto ConnectorAuthorizationStartDto,
 ) (ConnectorAuthorizationRedirectDto, error) {
-	connectorClient, findError := connectorAuthorizationUseCase.connectorClientRepository.FindOneByClientIdentifier(
+	connectorClient, findError := connectorAuthorizationUseCase.connectorClientRepository.FindByClientIdentifier(
 		executionContext, startDto.ClientIdentifier)
 	if findError != nil {
 		return ConnectorAuthorizationRedirectDto{}, findError
@@ -134,7 +134,7 @@ func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) GetConnector
 		return ConnectorAuthorizationRequestDto{}, openError
 	}
 
-	connectorClient, findError := connectorAuthorizationUseCase.connectorClientRepository.FindOneByClientIdentifier(
+	connectorClient, findError := connectorAuthorizationUseCase.connectorClientRepository.FindByClientIdentifier(
 		executionContext, authorizationRequest.ConnectorClientIdentifier())
 	if errors.Is(findError, ErrConnectorClientNotFound) {
 		return ConnectorAuthorizationRequestDto{}, ErrConnectorAuthorizationRequestNotFound
@@ -208,7 +208,7 @@ func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) openAuthoriz
 	executionContext context.Context, requestIdentifier string,
 ) (ConnectorAuthorizationRequestDomain, error) {
 	storedRequest, findError := connectorAuthorizationUseCase.connectorAuthorizationRequestRepository.
-		FindOneByRequestIdentifier(executionContext, requestIdentifier)
+		FindByRequestIdentifier(executionContext, requestIdentifier)
 	if findError != nil {
 		return ConnectorAuthorizationRequestDomain{}, findError
 	}
@@ -247,7 +247,7 @@ func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) ExchangeAuth
 		return ConnectorTokensDto{}, validationError
 	}
 
-	if _, clientError := connectorAuthorizationUseCase.connectorClientRepository.FindOneByClientIdentifier(
+	if _, clientError := connectorAuthorizationUseCase.connectorClientRepository.FindByClientIdentifier(
 		executionContext, exchange.ClientIdentifier()); clientError != nil {
 		return ConnectorTokensDto{}, clientError
 	}
@@ -263,7 +263,7 @@ func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) ExchangeAuth
 		return ConnectorTokensDto{}, ErrConnectorGrantInvalid
 	}
 
-	if _, userError := connectorAuthorizationUseCase.userReader.FindOne(
+	if _, userError := connectorAuthorizationUseCase.userReader.FindByID(
 		executionContext, authorizationCode.UserID()); userError != nil {
 		if errors.Is(userError, user.ErrUserNotFound) {
 			return ConnectorTokensDto{}, ErrConnectorGrantInvalid
@@ -332,7 +332,7 @@ func (connectorAuthorizationUseCase *ConnectorAuthorizationUseCase) IntrospectAc
 		executionContext,
 		claims.UserID,
 		func(fetchContext context.Context) (user.User, error) {
-			return connectorAuthorizationUseCase.userReader.FindOne(fetchContext, claims.UserID)
+			return connectorAuthorizationUseCase.userReader.FindByID(fetchContext, claims.UserID)
 		},
 	)
 	if errors.Is(findError, user.ErrUserNotFound) {

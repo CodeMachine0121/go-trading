@@ -36,8 +36,8 @@ func (contractAutoOrderRepository *ContractAutoOrderRepository) Enqueue(
 	return nil
 }
 
-// FindDispatchCandidates reads the head of each bot's queue per symbol in its own step, so a symbol whose order is still running holds back its later ones while other symbols go ahead.
-func (contractAutoOrderRepository *ContractAutoOrderRepository) FindDispatchCandidates(
+// ListDispatchCandidates reads the head of each bot's queue per symbol in its own step, so a symbol whose order is still running holds back its later ones while other symbols go ahead.
+func (contractAutoOrderRepository *ContractAutoOrderRepository) ListDispatchCandidates(
 	executionContext context.Context, limit int,
 ) ([]autoorder.ContractAutoOrder, error) {
 	unsettled := clause.Or(
@@ -185,7 +185,7 @@ func (contractAutoOrderRepository *ContractAutoOrderRepository) ExistsOutstandin
 	return count > 0, nil
 }
 
-func (contractAutoOrderRepository *ContractAutoOrderRepository) FindByBotRunNumbers(
+func (contractAutoOrderRepository *ContractAutoOrderRepository) ListByBotRunNumbers(
 	executionContext context.Context, strategyBotID uint, runNumbers []int,
 ) ([]autoorder.ContractAutoOrder, error) {
 	contractAutoOrders := []autoorder.ContractAutoOrder{}

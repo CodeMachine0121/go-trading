@@ -103,12 +103,12 @@ func (_c *MockTelegramDeliveryRepository_DeleteByUser_Call) RunAndReturn(run fun
 	return _c
 }
 
-// FindOneByUser provides a mock function for the type MockTelegramDeliveryRepository
-func (_mock *MockTelegramDeliveryRepository) FindOneByUser(executionContext context.Context, userID uint) (TelegramDelivery, error) {
+// FindByUser provides a mock function for the type MockTelegramDeliveryRepository
+func (_mock *MockTelegramDeliveryRepository) FindByUser(executionContext context.Context, userID uint) (TelegramDelivery, error) {
 	ret := _mock.Called(executionContext, userID)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOneByUser")
+		panic("no return value specified for FindByUser")
 	}
 
 	var r0 TelegramDelivery
@@ -129,19 +129,19 @@ func (_mock *MockTelegramDeliveryRepository) FindOneByUser(executionContext cont
 	return r0, r1
 }
 
-// MockTelegramDeliveryRepository_FindOneByUser_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOneByUser'
-type MockTelegramDeliveryRepository_FindOneByUser_Call struct {
+// MockTelegramDeliveryRepository_FindByUser_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByUser'
+type MockTelegramDeliveryRepository_FindByUser_Call struct {
 	*mock.Call
 }
 
-// FindOneByUser is a helper method to define mock.On call
+// FindByUser is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - userID uint
-func (_e *MockTelegramDeliveryRepository_Expecter) FindOneByUser(executionContext any, userID any) *MockTelegramDeliveryRepository_FindOneByUser_Call {
-	return &MockTelegramDeliveryRepository_FindOneByUser_Call{Call: _e.mock.On("FindOneByUser", executionContext, userID)}
+func (_e *MockTelegramDeliveryRepository_Expecter) FindByUser(executionContext any, userID any) *MockTelegramDeliveryRepository_FindByUser_Call {
+	return &MockTelegramDeliveryRepository_FindByUser_Call{Call: _e.mock.On("FindByUser", executionContext, userID)}
 }
 
-func (_c *MockTelegramDeliveryRepository_FindOneByUser_Call) Run(run func(executionContext context.Context, userID uint)) *MockTelegramDeliveryRepository_FindOneByUser_Call {
+func (_c *MockTelegramDeliveryRepository_FindByUser_Call) Run(run func(executionContext context.Context, userID uint)) *MockTelegramDeliveryRepository_FindByUser_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -159,12 +159,12 @@ func (_c *MockTelegramDeliveryRepository_FindOneByUser_Call) Run(run func(execut
 	return _c
 }
 
-func (_c *MockTelegramDeliveryRepository_FindOneByUser_Call) Return(telegramDelivery TelegramDelivery, err error) *MockTelegramDeliveryRepository_FindOneByUser_Call {
+func (_c *MockTelegramDeliveryRepository_FindByUser_Call) Return(telegramDelivery TelegramDelivery, err error) *MockTelegramDeliveryRepository_FindByUser_Call {
 	_c.Call.Return(telegramDelivery, err)
 	return _c
 }
 
-func (_c *MockTelegramDeliveryRepository_FindOneByUser_Call) RunAndReturn(run func(executionContext context.Context, userID uint) (TelegramDelivery, error)) *MockTelegramDeliveryRepository_FindOneByUser_Call {
+func (_c *MockTelegramDeliveryRepository_FindByUser_Call) RunAndReturn(run func(executionContext context.Context, userID uint) (TelegramDelivery, error)) *MockTelegramDeliveryRepository_FindByUser_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -81,7 +81,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 	t.Run("returns every candle in the range, earliest first", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, queryMaxResults+1).
+			ListInRange(mock.Anything, mock.Anything, queryMaxResults+1).
 			Return([]KCandle{
 				kCandleAt(at(9, 0), "100"),
 				kCandleAt(at(9, 5), "101"),
@@ -102,7 +102,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 	t.Run("returns an empty list rather than an error when nothing falls in the range", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, queryMaxResults+1).
+			ListInRange(mock.Anything, mock.Anything, queryMaxResults+1).
 			Return([]KCandle{}, nil).Once()
 
 		kCandleDtos, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
@@ -116,7 +116,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 	t.Run("passes the trading symbol and range through to storage", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, queryMaxResults+1).
+			ListInRange(mock.Anything, mock.Anything, queryMaxResults+1).
 			RunAndReturn(func(_ context.Context, query KCandleQueryDomain, limit int) ([]KCandle, error) {
 				assert.Equal(t, "ETHUSDT", query.Symbol())
 				assert.Equal(t, at(9, 1), query.StartTime())
@@ -139,7 +139,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 			storedKCandles = append(storedKCandles, kCandleAt(at(9, 0).Add(time.Duration(index)*5*time.Minute), "100"))
 		}
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, queryMaxResults+1).
+			ListInRange(mock.Anything, mock.Anything, queryMaxResults+1).
 			Return(storedKCandles, nil).Once()
 
 		kCandleDtos, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
@@ -157,7 +157,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 			storedKCandles = append(storedKCandles, kCandleAt(at(9, 0).Add(time.Duration(index)*5*time.Minute), "100"))
 		}
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, queryMaxResults+1).
+			ListInRange(mock.Anything, mock.Anything, queryMaxResults+1).
 			Return(storedKCandles, nil).Once()
 
 		kCandleDtos, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
@@ -183,7 +183,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		storageFailure := errors.New("storage unreachable")
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, queryMaxResults+1).
+			ListInRange(mock.Anything, mock.Anything, queryMaxResults+1).
 			Return(nil, storageFailure).Once()
 
 		_, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
@@ -198,7 +198,7 @@ func TestGetKCandleSeries(t *testing.T) {
 	t.Run("merges the candles of each bucket into one, earliest first", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, 3*60).
+			ListInRange(mock.Anything, mock.Anything, 3*60).
 			Return([]KCandle{
 				kCandleAt(at(9, 0), "100"),
 				kCandleAt(at(9, 55), "150"),
@@ -222,7 +222,7 @@ func TestGetKCandleSeries(t *testing.T) {
 	t.Run("leaves out a bucket nothing fell into", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, 3*60).
+			ListInRange(mock.Anything, mock.Anything, 3*60).
 			Return([]KCandle{kCandleAt(at(10, 5), "100"), kCandleAt(at(12, 30), "200")}, nil).Once()
 
 		seriesDto, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
@@ -238,7 +238,7 @@ func TestGetKCandleSeries(t *testing.T) {
 	t.Run("returns an empty series rather than an error when nothing falls in the range", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]KCandle{}, nil).Once()
 
 		seriesDto, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
@@ -254,7 +254,7 @@ func TestGetKCandleSeries(t *testing.T) {
 	t.Run("aggregating at one minute leaves every candle as it was", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, 11).
+			ListInRange(mock.Anything, mock.Anything, 11).
 			Return([]KCandle{
 				kCandleAt(at(9, 0), "100"),
 				kCandleAt(at(9, 5), "101"),
@@ -289,7 +289,7 @@ func TestGetKCandleSeries(t *testing.T) {
 	t.Run("answers the same range at a longer interval", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]KCandle{kCandleAt(at(9, 0), "100")}, nil).Once()
 
 		seriesDto, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
@@ -329,7 +329,7 @@ func TestGetKCandleSeries(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		storageFailure := errors.New("storage unreachable")
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, storageFailure).Once()
 
 		_, err := fixture.kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
@@ -397,7 +397,7 @@ func TestGetKCandle(t *testing.T) {
 	t.Run("returns the named candle", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindOne(mock.Anything, "BTCUSDT", at(9, 0)).
+			FindBySymbolAndOpenTime(mock.Anything, "BTCUSDT", at(9, 0)).
 			Return(kCandleAt(at(9, 0), "110"), nil).Once()
 
 		kCandleDto, err := fixture.kCandleUseCase.GetKCandle(t.Context(), "BTCUSDT", at(9, 0))
@@ -410,7 +410,7 @@ func TestGetKCandle(t *testing.T) {
 	t.Run("reports that a candle which does not exist was not found", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindOne(mock.Anything, "BTCUSDT", at(9, 0)).
+			FindBySymbolAndOpenTime(mock.Anything, "BTCUSDT", at(9, 0)).
 			Return(KCandle{}, ErrKCandleNotFound).Once()
 
 		_, err := fixture.kCandleUseCase.GetKCandle(t.Context(), "BTCUSDT", at(9, 0))
@@ -502,7 +502,7 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 	t.Run("會收盤的市場：一整天只有一個交易時段那麼多根，挑得到一分鐘", func(t *testing.T) {
 		kCandleUseCase, kCandleRepository := buildUseCase(t, market.MarketTaiwanStock)
 		// 一整天涵蓋一個交易時段共 271 格，加上多留的一格；一分鐘刻度下一格就是一根。
-		kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, 272).
+		kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, 272).
 			Return([]KCandle{}, nil).Once()
 
 		seriesDto, err := kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
@@ -517,7 +517,7 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 	t.Run("全天候市場：同一段一分鐘要 1440 根，退到五分鐘", func(t *testing.T) {
 		kCandleUseCase, kCandleRepository := buildUseCase(t, market.MarketCrypto)
 		// 288 根加上多留的一格，五分鐘刻度下一格是五根。
-		kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, (288+1)*5).
+		kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, (288+1)*5).
 			Return([]KCandle{}, nil).Once()
 
 		seriesDto, err := kCandleUseCase.GetKCandleSeries(t.Context(), KCandleSeriesQueryDto{
@@ -610,7 +610,7 @@ func TestKCandleUseCaseGetInRange(t *testing.T) {
 	t.Run("hands back the candles earliest first", func(t *testing.T) {
 		fixture := newRoundTheClockUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, queryMaxResults+1).
+			ListInRange(mock.Anything, mock.Anything, queryMaxResults+1).
 			Return([]KCandle{kCandleAt(at(9, 0), "100"), kCandleAt(at(9, 5), "101")}, nil).Once()
 
 		kCandleDtos, err := fixture.kCandleUseCase.GetKCandlesInRange(t.Context(), KCandleQueryDto{
@@ -638,7 +638,7 @@ func TestKCandleUseCaseGetSeries(t *testing.T) {
 	t.Run("hands back one candle per bucket, earliest first", func(t *testing.T) {
 		fixture := newRoundTheClockUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, 2*60).
+			ListInRange(mock.Anything, mock.Anything, 2*60).
 			Return([]KCandle{
 				kCandleAt(at(9, 55), "150"),
 				kCandleAt(at(9, 0), "100"),
@@ -676,7 +676,7 @@ func TestKCandleUseCaseGetSeries(t *testing.T) {
 func TestKCandleUseCaseGetUpdateDelete(t *testing.T) {
 	t.Run("hands back the named candle", func(t *testing.T) {
 		fixture := newRoundTheClockUseCaseUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindOne(mock.Anything, "BTCUSDT", at(9, 0)).Return(kCandleAt(at(9, 0), "110"), nil).Once()
+		fixture.kCandleRepository.EXPECT().FindBySymbolAndOpenTime(mock.Anything, "BTCUSDT", at(9, 0)).Return(kCandleAt(at(9, 0), "110"), nil).Once()
 
 		kCandleDto, err := fixture.kCandleUseCase.GetKCandle(t.Context(), "BTCUSDT", at(9, 0))
 

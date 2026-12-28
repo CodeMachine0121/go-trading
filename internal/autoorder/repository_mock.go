@@ -1227,12 +1227,12 @@ func (_c *MockContractAutoOrderRepository_ExistsUnsettledAfter_Call) RunAndRetur
 	return _c
 }
 
-// FindByBotRunNumbers provides a mock function for the type MockContractAutoOrderRepository
-func (_mock *MockContractAutoOrderRepository) FindByBotRunNumbers(executionContext context.Context, strategyBotID uint, runNumbers []int) ([]ContractAutoOrder, error) {
+// ListByBotRunNumbers provides a mock function for the type MockContractAutoOrderRepository
+func (_mock *MockContractAutoOrderRepository) ListByBotRunNumbers(executionContext context.Context, strategyBotID uint, runNumbers []int) ([]ContractAutoOrder, error) {
 	ret := _mock.Called(executionContext, strategyBotID, runNumbers)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindByBotRunNumbers")
+		panic("no return value specified for ListByBotRunNumbers")
 	}
 
 	var r0 []ContractAutoOrder
@@ -1255,20 +1255,20 @@ func (_mock *MockContractAutoOrderRepository) FindByBotRunNumbers(executionConte
 	return r0, r1
 }
 
-// MockContractAutoOrderRepository_FindByBotRunNumbers_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByBotRunNumbers'
-type MockContractAutoOrderRepository_FindByBotRunNumbers_Call struct {
+// MockContractAutoOrderRepository_ListByBotRunNumbers_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListByBotRunNumbers'
+type MockContractAutoOrderRepository_ListByBotRunNumbers_Call struct {
 	*mock.Call
 }
 
-// FindByBotRunNumbers is a helper method to define mock.On call
+// ListByBotRunNumbers is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - strategyBotID uint
 //   - runNumbers []int
-func (_e *MockContractAutoOrderRepository_Expecter) FindByBotRunNumbers(executionContext any, strategyBotID any, runNumbers any) *MockContractAutoOrderRepository_FindByBotRunNumbers_Call {
-	return &MockContractAutoOrderRepository_FindByBotRunNumbers_Call{Call: _e.mock.On("FindByBotRunNumbers", executionContext, strategyBotID, runNumbers)}
+func (_e *MockContractAutoOrderRepository_Expecter) ListByBotRunNumbers(executionContext any, strategyBotID any, runNumbers any) *MockContractAutoOrderRepository_ListByBotRunNumbers_Call {
+	return &MockContractAutoOrderRepository_ListByBotRunNumbers_Call{Call: _e.mock.On("ListByBotRunNumbers", executionContext, strategyBotID, runNumbers)}
 }
 
-func (_c *MockContractAutoOrderRepository_FindByBotRunNumbers_Call) Run(run func(executionContext context.Context, strategyBotID uint, runNumbers []int)) *MockContractAutoOrderRepository_FindByBotRunNumbers_Call {
+func (_c *MockContractAutoOrderRepository_ListByBotRunNumbers_Call) Run(run func(executionContext context.Context, strategyBotID uint, runNumbers []int)) *MockContractAutoOrderRepository_ListByBotRunNumbers_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1291,22 +1291,22 @@ func (_c *MockContractAutoOrderRepository_FindByBotRunNumbers_Call) Run(run func
 	return _c
 }
 
-func (_c *MockContractAutoOrderRepository_FindByBotRunNumbers_Call) Return(contractAutoOrders []ContractAutoOrder, err error) *MockContractAutoOrderRepository_FindByBotRunNumbers_Call {
+func (_c *MockContractAutoOrderRepository_ListByBotRunNumbers_Call) Return(contractAutoOrders []ContractAutoOrder, err error) *MockContractAutoOrderRepository_ListByBotRunNumbers_Call {
 	_c.Call.Return(contractAutoOrders, err)
 	return _c
 }
 
-func (_c *MockContractAutoOrderRepository_FindByBotRunNumbers_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint, runNumbers []int) ([]ContractAutoOrder, error)) *MockContractAutoOrderRepository_FindByBotRunNumbers_Call {
+func (_c *MockContractAutoOrderRepository_ListByBotRunNumbers_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint, runNumbers []int) ([]ContractAutoOrder, error)) *MockContractAutoOrderRepository_ListByBotRunNumbers_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// FindDispatchCandidates provides a mock function for the type MockContractAutoOrderRepository
-func (_mock *MockContractAutoOrderRepository) FindDispatchCandidates(executionContext context.Context, limit int) ([]ContractAutoOrder, error) {
+// ListDispatchCandidates provides a mock function for the type MockContractAutoOrderRepository
+func (_mock *MockContractAutoOrderRepository) ListDispatchCandidates(executionContext context.Context, limit int) ([]ContractAutoOrder, error) {
 	ret := _mock.Called(executionContext, limit)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindDispatchCandidates")
+		panic("no return value specified for ListDispatchCandidates")
 	}
 
 	var r0 []ContractAutoOrder
@@ -1329,19 +1329,19 @@ func (_mock *MockContractAutoOrderRepository) FindDispatchCandidates(executionCo
 	return r0, r1
 }
 
-// MockContractAutoOrderRepository_FindDispatchCandidates_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindDispatchCandidates'
-type MockContractAutoOrderRepository_FindDispatchCandidates_Call struct {
+// MockContractAutoOrderRepository_ListDispatchCandidates_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListDispatchCandidates'
+type MockContractAutoOrderRepository_ListDispatchCandidates_Call struct {
 	*mock.Call
 }
 
-// FindDispatchCandidates is a helper method to define mock.On call
+// ListDispatchCandidates is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - limit int
-func (_e *MockContractAutoOrderRepository_Expecter) FindDispatchCandidates(executionContext any, limit any) *MockContractAutoOrderRepository_FindDispatchCandidates_Call {
-	return &MockContractAutoOrderRepository_FindDispatchCandidates_Call{Call: _e.mock.On("FindDispatchCandidates", executionContext, limit)}
+func (_e *MockContractAutoOrderRepository_Expecter) ListDispatchCandidates(executionContext any, limit any) *MockContractAutoOrderRepository_ListDispatchCandidates_Call {
+	return &MockContractAutoOrderRepository_ListDispatchCandidates_Call{Call: _e.mock.On("ListDispatchCandidates", executionContext, limit)}
 }
 
-func (_c *MockContractAutoOrderRepository_FindDispatchCandidates_Call) Run(run func(executionContext context.Context, limit int)) *MockContractAutoOrderRepository_FindDispatchCandidates_Call {
+func (_c *MockContractAutoOrderRepository_ListDispatchCandidates_Call) Run(run func(executionContext context.Context, limit int)) *MockContractAutoOrderRepository_ListDispatchCandidates_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1359,12 +1359,12 @@ func (_c *MockContractAutoOrderRepository_FindDispatchCandidates_Call) Run(run f
 	return _c
 }
 
-func (_c *MockContractAutoOrderRepository_FindDispatchCandidates_Call) Return(contractAutoOrders []ContractAutoOrder, err error) *MockContractAutoOrderRepository_FindDispatchCandidates_Call {
+func (_c *MockContractAutoOrderRepository_ListDispatchCandidates_Call) Return(contractAutoOrders []ContractAutoOrder, err error) *MockContractAutoOrderRepository_ListDispatchCandidates_Call {
 	_c.Call.Return(contractAutoOrders, err)
 	return _c
 }
 
-func (_c *MockContractAutoOrderRepository_FindDispatchCandidates_Call) RunAndReturn(run func(executionContext context.Context, limit int) ([]ContractAutoOrder, error)) *MockContractAutoOrderRepository_FindDispatchCandidates_Call {
+func (_c *MockContractAutoOrderRepository_ListDispatchCandidates_Call) RunAndReturn(run func(executionContext context.Context, limit int) ([]ContractAutoOrder, error)) *MockContractAutoOrderRepository_ListDispatchCandidates_Call {
 	_c.Call.Return(run)
 	return _c
 }

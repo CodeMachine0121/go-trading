@@ -38,7 +38,7 @@ func (recordReader contractAlignmentRecordReader) read(
 	reading, readingContext := errgroup.WithContext(executionContext)
 	reading.Go(func() error {
 		foundSettlements, findSettlementsError := recordReader.contractFundingRateSettlementRepository.
-			FindInRange(readingContext, alignmentDomain.SettlementQuery(), alignmentDomain.SettlementReadLimit())
+			ListInRange(readingContext, alignmentDomain.SettlementQuery(), alignmentDomain.SettlementReadLimit())
 		settlements = foundSettlements
 
 		return findSettlementsError
@@ -52,13 +52,13 @@ func (recordReader contractAlignmentRecordReader) read(
 	})
 	reading.Go(func() error {
 		statisticTimes, findTimesError := recordReader.contractPositionStatisticRepository.
-			FindStatisticTimesInRange(readingContext, alignmentDomain.StatisticQuery(), alignmentDomain.StatisticReadLimit())
+			ListStatisticTimesInRange(readingContext, alignmentDomain.StatisticQuery(), alignmentDomain.StatisticReadLimit())
 		if findTimesError != nil {
 			return findTimesError
 		}
 
 		foundStatistics, findStatisticsError := recordReader.contractPositionStatisticRepository.
-			FindAtTimes(readingContext, symbol, alignmentDomain.StatisticTimesInUse(statisticTimes))
+			ListAtTimes(readingContext, symbol, alignmentDomain.StatisticTimesInUse(statisticTimes))
 		statistics = foundStatistics
 
 		return findStatisticsError

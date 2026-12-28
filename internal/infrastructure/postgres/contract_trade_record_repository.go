@@ -58,7 +58,7 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) Create(
 		return tradejournal.ContractTradeRecord{}, contractTradeRecordRepository.writeFailureOf(transactionError)
 	}
 
-	return contractTradeRecordRepository.FindOne(executionContext, createdID)
+	return contractTradeRecordRepository.FindByID(executionContext, createdID)
 }
 
 func (contractTradeRecordRepository *ContractTradeRecordRepository) Save(
@@ -105,7 +105,7 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) Save(
 		return tradejournal.ContractTradeRecord{}, contractTradeRecordRepository.writeFailureOf(transactionError)
 	}
 
-	return contractTradeRecordRepository.FindOne(executionContext, record.ID)
+	return contractTradeRecordRepository.FindByID(executionContext, record.ID)
 }
 
 // writeChildren upserts surviving fills in one statement, inserts new fills and new notes in one statement each, and replaces the tag links.
@@ -176,7 +176,7 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) writeFailure
 	return fmt.Errorf("save contract trade record: %w", writeError)
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) FindOne(
+func (contractTradeRecordRepository *ContractTradeRecordRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (tradejournal.ContractTradeRecord, error) {
 	record := tradejournal.ContractTradeRecord{}
@@ -196,7 +196,7 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) FindOne(
 	return record, nil
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) FindPageByOwner(
+func (contractTradeRecordRepository *ContractTradeRecordRepository) ListPageByOwner(
 	executionContext context.Context, ownerID uint, filter tradejournal.TradeListFilterVo,
 ) ([]tradejournal.ContractTradeRecord, int64, error) {
 	matching := contractTradeRecordRepository.notDeleted(executionContext).
@@ -229,7 +229,7 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) FindPageByOw
 	return records, totalCount, nil
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) FindClosedByOwner(
+func (contractTradeRecordRepository *ContractTradeRecordRepository) ListClosedByOwner(
 	executionContext context.Context, ownerID uint, closedSince *time.Time,
 ) ([]tradejournal.ContractTradeRecord, error) {
 	// Statistics read only the mistake tags, never notes or setup tags.
@@ -251,7 +251,7 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) FindClosedBy
 	return records, nil
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) FindClosedByOwnerAndTradingStrategy(
+func (contractTradeRecordRepository *ContractTradeRecordRepository) ListClosedByOwnerAndTradingStrategy(
 	executionContext context.Context, ownerID uint, tradingStrategyID uint,
 ) ([]tradejournal.ContractTradeRecord, error) {
 	records := []tradejournal.ContractTradeRecord{}

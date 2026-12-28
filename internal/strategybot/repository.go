@@ -14,18 +14,18 @@ type IStrategyBotRepository interface {
 	// Save writes the bot's settings and makes its watched symbols the given list in one call: symbols kept keep their state, new ones start blank, dropped ones are deleted.
 	Save(executionContext context.Context, bot StrategyBot) (StrategyBot, error)
 
-	// FindOne maps storage not-found to the domain's not-found error.
-	FindOne(executionContext context.Context, id uint) (StrategyBot, error)
+	// FindByID maps storage not-found to the domain's not-found error.
+	FindByID(executionContext context.Context, id uint) (StrategyBot, error)
 
-	FindAllByOwner(executionContext context.Context, ownerID uint) ([]StrategyBot, error)
+	ListByOwner(executionContext context.Context, ownerID uint) ([]StrategyBot, error)
 
-	// FindAllByTradingStrategy returns every bot using the strategy regardless of owner or state, in one read so both running-bot and any-bot refusals see the same moment.
-	FindAllByTradingStrategy(
+	// ListByTradingStrategy returns every bot using the strategy regardless of owner or state, in one read so both running-bot and any-bot refusals see the same moment.
+	ListByTradingStrategy(
 		executionContext context.Context, tradingStrategyID uint,
 	) ([]StrategyBot, error)
 
-	// FindAllByStrategyScript returns every bot whose trading strategy has a signal source naming the script, regardless of owner or state, so a rewrite sees running and idle references at the same moment.
-	FindAllByStrategyScript(
+	// ListByStrategyScript returns every bot whose trading strategy has a signal source naming the script, regardless of owner or state, so a rewrite sees running and idle references at the same moment.
+	ListByStrategyScript(
 		executionContext context.Context, strategyScriptID uint,
 	) ([]StrategyBot, error)
 
@@ -62,8 +62,8 @@ type IStrategyBotRepository interface {
 		executionContext context.Context, id uint, claimant string, moment time.Time, claimedUntil time.Time,
 	) (bool, error)
 
-	// FindOneLocked reads the bot and holds it against other writers until the surrounding transaction ends; outside one it is a plain read.
-	FindOneLocked(executionContext context.Context, id uint) (StrategyBot, error)
+	// FindByIDLocked reads the bot and holds it against other writers until the surrounding transaction ends; outside one it is a plain read.
+	FindByIDLocked(executionContext context.Context, id uint) (StrategyBot, error)
 
 	// ForgetSentSignal clears one watched symbol's last sent signal only while it still comes from the round due at roundDueAt.
 	ForgetSentSignal(executionContext context.Context, id uint, symbol string, roundDueAt time.Time) error
@@ -77,8 +77,8 @@ type IStrategyBotRunRecordRepository interface {
 	// Append numbers the record across all the bot's symbols, trims the record's symbol beyond its retention window in one operation, and returns the record's number.
 	Append(executionContext context.Context, writeDto StrategyBotRunRecordWriteDto) (int, error)
 
-	// FindLatestByBot returns newest first, only the given symbol's when one is given.
-	FindLatestByBot(
+	// ListLatestByBot returns newest first, only the given symbol's when one is given.
+	ListLatestByBot(
 		executionContext context.Context, strategyBotID uint, symbol string,
 	) ([]StrategyBotRunRecord, error)
 

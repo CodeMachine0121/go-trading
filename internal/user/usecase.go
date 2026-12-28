@@ -80,7 +80,7 @@ func (userUseCase *UserUseCase) SignIn(
 	}
 
 	// A missing account is not returned early so the password check still runs (no timing leak on unregistered addresses), whereas a storage error is surfaced.
-	user, findError := userUseCase.userRepository.FindOneByEmail(executionContext, signIn.Email())
+	user, findError := userUseCase.userRepository.FindByEmail(executionContext, signIn.Email())
 	if findError != nil && !errors.Is(findError, ErrUserNotFound) {
 		return SessionTokensDto{}, findError
 	}
@@ -169,7 +169,7 @@ func (userUseCase *UserUseCase) RotateSession(
 		return SessionTokensVo{}, time.Time{}, renewalError
 	}
 
-	if _, userError := userUseCase.userRepository.FindOne(
+	if _, userError := userUseCase.userRepository.FindByID(
 		executionContext, session.UserID()); userError != nil {
 		if errors.Is(userError, ErrUserNotFound) {
 			return SessionTokensVo{}, time.Time{}, ErrAuthenticationRequired
@@ -241,7 +241,7 @@ func (userUseCase *UserUseCase) sessionHolding(
 		return Session{}, false, nil
 	}
 
-	storedSession, findError := userUseCase.sessionRepository.FindOneByDigest(
+	storedSession, findError := userUseCase.sessionRepository.FindByDigest(
 		executionContext, userUseCase.refreshTokenProxy.DigestOf(refreshToken))
 	if errors.Is(findError, ErrSessionNotFound) {
 		return Session{}, false, nil
@@ -279,7 +279,7 @@ func (userUseCase *UserUseCase) ChangePassword(
 		return validationError
 	}
 
-	user, findError := userUseCase.userRepository.FindOne(executionContext, userID)
+	user, findError := userUseCase.userRepository.FindByID(executionContext, userID)
 	if errors.Is(findError, ErrUserNotFound) {
 		return ErrAuthenticationRequired
 	}

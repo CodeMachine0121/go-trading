@@ -59,7 +59,7 @@ func (figuresUseCase *ContractTradeFiguresUseCase) DetailOf(
 	outcomeDomain := NewContractTradeOutcomeDomain(recordDomain, facts)
 	if recordDomain.IsOpen() {
 		// The contract already read for the market facts is reused; an unreadable contract or tier list leaves the rules unavailable.
-		maintenanceMarginTiers, tierError := figuresUseCase.contractMaintenanceMarginTierRepository.FindBySymbol(
+		maintenanceMarginTiers, tierError := figuresUseCase.contractMaintenanceMarginTierRepository.ListBySymbol(
 			executionContext, record.Symbol)
 		contractTradingSymbol, isRegistered := contractSymbols[record.Symbol]
 		tradingRules, rulesError := position.NewContractTradingRulesDomain(
@@ -104,7 +104,7 @@ func (figuresUseCase *ContractTradeFiguresUseCase) SummariesOf(
 func (figuresUseCase *ContractTradeFiguresUseCase) contractSymbolsOf(
 	executionContext context.Context, symbols []string,
 ) (map[string]tradingsymbol.ContractTradingSymbol, error) {
-	contractTradingSymbols, findError := figuresUseCase.contractTradingSymbolReader.FindBySymbols(executionContext, symbols)
+	contractTradingSymbols, findError := figuresUseCase.contractTradingSymbolReader.ListBySymbols(executionContext, symbols)
 	if findError != nil {
 		return map[string]tradingsymbol.ContractTradingSymbol{}, findError
 	}

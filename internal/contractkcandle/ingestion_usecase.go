@@ -224,7 +224,7 @@ func (contractKCandleIngestionUseCase *ContractKCandleIngestionUseCase) prepareR
 	}
 
 	watchedSymbols, findError := contractKCandleIngestionUseCase.contractTradingSymbolReader.
-		FindWatched(executionContext)
+		ListWatched(executionContext)
 	if findError != nil {
 		return nil, kcandle.KCandleIngestionDomain{}, findError
 	}

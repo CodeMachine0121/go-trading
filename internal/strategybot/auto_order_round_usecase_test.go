@@ -47,7 +47,7 @@ func (underTest strategyBotRunUnderTest) runsAContractRound(
 	underTest.expectTheContractsLatestCandle("85000")
 	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]strategybot.StrategyBot{bot}, nil).Once()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(bot, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(bot, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.expectQueuedMessage(func(string) {})
 
@@ -94,7 +94,7 @@ func TestARoundThatRepeatsItsConclusionQueuesNoAutoOrder(t *testing.T) {
 	bot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]strategybot.StrategyBot{bot}, nil).Once()
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(bot, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(bot, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.expectNoRoundMessage()
 
@@ -125,7 +125,7 @@ func TestAStoppedBotRunByHandNeverOrders(t *testing.T) {
 	stoppedBot := anAutoOrderingContractBot(string(position.SignalSell))
 	stoppedBot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	stoppedBot.RunState = string(strategybot.StrategyBotStopped)
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(stoppedBot, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(stoppedBot, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.expectQueuedMessage(func(string) {})
 
@@ -144,7 +144,7 @@ func TestARunningBotRunByHandOrdersLikeAScheduledRound(t *testing.T) {
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 	runningBot := anAutoOrderingContractBot(string(position.SignalSell))
 	runningBot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(runningBot, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(runningBot, nil).Maybe()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.expectQueuedMessage(func(string) {})
 
@@ -328,7 +328,7 @@ func TestStrategyBotRoundBookingUseCaseRecordRoundFailsWhenItsAutoOrderCannotBeQ
 	}
 
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
-	strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, uint(3)).Return(runningBot, nil).Once()
+	strategyBotRepository.EXPECT().FindByIDLocked(mock.Anything, uint(3)).Return(runningBot, nil).Once()
 	strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
 	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(t)
 	strategyBotRunRecordRepository.EXPECT().Append(mock.Anything, mock.Anything).Return(52, nil).Once()

@@ -89,7 +89,7 @@ func (settlementRepository *ContractFundingRateSettlementRepository) FindLatestB
 	return latestSettlement, true, nil
 }
 
-func (settlementRepository *ContractFundingRateSettlementRepository) FindInRange(
+func (settlementRepository *ContractFundingRateSettlementRepository) ListInRange(
 	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 	settlements := make([]contractmarketdata.ContractFundingRateSettlement, 0, min(limit, preallocationCeiling))
@@ -110,7 +110,7 @@ func (settlementRepository *ContractFundingRateSettlementRepository) FindInRange
 	return settlements, nil
 }
 
-func (settlementRepository *ContractFundingRateSettlementRepository) FindInSymbolWindows(
+func (settlementRepository *ContractFundingRateSettlementRepository) ListInSymbolWindows(
 	executionContext context.Context, windows []kcandle.SymbolTimeWindowVo,
 ) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 	// Each window costs three parameters, so windows go fifty to a query to keep the statement small.

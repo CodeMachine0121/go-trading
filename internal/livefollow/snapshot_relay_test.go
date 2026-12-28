@@ -94,7 +94,7 @@ func newRelayTestBedWith(
 			return nil
 		}).Maybe()
 	// Answers as the table would: only sightings after since, oldest minute first.
-	snapshotRepository.EXPECT().FindObservedAfter(mock.Anything, mock.Anything, mock.Anything).
+	snapshotRepository.EXPECT().ListObservedAfter(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ []string, since time.Time) ([]LiveKCandleSnapshot, error) {
 			testBed.mutex.Lock()
 			defer testBed.mutex.Unlock()
@@ -124,7 +124,7 @@ func newRelayTestBedWith(
 	for _, symbol := range symbols {
 		watched = append(watched, tradingsymbol.TradingSymbol{Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true})
 	}
-	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(watched, nil).Maybe()
+	tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(watched, nil).Maybe()
 	for _, watchedSymbol := range watched {
 		tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, watchedSymbol.Symbol).
 			Return(watchedSymbol, true, nil).Maybe()

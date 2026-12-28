@@ -93,13 +93,13 @@ func startJobEvery(
 	marketDataProxy := kcandle.NewMockMarketDataProxy(t)
 	now := func() time.Time { return currentTime }
 	sleep := func(time.Duration) { t.Error("a round waited, although no call failed") }
-	kCandleRepository.EXPECT().FindLatest(mock.Anything, mock.Anything, 1).
+	kCandleRepository.EXPECT().ListLatest(mock.Anything, mock.Anything, 1).
 		Return([]kcandle.KCandle{}, nil).Maybe()
 	kCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(kcandle.KCandle{}, nil).Maybe()
 	marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).RunAndReturn(fetch).Maybe()
 
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return([]tradingsymbol.TradingSymbol{
+	tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return([]tradingsymbol.TradingSymbol{
 		{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 	}, nil).Maybe()
 

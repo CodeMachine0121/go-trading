@@ -130,7 +130,7 @@ func aStoredScreeningProfile() SymbolScreeningProfile {
 }
 
 func (underTest symbolScreeningUnderTest) theScriptIsOwned() {
-	underTest.strategyScriptRepo.EXPECT().FindOne(mock.Anything, screeningScriptID).
+	underTest.strategyScriptRepo.EXPECT().FindByID(mock.Anything, screeningScriptID).
 		Return(anOwnedContractSignalScript(), nil).Maybe()
 }
 
@@ -164,7 +164,7 @@ func (underTest symbolScreeningUnderTest) claimsTheRun(run SymbolScreeningRun, s
 	underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
 	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
 		Return(nil, nil).Maybe()
-	underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).
+	underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).
 		Return(screeningCandidates(symbols...), nil).Once()
 	underTest.candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, candidate SymbolScreeningCandidate) error {
@@ -229,10 +229,10 @@ func (underTest symbolScreeningUnderTest) isTrading(symbol string, dailyChange f
 	specification.Symbol = symbol
 	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).
 		Return(tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}, nil).Maybe()
-	underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, symbol, "1d", mock.Anything, mock.Anything).
+	underTest.kCandleRepository.EXPECT().ListInRange(mock.Anything, symbol, "1d", mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
 	underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
-	underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, symbol, mock.Anything, mock.Anything).
+	underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, symbol, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
 	underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, symbol, mock.Anything).
@@ -289,13 +289,13 @@ var errStorageUnavailable = errors.New("storage unavailable")
 
 func TestSymbolScreeningListsWhatIsMine(t *testing.T) {
 	underTest := newSymbolScreeningUnderTest(t, 0)
-	underTest.profileRepository.EXPECT().FindAllByOwner(mock.Anything, screeningAdministratorID).
+	underTest.profileRepository.EXPECT().ListByOwner(mock.Anything, screeningAdministratorID).
 		Return([]SymbolScreeningProfile{aStoredScreeningProfile()}, nil).Once()
-	underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningProfileID).
+	underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningProfileID).
 		Return(aStoredScreeningProfile(), true, nil).Once()
-	underTest.runRepository.EXPECT().FindPageByOwner(mock.Anything, screeningAdministratorID,
+	underTest.runRepository.EXPECT().ListPageByOwner(mock.Anything, screeningAdministratorID,
 		SymbolScreeningRunListQueryDto{Limit: 200}).Return([]SymbolScreeningRun{aQueuedRun()}, int64(1), nil).Once()
-	underTest.runRepository.EXPECT().FindPageByOwner(mock.Anything, screeningAdministratorID,
+	underTest.runRepository.EXPECT().ListPageByOwner(mock.Anything, screeningAdministratorID,
 		SymbolScreeningRunListQueryDto{Limit: 20}).Return(nil, int64(0), nil).Once()
 
 	profiles, listError := underTest.profiles.List(t.Context(), screeningAdministratorID)
@@ -321,30 +321,30 @@ func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
 		act  func(underTest symbolScreeningUnderTest) error
 	}{
 		{name: "listing profiles", act: func(underTest symbolScreeningUnderTest) error {
-			underTest.profileRepository.EXPECT().FindAllByOwner(mock.Anything, mock.Anything).Return(nil, errStorageUnavailable).Once()
+			underTest.profileRepository.EXPECT().ListByOwner(mock.Anything, mock.Anything).Return(nil, errStorageUnavailable).Once()
 			_, err := underTest.profiles.List(context.Background(), screeningAdministratorID)
 			return err
 		}},
 		{name: "reading a profile", act: func(underTest symbolScreeningUnderTest) error {
-			underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+			underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 				Return(SymbolScreeningProfile{}, false, errStorageUnavailable).Once()
 			_, err := underTest.profiles.Get(context.Background(), screeningAdministratorID, 4)
 			return err
 		}},
 		{name: "changing a profile", act: func(underTest symbolScreeningUnderTest) error {
-			underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+			underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 				Return(SymbolScreeningProfile{}, false, errStorageUnavailable).Once()
 			_, err := underTest.profiles.Update(context.Background(), screeningAdministratorID, 4,
 				aProfileWriteNaming(screeningScriptID))
 			return err
 		}},
 		{name: "deleting a profile", act: func(underTest symbolScreeningUnderTest) error {
-			underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+			underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 				Return(SymbolScreeningProfile{}, false, errStorageUnavailable).Once()
 			return underTest.profiles.Delete(context.Background(), screeningAdministratorID, 4)
 		}},
 		{name: "counting runs before a delete", act: func(underTest symbolScreeningUnderTest) error {
-			underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+			underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 				Return(aStoredScreeningProfile(), true, nil).Once()
 			underTest.runRepository.EXPECT().CountActiveByProfile(mock.Anything, mock.Anything).Return(0, errStorageUnavailable).Once()
 			return underTest.profiles.Delete(context.Background(), screeningAdministratorID, 4)
@@ -369,7 +369,7 @@ func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
 		}},
 		{name: "saving a changed profile", act: func(underTest symbolScreeningUnderTest) error {
 			underTest.theScriptIsOwned()
-			underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+			underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 				Return(aStoredScreeningProfile(), true, nil).Once()
 			underTest.profileRepository.EXPECT().ExistsName(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Return(false, nil).Once()
@@ -380,7 +380,7 @@ func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
 			return err
 		}},
 		{name: "reading the profile to submit", act: func(underTest symbolScreeningUnderTest) error {
-			underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+			underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 				Return(SymbolScreeningProfile{}, false, errStorageUnavailable).Once()
 			_, err := underTest.runs.Submit(context.Background(), screeningAdministratorID,
 				SymbolScreeningRunSubmissionDto{ProfileID: 4, SymbolList: "XRPUSDT"})
@@ -388,7 +388,7 @@ func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
 		}},
 		{name: "counting my active runs", act: func(underTest symbolScreeningUnderTest) error {
 			underTest.theScriptIsOwned()
-			underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+			underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 				Return(aStoredScreeningProfile(), true, nil).Once()
 			underTest.profileRepository.EXPECT().ExistsName(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Return(false, nil).Once()
@@ -398,32 +398,32 @@ func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
 			return err
 		}},
 		{name: "listing runs", act: func(underTest symbolScreeningUnderTest) error {
-			underTest.runRepository.EXPECT().FindPageByOwner(mock.Anything, mock.Anything, mock.Anything).
+			underTest.runRepository.EXPECT().ListPageByOwner(mock.Anything, mock.Anything, mock.Anything).
 				Return(nil, int64(0), errStorageUnavailable).Once()
 			_, err := underTest.runs.List(context.Background(), screeningAdministratorID, SymbolScreeningRunListQueryDto{})
 			return err
 		}},
 		{name: "reading a run", act: func(underTest symbolScreeningUnderTest) error {
-			underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+			underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 				Return(SymbolScreeningRun{}, false, errStorageUnavailable).Once()
 			_, err := underTest.runs.Get(context.Background(), screeningAdministratorID, 9, 0)
 			return err
 		}},
 		{name: "reading a run's candidates", act: func(underTest symbolScreeningUnderTest) error {
-			underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+			underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 				Return(SymbolScreeningRun{ID: 9, Status: "succeeded"}, true, nil).Once()
-			underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, uint(9)).Return(nil, errStorageUnavailable).Once()
+			underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, uint(9)).Return(nil, errStorageUnavailable).Once()
 			_, err := underTest.runs.Get(context.Background(), screeningAdministratorID, 9, 0)
 			return err
 		}},
 		{name: "reading a run to cancel", act: func(underTest symbolScreeningUnderTest) error {
-			underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+			underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 				Return(SymbolScreeningRun{}, false, errStorageUnavailable).Once()
 			_, err := underTest.runs.Cancel(context.Background(), screeningAdministratorID, 9)
 			return err
 		}},
 		{name: "writing the cancel", act: func(underTest symbolScreeningUnderTest) error {
-			underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+			underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 				Return(aQueuedRun(), true, nil).Once()
 			underTest.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(false, errStorageUnavailable).Once()
 			_, err := underTest.runs.Cancel(context.Background(), screeningAdministratorID, 9)
@@ -458,7 +458,7 @@ func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
 func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 	t.Run("a run that ended between the read and the cancel", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).Return(aQueuedRun(), true, nil).Once()
+		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).Return(aQueuedRun(), true, nil).Once()
 		underTest.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(false, nil).Once()
 
 		_, cancelError := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
@@ -468,7 +468,7 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 
 	t.Run("a run that cannot be found to cancel", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 			Return(SymbolScreeningRun{}, false, nil).Once()
 
 		_, cancelError := underTest.runs.Cancel(t.Context(), screeningAdministratorID, screeningRunID)
@@ -478,7 +478,7 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 
 	t.Run("a profile that cannot be found to change or delete", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 			Return(SymbolScreeningProfile{}, false, nil).Times(2)
 
 		_, updateError := underTest.profiles.Update(t.Context(), screeningAdministratorID, 5,
@@ -491,7 +491,7 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 
 	t.Run("a changed profile whose figures are out of range", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 			Return(aStoredScreeningProfile(), true, nil).Once()
 		writeDto := aProfileWriteNaming(screeningScriptID)
 		writeDto.AggregationInterval = "15m"
@@ -505,8 +505,8 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		spotScript := anOwnedContractSignalScript()
 		spotScript.MarketDataKind = "kCandle"
-		underTest.strategyScriptRepo.EXPECT().FindOne(mock.Anything, screeningScriptID).Return(spotScript, nil).Once()
-		underTest.profileRepository.EXPECT().FindOneOwned(mock.Anything, mock.Anything, mock.Anything).
+		underTest.strategyScriptRepo.EXPECT().FindByID(mock.Anything, screeningScriptID).Return(spotScript, nil).Once()
+		underTest.profileRepository.EXPECT().FindByOwnerAndID(mock.Anything, mock.Anything, mock.Anything).
 			Return(aStoredScreeningProfile(), true, nil).Once()
 
 		_, submitError := underTest.runs.Submit(t.Context(), screeningAdministratorID,
@@ -533,7 +533,7 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 		underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
 		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
 			Return(nil, contractmarketdata.ErrContractAccountCredentialsMissing).Once()
-		underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).Return(nil, errStorageUnavailable).Once()
+		underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).Return(nil, errStorageUnavailable).Once()
 		underTest.candidateRepository.EXPECT().CancelUnfinished(mock.Anything, screeningRunID).Return(nil).Once()
 		underTest.runWritesSucceed()
 
@@ -549,7 +549,7 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 		underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(aQueuedRun(), true, nil).Once()
 		underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
 		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(nil, nil).Once()
-		underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).Return(nil, errStorageUnavailable).Once()
+		underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).Return(nil, errStorageUnavailable).Once()
 		refused := make(chan struct{})
 		underTest.runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).
 			RunAndReturn(func(context.Context, SymbolScreeningRun) (bool, error) {
@@ -567,7 +567,7 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 		underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(aQueuedRun(), true, nil).Once()
 		underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
 		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(nil, errors.New("rate limited")).Once()
-		underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).
+		underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).
 			Return(screeningCandidates("LINKUSDT"), nil).Once()
 		underTest.candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(errStorageUnavailable).Once()
 		underTest.candidateRepository.EXPECT().CancelUnfinished(mock.Anything, screeningRunID).Return(nil).Once()
@@ -585,7 +585,7 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 		underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
 		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
 			Return([]contractmarketdata.ContractMaintenanceMarginLadderVo{{Symbol: "FOOUSDT"}}, nil).Once()
-		underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).
+		underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).
 			Return(screeningCandidates("FOOUSDT"), nil).Once()
 		mock.InOrder(
 			underTest.candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once(),
@@ -624,12 +624,12 @@ func (underTest symbolScreeningUnderTest) prepares(
 	fetched []contractkcandle.ContractMarketKCandleVo, fetchError error, settlementError error,
 ) {
 	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, symbol).Return(listing, nil).Once()
-	underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, symbol, "1d", mock.Anything, mock.Anything).
+	underTest.kCandleRepository.EXPECT().ListInRange(mock.Anything, symbol, "1d", mock.Anything, mock.Anything).
 		Return(stored, nil).Maybe()
 	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).
 		Return(fetched, fetchError).Maybe()
 	underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Maybe()
-	underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, symbol, mock.Anything, mock.Anything).
+	underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, symbol, mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, symbol, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlementVo{
@@ -734,7 +734,7 @@ func TestSymbolScreeningRunOnThisReplica(t *testing.T) {
 				return true, nil
 			}).Maybe()
 		waiting := underTest.blocksUntilStopped("LINKUSDT")
-		underTest.runRepository.EXPECT().FindOneOwned(mock.Anything, screeningAdministratorID, screeningRunID).
+		underTest.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, screeningAdministratorID, screeningRunID).
 			Return(SymbolScreeningRun{ID: screeningRunID, OwnerID: screeningAdministratorID, Status: "running"}, true, nil).Once()
 		underTest.runRepository.EXPECT().CancelIfActive(mock.Anything, mock.Anything).Return(true, nil).Once()
 
@@ -896,29 +896,29 @@ func TestSymbolScreeningMarketDataStorageFailures(t *testing.T) {
 		arrange func(underTest symbolScreeningUnderTest)
 	}{
 		{name: "kept candles cannot be read", arrange: func(underTest symbolScreeningUnderTest) {
-			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).
+			underTest.kCandleRepository.EXPECT().ListInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).
 				Return(nil, errStorageUnavailable).Once()
 		}},
 		{name: "fetched candles cannot be kept", arrange: func(underTest symbolScreeningUnderTest) {
-			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).
+			underTest.kCandleRepository.EXPECT().ListInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).
 				Return(nil, nil).Once()
 			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).Return(nil, nil).Once()
 			underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(errStorageUnavailable).Once()
 		}},
 		{name: "kept settlements cannot be read", arrange: func(underTest symbolScreeningUnderTest) {
-			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).
+			underTest.kCandleRepository.EXPECT().ListInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).
 				Return(nil, nil).Once()
 			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).Return(nil, nil).Once()
 			underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Once()
-			underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).
+			underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).
 				Return(nil, errStorageUnavailable).Once()
 		}},
 		{name: "fetched settlements cannot be kept", arrange: func(underTest symbolScreeningUnderTest) {
-			underTest.kCandleRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).
+			underTest.kCandleRepository.EXPECT().ListInRange(mock.Anything, "LINKUSDT", "1d", mock.Anything, mock.Anything).
 				Return(nil, nil).Once()
 			underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(mock.Anything, mock.Anything).Return(nil, nil).Once()
 			underTest.kCandleRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(nil).Once()
-			underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).
+			underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, "LINKUSDT", mock.Anything, mock.Anything).
 				Return(nil, nil).Once()
 			underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, "LINKUSDT", mock.Anything).Return(nil, nil).Once()
 			underTest.settlementRepository.EXPECT().SaveAll(mock.Anything, mock.Anything).Return(errStorageUnavailable).Once()
@@ -991,7 +991,7 @@ func TestSymbolScreeningRefusesALeverageTheContractsLadderDoesNotAllow(t *testin
 			Tier: 1, NotionalCap: decimal.NewFromInt(5_000_000), MaintenanceMarginRate: decimal.RequireFromString("0.01"),
 			MaximumLeverage: 20,
 		}}}}, nil).Once()
-	underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).Return(screeningCandidates("LINKUSDT"), nil).Once()
+	underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).Return(screeningCandidates("LINKUSDT"), nil).Once()
 	underTest.candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, candidate SymbolScreeningCandidate) error {
 			underTest.savedCandidatesMutex.Lock()
@@ -1047,7 +1047,7 @@ func TestSymbolScreeningRunWhoseVerdictsCannotBeWrittenAtTheEnd(t *testing.T) {
 			underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).Return(run, true, nil).Once()
 			underTest.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
 			underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(nil, nil).Once()
-			underTest.candidateRepository.EXPECT().FindByRun(mock.Anything, screeningRunID).Return(screeningCandidates("FOOUSDT"), nil).Once()
+			underTest.candidateRepository.EXPECT().ListByRun(mock.Anything, screeningRunID).Return(screeningCandidates("FOOUSDT"), nil).Once()
 			finalWriteTried := make(chan struct{})
 			mock.InOrder(
 				underTest.candidateRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Times(2),

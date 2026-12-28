@@ -28,7 +28,7 @@ func TestCalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testi
 	askedAt := time.Date(2026, 8, 29, 9, 15, 0, 0, time.UTC)
 	price := decimal.RequireFromString("100")
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
-	kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", askedAt, 3).Return([]kcandle.KCandle{
+	kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", askedAt, 3).Return([]kcandle.KCandle{
 		{Symbol: "BTCUSDT", OpenTime: askedAt.Add(-5 * time.Minute), Open: price, High: price, Low: price, Close: price},
 		{Symbol: "BTCUSDT", OpenTime: askedAt.Add(-10 * time.Minute), Open: price, High: price, Low: price, Close: price},
 	}, nil).Once()

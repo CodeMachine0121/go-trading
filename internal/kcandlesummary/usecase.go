@@ -52,12 +52,12 @@ func NewKCandleSummaryUseCase(
 func (kCandleSummaryUseCase *KCandleSummaryUseCase) RunRound(executionContext context.Context) error {
 	todayStart := kCandleSummaryUseCase.now().UTC().Truncate(kcandle.KCandleSummaryDayLength)
 
-	watchedSymbols, findError := kCandleSummaryUseCase.watchedTradingSymbolLister.FindWatched(executionContext)
+	watchedSymbols, findError := kCandleSummaryUseCase.watchedTradingSymbolLister.ListWatched(executionContext)
 	if findError != nil {
 		return findError
 	}
 	watchedContracts, findContractsError := kCandleSummaryUseCase.watchedContractTradingSymbolLister.
-		FindWatched(executionContext)
+		ListWatched(executionContext)
 	if findContractsError != nil {
 		return findContractsError
 	}

@@ -108,7 +108,7 @@ func (runUseCase *SymbolScreeningRunUseCase) List(
 	}
 	query.Limit = min(query.Limit, symbolScreeningRunListMaximumLimit)
 
-	runs, totalCount, findError := runUseCase.runRepository.FindPageByOwner(executionContext, ownerID, query)
+	runs, totalCount, findError := runUseCase.runRepository.ListPageByOwner(executionContext, ownerID, query)
 	if findError != nil {
 		return SymbolScreeningRunPageDto{}, findError
 	}
@@ -140,7 +140,7 @@ func (runUseCase *SymbolScreeningRunUseCase) Get(
 			continue
 		}
 
-		candidates, candidatesError := runUseCase.candidateRepository.FindByRun(executionContext, run.ID)
+		candidates, candidatesError := runUseCase.candidateRepository.ListByRun(executionContext, run.ID)
 		if candidatesError != nil {
 			return SymbolScreeningRunDetailDto{}, candidatesError
 		}
@@ -270,7 +270,7 @@ func (runUseCase *SymbolScreeningRunUseCase) DeleteExpired(executionContext cont
 func (runUseCase *SymbolScreeningRunUseCase) findOwned(
 	executionContext context.Context, ownerID uint, id uint,
 ) (SymbolScreeningRun, error) {
-	run, found, findError := runUseCase.runRepository.FindOneOwned(executionContext, ownerID, id)
+	run, found, findError := runUseCase.runRepository.FindByOwnerAndID(executionContext, ownerID, id)
 	if findError != nil {
 		return SymbolScreeningRun{}, findError
 	}

@@ -39,7 +39,7 @@ func (watch cancellationWatch) Follow(replayContext context.Context) {
 		}
 
 		readContext, endRead := context.WithTimeout(replayContext, backtestRunWriteTimeout)
-		stored, found, readError := watch.backtestRunRepository.FindOneOwned(
+		stored, found, readError := watch.backtestRunRepository.FindByOwnerAndID(
 			readContext, watch.claimed.OwnerID, watch.claimed.ID)
 		endRead()
 		if readError != nil {

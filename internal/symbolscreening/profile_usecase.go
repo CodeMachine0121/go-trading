@@ -27,7 +27,7 @@ func NewSymbolScreeningProfileUseCase(
 func (profileUseCase *SymbolScreeningProfileUseCase) List(
 	executionContext context.Context, ownerID uint,
 ) ([]SymbolScreeningProfileDto, error) {
-	profiles, findError := profileUseCase.profileRepository.FindAllByOwner(executionContext, ownerID)
+	profiles, findError := profileUseCase.profileRepository.ListByOwner(executionContext, ownerID)
 	if findError != nil {
 		return nil, findError
 	}
@@ -128,7 +128,7 @@ func (profileUseCase *SymbolScreeningProfileUseCase) SnapshotFor(
 func (profileUseCase *SymbolScreeningProfileUseCase) findOwned(
 	executionContext context.Context, ownerID uint, id uint,
 ) (SymbolScreeningProfile, error) {
-	profile, found, findError := profileUseCase.profileRepository.FindOneOwned(executionContext, ownerID, id)
+	profile, found, findError := profileUseCase.profileRepository.FindByOwnerAndID(executionContext, ownerID, id)
 	if findError != nil {
 		return SymbolScreeningProfile{}, findError
 	}
@@ -174,5 +174,5 @@ func (profileUseCase *SymbolScreeningProfileUseCase) acceptedProfile(
 func (profileUseCase *SymbolScreeningProfileUseCase) ReadNamesUsingStrategyScript(
 	executionContext context.Context, strategyScriptID uint,
 ) ([]string, error) {
-	return profileUseCase.profileRepository.FindNamesByStrategyScript(executionContext, strategyScriptID)
+	return profileUseCase.profileRepository.ListNamesByStrategyScript(executionContext, strategyScriptID)
 }

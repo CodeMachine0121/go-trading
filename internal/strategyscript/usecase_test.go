@@ -48,7 +48,7 @@ func newStrategyScriptUseCaseUnderTest(t *testing.T) strategyScriptUseCaseUnderT
 	botsUsingScript := &[]strategybot.StrategyBot{}
 	botLookupError := new(error)
 	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
-	strategyBotRepository.EXPECT().FindAllByStrategyScript(mock.Anything, mock.Anything).
+	strategyBotRepository.EXPECT().ListByStrategyScript(mock.Anything, mock.Anything).
 		RunAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
 			return *botsUsingScript, *botLookupError
 		}).Maybe()
@@ -76,7 +76,7 @@ func (fixture strategyScriptUseCaseUnderTest) expectStoredForRewrite(
 	strategyScript strategyscript.StrategyScript, botsUsingIt []strategybot.StrategyBot,
 ) {
 	fixture.strategyScriptRepository.EXPECT().
-		FindOne(mock.Anything, strategyScript.ID).Return(strategyScript, nil).Maybe()
+		FindByID(mock.Anything, strategyScript.ID).Return(strategyScript, nil).Maybe()
 	*fixture.botsUsingScript = botsUsingIt
 }
 
@@ -297,7 +297,7 @@ func TestStrategyScriptUseCaseGetStrategyScript(t *testing.T) {
 	t.Run("hands back the strategy script carrying that identifier", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Once()
+			FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Once()
 
 		strategyScriptDto, err := fixture.strategyScriptAccessUseCase.GetStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 
@@ -313,7 +313,7 @@ func TestStrategyScriptUseCaseGetStrategyScript(t *testing.T) {
 	t.Run("reports a strategy script that is not there", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
+			FindByID(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
 
 		_, err := fixture.strategyScriptAccessUseCase.GetStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 
@@ -325,7 +325,7 @@ func TestStrategyScriptUseCaseListAvailableStrategyScripts(t *testing.T) {
 	t.Run("hands back the caller's own strategy scripts in the order it was given them", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindAllOwnedBy(mock.Anything, strategyScriptOwnerID).Return([]strategyscript.StrategyScript{
+			ListByOwner(mock.Anything, strategyScriptOwnerID).Return([]strategyscript.StrategyScript{
 			aStoredStrategyScript(1, "二十根均線"),
 			aStoredStrategyScript(2, "六十根均線"),
 		}, nil).Once()
@@ -355,7 +355,7 @@ func TestStrategyScriptUseCaseListAvailableStrategyScripts(t *testing.T) {
 		copied := aStoredStrategyScript(2, "別人的")
 		copied.IsAdoptedFromMarketplace = true
 		fixture.strategyScriptRepository.EXPECT().
-			FindAllOwnedBy(mock.Anything, strategyScriptOwnerID).
+			ListByOwner(mock.Anything, strategyScriptOwnerID).
 			Return([]strategyscript.StrategyScript{aStoredStrategyScript(1, "我的"), copied}, nil).Once()
 
 		availableStrategyScriptsDto, err := fixture.strategyScriptUseCase.ListAvailableStrategyScripts(
@@ -375,7 +375,7 @@ func TestStrategyScriptUseCaseListAvailableStrategyScripts(t *testing.T) {
 	t.Run("holding none is an answer, not a failure", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindAllOwnedBy(mock.Anything, strategyScriptOwnerID).Return([]strategyscript.StrategyScript{}, nil).Once()
+			ListByOwner(mock.Anything, strategyScriptOwnerID).Return([]strategyscript.StrategyScript{}, nil).Once()
 
 		availableStrategyScriptsDto, err := fixture.strategyScriptUseCase.ListAvailableStrategyScripts(
 			t.Context(), strategyScriptOwnerID)
@@ -391,7 +391,7 @@ func TestStrategyScriptUseCaseListAvailableStrategyScripts(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		storageFailure := errors.New("connection refused")
 		fixture.strategyScriptRepository.EXPECT().
-			FindAllOwnedBy(mock.Anything, strategyScriptOwnerID).Return(nil, storageFailure).Once()
+			ListByOwner(mock.Anything, strategyScriptOwnerID).Return(nil, storageFailure).Once()
 
 		_, err := fixture.strategyScriptUseCase.ListAvailableStrategyScripts(t.Context(), strategyScriptOwnerID)
 
@@ -428,7 +428,7 @@ func TestStrategyScriptUseCaseUpdateStrategyScript(t *testing.T) {
 	t.Run("reports a strategy script that is not there", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
+			FindByID(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
 
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 7
@@ -443,7 +443,7 @@ func TestStrategyScriptUseCaseUpdateStrategyScript(t *testing.T) {
 		// leave nothing to rewrite.
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(999999)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
+			FindByID(mock.Anything, uint(999999)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
 
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 999999
@@ -486,7 +486,7 @@ func TestStrategyScriptUseCaseDeleteStrategyScript(t *testing.T) {
 	t.Run("removes the strategy script", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Once()
+			FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Once()
 		fixture.strategyScriptRepository.EXPECT().Delete(mock.Anything, uint(7)).Return(nil).Once()
 
 		require.NoError(t, fixture.strategyScriptUseCase.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 7))
@@ -495,7 +495,7 @@ func TestStrategyScriptUseCaseDeleteStrategyScript(t *testing.T) {
 	t.Run("reports a strategy script that is not there", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
+			FindByID(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
 
 		err := fixture.strategyScriptUseCase.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 
@@ -618,7 +618,7 @@ func TestStrategyScriptUseCaseUpdateChecksOwnershipThenRunningBotsThenContent(t 
 func TestStrategyScriptUseCaseKeepsAMarketplaceCopyAsItWasAdopted(t *testing.T) {
 	t.Run("reading it shows no algorithm and says it was adopted", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(8)).Return(aMarketplaceCopy(8, "動能"), nil).Once()
+		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(8)).Return(aMarketplaceCopy(8, "動能"), nil).Once()
 
 		strategyScriptDto, err := fixture.strategyScriptAccessUseCase.GetStrategyScript(t.Context(), strategyScriptOwnerID, 8)
 
@@ -643,7 +643,7 @@ func TestStrategyScriptUseCaseKeepsAMarketplaceCopyAsItWasAdopted(t *testing.T) 
 
 	t.Run("deleting it works like deleting any of one's scripts", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(8)).Return(aMarketplaceCopy(8, "動能"), nil).Once()
+		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(8)).Return(aMarketplaceCopy(8, "動能"), nil).Once()
 		fixture.strategyScriptRepository.EXPECT().Delete(mock.Anything, uint(8)).Return(nil).Once()
 
 		require.NoError(t, fixture.strategyScriptUseCase.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 8))
@@ -680,7 +680,7 @@ func TestStrategyScriptUseCaseReportsBotsThatCannotBeRead(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newStrategyScriptUseCaseUnderTest(t)
-			fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+			fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 				Return(aStoredStrategyScript(7, "二十根均線"), nil).Maybe()
 			*fixture.botLookupError = errBotLookupUnreachable
 
@@ -722,11 +722,11 @@ func TestStrategyScriptUseCaseRefusesEverySortOfSomebodyElsesStrategyScriptTheSa
 	// All five refusals must read the same, or comparing them would reveal which identifiers exist.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
-		FindOne(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Times(3)
+		FindByID(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Times(3)
 	fixture.strategyScriptRepository.EXPECT().
-		FindOne(mock.Anything, uint(8)).Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(8)).Once()
+		FindByID(mock.Anything, uint(8)).Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(8)).Once()
 	fixture.publishedStrategyScriptRepository.EXPECT().
-		FindOne(mock.Anything, uint(7)).Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Once()
+		FindByStrategyScript(mock.Anything, uint(7)).Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Once()
 
 	_, readError := fixture.strategyScriptAccessUseCase.GetStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 	deleteError := fixture.strategyScriptUseCase.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 7)
@@ -745,7 +745,7 @@ func TestStrategyScriptUseCaseLeavesSomebodyElsesStrategyScriptExactlyAsItWas(t 
 	// Nothing is stubbed on the writing side: the refusal must come before storage and before the
 	// content is judged, or it reveals the target exists.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Once()
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Once()
 
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 7
@@ -762,9 +762,9 @@ func TestStrategyScriptUseCaseResolvesAPublishedStrategyScriptForAnybody(t *test
 	// Not having adopted it makes no difference: a marketplace script can be tried before it is
 	// taken.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Once()
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Once()
 	fixture.publishedStrategyScriptRepository.EXPECT().
-		FindOne(mock.Anything, uint(7)).Return(strategyscript.PublishedStrategyScript{StrategyScriptID: 7}, nil).Once()
+		FindByStrategyScript(mock.Anything, uint(7)).Return(strategyscript.PublishedStrategyScript{StrategyScriptID: 7}, nil).Once()
 
 	runnableStrategyScriptDto, err := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(
 		t.Context(), strategyScriptOwnerID, 7)
@@ -776,9 +776,9 @@ func TestStrategyScriptUseCaseResolvesAPublishedStrategyScriptForAnybody(t *test
 
 func TestStrategyScriptUseCaseWillNotResolveAnUnpublishedStrangersStrategyScript(t *testing.T) {
 	fixture := newStrategyScriptUseCaseUnderTest(t)
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Once()
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Once()
 	fixture.publishedStrategyScriptRepository.EXPECT().
-		FindOne(mock.Anything, uint(7)).Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Once()
+		FindByStrategyScript(mock.Anything, uint(7)).Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Once()
 
 	_, err := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 
@@ -843,7 +843,7 @@ func TestStrategyScriptUseCaseDescription(t *testing.T) {
 	t.Run("a rewrite past the limit leaves the strategy script alone", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Maybe()
+			FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Maybe()
 
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 7
@@ -889,9 +889,9 @@ func TestStrategyScriptUseCaseReportsAFailureToAskWhetherSomethingIsPublished(t 
 	// A store outage must not be read as "not published", or it would look like a genuine refusal.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	storageFailure := errors.New("connection refused")
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Once()
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Once()
 	fixture.publishedStrategyScriptRepository.EXPECT().
-		FindOne(mock.Anything, uint(7)).Return(strategyscript.PublishedStrategyScript{}, storageFailure).Once()
+		FindByStrategyScript(mock.Anything, uint(7)).Return(strategyscript.PublishedStrategyScript{}, storageFailure).Once()
 
 	_, err := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 
@@ -907,9 +907,9 @@ func TestResolvingAStrategyScriptToRunItWritesNothingBack(t *testing.T) {
 	strangersStrategyScript.Parameters = []strategyscript.StrategyScriptParameter{
 		{Name: "期數", Kind: "lookbackCount", DefaultValue: 20},
 	}
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(strangersStrategyScript, nil).Once()
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(strangersStrategyScript, nil).Once()
 	fixture.publishedStrategyScriptRepository.EXPECT().
-		FindOne(mock.Anything, uint(7)).Return(strategyscript.PublishedStrategyScript{StrategyScriptID: 7}, nil).Once()
+		FindByStrategyScript(mock.Anything, uint(7)).Return(strategyscript.PublishedStrategyScript{StrategyScriptID: 7}, nil).Once()
 
 	runnableStrategyScriptDto, err := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(
 		t.Context(), strategyScriptOwnerID, 7)
@@ -924,7 +924,7 @@ func TestStrategyScriptUseCaseDoesNotAskTheMarketplaceAboutTheCallersOwnStrategy
 	// 自己的策略腳本先短路、不問市集；常駐機器人每輪都解析每個來源，白問會一直累積。
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
-		FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "我的"), nil).Once()
+		FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "我的"), nil).Once()
 
 	_, runError := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(
 		t.Context(), strategyScriptOwnerID, 7)
@@ -936,9 +936,9 @@ func TestStrategyScriptUseCaseStillAsksTheMarketplaceAboutSomebodyElsesStrategyS
 	// 別人的那一支就非問不可：第二道關卡沒開，第三道才是答案。
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
-		FindOne(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Once()
+		FindByID(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Once()
 	fixture.publishedStrategyScriptRepository.EXPECT().
-		FindOne(mock.Anything, uint(7)).
+		FindByStrategyScript(mock.Anything, uint(7)).
 		Return(strategyscript.PublishedStrategyScript{StrategyScriptID: 7}, nil).Once()
 
 	_, runError := fixture.strategyScriptAccessUseCase.ResolveRunnableStrategyScript(
@@ -1007,7 +1007,7 @@ func TestStrategyScriptUseCaseUpdateKeepsTheKindOfMarketTheScriptWasCreatedWith(
 	t.Run("switching a spot script to contract bars is refused and nothing is written", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Maybe()
+			FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Maybe()
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 7
 		writeDto.MarketDataKind = "contractKCandle"
@@ -1021,7 +1021,7 @@ func TestStrategyScriptUseCaseUpdateKeepsTheKindOfMarketTheScriptWasCreatedWith(
 	t.Run("a rewrite that says nothing about the kind keeps contract bars", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(aStoredContractStrategyScript(7, "費率反轉"), nil).Maybe()
+			FindByID(mock.Anything, uint(7)).Return(aStoredContractStrategyScript(7, "費率反轉"), nil).Maybe()
 		fixture.strategyScriptRepository.EXPECT().
 			Update(mock.Anything, mock.Anything).
 			RunAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
@@ -1043,7 +1043,7 @@ func TestStrategyScriptUseCaseUpdateKeepsTheKindOfMarketTheScriptWasCreatedWith(
 	t.Run("a rewrite that restates the same kind is not a change", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(aStoredContractStrategyScript(7, "費率反轉"), nil).Maybe()
+			FindByID(mock.Anything, uint(7)).Return(aStoredContractStrategyScript(7, "費率反轉"), nil).Maybe()
 		fixture.strategyScriptRepository.EXPECT().
 			Update(mock.Anything, mock.Anything).Return(aStoredContractStrategyScript(7, "費率反轉二號"), nil).Once()
 		writeDto := aStrategyScriptWrite()
@@ -1059,7 +1059,7 @@ func TestStrategyScriptUseCaseUpdateKeepsTheKindOfMarketTheScriptWasCreatedWith(
 	t.Run("a rewrite naming a kind nobody knows is refused as bad content", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Maybe()
+			FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "二十根均線"), nil).Maybe()
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 7
 		writeDto.MarketDataKind = "選擇權"
@@ -1076,7 +1076,7 @@ func TestStrategyScriptUseCaseUpdateRefusesToGuessAStoredKindOfMarketItDoesNotKn
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	stored := aStoredStrategyScript(7, "二十根均線")
 	stored.MarketDataKind = "選擇權"
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(stored, nil).Maybe()
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(stored, nil).Maybe()
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 7
 
@@ -1090,7 +1090,7 @@ func TestStrategyScriptUseCaseAvailableScriptsEachCarryTheirOwnKindOfMarket(t *t
 	adopted := aMarketplaceCopy(2, "別人的均線")
 	adopted.MarketDataKind = "kCandle"
 	fixture.strategyScriptRepository.EXPECT().
-		FindAllOwnedBy(mock.Anything, strategyScriptOwnerID).
+		ListByOwner(mock.Anything, strategyScriptOwnerID).
 		Return([]strategyscript.StrategyScript{aStoredContractStrategyScript(1, "費率反轉"), adopted}, nil).Once()
 
 	availableStrategyScriptsDto, err := fixture.strategyScriptUseCase.ListAvailableStrategyScripts(
@@ -1107,7 +1107,7 @@ func TestStrategyScriptMarketplaceShowsWhichKindOfMarketAPublishedScriptEats(t *
 	fixture := newMarketplaceUnderTest(t)
 	publication := aPublication(2, "別人的費率反轉", 8)
 	publication.StrategyScript.MarketDataKind = "contractKCandle"
-	fixture.strategyScriptRepository.EXPECT().FindAllPublished(mock.Anything).
+	fixture.strategyScriptRepository.EXPECT().ListPublished(mock.Anything).
 		Return([]strategyscript.PublishedStrategyScript{publication}, nil).Once()
 
 	publishedStrategyScriptDtos, err := fixture.marketplaceUseCase.BrowseMarketplace(t.Context())
@@ -1130,9 +1130,9 @@ func (fixture strategyScriptUseCaseUnderTest) expectComputingWith(
 	strategyScriptID uint, tradingStrategyNames []string, screeningProfileNames []string,
 ) {
 	fixture.tradingStrategyRepository.EXPECT().
-		FindNamesByStrategyScript(mock.Anything, strategyScriptID).Return(tradingStrategyNames, nil).Maybe()
+		ListNamesByStrategyScript(mock.Anything, strategyScriptID).Return(tradingStrategyNames, nil).Maybe()
 	fixture.screeningProfileRepository.EXPECT().
-		FindNamesByStrategyScript(mock.Anything, strategyScriptID).Return(screeningProfileNames, nil).Maybe()
+		ListNamesByStrategyScript(mock.Anything, strategyScriptID).Return(screeningProfileNames, nil).Maybe()
 }
 
 func TestStrategyScriptUseCaseSwitchesUsage(t *testing.T) {
@@ -1158,7 +1158,7 @@ func TestStrategyScriptUseCaseSwitchesUsage(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newStrategyScriptUseCaseUnderTest(t)
 			fixture.expectComputingWith(4, []string{}, []string{})
-			fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(4)).Return(testCase.stored, nil).Once()
+			fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(4)).Return(testCase.stored, nil).Once()
 			switched := testCase.stored
 			switched.Usage = testCase.expectedUsage
 			fixture.strategyScriptRepository.EXPECT().
@@ -1194,7 +1194,7 @@ func TestStrategyScriptUseCaseKeepsAUsageSwitchedToItself(t *testing.T) {
 	// No UpdateUsage is stubbed: switching to the usage it has writes nothing.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.expectComputingWith(4, []string{"4H 趨勢"}, []string{})
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(4)).
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(4)).
 		Return(aStoredScriptUsedAs(4, "calculation"), nil).Once()
 
 	strategyScriptDto, switchError := fixture.strategyScriptUseCase.SwitchStrategyScriptUsage(
@@ -1241,7 +1241,7 @@ func TestStrategyScriptUseCaseRefusesAUsageSwitch(t *testing.T) {
 			// No UpdateUsage is stubbed: every refusal lands before anything is written.
 			fixture := newStrategyScriptUseCaseUnderTest(t)
 			fixture.expectComputingWith(4, testCase.tradingStrategyNames, testCase.screeningProfileNames)
-			fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(4)).Return(testCase.stored, nil).Once()
+			fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(4)).Return(testCase.stored, nil).Once()
 
 			_, switchError := fixture.strategyScriptUseCase.SwitchStrategyScriptUsage(
 				t.Context(), strategyScriptOwnerID, 4, testCase.requested)
@@ -1289,15 +1289,15 @@ func TestStrategyScriptUseCaseReportsAUsageSwitchItCouldNotCarryOut(t *testing.T
 		setUp func(fixture strategyScriptUseCaseUnderTest)
 	}{
 		{name: "the trading strategies could not be read", setUp: func(fixture strategyScriptUseCaseUnderTest) {
-			fixture.tradingStrategyRepository.EXPECT().FindNamesByStrategyScript(mock.Anything, uint(4)).Return(nil, storageFailure).Once()
+			fixture.tradingStrategyRepository.EXPECT().ListNamesByStrategyScript(mock.Anything, uint(4)).Return(nil, storageFailure).Once()
 		}},
 		{name: "the screening profiles could not be read", setUp: func(fixture strategyScriptUseCaseUnderTest) {
-			fixture.tradingStrategyRepository.EXPECT().FindNamesByStrategyScript(mock.Anything, uint(4)).Return([]string{}, nil).Once()
-			fixture.screeningProfileRepository.EXPECT().FindNamesByStrategyScript(mock.Anything, uint(4)).Return(nil, storageFailure).Once()
+			fixture.tradingStrategyRepository.EXPECT().ListNamesByStrategyScript(mock.Anything, uint(4)).Return([]string{}, nil).Once()
+			fixture.screeningProfileRepository.EXPECT().ListNamesByStrategyScript(mock.Anything, uint(4)).Return(nil, storageFailure).Once()
 		}},
 		{name: "the usage could not be written", setUp: func(fixture strategyScriptUseCaseUnderTest) {
 			fixture.expectComputingWith(4, []string{}, []string{})
-			fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(4)).Return(aStoredScriptUsedAs(4, "calculation"), nil).Once()
+			fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(4)).Return(aStoredScriptUsedAs(4, "calculation"), nil).Once()
 			fixture.strategyScriptRepository.EXPECT().UpdateUsage(mock.Anything, uint(4), "chart").
 				Return(strategyscript.StrategyScript{}, storageFailure).Once()
 		}},
@@ -1320,7 +1320,7 @@ func TestStrategyScriptUseCaseRefusesASwitchThatSaysNoUsage(t *testing.T) {
 	// No UpdateUsage is stubbed: a blank switch never reaches storage.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.expectComputingWith(4, []string{}, []string{})
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(4)).Return(aStoredScriptUsedAs(4, "chart"), nil).Once()
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(4)).Return(aStoredScriptUsedAs(4, "chart"), nil).Once()
 
 	_, switchError := fixture.strategyScriptUseCase.SwitchStrategyScriptUsage(
 		t.Context(), strategyScriptOwnerID, 4, "  ")
@@ -1359,7 +1359,7 @@ func TestResolvingAScriptABotDependsOn(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newStrategyScriptUseCaseUnderTest(t)
 			// Once for each question: neither reads the marketplace, which would fail the test.
-			fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+			fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 				Return(testCase.stored, testCase.findError).Times(2)
 
 			_, ownedError := fixture.strategyScriptAccessUseCase.ResolveOwnedStrategyScript(t.Context(), strategyScriptOwnerID, 7)
@@ -1384,8 +1384,8 @@ func TestStrategyScriptUseCaseReportsAScriptThatCannotBeReadOrRewritten(t *testi
 	t.Run("the script goes missing between the ownership check and the rewrite", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
 		mock.InOrder(
-			fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "均線"), nil).Once(),
-			fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, storageFailure).Once(),
+			fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "均線"), nil).Once(),
+			fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, storageFailure).Once(),
 		)
 
 		_, updateError := fixture.strategyScriptUseCase.UpdateStrategyScript(t.Context(), writeDto)
@@ -1405,7 +1405,7 @@ func TestStrategyScriptUseCaseReportsAScriptThatCannotBeReadOrRewritten(t *testi
 
 	t.Run("an inspected rewrite that breaks a rule asks nothing of the bots", func(t *testing.T) {
 		fixture := newStrategyScriptUseCaseUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "均線"), nil).Once()
+		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "均線"), nil).Once()
 		*fixture.botLookupError = errBotLookupUnreachable
 		nameless := writeDto
 		nameless.Name = " "

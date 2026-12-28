@@ -20,7 +20,7 @@ func NewTradeJournalSettingRepository(database *gorm.DB) *TradeJournalSettingRep
 	return &TradeJournalSettingRepository{database: database}
 }
 
-func (tradeJournalSettingRepository *TradeJournalSettingRepository) FindOneByUser(
+func (tradeJournalSettingRepository *TradeJournalSettingRepository) FindByUser(
 	executionContext context.Context, userID uint,
 ) (tradejournal.TradeJournalSetting, bool, error) {
 	setting := tradejournal.TradeJournalSetting{}
@@ -58,7 +58,7 @@ func (tradeJournalSettingRepository *TradeJournalSettingRepository) SaveFeeRates
 		return tradejournal.TradeJournalSetting{}, fmt.Errorf("save trade journal fee rates: %w", result.Error)
 	}
 
-	storedSetting, _, findError := tradeJournalSettingRepository.FindOneByUser(executionContext, setting.UserID)
+	storedSetting, _, findError := tradeJournalSettingRepository.FindByUser(executionContext, setting.UserID)
 
 	return storedSetting, findError
 }

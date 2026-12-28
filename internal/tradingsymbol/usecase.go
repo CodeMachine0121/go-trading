@@ -43,7 +43,7 @@ func NewTradingSymbolUseCase(
 func (tradingSymbolUseCase *TradingSymbolUseCase) ListTradingSymbols(
 	executionContext context.Context,
 ) ([]TradingSymbolDto, error) {
-	registeredSymbols, findRegisteredError := tradingSymbolUseCase.tradingSymbolRepository.FindAll(
+	registeredSymbols, findRegisteredError := tradingSymbolUseCase.tradingSymbolRepository.List(
 		executionContext)
 	if findRegisteredError != nil {
 		return nil, findRegisteredError
@@ -57,7 +57,7 @@ func (tradingSymbolUseCase *TradingSymbolUseCase) ListTradingSymbols(
 			watchedSymbols = append(watchedSymbols, registeredSymbol)
 		}
 	}
-	// Match FindWatched's ordering (RegisteredAt ASC, Symbol ASC) so live-follow allocation stays identical.
+	// Match ListWatched's ordering (RegisteredAt ASC, Symbol ASC) so live-follow allocation stays identical.
 	slices.SortFunc(watchedSymbols, func(left TradingSymbol, right TradingSymbol) int {
 		if timeOrder := left.RegisteredAt.Compare(right.RegisteredAt); timeOrder != 0 {
 			return timeOrder
@@ -95,12 +95,12 @@ func (tradingSymbolUseCase *TradingSymbolUseCase) ListTradingSymbols(
 func (tradingSymbolUseCase *TradingSymbolUseCase) RegisterHeldTradingSymbols(
 	executionContext context.Context,
 ) ([]string, error) {
-	registeredSymbols, findRegisteredError := tradingSymbolUseCase.tradingSymbolRepository.FindAll(executionContext)
+	registeredSymbols, findRegisteredError := tradingSymbolUseCase.tradingSymbolRepository.List(executionContext)
 	if findRegisteredError != nil {
 		return nil, findRegisteredError
 	}
 
-	heldSymbols, findHeldError := tradingSymbolUseCase.kCandleSymbolLister.FindDistinctSymbols(executionContext)
+	heldSymbols, findHeldError := tradingSymbolUseCase.kCandleSymbolLister.ListDistinctSymbols(executionContext)
 	if findHeldError != nil {
 		return nil, findHeldError
 	}
@@ -138,7 +138,7 @@ func (tradingSymbolUseCase *TradingSymbolUseCase) RegisterHeldTradingSymbols(
 func (tradingSymbolUseCase *TradingSymbolUseCase) RegisterDefaultTradingSymbols(
 	executionContext context.Context,
 ) ([]string, error) {
-	registeredSymbols, findError := tradingSymbolUseCase.tradingSymbolRepository.FindAll(executionContext)
+	registeredSymbols, findError := tradingSymbolUseCase.tradingSymbolRepository.List(executionContext)
 	if findError != nil {
 		return nil, findError
 	}

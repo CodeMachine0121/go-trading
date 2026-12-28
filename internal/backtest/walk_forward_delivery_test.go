@@ -62,7 +62,7 @@ func TestBacktestEndpointsTakeAWalkForwardValidation(t *testing.T) {
 
 	t.Run("a spot trading strategy walk-forward validation it cannot take is a bad request", func(t *testing.T) {
 		fixture := newTradingStrategyBacktestRouterUnderTest(t)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, uint(11)).Return(aRoutedTradingStrategy("1h"), nil).Once()
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).Return(aRoutedTradingStrategy("1h"), nil).Once()
 
 		response := fixture.send("/trading-strategies/11/backtests",
 			withSweep(withSweep(overThreeDays(tradingStrategyBacktestBody), stopLossSweep), walkingForwardBy(5)))
@@ -92,7 +92,7 @@ func TestBacktestEndpointsTakeAWalkForwardValidation(t *testing.T) {
 	t.Run("a contract trading strategy walk-forward validation it cannot take is a bad request", func(t *testing.T) {
 		fixture := newContractBacktestRouterUnderTest(t)
 		fixture.expectASpecifiedSymbol()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(mock.Anything, contractRouterStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractRouterStrategyID).
 			Return(aContractRouterStrategy(), nil).Once()
 
 		response := fixture.post(fmt.Sprintf("/trading-strategies/%d/contract-backtests", contractRouterStrategyID),
@@ -117,8 +117,8 @@ func TestGetBacktestRunEndpointAnswersAWalkForwardValidationsWindows(t *testing.
 		WalkForwardValidation: &WalkForwardValidationDto{TuningStretchDays: 1, ValidationStretchDays: 1},
 	}
 	walkingRun.CombinedValidationReturnRate, walkingRun.WalkForwardEfficiency = &combined, &efficiency
-	fixture.runs.runRepository.EXPECT().FindOneOwned(mock.Anything, testsupport.SignedInViewerID, uint(12)).Return(walkingRun, true, nil).Once()
-	fixture.runs.resultRepository.EXPECT().FindOne(mock.Anything, uint(12)).Return(BacktestRunResult{
+	fixture.runs.runRepository.EXPECT().FindByOwnerAndID(mock.Anything, testsupport.SignedInViewerID, uint(12)).Return(walkingRun, true, nil).Once()
+	fixture.runs.resultRepository.EXPECT().FindByRun(mock.Anything, uint(12)).Return(BacktestRunResult{
 		BacktestRunID: 12, WalkForwardValidationResult: &WalkForwardValidationResultDto{
 			SelectionMetric:              "totalReturnRate",
 			Windows:                      []WalkForwardWindowDto{{NoSelectableValues: true}, {NoSelectableValues: true}},

@@ -805,7 +805,7 @@ func (testBed *taiwanFollowTestBed) watching(symbols ...string) {
 	}
 
 	testBed.tradingSymbolRepository.EXPECT().
-		FindWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
+		ListWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
 	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
 			return tradingsymbol.TradingSymbol{
@@ -899,11 +899,11 @@ func TestASymbolPushedOutOfItsPlaceIsToldItsUpdatesAreGone(t *testing.T) {
 			}, true, nil
 		}).Maybe()
 	mock.InOrder(
-		testBed.tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(
+		testBed.tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(
 			[]tradingsymbol.TradingSymbol{
 				{Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true},
 			}, nil).Once(),
-		testBed.tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(
+		testBed.tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(
 			[]tradingsymbol.TradingSymbol{}, nil).Once(),
 	)
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -958,10 +958,10 @@ func TestALeavingViewerNeverClosesAReplacementFollowsStream(t *testing.T) {
 		{Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true},
 	}
 	mock.InOrder(
-		testBed.tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(watched, nil).Once(),
-		testBed.tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).
+		testBed.tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(watched, nil).Once(),
+		testBed.tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).
 			Return([]tradingsymbol.TradingSymbol{}, nil).Once(),
-		testBed.tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(watched, nil).Once(),
+		testBed.tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(watched, nil).Once(),
 	)
 
 	// The first follow is retired by a roster refresh without the viewer's context ending.
@@ -995,7 +995,7 @@ func TestALeavingViewerNeverClosesAReplacementFollowsStream(t *testing.T) {
 func TestARoundTheClockMarketIsStillOnlyFollowedWhileSomebodyWatches(t *testing.T) {
 	// A market with no ceiling hands out no places, so nothing follows it until a viewer asks.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
-	testBed.tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(
+	testBed.tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(
 		[]tradingsymbol.TradingSymbol{
 			{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 		}, nil).Maybe()
@@ -1097,9 +1097,9 @@ func TestChannelsAreGivenUpBeforeNewOnesAreTaken(t *testing.T) {
 	now := func() time.Time { return taipeiFollowAt(t, "2026-09-08T10:00:00+08:00") }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	mock.InOrder(
-		tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(
+		tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(
 			taiwanWatchlist("2330", "2454"), nil).Once(),
-		tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(
+		tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(
 			taiwanWatchlist("2603", "2609"), nil).Once(),
 	)
 
@@ -1204,7 +1204,7 @@ func TestWatchingFailsWhenTheRegistrationCannotBeRead(t *testing.T) {
 func TestHandingOutPlacesFailsWhenTheWatchlistCannotBeRead(t *testing.T) {
 	storageFailure := errors.New("storage unreachable")
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(nil, storageFailure).Once()
+	tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(nil, storageFailure).Once()
 	now := func() time.Time { return followStartedAt }
 	followUseCase := NewKCandleFollowUseCase(
 		NewMockLiveMarketDataProxy(t),
@@ -1238,7 +1238,7 @@ func TestHandingOutPlacesLeavesAViewerDrivenFollowAlone(t *testing.T) {
 		tradingsymbol.TradingSymbol{
 			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).Maybe()
-	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).Return(
+	tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(
 		taiwanWatchlist("2330"), nil).Maybe()
 	liveMarketDataProxy := NewMockLiveMarketDataProxy(t)
 	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).
@@ -1361,7 +1361,7 @@ func (testBed *sharedChannelTestBed) watching(symbols ...string) {
 	}
 
 	testBed.tradingSymbolRepository.EXPECT().
-		FindWatched(mock.Anything).Return(watchedSymbols, nil).Once()
+		ListWatched(mock.Anything).Return(watchedSymbols, nil).Once()
 	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
 			return tradingsymbol.TradingSymbol{
@@ -1546,7 +1546,7 @@ func TestAChannelThatFellSilentIsLetGoOfBeforeTheNextAttempt(t *testing.T) {
 			Add(time.Duration(readings.Add(1)) * time.Second)
 	}
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	tradingSymbolRepository.EXPECT().FindWatched(mock.Anything).
+	tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).
 		Return(taiwanWatchlist("2330"), nil).Maybe()
 
 	concurrentFeeds := &feedCounter{}

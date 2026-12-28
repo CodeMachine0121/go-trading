@@ -20,7 +20,7 @@ func NewConnectorAuthorizationCodeRepository(database *gorm.DB) *ConnectorAuthor
 	return &ConnectorAuthorizationCodeRepository{database: database}
 }
 
-func (connectorAuthorizationCodeRepository *ConnectorAuthorizationCodeRepository) FindOneByDigest(
+func (connectorAuthorizationCodeRepository *ConnectorAuthorizationCodeRepository) FindByDigest(
 	executionContext context.Context, codeDigest string,
 ) (connectorauthorization.ConnectorAuthorizationCode, error) {
 	authorizationCode := connectorauthorization.ConnectorAuthorizationCode{}

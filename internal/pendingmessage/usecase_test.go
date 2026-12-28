@@ -96,7 +96,7 @@ func aDueRoundMessage() pendingmessage.PendingMessage {
 }
 
 func (underTest pendingMessageDispatchUnderTest) queueHolds(messages ...pendingmessage.PendingMessage) {
-	underTest.pendingMessageRepository.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).Return(messages, nil).Once()
+	underTest.pendingMessageRepository.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).Return(messages, nil).Once()
 }
 
 func (underTest pendingMessageDispatchUnderTest) claimSucceeds() {
@@ -105,7 +105,7 @@ func (underTest pendingMessageDispatchUnderTest) claimSucceeds() {
 }
 
 func (underTest pendingMessageDispatchUnderTest) recipientHasADeliverySetting() {
-	underTest.telegramDeliveryRepository.EXPECT().FindOneByUser(mock.Anything, queuedRecipient).
+	underTest.telegramDeliveryRepository.EXPECT().FindByUser(mock.Anything, queuedRecipient).
 		Return(telegramdelivery.TelegramDelivery{UserID: queuedRecipient, SealedBotToken: "sealed", ChatID: "987654"}, nil).Maybe()
 }
 
@@ -224,10 +224,10 @@ func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *test
 				underTest.recipientHasADeliverySetting()
 				underTest.telegramAnswers(testCase.deliveryResult)
 			} else {
-				underTest.telegramDeliveryRepository.EXPECT().FindOneByUser(mock.Anything, queuedRecipient).
+				underTest.telegramDeliveryRepository.EXPECT().FindByUser(mock.Anything, queuedRecipient).
 					Return(telegramdelivery.TelegramDelivery{}, telegramdelivery.ErrTelegramDeliveryNotConfigured).Once()
 			}
-			underTest.strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, queuedBotID).
+			underTest.strategyBotRepository.EXPECT().FindByIDLocked(mock.Anything, queuedBotID).
 				RunAndReturn(func(executionContext context.Context, _ uint) (strategybot.StrategyBot, error) {
 					assert.True(t, isInsideTransaction(executionContext), "the bot is locked outside the halt's transaction")
 
@@ -260,7 +260,7 @@ func TestPendingMessageDispatchOnlyAbandonsWhenTheBotIsAlreadyStopped(t *testing
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
 	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected})
-	underTest.strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, queuedBotID).
+	underTest.strategyBotRepository.EXPECT().FindByIDLocked(mock.Anything, queuedBotID).
 		Return(aBotThatIs(strategybot.StrategyBotStopped), nil).Once()
 	// No UpdateRunState expectation: a stopped bot is left as it is.
 	underTest.pendingMessageRepository.EXPECT().
@@ -278,7 +278,7 @@ func TestPendingMessageDispatchLeavesTheMessageWhenTheBotCannotBeHalted(t *testi
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
 	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected})
-	underTest.strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, queuedBotID).
+	underTest.strategyBotRepository.EXPECT().FindByIDLocked(mock.Anything, queuedBotID).
 		Return(strategybot.StrategyBot{}, errors.New("the database went away")).Once()
 	// No Abandon expectation: the message stays taken and is tried again once the claim runs out.
 
@@ -346,7 +346,7 @@ func TestPendingMessageDispatchSendsEachPersonsMessagesInOrder(t *testing.T) {
 
 func TestPendingMessageDispatchReportsAQueueItCannotRead(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
-	underTest.pendingMessageRepository.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).
+	underTest.pendingMessageRepository.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, errors.New("the database went away")).Once()
 
 	_, dispatchError := underTest.dispatchUseCase.DispatchPendingMessages(t.Context())
@@ -447,7 +447,7 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 				underTest.claimSucceeds()
 				underTest.recipientHasADeliverySetting()
 				underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected})
-				underTest.strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, queuedBotID).
+				underTest.strategyBotRepository.EXPECT().FindByIDLocked(mock.Anything, queuedBotID).
 					Return(aBotThatIs(strategybot.StrategyBotStopped), nil).Once()
 				underTest.pendingMessageRepository.EXPECT().
 					Abandon(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -487,7 +487,7 @@ func TestPendingMessageDispatchGivesUpARefusedMessageForABotThatIsGone(t *testin
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
 	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureDestinationNotFound})
-	underTest.strategyBotRepository.EXPECT().FindOneLocked(mock.Anything, queuedBotID).
+	underTest.strategyBotRepository.EXPECT().FindByIDLocked(mock.Anything, queuedBotID).
 		Return(strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(queuedBotID)).Once()
 	underTest.pendingMessageRepository.EXPECT().
 		Abandon(mock.Anything, queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedDestinationNotFound, dispatchNow).
@@ -527,7 +527,7 @@ func sequencedDispatch(
 func TestPendingMessageDispatchTrimsAtMostOnceAMinute(t *testing.T) {
 	dispatchUseCase, pendingMessageRepository, trimmedBefore := sequencedDispatch(t,
 		dispatchNow, dispatchNow.Add(30*time.Second), dispatchNow.Add(time.Minute))
-	pendingMessageRepository.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).
+	pendingMessageRepository.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, nil).Times(3)
 
 	for range 3 {
@@ -541,7 +541,7 @@ func TestPendingMessageDispatchTrimsAtMostOnceAMinute(t *testing.T) {
 func TestPendingMessageDispatchTakesEachMessageAtTheMomentItsTurnComes(t *testing.T) {
 	turnCameAt := dispatchNow.Add(3 * time.Minute)
 	dispatchUseCase, pendingMessageRepository, _ := sequencedDispatch(t, dispatchNow, turnCameAt)
-	pendingMessageRepository.EXPECT().FindDispatchCandidates(mock.Anything, dispatchNow, mock.Anything).
+	pendingMessageRepository.EXPECT().ListDispatchCandidates(mock.Anything, dispatchNow, mock.Anything).
 		Return([]pendingmessage.PendingMessage{aDueRoundMessage()}, nil).Once()
 	// Claimed until two minutes after its own turn, not after the look at the queue, which is already past.
 	pendingMessageRepository.EXPECT().

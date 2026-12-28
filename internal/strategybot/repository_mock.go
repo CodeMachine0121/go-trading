@@ -531,216 +531,12 @@ func (_c *MockStrategyBotRepository_EnableAutoOrder_Call) RunAndReturn(run func(
 	return _c
 }
 
-// FindAllByOwner provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) FindAllByOwner(executionContext context.Context, ownerID uint) ([]StrategyBot, error) {
-	ret := _mock.Called(executionContext, ownerID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for FindAllByOwner")
-	}
-
-	var r0 []StrategyBot
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]StrategyBot, error)); ok {
-		return returnFunc(executionContext, ownerID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []StrategyBot); ok {
-		r0 = returnFunc(executionContext, ownerID)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]StrategyBot)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockStrategyBotRepository_FindAllByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindAllByOwner'
-type MockStrategyBotRepository_FindAllByOwner_Call struct {
-	*mock.Call
-}
-
-// FindAllByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
-//   - ownerID uint
-func (_e *MockStrategyBotRepository_Expecter) FindAllByOwner(executionContext any, ownerID any) *MockStrategyBotRepository_FindAllByOwner_Call {
-	return &MockStrategyBotRepository_FindAllByOwner_Call{Call: _e.mock.On("FindAllByOwner", executionContext, ownerID)}
-}
-
-func (_c *MockStrategyBotRepository_FindAllByOwner_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockStrategyBotRepository_FindAllByOwner_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 uint
-		if args[1] != nil {
-			arg1 = args[1].(uint)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockStrategyBotRepository_FindAllByOwner_Call) Return(strategyBots []StrategyBot, err error) *MockStrategyBotRepository_FindAllByOwner_Call {
-	_c.Call.Return(strategyBots, err)
-	return _c
-}
-
-func (_c *MockStrategyBotRepository_FindAllByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) ([]StrategyBot, error)) *MockStrategyBotRepository_FindAllByOwner_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// FindAllByStrategyScript provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) FindAllByStrategyScript(executionContext context.Context, strategyScriptID uint) ([]StrategyBot, error) {
-	ret := _mock.Called(executionContext, strategyScriptID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for FindAllByStrategyScript")
-	}
-
-	var r0 []StrategyBot
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]StrategyBot, error)); ok {
-		return returnFunc(executionContext, strategyScriptID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []StrategyBot); ok {
-		r0 = returnFunc(executionContext, strategyScriptID)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]StrategyBot)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, strategyScriptID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockStrategyBotRepository_FindAllByStrategyScript_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindAllByStrategyScript'
-type MockStrategyBotRepository_FindAllByStrategyScript_Call struct {
-	*mock.Call
-}
-
-// FindAllByStrategyScript is a helper method to define mock.On call
-//   - executionContext context.Context
-//   - strategyScriptID uint
-func (_e *MockStrategyBotRepository_Expecter) FindAllByStrategyScript(executionContext any, strategyScriptID any) *MockStrategyBotRepository_FindAllByStrategyScript_Call {
-	return &MockStrategyBotRepository_FindAllByStrategyScript_Call{Call: _e.mock.On("FindAllByStrategyScript", executionContext, strategyScriptID)}
-}
-
-func (_c *MockStrategyBotRepository_FindAllByStrategyScript_Call) Run(run func(executionContext context.Context, strategyScriptID uint)) *MockStrategyBotRepository_FindAllByStrategyScript_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 uint
-		if args[1] != nil {
-			arg1 = args[1].(uint)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockStrategyBotRepository_FindAllByStrategyScript_Call) Return(strategyBots []StrategyBot, err error) *MockStrategyBotRepository_FindAllByStrategyScript_Call {
-	_c.Call.Return(strategyBots, err)
-	return _c
-}
-
-func (_c *MockStrategyBotRepository_FindAllByStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, strategyScriptID uint) ([]StrategyBot, error)) *MockStrategyBotRepository_FindAllByStrategyScript_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// FindAllByTradingStrategy provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) FindAllByTradingStrategy(executionContext context.Context, tradingStrategyID uint) ([]StrategyBot, error) {
-	ret := _mock.Called(executionContext, tradingStrategyID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for FindAllByTradingStrategy")
-	}
-
-	var r0 []StrategyBot
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]StrategyBot, error)); ok {
-		return returnFunc(executionContext, tradingStrategyID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []StrategyBot); ok {
-		r0 = returnFunc(executionContext, tradingStrategyID)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]StrategyBot)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, tradingStrategyID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockStrategyBotRepository_FindAllByTradingStrategy_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindAllByTradingStrategy'
-type MockStrategyBotRepository_FindAllByTradingStrategy_Call struct {
-	*mock.Call
-}
-
-// FindAllByTradingStrategy is a helper method to define mock.On call
-//   - executionContext context.Context
-//   - tradingStrategyID uint
-func (_e *MockStrategyBotRepository_Expecter) FindAllByTradingStrategy(executionContext any, tradingStrategyID any) *MockStrategyBotRepository_FindAllByTradingStrategy_Call {
-	return &MockStrategyBotRepository_FindAllByTradingStrategy_Call{Call: _e.mock.On("FindAllByTradingStrategy", executionContext, tradingStrategyID)}
-}
-
-func (_c *MockStrategyBotRepository_FindAllByTradingStrategy_Call) Run(run func(executionContext context.Context, tradingStrategyID uint)) *MockStrategyBotRepository_FindAllByTradingStrategy_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 uint
-		if args[1] != nil {
-			arg1 = args[1].(uint)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockStrategyBotRepository_FindAllByTradingStrategy_Call) Return(strategyBots []StrategyBot, err error) *MockStrategyBotRepository_FindAllByTradingStrategy_Call {
-	_c.Call.Return(strategyBots, err)
-	return _c
-}
-
-func (_c *MockStrategyBotRepository_FindAllByTradingStrategy_Call) RunAndReturn(run func(executionContext context.Context, tradingStrategyID uint) ([]StrategyBot, error)) *MockStrategyBotRepository_FindAllByTradingStrategy_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// FindOne provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) FindOne(executionContext context.Context, id uint) (StrategyBot, error) {
+// FindByID provides a mock function for the type MockStrategyBotRepository
+func (_mock *MockStrategyBotRepository) FindByID(executionContext context.Context, id uint) (StrategyBot, error) {
 	ret := _mock.Called(executionContext, id)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOne")
+		panic("no return value specified for FindByID")
 	}
 
 	var r0 StrategyBot
@@ -761,19 +557,19 @@ func (_mock *MockStrategyBotRepository) FindOne(executionContext context.Context
 	return r0, r1
 }
 
-// MockStrategyBotRepository_FindOne_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOne'
-type MockStrategyBotRepository_FindOne_Call struct {
+// MockStrategyBotRepository_FindByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByID'
+type MockStrategyBotRepository_FindByID_Call struct {
 	*mock.Call
 }
 
-// FindOne is a helper method to define mock.On call
+// FindByID is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - id uint
-func (_e *MockStrategyBotRepository_Expecter) FindOne(executionContext any, id any) *MockStrategyBotRepository_FindOne_Call {
-	return &MockStrategyBotRepository_FindOne_Call{Call: _e.mock.On("FindOne", executionContext, id)}
+func (_e *MockStrategyBotRepository_Expecter) FindByID(executionContext any, id any) *MockStrategyBotRepository_FindByID_Call {
+	return &MockStrategyBotRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
 }
 
-func (_c *MockStrategyBotRepository_FindOne_Call) Run(run func(executionContext context.Context, id uint)) *MockStrategyBotRepository_FindOne_Call {
+func (_c *MockStrategyBotRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockStrategyBotRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -791,22 +587,22 @@ func (_c *MockStrategyBotRepository_FindOne_Call) Run(run func(executionContext 
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_FindOne_Call) Return(strategyBot StrategyBot, err error) *MockStrategyBotRepository_FindOne_Call {
+func (_c *MockStrategyBotRepository_FindByID_Call) Return(strategyBot StrategyBot, err error) *MockStrategyBotRepository_FindByID_Call {
 	_c.Call.Return(strategyBot, err)
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_FindOne_Call) RunAndReturn(run func(executionContext context.Context, id uint) (StrategyBot, error)) *MockStrategyBotRepository_FindOne_Call {
+func (_c *MockStrategyBotRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (StrategyBot, error)) *MockStrategyBotRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// FindOneLocked provides a mock function for the type MockStrategyBotRepository
-func (_mock *MockStrategyBotRepository) FindOneLocked(executionContext context.Context, id uint) (StrategyBot, error) {
+// FindByIDLocked provides a mock function for the type MockStrategyBotRepository
+func (_mock *MockStrategyBotRepository) FindByIDLocked(executionContext context.Context, id uint) (StrategyBot, error) {
 	ret := _mock.Called(executionContext, id)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOneLocked")
+		panic("no return value specified for FindByIDLocked")
 	}
 
 	var r0 StrategyBot
@@ -827,19 +623,19 @@ func (_mock *MockStrategyBotRepository) FindOneLocked(executionContext context.C
 	return r0, r1
 }
 
-// MockStrategyBotRepository_FindOneLocked_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOneLocked'
-type MockStrategyBotRepository_FindOneLocked_Call struct {
+// MockStrategyBotRepository_FindByIDLocked_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByIDLocked'
+type MockStrategyBotRepository_FindByIDLocked_Call struct {
 	*mock.Call
 }
 
-// FindOneLocked is a helper method to define mock.On call
+// FindByIDLocked is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - id uint
-func (_e *MockStrategyBotRepository_Expecter) FindOneLocked(executionContext any, id any) *MockStrategyBotRepository_FindOneLocked_Call {
-	return &MockStrategyBotRepository_FindOneLocked_Call{Call: _e.mock.On("FindOneLocked", executionContext, id)}
+func (_e *MockStrategyBotRepository_Expecter) FindByIDLocked(executionContext any, id any) *MockStrategyBotRepository_FindByIDLocked_Call {
+	return &MockStrategyBotRepository_FindByIDLocked_Call{Call: _e.mock.On("FindByIDLocked", executionContext, id)}
 }
 
-func (_c *MockStrategyBotRepository_FindOneLocked_Call) Run(run func(executionContext context.Context, id uint)) *MockStrategyBotRepository_FindOneLocked_Call {
+func (_c *MockStrategyBotRepository_FindByIDLocked_Call) Run(run func(executionContext context.Context, id uint)) *MockStrategyBotRepository_FindByIDLocked_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -857,12 +653,12 @@ func (_c *MockStrategyBotRepository_FindOneLocked_Call) Run(run func(executionCo
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_FindOneLocked_Call) Return(strategyBot StrategyBot, err error) *MockStrategyBotRepository_FindOneLocked_Call {
+func (_c *MockStrategyBotRepository_FindByIDLocked_Call) Return(strategyBot StrategyBot, err error) *MockStrategyBotRepository_FindByIDLocked_Call {
 	_c.Call.Return(strategyBot, err)
 	return _c
 }
 
-func (_c *MockStrategyBotRepository_FindOneLocked_Call) RunAndReturn(run func(executionContext context.Context, id uint) (StrategyBot, error)) *MockStrategyBotRepository_FindOneLocked_Call {
+func (_c *MockStrategyBotRepository_FindByIDLocked_Call) RunAndReturn(run func(executionContext context.Context, id uint) (StrategyBot, error)) *MockStrategyBotRepository_FindByIDLocked_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -932,6 +728,210 @@ func (_c *MockStrategyBotRepository_ForgetSentSignal_Call) Return(err error) *Mo
 }
 
 func (_c *MockStrategyBotRepository_ForgetSentSignal_Call) RunAndReturn(run func(executionContext context.Context, id uint, symbol string, roundDueAt time.Time) error) *MockStrategyBotRepository_ForgetSentSignal_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListByOwner provides a mock function for the type MockStrategyBotRepository
+func (_mock *MockStrategyBotRepository) ListByOwner(executionContext context.Context, ownerID uint) ([]StrategyBot, error) {
+	ret := _mock.Called(executionContext, ownerID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListByOwner")
+	}
+
+	var r0 []StrategyBot
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]StrategyBot, error)); ok {
+		return returnFunc(executionContext, ownerID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []StrategyBot); ok {
+		r0 = returnFunc(executionContext, ownerID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]StrategyBot)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
+		r1 = returnFunc(executionContext, ownerID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStrategyBotRepository_ListByOwner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListByOwner'
+type MockStrategyBotRepository_ListByOwner_Call struct {
+	*mock.Call
+}
+
+// ListByOwner is a helper method to define mock.On call
+//   - executionContext context.Context
+//   - ownerID uint
+func (_e *MockStrategyBotRepository_Expecter) ListByOwner(executionContext any, ownerID any) *MockStrategyBotRepository_ListByOwner_Call {
+	return &MockStrategyBotRepository_ListByOwner_Call{Call: _e.mock.On("ListByOwner", executionContext, ownerID)}
+}
+
+func (_c *MockStrategyBotRepository_ListByOwner_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockStrategyBotRepository_ListByOwner_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uint
+		if args[1] != nil {
+			arg1 = args[1].(uint)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStrategyBotRepository_ListByOwner_Call) Return(strategyBots []StrategyBot, err error) *MockStrategyBotRepository_ListByOwner_Call {
+	_c.Call.Return(strategyBots, err)
+	return _c
+}
+
+func (_c *MockStrategyBotRepository_ListByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) ([]StrategyBot, error)) *MockStrategyBotRepository_ListByOwner_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListByStrategyScript provides a mock function for the type MockStrategyBotRepository
+func (_mock *MockStrategyBotRepository) ListByStrategyScript(executionContext context.Context, strategyScriptID uint) ([]StrategyBot, error) {
+	ret := _mock.Called(executionContext, strategyScriptID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListByStrategyScript")
+	}
+
+	var r0 []StrategyBot
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]StrategyBot, error)); ok {
+		return returnFunc(executionContext, strategyScriptID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []StrategyBot); ok {
+		r0 = returnFunc(executionContext, strategyScriptID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]StrategyBot)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
+		r1 = returnFunc(executionContext, strategyScriptID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStrategyBotRepository_ListByStrategyScript_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListByStrategyScript'
+type MockStrategyBotRepository_ListByStrategyScript_Call struct {
+	*mock.Call
+}
+
+// ListByStrategyScript is a helper method to define mock.On call
+//   - executionContext context.Context
+//   - strategyScriptID uint
+func (_e *MockStrategyBotRepository_Expecter) ListByStrategyScript(executionContext any, strategyScriptID any) *MockStrategyBotRepository_ListByStrategyScript_Call {
+	return &MockStrategyBotRepository_ListByStrategyScript_Call{Call: _e.mock.On("ListByStrategyScript", executionContext, strategyScriptID)}
+}
+
+func (_c *MockStrategyBotRepository_ListByStrategyScript_Call) Run(run func(executionContext context.Context, strategyScriptID uint)) *MockStrategyBotRepository_ListByStrategyScript_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uint
+		if args[1] != nil {
+			arg1 = args[1].(uint)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStrategyBotRepository_ListByStrategyScript_Call) Return(strategyBots []StrategyBot, err error) *MockStrategyBotRepository_ListByStrategyScript_Call {
+	_c.Call.Return(strategyBots, err)
+	return _c
+}
+
+func (_c *MockStrategyBotRepository_ListByStrategyScript_Call) RunAndReturn(run func(executionContext context.Context, strategyScriptID uint) ([]StrategyBot, error)) *MockStrategyBotRepository_ListByStrategyScript_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListByTradingStrategy provides a mock function for the type MockStrategyBotRepository
+func (_mock *MockStrategyBotRepository) ListByTradingStrategy(executionContext context.Context, tradingStrategyID uint) ([]StrategyBot, error) {
+	ret := _mock.Called(executionContext, tradingStrategyID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListByTradingStrategy")
+	}
+
+	var r0 []StrategyBot
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]StrategyBot, error)); ok {
+		return returnFunc(executionContext, tradingStrategyID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []StrategyBot); ok {
+		r0 = returnFunc(executionContext, tradingStrategyID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]StrategyBot)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
+		r1 = returnFunc(executionContext, tradingStrategyID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStrategyBotRepository_ListByTradingStrategy_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListByTradingStrategy'
+type MockStrategyBotRepository_ListByTradingStrategy_Call struct {
+	*mock.Call
+}
+
+// ListByTradingStrategy is a helper method to define mock.On call
+//   - executionContext context.Context
+//   - tradingStrategyID uint
+func (_e *MockStrategyBotRepository_Expecter) ListByTradingStrategy(executionContext any, tradingStrategyID any) *MockStrategyBotRepository_ListByTradingStrategy_Call {
+	return &MockStrategyBotRepository_ListByTradingStrategy_Call{Call: _e.mock.On("ListByTradingStrategy", executionContext, tradingStrategyID)}
+}
+
+func (_c *MockStrategyBotRepository_ListByTradingStrategy_Call) Run(run func(executionContext context.Context, tradingStrategyID uint)) *MockStrategyBotRepository_ListByTradingStrategy_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uint
+		if args[1] != nil {
+			arg1 = args[1].(uint)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStrategyBotRepository_ListByTradingStrategy_Call) Return(strategyBots []StrategyBot, err error) *MockStrategyBotRepository_ListByTradingStrategy_Call {
+	_c.Call.Return(strategyBots, err)
+	return _c
+}
+
+func (_c *MockStrategyBotRepository_ListByTradingStrategy_Call) RunAndReturn(run func(executionContext context.Context, tradingStrategyID uint) ([]StrategyBot, error)) *MockStrategyBotRepository_ListByTradingStrategy_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1365,12 +1365,12 @@ func (_c *MockStrategyBotRunRecordRepository_FindByJournalLinkIdentifier_Call) R
 	return _c
 }
 
-// FindLatestByBot provides a mock function for the type MockStrategyBotRunRecordRepository
-func (_mock *MockStrategyBotRunRecordRepository) FindLatestByBot(executionContext context.Context, strategyBotID uint, symbol string) ([]StrategyBotRunRecord, error) {
+// ListLatestByBot provides a mock function for the type MockStrategyBotRunRecordRepository
+func (_mock *MockStrategyBotRunRecordRepository) ListLatestByBot(executionContext context.Context, strategyBotID uint, symbol string) ([]StrategyBotRunRecord, error) {
 	ret := _mock.Called(executionContext, strategyBotID, symbol)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindLatestByBot")
+		panic("no return value specified for ListLatestByBot")
 	}
 
 	var r0 []StrategyBotRunRecord
@@ -1393,20 +1393,20 @@ func (_mock *MockStrategyBotRunRecordRepository) FindLatestByBot(executionContex
 	return r0, r1
 }
 
-// MockStrategyBotRunRecordRepository_FindLatestByBot_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindLatestByBot'
-type MockStrategyBotRunRecordRepository_FindLatestByBot_Call struct {
+// MockStrategyBotRunRecordRepository_ListLatestByBot_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListLatestByBot'
+type MockStrategyBotRunRecordRepository_ListLatestByBot_Call struct {
 	*mock.Call
 }
 
-// FindLatestByBot is a helper method to define mock.On call
+// ListLatestByBot is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - strategyBotID uint
 //   - symbol string
-func (_e *MockStrategyBotRunRecordRepository_Expecter) FindLatestByBot(executionContext any, strategyBotID any, symbol any) *MockStrategyBotRunRecordRepository_FindLatestByBot_Call {
-	return &MockStrategyBotRunRecordRepository_FindLatestByBot_Call{Call: _e.mock.On("FindLatestByBot", executionContext, strategyBotID, symbol)}
+func (_e *MockStrategyBotRunRecordRepository_Expecter) ListLatestByBot(executionContext any, strategyBotID any, symbol any) *MockStrategyBotRunRecordRepository_ListLatestByBot_Call {
+	return &MockStrategyBotRunRecordRepository_ListLatestByBot_Call{Call: _e.mock.On("ListLatestByBot", executionContext, strategyBotID, symbol)}
 }
 
-func (_c *MockStrategyBotRunRecordRepository_FindLatestByBot_Call) Run(run func(executionContext context.Context, strategyBotID uint, symbol string)) *MockStrategyBotRunRecordRepository_FindLatestByBot_Call {
+func (_c *MockStrategyBotRunRecordRepository_ListLatestByBot_Call) Run(run func(executionContext context.Context, strategyBotID uint, symbol string)) *MockStrategyBotRunRecordRepository_ListLatestByBot_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1429,12 +1429,12 @@ func (_c *MockStrategyBotRunRecordRepository_FindLatestByBot_Call) Run(run func(
 	return _c
 }
 
-func (_c *MockStrategyBotRunRecordRepository_FindLatestByBot_Call) Return(strategyBotRunRecords []StrategyBotRunRecord, err error) *MockStrategyBotRunRecordRepository_FindLatestByBot_Call {
+func (_c *MockStrategyBotRunRecordRepository_ListLatestByBot_Call) Return(strategyBotRunRecords []StrategyBotRunRecord, err error) *MockStrategyBotRunRecordRepository_ListLatestByBot_Call {
 	_c.Call.Return(strategyBotRunRecords, err)
 	return _c
 }
 
-func (_c *MockStrategyBotRunRecordRepository_FindLatestByBot_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint, symbol string) ([]StrategyBotRunRecord, error)) *MockStrategyBotRunRecordRepository_FindLatestByBot_Call {
+func (_c *MockStrategyBotRunRecordRepository_ListLatestByBot_Call) RunAndReturn(run func(executionContext context.Context, strategyBotID uint, symbol string) ([]StrategyBotRunRecord, error)) *MockStrategyBotRunRecordRepository_ListLatestByBot_Call {
 	_c.Call.Return(run)
 	return _c
 }

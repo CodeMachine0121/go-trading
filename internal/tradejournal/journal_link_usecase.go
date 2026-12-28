@@ -65,7 +65,7 @@ func (linkUseCase *TradeJournalLinkUseCase) FindOwnedRound(
 		return JournalLinkRoundDto{}, fmt.Errorf("%w: 這一輪的建議已不在紀錄中", ErrJournalLinkNotFound)
 	}
 
-	strategyBot, botError := linkUseCase.strategyBotRepository.FindOne(executionContext, runRecord.StrategyBotID)
+	strategyBot, botError := linkUseCase.strategyBotRepository.FindByID(executionContext, runRecord.StrategyBotID)
 	if errors.Is(botError, strategybot.ErrStrategyBotNotFound) || (botError == nil && strategyBot.OwnerID != viewerID) {
 		return JournalLinkRoundDto{}, fmt.Errorf("%w: 找不到這一輪的建議", ErrJournalLinkNotFound)
 	}

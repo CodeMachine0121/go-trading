@@ -214,7 +214,7 @@ func (kCandleIngestionUseCase *KCandleIngestionUseCase) prepareRun(
 		return nil, KCandleIngestionDomain{}, buildError
 	}
 
-	watchedSymbols, findError := kCandleIngestionUseCase.tradingSymbolReader.FindWatched(
+	watchedSymbols, findError := kCandleIngestionUseCase.tradingSymbolReader.ListWatched(
 		executionContext)
 	if findError != nil {
 		return nil, KCandleIngestionDomain{}, findError

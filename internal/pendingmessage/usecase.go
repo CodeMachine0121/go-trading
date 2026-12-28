@@ -75,7 +75,7 @@ func (pendingMessageUseCase *PendingMessageUseCase) DispatchPendingMessages(
 		}
 	}
 
-	candidates, findError := pendingMessageUseCase.pendingMessageRepository.FindDispatchCandidates(
+	candidates, findError := pendingMessageUseCase.pendingMessageRepository.ListDispatchCandidates(
 		executionContext, lookedAt, pendingMessageReadLimit)
 	if findError != nil {
 		return 0, findError

@@ -58,7 +58,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) Create(
 		return tradejournal.SpotTradeRecord{}, spotTradeRecordRepository.writeFailureOf(transactionError)
 	}
 
-	return spotTradeRecordRepository.FindOne(executionContext, createdID)
+	return spotTradeRecordRepository.FindByID(executionContext, createdID)
 }
 
 func (spotTradeRecordRepository *SpotTradeRecordRepository) Save(
@@ -105,7 +105,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) Save(
 		return tradejournal.SpotTradeRecord{}, spotTradeRecordRepository.writeFailureOf(transactionError)
 	}
 
-	return spotTradeRecordRepository.FindOne(executionContext, record.ID)
+	return spotTradeRecordRepository.FindByID(executionContext, record.ID)
 }
 
 // writeChildren upserts surviving fills in one statement, inserts new fills and new notes in one statement each, and replaces the tag links.
@@ -176,7 +176,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) writeFailureOf(write
 	return fmt.Errorf("save spot trade record: %w", writeError)
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) FindOne(
+func (spotTradeRecordRepository *SpotTradeRecordRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (tradejournal.SpotTradeRecord, error) {
 	record := tradejournal.SpotTradeRecord{}
@@ -196,7 +196,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindOne(
 	return record, nil
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) FindPageByOwner(
+func (spotTradeRecordRepository *SpotTradeRecordRepository) ListPageByOwner(
 	executionContext context.Context, ownerID uint, filter tradejournal.TradeListFilterVo,
 ) ([]tradejournal.SpotTradeRecord, int64, error) {
 	matching := spotTradeRecordRepository.notDeleted(executionContext).
@@ -232,7 +232,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindPageByOwner(
 	return records, totalCount, nil
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) FindClosedByOwner(
+func (spotTradeRecordRepository *SpotTradeRecordRepository) ListClosedByOwner(
 	executionContext context.Context, ownerID uint, closedSince *time.Time,
 ) ([]tradejournal.SpotTradeRecord, error) {
 	// Statistics read only the mistake tags, never notes or setup tags.
@@ -254,7 +254,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindClosedByOwner(
 	return records, nil
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) FindClosedByOwnerAndTradingStrategy(
+func (spotTradeRecordRepository *SpotTradeRecordRepository) ListClosedByOwnerAndTradingStrategy(
 	executionContext context.Context, ownerID uint, tradingStrategyID uint,
 ) ([]tradejournal.SpotTradeRecord, error) {
 	records := []tradejournal.SpotTradeRecord{}

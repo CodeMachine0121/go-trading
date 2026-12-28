@@ -36,7 +36,7 @@ func (preparer orderRunPreparer) prepare(executionContext context.Context, run *
 		run.tickSize = contractTradingSymbol.TickSize.Decimal
 	}
 
-	binanceTradingKey, findKeyError := preparer.binanceTradingKeyRepository.FindOneByUser(
+	binanceTradingKey, findKeyError := preparer.binanceTradingKeyRepository.FindByUser(
 		executionContext, run.order.OwnerUserID())
 	if errors.Is(findKeyError, binancetradingkey.ErrBinanceTradingKeyNotConfigured) {
 		return nil

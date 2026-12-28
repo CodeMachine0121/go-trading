@@ -175,7 +175,7 @@ func (chartDrawingUseCase *ChartDrawingUseCase) RemoveAssistantDrawings(
 func (chartDrawingUseCase *ChartDrawingUseCase) loadBoard(
 	executionContext context.Context, place ChartDrawingPlaceDomain,
 ) (ChartDrawingBoardDomain, error) {
-	storedBoard, _, findError := chartDrawingUseCase.chartDrawingBoardRepository.FindOne(
+	storedBoard, _, findError := chartDrawingUseCase.chartDrawingBoardRepository.FindByOwnerAndSymbol(
 		executionContext, place.OwnerID(), place.Market(), place.Symbol())
 	if findError != nil {
 		return ChartDrawingBoardDomain{}, findError

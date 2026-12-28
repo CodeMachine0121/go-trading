@@ -149,7 +149,7 @@ func (kCandleRepository *KCandleRepository) Update(
 	return kCandle, nil
 }
 
-func (kCandleRepository *KCandleRepository) FindOne(
+func (kCandleRepository *KCandleRepository) FindBySymbolAndOpenTime(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) (kcandle.KCandle, error) {
 	var kCandle kcandle.KCandle
@@ -167,8 +167,8 @@ func (kCandleRepository *KCandleRepository) FindOne(
 	return kCandle, nil
 }
 
-// FindInRange returns at most limit candles in the inclusive range, earliest first.
-func (kCandleRepository *KCandleRepository) FindInRange(
+// ListInRange returns at most limit candles in the inclusive range, earliest first.
+func (kCandleRepository *KCandleRepository) ListInRange(
 	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]kcandle.KCandle, error) {
 	kCandles := make([]kcandle.KCandle, 0, min(limit, preallocationCeiling))
@@ -189,8 +189,8 @@ func (kCandleRepository *KCandleRepository) FindInRange(
 	return kCandles, nil
 }
 
-// FindDistinctSymbols lets the database both de-duplicate and order.
-func (kCandleRepository *KCandleRepository) FindDistinctSymbols(executionContext context.Context) ([]string, error) {
+// ListDistinctSymbols lets the database both de-duplicate and order.
+func (kCandleRepository *KCandleRepository) ListDistinctSymbols(executionContext context.Context) ([]string, error) {
 	symbols := make([]string, 0)
 
 	result := kCandleRepository.database.WithContext(executionContext).
@@ -205,8 +205,8 @@ func (kCandleRepository *KCandleRepository) FindDistinctSymbols(executionContext
 	return symbols, nil
 }
 
-// FindLatest returns at most limit candles, newest first; reversing is the caller's concern.
-func (kCandleRepository *KCandleRepository) FindLatest(
+// ListLatest returns at most limit candles, newest first; reversing is the caller's concern.
+func (kCandleRepository *KCandleRepository) ListLatest(
 	executionContext context.Context, symbol string, limit int,
 ) ([]kcandle.KCandle, error) {
 	kCandles := make([]kcandle.KCandle, 0, min(limit, preallocationCeiling))
@@ -223,8 +223,8 @@ func (kCandleRepository *KCandleRepository) FindLatest(
 	return kCandles, nil
 }
 
-// FindLatestBefore returns at most limit candles strictly before the cut-off, newest first, so a cut-off on a bucket edge reads the bucket ending there.
-func (kCandleRepository *KCandleRepository) FindLatestBefore(
+// ListLatestBefore returns at most limit candles strictly before the cut-off, newest first, so a cut-off on a bucket edge reads the bucket ending there.
+func (kCandleRepository *KCandleRepository) ListLatestBefore(
 	executionContext context.Context, symbol string, cutoffTime time.Time, limit int,
 ) ([]kcandle.KCandle, error) {
 	kCandles := make([]kcandle.KCandle, 0, min(limit, preallocationCeiling))
@@ -293,7 +293,7 @@ func (kCandleRepository *KCandleRepository) FindPriceExtremesInRange(
 	}, nil
 }
 
-func (kCandleRepository *KCandleRepository) FindLatestBySymbols(
+func (kCandleRepository *KCandleRepository) ListLatestBySymbols(
 	executionContext context.Context, symbols []string,
 ) ([]kcandle.KCandle, error) {
 	requestedSymbols := slices.Clone(symbols)

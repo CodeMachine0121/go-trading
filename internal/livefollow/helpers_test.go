@@ -15,7 +15,7 @@ func allowingSnapshots(t *testing.T) *MockLiveKCandleSnapshotRepository {
 
 	snapshotRepository := NewMockLiveKCandleSnapshotRepository(t)
 	snapshotRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Maybe()
-	snapshotRepository.EXPECT().FindObservedAfter(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	snapshotRepository.EXPECT().ListObservedAfter(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	snapshotRepository.EXPECT().DeleteObservedBefore(mock.Anything, mock.Anything).Return(nil).Maybe()
 
 	return snapshotRepository

@@ -99,7 +99,7 @@ func newCalculationUnderTest(t *testing.T) calculationUnderTest {
 // holdKCandles stubs storage holding exactly these minutes, with the given days already summarized from them, so every read path answers from the same market.
 func (fixture calculationUnderTest) holdKCandles(kCandles []kcandle.KCandle, summarizedDays ...time.Time) {
 	fixture.kCandleRepository.EXPECT().
-		FindLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		ListLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]kcandle.KCandle, error) {
 			newestFirstHeld := []kcandle.KCandle{}
 			for _, kCandle := range kCandles {
@@ -113,7 +113,7 @@ func (fixture calculationUnderTest) holdKCandles(kCandles []kcandle.KCandle, sum
 			return newestFirstHeld[:min(limit, len(newestFirstHeld))], nil
 		}).Maybe()
 	fixture.kCandleRepository.EXPECT().
-		FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
 			earliestFirstHeld := []kcandle.KCandle{}
 			for _, kCandle := range kCandles {
@@ -127,7 +127,7 @@ func (fixture calculationUnderTest) holdKCandles(kCandles []kcandle.KCandle, sum
 			return earliestFirstHeld[:min(limit, len(earliestFirstHeld))], nil
 		}).Maybe()
 	fixture.kCandleSummaryDayRepository.EXPECT().
-		FindDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		ListDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time,
 		) ([]kcandle.KCandleSummaryDay, error) {
@@ -179,7 +179,7 @@ func TestCalculateIndicator(t *testing.T) {
 	t.Run("asks storage for one bucket more than requested, up to the cut-off", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).
+			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).
 			Return(newestFirst(15, 10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -192,7 +192,7 @@ func TestCalculateIndicator(t *testing.T) {
 
 	t.Run("hands the script the requested candles oldest first, from finished buckets", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
+		fixture.kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(
@@ -216,7 +216,7 @@ func TestCalculateIndicator(t *testing.T) {
 
 	t.Run("reports the indicator values and how many candles were used", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
+		fixture.kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{
@@ -235,7 +235,7 @@ func TestCalculateIndicator(t *testing.T) {
 
 	t.Run("treats an empty set of indicator values as a success", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 2).Return(newestFirst(5, 0), nil).Once()
+		fixture.kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 2).Return(newestFirst(5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{}, nil).Once()
@@ -271,7 +271,7 @@ func TestCalculateIndicator(t *testing.T) {
 		// Thirty asked, one stored: it answers over the one and reports both counts so a short answer is distinguishable from a full one.
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
+			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
 			Return(newestFirst(0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -289,7 +289,7 @@ func TestCalculateIndicator(t *testing.T) {
 	t.Run("reports both counts as the same number when the stretch is all there", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).
+			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).
 			Return(newestFirst(10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -307,7 +307,7 @@ func TestCalculateIndicator(t *testing.T) {
 		// Nothing stored means no value is possible, so it is refused without reaching the script.
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
+			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
 			Return(nil, nil).Once()
 
 		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
@@ -325,7 +325,7 @@ func TestCalculateIndicator(t *testing.T) {
 		// The script reaches back further than declared and fails on three candles; that must surface as an algorithm error, not a shortfall inviting more history.
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
+			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
 			Return(newestFirst(10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -352,7 +352,7 @@ func TestCalculateIndicator(t *testing.T) {
 	t.Run("reports a storage failure as neither a request nor a script problem", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		storageFailure := errors.New("storage unreachable")
-		fixture.kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(nil, storageFailure).Once()
+		fixture.kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(nil, storageFailure).Once()
 
 		resultDto, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
 			lastMinutesRequest("BTCUSDT", 3))
@@ -365,7 +365,7 @@ func TestCalculateIndicator(t *testing.T) {
 
 	t.Run("reports a script failure without any partial result", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
+		fixture.kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, strategyscript.ErrIndicatorScriptFailed).Once()
@@ -382,7 +382,7 @@ func TestCalculateIndicator(t *testing.T) {
 func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 	t.Run("hands the script runner the kind that was declared", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
+		fixture.kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(
@@ -404,7 +404,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 
 	t.Run("reports the kind alongside the values", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
+		fixture.kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{
@@ -422,7 +422,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 
 	t.Run("reports the signal itself, with no indicator name, under the signal kind", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
+		fixture.kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(
@@ -447,7 +447,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 
 	t.Run("reports one number per indicator when nothing was declared", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 2).Return(newestFirst(5, 0), nil).Once()
+		fixture.kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 2).Return(newestFirst(5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(map[string]IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
@@ -484,7 +484,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 	t.Run("a short stretch is answered over just the same", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
+			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
 			Return(newestFirst(10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -501,7 +501,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 	t.Run("a stretch too thin to yield one value is refused just the same", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
+			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 31).
 			Return(nil, nil).Once()
 
 		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(),
@@ -512,7 +512,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 
 	t.Run("the candles handed to the script are chosen the same way", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
+		fixture.kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(
@@ -542,14 +542,14 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 		// At 09:20 the 09:00 hour is still running, so the read stops at 09:00 rather than merging a changing hour.
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 				assert.Equal(t, time.Date(2026, 8, 29, 7, 0, 0, 0, time.UTC), query.StartTime())
 				assert.Equal(t, time.Date(2026, 8, 29, 8, 59, 59, 999999000, time.UTC), query.EndTime())
 				return []kcandle.KCandle{}, nil
 			}).Once()
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", time.Date(2026, 8, 29, 7, 0, 0, 0, time.UTC), 1).
+			ListLatestBefore(mock.Anything, "BTCUSDT", time.Date(2026, 8, 29, 7, 0, 0, 0, time.UTC), 1).
 			Return([]kcandle.KCandle{}, nil).Once()
 
 		requestDto := lastMinutesRequest("BTCUSDT", 2)
@@ -567,7 +567,7 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		pastCutoff := time.Date(2025, 3, 1, 14, 0, 0, 0, time.UTC)
 		fixture.kCandleSummaryDayRepository.EXPECT().
-			FindDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneHour, pastCutoff.Add(-2*time.Hour), pastCutoff).
+			ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneHour, pastCutoff.Add(-2*time.Hour), pastCutoff).
 			Return(nil, nil).Once()
 		fixture.holdKCandles(nil)
 
@@ -584,7 +584,7 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 	t.Run("an end time that has not arrived is read up to now", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).
+			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).
 			Return(newestFirst(15, 10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -604,7 +604,7 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 	t.Run("names where each candle the script saw begins, earliest first", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).
+			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).
 			Return(newestFirst(15, 10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -627,7 +627,7 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 		// Open times describe what was read, not how many values came out.
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).
+			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).
 			Return(newestFirst(15, 10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -643,7 +643,7 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 	t.Run("names them even when the script produced nothing at all", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).
+			ListLatestBefore(mock.Anything, "BTCUSDT", oneMinuteCutoff, 4).
 			Return(newestFirst(15, 10, 5, 0), nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -732,7 +732,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		fixture := buildFixture(t, market.MarketTaiwanStock)
 		// 54 格加多讀的一格，五分鐘刻度下一格五根 → 275 根原始 K 線。
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "2330", sessionEnd, 275).
+			ListLatestBefore(mock.Anything, "2330", sessionEnd, 275).
 			Return([]kcandle.KCandle{}, nil).Once()
 
 		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
@@ -746,7 +746,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		fixture := buildFixture(t, market.MarketCrypto)
 		// 288 格加一 → 1445 根。
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "2330", sessionEnd, 1445).
+			ListLatestBefore(mock.Anything, "2330", sessionEnd, 1445).
 			Return([]kcandle.KCandle{}, nil).Once()
 
 		_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(
@@ -772,7 +772,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		now := func() time.Time { return askedAt }
 		// 沒登錄的代號落到永不收盤的市場，所以整段二十四小時都算數：288 格加一。
 		kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "2330", sessionEnd, 1445).
+			ListLatestBefore(mock.Anything, "2330", sessionEnd, 1445).
 			Return([]kcandle.KCandle{}, nil).Once()
 
 		spotIndicatorCalculationUseCase := NewSpotIndicatorCalculationUseCase(
@@ -848,7 +848,7 @@ func TestCalculateIndicatorTakesFinishedDaysFromTheirSummaries(t *testing.T) {
 		dailyCandle(8, 28, 0, "120"), dailyCandle(8, 28, 12, "90"), dailyCandle(8, 28, 23, "130"),
 	}
 	fixture.kCandleSummaryDayRepository.EXPECT().
-		FindDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay,
+		ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay,
 			time.Date(2026, 8, 27, 0, 0, 0, 0, time.UTC), time.Date(2026, 8, 29, 0, 0, 0, 0, time.UTC)).
 		RunAndReturn(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) ([]kcandle.KCandleSummaryDay, error) {
 			summaryDays := []kcandle.KCandleSummaryDay{}
@@ -953,11 +953,11 @@ func TestCalculateIndicatorStopsWhenAnEarlierCandleCannotBeLookedFor(t *testing.
 	storageDown := errors.New("storage will not answer")
 	fixture := newCalculationUnderTest(t)
 	fixture.kCandleSummaryDayRepository.EXPECT().
-		FindDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
+		ListDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once()
 	fixture.kCandleRepository.EXPECT().
-		FindInRange(mock.Anything, mock.Anything, 1).Return([]kcandle.KCandle{}, nil).Once()
+		ListInRange(mock.Anything, mock.Anything, 1).Return([]kcandle.KCandle{}, nil).Once()
 	fixture.kCandleRepository.EXPECT().
-		FindLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, 1).Return(nil, storageDown).Once()
+		ListLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, 1).Return(nil, storageDown).Once()
 
 	_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), dailyRequestEndingNow(2))
 
@@ -968,7 +968,7 @@ func TestCalculateIndicatorStopsWhenSummariesCannotBeRead(t *testing.T) {
 	storageDown := errors.New("storage will not answer")
 	fixture := newCalculationUnderTest(t)
 	fixture.kCandleSummaryDayRepository.EXPECT().
-		FindDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, storageDown).Once()
+		ListDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, storageDown).Once()
 
 	_, err := fixture.spotIndicatorCalculationUseCase.CalculateIndicator(t.Context(), dailyRequestEndingNow(2))
 
@@ -1020,13 +1020,13 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 	}}
 
 	summaryDayRepository.EXPECT().
-		FindDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
+		ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
 		Return(nil, nil).Times(2)
 
 	probeCount := atomic.Int32{}
 	secondProbed := make(chan struct{})
 	kCandleRepository.EXPECT().
-		FindInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
+		ListInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
 		RunAndReturn(func(_ context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			if probeCount.Add(1) == 2 {
 				close(secondProbed)
@@ -1038,7 +1038,7 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 	releaseFlight := make(chan struct{})
 	// Cross-service coalescing: chart series + indicator calculation read and write octoberDay(11) once.
 	kCandleRepository.EXPECT().
-		FindInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
+		ListInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
 		RunAndReturn(func(_ context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			close(inFlightEntered)
 			<-releaseFlight
@@ -1047,7 +1047,7 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 	summaryDayRepository.EXPECT().
 		SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Once()
 	kCandleRepository.EXPECT().
-		FindInRange(mock.Anything, stretchOf(octoberDay(12), octoberDay(12)), 1).
+		ListInRange(mock.Anything, stretchOf(octoberDay(12), octoberDay(12)), 1).
 		Return(nil, nil).Maybe()
 	scriptProxy.EXPECT().
 		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -1119,16 +1119,16 @@ func newIndicatorUnderTest(t *testing.T) indicatorUnderTest {
 	// The identifier resolves to the caller's own script; resolution rules are covered in their own
 	// tests.
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, indicatorStrategyScriptID).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, indicatorStrategyScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: indicatorStrategyScriptID, OwnerID: indicatorViewerID, Script: "the script",
 		}, nil).Maybe()
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, indicatorChartScriptID).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, indicatorChartScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: indicatorChartScriptID, OwnerID: indicatorViewerID, Script: "the script", Usage: "chart",
 		}, nil).Maybe()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	return indicatorUnderTest{
@@ -1159,7 +1159,7 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 	t.Run("hands back the indicator values and the candles used", func(t *testing.T) {
 		fixture := newIndicatorUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, 3).
+			ListLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, 3).
 			Return([]kcandle.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything).
@@ -1214,7 +1214,7 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 		// so.
 		fixture := newIndicatorUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, 4).
+			ListLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, 4).
 			Return([]kcandle.KCandle{kCandleAt(at(9, 0), "100")}, nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -1231,7 +1231,7 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 	t.Run("refuses a stretch too thin to yield one value", func(t *testing.T) {
 		fixture := newIndicatorUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, 4).
+			ListLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, 4).
 			Return(nil, nil).Once()
 
 		_, err := fixture.indicatorCalculationUseCase.CalculateIndicator(
@@ -1248,7 +1248,7 @@ func TestIndicatorCalculationUseCase(t *testing.T) {
 	t.Run("passes a script failure through untouched", func(t *testing.T) {
 		fixture := newIndicatorUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, 2).
+			ListLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, 2).
 			Return([]kcandle.KCandle{kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -1270,7 +1270,7 @@ func TestIndicatorCalculationUseCaseComputesEitherUsage(t *testing.T) {
 	for _, strategyScriptID := range []uint{indicatorStrategyScriptID, indicatorChartScriptID} {
 		fixture := newIndicatorUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, 3).
+			ListLatestBefore(mock.Anything, "BTCUSDT", indicatorCutoff, 3).
 			Return([]kcandle.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil).Once()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(mock.Anything, "the script", mock.Anything, mock.Anything, mock.Anything).
@@ -1288,7 +1288,7 @@ func TestRunningAnAlgorithmNobodySavedNeverTouchesTheStrategyScriptStore(t *test
 	// An unsaved algorithm goes through no gate; nothing is stubbed on either store to prove it.
 	fixture := newIndicatorUnderTest(t)
 	fixture.kCandleRepository.EXPECT().
-		FindLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
+		ListLatestBefore(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100")}, nil).Once()
 	fixture.indicatorScriptProxy.EXPECT().
 		Execute(mock.Anything, "剛剛寫的那一段", mock.Anything, mock.Anything, mock.Anything).
@@ -1346,7 +1346,7 @@ func TestIndicatorCalculationUseCaseMarksOnlySomeoneElsesScriptFailures(t *testi
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			kCandleRepository := kcandle.NewMockKCandleRepository(t)
-			kCandleRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Return([]kcandle.KCandle{kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil).Once()
 			tradingSymbolReader := NewMockTradingSymbolReader(t)
 			tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, mock.Anything).

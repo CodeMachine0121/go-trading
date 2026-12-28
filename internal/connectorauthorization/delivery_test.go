@@ -108,12 +108,12 @@ func (router connectorRouterUnderTest) postForm(target string, form url.Values) 
 }
 
 func (router connectorRouterUnderTest) expectConnectorClientA() {
-	router.connectorClientRepository.EXPECT().FindOneByClientIdentifier(mock.Anything, "client-A").
+	router.connectorClientRepository.EXPECT().FindByClientIdentifier(mock.Anything, "client-A").
 		Return(ConnectorClient{
 			ClientIdentifier: "client-A", ClientName: "Claude Code",
 			RedirectUris: []string{"http://localhost:33418/callback"},
 		}, nil).Maybe()
-	router.connectorClientRepository.EXPECT().FindOneByClientIdentifier(mock.Anything, mock.Anything).
+	router.connectorClientRepository.EXPECT().FindByClientIdentifier(mock.Anything, mock.Anything).
 		Return(ConnectorClient{}, ErrConnectorClientNotFound).Maybe()
 }
 
@@ -170,7 +170,7 @@ func TestConnectorAuthorizationControllerIgnoresTheSchemeAProxyClaims(t *testing
 func TestConnectorAuthorizationControllerRefusesApprovalFromAPendingAccount(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	userRepository := user.NewMockUserRepository(t)
-	userRepository.EXPECT().FindOne(mock.Anything, uint(9)).
+	userRepository.EXPECT().FindByID(mock.Anything, uint(9)).
 		Return(user.User{ID: 9, Email: "pending@example.com", IsEnabled: false}, nil).Once()
 	accessTokenProxy := user.NewMockAccessTokenProxy(t)
 	accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(uint(9), nil).Once()
@@ -330,7 +330,7 @@ func TestConnectorAuthorizationControllerStartsAuthorization(t *testing.T) {
 
 	t.Run("a storage failure is a server error", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
-		router.connectorClientRepository.EXPECT().FindOneByClientIdentifier(mock.Anything, mock.Anything).
+		router.connectorClientRepository.EXPECT().FindByClientIdentifier(mock.Anything, mock.Anything).
 			Return(ConnectorClient{}, errors.New("connection closed")).Once()
 
 		recorder := router.send(httptest.NewRequest(http.MethodGet, authorizeTarget(func(url.Values) {}), nil))
@@ -342,7 +342,7 @@ func TestConnectorAuthorizationControllerStartsAuthorization(t *testing.T) {
 }
 
 func (router connectorRouterUnderTest) expectPendingRequest(createdAt time.Time) {
-	router.connectorAuthorizationRequestRepository.EXPECT().FindOneByRequestIdentifier(mock.Anything, "request-1").
+	router.connectorAuthorizationRequestRepository.EXPECT().FindByRequestIdentifier(mock.Anything, "request-1").
 		Return(ConnectorAuthorizationRequest{
 			ID: 21, RequestIdentifier: "request-1", ConnectorClientIdentifier: "client-A",
 			RedirectUri: "http://localhost:51000/callback", State: "abc", Resource: "https://mcp.example.com/mcp",
@@ -433,7 +433,7 @@ func TestConnectorAuthorizationControllerShowsAndDecidesRequests(t *testing.T) {
 
 	t.Run("a storage failure is a server error that does not reveal it", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
-		router.connectorAuthorizationRequestRepository.EXPECT().FindOneByRequestIdentifier(mock.Anything, "request-1").
+		router.connectorAuthorizationRequestRepository.EXPECT().FindByRequestIdentifier(mock.Anything, "request-1").
 			Return(ConnectorAuthorizationRequest{}, errors.New("connection closed")).Once()
 
 		recorder := router.send(httptest.NewRequest(http.MethodGet, "/oauth/authorization-requests/request-1", nil))
@@ -460,14 +460,14 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 	t.Run("a valid code is exchanged for a bearer pair that must not be cached", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
 		router.expectConnectorClientA()
-		router.connectorAuthorizationCodeRepository.EXPECT().FindOneByDigest(mock.Anything, "the-code-digest").
+		router.connectorAuthorizationCodeRepository.EXPECT().FindByDigest(mock.Anything, "the-code-digest").
 			Return(ConnectorAuthorizationCode{
 				ID: 31, UserID: 7, ConnectorClientIdentifier: "client-A",
 				RedirectUri:   "http://localhost:51000/callback",
 				CodeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
 				Resource:      "https://mcp.example.com/mcp", ExpiresAt: connectorRouterMoment.Add(time.Minute),
 			}, nil).Once()
-		router.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
+		router.userRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
 		router.refreshTokenProxy.EXPECT().Mint().Return(user.RefreshTokenVo{Value: "a-refresh-token", Digest: "d"}, nil).Once()
 		router.accessTokenProxy.EXPECT().Issue(mock.Anything).
 			Return(user.AccessTokenVo{AccessToken: "a-signed-token", ExpiresAt: connectorRouterMoment.Add(15 * time.Minute)}, nil).Once()
@@ -486,12 +486,12 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 
 	t.Run("a connector renews with its renewal token", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
-		router.sessionRepository.EXPECT().FindOneByDigest(mock.Anything, "a-refresh-token-digest").
+		router.sessionRepository.EXPECT().FindByDigest(mock.Anything, "a-refresh-token-digest").
 			Return(user.Session{
 				ID: 41, UserID: 7, ChainID: "chain-1", ExpiresAt: connectorRouterMoment.Add(time.Hour),
 				ConnectorClientIdentifier: "client-A", Audience: "https://mcp.example.com/mcp",
 			}, nil).Once()
-		router.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
+		router.userRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
 		router.refreshTokenProxy.EXPECT().Mint().Return(user.RefreshTokenVo{Value: "next-refresh-token", Digest: "d"}, nil).Once()
 		router.accessTokenProxy.EXPECT().Issue(mock.Anything).
 			Return(user.AccessTokenVo{AccessToken: "a-signed-token", ExpiresAt: connectorRouterMoment.Add(15 * time.Minute)}, nil).Once()
@@ -513,14 +513,14 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 	t.Run("a resource named on the token request never replaces the one the user allowed", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
 		router.expectConnectorClientA()
-		router.connectorAuthorizationCodeRepository.EXPECT().FindOneByDigest(mock.Anything, "the-code-digest").
+		router.connectorAuthorizationCodeRepository.EXPECT().FindByDigest(mock.Anything, "the-code-digest").
 			Return(ConnectorAuthorizationCode{
 				ID: 31, UserID: 7, ConnectorClientIdentifier: "client-A",
 				RedirectUri:   "http://localhost:51000/callback",
 				CodeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
 				Resource:      "https://mcp.example.com/mcp", ExpiresAt: connectorRouterMoment.Add(time.Minute),
 			}, nil).Once()
-		router.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
+		router.userRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
 		router.refreshTokenProxy.EXPECT().Mint().Return(user.RefreshTokenVo{Value: "a-refresh-token", Digest: "d"}, nil).Once()
 		router.accessTokenProxy.EXPECT().Issue(user.AccessTokenClaimsVo{
 			UserID: 7, Audience: "https://mcp.example.com/mcp", ConnectorClientIdentifier: "client-A",
@@ -540,7 +540,7 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 
 	t.Run("a connector chain opened without a resource cannot be renewed", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
-		router.sessionRepository.EXPECT().FindOneByDigest(mock.Anything, "a-refresh-token-digest").
+		router.sessionRepository.EXPECT().FindByDigest(mock.Anything, "a-refresh-token-digest").
 			Return(user.Session{
 				ID: 41, UserID: 7, ChainID: "chain-1", ExpiresAt: connectorRouterMoment.Add(time.Hour),
 				ConnectorClientIdentifier: "client-A",
@@ -558,7 +558,7 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 
 	t.Run("a renewal token from another connector is an invalid grant", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
-		router.sessionRepository.EXPECT().FindOneByDigest(mock.Anything, mock.Anything).
+		router.sessionRepository.EXPECT().FindByDigest(mock.Anything, mock.Anything).
 			Return(user.Session{ConnectorClientIdentifier: "client-A", ExpiresAt: connectorRouterMoment.Add(time.Hour)}, nil).Once()
 
 		recorder := router.postForm("/oauth/token", url.Values{
@@ -578,7 +578,7 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 	}{
 		{name: "an unknown code", form: codeExchangeForm(func(url.Values) {}), expectedError: "invalid_grant", arrange: func(router connectorRouterUnderTest) {
 			router.expectConnectorClientA()
-			router.connectorAuthorizationCodeRepository.EXPECT().FindOneByDigest(mock.Anything, mock.Anything).
+			router.connectorAuthorizationCodeRepository.EXPECT().FindByDigest(mock.Anything, mock.Anything).
 				Return(ConnectorAuthorizationCode{}, ErrConnectorAuthorizationCodeNotFound).Once()
 		}},
 		{name: "an unknown connector", form: codeExchangeForm(func(form url.Values) { form.Set("client_id", "nobody") }), expectedError: "invalid_client", arrange: func(router connectorRouterUnderTest) {
@@ -593,13 +593,13 @@ func TestConnectorAuthorizationControllerIssuesTokens(t *testing.T) {
 		{name: "the password grant", form: url.Values{"grant_type": {"password"}}, expectedError: "unsupported_grant_type", arrange: func(connectorRouterUnderTest) {}},
 		{name: "an unsigned token", form: codeExchangeForm(func(url.Values) {}), expectedError: "temporarily_unavailable", arrange: func(router connectorRouterUnderTest) {
 			router.expectConnectorClientA()
-			router.connectorAuthorizationCodeRepository.EXPECT().FindOneByDigest(mock.Anything, mock.Anything).
+			router.connectorAuthorizationCodeRepository.EXPECT().FindByDigest(mock.Anything, mock.Anything).
 				Return(ConnectorAuthorizationCode{
 					UserID: 7, ConnectorClientIdentifier: "client-A", RedirectUri: "http://localhost:51000/callback",
 					CodeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", Resource: "https://mcp.example.com/mcp",
 					ExpiresAt: connectorRouterMoment.Add(time.Minute),
 				}, nil).Once()
-			router.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
+			router.userRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
 			router.refreshTokenProxy.EXPECT().Mint().Return(user.RefreshTokenVo{}, nil).Once()
 			router.accessTokenProxy.EXPECT().Issue(mock.Anything).Return(user.AccessTokenVo{}, user.ErrAccessTokenUnavailable).Once()
 		}},
@@ -652,7 +652,7 @@ func TestConnectorAuthorizationControllerIntrospectsTokens(t *testing.T) {
 		router.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{
 			UserID: 7, Audience: "https://mcp.example.com/mcp", ExpiresAt: connectorRouterMoment.Add(15 * time.Minute),
 		}, nil).Once()
-		router.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
+		router.userRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(user.User{ID: 7}, nil).Once()
 
 		recorder := router.postForm("/oauth/introspection", url.Values{"token": {"a-token"}})
 
@@ -673,7 +673,7 @@ func TestConnectorAuthorizationControllerIntrospectsTokens(t *testing.T) {
 	t.Run("a storage failure is a server error", func(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
 		router.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(user.AccessTokenClaimsVo{UserID: 7}, nil).Once()
-		router.userRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(user.User{}, errors.New("connection closed")).Once()
+		router.userRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(user.User{}, errors.New("connection closed")).Once()
 
 		recorder := router.postForm("/oauth/introspection", url.Values{"token": {"a-token"}})
 

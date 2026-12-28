@@ -4,8 +4,8 @@ import "context"
 
 // ITelegramDeliveryRepository keys every method by user, enforcing at most one setting per person.
 type ITelegramDeliveryRepository interface {
-	// FindOneByUser returns ErrTelegramDeliveryNotConfigured when none is set.
-	FindOneByUser(executionContext context.Context, userID uint) (TelegramDelivery, error)
+	// FindByUser returns ErrTelegramDeliveryNotConfigured when none is set.
+	FindByUser(executionContext context.Context, userID uint) (TelegramDelivery, error)
 	// Upsert replaces any existing setting atomically so concurrent writes rely on the unique index rather than a read-then-write.
 	Upsert(
 		executionContext context.Context, delivery TelegramDelivery,

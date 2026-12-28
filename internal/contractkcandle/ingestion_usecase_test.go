@@ -176,7 +176,7 @@ func (underTest contractIngestionUnderTest) watching(symbols ...string) {
 	}
 
 	underTest.symbolRepository.EXPECT().
-		FindWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
+		ListWatched(mock.Anything).Return(watchedSymbols, nil).Maybe()
 }
 
 func (underTest contractIngestionUnderTest) registered(symbol string) {
@@ -345,7 +345,7 @@ func TestContractRoundLeavesOneContractsFailureToItself(t *testing.T) {
 func TestContractBackfillResumesAfterTheNewestStoredCandle(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.watching("BTCUSDT")
-	underTest.contractKCandleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).Return(
+	underTest.contractKCandleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).Return(
 		[]ContractKCandle{{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 0, 0)}}, nil).Once()
 
 	askedWindow := market.KCandleFetchWindowVo{}
@@ -602,12 +602,12 @@ func TestContractHistorySyncRefusesASecondRunOnTheSameContract(t *testing.T) {
 
 func TestContractHistorySyncRunIsReadableByItsNumber(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
-	underTest.syncRunRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(
+	underTest.syncRunRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(
 		ContractKCandleHistorySyncRun{
 			ID: 7, Symbol: "BTCUSDT", Status: string(kcandle.KCandleHistorySyncRunning),
 			StartedAt: ingestionAt(9, 0, 0),
 		}, true, nil).Once()
-	underTest.syncRunRepository.EXPECT().FindOne(mock.Anything, uint(8)).Return(
+	underTest.syncRunRepository.EXPECT().FindByID(mock.Anything, uint(8)).Return(
 		ContractKCandleHistorySyncRun{}, false, nil).Once()
 
 	foundRun, foundError := underTest.useCase.GetSymbolHistorySync(t.Context(), 7)
@@ -655,7 +655,7 @@ func TestContractRoundRefusesRulesItCannotSettle(t *testing.T) {
 
 func TestContractRoundReportsAWatchlistItCannotRead(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
-	underTest.symbolRepository.EXPECT().FindWatched(mock.Anything).
+	underTest.symbolRepository.EXPECT().ListWatched(mock.Anything).
 		Return(nil, errSourceUnreachable).Times(2)
 
 	_, roundError := underTest.useCase.RunScheduledRound(t.Context())
@@ -668,7 +668,7 @@ func TestContractRoundReportsAWatchlistItCannotRead(t *testing.T) {
 func TestContractBackfillReportsStorageItCannotReadTheGapFrom(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.watching("BTCUSDT")
-	underTest.contractKCandleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).
+	underTest.contractKCandleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 		Return(nil, errSourceUnreachable).Once()
 
 	report, runError := underTest.useCase.RunBackfill(t.Context())
@@ -680,7 +680,7 @@ func TestContractBackfillReportsStorageItCannotReadTheGapFrom(t *testing.T) {
 func TestContractBackfillAsksForNothingWhenTheGapIsAlreadyClosed(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.watching("BTCUSDT")
-	underTest.contractKCandleRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT", 1).Return(
+	underTest.contractKCandleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).Return(
 		[]ContractKCandle{{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 6, 0)}}, nil).Once()
 
 	report, runError := underTest.useCase.RunBackfill(t.Context())

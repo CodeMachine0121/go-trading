@@ -293,12 +293,12 @@ func (_c *MockReplicaHeartbeatRepository_Beat_Call) RunAndReturn(run func(execut
 	return _c
 }
 
-// FindSeenSince provides a mock function for the type MockReplicaHeartbeatRepository
-func (_mock *MockReplicaHeartbeatRepository) FindSeenSince(executionContext context.Context, since time.Time) ([]string, error) {
+// ListSeenSince provides a mock function for the type MockReplicaHeartbeatRepository
+func (_mock *MockReplicaHeartbeatRepository) ListSeenSince(executionContext context.Context, since time.Time) ([]string, error) {
 	ret := _mock.Called(executionContext, since)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindSeenSince")
+		panic("no return value specified for ListSeenSince")
 	}
 
 	var r0 []string
@@ -321,19 +321,19 @@ func (_mock *MockReplicaHeartbeatRepository) FindSeenSince(executionContext cont
 	return r0, r1
 }
 
-// MockReplicaHeartbeatRepository_FindSeenSince_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindSeenSince'
-type MockReplicaHeartbeatRepository_FindSeenSince_Call struct {
+// MockReplicaHeartbeatRepository_ListSeenSince_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListSeenSince'
+type MockReplicaHeartbeatRepository_ListSeenSince_Call struct {
 	*mock.Call
 }
 
-// FindSeenSince is a helper method to define mock.On call
+// ListSeenSince is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - since time.Time
-func (_e *MockReplicaHeartbeatRepository_Expecter) FindSeenSince(executionContext any, since any) *MockReplicaHeartbeatRepository_FindSeenSince_Call {
-	return &MockReplicaHeartbeatRepository_FindSeenSince_Call{Call: _e.mock.On("FindSeenSince", executionContext, since)}
+func (_e *MockReplicaHeartbeatRepository_Expecter) ListSeenSince(executionContext any, since any) *MockReplicaHeartbeatRepository_ListSeenSince_Call {
+	return &MockReplicaHeartbeatRepository_ListSeenSince_Call{Call: _e.mock.On("ListSeenSince", executionContext, since)}
 }
 
-func (_c *MockReplicaHeartbeatRepository_FindSeenSince_Call) Run(run func(executionContext context.Context, since time.Time)) *MockReplicaHeartbeatRepository_FindSeenSince_Call {
+func (_c *MockReplicaHeartbeatRepository_ListSeenSince_Call) Run(run func(executionContext context.Context, since time.Time)) *MockReplicaHeartbeatRepository_ListSeenSince_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -351,12 +351,12 @@ func (_c *MockReplicaHeartbeatRepository_FindSeenSince_Call) Run(run func(execut
 	return _c
 }
 
-func (_c *MockReplicaHeartbeatRepository_FindSeenSince_Call) Return(strings []string, err error) *MockReplicaHeartbeatRepository_FindSeenSince_Call {
+func (_c *MockReplicaHeartbeatRepository_ListSeenSince_Call) Return(strings []string, err error) *MockReplicaHeartbeatRepository_ListSeenSince_Call {
 	_c.Call.Return(strings, err)
 	return _c
 }
 
-func (_c *MockReplicaHeartbeatRepository_FindSeenSince_Call) RunAndReturn(run func(executionContext context.Context, since time.Time) ([]string, error)) *MockReplicaHeartbeatRepository_FindSeenSince_Call {
+func (_c *MockReplicaHeartbeatRepository_ListSeenSince_Call) RunAndReturn(run func(executionContext context.Context, since time.Time) ([]string, error)) *MockReplicaHeartbeatRepository_ListSeenSince_Call {
 	_c.Call.Return(run)
 	return _c
 }

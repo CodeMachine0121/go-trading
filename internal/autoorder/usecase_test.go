@@ -91,7 +91,7 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	saved := []autoorder.ContractAutoOrder{}
 	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(t)
 	failures := autoOrderStorageFailures{}
-	contractAutoOrderRepository.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything).
+	contractAutoOrderRepository.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything).
 		RunAndReturn(func(context.Context, int) ([]autoorder.ContractAutoOrder, error) {
 			return queue, failures.candidates
 		}).Maybe()
@@ -128,7 +128,7 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	positions := []autoorder.AutoOrderPositionVo{}
 	switchedOff := [][]string{}
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
-	strategyBotRepository.EXPECT().FindOne(mock.Anything, autoOrderBotID).
+	strategyBotRepository.EXPECT().FindByID(mock.Anything, autoOrderBotID).
 		RunAndReturn(func(context.Context, uint) (strategybot.StrategyBot, error) { return bot, failures.findBot }).Maybe()
 	strategyBotRepository.EXPECT().UpdateAutoOrderPosition(mock.Anything, autoOrderBotID, "BTCUSDT", mock.Anything).
 		RunAndReturn(func(executionContext context.Context, _ uint, _ string, botPosition autoorder.AutoOrderPositionVo) error {
@@ -156,7 +156,7 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 		ContractTradingEnabled: true,
 	}
 	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(t)
-	binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, autoOrderOwnerID).
+	binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, autoOrderOwnerID).
 		RunAndReturn(func(context.Context, uint) (binancetradingkey.BinanceTradingKey, error) {
 			if failures.findKey != nil {
 				return binancetradingkey.BinanceTradingKey{}, failures.findKey

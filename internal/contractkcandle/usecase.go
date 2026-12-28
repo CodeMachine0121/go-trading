@@ -98,7 +98,7 @@ func (contractKCandleUseCase *ContractKCandleUseCase) GetContractKCandlesInRange
 	}
 
 	// Fetching one extra row detects "too many" without a separate count.
-	contractCandles, findError := contractKCandleUseCase.contractKCandleRepository.FindInRange(
+	contractCandles, findError := contractKCandleUseCase.contractKCandleRepository.ListInRange(
 		executionContext, queryDomain, contractKCandleUseCase.queryMaxResults+1)
 	if findError != nil {
 		return nil, findError
@@ -127,7 +127,7 @@ func (contractKCandleUseCase *ContractKCandleUseCase) GetContractKCandle(
 			"%w: %w", ErrContractKCandleValidation, symbolError)
 	}
 
-	contractCandle, findError := contractKCandleUseCase.contractKCandleRepository.FindOne(
+	contractCandle, findError := contractKCandleUseCase.contractKCandleRepository.FindBySymbolAndOpenTime(
 		executionContext, tradingSymbol.Value(), openTime.UTC())
 	if findError != nil {
 		return ContractKCandleDto{}, findError
@@ -146,7 +146,7 @@ func (contractKCandleUseCase *ContractKCandleUseCase) GetLatestContractKCandle(
 			"%w: %w", ErrContractKCandleValidation, symbolError)
 	}
 
-	contractCandles, findError := contractKCandleUseCase.contractKCandleRepository.FindLatest(
+	contractCandles, findError := contractKCandleUseCase.contractKCandleRepository.ListLatest(
 		executionContext, tradingSymbol.Value(), 1)
 	if findError != nil {
 		return ContractKCandleDto{}, false, findError

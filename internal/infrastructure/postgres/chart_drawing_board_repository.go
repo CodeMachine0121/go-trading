@@ -21,7 +21,7 @@ func NewChartDrawingBoardRepository(database *gorm.DB) *ChartDrawingBoardReposit
 	return &ChartDrawingBoardRepository{database: database}
 }
 
-func (chartDrawingBoardRepository *ChartDrawingBoardRepository) FindOne(
+func (chartDrawingBoardRepository *ChartDrawingBoardRepository) FindByOwnerAndSymbol(
 	executionContext context.Context, ownerID uint, market string, symbol string,
 ) (chartdrawing.ChartDrawingBoard, bool, error) {
 	board := chartdrawing.ChartDrawingBoard{}

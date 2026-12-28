@@ -106,12 +106,12 @@ func (_c *MockLiveKCandleSnapshotRepository_DeleteObservedBefore_Call) RunAndRet
 	return _c
 }
 
-// FindObservedAfter provides a mock function for the type MockLiveKCandleSnapshotRepository
-func (_mock *MockLiveKCandleSnapshotRepository) FindObservedAfter(executionContext context.Context, symbols []string, since time.Time) ([]LiveKCandleSnapshot, error) {
+// ListObservedAfter provides a mock function for the type MockLiveKCandleSnapshotRepository
+func (_mock *MockLiveKCandleSnapshotRepository) ListObservedAfter(executionContext context.Context, symbols []string, since time.Time) ([]LiveKCandleSnapshot, error) {
 	ret := _mock.Called(executionContext, symbols, since)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindObservedAfter")
+		panic("no return value specified for ListObservedAfter")
 	}
 
 	var r0 []LiveKCandleSnapshot
@@ -134,20 +134,20 @@ func (_mock *MockLiveKCandleSnapshotRepository) FindObservedAfter(executionConte
 	return r0, r1
 }
 
-// MockLiveKCandleSnapshotRepository_FindObservedAfter_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindObservedAfter'
-type MockLiveKCandleSnapshotRepository_FindObservedAfter_Call struct {
+// MockLiveKCandleSnapshotRepository_ListObservedAfter_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListObservedAfter'
+type MockLiveKCandleSnapshotRepository_ListObservedAfter_Call struct {
 	*mock.Call
 }
 
-// FindObservedAfter is a helper method to define mock.On call
+// ListObservedAfter is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - symbols []string
 //   - since time.Time
-func (_e *MockLiveKCandleSnapshotRepository_Expecter) FindObservedAfter(executionContext any, symbols any, since any) *MockLiveKCandleSnapshotRepository_FindObservedAfter_Call {
-	return &MockLiveKCandleSnapshotRepository_FindObservedAfter_Call{Call: _e.mock.On("FindObservedAfter", executionContext, symbols, since)}
+func (_e *MockLiveKCandleSnapshotRepository_Expecter) ListObservedAfter(executionContext any, symbols any, since any) *MockLiveKCandleSnapshotRepository_ListObservedAfter_Call {
+	return &MockLiveKCandleSnapshotRepository_ListObservedAfter_Call{Call: _e.mock.On("ListObservedAfter", executionContext, symbols, since)}
 }
 
-func (_c *MockLiveKCandleSnapshotRepository_FindObservedAfter_Call) Run(run func(executionContext context.Context, symbols []string, since time.Time)) *MockLiveKCandleSnapshotRepository_FindObservedAfter_Call {
+func (_c *MockLiveKCandleSnapshotRepository_ListObservedAfter_Call) Run(run func(executionContext context.Context, symbols []string, since time.Time)) *MockLiveKCandleSnapshotRepository_ListObservedAfter_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -170,12 +170,12 @@ func (_c *MockLiveKCandleSnapshotRepository_FindObservedAfter_Call) Run(run func
 	return _c
 }
 
-func (_c *MockLiveKCandleSnapshotRepository_FindObservedAfter_Call) Return(liveKCandleSnapshots []LiveKCandleSnapshot, err error) *MockLiveKCandleSnapshotRepository_FindObservedAfter_Call {
+func (_c *MockLiveKCandleSnapshotRepository_ListObservedAfter_Call) Return(liveKCandleSnapshots []LiveKCandleSnapshot, err error) *MockLiveKCandleSnapshotRepository_ListObservedAfter_Call {
 	_c.Call.Return(liveKCandleSnapshots, err)
 	return _c
 }
 
-func (_c *MockLiveKCandleSnapshotRepository_FindObservedAfter_Call) RunAndReturn(run func(executionContext context.Context, symbols []string, since time.Time) ([]LiveKCandleSnapshot, error)) *MockLiveKCandleSnapshotRepository_FindObservedAfter_Call {
+func (_c *MockLiveKCandleSnapshotRepository_ListObservedAfter_Call) RunAndReturn(run func(executionContext context.Context, symbols []string, since time.Time) ([]LiveKCandleSnapshot, error)) *MockLiveKCandleSnapshotRepository_ListObservedAfter_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -449,12 +449,12 @@ func (_c *MockTradingSymbolReader_FindBySymbol_Call) RunAndReturn(run func(execu
 	return _c
 }
 
-// FindWatched provides a mock function for the type MockTradingSymbolReader
-func (_mock *MockTradingSymbolReader) FindWatched(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error) {
+// ListWatched provides a mock function for the type MockTradingSymbolReader
+func (_mock *MockTradingSymbolReader) ListWatched(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error) {
 	ret := _mock.Called(executionContext)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindWatched")
+		panic("no return value specified for ListWatched")
 	}
 
 	var r0 []tradingsymbol.TradingSymbol
@@ -477,18 +477,18 @@ func (_mock *MockTradingSymbolReader) FindWatched(executionContext context.Conte
 	return r0, r1
 }
 
-// MockTradingSymbolReader_FindWatched_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindWatched'
-type MockTradingSymbolReader_FindWatched_Call struct {
+// MockTradingSymbolReader_ListWatched_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListWatched'
+type MockTradingSymbolReader_ListWatched_Call struct {
 	*mock.Call
 }
 
-// FindWatched is a helper method to define mock.On call
+// ListWatched is a helper method to define mock.On call
 //   - executionContext context.Context
-func (_e *MockTradingSymbolReader_Expecter) FindWatched(executionContext any) *MockTradingSymbolReader_FindWatched_Call {
-	return &MockTradingSymbolReader_FindWatched_Call{Call: _e.mock.On("FindWatched", executionContext)}
+func (_e *MockTradingSymbolReader_Expecter) ListWatched(executionContext any) *MockTradingSymbolReader_ListWatched_Call {
+	return &MockTradingSymbolReader_ListWatched_Call{Call: _e.mock.On("ListWatched", executionContext)}
 }
 
-func (_c *MockTradingSymbolReader_FindWatched_Call) Run(run func(executionContext context.Context)) *MockTradingSymbolReader_FindWatched_Call {
+func (_c *MockTradingSymbolReader_ListWatched_Call) Run(run func(executionContext context.Context)) *MockTradingSymbolReader_ListWatched_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -501,12 +501,12 @@ func (_c *MockTradingSymbolReader_FindWatched_Call) Run(run func(executionContex
 	return _c
 }
 
-func (_c *MockTradingSymbolReader_FindWatched_Call) Return(tradingSymbols []tradingsymbol.TradingSymbol, err error) *MockTradingSymbolReader_FindWatched_Call {
+func (_c *MockTradingSymbolReader_ListWatched_Call) Return(tradingSymbols []tradingsymbol.TradingSymbol, err error) *MockTradingSymbolReader_ListWatched_Call {
 	_c.Call.Return(tradingSymbols, err)
 	return _c
 }
 
-func (_c *MockTradingSymbolReader_FindWatched_Call) RunAndReturn(run func(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error)) *MockTradingSymbolReader_FindWatched_Call {
+func (_c *MockTradingSymbolReader_ListWatched_Call) RunAndReturn(run func(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error)) *MockTradingSymbolReader_ListWatched_Call {
 	_c.Call.Return(run)
 	return _c
 }

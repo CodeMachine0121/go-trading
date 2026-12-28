@@ -35,7 +35,7 @@ func (profileRepository *SymbolScreeningProfileRepository) Save(
 	return profile, nil
 }
 
-func (profileRepository *SymbolScreeningProfileRepository) FindOneOwned(
+func (profileRepository *SymbolScreeningProfileRepository) FindByOwnerAndID(
 	executionContext context.Context, ownerID uint, id uint,
 ) (symbolscreening.SymbolScreeningProfile, bool, error) {
 	profile := symbolscreening.SymbolScreeningProfile{}
@@ -53,7 +53,7 @@ func (profileRepository *SymbolScreeningProfileRepository) FindOneOwned(
 	return profile, true, nil
 }
 
-func (profileRepository *SymbolScreeningProfileRepository) FindAllByOwner(
+func (profileRepository *SymbolScreeningProfileRepository) ListByOwner(
 	executionContext context.Context, ownerID uint,
 ) ([]symbolscreening.SymbolScreeningProfile, error) {
 	profiles := []symbolscreening.SymbolScreeningProfile{}
@@ -99,7 +99,7 @@ func (profileRepository *SymbolScreeningProfileRepository) DeleteOwned(
 	return nil
 }
 
-func (profileRepository *SymbolScreeningProfileRepository) FindNamesByStrategyScript(
+func (profileRepository *SymbolScreeningProfileRepository) ListNamesByStrategyScript(
 	executionContext context.Context, strategyScriptID uint,
 ) ([]string, error) {
 	names := []string{}

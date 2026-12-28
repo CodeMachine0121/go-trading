@@ -9,21 +9,21 @@ type ITradingStrategyRepository interface {
 		executionContext context.Context, tradingStrategy TradingStrategy,
 	) (TradingStrategy, error)
 
-	// FindOne returns sources and both trees; ownership checks are the domain's job.
-	FindOne(executionContext context.Context, id uint) (TradingStrategy, error)
+	// FindByID returns sources and both trees; ownership checks are the domain's job.
+	FindByID(executionContext context.Context, id uint) (TradingStrategy, error)
 
-	FindAllByOwner(
+	ListByOwner(
 		executionContext context.Context, ownerID uint,
 	) ([]TradingStrategy, error)
 
-	// FindNamesByStrategyScript names, in name order, the trading strategies with a signal source naming the script.
-	FindNamesByStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error)
+	// ListNamesByStrategyScript names, in name order, the trading strategies with a signal source naming the script.
+	ListNamesByStrategyScript(executionContext context.Context, strategyScriptID uint) ([]string, error)
 
 	// Delete removes sources and condition nodes by cascade.
 	Delete(executionContext context.Context, id uint) error
 
-	// FindSummariesByOwnerAndIDs reads only the identifier, owner, name and market kind of the owner's strategies among ids, without sources or trees; an empty list reads nothing.
-	FindSummariesByOwnerAndIDs(
+	// ListSummariesByOwnerAndIDs reads only the identifier, owner, name and market kind of the owner's strategies among ids, without sources or trees; an empty list reads nothing.
+	ListSummariesByOwnerAndIDs(
 		executionContext context.Context, ownerID uint, ids []uint,
 	) ([]TradingStrategy, error)
 }

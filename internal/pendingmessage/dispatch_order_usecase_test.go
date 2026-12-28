@@ -59,7 +59,7 @@ func (journal *journalledDispatch) dispatch() (int, string) {
 		RunAndReturn(func(_ context.Context, cutoff time.Time) error {
 			return journal.asked("trim", cutoff.Format(time.DateTime))
 		}).Once()
-	queue.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, 500).
+	queue.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything, 500).
 		RunAndReturn(func(_ context.Context, moment time.Time, _ int) ([]PendingMessage, error) {
 			return []PendingMessage{journal.message}, journal.asked("look", moment.Format(time.TimeOnly))
 		}).Once()
@@ -92,7 +92,7 @@ func (journal *journalledDispatch) dispatch() (int, string) {
 			return journal.asked("forget", roundDueAt.Format(time.TimeOnly))
 		}).Maybe()
 	deliveries := telegramdelivery.NewMockTelegramDeliveryRepository(journal.t)
-	deliveries.EXPECT().FindOneByUser(mock.Anything, uint(7)).
+	deliveries.EXPECT().FindByUser(mock.Anything, uint(7)).
 		Return(telegramdelivery.TelegramDelivery{UserID: 7, SealedBotToken: "sealed", ChatID: "987654"}, nil).Maybe()
 	seals := telegramdelivery.NewMockSecretSealProxy(journal.t)
 	seals.EXPECT().Unseal("sealed").Return("the-token", nil).Maybe()
@@ -236,7 +236,7 @@ func TestATrimThatFailedIsNotTriedAgainWithinTheMinute(t *testing.T) {
 	queue := NewMockPendingMessageRepository(t)
 	mock.InOrder(
 		queue.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).Return(errJournalStorage).Once(),
-		queue.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once(),
+		queue.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Once(),
 	)
 	dispatcher := NewPendingMessageUseCase(
 		queue, nil, nil, nil, func() time.Time { return journalLookedAt }, "replica-a", 2*time.Minute, 1)
@@ -257,7 +257,7 @@ func TestMessagesAreSentSideBySideUpToTheLimit(t *testing.T) {
 			waiting = append(waiting, PendingMessage{ID: id + 1, RecipientUserID: id + 1, Status: "ready", ExpiresAt: time.Now().Add(time.Hour)})
 		}
 		queue.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).Return(nil).Once()
-		queue.EXPECT().FindDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).Return(waiting, nil).Once()
+		queue.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).Return(waiting, nil).Once()
 		inHand, takenCount := atomic.Int32{}, atomic.Int32{}
 		mayGoOn := make(chan struct{})
 		queue.EXPECT().Claim(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).

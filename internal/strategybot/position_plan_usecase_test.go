@@ -159,7 +159,7 @@ func TestStrategyBotUseCaseRewriteKeepsOrResplitsTheShares(t *testing.T) {
 			stored := aStoppedBotWatchingBitcoinAndEthereum("")
 			stored.WatchedSymbols[0].AllocationPercentage = decimal.NewFromInt(70)
 			stored.WatchedSymbols[1].AllocationPercentage = decimal.NewFromInt(30)
-			underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(stored, nil).Maybe()
+			underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(stored, nil).Maybe()
 			underTest.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
 				RunAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 					assert.Equal(t, testCase.expectedShares, savedShares(bot))
@@ -183,7 +183,7 @@ func TestStrategyBotUseCaseRefusesToReshareARunningBot(t *testing.T) {
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
 	running := storedBot(strategybot.StrategyBotRunning)
-	underTest.strategyBotRepository.EXPECT().FindOne(mock.Anything, strategyBotID).Return(running, nil).Maybe()
+	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(running, nil).Maybe()
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
 	writeDto.CapitalAllocations = sharesOf("BTCUSDT", "50")

@@ -76,8 +76,8 @@ import "context"
 
 // ITelegramDeliveryRepository keeps at most one delivery setting per user.
 type ITelegramDeliveryRepository interface {
-	// FindOneByUser returns ErrTelegramDeliveryNotConfigured when the user has none.
-	FindOneByUser(ctx context.Context, userID uint) (TelegramDelivery, error)
+	// FindByUser returns ErrTelegramDeliveryNotConfigured when the user has none.
+	FindByUser(ctx context.Context, userID uint) (TelegramDelivery, error)
 }
 
 // ISecretSealProxy seals a secret before it is stored.
@@ -131,7 +131,7 @@ func TestTelegramDeliveryUseCase_GetDeliverySetting(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			// 1. 每個子測試自己 new mock，並設定預期行為；沒被呼叫到的預期會在測試結束時失敗
 			repository := NewMockTelegramDeliveryRepository(t)
-			repository.EXPECT().FindOneByUser(mock.Anything, uint(7)).Return(tt.stored, tt.findError).Once()
+			repository.EXPECT().FindByUser(mock.Anything, uint(7)).Return(tt.stored, tt.findError).Once()
 
 			// 2. 初始化 UseCase（外部依賴用 mock，內部純邏輯元件傳真實實例）
 			useCase := NewTelegramDeliveryUseCase(repository, NewMockSecretSealProxy(t))

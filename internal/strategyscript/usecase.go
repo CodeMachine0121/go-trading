@@ -50,7 +50,7 @@ func (strategyScriptUseCase *StrategyScriptUseCase) CreateStrategyScript(
 func (strategyScriptUseCase *StrategyScriptUseCase) ListAvailableStrategyScripts(
 	executionContext context.Context, viewerID uint,
 ) (AvailableStrategyScriptsDto, error) {
-	ownStrategyScripts, ownError := strategyScriptUseCase.strategyScriptRepository.FindAllOwnedBy(executionContext, viewerID)
+	ownStrategyScripts, ownError := strategyScriptUseCase.strategyScriptRepository.ListByOwner(executionContext, viewerID)
 	if ownError != nil {
 		return AvailableStrategyScriptsDto{}, ownError
 	}
@@ -142,7 +142,7 @@ func (strategyScriptUseCase *StrategyScriptUseCase) InspectStrategyScriptRewrite
 func (strategyScriptUseCase *StrategyScriptUseCase) preparedRewrite(
 	executionContext context.Context, writeDto StrategyScriptWriteDto,
 ) (StrategyScript, StrategyScriptDomain, error) {
-	existingStrategyScript, findError := strategyScriptUseCase.strategyScriptRepository.FindOne(
+	existingStrategyScript, findError := strategyScriptUseCase.strategyScriptRepository.FindByID(
 		executionContext, writeDto.ID)
 	if findError != nil {
 		return StrategyScript{}, StrategyScriptDomain{}, findError
@@ -219,7 +219,7 @@ func (strategyScriptUseCase *StrategyScriptUseCase) DeleteStrategyScript(
 func (strategyScriptUseCase *StrategyScriptUseCase) requireOwnership(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyScript, error) {
-	strategyScript, findError := strategyScriptUseCase.strategyScriptRepository.FindOne(executionContext, id)
+	strategyScript, findError := strategyScriptUseCase.strategyScriptRepository.FindByID(executionContext, id)
 	if findError != nil {
 		return StrategyScript{}, findError
 	}

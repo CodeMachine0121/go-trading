@@ -21,7 +21,7 @@ func NewSymbolScreeningKCandleRepository(database *gorm.DB) *SymbolScreeningKCan
 	return &SymbolScreeningKCandleRepository{database: database}
 }
 
-func (kCandleRepository *SymbolScreeningKCandleRepository) FindInRange(
+func (kCandleRepository *SymbolScreeningKCandleRepository) ListInRange(
 	executionContext context.Context, symbol string, interval string, startTime time.Time, endTime time.Time,
 ) ([]symbolscreening.SymbolScreeningKCandle, error) {
 	kCandles := []symbolscreening.SymbolScreeningKCandle{}

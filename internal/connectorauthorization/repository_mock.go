@@ -48,12 +48,12 @@ func (_m *MockConnectorClientRepository) EXPECT() *MockConnectorClientRepository
 	return &MockConnectorClientRepository_Expecter{mock: &_m.Mock}
 }
 
-// FindOneByClientIdentifier provides a mock function for the type MockConnectorClientRepository
-func (_mock *MockConnectorClientRepository) FindOneByClientIdentifier(executionContext context.Context, clientIdentifier string) (ConnectorClient, error) {
+// FindByClientIdentifier provides a mock function for the type MockConnectorClientRepository
+func (_mock *MockConnectorClientRepository) FindByClientIdentifier(executionContext context.Context, clientIdentifier string) (ConnectorClient, error) {
 	ret := _mock.Called(executionContext, clientIdentifier)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOneByClientIdentifier")
+		panic("no return value specified for FindByClientIdentifier")
 	}
 
 	var r0 ConnectorClient
@@ -74,19 +74,19 @@ func (_mock *MockConnectorClientRepository) FindOneByClientIdentifier(executionC
 	return r0, r1
 }
 
-// MockConnectorClientRepository_FindOneByClientIdentifier_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOneByClientIdentifier'
-type MockConnectorClientRepository_FindOneByClientIdentifier_Call struct {
+// MockConnectorClientRepository_FindByClientIdentifier_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByClientIdentifier'
+type MockConnectorClientRepository_FindByClientIdentifier_Call struct {
 	*mock.Call
 }
 
-// FindOneByClientIdentifier is a helper method to define mock.On call
+// FindByClientIdentifier is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - clientIdentifier string
-func (_e *MockConnectorClientRepository_Expecter) FindOneByClientIdentifier(executionContext any, clientIdentifier any) *MockConnectorClientRepository_FindOneByClientIdentifier_Call {
-	return &MockConnectorClientRepository_FindOneByClientIdentifier_Call{Call: _e.mock.On("FindOneByClientIdentifier", executionContext, clientIdentifier)}
+func (_e *MockConnectorClientRepository_Expecter) FindByClientIdentifier(executionContext any, clientIdentifier any) *MockConnectorClientRepository_FindByClientIdentifier_Call {
+	return &MockConnectorClientRepository_FindByClientIdentifier_Call{Call: _e.mock.On("FindByClientIdentifier", executionContext, clientIdentifier)}
 }
 
-func (_c *MockConnectorClientRepository_FindOneByClientIdentifier_Call) Run(run func(executionContext context.Context, clientIdentifier string)) *MockConnectorClientRepository_FindOneByClientIdentifier_Call {
+func (_c *MockConnectorClientRepository_FindByClientIdentifier_Call) Run(run func(executionContext context.Context, clientIdentifier string)) *MockConnectorClientRepository_FindByClientIdentifier_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -104,12 +104,12 @@ func (_c *MockConnectorClientRepository_FindOneByClientIdentifier_Call) Run(run 
 	return _c
 }
 
-func (_c *MockConnectorClientRepository_FindOneByClientIdentifier_Call) Return(connectorClient ConnectorClient, err error) *MockConnectorClientRepository_FindOneByClientIdentifier_Call {
+func (_c *MockConnectorClientRepository_FindByClientIdentifier_Call) Return(connectorClient ConnectorClient, err error) *MockConnectorClientRepository_FindByClientIdentifier_Call {
 	_c.Call.Return(connectorClient, err)
 	return _c
 }
 
-func (_c *MockConnectorClientRepository_FindOneByClientIdentifier_Call) RunAndReturn(run func(executionContext context.Context, clientIdentifier string) (ConnectorClient, error)) *MockConnectorClientRepository_FindOneByClientIdentifier_Call {
+func (_c *MockConnectorClientRepository_FindByClientIdentifier_Call) RunAndReturn(run func(executionContext context.Context, clientIdentifier string) (ConnectorClient, error)) *MockConnectorClientRepository_FindByClientIdentifier_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -348,12 +348,12 @@ func (_c *MockConnectorAuthorizationRequestRepository_Deny_Call) RunAndReturn(ru
 	return _c
 }
 
-// FindOneByRequestIdentifier provides a mock function for the type MockConnectorAuthorizationRequestRepository
-func (_mock *MockConnectorAuthorizationRequestRepository) FindOneByRequestIdentifier(executionContext context.Context, requestIdentifier string) (ConnectorAuthorizationRequest, error) {
+// FindByRequestIdentifier provides a mock function for the type MockConnectorAuthorizationRequestRepository
+func (_mock *MockConnectorAuthorizationRequestRepository) FindByRequestIdentifier(executionContext context.Context, requestIdentifier string) (ConnectorAuthorizationRequest, error) {
 	ret := _mock.Called(executionContext, requestIdentifier)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOneByRequestIdentifier")
+		panic("no return value specified for FindByRequestIdentifier")
 	}
 
 	var r0 ConnectorAuthorizationRequest
@@ -374,19 +374,19 @@ func (_mock *MockConnectorAuthorizationRequestRepository) FindOneByRequestIdenti
 	return r0, r1
 }
 
-// MockConnectorAuthorizationRequestRepository_FindOneByRequestIdentifier_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOneByRequestIdentifier'
-type MockConnectorAuthorizationRequestRepository_FindOneByRequestIdentifier_Call struct {
+// MockConnectorAuthorizationRequestRepository_FindByRequestIdentifier_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByRequestIdentifier'
+type MockConnectorAuthorizationRequestRepository_FindByRequestIdentifier_Call struct {
 	*mock.Call
 }
 
-// FindOneByRequestIdentifier is a helper method to define mock.On call
+// FindByRequestIdentifier is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - requestIdentifier string
-func (_e *MockConnectorAuthorizationRequestRepository_Expecter) FindOneByRequestIdentifier(executionContext any, requestIdentifier any) *MockConnectorAuthorizationRequestRepository_FindOneByRequestIdentifier_Call {
-	return &MockConnectorAuthorizationRequestRepository_FindOneByRequestIdentifier_Call{Call: _e.mock.On("FindOneByRequestIdentifier", executionContext, requestIdentifier)}
+func (_e *MockConnectorAuthorizationRequestRepository_Expecter) FindByRequestIdentifier(executionContext any, requestIdentifier any) *MockConnectorAuthorizationRequestRepository_FindByRequestIdentifier_Call {
+	return &MockConnectorAuthorizationRequestRepository_FindByRequestIdentifier_Call{Call: _e.mock.On("FindByRequestIdentifier", executionContext, requestIdentifier)}
 }
 
-func (_c *MockConnectorAuthorizationRequestRepository_FindOneByRequestIdentifier_Call) Run(run func(executionContext context.Context, requestIdentifier string)) *MockConnectorAuthorizationRequestRepository_FindOneByRequestIdentifier_Call {
+func (_c *MockConnectorAuthorizationRequestRepository_FindByRequestIdentifier_Call) Run(run func(executionContext context.Context, requestIdentifier string)) *MockConnectorAuthorizationRequestRepository_FindByRequestIdentifier_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -404,12 +404,12 @@ func (_c *MockConnectorAuthorizationRequestRepository_FindOneByRequestIdentifier
 	return _c
 }
 
-func (_c *MockConnectorAuthorizationRequestRepository_FindOneByRequestIdentifier_Call) Return(connectorAuthorizationRequest ConnectorAuthorizationRequest, err error) *MockConnectorAuthorizationRequestRepository_FindOneByRequestIdentifier_Call {
+func (_c *MockConnectorAuthorizationRequestRepository_FindByRequestIdentifier_Call) Return(connectorAuthorizationRequest ConnectorAuthorizationRequest, err error) *MockConnectorAuthorizationRequestRepository_FindByRequestIdentifier_Call {
 	_c.Call.Return(connectorAuthorizationRequest, err)
 	return _c
 }
 
-func (_c *MockConnectorAuthorizationRequestRepository_FindOneByRequestIdentifier_Call) RunAndReturn(run func(executionContext context.Context, requestIdentifier string) (ConnectorAuthorizationRequest, error)) *MockConnectorAuthorizationRequestRepository_FindOneByRequestIdentifier_Call {
+func (_c *MockConnectorAuthorizationRequestRepository_FindByRequestIdentifier_Call) RunAndReturn(run func(executionContext context.Context, requestIdentifier string) (ConnectorAuthorizationRequest, error)) *MockConnectorAuthorizationRequestRepository_FindByRequestIdentifier_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -516,12 +516,12 @@ func (_m *MockConnectorAuthorizationCodeRepository) EXPECT() *MockConnectorAutho
 	return &MockConnectorAuthorizationCodeRepository_Expecter{mock: &_m.Mock}
 }
 
-// FindOneByDigest provides a mock function for the type MockConnectorAuthorizationCodeRepository
-func (_mock *MockConnectorAuthorizationCodeRepository) FindOneByDigest(executionContext context.Context, codeDigest string) (ConnectorAuthorizationCode, error) {
+// FindByDigest provides a mock function for the type MockConnectorAuthorizationCodeRepository
+func (_mock *MockConnectorAuthorizationCodeRepository) FindByDigest(executionContext context.Context, codeDigest string) (ConnectorAuthorizationCode, error) {
 	ret := _mock.Called(executionContext, codeDigest)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOneByDigest")
+		panic("no return value specified for FindByDigest")
 	}
 
 	var r0 ConnectorAuthorizationCode
@@ -542,19 +542,19 @@ func (_mock *MockConnectorAuthorizationCodeRepository) FindOneByDigest(execution
 	return r0, r1
 }
 
-// MockConnectorAuthorizationCodeRepository_FindOneByDigest_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOneByDigest'
-type MockConnectorAuthorizationCodeRepository_FindOneByDigest_Call struct {
+// MockConnectorAuthorizationCodeRepository_FindByDigest_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByDigest'
+type MockConnectorAuthorizationCodeRepository_FindByDigest_Call struct {
 	*mock.Call
 }
 
-// FindOneByDigest is a helper method to define mock.On call
+// FindByDigest is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - codeDigest string
-func (_e *MockConnectorAuthorizationCodeRepository_Expecter) FindOneByDigest(executionContext any, codeDigest any) *MockConnectorAuthorizationCodeRepository_FindOneByDigest_Call {
-	return &MockConnectorAuthorizationCodeRepository_FindOneByDigest_Call{Call: _e.mock.On("FindOneByDigest", executionContext, codeDigest)}
+func (_e *MockConnectorAuthorizationCodeRepository_Expecter) FindByDigest(executionContext any, codeDigest any) *MockConnectorAuthorizationCodeRepository_FindByDigest_Call {
+	return &MockConnectorAuthorizationCodeRepository_FindByDigest_Call{Call: _e.mock.On("FindByDigest", executionContext, codeDigest)}
 }
 
-func (_c *MockConnectorAuthorizationCodeRepository_FindOneByDigest_Call) Run(run func(executionContext context.Context, codeDigest string)) *MockConnectorAuthorizationCodeRepository_FindOneByDigest_Call {
+func (_c *MockConnectorAuthorizationCodeRepository_FindByDigest_Call) Run(run func(executionContext context.Context, codeDigest string)) *MockConnectorAuthorizationCodeRepository_FindByDigest_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -572,12 +572,12 @@ func (_c *MockConnectorAuthorizationCodeRepository_FindOneByDigest_Call) Run(run
 	return _c
 }
 
-func (_c *MockConnectorAuthorizationCodeRepository_FindOneByDigest_Call) Return(connectorAuthorizationCode ConnectorAuthorizationCode, err error) *MockConnectorAuthorizationCodeRepository_FindOneByDigest_Call {
+func (_c *MockConnectorAuthorizationCodeRepository_FindByDigest_Call) Return(connectorAuthorizationCode ConnectorAuthorizationCode, err error) *MockConnectorAuthorizationCodeRepository_FindByDigest_Call {
 	_c.Call.Return(connectorAuthorizationCode, err)
 	return _c
 }
 
-func (_c *MockConnectorAuthorizationCodeRepository_FindOneByDigest_Call) RunAndReturn(run func(executionContext context.Context, codeDigest string) (ConnectorAuthorizationCode, error)) *MockConnectorAuthorizationCodeRepository_FindOneByDigest_Call {
+func (_c *MockConnectorAuthorizationCodeRepository_FindByDigest_Call) RunAndReturn(run func(executionContext context.Context, codeDigest string) (ConnectorAuthorizationCode, error)) *MockConnectorAuthorizationCodeRepository_FindByDigest_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -690,12 +690,12 @@ func (_m *MockUserReader) EXPECT() *MockUserReader_Expecter {
 	return &MockUserReader_Expecter{mock: &_m.Mock}
 }
 
-// FindOne provides a mock function for the type MockUserReader
-func (_mock *MockUserReader) FindOne(executionContext context.Context, id uint) (user.User, error) {
+// FindByID provides a mock function for the type MockUserReader
+func (_mock *MockUserReader) FindByID(executionContext context.Context, id uint) (user.User, error) {
 	ret := _mock.Called(executionContext, id)
 
 	if len(ret) == 0 {
-		panic("no return value specified for FindOne")
+		panic("no return value specified for FindByID")
 	}
 
 	var r0 user.User
@@ -716,19 +716,19 @@ func (_mock *MockUserReader) FindOne(executionContext context.Context, id uint) 
 	return r0, r1
 }
 
-// MockUserReader_FindOne_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOne'
-type MockUserReader_FindOne_Call struct {
+// MockUserReader_FindByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindByID'
+type MockUserReader_FindByID_Call struct {
 	*mock.Call
 }
 
-// FindOne is a helper method to define mock.On call
+// FindByID is a helper method to define mock.On call
 //   - executionContext context.Context
 //   - id uint
-func (_e *MockUserReader_Expecter) FindOne(executionContext any, id any) *MockUserReader_FindOne_Call {
-	return &MockUserReader_FindOne_Call{Call: _e.mock.On("FindOne", executionContext, id)}
+func (_e *MockUserReader_Expecter) FindByID(executionContext any, id any) *MockUserReader_FindByID_Call {
+	return &MockUserReader_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
 }
 
-func (_c *MockUserReader_FindOne_Call) Run(run func(executionContext context.Context, id uint)) *MockUserReader_FindOne_Call {
+func (_c *MockUserReader_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockUserReader_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -746,12 +746,12 @@ func (_c *MockUserReader_FindOne_Call) Run(run func(executionContext context.Con
 	return _c
 }
 
-func (_c *MockUserReader_FindOne_Call) Return(user1 user.User, err error) *MockUserReader_FindOne_Call {
+func (_c *MockUserReader_FindByID_Call) Return(user1 user.User, err error) *MockUserReader_FindByID_Call {
 	_c.Call.Return(user1, err)
 	return _c
 }
 
-func (_c *MockUserReader_FindOne_Call) RunAndReturn(run func(executionContext context.Context, id uint) (user.User, error)) *MockUserReader_FindOne_Call {
+func (_c *MockUserReader_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (user.User, error)) *MockUserReader_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }

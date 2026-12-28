@@ -61,12 +61,12 @@ func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 	now := func() time.Time { return backtestNow }
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, backtestStrategyScriptID).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, backtestStrategyScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: backtestStrategyScriptID, OwnerID: backtestViewerID, Name: "均線", Script: "the script",
 		}, nil).Maybe()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	backtestUseCase := NewBacktestUseCase(
@@ -246,7 +246,7 @@ func TestRunBacktest(t *testing.T) {
 	t.Run("reads the stretch asked for, stopping at the hour still running", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
-			FindInRange(mock.Anything, mock.Anything, mock.Anything).
+			ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(
 				_ context.Context, query kcandle.KCandleQueryDomain, limit int,
 			) ([]kcandle.KCandle, error) {
@@ -270,7 +270,7 @@ func TestRunBacktest(t *testing.T) {
 
 	t.Run("replays the script over the finished hours, oldest first", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{
 				storedHourlyCandle(0, "100"),
 				storedHourlyCandle(1, "110"),
@@ -302,7 +302,7 @@ func TestRunBacktest(t *testing.T) {
 
 	t.Run("hands back the report card, the trades and the curve together", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{
 				storedHourlyCandle(0, "100"),
 				storedHourlyCandle(1, "110"),
@@ -334,7 +334,7 @@ func TestRunBacktest(t *testing.T) {
 
 	t.Run("a strategy script that only ever holds reports no trades rather than a failure", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{
 				storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
 			}, nil).Once()
@@ -353,7 +353,7 @@ func TestRunBacktest(t *testing.T) {
 
 	t.Run("a stretch holding one finished hour is refused", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{storedHourlyCandle(0, "100")}, nil).Once()
 
 		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
@@ -363,7 +363,7 @@ func TestRunBacktest(t *testing.T) {
 
 	t.Run("a stretch holding nothing is refused", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, nil).Once()
 
 		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
@@ -373,7 +373,7 @@ func TestRunBacktest(t *testing.T) {
 
 	t.Run("a script that could not run brings the replay down", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{
 				storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
 			}, nil).Once()
@@ -388,7 +388,7 @@ func TestRunBacktest(t *testing.T) {
 
 	t.Run("a knob the script reads but nobody declared is reported by name", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return([]kcandle.KCandle{
 				storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
 			}, nil).Once()
@@ -406,7 +406,7 @@ func TestRunBacktest(t *testing.T) {
 	t.Run("storage refusing to answer is passed on as it came", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		storageError := errors.New("storage is down")
-		fixture.kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(nil, storageError).Once()
 
 		_, err := fixture.backtestUseCase.RunBacktest(t.Context(), replayRequestDto(), nil)
@@ -473,17 +473,17 @@ func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) back
 	now := func() time.Time { return backtestNow }
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
-	strategyScriptRepository.EXPECT().FindOne(mock.Anything, backtestStrategyScriptID).
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, backtestStrategyScriptID).
 		Return(strategyscript.StrategyScript{
 			ID: backtestStrategyScriptID, OwnerID: backtestViewerID, Script: "the script", Usage: usage,
 		}, nil).Maybe()
 
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
 	if isPublished {
-		publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, backtestStrategyScriptID).
+		publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, backtestStrategyScriptID).
 			Return(strategyscript.PublishedStrategyScript{StrategyScriptID: backtestStrategyScriptID}, nil).Maybe()
 	} else {
-		publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, backtestStrategyScriptID).
+		publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, backtestStrategyScriptID).
 			Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 	}
 
@@ -570,7 +570,7 @@ func spotStoredCandles() []kcandle.KCandle {
 
 func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
-	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(spotStoredCandles(), nil).Maybe()
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
@@ -715,7 +715,7 @@ func TestContractSplitReplayRunsTheScriptOnceOverTheWholeHistory(t *testing.T) {
 
 func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
-	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			<-executionContext.Done()
 
@@ -737,7 +737,7 @@ func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 
 func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	readsSlowly := func(boundaries contractBacktestUseCaseMocks) {
-		boundaries.contractKCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		boundaries.contractKCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			RunAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.ContractKCandle, error) {
 				<-executionContext.Done()
 
@@ -766,7 +766,7 @@ func neverGivenACompartment[Input any](
 func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.T) {
 	spotReplay := func(t *testing.T, executionContext context.Context) error {
 		kCandleRepository := kcandle.NewMockKCandleRepository(t)
-		kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(spotStoredCandles(), nil).Once()
 		indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 		indicatorScriptProxy.EXPECT().
@@ -846,7 +846,7 @@ func splitBacktestUseCase(t *testing.T, registeredMarket market.MarketVo, seenCl
 		})
 	}
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
-	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(kCandles, nil).Once()
+	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(kCandles, nil).Once()
 
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().
@@ -925,7 +925,7 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 				return one.OpenTime.Compare(other.OpenTime)
 			})
 			kCandleRepository := kcandle.NewMockKCandleRepository(t)
-			kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(kCandles, nil).Once()
+			kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(kCandles, nil).Once()
 			seenCloses := make([]float64, 0)
 			indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 			indicatorScriptProxy.EXPECT().
@@ -1067,7 +1067,7 @@ func riskAdjustedBacktestUseCase(
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	if readsCandles {
-		kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+		kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 			Return(riskAdjustedStoredCandles(), nil).Once()
 		indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -1297,7 +1297,7 @@ func goldenReportUseCase(t *testing.T) *BacktestUseCase {
 		})
 	}
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
-	kCandleRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).Return(kCandles, nil).Once()
+	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(kCandles, nil).Once()
 
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
 	indicatorScriptProxy.EXPECT().

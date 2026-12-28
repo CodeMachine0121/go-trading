@@ -8,10 +8,10 @@ import (
 
 // IWatchedTradingSymbolLister tells the summary round which spot symbols are followed.
 type IWatchedTradingSymbolLister interface {
-	FindWatched(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error)
+	ListWatched(executionContext context.Context) ([]tradingsymbol.TradingSymbol, error)
 }
 
 // IWatchedContractTradingSymbolLister tells the summary round which contracts are followed.
 type IWatchedContractTradingSymbolLister interface {
-	FindWatched(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error)
+	ListWatched(executionContext context.Context) ([]tradingsymbol.ContractTradingSymbol, error)
 }

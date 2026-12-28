@@ -92,7 +92,7 @@ func TestTelegramDeliveryRouterGetDeliverySetting(t *testing.T) {
 	t.Run("a stored setting answers with the tail and never the token", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+			FindByUser(mock.Anything, testsupport.SignedInViewerID).
 			Return(aStoredDeliveryFor(testsupport.SignedInViewerID), nil).Once()
 
 		response := fixture.send(http.MethodGet, "/users/me/telegram-delivery", "", true)
@@ -107,7 +107,7 @@ func TestTelegramDeliveryRouterGetDeliverySetting(t *testing.T) {
 	t.Run("having never set one up answers with a setting that says so", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+			FindByUser(mock.Anything, testsupport.SignedInViewerID).
 			Return(TelegramDelivery{}, ErrTelegramDeliveryNotConfigured).Once()
 
 		response := fixture.send(http.MethodGet, "/users/me/telegram-delivery", "", true)
@@ -120,7 +120,7 @@ func TestTelegramDeliveryRouterGetDeliverySetting(t *testing.T) {
 	t.Run("storage failing is reported as the system's problem", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+			FindByUser(mock.Anything, testsupport.SignedInViewerID).
 			Return(TelegramDelivery{}, errors.New("the database is not there")).Once()
 
 		response := fixture.send(http.MethodGet, "/users/me/telegram-delivery", "", true)
@@ -232,7 +232,7 @@ func TestTelegramDeliveryRouterSendTestMessage(t *testing.T) {
 	// expectStoredSettingOpened stubs everything sending touches, for tests about the answer.
 	expectStoredSettingOpened := func(fixture telegramDeliveryRouterUnderTest) {
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+			FindByUser(mock.Anything, testsupport.SignedInViewerID).
 			Return(aStoredDeliveryFor(testsupport.SignedInViewerID), nil).Once()
 		fixture.secretSealProxy.EXPECT().
 			Unseal("the-sealed-token").
@@ -290,7 +290,7 @@ func TestTelegramDeliveryRouterSendTestMessage(t *testing.T) {
 	t.Run("without a setting the send is a conflict", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+			FindByUser(mock.Anything, testsupport.SignedInViewerID).
 			Return(TelegramDelivery{}, ErrTelegramDeliveryNotConfigured).Once()
 
 		response := fixture.send(http.MethodPost,
@@ -313,7 +313,7 @@ func TestTelegramDeliveryRouterSendTestMessage(t *testing.T) {
 	t.Run("a token the system cannot open is the system being unavailable", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(mock.Anything, testsupport.SignedInViewerID).
+			FindByUser(mock.Anything, testsupport.SignedInViewerID).
 			Return(aStoredDeliveryFor(testsupport.SignedInViewerID), nil).Once()
 		fixture.secretSealProxy.EXPECT().
 			Unseal(mock.Anything).

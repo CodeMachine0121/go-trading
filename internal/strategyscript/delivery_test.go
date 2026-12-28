@@ -36,7 +36,7 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 	gin.SetMode(gin.TestMode)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 
 	botsUsingScript := &[]strategybot.StrategyBot{}
@@ -247,7 +247,7 @@ func TestStrategyScriptRouterListAvailableStrategyScripts(t *testing.T) {
 	t.Run("answers with the caller's own strategy scripts and the ones they adopted", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindAllOwnedBy(mock.Anything, testsupport.SignedInViewerID).Return([]strategyscript.StrategyScript{
+			ListByOwner(mock.Anything, testsupport.SignedInViewerID).Return([]strategyscript.StrategyScript{
 			aStoredStrategyScriptRow(1, "二十根均線"),
 			aStoredStrategyScriptRow(2, "六十根均線"),
 			aMarketplaceCopyRow(3, "別人的"),
@@ -267,7 +267,7 @@ func TestStrategyScriptRouterListAvailableStrategyScripts(t *testing.T) {
 	t.Run("never puts an adopted strategy script's algorithm on the wire", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindAllOwnedBy(mock.Anything, testsupport.SignedInViewerID).Return([]strategyscript.StrategyScript{aMarketplaceCopyRow(3, "別人的")}, nil).Once()
+			ListByOwner(mock.Anything, testsupport.SignedInViewerID).Return([]strategyscript.StrategyScript{aMarketplaceCopyRow(3, "別人的")}, nil).Once()
 
 		response := fixture.send(http.MethodGet, "/strategy-scripts", "")
 
@@ -279,7 +279,7 @@ func TestStrategyScriptRouterListAvailableStrategyScripts(t *testing.T) {
 		// Holding none still answers [] rather than null, so readers need no null guard.
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindAllOwnedBy(mock.Anything, testsupport.SignedInViewerID).Return([]strategyscript.StrategyScript{}, nil).Once()
+			ListByOwner(mock.Anything, testsupport.SignedInViewerID).Return([]strategyscript.StrategyScript{}, nil).Once()
 
 		response := fixture.send(http.MethodGet, "/strategy-scripts", "")
 
@@ -290,7 +290,7 @@ func TestStrategyScriptRouterListAvailableStrategyScripts(t *testing.T) {
 	t.Run("answers bad gateway when storage will not answer", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindAllOwnedBy(mock.Anything, testsupport.SignedInViewerID).Return(nil, errors.New("connection refused")).Once()
+			ListByOwner(mock.Anything, testsupport.SignedInViewerID).Return(nil, errors.New("connection refused")).Once()
 
 		response := fixture.send(http.MethodGet, "/strategy-scripts", "")
 
@@ -313,7 +313,7 @@ func TestStrategyScriptRouterGetStrategyScript(t *testing.T) {
 	t.Run("answers with the named strategy script", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Once()
+			FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Once()
 
 		response := fixture.send(http.MethodGet, "/strategy-scripts/7", "")
 
@@ -324,7 +324,7 @@ func TestStrategyScriptRouterGetStrategyScript(t *testing.T) {
 	t.Run("answers not found when no strategy script carries that identifier", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
+			FindByID(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
 
 		response := fixture.send(http.MethodGet, "/strategy-scripts/7", "")
 
@@ -354,7 +354,7 @@ func TestStrategyScriptRouterUpdateStrategyScript(t *testing.T) {
 	t.Run("answers with the strategy script as it now stands", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Maybe()
+			FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Maybe()
 		fixture.strategyScriptRepository.EXPECT().
 			Update(mock.Anything, mock.Anything).
 			RunAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
@@ -392,7 +392,7 @@ func TestStrategyScriptRouterUpdateStrategyScript(t *testing.T) {
 	t.Run("answers bad request when the content breaks a rule", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Maybe()
+			FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Maybe()
 
 		response := fixture.send(http.MethodPut, "/strategy-scripts/7",
 			`{"name": "", "script": "x", "resultType": "float"}`)
@@ -403,7 +403,7 @@ func TestStrategyScriptRouterUpdateStrategyScript(t *testing.T) {
 	t.Run("answers not found when no strategy script carries that identifier", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
+			FindByID(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
 
 		response := fixture.send(http.MethodPut, "/strategy-scripts/7", aStrategyScriptBody)
 
@@ -413,7 +413,7 @@ func TestStrategyScriptRouterUpdateStrategyScript(t *testing.T) {
 	t.Run("answers conflict when the new name is already held", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Maybe()
+			FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Maybe()
 		fixture.strategyScriptRepository.EXPECT().
 			Update(mock.Anything, mock.Anything).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNameConflict).Once()
 
@@ -427,7 +427,7 @@ func TestStrategyScriptRouterRefusesARewriteWhileTheOwnersRunningBotUsesIt(t *te
 	// Update is unstubbed, so any write fails the test.
 	fixture := newStrategyScriptRouterUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
-		FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Maybe()
+		FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Maybe()
 	*fixture.botsUsingScript = []strategybot.StrategyBot{
 		{OwnerID: testsupport.SignedInViewerID, Name: "早盤突破", RunState: string(strategybot.StrategyBotRunning)},
 	}
@@ -442,7 +442,7 @@ func TestStrategyScriptRouterDeleteStrategyScript(t *testing.T) {
 	t.Run("answers no content and says nothing more", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Once()
+			FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Once()
 		fixture.strategyScriptRepository.EXPECT().Delete(mock.Anything, uint(7)).Return(nil).Once()
 
 		response := fixture.send(http.MethodDelete, "/strategy-scripts/7", "")
@@ -454,7 +454,7 @@ func TestStrategyScriptRouterDeleteStrategyScript(t *testing.T) {
 	t.Run("answers not found when no strategy script carries that identifier", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
+			FindByID(mock.Anything, uint(7)).Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).Once()
 
 		response := fixture.send(http.MethodDelete, "/strategy-scripts/7", "")
 
@@ -464,7 +464,7 @@ func TestStrategyScriptRouterDeleteStrategyScript(t *testing.T) {
 	t.Run("answers bad gateway when storage will not answer", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindOne(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Once()
+			FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Once()
 		fixture.strategyScriptRepository.EXPECT().
 			Delete(mock.Anything, uint(7)).Return(errors.New("connection refused")).Once()
 
@@ -534,7 +534,7 @@ func botsAnswering(
 	t *testing.T, botsUsingScript *[]strategybot.StrategyBot,
 ) *strategybot.MockStrategyBotRepository {
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
-	strategyBotRepository.EXPECT().FindAllByStrategyScript(mock.Anything, mock.Anything).
+	strategyBotRepository.EXPECT().ListByStrategyScript(mock.Anything, mock.Anything).
 		RunAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
 			return *botsUsingScript, nil
 		}).Maybe()
@@ -547,7 +547,7 @@ func botsAnswering(
 func TestStrategyScriptRouterRefusesWordForWord(t *testing.T) {
 	t.Run("rewriting a spot script as a contract one", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
-		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).
+		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 			Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).Maybe()
 
 		response := fixture.send(http.MethodPut, "/strategy-scripts/7",
@@ -600,11 +600,11 @@ func TestStrategyScriptRouterSwitchesUsage(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newStrategyScriptRouterUnderTest(t)
-			fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(4)).
+			fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(4)).
 				Return(aStoredScriptOfTheViewer("calculation"), nil).Once()
-			fixture.tradingStrategyRepository.EXPECT().FindNamesByStrategyScript(mock.Anything, uint(4)).
+			fixture.tradingStrategyRepository.EXPECT().ListNamesByStrategyScript(mock.Anything, uint(4)).
 				Return(testCase.tradingStrategyNames, nil).Once()
-			fixture.screeningProfileRepository.EXPECT().FindNamesByStrategyScript(mock.Anything, uint(4)).
+			fixture.screeningProfileRepository.EXPECT().ListNamesByStrategyScript(mock.Anything, uint(4)).
 				Return([]string{}, nil).Once()
 			if testCase.expectedStatus == http.StatusOK {
 				fixture.strategyScriptRepository.EXPECT().UpdateUsage(mock.Anything, uint(4), "chart").
@@ -628,7 +628,7 @@ func TestStrategyScriptRouterSwitchesUsage(t *testing.T) {
 
 func TestStrategyScriptRouterRefusesAUsageInARewriteWithAReason(t *testing.T) {
 	fixture := newStrategyScriptRouterUnderTest(t)
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(4)).
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(4)).
 		Return(aStoredScriptOfTheViewer("calculation"), nil).Maybe()
 
 	recorder := fixture.send(http.MethodPut, "/strategy-scripts/4",
@@ -664,9 +664,9 @@ func TestStrategyScriptRouterRefusesAUsageSwitchItCannotRead(t *testing.T) {
 
 func TestStrategyScriptRouterAnswersWithTheUsage(t *testing.T) {
 	fixture := newStrategyScriptRouterUnderTest(t)
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(4)).
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(4)).
 		Return(aStoredScriptOfTheViewer("chart"), nil).Once()
-	fixture.strategyScriptRepository.EXPECT().FindAllOwnedBy(mock.Anything, testsupport.SignedInViewerID).
+	fixture.strategyScriptRepository.EXPECT().ListByOwner(mock.Anything, testsupport.SignedInViewerID).
 		Return([]strategyscript.StrategyScript{aStoredScriptOfTheViewer("chart")}, nil).Once()
 
 	readResponse := fixture.send(http.MethodGet, "/strategy-scripts/4", "")

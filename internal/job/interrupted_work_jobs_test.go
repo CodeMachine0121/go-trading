@@ -37,7 +37,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 
 			return nil
 		}).Maybe()
-	heartbeatRepository.EXPECT().FindSeenSince(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	heartbeatRepository.EXPECT().ListSeenSince(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	conversationRepository := assistant.NewMockConversationRepository(t)
 	conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(context.Context, []string, string) (int, error) {

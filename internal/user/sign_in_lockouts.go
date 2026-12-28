@@ -51,7 +51,7 @@ func (lockouts signInLockouts) recordFailure(executionContext context.Context, u
 			return recordError
 		}
 
-		freshUser, findError := lockouts.userRepository.FindOne(executionContext, user.ID)
+		freshUser, findError := lockouts.userRepository.FindByID(executionContext, user.ID)
 		if findError != nil {
 			return findError
 		}

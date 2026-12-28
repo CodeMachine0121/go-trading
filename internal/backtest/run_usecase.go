@@ -143,7 +143,7 @@ func (backtestRunUseCase *BacktestRunUseCase) List(
 	}
 	query.Limit = min(query.Limit, backtestRunListMaximumLimit)
 
-	backtestRuns, totalCount, findError := backtestRunUseCase.backtestRunRepository.FindPageByOwner(
+	backtestRuns, totalCount, findError := backtestRunUseCase.backtestRunRepository.ListPageByOwner(
 		executionContext, ownerID, query)
 	if findError != nil {
 		return BacktestRunPageDto{}, findError
@@ -164,7 +164,7 @@ func (backtestRunUseCase *BacktestRunUseCase) Get(
 	deadline := backtestRunUseCase.now().Add(min(max(wait, 0), backtestRunWaitMaximum))
 
 	for {
-		backtestRun, found, findError := backtestRunUseCase.backtestRunRepository.FindOneOwned(
+		backtestRun, found, findError := backtestRunUseCase.backtestRunRepository.FindByOwnerAndID(
 			executionContext, ownerID, id)
 		if findError != nil {
 			return BacktestRunDetailDto{}, findError
@@ -184,7 +184,7 @@ func (backtestRunUseCase *BacktestRunUseCase) Get(
 			return runDomain.ToDetailDto(nil), nil
 		}
 
-		result, hasResult, resultError := backtestRunUseCase.backtestRunResultRepository.FindOne(
+		result, hasResult, resultError := backtestRunUseCase.backtestRunResultRepository.FindByRun(
 			executionContext, backtestRun.ID)
 		if resultError != nil {
 			return BacktestRunDetailDto{}, resultError
@@ -202,7 +202,7 @@ func (backtestRunUseCase *BacktestRunUseCase) Get(
 func (backtestRunUseCase *BacktestRunUseCase) Cancel(
 	executionContext context.Context, ownerID uint, id uint,
 ) (BacktestRunDto, error) {
-	backtestRun, found, findError := backtestRunUseCase.backtestRunRepository.FindOneOwned(
+	backtestRun, found, findError := backtestRunUseCase.backtestRunRepository.FindByOwnerAndID(
 		executionContext, ownerID, id)
 	if findError != nil {
 		return BacktestRunDto{}, findError

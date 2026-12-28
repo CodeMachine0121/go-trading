@@ -43,7 +43,7 @@ func (replicaPresenceUseCase *ReplicaPresenceUseCase) OtherLiveReplicaNames(
 	seenSince := replicaPresenceUseCase.now().Add(
 		-replicaHeartbeatsBeforeVanished * replicaPresenceUseCase.beatInterval)
 
-	replicaNames, findError := replicaPresenceUseCase.replicaHeartbeatRepository.FindSeenSince(
+	replicaNames, findError := replicaPresenceUseCase.replicaHeartbeatRepository.ListSeenSince(
 		executionContext, seenSince)
 	if findError != nil {
 		return nil, findError

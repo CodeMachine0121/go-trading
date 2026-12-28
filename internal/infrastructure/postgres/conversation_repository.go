@@ -161,7 +161,7 @@ func (conversationRepository *ConversationRepository) FailRunningTurnsOutside(
 	return int(swept.RowsAffected), nil
 }
 
-func (conversationRepository *ConversationRepository) FindOne(
+func (conversationRepository *ConversationRepository) FindByID(
 	executionContext context.Context, id uint,
 ) (assistant.Conversation, error) {
 	conversation := assistant.Conversation{}
@@ -183,8 +183,8 @@ func (conversationRepository *ConversationRepository) FindOne(
 	return conversation, nil
 }
 
-// FindAllOwnedBy returns conversations most recently active first, preloading turns for message counts but not their queries.
-func (conversationRepository *ConversationRepository) FindAllOwnedBy(
+// ListByOwner returns conversations most recently active first, preloading turns for message counts but not their queries.
+func (conversationRepository *ConversationRepository) ListByOwner(
 	executionContext context.Context, ownerID uint,
 ) ([]assistant.Conversation, error) {
 	conversations := make([]assistant.Conversation, 0)

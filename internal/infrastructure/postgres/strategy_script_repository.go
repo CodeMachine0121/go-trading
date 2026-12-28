@@ -123,7 +123,7 @@ func (strategyScriptRepository *StrategyScriptRepository) writeFailureOf(
 	return nil
 }
 
-func (strategyScriptRepository *StrategyScriptRepository) FindOne(executionContext context.Context, id uint) (strategyscript.StrategyScript, error) {
+func (strategyScriptRepository *StrategyScriptRepository) FindByID(executionContext context.Context, id uint) (strategyscript.StrategyScript, error) {
 	strategyScript := strategyscript.StrategyScript{}
 
 	result := strategyScriptRepository.database.WithContext(executionContext).
@@ -154,10 +154,10 @@ func (strategyScriptRepository *StrategyScriptRepository) UpdateUsage(
 		return strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(id)
 	}
 
-	return strategyScriptRepository.FindOne(executionContext, id)
+	return strategyScriptRepository.FindByID(executionContext, id)
 }
 
-func (strategyScriptRepository *StrategyScriptRepository) FindAllOwnedBy(
+func (strategyScriptRepository *StrategyScriptRepository) ListByOwner(
 	executionContext context.Context, ownerID uint,
 ) ([]strategyscript.StrategyScript, error) {
 	strategyScripts := make([]strategyscript.StrategyScript, 0)
@@ -175,8 +175,8 @@ func (strategyScriptRepository *StrategyScriptRepository) FindAllOwnedBy(
 	return strategyScripts, nil
 }
 
-// FindAllPublished returns the marketplace newest first, preloading script, parameters and owner.
-func (strategyScriptRepository *StrategyScriptRepository) FindAllPublished(
+// ListPublished returns the marketplace newest first, preloading script, parameters and owner.
+func (strategyScriptRepository *StrategyScriptRepository) ListPublished(
 	executionContext context.Context,
 ) ([]strategyscript.PublishedStrategyScript, error) {
 	publications := make([]strategyscript.PublishedStrategyScript, 0)

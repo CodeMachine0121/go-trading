@@ -59,7 +59,7 @@ func (underTest fundingRateUseCaseUnderTest) watching(symbols ...string) {
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
 	}
-	underTest.symbolRepository.EXPECT().FindWatched(mock.Anything).Return(watchedSymbols, nil).Once()
+	underTest.symbolRepository.EXPECT().ListWatched(mock.Anything).Return(watchedSymbols, nil).Once()
 }
 
 func (underTest fundingRateUseCaseUnderTest) latestHeld(symbol string, settlementTime time.Time) {
@@ -206,7 +206,7 @@ func TestFundingRateRoundAsksNothingOfAnEmptyWatchlist(t *testing.T) {
 
 func TestFundingRateRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindWatched(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
+	underTest.symbolRepository.EXPECT().ListWatched(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
 
 	_, roundError := underTest.useCase.RunRound(t.Context())
 
@@ -270,7 +270,7 @@ func TestFundingRateRoundForOneContractPassesAStorageFailureOn(t *testing.T) {
 
 func TestFundingRateSettlementsReadBackEarliestFirst(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
-	underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, 4).Return(
+	underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, 4).Return(
 		[]ContractFundingRateSettlement{
 			{Symbol: "BTCUSDT", SettlementTime: settledAt(0), FundingRate: decimal.RequireFromString("0.0001")},
 			{Symbol: "BTCUSDT", SettlementTime: settledAt(8), FundingRate: decimal.RequireFromString("-0.0002")},
@@ -297,7 +297,7 @@ func TestFundingRateSettlementsRefuseAQueryTheyCannotAnswer(t *testing.T) {
 			arrange: func(fundingRateUseCaseUnderTest) {}, expectedMessage: "必須指定交易標的"},
 		{name: "區間裡超過上限", queryDto: kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: settledAt(0), EndTime: settledAt(8)},
 			arrange: func(underTest fundingRateUseCaseUnderTest) {
-				underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+				underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 					Return(make([]ContractFundingRateSettlement, 4), nil).Once()
 			}, expectedMessage: "單次最多 3 筆"},
 	}
@@ -317,7 +317,7 @@ func TestFundingRateSettlementsRefuseAQueryTheyCannotAnswer(t *testing.T) {
 
 func TestFundingRateSettlementsPassAStorageFailureOn(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
-	underTest.settlementRepository.EXPECT().FindInRange(mock.Anything, mock.Anything, mock.Anything).
+	underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, errors.New("storage unreachable")).Once()
 
 	_, findError := underTest.useCase.GetSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
@@ -358,7 +358,7 @@ func TestContractFundingRateUseCaseCatchesContractsUpThroughToStorage(t *testing
 			fundingRateProxy := NewMockContractFundingRateProxy(t)
 			now := func() time.Time { return roundTime }
 			watched := tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}
-			symbolRepository.EXPECT().FindWatched(mock.Anything).Return([]tradingsymbol.ContractTradingSymbol{watched}, nil).Maybe()
+			symbolRepository.EXPECT().ListWatched(mock.Anything).Return([]tradingsymbol.ContractTradingSymbol{watched}, nil).Maybe()
 			symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(watched, true, nil).Maybe()
 			settlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
 				Return(ContractFundingRateSettlement{}, false, nil).Once()

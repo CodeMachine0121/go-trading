@@ -19,7 +19,7 @@ func NewTelegramDeliveryRepository(database *gorm.DB) *TelegramDeliveryRepositor
 	return &TelegramDeliveryRepository{database: database}
 }
 
-func (telegramDeliveryRepository *TelegramDeliveryRepository) FindOneByUser(
+func (telegramDeliveryRepository *TelegramDeliveryRepository) FindByUser(
 	executionContext context.Context, userID uint,
 ) (telegramdelivery.TelegramDelivery, error) {
 	delivery := telegramdelivery.TelegramDelivery{}

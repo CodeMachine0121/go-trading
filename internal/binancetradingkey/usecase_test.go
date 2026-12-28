@@ -269,7 +269,7 @@ func aStoredBinanceTradingKeyOf(userID uint) BinanceTradingKey {
 func TestBinanceTradingKeyUseCaseReads(t *testing.T) {
 	t.Run("the owner reads the tail, markets and time", func(t *testing.T) {
 		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, tradingKeyOwnerID).
+		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, tradingKeyOwnerID).
 			Return(aStoredBinanceTradingKeyOf(tradingKeyOwnerID), nil).Once()
 
 		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.GetTradingKey(
@@ -284,7 +284,7 @@ func TestBinanceTradingKeyUseCaseReads(t *testing.T) {
 
 	t.Run("never having stored one is not a failure", func(t *testing.T) {
 		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, tradingKeyOwnerID).
+		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, tradingKeyOwnerID).
 			Return(BinanceTradingKey{}, ErrBinanceTradingKeyNotConfigured).Once()
 
 		binanceTradingKeyDto, err := fixture.binanceTradingKeyUseCase.GetTradingKey(
@@ -298,7 +298,7 @@ func TestBinanceTradingKeyUseCaseReads(t *testing.T) {
 
 	t.Run("the status shows markets and no part of the key", func(t *testing.T) {
 		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, tradingKeyOwnerID).
+		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, tradingKeyOwnerID).
 			Return(aStoredBinanceTradingKeyOf(tradingKeyOwnerID), nil).Once()
 
 		statusDto, err := fixture.binanceTradingKeyUseCase.GetTradingKeyStatus(
@@ -312,7 +312,7 @@ func TestBinanceTradingKeyUseCaseReads(t *testing.T) {
 
 	t.Run("the status of never having stored one is not a failure", func(t *testing.T) {
 		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, tradingKeyOwnerID).
+		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, tradingKeyOwnerID).
 			Return(BinanceTradingKey{}, ErrBinanceTradingKeyNotConfigured).Once()
 
 		statusDto, err := fixture.binanceTradingKeyUseCase.GetTradingKeyStatus(
@@ -326,7 +326,7 @@ func TestBinanceTradingKeyUseCaseReads(t *testing.T) {
 	t.Run("storage failing is reported, not read as not configured", func(t *testing.T) {
 		storageFailure := errors.New("the database is not there")
 		fixture := newBinanceTradingKeyUseCaseUnderTest(t)
-		fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(mock.Anything, tradingKeyOwnerID).
+		fixture.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, tradingKeyOwnerID).
 			Return(BinanceTradingKey{}, storageFailure).Times(2)
 
 		_, getError := fixture.binanceTradingKeyUseCase.GetTradingKey(context.Background(), tradingKeyOwnerID)

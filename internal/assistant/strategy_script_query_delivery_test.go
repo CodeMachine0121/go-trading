@@ -31,11 +31,11 @@ type strategyScriptAssistantQueriesUnderTest struct {
 func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssistantQueriesUnderTest {
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
-	publishedStrategyScriptRepository.EXPECT().FindOne(mock.Anything, mock.Anything).
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
 	botsUsingScript := &[]strategybot.StrategyBot{}
-	strategyBotRepository.EXPECT().FindAllByStrategyScript(mock.Anything, mock.Anything).
+	strategyBotRepository.EXPECT().ListByStrategyScript(mock.Anything, mock.Anything).
 		RunAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
 			return *botsUsingScript, nil
 		}).Maybe()
@@ -81,7 +81,7 @@ func TestStrategyScriptListAssistantQueryNamesEachStrategyScriptWithoutSendingIt
 	// A list omits each script's source, the longest and costliest field.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
-		FindAllOwnedBy(mock.Anything, assistantViewerID).
+		ListByOwner(mock.Anything, assistantViewerID).
 		Return([]strategyscript.StrategyScript{aStoredStrategyScriptWithKnobs(1, "二十根均線")}, nil).Once()
 
 	outcome, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
@@ -97,7 +97,7 @@ func TestStrategyScriptListAssistantQueryNamesEachStrategyScriptWithoutSendingIt
 func TestStrategyScriptListAssistantQueryAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
-		FindAllOwnedBy(mock.Anything, assistantViewerID).Return([]strategyscript.StrategyScript{}, nil).Once()
+		ListByOwner(mock.Anything, assistantViewerID).Return([]strategyscript.StrategyScript{}, nil).Once()
 
 	outcome, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
@@ -109,7 +109,7 @@ func TestStrategyScriptListAssistantQueryReportsAFailureToRead(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	// The caller's own scripts are read first, so a failure there ends before the marketplace is queried.
 	fixture.strategyScriptRepository.EXPECT().
-		FindAllOwnedBy(mock.Anything, assistantViewerID).
+		ListByOwner(mock.Anything, assistantViewerID).
 		Return(nil, errors.New("storage unavailable")).Once()
 
 	_, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
@@ -120,7 +120,7 @@ func TestStrategyScriptListAssistantQueryReportsAFailureToRead(t *testing.T) {
 func TestStrategyScriptGetAssistantQueryHandsOverTheAlgorithmToo(t *testing.T) {
 	// A full read is needed because a rewrite replaces everything.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(1)).
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
 		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Once()
 
 	outcome, runError := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":1}`)
@@ -132,7 +132,7 @@ func TestStrategyScriptGetAssistantQueryHandsOverTheAlgorithmToo(t *testing.T) {
 
 func TestStrategyScriptGetAssistantQueryRelaysTheSystemsOwnWordsForAStrategyScriptThatIsNotThere(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(99)).
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99)).Once()
 
 	_, runError := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":99}`)
@@ -215,7 +215,7 @@ func TestStrategyScriptUpdateAssistantQueryRewritesTheStrategyScriptItNames(t *t
 	// Created by the assistant in this conversation and used by no bot, so the rewrite needs no confirmation.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	*fixture.revision.createdInConversation = true
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(1)).
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
 		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Maybe()
 
 	updatedStrategyScript := strategyscript.StrategyScript{}
@@ -240,7 +240,7 @@ func TestStrategyScriptUpdateAssistantQueryRewritesTheStrategyScriptItNames(t *t
 
 func TestStrategyScriptUpdateAssistantQueryReportsAStrategyScriptThatIsNotThere(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(99)).
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99)).Once()
 
 	_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
@@ -278,7 +278,7 @@ func TestStrategyScriptAssistantQueriesRenderStrategyScriptsTheSameWayEveryTime(
 	// Read, save and rewrite return the same shape.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	*fixture.revision.createdInConversation = true
-	fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(1)).
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
 		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Maybe()
 	fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).
 		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Once()
@@ -329,7 +329,7 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 		fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 		strangersStrategyScript := aStoredStrategyScriptWithKnobs(7, "別人的")
 		strangersStrategyScript.OwnerID = assistantViewerID + 1
-		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(strangersStrategyScript, nil).Once()
+		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(strangersStrategyScript, nil).Once()
 
 		_, runError := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":7}`)
 
@@ -341,7 +341,7 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 		fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 		strangersStrategyScript := aStoredStrategyScriptWithKnobs(7, "別人的")
 		strangersStrategyScript.OwnerID = assistantViewerID + 1
-		fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(7)).Return(strangersStrategyScript, nil).Once()
+		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(strangersStrategyScript, nil).Once()
 
 		_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
 			`{"strategyScriptId":7,"name":"改過的","script":"func Calculate() {}"}`)
@@ -354,7 +354,7 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 		adopted := aStoredStrategyScriptWithKnobs(2, "別人的")
 		adopted.IsAdoptedFromMarketplace = true
 		fixture.strategyScriptRepository.EXPECT().
-			FindAllOwnedBy(mock.Anything, assistantViewerID).
+			ListByOwner(mock.Anything, assistantViewerID).
 			Return([]strategyscript.StrategyScript{aStoredStrategyScriptWithKnobs(1, "我的"), adopted}, nil).Once()
 
 		outcome, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
@@ -392,7 +392,7 @@ func TestStrategyScriptWritingAssistantQueriesKeepEveryParameterKeyTheyOffer(t *
 			storedAsGiven := func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 				return strategyScript, nil
 			}
-			fixture.strategyScriptRepository.EXPECT().FindOne(mock.Anything, uint(1)).
+			fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
 				Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Maybe()
 			fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(storedAsGiven).Maybe()
 			fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).RunAndReturn(storedAsGiven).Maybe()

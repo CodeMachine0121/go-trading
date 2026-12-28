@@ -21,7 +21,7 @@ func NewBinanceTradingKeyRepository(database *gorm.DB) *BinanceTradingKeyReposit
 	return &BinanceTradingKeyRepository{database: database}
 }
 
-func (binanceTradingKeyRepository *BinanceTradingKeyRepository) FindOneByUser(
+func (binanceTradingKeyRepository *BinanceTradingKeyRepository) FindByUser(
 	executionContext context.Context, userID uint,
 ) (binancetradingkey.BinanceTradingKey, error) {
 	binanceTradingKey := binancetradingkey.BinanceTradingKey{}

@@ -35,7 +35,7 @@ func (replicaHeartbeatRepository *ReplicaHeartbeatRepository) Beat(
 	return nil
 }
 
-func (replicaHeartbeatRepository *ReplicaHeartbeatRepository) FindSeenSince(
+func (replicaHeartbeatRepository *ReplicaHeartbeatRepository) ListSeenSince(
 	executionContext context.Context, since time.Time,
 ) ([]string, error) {
 	replicaNames := []string{}

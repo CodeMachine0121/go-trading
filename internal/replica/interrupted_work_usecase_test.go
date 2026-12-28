@@ -106,7 +106,7 @@ func (underTest interruptedWorkUnderTest) expectSweptOutside(liveReplicaNames []
 func TestInterruptedWorkUseCaseAtStartupSparesOnlyOtherLiveReplicas(t *testing.T) {
 	underTest := newInterruptedWorkUnderTest(t)
 	// Three missed beats of ten seconds make a replica gone; this one is left out of the spared list.
-	underTest.replicaHeartbeatRepository.EXPECT().FindSeenSince(mock.Anything, sweptAt.Add(-30*time.Second)).
+	underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, sweptAt.Add(-30*time.Second)).
 		Return([]string{"replica-other", thisSweepingReplica}, nil).Once()
 	underTest.expectSweptOutside([]string{"replica-other"})
 
@@ -120,7 +120,7 @@ func TestInterruptedWorkUseCaseAtStartupSparesOnlyOtherLiveReplicas(t *testing.T
 
 func TestInterruptedWorkUseCaseWhileServingSparesThisReplicaToo(t *testing.T) {
 	underTest := newInterruptedWorkUnderTest(t)
-	underTest.replicaHeartbeatRepository.EXPECT().FindSeenSince(mock.Anything, mock.Anything).
+	underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, mock.Anything).
 		Return([]string{"replica-other"}, nil).Once()
 	underTest.expectSweptOutside([]string{"replica-other", thisSweepingReplica})
 
@@ -131,12 +131,12 @@ func TestInterruptedWorkUseCaseWhileServingSparesThisReplicaToo(t *testing.T) {
 
 func TestInterruptedWorkUseCaseSweepsNothingWhenItCannotTellWhoIsAlive(t *testing.T) {
 	underTest := newInterruptedWorkUnderTest(t)
-	underTest.replicaHeartbeatRepository.EXPECT().FindSeenSince(mock.Anything, mock.Anything).
+	underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, mock.Anything).
 		Return(nil, errors.New("storage unavailable")).Once()
 	// No sweep expectations: not knowing who is alive must never fail someone's work in flight.
 
 	_, startupError := underTest.interruptedWorkUseCase.FailWorkLeftByLastRun(t.Context())
-	underTest.replicaHeartbeatRepository.EXPECT().FindSeenSince(mock.Anything, mock.Anything).
+	underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, mock.Anything).
 		Return(nil, errors.New("storage unavailable")).Once()
 	_, servingError := underTest.interruptedWorkUseCase.FailWorkOfVanishedReplicas(t.Context())
 
@@ -233,7 +233,7 @@ func TestInterruptedWorkUseCaseStopsAtTheFirstSweepThatFails(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newInterruptedWorkUnderTest(t)
-			underTest.replicaHeartbeatRepository.EXPECT().FindSeenSince(mock.Anything, mock.Anything).Return(nil, nil).Once()
+			underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, mock.Anything).Return(nil, nil).Once()
 			testCase.arrange(underTest)
 
 			interrupted, sweepError := underTest.interruptedWorkUseCase.FailWorkOfVanishedReplicas(t.Context())

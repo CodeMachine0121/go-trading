@@ -48,7 +48,7 @@ func TestListTradingSymbolsResponses(t *testing.T) {
 	t.Run("returns the registered markets sorted by name", func(t *testing.T) {
 		fixture := newTradingSymbolRouterUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
-			FindAll(mock.Anything).Return([]TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}, {Symbol: "XRPUSDT"}}, nil).Once()
+			List(mock.Anything).Return([]TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}, {Symbol: "XRPUSDT"}}, nil).Once()
 
 		recorder := fixture.get()
 
@@ -60,7 +60,7 @@ func TestListTradingSymbolsResponses(t *testing.T) {
 
 	t.Run("returns an empty list when the system knows of no market at all", func(t *testing.T) {
 		fixture := newTradingSymbolRouterUnderTest(t)
-		fixture.tradingSymbolRepository.EXPECT().FindAll(mock.Anything).Return([]TradingSymbol{}, nil).Once()
+		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return([]TradingSymbol{}, nil).Once()
 
 		recorder := fixture.get()
 
@@ -70,7 +70,7 @@ func TestListTradingSymbolsResponses(t *testing.T) {
 
 	t.Run("reports a storage failure as a bad gateway", func(t *testing.T) {
 		fixture := newTradingSymbolRouterUnderTest(t)
-		fixture.tradingSymbolRepository.EXPECT().FindAll(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
+		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
 
 		recorder := fixture.get()
 
@@ -81,7 +81,7 @@ func TestListTradingSymbolsResponses(t *testing.T) {
 // Only a context cancelled at the request can prove the handler passes the request's own context through.
 func TestTheRequestsOwnContextReachesStorage(t *testing.T) {
 	fixture := newTradingSymbolRouterUnderTest(t)
-	fixture.tradingSymbolRepository.EXPECT().FindAll(mock.Anything).
+	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).
 		RunAndReturn(func(executionContext context.Context) ([]TradingSymbol, error) {
 			assert.ErrorIs(t, executionContext.Err(), context.Canceled)
 			return []TradingSymbol{}, nil

@@ -122,7 +122,7 @@ func (authenticationUseCase *AuthenticationUseCase) identifiedUserByID(
 		executionContext,
 		userID,
 		func(fetchContext context.Context) (User, error) {
-			return authenticationUseCase.userRepository.FindOne(fetchContext, userID)
+			return authenticationUseCase.userRepository.FindByID(fetchContext, userID)
 		},
 	)
 	if errors.Is(findError, ErrUserNotFound) {

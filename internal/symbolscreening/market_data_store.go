@@ -21,7 +21,7 @@ func (kCandleStore symbolScreeningKCandleStore) covering(
 	executionContext context.Context, symbol string, period SymbolScreeningPeriodDomain, now time.Time,
 ) ([]contractkcandle.ContractKCandle, error) {
 	window := period.FetchWindow(symbol)
-	stored, findError := kCandleStore.kCandleRepository.FindInRange(
+	stored, findError := kCandleStore.kCandleRepository.ListInRange(
 		executionContext, symbol, window.Interval, window.StartTime, period.EndTime())
 	if findError != nil {
 		return nil, findError
@@ -55,7 +55,7 @@ type symbolScreeningSettlementStore struct {
 func (settlementStore symbolScreeningSettlementStore) covering(
 	executionContext context.Context, symbol string, period SymbolScreeningPeriodDomain, now time.Time,
 ) ([]contractmarketdata.ContractFundingRateSettlement, error) {
-	stored, findError := settlementStore.settlementRepository.FindInRange(
+	stored, findError := settlementStore.settlementRepository.ListInRange(
 		executionContext, symbol, period.SettlementStartTime(), period.EndTime())
 	if findError != nil {
 		return nil, findError

@@ -64,7 +64,7 @@ func aWaitingStrategyScriptRevision(status AssistantPendingRevisionStatusVo) Ass
 }
 
 func (fixture pendingRevisionRouterUnderTest) expectAPendingRevisionOnAnUnchangedSubject() {
-	fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+	fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
 		Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).Maybe()
 	fixture.applier.EXPECT().Inspect(mock.Anything, testsupport.SignedInViewerID, `{"strategyScriptId":1}`).
 		Return(strategyscript.RewriteTargetDto{ID: 1, UpdatedAt: revisedSubjectLastChangedAt}, nil).Once()
@@ -87,7 +87,7 @@ func TestPendingRevisionRouterConfirmAnswersWithTheConfirmedRevision(t *testing.
 
 func TestPendingRevisionRouterRejectAnswersWithTheRejectedRevision(t *testing.T) {
 	fixture := newPendingRevisionRouterUnderTest(t)
-	fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+	fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
 		Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).Once()
 	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "pending", "rejected").
 		Return(true, nil).Once()
@@ -123,7 +123,7 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			name:   "a revision that is not there",
 			target: "/chat/pending-revisions/70/confirm",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
-				fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+				fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
 					Return(AssistantPendingRevision{}, AssistantPendingRevisionNotFound(70)).Once()
 			},
 			expectedStatus: http.StatusNotFound,
@@ -132,7 +132,7 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			name:   "a revision already handled",
 			target: "/chat/pending-revisions/70/reject",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
-				fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+				fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
 					Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionConfirmed), nil).Once()
 			},
 			expectedStatus: http.StatusConflict,
@@ -141,7 +141,7 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			name:   "a revision whose subject changed since",
 			target: "/chat/pending-revisions/70/confirm",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
-				fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+				fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
 					Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).Maybe()
 				fixture.applier.EXPECT().Inspect(mock.Anything, mock.Anything, mock.Anything).
 					Return(strategyscript.RewriteTargetDto{UpdatedAt: revisedSubjectLastChangedAt.Add(time.Hour)}, nil).Once()
@@ -152,7 +152,7 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			name:   "a subject that is gone",
 			target: "/chat/pending-revisions/70/confirm",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
-				fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+				fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
 					Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).Once()
 				fixture.applier.EXPECT().Inspect(mock.Anything, mock.Anything, mock.Anything).
 					Return(strategyscript.RewriteTargetDto{}, strategyscript.StrategyScriptNotFound(1)).Once()
@@ -179,7 +179,7 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			name:   "stored content the capability cannot read",
 			target: "/chat/pending-revisions/70/confirm",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
-				fixture.pendingRevisionRepository.EXPECT().FindOne(mock.Anything, uint(70)).
+				fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
 					Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).Once()
 				fixture.applier.EXPECT().Inspect(mock.Anything, mock.Anything, mock.Anything).
 					Return(strategyscript.RewriteTargetDto{}, ErrAssistantQueryArgument).Once()
