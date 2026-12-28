@@ -163,7 +163,7 @@ var followStartedAt = time.Date(2026, 9, 3, 9, 7, 0, 0, time.UTC)
 var followOpenTime = time.Date(2026, 9, 3, 9, 5, 0, 0, time.UTC)
 
 // Ten viewers on one symbol are one follow, because the market has only one answer.
-func TestOneFollowPerSymbolNoMatterHowManyAreWatching(t *testing.T) {
+func TestKCandleFollowUseCase_OneFollowPerSymbolNoMatterHowManyAreWatching(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -192,7 +192,7 @@ func TestOneFollowPerSymbolNoMatterHowManyAreWatching(t *testing.T) {
 }
 
 // The last viewer leaving ends the follow, since the five-minute round delivers the data anyway.
-func TestTheFollowEndsOnlyWhenTheLastViewerLeaves(t *testing.T) {
+func TestKCandleFollowUseCase_TheFollowEndsOnlyWhenTheLastViewerLeaves(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -218,7 +218,7 @@ func TestTheFollowEndsOnlyWhenTheLastViewerLeaves(t *testing.T) {
 }
 
 // Following is independent of the watchlist, so an unwatched symbol is still followable.
-func TestASymbolOffTheWatchlistIsStillFollowed(t *testing.T) {
+func TestKCandleFollowUseCase_ASymbolOffTheWatchlistIsStillFollowed(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -236,7 +236,7 @@ func TestASymbolOffTheWatchlistIsStillFollowed(t *testing.T) {
 }
 
 // Changing symbol leaves the old market, whose updates must stop.
-func TestChangingSymbolLeavesTheOldMarketBehind(t *testing.T) {
+func TestKCandleFollowUseCase_ChangingSymbolLeavesTheOldMarketBehind(t *testing.T) {
 	feeds := map[string]*liveFeed{"BTCUSDT": newLiveFeed(), "ETHUSDT": newLiveFeed()}
 	testBed := newFollowTestBed(t, func(symbol string) (<-chan LiveKCandleVo, error) {
 		return feeds[symbol].kCandles, nil
@@ -259,7 +259,7 @@ func TestChangingSymbolLeavesTheOldMarketBehind(t *testing.T) {
 }
 
 // Arriving mid-candle must not mean an empty chart until the market next moves.
-func TestAViewerArrivingMidCandleIsGivenTheShapeSoFar(t *testing.T) {
+func TestKCandleFollowUseCase_AViewerArrivingMidCandleIsGivenTheShapeSoFar(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -285,7 +285,7 @@ func TestAViewerArrivingMidCandleIsGivenTheShapeSoFar(t *testing.T) {
 }
 
 // Joining before anything was reported hands over nothing and still succeeds.
-func TestJoiningBeforeTheMarketHasTradedHandsOverNothingAndStillSucceeds(t *testing.T) {
+func TestKCandleFollowUseCase_JoiningBeforeTheMarketHasTradedHandsOverNothingAndStillSucceeds(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -300,7 +300,7 @@ func TestJoiningBeforeTheMarketHasTradedHandsOverNothingAndStillSucceeds(t *test
 }
 
 // Only a closed candle is stored; a forming one is shown but never stored.
-func TestOnlyAClosedCandleIsStored(t *testing.T) {
+func TestKCandleFollowUseCase_OnlyAClosedCandleIsStored(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -334,7 +334,7 @@ func TestOnlyAClosedCandleIsStored(t *testing.T) {
 }
 
 // Live candles follow the ordinary K candle rules, and a rule-breaking one ends only itself.
-func TestACandleBreakingARuleIsSkippedAndTheFollowCarriesOn(t *testing.T) {
+func TestKCandleFollowUseCase_ACandleBreakingARuleIsSkippedAndTheFollowCarriesOn(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -374,7 +374,7 @@ func TestACandleBreakingARuleIsSkippedAndTheFollowCarriesOn(t *testing.T) {
 }
 
 // A picture that silently stopped updating is more dangerous than one that says so.
-func TestTheViewerIsToldWhenTheFeedStops(t *testing.T) {
+func TestKCandleFollowUseCase_TheViewerIsToldWhenTheFeedStops(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -395,7 +395,7 @@ func TestTheViewerIsToldWhenTheFeedStops(t *testing.T) {
 }
 
 // Arriving during an outage hands over the last candle plus the stalled status, so it does not look live.
-func TestAViewerArrivingWhileStalledIsHandedTheLastCandleAndTheBadNews(t *testing.T) {
+func TestKCandleFollowUseCase_AViewerArrivingWhileStalledIsHandedTheLastCandleAndTheBadNews(t *testing.T) {
 	feed := newLiveFeed()
 	feedsHandedOut := 0
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
@@ -436,7 +436,7 @@ func TestAViewerArrivingWhileStalledIsHandedTheLastCandleAndTheBadNews(t *testin
 }
 
 // A refusing source is reported like a dropped feed and retried.
-func TestASourceThatRefusesIsReportedAndRetried(t *testing.T) {
+func TestKCandleFollowUseCase_ASourceThatRefusesIsReportedAndRetried(t *testing.T) {
 	var attempts atomic.Int32
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		attempts.Add(1)
@@ -455,7 +455,7 @@ func TestASourceThatRefusesIsReportedAndRetried(t *testing.T) {
 }
 
 // An open but silent connection is this feed's usual failure mode, and the viewer must be told.
-func TestAFeedThatGoesSilentIsTreatedAsStopped(t *testing.T) {
+func TestKCandleFollowUseCase_AFeedThatGoesSilentIsTreatedAsStopped(t *testing.T) {
 	silentFeed := make(chan LiveKCandleVo)
 	testBed := newFollowTestBedWithQuietTimeout(t, 20*time.Millisecond,
 		func(string) (<-chan LiveKCandleVo, error) { return silentFeed, nil })
@@ -474,7 +474,7 @@ func TestAFeedThatGoesSilentIsTreatedAsStopped(t *testing.T) {
 }
 
 // A candle storage refuses does not end the follow, since the round will store it.
-func TestACandleThatCannotBeStoredDoesNotEndTheFollow(t *testing.T) {
+func TestKCandleFollowUseCase_ACandleThatCannotBeStoredDoesNotEndTheFollow(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -500,7 +500,7 @@ func TestACandleThatCannotBeStoredDoesNotEndTheFollow(t *testing.T) {
 }
 
 // Storage is the database's pace, never the viewer's: a stuck write must not delay the next update.
-func TestAViewerIsNotHeldUpByASlowDatabase(t *testing.T) {
+func TestKCandleFollowUseCase_AViewerIsNotHeldUpByASlowDatabase(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -539,7 +539,7 @@ func TestAViewerIsNotHeldUpByASlowDatabase(t *testing.T) {
 }
 
 // Closed candles reported before shutdown are still stored, in the order they were reported.
-func TestStoppingStoresClosedCandlesStillQueued(t *testing.T) {
+func TestKCandleFollowUseCase_StoppingStoresClosedCandlesStillQueued(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -574,7 +574,7 @@ func TestStoppingStoresClosedCandlesStillQueued(t *testing.T) {
 }
 
 // Shutdown and a viewer leaving can race, and neither may be left holding a follow the other ended.
-func TestAViewerLeavingAfterShutdownChangesNothing(t *testing.T) {
+func TestKCandleFollowUseCase_AViewerLeavingAfterShutdownChangesNothing(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -591,7 +591,7 @@ func TestAViewerLeavingAfterShutdownChangesNothing(t *testing.T) {
 }
 
 // An unset quiet threshold must not mean a zero, constantly-firing check interval.
-func TestAnUnsetQuietThresholdStillFollows(t *testing.T) {
+func TestKCandleFollowUseCase_AnUnsetQuietThresholdStillFollows(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBedWithQuietTimeout(t, 0, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -612,7 +612,7 @@ func TestAnUnsetQuietThresholdStillFollows(t *testing.T) {
 }
 
 // The follow must actually consult the throttle rather than forward everything.
-func TestTheFollowHoldsBackWhatTheThrottleRefuses(t *testing.T) {
+func TestKCandleFollowUseCase_TheFollowHoldsBackWhatTheThrottleRefuses(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBedWithCeiling(t, time.Hour, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -631,7 +631,7 @@ func TestTheFollowHoldsBackWhatTheThrottleRefuses(t *testing.T) {
 }
 
 // A slow viewer must not stall the others; the update it misses is superseded anyway.
-func TestAViewerWhoCannotKeepUpDoesNotStallTheOthers(t *testing.T) {
+func TestKCandleFollowUseCase_AViewerWhoCannotKeepUpDoesNotStallTheOthers(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -661,7 +661,7 @@ func decimalString(value int) string {
 }
 
 // Reconnecting shows the market as it is now and replays nothing missed.
-func TestComingBackGivesTheShapeNowAndReplaysNothing(t *testing.T) {
+func TestKCandleFollowUseCase_ComingBackGivesTheShapeNowAndReplaysNothing(t *testing.T) {
 	firstFeed := newLiveFeed()
 	secondFeed := newLiveFeed()
 	feedsHandedOut := 0
@@ -694,7 +694,7 @@ func TestComingBackGivesTheShapeNowAndReplaysNothing(t *testing.T) {
 }
 
 // Shutdown must close every viewer's channel rather than leave it unfed.
-func TestStoppingEndsEveryFollowAndEveryViewer(t *testing.T) {
+func TestKCandleFollowUseCase_StoppingEndsEveryFollowAndEveryViewer(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -828,7 +828,7 @@ func taipeiFollowAt(t *testing.T, moment string) time.Time {
 	return parsedTime
 }
 
-func TestALimitedMarketFollowsItsEarliestRegisteredSymbolsAndNoMore(t *testing.T) {
+func TestKCandleFollowUseCase_ALimitedMarketFollowsItsEarliestRegisteredSymbolsAndNoMore(t *testing.T) {
 	// Two places, three watched symbols: the two registered first are live, deterministically.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2454", "2603")
@@ -839,7 +839,7 @@ func TestALimitedMarketFollowsItsEarliestRegisteredSymbolsAndNoMore(t *testing.T
 	assert.ElementsMatch(t, []string{"2330", "2454"}, drainFeeds(testBed.feedsRequested, 2))
 }
 
-func TestALimitedMarketFollowsFewerThanItsPlacesWhenThatIsAllThereIs(t *testing.T) {
+func TestKCandleFollowUseCase_ALimitedMarketFollowsFewerThanItsPlacesWhenThatIsAllThereIs(t *testing.T) {
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330")
 
@@ -848,7 +848,7 @@ func TestALimitedMarketFollowsFewerThanItsPlacesWhenThatIsAllThereIs(t *testing.
 	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount())
 }
 
-func TestALimitedMarketIsFollowedWithNobodyWatching(t *testing.T) {
+func TestKCandleFollowUseCase_ALimitedMarketIsFollowedWithNobodyWatching(t *testing.T) {
 	// Places come from the watchlist, so the follow runs with no viewers.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330")
@@ -858,7 +858,7 @@ func TestALimitedMarketIsFollowedWithNobodyWatching(t *testing.T) {
 	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount())
 }
 
-func TestAClosedLimitedMarketHoldsNoPlaces(t *testing.T) {
+func TestKCandleFollowUseCase_AClosedLimitedMarketHoldsNoPlaces(t *testing.T) {
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T21:00:00+08:00"))
 	testBed.watching("2330", "2454")
 
@@ -867,7 +867,7 @@ func TestAClosedLimitedMarketHoldsNoPlaces(t *testing.T) {
 	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 }
 
-func TestAViewerOfASymbolWithNoPlaceIsToldSoRatherThanShownAFrozenPicture(t *testing.T) {
+func TestKCandleFollowUseCase_AViewerOfASymbolWithNoPlaceIsToldSoRatherThanShownAFrozenPicture(t *testing.T) {
 	// With both places taken, a third symbol must be told it has no place, not shown a frozen chart or told "stalled".
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2454", "2603")
@@ -883,7 +883,7 @@ func TestAViewerOfASymbolWithNoPlaceIsToldSoRatherThanShownAFrozenPicture(t *tes
 	assert.Equal(t, 2, testBed.useCase.FollowedSymbolCount())
 }
 
-func TestAViewerOfASymbolWithAPlaceJoinsTheFollowAlreadyRunning(t *testing.T) {
+func TestKCandleFollowUseCase_AViewerOfASymbolWithAPlaceJoinsTheFollowAlreadyRunning(t *testing.T) {
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2454")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -894,7 +894,7 @@ func TestAViewerOfASymbolWithAPlaceJoinsTheFollowAlreadyRunning(t *testing.T) {
 	assert.Equal(t, 2, testBed.useCase.FollowedSymbolCount())
 }
 
-func TestASymbolPushedOutOfItsPlaceIsToldItsUpdatesAreGone(t *testing.T) {
+func TestKCandleFollowUseCase_ASymbolPushedOutOfItsPlaceIsToldItsUpdatesAreGone(t *testing.T) {
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
@@ -920,7 +920,7 @@ func TestASymbolPushedOutOfItsPlaceIsToldItsUpdatesAreGone(t *testing.T) {
 	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 }
 
-func TestAViewerArrivingOutOfHoursIsToldTheMarketIsShutRatherThanThatThereIsNoPlace(t *testing.T) {
+func TestKCandleFollowUseCase_AViewerArrivingOutOfHoursIsToldTheMarketIsShutRatherThanThatThereIsNoPlace(t *testing.T) {
 	// Out of hours both cases look identical here, but "shut" tells the viewer tomorrow will fix it while "no place"
 	// suggests a fault.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T21:00:00+08:00"))
@@ -935,7 +935,7 @@ func TestAViewerArrivingOutOfHoursIsToldTheMarketIsShutRatherThanThatThereIsNoPl
 	assert.Equal(t, "2330", update.Symbol)
 }
 
-func TestAFollowEndedByTheCloseSaysTheMarketShutRatherThanThatItsPlaceIsGone(t *testing.T) {
+func TestKCandleFollowUseCase_AFollowEndedByTheCloseSaysTheMarketShutRatherThanThatItsPlaceIsGone(t *testing.T) {
 	// The last word before the picture stops must be the real reason: market shut, not place gone.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T13:00:00+08:00"))
 	testBed.watching("2330")
@@ -950,7 +950,7 @@ func TestAFollowEndedByTheCloseSaysTheMarketShutRatherThanThatItsPlaceIsGone(t *
 	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 }
 
-func TestALeavingViewerNeverClosesAReplacementFollowsStream(t *testing.T) {
+func TestKCandleFollowUseCase_ALeavingViewerNeverClosesAReplacementFollowsStream(t *testing.T) {
 	// Viewer ids restart at zero per follow and a rostered follow can be replaced mid-watch, so leaving by symbol alone
 	// would close the new id-zero viewer.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
@@ -998,7 +998,7 @@ func TestALeavingViewerNeverClosesAReplacementFollowsStream(t *testing.T) {
 	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount())
 }
 
-func TestARoundTheClockMarketIsStillOnlyFollowedWhileSomebodyWatches(t *testing.T) {
+func TestKCandleFollowUseCase_ARoundTheClockMarketIsStillOnlyFollowedWhileSomebodyWatches(t *testing.T) {
 	// A market with no ceiling hands out no places, so nothing follows it until a viewer asks.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(
@@ -1011,7 +1011,7 @@ func TestARoundTheClockMarketIsStillOnlyFollowedWhileSomebodyWatches(t *testing.
 	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 }
 
-func TestWatchingASymbolNobodyRegisteredIsRefused(t *testing.T) {
+func TestKCandleFollowUseCase_WatchingASymbolNobodyRegisteredIsRefused(t *testing.T) {
 	// The market comes only from registration; it is deliberately never guessed from the name.
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "2454").
@@ -1080,7 +1080,7 @@ func lastStatusOf(t *testing.T, updates <-chan KCandleFollowUpdateDto) string {
 	}
 }
 
-func TestAFollowHeldUpByARosterOutlivesItsLastViewer(t *testing.T) {
+func TestKCandleFollowUseCase_AFollowHeldUpByARosterOutlivesItsLastViewer(t *testing.T) {
 	// A roster place is not the viewer's, so their leaving must not give it back.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330")
@@ -1098,7 +1098,7 @@ func TestAFollowHeldUpByARosterOutlivesItsLastViewer(t *testing.T) {
 	}, 500*time.Millisecond, 10*time.Millisecond)
 }
 
-func TestChannelsAreGivenUpBeforeNewOnesAreTaken(t *testing.T) {
+func TestKCandleFollowUseCase_ChannelsAreGivenUpBeforeNewOnesAreTaken(t *testing.T) {
 	// Exceeding the source's line limit even briefly costs every place, so during a wholesale swap the one-line plan
 	// must never see two open lines.
 	now := func() time.Time { return taipeiFollowAt(t, "2026-09-08T10:00:00+08:00") }
@@ -1189,7 +1189,7 @@ func (f *feedCounter) highWaterMark() int {
 	return f.highest
 }
 
-func TestWatchingFailsWhenTheRegistrationCannotBeRead(t *testing.T) {
+func TestKCandleFollowUseCase_WatchingFailsWhenTheRegistrationCannotBeRead(t *testing.T) {
 	// The registration decides where the feed comes from, so a failed read cannot be carried past.
 	storageFailure := errors.New("storage unreachable")
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
@@ -1209,7 +1209,7 @@ func TestWatchingFailsWhenTheRegistrationCannotBeRead(t *testing.T) {
 	assert.ErrorIs(t, err, storageFailure)
 }
 
-func TestHandingOutPlacesFailsWhenTheWatchlistCannotBeRead(t *testing.T) {
+func TestKCandleFollowUseCase_HandingOutPlacesFailsWhenTheWatchlistCannotBeRead(t *testing.T) {
 	storageFailure := errors.New("storage unreachable")
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
 	tradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(nil, storageFailure).Once()
@@ -1227,7 +1227,7 @@ func TestHandingOutPlacesFailsWhenTheWatchlistCannotBeRead(t *testing.T) {
 	assert.ErrorIs(t, err, storageFailure)
 }
 
-func TestHandingOutPlacesAfterShutdownStartsNothing(t *testing.T) {
+func TestKCandleFollowUseCase_HandingOutPlacesAfterShutdownStartsNothing(t *testing.T) {
 	// A roster pass racing shutdown must not start feeds nothing will close.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2454")
@@ -1238,7 +1238,7 @@ func TestHandingOutPlacesAfterShutdownStartsNothing(t *testing.T) {
 	assert.Equal(t, 0, testBed.useCase.FollowedSymbolCount())
 }
 
-func TestHandingOutPlacesLeavesAViewerDrivenFollowAlone(t *testing.T) {
+func TestKCandleFollowUseCase_HandingOutPlacesLeavesAViewerDrivenFollowAlone(t *testing.T) {
 	// A roster pass must not touch viewer-driven follows, or every crypto chart would go dark each round.
 	now := func() time.Time { return taipeiFollowAt(t, "2026-09-08T10:00:00+08:00") }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
@@ -1266,7 +1266,7 @@ func TestHandingOutPlacesLeavesAViewerDrivenFollowAlone(t *testing.T) {
 	assert.Equal(t, 2, followUseCase.FollowedSymbolCount())
 }
 
-func TestASecondPassWithTheSamePlacesChangesNothing(t *testing.T) {
+func TestKCandleFollowUseCase_ASecondPassWithTheSamePlacesChangesNothing(t *testing.T) {
 	// The pass runs every five minutes; reissuing places each time would break charts on every pass.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2454")
@@ -1279,7 +1279,7 @@ func TestASecondPassWithTheSamePlacesChangesNothing(t *testing.T) {
 	assert.Len(t, drainFeeds(testBed.feedsRequested, 3), 2)
 }
 
-func TestALimitedMarketIsFollowedAgainOnceItOpens(t *testing.T) {
+func TestKCandleFollowUseCase_ALimitedMarketIsFollowedAgainOnceItOpens(t *testing.T) {
 	// Closing returns every place, so opening must take them again or the market stays unfollowed all day.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T21:00:00+08:00"))
 	testBed.watching("2330")
@@ -1407,7 +1407,7 @@ func sharedChannelKCandle(t *testing.T, symbol string, closed bool) LiveKCandleV
 }
 
 // A limited market's whole roster travels on one line, as its plan allows.
-func TestALimitedMarketsRosterTravelsDownOneChannel(t *testing.T) {
+func TestKCandleFollowUseCase_ALimitedMarketsRosterTravelsDownOneChannel(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
 
@@ -1419,7 +1419,7 @@ func TestALimitedMarketsRosterTravelsDownOneChannel(t *testing.T) {
 }
 
 // Sharing a line must not mean sharing a picture.
-func TestACandleReachesOnlyTheViewersOfItsOwnSymbol(t *testing.T) {
+func TestKCandleFollowUseCase_ACandleReachesOnlyTheViewersOfItsOwnSymbol(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -1440,7 +1440,7 @@ func TestACandleReachesOnlyTheViewersOfItsOwnSymbol(t *testing.T) {
 }
 
 // Only the symbol a closed candle names is stored, or the wrong market would be written undetectably.
-func TestOnlyTheSymbolACandleNamesIsStored(t *testing.T) {
+func TestKCandleFollowUseCase_OnlyTheSymbolACandleNamesIsStored(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -1459,7 +1459,7 @@ func TestOnlyTheSymbolACandleNamesIsStored(t *testing.T) {
 }
 
 // One line going down is news for every symbol on it.
-func TestAChannelEndingTellsEverySymbolOnIt(t *testing.T) {
+func TestKCandleFollowUseCase_AChannelEndingTellsEverySymbolOnIt(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -1479,7 +1479,7 @@ func TestAChannelEndingTellsEverySymbolOnIt(t *testing.T) {
 }
 
 // Reopening brings the whole roster back, not whichever symbol happened to be first.
-func TestAChannelThatComesBackCarriesTheWholeRosterAgain(t *testing.T) {
+func TestKCandleFollowUseCase_AChannelThatComesBackCarriesTheWholeRosterAgain(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -1492,7 +1492,7 @@ func TestAChannelThatComesBackCarriesTheWholeRosterAgain(t *testing.T) {
 }
 
 // A changed roster is a new channel, and the old line ends first because the plan limits concurrent lines.
-func TestARosterThatGainsASymbolRebuildsTheChannel(t *testing.T) {
+func TestKCandleFollowUseCase_ARosterThatGainsASymbolRebuildsTheChannel(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -1506,7 +1506,7 @@ func TestARosterThatGainsASymbolRebuildsTheChannel(t *testing.T) {
 }
 
 // A symbol winning no place leaves the line's set, and so the line, untouched.
-func TestASymbolThatWinsNoPlaceLeavesTheChannelAlone(t *testing.T) {
+func TestKCandleFollowUseCase_ASymbolThatWinsNoPlaceLeavesTheChannelAlone(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -1519,7 +1519,7 @@ func TestASymbolThatWinsNoPlaceLeavesTheChannelAlone(t *testing.T) {
 		"名額已滿，第三檔進不來，線上的名單沒變就不該重建")
 }
 
-func TestARosterThatLosesASymbolRebuildsTheChannel(t *testing.T) {
+func TestKCandleFollowUseCase_ARosterThatLosesASymbolRebuildsTheChannel(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -1533,7 +1533,7 @@ func TestARosterThatLosesASymbolRebuildsTheChannel(t *testing.T) {
 }
 
 // An unchanged roster interrupts nobody.
-func TestARosterThatDidNotChangeLeavesTheChannelAlone(t *testing.T) {
+func TestKCandleFollowUseCase_ARosterThatDidNotChangeLeavesTheChannelAlone(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -1546,7 +1546,7 @@ func TestARosterThatDidNotChangeLeavesTheChannelAlone(t *testing.T) {
 }
 
 // A silent line is still open, so it must be released before the next dial or two lines would exceed the plan.
-func TestAChannelThatFellSilentIsLetGoOfBeforeTheNextAttempt(t *testing.T) {
+func TestKCandleFollowUseCase_AChannelThatFellSilentIsLetGoOfBeforeTheNextAttempt(t *testing.T) {
 	// The clock advances on every read, so the line is found silent as soon as it is checked.
 	var readings atomic.Int64
 	now := func() time.Time {
@@ -1585,7 +1585,7 @@ func TestAChannelThatFellSilentIsLetGoOfBeforeTheNextAttempt(t *testing.T) {
 }
 
 // A symbol surviving a line rebuild keeps its viewers and must not be told its place is gone.
-func TestASymbolThatSurvivesARebuildKeepsItsViewers(t *testing.T) {
+func TestKCandleFollowUseCase_ASymbolThatSurvivesARebuildKeepsItsViewers(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -1616,7 +1616,7 @@ func TestASymbolThatSurvivesARebuildKeepsItsViewers(t *testing.T) {
 }
 
 // A symbol that really lost its place hears that, not the promise it will be back.
-func TestASymbolDroppedFromARebuildIsToldItsPlaceIsGone(t *testing.T) {
+func TestKCandleFollowUseCase_ASymbolDroppedFromARebuildIsToldItsPlaceIsGone(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330", "2454")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -1635,7 +1635,7 @@ func TestASymbolDroppedFromARebuildIsToldItsPlaceIsGone(t *testing.T) {
 }
 
 // An emptied roster must actually stop the open line, or the plan is spent on nothing.
-func TestARosterThatEmptiesEndsTheOpenChannel(t *testing.T) {
+func TestKCandleFollowUseCase_ARosterThatEmptiesEndsTheOpenChannel(t *testing.T) {
 	testBed := newSharedChannelTestBed(t)
 	testBed.watching("2330")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -1676,7 +1676,7 @@ func mustChannelSymbols(
 }
 
 // With no cap, every watched stock is followed.
-func TestAnUncappedRosteredMarketFollowsEveryWatchedSymbol(t *testing.T) {
+func TestKCandleFollowUseCase_AnUncappedRosteredMarketFollowsEveryWatchedSymbol(t *testing.T) {
 	testBed := newUncappedTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("1101", "1301", "2317", "2330", "2454", "2603", "2609", "2881")
 
@@ -1686,7 +1686,7 @@ func TestAnUncappedRosteredMarketFollowsEveryWatchedSymbol(t *testing.T) {
 }
 
 // An unwatched stock gets no live updates even with no cap, a case the capped bed cannot distinguish from a cap check.
-func TestAViewerOfAnUnwatchedSymbolIsToldSoEvenWhenNothingCapsTheMarket(t *testing.T) {
+func TestKCandleFollowUseCase_AViewerOfAnUnwatchedSymbolIsToldSoEvenWhenNothingCapsTheMarket(t *testing.T) {
 	testBed := newUncappedTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2454")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))

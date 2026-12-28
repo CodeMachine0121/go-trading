@@ -19,7 +19,7 @@ func closedKCandle() LiveKCandleVo {
 }
 
 // Silence is treated as death, since a needless reconnect is cheaper than a frozen picture.
-func TestHasGoneQuietOnceNothingHasArrivedForTheThreshold(t *testing.T) {
+func TestLiveChannelHealthDomain_HasGoneQuietOnceNothingHasArrivedForTheThreshold(t *testing.T) {
 	testCases := []struct {
 		name           string
 		receivedAfter  []int
@@ -52,7 +52,7 @@ func TestHasGoneQuietOnceNothingHasArrivedForTheThreshold(t *testing.T) {
 }
 
 // The retry gap grows to avoid hammering a sick source and caps so a recovered one isn't ignored.
-func TestNextRetryDelayGrowsUpToTheCeilingAndNeverGivesUp(t *testing.T) {
+func TestLiveChannelHealthDomain_NextRetryDelayGrowsUpToTheCeilingAndNeverGivesUp(t *testing.T) {
 	healthDomain := NewLiveChannelHealthDomain(
 		30*time.Second, 30*time.Second, channelStartedAt)
 
@@ -73,7 +73,7 @@ func TestNextRetryDelayGrowsUpToTheCeilingAndNeverGivesUp(t *testing.T) {
 	}, delays)
 }
 
-func TestTheFirstRetryGapIsBoundByTheCeilingToo(t *testing.T) {
+func TestLiveChannelHealthDomain_TheFirstRetryGapIsBoundByTheCeilingToo(t *testing.T) {
 	healthDomain := NewLiveChannelHealthDomain(
 		30*time.Second, 200*time.Millisecond, channelStartedAt)
 
@@ -82,7 +82,7 @@ func TestTheFirstRetryGapIsBoundByTheCeilingToo(t *testing.T) {
 }
 
 // Checking at half the (settled) threshold notices a dead feed within 1.5 thresholds.
-func TestSilenceIsCheckedTwicePerThreshold(t *testing.T) {
+func TestLiveChannelHealthDomain_SilenceIsCheckedTwicePerThreshold(t *testing.T) {
 	assert.Equal(t, 15*time.Second, NewLiveChannelHealthDomain(
 		30*time.Second, 30*time.Second, channelStartedAt).QuietCheckInterval())
 	assert.Equal(t, 15*time.Second, NewLiveChannelHealthDomain(
@@ -91,7 +91,7 @@ func TestSilenceIsCheckedTwicePerThreshold(t *testing.T) {
 }
 
 // Halving the smallest threshold must not round down to a zero interval, which would crash the ticker.
-func TestSilenceIsNeverCheckedAtNoIntervalAtAll(t *testing.T) {
+func TestLiveChannelHealthDomain_SilenceIsNeverCheckedAtNoIntervalAtAll(t *testing.T) {
 	healthDomain := NewLiveChannelHealthDomain(
 		time.Nanosecond, 30*time.Second, channelStartedAt)
 
@@ -99,7 +99,7 @@ func TestSilenceIsNeverCheckedAtNoIntervalAtAll(t *testing.T) {
 }
 
 // Only data arriving proves recovery and resets the retry gap.
-func TestReceivingSomethingAgainPutsTheRetryGapBackToItsShortest(t *testing.T) {
+func TestLiveChannelHealthDomain_ReceivingSomethingAgainPutsTheRetryGapBackToItsShortest(t *testing.T) {
 	healthDomain := NewLiveChannelHealthDomain(
 		30*time.Second, 30*time.Second, channelStartedAt)
 	for range 5 {
@@ -115,7 +115,7 @@ func TestReceivingSomethingAgainPutsTheRetryGapBackToItsShortest(t *testing.T) {
 
 // Connecting without delivering must not reset the gap, or a source that accepts then goes silent is hammered every
 // second.
-func TestConnectingWithoutDeliveringNeverShortensTheRetryGap(t *testing.T) {
+func TestLiveChannelHealthDomain_ConnectingWithoutDeliveringNeverShortensTheRetryGap(t *testing.T) {
 	healthDomain := NewLiveChannelHealthDomain(
 		30*time.Second, 30*time.Second, channelStartedAt)
 
@@ -136,7 +136,7 @@ func TestConnectingWithoutDeliveringNeverShortensTheRetryGap(t *testing.T) {
 }
 
 // Silence is measured from the new connection, not carried over from the previous one.
-func TestAFreshConnectionIsNotInstantlyQuiet(t *testing.T) {
+func TestLiveChannelHealthDomain_AFreshConnectionIsNotInstantlyQuiet(t *testing.T) {
 	healthDomain := NewLiveChannelHealthDomain(
 		30*time.Second, 30*time.Second, channelStartedAt)
 	require.True(t, healthDomain.HasGoneQuiet(channelStartedAt.Add(31*time.Second)))
@@ -148,7 +148,7 @@ func TestAFreshConnectionIsNotInstantlyQuiet(t *testing.T) {
 }
 
 // Unfilled settings fall back to the stated rules, never to no rule.
-func TestUnusableChannelSettingsFallBackToTheStatedRules(t *testing.T) {
+func TestLiveChannelHealthDomain_UnusableChannelSettingsFallBackToTheStatedRules(t *testing.T) {
 	healthDomain := NewLiveChannelHealthDomain(-time.Second, 0, channelStartedAt)
 
 	assert.False(t, healthDomain.HasGoneQuiet(channelStartedAt.Add(29*time.Second)),

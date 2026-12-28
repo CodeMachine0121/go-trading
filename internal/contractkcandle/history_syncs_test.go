@@ -137,7 +137,7 @@ func (c contractIngestionUnderTest) startSyncing(t *testing.T, lookbackDays int)
 	return startedRun
 }
 
-func TestContractHistorySyncSaysHowManyDaysOfStatisticsItWillWalk(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncSaysHowManyDaysOfStatisticsItWillWalk(t *testing.T) {
 	testCases := []struct {
 		name             string
 		lookbackDays     int
@@ -164,7 +164,7 @@ func TestContractHistorySyncSaysHowManyDaysOfStatisticsItWillWalk(t *testing.T) 
 	}
 }
 
-func TestContractHistorySyncFillsADayOfStatisticsInFromTheArchive(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncFillsADayOfStatisticsInFromTheArchive(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.registered("BTCUSDT")
 	underTest.candlesAlreadyWhole()
@@ -197,7 +197,7 @@ func TestContractHistorySyncFillsADayOfStatisticsInFromTheArchive(t *testing.T) 
 	assert.Empty(t, endedRun.PositionStatisticFetchFailureReason)
 }
 
-func TestContractHistorySyncDoesNotAskTheArchiveAboutADayItHoldsWhole(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncDoesNotAskTheArchiveAboutADayItHoldsWhole(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.registered("BTCUSDT")
 	underTest.candlesAlreadyWhole()
@@ -213,7 +213,7 @@ func TestContractHistorySyncDoesNotAskTheArchiveAboutADayItHoldsWhole(t *testing
 	assert.Equal(t, 0, endedRun.PositionStatisticStoredCount)
 }
 
-func TestContractHistorySyncStoresOnlyTheStatisticsADayIsMissing(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncStoresOnlyTheStatisticsADayIsMissing(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.registered("BTCUSDT")
 	underTest.candlesAlreadyWhole()
@@ -232,7 +232,7 @@ func TestContractHistorySyncStoresOnlyTheStatisticsADayIsMissing(t *testing.T) {
 	assert.Equal(t, 1, endedRun.PositionStatisticStoredCount)
 }
 
-func TestContractHistorySyncSkipsTheArchivedStatisticsThatBreakARule(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncSkipsTheArchivedStatisticsThatBreakARule(t *testing.T) {
 	negativeRatio := archivedAt(statisticDayOne.Add(5 * time.Minute))
 	negativeRatio.AccountLongShortRatio = decimal.NewNullDecimal(decimal.RequireFromString("-1"))
 	missingTopTrader := archivedAt(statisticDayOne.Add(10 * time.Minute))
@@ -262,7 +262,7 @@ func TestContractHistorySyncSkipsTheArchivedStatisticsThatBreakARule(t *testing.
 	assert.Equal(t, 4, endedRun.PositionStatisticSkippedCount)
 }
 
-func TestContractHistorySyncPassesTheDaysTheArchiveHasNoFileFor(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncPassesTheDaysTheArchiveHasNoFileFor(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.registered("BTCUSDT")
 	underTest.candlesAlreadyWhole()
@@ -282,7 +282,7 @@ func TestContractHistorySyncPassesTheDaysTheArchiveHasNoFileFor(t *testing.T) {
 	assert.Empty(t, endedRun.FailureReason)
 }
 
-func TestContractHistorySyncStopsTheStatisticsWhenTheArchiveRefusesWithoutFailingTheRun(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncStopsTheStatisticsWhenTheArchiveRefusesWithoutFailingTheRun(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.registered("BTCUSDT")
 	underTest.candlesAlreadyWhole()
@@ -308,7 +308,7 @@ func TestContractHistorySyncStopsTheStatisticsWhenTheArchiveRefusesWithoutFailin
 	assert.Empty(t, endedRun.FetchFailureReason)
 }
 
-func TestContractHistorySyncStillFillsTheStatisticsInWhenTheCandleSourceRefuses(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncStillFillsTheStatisticsInWhenTheCandleSourceRefuses(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.registered("BTCUSDT")
 	runWrites := underTest.keepsEveryContractSyncRunWrite()
@@ -330,7 +330,7 @@ func TestContractHistorySyncStillFillsTheStatisticsInWhenTheCandleSourceRefuses(
 	assert.Empty(t, endedRun.PositionStatisticFetchFailureReason)
 }
 
-func TestContractHistorySyncKeepsTheTwoSourcesRefusalsApart(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncKeepsTheTwoSourcesRefusalsApart(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.registered("BTCUSDT")
 	runWrites := underTest.keepsEveryContractSyncRunWrite()
@@ -351,7 +351,7 @@ func TestContractHistorySyncKeepsTheTwoSourcesRefusalsApart(t *testing.T) {
 	assert.NotContains(t, endedRun.PositionStatisticFetchFailureReason, errSourceUnreachable.Error())
 }
 
-func TestContractHistorySyncFailsTheRunWhenStatisticStorageBreaks(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncFailsTheRunWhenStatisticStorageBreaks(t *testing.T) {
 	testCases := []struct {
 		name    string
 		arrange func(underTest contractIngestionUnderTest)
@@ -385,7 +385,7 @@ func TestContractHistorySyncFailsTheRunWhenStatisticStorageBreaks(t *testing.T) 
 	}
 }
 
-func TestContractHistorySyncDoesNotReachTheStatisticsWhenTheCandlesBrokeTheSystem(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncDoesNotReachTheStatisticsWhenTheCandlesBrokeTheSystem(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.registered("BTCUSDT")
 	runWrites := underTest.keepsEveryContractSyncRunWrite()
@@ -399,7 +399,7 @@ func TestContractHistorySyncDoesNotReachTheStatisticsWhenTheCandlesBrokeTheSyste
 	assert.Equal(t, 0, endedRun.PositionStatisticCompletedDays)
 }
 
-func TestContractHistorySyncWalksTheStatisticsOnlyOnceTheCandlesAreDone(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncWalksTheStatisticsOnlyOnceTheCandlesAreDone(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.registered("BTCUSDT")
 	runWrites := underTest.keepsEveryContractSyncRunWrite()
@@ -425,7 +425,7 @@ func TestContractHistorySyncWalksTheStatisticsOnlyOnceTheCandlesAreDone(t *testi
 	assert.Equal(t, []bool{true, true}, candleChunksDoneAtFirstArchiveQuestion)
 }
 
-func TestContractHistorySyncWritesHowManyDaysAreBehindItBeforeAskingAboutTheNext(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncWritesHowManyDaysAreBehindItBeforeAskingAboutTheNext(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.registered("BTCUSDT")
 	runWrites := underTest.keepsEveryContractSyncRunWrite()
@@ -453,7 +453,7 @@ func TestContractHistorySyncWritesHowManyDaysAreBehindItBeforeAskingAboutTheNext
 	assert.Equal(t, 288, progressWhenAskingAboutDayTwo.StoredCount)
 }
 
-func TestContractHistorySyncRefusingALookbackAsksTheArchiveNothing(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncRefusingALookbackAsksTheArchiveNothing(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 
 	_, err := underTest.useCase.StartSymbolHistorySync(
@@ -464,7 +464,7 @@ func TestContractHistorySyncRefusingALookbackAsksTheArchiveNothing(t *testing.T)
 	assert.Contains(t, err.Error(), "3650")
 }
 
-func TestContractHistorySyncRunReadsBackWithBothGroupsApart(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncRunReadsBackWithBothGroupsApart(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.syncRunRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(
 		ContractKCandleHistorySyncRun{
@@ -487,7 +487,7 @@ func TestContractHistorySyncRunReadsBackWithBothGroupsApart(t *testing.T) {
 	}, readRun.PositionStatistic)
 }
 
-func TestContractHistorySyncRunCannotBeReadWhenStorageBreaks(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncRunCannotBeReadWhenStorageBreaks(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.syncRunRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(ContractKCandleHistorySyncRun{}, false, errStatisticsBroken).Once()
@@ -497,7 +497,7 @@ func TestContractHistorySyncRunCannotBeReadWhenStorageBreaks(t *testing.T) {
 	assert.ErrorIs(t, err, errStatisticsBroken)
 }
 
-func TestContractHistorySyncStoresNothingWhenEveryDayIsAlreadyWhole(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncStoresNothingWhenEveryDayIsAlreadyWhole(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.registered("BTCUSDT")
 	underTest.candlesAlreadyWhole()
@@ -513,7 +513,7 @@ func TestContractHistorySyncStoresNothingWhenEveryDayIsAlreadyWhole(t *testing.T
 	assert.Equal(t, 2, endedRun.PositionStatisticCompletedDays)
 }
 
-func TestContractHistorySyncStoresEachDayOnItsOwnBeforeReadingTheNext(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncStoresEachDayOnItsOwnBeforeReadingTheNext(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.registered("BTCUSDT")
 	underTest.candlesAlreadyWhole()
@@ -594,7 +594,7 @@ func writtenDuring(t *testing.T, underTest contractIngestionUnderTest, start fun
 	return written
 }
 
-func TestContractHistorySyncWritesEveryStepOfARefusedWalk(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncWritesEveryStepOfARefusedWalk(t *testing.T) {
 	underTest := newRegisteredContractSyncUnderTest(t)
 	underTest.contractKCandleRepository.EXPECT().CountInRange(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
 		Return(0, nil).Times(2)
@@ -631,7 +631,7 @@ func TestContractHistorySyncWritesEveryStepOfARefusedWalk(t *testing.T) {
 	}, written)
 }
 
-func TestContractHistorySyncThatPanicsIsLoggedAndClosedAsFailed(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncThatPanicsIsLoggedAndClosedAsFailed(t *testing.T) {
 	logged := captureLog(t)
 	underTest := newRegisteredContractSyncUnderTest(t)
 	underTest.contractKCandleRepository.EXPECT().CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -647,7 +647,7 @@ func TestContractHistorySyncThatPanicsIsLoggedAndClosedAsFailed(t *testing.T) {
 	assert.Contains(t, logged.String(), " contract k candle history sync 41 panicked: storage went away mid-walk\ngoroutine ")
 }
 
-func TestContractHistorySyncWritesProgressOnceAndTheEndingUpToThreeTimes(t *testing.T) {
+func TestContractKCandleIngestionUseCase_ContractHistorySyncWritesProgressOnceAndTheEndingUpToThreeTimes(t *testing.T) {
 	logged := captureLog(t)
 	underTest := newRegisteredContractSyncUnderTest(t)
 	underTest.contractKCandleRepository.EXPECT().CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).

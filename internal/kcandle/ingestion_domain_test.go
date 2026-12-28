@@ -24,7 +24,7 @@ func ingestionDomain(t *testing.T, currentTime time.Time, roundCandleCount int) 
 	return ingestionDomain
 }
 
-func TestLatestClosedOpenTimeExcludesTheCandleStillRunning(t *testing.T) {
+func TestKCandleIngestionDomain_LatestClosedOpenTimeExcludesTheCandleStillRunning(t *testing.T) {
 	testCases := []struct {
 		name                 string
 		currentTime          time.Time
@@ -56,7 +56,7 @@ func TestLatestClosedOpenTimeExcludesTheCandleStillRunning(t *testing.T) {
 	}
 }
 
-func TestScheduledWindowCoversTheNewestClosedCandlesBackwards(t *testing.T) {
+func TestKCandleIngestionDomain_ScheduledWindowCoversTheNewestClosedCandlesBackwards(t *testing.T) {
 	testCases := []struct {
 		name              string
 		roundCandleCount  int
@@ -90,7 +90,7 @@ func TestScheduledWindowCoversTheNewestClosedCandlesBackwards(t *testing.T) {
 	}
 }
 
-func TestBackfillWindowStartsAfterTheStoredCandleOrAtTheEdgeTheLookbackReaches(t *testing.T) {
+func TestKCandleIngestionDomain_BackfillWindowStartsAfterTheStoredCandleOrAtTheEdgeTheLookbackReaches(t *testing.T) {
 	testCases := []struct {
 		name                 string
 		latestStoredOpenTime time.Time
@@ -140,7 +140,7 @@ func TestBackfillWindowStartsAfterTheStoredCandleOrAtTheEdgeTheLookbackReaches(t
 	}
 }
 
-func TestBackfillReachesBackToABucketEdgeWhateverTimeItIsAsked(t *testing.T) {
+func TestKCandleIngestionDomain_BackfillReachesBackToABucketEdgeWhateverTimeItIsAsked(t *testing.T) {
 	// Starting mid-bucket would merge a partial oldest bucket as if whole, so every case reaches back 24h and aligns
 	// down to that day's edge.
 	testCases := []struct {
@@ -176,7 +176,7 @@ func TestBackfillReachesBackToABucketEdgeWhateverTimeItIsAsked(t *testing.T) {
 	}
 }
 
-func TestBackfillNeverReachesBackMoreThanOneBucketBeyondTheLookback(t *testing.T) {
+func TestKCandleIngestionDomain_BackfillNeverReachesBackMoreThanOneBucketBeyondTheLookback(t *testing.T) {
 	// Aligning down loosens the lookback, so the extra span is bounded by one bucket of the coarsest interval.
 	testCases := []struct {
 		name              string
@@ -215,7 +215,7 @@ func TestBackfillNeverReachesBackMoreThanOneBucketBeyondTheLookback(t *testing.T
 	}
 }
 
-func TestBackfillLeavesAStartTakenFromStoredDataAlone(t *testing.T) {
+func TestKCandleIngestionDomain_BackfillLeavesAStartTakenFromStoredDataAlone(t *testing.T) {
 	// A start already on a minute edge abutting stored candles must not be aligned back over them.
 	window := ingestionDomain(t, time.Date(2026, 8, 30, 14, 3, 0, 0, time.UTC), 5).
 		BackfillWindow("BTCUSDT", market.MarketCrypto,
@@ -225,7 +225,7 @@ func TestBackfillLeavesAStartTakenFromStoredDataAlone(t *testing.T) {
 		"接在已存那一根之後，沒有被拉回當天零點")
 }
 
-func TestABackfillStartedAtAnEdgeProducesAWholeOldestBucket(t *testing.T) {
+func TestKCandleBucketDomain_ABackfillStartedAtAnEdgeProducesAWholeOldestBucket(t *testing.T) {
 	// Joins the window start and the series merge: the oldest daily bucket's open must really be the day's open.
 	window := ingestionDomain(t, time.Date(2026, 8, 30, 14, 3, 0, 0, time.UTC), 5).
 		BackfillWindow("BTCUSDT", market.MarketCrypto, time.Time{})
@@ -259,7 +259,7 @@ func TestABackfillStartedAtAnEdgeProducesAWholeOldestBucket(t *testing.T) {
 		"它的開盤價是那一天第一分鐘的開盤價，不是後來某一刻的")
 }
 
-func TestABucketIsWholeEvenWhenTheMarketOnlyTradedPartOfTheDay(t *testing.T) {
+func TestKCandleBucketDomain_ABucketIsWholeEvenWhenTheMarketOnlyTradedPartOfTheDay(t *testing.T) {
 	// A partly traded day (fresh listing, short session) still forms a whole-day bucket; alignment only controls where
 	// fetching starts.
 	window := ingestionDomain(t, time.Date(2026, 8, 30, 14, 3, 0, 0, time.UTC), 5).
@@ -292,7 +292,7 @@ func TestABucketIsWholeEvenWhenTheMarketOnlyTradedPartOfTheDay(t *testing.T) {
 		"當天成交的每一根都在裡面，一根都沒少")
 }
 
-func TestALookbackShorterThanOneBucketIsRaisedToIt(t *testing.T) {
+func TestKCandleIngestionDomain_ALookbackShorterThanOneBucketIsRaisedToIt(t *testing.T) {
 	// A lookback shorter than one bucket is raised to one, since aligning an hour's lookback could otherwise reach back
 	// a day and a half.
 	oneHourLookback := time.Hour
@@ -306,7 +306,7 @@ func TestALookbackShorterThanOneBucketIsRaisedToIt(t *testing.T) {
 		"回補上限被提高到一整格，所以起點是前一天的零點，而不是今天的")
 }
 
-func TestTheReachIsNeverMoreThanTwiceTheLookback(t *testing.T) {
+func TestKCandleIngestionDomain_TheReachIsNeverMoreThanTwiceTheLookback(t *testing.T) {
 	// Holds only because sub-bucket lookbacks are raised: at the floor alignment can nearly double the span.
 	for _, declaredLookback := range []time.Duration{
 		time.Minute, time.Hour, 24 * time.Hour, 72 * time.Hour,
@@ -327,7 +327,7 @@ func TestTheReachIsNeverMoreThanTwiceTheLookback(t *testing.T) {
 	}
 }
 
-func TestALookbackOfNoDistanceAtAllIsRefused(t *testing.T) {
+func TestKCandleIngestionDomain_ALookbackOfNoDistanceAtAllIsRefused(t *testing.T) {
 	// Zero or negative lookbacks are refused, since aligning zero would fetch a whole day for every empty symbol.
 	for _, declaredLookback := range []time.Duration{0, -time.Hour} {
 		_, err := NewKCandleIngestionDomain(
@@ -338,7 +338,7 @@ func TestALookbackOfNoDistanceAtAllIsRefused(t *testing.T) {
 	}
 }
 
-func TestACandleStillRunningHasNotClosed(t *testing.T) {
+func TestKCandleIngestionDomain_ACandleStillRunningHasNotClosed(t *testing.T) {
 	reported := []MarketKCandleVo{
 		{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 5, 0)},
 		{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 6, 0)},
@@ -350,7 +350,7 @@ func TestACandleStillRunningHasNotClosed(t *testing.T) {
 	assert.Equal(t, []time.Time{ingestionAt(9, 5, 0), ingestionAt(9, 6, 0)}, openTimesOf(closed))
 }
 
-func TestEveryFinishedCandleHasClosed(t *testing.T) {
+func TestKCandleIngestionDomain_EveryFinishedCandleHasClosed(t *testing.T) {
 	reported := []MarketKCandleVo{
 		{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 5, 0)},
 		{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 6, 0)},
@@ -361,14 +361,14 @@ func TestEveryFinishedCandleHasClosed(t *testing.T) {
 	assert.Equal(t, []time.Time{ingestionAt(9, 5, 0), ingestionAt(9, 6, 0)}, openTimesOf(closed))
 }
 
-func TestNewKCandleIngestionDomainRejectsACandleCountOfZeroOrLess(t *testing.T) {
+func TestKCandleIngestionDomain_RejectsACandleCountOfZeroOrLess(t *testing.T) {
 	_, err := NewKCandleIngestionDomain(ingestionAt(9, 7, 0), 0, backfillLookback)
 
 	require.ErrorIs(t, err, ErrKCandleIngestionValidation)
 	assert.Contains(t, err.Error(), "單輪取回根數必須大於零")
 }
 
-func TestKCandleFetchWindowVoReportsWhetherItCoversAnything(t *testing.T) {
+func TestKCandle_FetchWindowVoReportsWhetherItCoversAnything(t *testing.T) {
 	testCases := []struct {
 		name          string
 		startTime     time.Time
@@ -398,7 +398,7 @@ func TestKCandleFetchWindowVoReportsWhetherItCoversAnything(t *testing.T) {
 	}
 }
 
-func TestMarketKCandleVoCarriesEveryFigureIntoTheWriteShape(t *testing.T) {
+func TestMarketKCandleVo_CarriesEveryFigureIntoTheWriteShape(t *testing.T) {
 	marketKCandle := MarketKCandleVo{
 		Symbol:              "BTCUSDT",
 		OpenTime:            ingestionAt(9, 0, 0).In(time.FixedZone("UTC+8", 8*60*60)),
@@ -441,7 +441,7 @@ func openTimesOf(marketKCandles []MarketKCandleVo) []time.Time {
 	return openTimes
 }
 
-func TestTheOldestBucketOfACoarseIntervalStartsWhereABackfillDid(t *testing.T) {
+func TestKCandleIngestionDomain_TheOldestBucketOfACoarseIntervalStartsWhereABackfillDid(t *testing.T) {
 	// The edge must come from a real backfill; taken from BucketStart it would pass even with the alignment removed.
 	ingestionDomain, err := NewKCandleIngestionDomain(
 		time.Date(2026, 9, 8, 14, 3, 0, 0, time.UTC), 5, 24*time.Hour)
@@ -499,7 +499,7 @@ func historyIngestionDomainAt(t *testing.T, currentTime time.Time) KCandleIngest
 	return ingestionDomain
 }
 
-func TestHistoryChunksAreOneDayEachOldestFirst(t *testing.T) {
+func TestKCandleIngestionDomain_HistoryChunksAreOneDayEachOldestFirst(t *testing.T) {
 	// Chunks are one day each, oldest first, so a run that dies midway leaves the gap at the recent end where the
 	// ordinary backfill closes it.
 	ingestionDomain := historyIngestionDomainAt(t, time.Date(2026, 9, 17, 10, 30, 30, 0, time.UTC))
@@ -519,7 +519,7 @@ func TestHistoryChunksAreOneDayEachOldestFirst(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 9, 17, 10, 29, 0, 0, time.UTC), chunks[3].EndTime)
 }
 
-func TestHistoryChunksCoverExactlyTheStretchAndNothingMore(t *testing.T) {
+func TestKCandleIngestionDomain_HistoryChunksCoverExactlyTheStretchAndNothingMore(t *testing.T) {
 	// Chunks must abut with no gap (a minute never fetched) and no overlap (a request paid twice).
 	ingestionDomain := historyIngestionDomainAt(t, time.Date(2026, 9, 17, 10, 30, 30, 0, time.UTC))
 
@@ -536,7 +536,7 @@ func TestHistoryChunksCoverExactlyTheStretchAndNothingMore(t *testing.T) {
 	assert.Equal(t, whole.EndTime, chunks[len(chunks)-1].EndTime)
 }
 
-func TestHistoryChunksCarryTheSymbolAndMarketEachNeeds(t *testing.T) {
+func TestKCandleIngestionDomain_HistoryChunksCarryTheSymbolAndMarketEachNeeds(t *testing.T) {
 	ingestionDomain := historyIngestionDomainAt(t, time.Date(2026, 9, 17, 10, 30, 30, 0, time.UTC))
 
 	chunks := ingestionDomain.HistoryChunks("2330", market.MarketTaiwanStock, 2*24*time.Hour)
@@ -548,7 +548,7 @@ func TestHistoryChunksCarryTheSymbolAndMarketEachNeeds(t *testing.T) {
 	}
 }
 
-func TestTradingKCandleCountBetweenCountsBothEnds(t *testing.T) {
+func TestTradingKCandleCountBetween_CountsBothEnds(t *testing.T) {
 	// The count is inclusive so comparing it with storage can skip a day that is already complete.
 	testCases := []struct {
 		name          string
@@ -597,7 +597,7 @@ func TestTradingKCandleCountBetweenCountsBothEnds(t *testing.T) {
 
 const historyLookbackCeiling = 90
 
-func TestKCandleHistoryLookbackIsAStretchOfWholeDays(t *testing.T) {
+func TestKCandleHistoryLookbackDomain_IsAStretchOfWholeDays(t *testing.T) {
 	testCases := []struct {
 		name             string
 		days             int
@@ -620,7 +620,7 @@ func TestKCandleHistoryLookbackIsAStretchOfWholeDays(t *testing.T) {
 	}
 }
 
-func TestKCandleHistoryLookbackRefusesAStretchThatIsNotOne(t *testing.T) {
+func TestKCandleHistoryLookbackDomain_RefusesAStretchThatIsNotOne(t *testing.T) {
 	// Zero or negative days describe no stretch at all.
 	testCases := []struct {
 		name string
@@ -640,7 +640,7 @@ func TestKCandleHistoryLookbackRefusesAStretchThatIsNotOne(t *testing.T) {
 	}
 }
 
-func TestKCandleHistoryLookbackRefusalNamesTheCeiling(t *testing.T) {
+func TestKCandleHistoryLookbackDomain_RefusalNamesTheCeiling(t *testing.T) {
 	// The refusal must say what may be asked for instead.
 	_, err := NewKCandleHistoryLookbackDomain(
 		historyLookbackCeiling+1, historyLookbackCeiling)
@@ -656,7 +656,7 @@ func skippedAt(minute int) SkippedKCandleDto {
 	}
 }
 
-func TestIngestionReportStartsWithAListRatherThanNothing(t *testing.T) {
+func TestKCandleSymbolIngestionReportDomain_StartsWithAListRatherThanNothing(t *testing.T) {
 	// Every exit path, including shut markets and unresponsive sources, answers with a list.
 	reportDomain := NewKCandleSymbolIngestionReportDomain("BTCUSDT", market.MarketCrypto)
 
@@ -673,7 +673,7 @@ func TestIngestionReportStartsWithAListRatherThanNothing(t *testing.T) {
 	assert.Empty(t, report.FetchFailureReason)
 }
 
-func TestIngestionReportCollectsWhatOneFetchDid(t *testing.T) {
+func TestKCandleSymbolIngestionReportDomain_CollectsWhatOneFetchDid(t *testing.T) {
 	reportDomain := NewKCandleSymbolIngestionReportDomain("BTCUSDT", market.MarketCrypto)
 
 	reportDomain.NoteAsked()
@@ -690,7 +690,7 @@ func TestIngestionReportCollectsWhatOneFetchDid(t *testing.T) {
 	assert.False(t, report.SkippedKCandlesTruncated)
 }
 
-func TestIngestionReportStopsNamingSkippedCandlesButKeepsCounting(t *testing.T) {
+func TestKCandleSymbolIngestionReportDomain_StopsNamingSkippedCandlesButKeepsCounting(t *testing.T) {
 	// The count bounds how bad it is so a source returning years of rubbish can't make the report unopenable.
 	reportDomain := NewKCandleSymbolIngestionReportDomain("BTCUSDT", market.MarketCrypto)
 
@@ -704,7 +704,7 @@ func TestIngestionReportStopsNamingSkippedCandlesButKeepsCounting(t *testing.T) 
 	assert.True(t, report.SkippedKCandlesTruncated)
 }
 
-func TestIngestionReportNamesExactlyTheLimitWithoutClaimingItWasTruncated(t *testing.T) {
+func TestKCandleSymbolIngestionReportDomain_NamesExactlyTheLimitWithoutClaimingItWasTruncated(t *testing.T) {
 	reportDomain := NewKCandleSymbolIngestionReportDomain("BTCUSDT", market.MarketCrypto)
 
 	for minute := range 200 {
@@ -717,7 +717,7 @@ func TestIngestionReportNamesExactlyTheLimitWithoutClaimingItWasTruncated(t *tes
 	assert.False(t, report.SkippedKCandlesTruncated)
 }
 
-func TestIngestionReportCarriesWhatTheSourceRefusedWith(t *testing.T) {
+func TestKCandleSymbolIngestionReportDomain_CarriesWhatTheSourceRefusedWith(t *testing.T) {
 	reportDomain := NewKCandleSymbolIngestionReportDomain("2330", market.MarketTaiwanStock)
 
 	reportDomain.NoteFetchFailure("market source unreachable")

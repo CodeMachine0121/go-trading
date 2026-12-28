@@ -56,7 +56,7 @@ func boardOf(t *testing.T, revision int64, drawings ...ChartDrawingDto) ChartDra
 	}, chartDrawingLimits)
 }
 
-func TestChartDrawingPlaceDomain(t *testing.T) {
+func TestChartDrawingPlaceDomain_Symbol(t *testing.T) {
 	t.Run("the symbol is upper-cased and the market kept", func(t *testing.T) {
 		place := chartDrawingPlace(t)
 
@@ -79,7 +79,7 @@ func TestChartDrawingPlaceDomain(t *testing.T) {
 	})
 }
 
-func TestChartDrawingBoardDomainChecksEveryDrawing(t *testing.T) {
+func TestChartDrawingBoardDomain_ChecksEveryDrawing(t *testing.T) {
 	cases := []struct {
 		name        string
 		drawing     ChartDrawingWriteDto
@@ -149,7 +149,7 @@ func TestChartDrawingBoardDomainChecksEveryDrawing(t *testing.T) {
 	}
 }
 
-func TestChartDrawingBoardDomainReplace(t *testing.T) {
+func TestChartDrawingBoardDomain_Replace(t *testing.T) {
 	t.Run("the saved board replaces the old one and new drawings are hand drawn with fresh numbers", func(t *testing.T) {
 		board := boardOf(t, 3, storedDrawing(1, ChartDrawingSourceManual), storedDrawing(2, ChartDrawingSourceAssistant))
 
@@ -269,7 +269,7 @@ func TestChartDrawingBoardDomainReplace(t *testing.T) {
 	})
 }
 
-func TestChartDrawingBoardDomainAppendAssistantDrawings(t *testing.T) {
+func TestChartDrawingBoardDomain_AppendAssistantDrawings(t *testing.T) {
 	assistantDrawings := func(t *testing.T, count int) []ChartDrawingDomain {
 		drawings := make([]ChartDrawingDomain, 0, count)
 		for range count {
@@ -317,7 +317,7 @@ func TestChartDrawingBoardDomainAppendAssistantDrawings(t *testing.T) {
 	})
 }
 
-func TestChartDrawingBoardDomainRemoveAssistantDrawings(t *testing.T) {
+func TestChartDrawingBoardDomain_RemoveAssistantDrawings(t *testing.T) {
 	boardWithBoth := func(t *testing.T) ChartDrawingBoardDomain {
 		return boardOf(t, 5, storedDrawing(1, ChartDrawingSourceManual),
 			storedDrawing(2, ChartDrawingSourceAssistant), storedDrawing(3, ChartDrawingSourceAssistant))
@@ -374,7 +374,7 @@ func TestChartDrawingBoardDomainRemoveAssistantDrawings(t *testing.T) {
 	})
 }
 
-func TestChartDrawingBoardDomainToEntity(t *testing.T) {
+func TestChartDrawingBoardDomain_ToEntity(t *testing.T) {
 	t.Run("the row carries the place, the next revision and the numbering", func(t *testing.T) {
 		replacedBoard, err := boardOf(t, 1, storedDrawing(4, ChartDrawingSourceManual)).
 			Replace(1, []ChartDrawingWriteDto{horizontalLineWrite(0, "1")})
@@ -404,7 +404,7 @@ func brushWrite(anchorCount int) ChartDrawingWriteDto {
 	return ChartDrawingWriteDto{Kind: "brush", Anchors: anchors}
 }
 
-func TestChartDrawingBoardDomainKeepsABrushStroke(t *testing.T) {
+func TestChartDrawingBoardDomain_KeepsABrushStroke(t *testing.T) {
 	refusedCases := []struct {
 		name        string
 		drawing     ChartDrawingWriteDto
@@ -503,7 +503,7 @@ func TestChartDrawingBoardDomainKeepsABrushStroke(t *testing.T) {
 	}
 }
 
-func TestChartDrawingBoardDomainCapsTheAnchorsOnABoard(t *testing.T) {
+func TestChartDrawingBoardDomain_CapsTheAnchorsOnABoard(t *testing.T) {
 	anchorsOn := func(board ChartDrawingBoardDto) int {
 		anchorCount := 0
 		for _, drawing := range board.Drawings {

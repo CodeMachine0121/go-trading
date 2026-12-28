@@ -8,7 +8,7 @@ import (
 )
 
 // Forming candles are throttled, but a closed candle is never swallowed.
-func TestAdmitLetsAFormingCandleThroughOncePerCeiling(t *testing.T) {
+func TestViewerUpdateThrottleDomain_AdmitLetsAFormingCandleThroughOncePerCeiling(t *testing.T) {
 	testCases := []struct {
 		name          string
 		secondsPassed []int
@@ -63,7 +63,7 @@ func TestAdmitLetsAFormingCandleThroughOncePerCeiling(t *testing.T) {
 }
 
 // Symbols sharing a channel are throttled independently.
-func TestEachSymbolIsThrottledOnItsOwn(t *testing.T) {
+func TestViewerUpdateThrottleDomain_EachSymbolIsThrottledOnItsOwn(t *testing.T) {
 	firstThrottle := NewViewerUpdateThrottleDomain(10*time.Second, channelStartedAt)
 	secondThrottle := NewViewerUpdateThrottleDomain(10*time.Second, channelStartedAt)
 
@@ -75,7 +75,7 @@ func TestEachSymbolIsThrottledOnItsOwn(t *testing.T) {
 }
 
 // An unset ceiling falls back to the default, never to no limit.
-func TestAnUnusableCeilingFallsBackToTheStatedRule(t *testing.T) {
+func TestViewerUpdateThrottleDomain_AnUnusableCeilingFallsBackToTheStatedRule(t *testing.T) {
 	throttleDomain := NewViewerUpdateThrottleDomain(0, channelStartedAt)
 
 	assert.False(t, throttleDomain.Admit(formingKCandle(), channelStartedAt.Add(9*time.Second)),

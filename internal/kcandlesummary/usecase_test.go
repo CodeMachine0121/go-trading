@@ -55,7 +55,7 @@ func summaryDayOn(day time.Time) any {
 	})
 }
 
-func TestBackgroundRoundSummarizesTheLastTwoFinishedDaysOfAWatchedSymbol(t *testing.T) {
+func TestKCandleSummaryUseCase_BackgroundRoundSummarizesTheLastTwoFinishedDaysOfAWatchedSymbol(t *testing.T) {
 	underTest := newSummaryServiceUnderTest(t,
 		[]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}}, nil)
 	underTest.summaryDayRepository.EXPECT().
@@ -78,7 +78,7 @@ func TestBackgroundRoundSummarizesTheLastTwoFinishedDaysOfAWatchedSymbol(t *test
 	require.NoError(t, underTest.useCase.RunRound(t.Context()))
 }
 
-func TestBackgroundRoundSkipsDaysAlreadySummarizedForAWatchedContract(t *testing.T) {
+func TestKCandleSummaryUseCase_BackgroundRoundSkipsDaysAlreadySummarizedForAWatchedContract(t *testing.T) {
 	underTest := newSummaryServiceUnderTest(t, nil,
 		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}})
 	underTest.contractSummaryDayRepository.EXPECT().
@@ -99,7 +99,7 @@ func TestBackgroundRoundSkipsDaysAlreadySummarizedForAWatchedContract(t *testing
 	require.NoError(t, underTest.useCase.RunRound(t.Context()))
 }
 
-func TestBackgroundRoundGoesOnPastASymbolThatFailsAndReportsIt(t *testing.T) {
+func TestKCandleSummaryUseCase_BackgroundRoundGoesOnPastASymbolThatFailsAndReportsIt(t *testing.T) {
 	readFailure := errors.New("database unreachable")
 	underTest := newSummaryServiceUnderTest(t,
 		[]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}},
@@ -120,7 +120,7 @@ func TestBackgroundRoundGoesOnPastASymbolThatFailsAndReportsIt(t *testing.T) {
 	assert.ErrorContains(t, err, "BTCUSDT")
 }
 
-func TestBackgroundRoundReportsAnUnreadableWatchlist(t *testing.T) {
+func TestKCandleSummaryUseCase_BackgroundRoundReportsAnUnreadableWatchlist(t *testing.T) {
 	spotWatchlistFailure := errors.New("spot watchlist unreadable")
 	contractWatchlistFailure := errors.New("contract watchlist unreadable")
 	testCases := []struct {
@@ -156,7 +156,7 @@ func TestBackgroundRoundReportsAnUnreadableWatchlist(t *testing.T) {
 	}
 }
 
-func TestBackgroundRoundReportsAContractThatFails(t *testing.T) {
+func TestKCandleSummaryUseCase_BackgroundRoundReportsAContractThatFails(t *testing.T) {
 	readFailure := errors.New("database unreachable")
 	underTest := newSummaryServiceUnderTest(t, nil,
 		[]tradingsymbol.ContractTradingSymbol{{Symbol: "ETHUSDT", IsWatched: true}})
@@ -170,7 +170,7 @@ func TestBackgroundRoundReportsAContractThatFails(t *testing.T) {
 	assert.ErrorContains(t, err, "ETHUSDT")
 }
 
-func TestBackgroundRoundStoresTheFinishedDayWithEachOfItsHours(t *testing.T) {
+func TestKCandleSummaryUseCase_BackgroundRoundStoresTheFinishedDayWithEachOfItsHours(t *testing.T) {
 	underTest := newSummaryServiceUnderTest(t,
 		[]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}}, nil)
 	underTest.summaryDayRepository.EXPECT().
@@ -199,7 +199,7 @@ func TestBackgroundRoundStoresTheFinishedDayWithEachOfItsHours(t *testing.T) {
 	require.NoError(t, underTest.useCase.RunRound(t.Context()))
 }
 
-func TestBackgroundRoundNeverSummarizesASymbolOnNoList(t *testing.T) {
+func TestKCandleSummaryUseCase_BackgroundRoundNeverSummarizesASymbolOnNoList(t *testing.T) {
 	underTest := newSummaryServiceUnderTest(t,
 		[]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}}, nil)
 	underTest.summaryDayRepository.EXPECT().

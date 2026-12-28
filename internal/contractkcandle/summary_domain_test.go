@@ -36,7 +36,7 @@ func contractMinute(hour int, minute int, withIndex bool) ContractKCandle {
 	return kCandle
 }
 
-func TestContractDayWithOneMinuteMissingTheIndexHasNoIndexForThatDay(t *testing.T) {
+func TestContractKCandleSummaryDayDomain_ContractDayWithOneMinuteMissingTheIndexHasNoIndexForThatDay(t *testing.T) {
 	minutes := []ContractKCandle{contractMinute(3, 0, true), contractMinute(3, 1, false), contractMinute(4, 0, true)}
 
 	summaryDayEntity := NewContractKCandleSummaryDayDomain("BTCUSDT", summaryDay, 2, minutes).ToEntity()
@@ -74,7 +74,7 @@ func everyFigureContractMinute() ContractKCandle {
 	}
 }
 
-func TestSummaryOfASingleContractMinuteCarriesEveryFigure(t *testing.T) {
+func TestContractKCandle_SummaryOfASingleContractMinuteCarriesEveryFigure(t *testing.T) {
 	minute := everyFigureContractMinute()
 
 	summaryDayEntity := NewContractKCandleSummaryDayDomain(

@@ -26,7 +26,7 @@ func reportedStatistic() ContractPositionStatisticVo {
 	}
 }
 
-func TestNewContractPositionStatisticDomainKeepsALawfulStatistic(t *testing.T) {
+func TestContractPositionStatisticDomain_KeepsALawfulStatistic(t *testing.T) {
 	testCases := []struct {
 		name          string
 		adjust        func(statistic *ContractPositionStatisticVo)
@@ -64,7 +64,7 @@ func TestNewContractPositionStatisticDomainKeepsALawfulStatistic(t *testing.T) {
 	}
 }
 
-func TestNewContractPositionStatisticDomainRefusesAnUnlawfulStatistic(t *testing.T) {
+func TestContractPositionStatisticDomain_RefusesAnUnlawfulStatistic(t *testing.T) {
 	testCases := []struct {
 		name            string
 		breakStatistic  func(statistic *ContractPositionStatisticVo)
@@ -115,7 +115,7 @@ func TestNewContractPositionStatisticDomainRefusesAnUnlawfulStatistic(t *testing
 	}
 }
 
-func TestContractPositionStatisticWindowReachesAnHourBehindTheLastHeldStatistic(t *testing.T) {
+func TestContractPositionStatisticWindowDomain_ReachesAnHourBehindTheLastHeldStatistic(t *testing.T) {
 	now := time.Date(2026, 9, 23, 10, 0, 0, 0, time.UTC)
 	thirtyDaysAgo := now.Add(-30 * 24 * time.Hour)
 	testCases := []struct {
@@ -156,7 +156,7 @@ func TestContractPositionStatisticWindowReachesAnHourBehindTheLastHeldStatistic(
 	}
 }
 
-func TestContractPositionStatisticWindowNeverReachesTheVenuesEdgeExactly(t *testing.T) {
+func TestContractPositionStatisticWindowDomain_NeverReachesTheVenuesEdgeExactly(t *testing.T) {
 	now := time.Date(2026, 9, 23, 10, 2, 0, 0, time.UTC)
 
 	window := NewContractPositionStatisticWindowDomain(now, time.Time{}, false)
@@ -166,7 +166,7 @@ func TestContractPositionStatisticWindowNeverReachesTheVenuesEdgeExactly(t *test
 	assert.Equal(t, time.Date(2026, 9, 23, 10, 0, 0, 0, time.UTC), window.EndTime())
 }
 
-func TestContractPositionStatisticWindowStaysMinutesInsideTheVenuesEdgeWhereverTheClockFalls(t *testing.T) {
+func TestContractPositionStatisticWindowDomain_StaysMinutesInsideTheVenuesEdgeWhereverTheClockFalls(t *testing.T) {
 	// The venue refuses a start past its moving edge, so the start must leave a full step of room wherever the clock
 	// sits.
 	for _, currentTime := range []time.Time{
@@ -195,7 +195,7 @@ func archivedStatistic() ContractPositionStatisticArchiveVo {
 	}
 }
 
-func TestContractPositionStatisticArchiveDomainWorksTheSharesOutOfTheRatio(t *testing.T) {
+func TestContractPositionStatisticArchiveDomain_WorksTheSharesOutOfTheRatio(t *testing.T) {
 	ratios := []struct {
 		name          string
 		ratio         string
@@ -246,7 +246,7 @@ func TestContractPositionStatisticArchiveDomainWorksTheSharesOutOfTheRatio(t *te
 	}
 }
 
-func TestContractPositionStatisticArchiveDomainKeepsWhatItDoesNotWorkOut(t *testing.T) {
+func TestContractPositionStatisticArchiveDomain_KeepsWhatItDoesNotWorkOut(t *testing.T) {
 	archiveDomain, err := NewContractPositionStatisticArchiveDomain(archivedStatistic(), archiveJudgedAt)
 
 	require.NoError(t, err)
@@ -257,7 +257,7 @@ func TestContractPositionStatisticArchiveDomainKeepsWhatItDoesNotWorkOut(t *test
 	assert.True(t, decimal.RequireFromString("3528901866.675849").Equal(stored.OpenInterestValue))
 }
 
-func TestContractPositionStatisticArchiveDomainRefusesAReadingItCannotWorkWith(t *testing.T) {
+func TestContractPositionStatisticArchiveDomain_RefusesAReadingItCannotWorkWith(t *testing.T) {
 	testCases := []struct {
 		name            string
 		adjust          func(archived *ContractPositionStatisticArchiveVo)
@@ -306,7 +306,7 @@ func TestContractPositionStatisticArchiveDomainRefusesAReadingItCannotWorkWith(t
 	}
 }
 
-func TestContractPositionStatisticHistoryDomainWalksFromTheDayTheLookbackReachesThroughToday(t *testing.T) {
+func TestContractPositionStatisticHistoryDomain_WalksFromTheDayTheLookbackReachesThroughToday(t *testing.T) {
 	testCases := []struct {
 		name             string
 		lookbackDays     int
@@ -337,7 +337,7 @@ func TestContractPositionStatisticHistoryDomainWalksFromTheDayTheLookbackReaches
 	}
 }
 
-func TestContractPositionStatisticHistoryDomainCoversADayFromMidnightToItsLastFiveMinutes(t *testing.T) {
+func TestContractPositionStatisticHistoryDomain_CoversADayFromMidnightToItsLastFiveMinutes(t *testing.T) {
 	historyDomain := NewContractPositionStatisticHistoryDomain(
 		time.Date(2026, 9, 25, 10, 0, 0, 0, time.UTC), 24*time.Hour)
 
@@ -347,7 +347,7 @@ func TestContractPositionStatisticHistoryDomainCoversADayFromMidnightToItsLastFi
 	assert.Equal(t, time.Date(2026, 9, 24, 23, 55, 0, 0, time.UTC), firstDay.LastStatisticTime)
 }
 
-func TestContractPositionStatisticHistoryDomainCallsADayWholeAtOneStatisticEveryFiveMinutes(t *testing.T) {
+func TestContractPositionStatisticHistoryDomain_CallsADayWholeAtOneStatisticEveryFiveMinutes(t *testing.T) {
 	historyDomain := NewContractPositionStatisticHistoryDomain(
 		time.Date(2026, 9, 25, 10, 0, 0, 0, time.UTC), 24*time.Hour)
 

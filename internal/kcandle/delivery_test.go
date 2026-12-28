@@ -63,7 +63,7 @@ func (r routerUnderTest) call(method string, target string, body string) *httpte
 	return recorder
 }
 
-func TestCreateKCandleResponses(t *testing.T) {
+func TestKCandleHandler_CreateKCandleResponses(t *testing.T) {
 	t.Run("reports success and echoes the stored candle", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(kCandleAt(at(9, 0), "120"), nil).Once()
@@ -105,7 +105,7 @@ func TestCreateKCandleResponses(t *testing.T) {
 	})
 }
 
-func TestGetKCandlesInRangeResponses(t *testing.T) {
+func TestKCandleHandler_GetKCandlesInRangeResponses(t *testing.T) {
 	t.Run("returns the candles found in the range", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
@@ -162,7 +162,7 @@ func TestGetKCandlesInRangeResponses(t *testing.T) {
 	})
 }
 
-func TestGetKCandleSeriesResponses(t *testing.T) {
+func TestKCandleHandler_GetKCandleSeriesResponses(t *testing.T) {
 	t.Run("returns the merged series and names the interval it was cut at", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
@@ -298,7 +298,7 @@ func TestGetKCandleSeriesResponses(t *testing.T) {
 	})
 }
 
-func TestNamedKCandleResponses(t *testing.T) {
+func TestKCandleHandler_NamedKCandleResponses(t *testing.T) {
 	t.Run("returns the named candle", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindBySymbolAndOpenTime(mock.Anything, "BTCUSDT", at(9, 0)).Return(kCandleAt(at(9, 0), "110"), nil).Once()
@@ -433,7 +433,7 @@ func TestNamedKCandleResponses(t *testing.T) {
 }
 
 // Refused for the same reason as a strategy script name: reaching the database it would surface as a storage failure.
-func TestKCandleRouterRefusesATradingSymbolThatCannotBeStored(t *testing.T) {
+func TestKCandleHandler_RefusesATradingSymbolThatCannotBeStored(t *testing.T) {
 	// No expectation is set on the repository: nothing may reach storage.
 	fixture := newRouterUnderTest(t)
 
@@ -448,7 +448,7 @@ func TestKCandleRouterRefusesATradingSymbolThatCannotBeStored(t *testing.T) {
 
 // Reads and deletes name a symbol too, and PostgreSQL rejects a NUL as a broken encoding that surfaces as a server
 // failure.
-func TestKCandleRouterRefusesAnUnstorableSymbolOnEveryWayIn(t *testing.T) {
+func TestKCandleHandler_RefusesAnUnstorableSymbolOnEveryWayIn(t *testing.T) {
 	const nulSymbol = "%00"
 
 	testCases := []struct {
@@ -495,7 +495,7 @@ func TestKCandleRouterRefusesAnUnstorableSymbolOnEveryWayIn(t *testing.T) {
 
 // When the caller says how many candles fit at most, the system picks the interval and says in its answer which one it
 // picked.
-func TestGetKCandleSeriesLetsTheMarketChooseHowLongOneCandleCovers(t *testing.T) {
+func TestKCandleHandler_GetKCandleSeriesLetsTheMarketChooseHowLongOneCandleCovers(t *testing.T) {
 	t.Run("說得出擺得下幾根就由系統挑，回覆說出挑到的那一種", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
 		// Two hours of a market that never closes: 120 one-minute candles fit in 400, plus the one read in reserve.
@@ -559,7 +559,7 @@ func TestGetKCandleSeriesLetsTheMarketChooseHowLongOneCandleCovers(t *testing.T)
 	})
 }
 
-func TestChangingAKCandleRefusesAVisitor(t *testing.T) {
+func TestKCandleHandler_ChangingAKCandleRefusesAVisitor(t *testing.T) {
 	testCases := []struct {
 		name   string
 		method string

@@ -31,7 +31,7 @@ func summaryOf(t *testing.T, summaryDayEntity KCandleSummaryDay, interval string
 	return KCandleSummary{}
 }
 
-func TestSpotDayMergesEachHourAndTheWholeDay(t *testing.T) {
+func TestKCandleSummaryDayDomain_SpotDayMergesEachHourAndTheWholeDay(t *testing.T) {
 	minutes := []KCandle{
 		spotMinute(14, 30, "103", "108", "101", "106", "2"),
 		spotMinute(14, 5, "100", "105", "99", "103", "1"),
@@ -57,14 +57,14 @@ func TestSpotDayMergesEachHourAndTheWholeDay(t *testing.T) {
 	assert.True(t, wholeDay.Volume.Equal(summaryFigure("7")))
 }
 
-func TestDayWithoutMinutesIsSummarizedWithNoCandles(t *testing.T) {
+func TestKCandleSummaryDayDomain_DayWithoutMinutesIsSummarizedWithNoCandles(t *testing.T) {
 	summaryDayEntity := NewKCandleSummaryDayDomain("2330", summaryDay, 0, nil).ToEntity()
 
 	assert.True(t, summaryDayEntity.Summarized)
 	assert.Empty(t, summaryDayEntity.Summaries)
 }
 
-func TestSpotDayKeepsFiguresTheMarketDoesNotReportUnreported(t *testing.T) {
+func TestKCandleSummaryDayDomain_SpotDayKeepsFiguresTheMarketDoesNotReportUnreported(t *testing.T) {
 	testCases := []struct {
 		name                string
 		firstQuoteVolume    decimal.NullDecimal
@@ -100,7 +100,7 @@ func TestSpotDayKeepsFiguresTheMarketDoesNotReportUnreported(t *testing.T) {
 	}
 }
 
-func TestSummaryOfASingleSpotMinuteCarriesEveryFigure(t *testing.T) {
+func TestKCandle_SummaryOfASingleSpotMinuteCarriesEveryFigure(t *testing.T) {
 	minute := KCandle{
 		Symbol: "BTCUSDT", OpenTime: summaryDay.Add(5 * time.Hour),
 		Open: summaryFigure("1"), High: summaryFigure("2"), Low: summaryFigure("3"), Close: summaryFigure("4"),
@@ -144,7 +144,7 @@ func summaryMoment(text string) time.Time {
 	return moment
 }
 
-func TestSummaryPlanTakesWholeFinishedBucketsFromSummaries(t *testing.T) {
+func TestKCandleSummaryPlanDomain_TakesWholeFinishedBucketsFromSummaries(t *testing.T) {
 	testCases := []struct {
 		name                    string
 		interval                string
@@ -182,7 +182,7 @@ func TestSummaryPlanTakesWholeFinishedBucketsFromSummaries(t *testing.T) {
 	}
 }
 
-func TestSummaryPlanMergesThePartialEndsFromMinutes(t *testing.T) {
+func TestKCandleQueryDomain_SummaryPlanMergesThePartialEndsFromMinutes(t *testing.T) {
 	testCases := []struct {
 		name              string
 		startTime         string
@@ -214,7 +214,7 @@ func TestSummaryPlanMergesThePartialEndsFromMinutes(t *testing.T) {
 	}
 }
 
-func TestSummaryPlanKeepsMergingMinutesWhenNoWholeFinishedBucketFits(t *testing.T) {
+func TestKCandleSummaryPlanDomain_KeepsMergingMinutesWhenNoWholeFinishedBucketFits(t *testing.T) {
 	testCases := []struct {
 		name      string
 		interval  string
@@ -235,7 +235,7 @@ func TestSummaryPlanKeepsMergingMinutesWhenNoWholeFinishedBucketFits(t *testing.
 	}
 }
 
-func TestSummaryPlanListsOnlyTheDaysNotYetSummarized(t *testing.T) {
+func TestKCandleSummaryPlanDomain_ListsOnlyTheDaysNotYetSummarized(t *testing.T) {
 	planDomain := summaryPlanAt(t, "1d", summaryMoment("2026-10-10T00:00:00Z"), summaryMoment("2026-10-14T00:00:00Z"))
 
 	daysToSummarize := planDomain.DaysToSummarize([]time.Time{summaryMoment("2026-10-10T00:00:00Z"), summaryMoment("2026-10-12T00:00:00Z")})
@@ -243,7 +243,7 @@ func TestSummaryPlanListsOnlyTheDaysNotYetSummarized(t *testing.T) {
 	assert.Equal(t, []time.Time{summaryMoment("2026-10-11T00:00:00Z"), summaryMoment("2026-10-13T00:00:00Z")}, daysToSummarize)
 }
 
-func TestSummaryPlanIncludesOnlySummariesOfItsIntervalInsideItsStretch(t *testing.T) {
+func TestKCandleSummaryPlanDomain_IncludesOnlySummariesOfItsIntervalInsideItsStretch(t *testing.T) {
 	planDomain := summaryPlanAt(t, "4h", summaryMoment("2026-10-10T04:00:00Z"), summaryMoment("2026-10-11T23:59:00Z"))
 
 	testCases := []struct {
@@ -265,7 +265,7 @@ func TestSummaryPlanIncludesOnlySummariesOfItsIntervalInsideItsStretch(t *testin
 	}
 }
 
-func TestMinuteCapacityCountsEveryMinuteOfTheStretch(t *testing.T) {
+func TestKCandleQueryDomain_MinuteCapacityCountsEveryMinuteOfTheStretch(t *testing.T) {
 	queryDomain, err := NewKCandleQueryDomain(KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: summaryMoment("2026-10-10T00:00:00Z"), EndTime: summaryMoment("2026-10-10T23:59:59.999999Z"),
 	})
@@ -274,7 +274,7 @@ func TestMinuteCapacityCountsEveryMinuteOfTheStretch(t *testing.T) {
 	assert.Equal(t, 1440, queryDomain.MinuteCapacity())
 }
 
-func TestSummaryPlanMergesAMissingDayFromEveryMinuteOfIt(t *testing.T) {
+func TestKCandleQueryDomain_SummaryPlanMergesAMissingDayFromEveryMinuteOfIt(t *testing.T) {
 	planDomain := summaryPlanAt(t, "1d", summaryMoment("2026-10-10T00:00:00Z"), summaryMoment("2026-10-14T00:00:00Z"))
 
 	dayStretch := planDomain.DayStretch(summaryMoment("2026-10-11T00:00:00Z"))
@@ -285,7 +285,7 @@ func TestSummaryPlanMergesAMissingDayFromEveryMinuteOfIt(t *testing.T) {
 	assert.Equal(t, 1440, dayStretch.MinuteCapacity())
 }
 
-func TestSummaryPlanNeverReadsMoreThanADayOfMinutesPerStretch(t *testing.T) {
+func TestKCandleQueryDomain_SummaryPlanNeverReadsMoreThanADayOfMinutesPerStretch(t *testing.T) {
 	testCases := []struct {
 		name      string
 		interval  string
@@ -312,7 +312,7 @@ func TestSummaryPlanNeverReadsMoreThanADayOfMinutesPerStretch(t *testing.T) {
 	}
 }
 
-func TestSummaryPlanProbesFromAMissingDayToTheSummarizedEnd(t *testing.T) {
+func TestKCandleQueryDomain_SummaryPlanProbesFromAMissingDayToTheSummarizedEnd(t *testing.T) {
 	planDomain := summaryPlanAt(t, "1d", summaryMoment("2026-10-10T00:00:00Z"), summaryMoment("2026-10-14T00:00:00Z"))
 
 	probeStretch := planDomain.StretchFromDay(summaryMoment("2026-10-11T00:00:00Z"))
@@ -321,12 +321,12 @@ func TestSummaryPlanProbesFromAMissingDayToTheSummarizedEnd(t *testing.T) {
 	assert.Equal(t, summaryMoment("2026-10-13T23:59:59.999999Z"), probeStretch.EndTime())
 }
 
-func TestStoredSummaryLengthsAreHoursAndDays(t *testing.T) {
+func TestStoredSummaryLengths_AreHoursAndDays(t *testing.T) {
 	assert.Equal(t, []market.AggregationIntervalVo{market.AggregationIntervalOneHour, market.AggregationIntervalOneDay},
 		market.KCandleSummaryIntervalValues())
 }
 
-func TestSummaryPlanLeavesOutTheDaysBeforeTheFirstMinute(t *testing.T) {
+func TestKCandleSummaryPlanDomain_LeavesOutTheDaysBeforeTheFirstMinute(t *testing.T) {
 	planDomain := summaryPlanAt(t, "1d", summaryMoment("2026-10-10T00:00:00Z"), summaryMoment("2026-10-14T00:00:00Z"))
 	missingDays := []time.Time{
 		summaryMoment("2026-10-10T00:00:00Z"), summaryMoment("2026-10-11T00:00:00Z"),

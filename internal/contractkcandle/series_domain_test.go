@@ -47,7 +47,7 @@ func fiveMinutes(t *testing.T) market.AggregationIntervalDomain {
 	return interval
 }
 
-func TestContractKCandleSeriesDomainMergesABucketIntoOneCandle(t *testing.T) {
+func TestContractKCandleSeriesDomain_MergesABucketIntoOneCandle(t *testing.T) {
 	// Handed over out of order: the merge reads open time, not arrival.
 	kCandles := []ContractKCandle{
 		minuteOfContract(2, 110), minuteOfContract(0, 100), minuteOfContract(4, 104),
@@ -86,7 +86,7 @@ func TestContractKCandleSeriesDomainMergesABucketIntoOneCandle(t *testing.T) {
 	assert.True(t, decimal.RequireFromString("0.0001").Equal(merged.PremiumIndexClose.Decimal))
 }
 
-func TestContractKCandleSeriesDomainLeavesALineOutOfABucketThatLacksItAnywhere(t *testing.T) {
+func TestContractKCandleSeriesDomain_LeavesALineOutOfABucketThatLacksItAnywhere(t *testing.T) {
 	testCases := []struct {
 		name        string
 		lackingAt   int
@@ -124,7 +124,7 @@ func TestContractKCandleSeriesDomainLeavesALineOutOfABucketThatLacksItAnywhere(t
 	}
 }
 
-func TestContractKCandleSeriesDomainProducesNothingForAnEmptyBucket(t *testing.T) {
+func TestContractKCandleSeriesDomain_ProducesNothingForAnEmptyBucket(t *testing.T) {
 	kCandles := []ContractKCandle{
 		minuteOfContract(0, 100), minuteOfContract(11, 110), minuteOfContract(1, 101),
 	}
@@ -137,14 +137,14 @@ func TestContractKCandleSeriesDomainProducesNothingForAnEmptyBucket(t *testing.T
 	assert.Equal(t, int64(14), series.KCandles[0].TradeCount)
 }
 
-func TestContractKCandleSeriesDomainOfNothingIsAnEmptySeries(t *testing.T) {
+func TestContractKCandleSeriesDomain_OfNothingIsAnEmptySeries(t *testing.T) {
 	series := NewContractKCandleSeriesDomain("BTCUSDT", fiveMinutes(t), nil).ToDto()
 
 	assert.Empty(t, series.KCandles)
 	assert.NotNil(t, series.KCandles)
 }
 
-func TestKCandleSeriesQueryDomainCutsContractCandlesIntoTheBucketsItChose(t *testing.T) {
+func TestContractKCandleSeriesDomain_SeriesQueryDomainCutsContractCandlesIntoTheBucketsItChose(t *testing.T) {
 	roundTheClock := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}).
 		MarketOf(string(market.MarketCrypto))
 	displayable := 100

@@ -131,7 +131,7 @@ func snapLowBatch(market string) AssistantChartDrawingBatchDto {
 	}
 }
 
-func TestChartDrawingUseCaseGetBoard(t *testing.T) {
+func TestChartDrawingUseCase_GetBoard(t *testing.T) {
 	t.Run("a board never drawn on is empty at revision zero", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
 		fixture.chartDrawingBoardRepository.EXPECT().FindByOwnerAndSymbol(mock.Anything, chartDrawingOwnerID, "contract", "BTCUSDT").
@@ -177,7 +177,7 @@ func TestChartDrawingUseCaseGetBoard(t *testing.T) {
 	})
 }
 
-func TestChartDrawingUseCaseReplaceBoard(t *testing.T) {
+func TestChartDrawingUseCase_ReplaceBoard(t *testing.T) {
 	newHorizontalLine := ChartDrawingWriteDto{
 		Kind:    "horizontalLine",
 		Anchors: []ChartDrawingAnchorDto{{OpenTime: chartDrawingAnchorHour.Add(48 * time.Hour), Price: decimal.RequireFromString("250")}},
@@ -363,7 +363,7 @@ func TestChartDrawingUseCaseReplaceBoard(t *testing.T) {
 	})
 }
 
-func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
+func TestChartDrawingUseCase_AddAssistantDrawings(t *testing.T) {
 	t.Run("a snapped anchor takes the lowest low of the hour and the drawing records the answer", func(t *testing.T) {
 		fixture := newChartDrawingUseCaseUnderTest(t)
 		fixture.minutesOfTheHour()
@@ -560,7 +560,7 @@ func TestChartDrawingUseCaseAddAssistantDrawings(t *testing.T) {
 	})
 }
 
-func TestChartDrawingUseCaseRemoveAssistantDrawings(t *testing.T) {
+func TestChartDrawingUseCase_RemoveAssistantDrawings(t *testing.T) {
 	bothSources := func() ChartDrawingBoard {
 		return aStoredBoard(5, aBoardDrawing(1, ChartDrawingSourceManual),
 			aBoardDrawing(2, ChartDrawingSourceAssistant), aBoardDrawing(3, ChartDrawingSourceAssistant))

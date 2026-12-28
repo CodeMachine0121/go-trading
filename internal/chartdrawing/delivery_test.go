@@ -107,7 +107,7 @@ func routedBoard(revision int64, drawings ...ChartDrawingDto) ChartDrawingBoard 
 	}
 }
 
-func TestChartDrawingRouterReadsABoard(t *testing.T) {
+func TestChartDrawingHandler_ReadsABoard(t *testing.T) {
 	t.Run("the board answers in the agreed shape", func(t *testing.T) {
 		fixture := newChartDrawingRouterUnderTest(t)
 		fixture.boardIs(routedBoard(3, routedDrawing(1, "assistant")))
@@ -149,7 +149,7 @@ func TestChartDrawingRouterReadsABoard(t *testing.T) {
 	})
 }
 
-func TestChartDrawingRouterSavesABoardWhole(t *testing.T) {
+func TestChartDrawingHandler_SavesABoardWhole(t *testing.T) {
 	t.Run("the saved board comes back with the system's sources and numbers", func(t *testing.T) {
 		fixture := newChartDrawingRouterUnderTest(t)
 		fixture.boardIs(routedBoard(3, routedDrawing(1, "assistant")))
@@ -213,7 +213,7 @@ func TestChartDrawingRouterSavesABoardWhole(t *testing.T) {
 	})
 }
 
-func TestChartDrawingRouterAssistantDrawings(t *testing.T) {
+func TestChartDrawingHandler_AssistantDrawings(t *testing.T) {
 	t.Run("a batch is drawn as the assistant's and answered as created", func(t *testing.T) {
 		fixture := newChartDrawingRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).

@@ -21,7 +21,7 @@ func reportedSpecification() ContractTradingSpecificationVo {
 	}
 }
 
-func TestContractTradingSpecificationDomainFillsTheFundingIntervalTheVenueLeftUnsaid(t *testing.T) {
+func TestContractTradingSpecificationDomain_FillsTheFundingIntervalTheVenueLeftUnsaid(t *testing.T) {
 	fourHours := 4
 	testCases := []struct {
 		name          string
@@ -59,7 +59,7 @@ func TestContractTradingSpecificationDomainFillsTheFundingIntervalTheVenueLeftUn
 	}
 }
 
-func TestContractTradingSpecificationDomainAcceptsWaivedFees(t *testing.T) {
+func TestContractTradingSpecificationDomain_AcceptsWaivedFees(t *testing.T) {
 	specification := reportedSpecification()
 	specification.MinimumNotional = decimal.Zero
 	specification.MaintenanceMarginRate = decimal.Zero
@@ -70,7 +70,7 @@ func TestContractTradingSpecificationDomainAcceptsWaivedFees(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-func TestContractTradingSpecificationDomainRefusesWhatCannotBeASpecification(t *testing.T) {
+func TestContractTradingSpecificationDomain_RefusesWhatCannotBeASpecification(t *testing.T) {
 	zeroHours := 0
 	testCases := []struct {
 		name            string

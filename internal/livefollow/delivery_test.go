@@ -132,7 +132,7 @@ func newFollowRouterUnderTest(
 	}
 }
 
-func TestFollowingWithoutASymbolIsRefused(t *testing.T) {
+func TestKCandleFollowHandler_FollowingWithoutASymbolIsRefused(t *testing.T) {
 	router := newFollowRouterUnderTest(t, nil)
 
 	recorder := httptest.NewRecorder()
@@ -142,7 +142,7 @@ func TestFollowingWithoutASymbolIsRefused(t *testing.T) {
 	assert.Contains(t, recorder.Body.String(), "請指定交易標的")
 }
 
-func TestFollowingAfterShutdownIsTurnedAway(t *testing.T) {
+func TestKCandleFollowHandler_FollowingAfterShutdownIsTurnedAway(t *testing.T) {
 	router := newFollowRouterUnderTest(t, nil)
 	router.stop()
 
@@ -154,7 +154,7 @@ func TestFollowingAfterShutdownIsTurnedAway(t *testing.T) {
 }
 
 // Each event carries the candle and which of the three states it is in.
-func TestEachUpdateIsWrittenAsOneEvent(t *testing.T) {
+func TestKCandleFollowHandler_EachUpdateIsWrittenAsOneEvent(t *testing.T) {
 	router := newFollowRouterUnderTest(t, nil)
 
 	ctx, endTheRequest := context.WithCancel(context.Background())
@@ -229,7 +229,7 @@ func lastEvent(body string) string {
 }
 
 // Viewers of one market get byte-identical events, and the wire shape carries only the update's own fields.
-func TestEveryViewerOfOneMarketReceivesTheSameEventBytes(t *testing.T) {
+func TestKCandleFollowHandler_EveryViewerOfOneMarketReceivesTheSameEventBytes(t *testing.T) {
 	router := newFollowRouterUnderTest(t, nil)
 
 	firstViewer, endFirst := serveFollow(t, router)
@@ -272,7 +272,7 @@ func TestEveryViewerOfOneMarketReceivesTheSameEventBytes(t *testing.T) {
 }
 
 // A quiet market still sends bytes now and then, so an idle-timing proxy does not cut the stream.
-func TestAQuietStreamIsKeptAliveWithAPingComment(t *testing.T) {
+func TestKCandleFollowHandler_AQuietStreamIsKeptAliveWithAPingComment(t *testing.T) {
 	router := newFollowRouterUnderTest(t, nil, WithHeartbeatInterval(20*time.Millisecond))
 
 	recorder, end := serveFollow(t, router)
@@ -284,7 +284,7 @@ func TestAQuietStreamIsKeptAliveWithAPingComment(t *testing.T) {
 	assert.NotContains(t, recorder.written(), "data:", "心跳不是一則更新")
 }
 
-func TestTheFirstUpdateIsNeverPrecededByAPing(t *testing.T) {
+func TestKCandleFollowHandler_TheFirstUpdateIsNeverPrecededByAPing(t *testing.T) {
 	router := newFollowRouterUnderTest(t, nil)
 	router.liveKCandles <- LiveKCandleVo{
 		Symbol: "BTCUSDT", OpenTime: followingOpenTime, Close: decimal.RequireFromString("118"),
@@ -299,7 +299,7 @@ func TestTheFirstUpdateIsNeverPrecededByAPing(t *testing.T) {
 	assert.True(t, strings.HasPrefix(recorder.written(), "data: "), "第一筆送出的就是更新")
 }
 
-func TestAPingThatCannotBeWrittenEndsTheStream(t *testing.T) {
+func TestKCandleFollowHandler_APingThatCannotBeWrittenEndsTheStream(t *testing.T) {
 	router := newFollowRouterUnderTest(t, nil, WithHeartbeatInterval(20*time.Millisecond))
 	recorder := newStreamRecorder()
 	recorder.refusesWrites.Store(true)
@@ -322,7 +322,7 @@ func TestAPingThatCannotBeWrittenEndsTheStream(t *testing.T) {
 	}
 }
 
-func TestTheRequestEndsWhenTheViewerLeaves(t *testing.T) {
+func TestKCandleFollowHandler_TheRequestEndsWhenTheViewerLeaves(t *testing.T) {
 	router := newFollowRouterUnderTest(t, nil)
 
 	ctx, viewerLeaves := context.WithCancel(context.Background())
@@ -345,7 +345,7 @@ func TestTheRequestEndsWhenTheViewerLeaves(t *testing.T) {
 }
 
 // The follow keeps retrying and reports itself stalled over the open stream.
-func TestASourceThatRefusesStillOpensTheStream(t *testing.T) {
+func TestKCandleFollowHandler_ASourceThatRefusesStillOpensTheStream(t *testing.T) {
 	router := newFollowRouterUnderTest(t, errors.New("行情來源拒絕連線"))
 
 	ctx, endTheRequest := context.WithCancel(context.Background())
@@ -365,7 +365,7 @@ func TestASourceThatRefusesStillOpensTheStream(t *testing.T) {
 	<-served
 }
 
-func TestWatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
+func TestKCandleFollowHandler_WatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 	// An unknown symbol is the caller's to fix, so it must not be answered like a system shutting down.
 	gin.SetMode(gin.TestMode)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
@@ -406,7 +406,7 @@ func (r *refusingRecorder) Write(body []byte) (int, error) {
 	return r.streamRecorder.Write(body)
 }
 
-func TestAnEventThatCannotBeWrittenWholeEndsTheStream(t *testing.T) {
+func TestKCandleFollowHandler_AnEventThatCannotBeWrittenWholeEndsTheStream(t *testing.T) {
 	const event = `{"symbol":"BTCUSDT","status":"forming"`
 	testCases := []struct {
 		name           string
@@ -449,7 +449,7 @@ func TestAnEventThatCannotBeWrittenWholeEndsTheStream(t *testing.T) {
 }
 
 // This update is not one of a follow's, so nothing encoded it before the stream did.
-func TestAViewerWithoutAPlaceIsToldInOneEventAndTheStreamStaysOpen(t *testing.T) {
+func TestKCandleFollowHandler_AViewerWithoutAPlaceIsToldInOneEventAndTheStreamStaysOpen(t *testing.T) {
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.watching("2330", "2317", "2454")
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
@@ -482,7 +482,7 @@ func TestAViewerWithoutAPlaceIsToldInOneEventAndTheStreamStaysOpen(t *testing.T)
 		`"quoteVolume":null,"takerBuyBaseVolume":null,"takerBuyQuoteVolume":null}}`+"\n\n", recorder.written())
 }
 
-func TestStoppingTheFeatureEndsBothKindsOfFollow(t *testing.T) {
+func TestContractKCandleFollowUseCase_StoppingTheFeatureEndsBothKindsOfFollow(t *testing.T) {
 	spot := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) { return newLiveFeed().kCandles, nil })
 	contract, _ := oneContractFeed(t)
 	spotUpdates, err := spot.useCase.WatchKCandles(t.Context(), "BTCUSDT")

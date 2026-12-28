@@ -197,7 +197,7 @@ func nextOf[Value any](t *testing.T, values chan Value) Value {
 	}
 }
 
-func TestTheReplicaOnDutyPassesEveryRosteredCandleOnToTheOthers(t *testing.T) {
+func TestKCandleFollowUseCase_TheReplicaOnDutyPassesEveryRosteredCandleOnToTheOthers(t *testing.T) {
 	testBed := newRelayTestBed(t)
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	nextOf(t, testBed.sourceAsked)
@@ -210,7 +210,7 @@ func TestTheReplicaOnDutyPassesEveryRosteredCandleOnToTheOthers(t *testing.T) {
 	assert.False(t, saved.Closed)
 }
 
-func TestAReplicaOffDutyShowsItsViewersWhatTheReplicaOnDutySaw(t *testing.T) {
+func TestKCandleFollowUseCase_AReplicaOffDutyShowsItsViewersWhatTheReplicaOnDutySaw(t *testing.T) {
 	testBed := newRelayTestBed(t)
 	testBed.theReplicaOnDutySaw("1007", time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC))
 	require.NoError(t, testBed.useCase.RefreshRelayedFollows(t.Context()))
@@ -223,7 +223,7 @@ func TestAReplicaOffDutyShowsItsViewersWhatTheReplicaOnDutySaw(t *testing.T) {
 	assert.Empty(t, testBed.sourceAsked, "off duty, the source is never asked: its places belong to the replica on duty")
 }
 
-func TestARelayPassesOnlyWhatTheReplicaOnDutyHeardAgain(t *testing.T) {
+func TestKCandleFollowUseCase_ARelayPassesOnlyWhatTheReplicaOnDutyHeardAgain(t *testing.T) {
 	testBed := newRelayTestBed(t)
 	firstSeenAt := time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC)
 	testBed.theReplicaOnDutySaw("1007", firstSeenAt)
@@ -237,7 +237,7 @@ func TestARelayPassesOnlyWhatTheReplicaOnDutyHeardAgain(t *testing.T) {
 	assert.Equal(t, "1009", firstCandleUpdateFrom(t, updates).KCandle.Close.String())
 }
 
-func TestTakingDutySwapsARelayedRosterForTheSource(t *testing.T) {
+func TestKCandleFollowUseCase_TakingDutySwapsARelayedRosterForTheSource(t *testing.T) {
 	testBed := newRelayTestBed(t)
 	require.NoError(t, testBed.useCase.RefreshRelayedFollows(t.Context()))
 	assert.Empty(t, testBed.sourceAsked)
@@ -248,7 +248,7 @@ func TestTakingDutySwapsARelayedRosterForTheSource(t *testing.T) {
 	assert.Equal(t, 1, testBed.useCase.FollowedSymbolCount())
 }
 
-func TestLeavingDutyLetsGoOfTheSourceAtOnce(t *testing.T) {
+func TestKCandleFollowUseCase_LeavingDutyLetsGoOfTheSourceAtOnce(t *testing.T) {
 	testBed := newRelayTestBed(t)
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	channelKey := nextOf(t, testBed.sourceAsked)
@@ -271,7 +271,7 @@ func firstCandleUpdateFrom(t *testing.T, updates <-chan KCandleFollowUpdateDto) 
 	}
 }
 
-func TestARelayedViewerIsToldWhenTheReplicaOnDutyGoesSilent(t *testing.T) {
+func TestKCandleFollowUseCase_ARelayedViewerIsToldWhenTheReplicaOnDutyGoesSilent(t *testing.T) {
 	testBed := newRelayTestBedGoingQuietAfter(t, 50*time.Millisecond)
 	testBed.theReplicaOnDutySaw("1007", time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC))
 	require.NoError(t, testBed.useCase.RefreshRelayedFollows(t.Context()))
@@ -293,7 +293,7 @@ func TestARelayedViewerIsToldWhenTheReplicaOnDutyGoesSilent(t *testing.T) {
 	}
 }
 
-func TestARelayedViewerSeesAMinuteCloseEvenWhenTheNextOneFollowsAtOnce(t *testing.T) {
+func TestKCandleFollowUseCase_ARelayedViewerSeesAMinuteCloseEvenWhenTheNextOneFollowsAtOnce(t *testing.T) {
 	testBed := newRelayTestBed(t)
 	seenAt := time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC)
 	require.NoError(t, testBed.useCase.RefreshRelayedFollows(t.Context()))
@@ -310,7 +310,7 @@ func TestARelayedViewerSeesAMinuteCloseEvenWhenTheNextOneFollowsAtOnce(t *testin
 	assert.Equal(t, "1007", closing.KCandle.Close.String())
 }
 
-func TestARelayNeverPassesOnACandleFromBeforeAnOutageAsLive(t *testing.T) {
+func TestKCandleFollowUseCase_ARelayNeverPassesOnACandleFromBeforeAnOutageAsLive(t *testing.T) {
 	testBed := newRelayTestBedGoingQuietAfter(t, 50*time.Millisecond)
 	// Seen an hour ago, as when the replica on duty died before this replica came up.
 	testBed.theReplicaOnDutySaw("1007", time.Date(2026, 9, 8, 1, 0, 0, 0, time.UTC))
@@ -329,7 +329,7 @@ func TestARelayNeverPassesOnACandleFromBeforeAnOutageAsLive(t *testing.T) {
 	}
 }
 
-func TestARelayPassesEachSightingOnOnlyOnce(t *testing.T) {
+func TestKCandleFollowUseCase_ARelayPassesEachSightingOnOnlyOnce(t *testing.T) {
 	testBed := newRelayTestBed(t)
 	testBed.theReplicaOnDutySaw("1007", time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC))
 	require.NoError(t, testBed.useCase.RefreshRelayedFollows(t.Context()))
@@ -348,7 +348,7 @@ func TestARelayPassesEachSightingOnOnlyOnce(t *testing.T) {
 	}
 }
 
-func TestTheReplicaOnDutyDropsOldSnapshotsAsEachMinuteCloses(t *testing.T) {
+func TestKCandleFollowUseCase_TheReplicaOnDutyDropsOldSnapshotsAsEachMinuteCloses(t *testing.T) {
 	testBed := newRelayTestBed(t)
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	nextOf(t, testBed.sourceAsked)
@@ -374,7 +374,7 @@ func taiwanLiveKCandleOf(openTime time.Time, closePrice string, closed bool) Liv
 
 // A relay must still see a minute close, even if a forming sighting of that minute arrives while the closing one waits
 // to be stored.
-func TestAFormingMinuteNeverReplacesTheClosedMinuteBeforeIt(t *testing.T) {
+func TestKCandleFollowUseCase_AFormingMinuteNeverReplacesTheClosedMinuteBeforeIt(t *testing.T) {
 	testBed, openGate := newRelayTestBedWithSnapshotGate(t)
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	nextOf(t, testBed.sourceAsked)
@@ -403,7 +403,7 @@ func TestAFormingMinuteNeverReplacesTheClosedMinuteBeforeIt(t *testing.T) {
 	assert.False(t, next.Closed)
 }
 
-func TestOldSnapshotsAreDroppedAtMostOncePerMinute(t *testing.T) {
+func TestKCandleFollowUseCase_OldSnapshotsAreDroppedAtMostOncePerMinute(t *testing.T) {
 	testBed := newRelayTestBed(t)
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	nextOf(t, testBed.sourceAsked)
@@ -422,7 +422,7 @@ func TestOldSnapshotsAreDroppedAtMostOncePerMinute(t *testing.T) {
 	}
 }
 
-func TestRosteredViewersSeeCandlesWhileSnapshotsAreSlow(t *testing.T) {
+func TestKCandleFollowUseCase_RosteredViewersSeeCandlesWhileSnapshotsAreSlow(t *testing.T) {
 	testBed, _ := newRelayTestBedWithSnapshotGate(t)
 	require.NoError(t, testBed.useCase.RefreshFixedFollows(t.Context()))
 	nextOf(t, testBed.sourceAsked)
@@ -461,7 +461,7 @@ func (r *relayTestBed) theReplicaOnDutyCommitted(committed LiveKCandleSnapshot) 
 
 // A relay reads past the newest sighting it passed on, so the replica on duty must write sightings in the order it saw
 // them, or a minute that closed while another symbol's minute was re-sighted is skipped for good.
-func TestSnapshotsAreWrittenInTheOrderTheyWereSeenSoARelayMissesNoClose(t *testing.T) {
+func TestKCandleFollowUseCase_SnapshotsAreWrittenInTheOrderTheyWereSeenSoARelayMissesNoClose(t *testing.T) {
 	onDuty, openGate := newRelayTestBedWithSnapshotGate(t, "2330", "2317")
 	require.NoError(t, onDuty.useCase.RefreshFixedFollows(t.Context()))
 	nextOf(t, onDuty.sourceAsked)

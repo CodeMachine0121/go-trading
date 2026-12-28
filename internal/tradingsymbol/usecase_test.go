@@ -90,7 +90,7 @@ func newlyRegistered(symbols ...string) []TradingSymbol {
 	return tradingSymbols
 }
 
-func TestListTradingSymbols(t *testing.T) {
+func TestTradingSymbolUseCase_ListsByNameWithTheLiveFollowRoster(t *testing.T) {
 	testCases := []struct {
 		name              string
 		registeredSymbols []string
@@ -139,7 +139,7 @@ func TestListTradingSymbols(t *testing.T) {
 	})
 }
 
-func TestRegisterHeldTradingSymbols(t *testing.T) {
+func TestTradingSymbolUseCase_RegisterHeldTradingSymbols(t *testing.T) {
 	t.Run("backfills unregistered symbols holding candles as unwatched", func(t *testing.T) {
 		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
@@ -194,7 +194,7 @@ func TestRegisterHeldTradingSymbols(t *testing.T) {
 	})
 }
 
-func TestRegisterDefaultTradingSymbols(t *testing.T) {
+func TestTradingSymbolUseCase_RegisterDefaultTradingSymbols(t *testing.T) {
 	t.Run("registers both defaults on a database that has none", func(t *testing.T) {
 		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return(registered(), nil).Once()
@@ -264,7 +264,7 @@ func TestRegisterDefaultTradingSymbols(t *testing.T) {
 	})
 }
 
-func TestAddToWatchlist(t *testing.T) {
+func TestTradingSymbolUseCase_AddToWatchlist(t *testing.T) {
 	t.Run("checks with the market, then starts watching", func(t *testing.T) {
 		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
@@ -461,7 +461,7 @@ func TestAddToWatchlist(t *testing.T) {
 	})
 }
 
-func TestRemoveFromWatchlist(t *testing.T) {
+func TestTradingSymbolUseCase_RemoveFromWatchlist(t *testing.T) {
 	t.Run("stops watching without removing anything else", func(t *testing.T) {
 		fixture := newTradingSymbolUseCaseUnderTest(t)
 		registeredAt := time.Date(2026, 8, 1, 1, 0, 0, 0, time.UTC)
@@ -535,7 +535,7 @@ func namesOfListed(tradingSymbolDtos []TradingSymbolDto) []string {
 	return names
 }
 
-func TestEveryListedSymbolSaysWhichMarketItBelongsTo(t *testing.T) {
+func TestTradingSymbolUseCase_EveryListedSymbolSaysWhichMarketItBelongsTo(t *testing.T) {
 	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return([]TradingSymbol{
 		{Symbol: "2330", Market: "taiwanStock", IsWatched: true, RegisteredAt: registrationTime},
@@ -553,7 +553,7 @@ func TestEveryListedSymbolSaysWhichMarketItBelongsTo(t *testing.T) {
 	assert.Equal(t, "crypto", listed(t, tradingSymbolDtos, "XRPUSDT").Market)
 }
 
-func TestEveryListedSymbolSaysWhetherItsMarketIsTradingRightNow(t *testing.T) {
+func TestTradingSymbolUseCase_EveryListedSymbolSaysWhetherItsMarketIsTradingRightNow(t *testing.T) {
 	// The console cannot tell a holiday from an outage, so the use case says whether the market is trading.
 	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return([]TradingSymbol{
@@ -569,7 +569,7 @@ func TestEveryListedSymbolSaysWhetherItsMarketIsTradingRightNow(t *testing.T) {
 	assert.True(t, listed(t, tradingSymbolDtos, "BTCUSDT").IsWithinTradingSession)
 }
 
-func TestAListingCarriesWhatEachVenueCallsItsSymbols(t *testing.T) {
+func TestTradingSymbolUseCase_AListingCarriesWhatEachVenueCallsItsSymbols(t *testing.T) {
 	// The code keys everything, so both travel: the console shows the pair and sends back only the code.
 	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return([]TradingSymbol{
@@ -585,7 +585,7 @@ func TestAListingCarriesWhatEachVenueCallsItsSymbols(t *testing.T) {
 	assert.Empty(t, listed(t, tradingSymbolDtos, "BTCUSDT").DisplayName)
 }
 
-func TestAListingSaysWhichMarketsKeepHoursAndThereforeShut(t *testing.T) {
+func TestTradingSymbolUseCase_AListingSaysWhichMarketsKeepHoursAndThereforeShut(t *testing.T) {
 	// "Trading now" and "keeps hours" coincide during a session, but only the latter tells a closed market from a quiet
 	// one.
 	fixture := newTradingSymbolUseCaseUnderTest(t)
@@ -601,7 +601,7 @@ func TestAListingSaysWhichMarketsKeepHoursAndThereforeShut(t *testing.T) {
 	assert.False(t, listed(t, tradingSymbolDtos, "BTCUSDT").HasTradingSession)
 }
 
-func TestALimitedMarketOnlyPromisesLiveUpdatesToSymbolsHoldingAPlace(t *testing.T) {
+func TestTradingSymbolUseCase_ALimitedMarketOnlyPromisesLiveUpdatesToSymbolsHoldingAPlace(t *testing.T) {
 	// Five places, six watched symbols returned in alphabetical order (as List returns):
 	// places must be handed out in (RegisteredAt ASC, Symbol ASC) order without calling ListWatched.
 	fixture := newTradingSymbolUseCaseUnderTest(t)
@@ -626,7 +626,7 @@ func TestALimitedMarketOnlyPromisesLiveUpdatesToSymbolsHoldingAPlace(t *testing.
 	assert.False(t, listed(t, tradingSymbolDtos, "0050").HasLiveUpdates)
 }
 
-func TestALimitedMarketBreaksRegistrationTimeTiesBySymbolNameWithoutFindWatched(t *testing.T) {
+func TestTradingSymbolUseCase_ALimitedMarketBreaksRegistrationTimeTiesBySymbolNameWithoutFindWatched(t *testing.T) {
 	// Six watched symbols sharing the same registration time: first five by Symbol ASC hold live places.
 	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return([]TradingSymbol{
@@ -647,7 +647,7 @@ func TestALimitedMarketBreaksRegistrationTimeTiesBySymbolNameWithoutFindWatched(
 	assert.False(t, listed(t, tradingSymbolDtos, "2603").HasLiveUpdates)
 }
 
-func TestAMarketWithNoCeilingAlwaysPromisesLiveUpdates(t *testing.T) {
+func TestTradingSymbolUseCase_AMarketWithNoCeilingAlwaysPromisesLiveUpdates(t *testing.T) {
 	// Looking is all it takes to start a follow, so there is nothing to warn about.
 	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return([]TradingSymbol{
@@ -660,7 +660,7 @@ func TestAMarketWithNoCeilingAlwaysPromisesLiveUpdates(t *testing.T) {
 	assert.True(t, listed(t, tradingSymbolDtos, "BTCUSDT").HasLiveUpdates)
 }
 
-func TestASymbolTakenOffTheWatchlistIsStillListed(t *testing.T) {
+func TestTradingSymbolUseCase_ASymbolTakenOffTheWatchlistIsStillListed(t *testing.T) {
 	// Its candles remain queryable, so it must stay pickable.
 	fixture := newTradingSymbolUseCaseUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return([]TradingSymbol{
@@ -692,7 +692,7 @@ func listed(
 	return TradingSymbolDto{}
 }
 
-func TestAClosedMarketSaysSoOnEveryOneOfItsSymbols(t *testing.T) {
+func TestTradingSymbolUseCase_AClosedMarketSaysSoOnEveryOneOfItsSymbols(t *testing.T) {
 	// Only the server knows the market's days off; the console would call a holiday an outage.
 	fixture := newTradingSymbolUseCaseUnderTestAt(t, closedMarketTime)
 	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return([]TradingSymbol{
@@ -711,7 +711,7 @@ func TestAClosedMarketSaysSoOnEveryOneOfItsSymbols(t *testing.T) {
 	assert.True(t, listed(t, tradingSymbolDtos, "BTCUSDT").HasLiveUpdates)
 }
 
-func TestTradingSymbolUseCaseListTradingSymbols(t *testing.T) {
+func TestTradingSymbolUseCase_ListTradingSymbols(t *testing.T) {
 	t.Run("hands back the registered markets sorted by name", func(t *testing.T) {
 		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
@@ -729,7 +729,7 @@ func TestTradingSymbolUseCaseListTradingSymbols(t *testing.T) {
 	})
 }
 
-func TestTradingSymbolUseCaseRegisterDefaults(t *testing.T) {
+func TestTradingSymbolUseCase_RegisterDefaults(t *testing.T) {
 	t.Run("reports which markets this run newly registered", func(t *testing.T) {
 		fixture := newTradingSymbolUseCaseUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return([]TradingSymbol{}, nil).Once()

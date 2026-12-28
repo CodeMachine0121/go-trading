@@ -32,7 +32,7 @@ func positionStatisticRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractP
 	return engine, statisticRepository
 }
 
-func TestContractPositionStatisticResponses(t *testing.T) {
+func TestContractPositionStatisticHandler_Responses(t *testing.T) {
 	const aStretch = "&startTime=2026-08-29T09:00:00Z&endTime=2026-08-29T09:05:00Z"
 
 	t.Run("reads a range earliest first", func(t *testing.T) {

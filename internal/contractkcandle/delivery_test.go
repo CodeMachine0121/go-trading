@@ -116,7 +116,7 @@ func (c contractRouterUnderTest) call(
 	return recorder
 }
 
-func TestContractCandleWriteResponses(t *testing.T) {
+func TestContractKCandleHandler_ContractCandleWriteResponses(t *testing.T) {
 	t.Run("stores a complete candle and echoes it back", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.candleRepository.EXPECT().Save(mock.Anything, mock.Anything).
@@ -181,7 +181,7 @@ func TestContractCandleWriteResponses(t *testing.T) {
 	})
 }
 
-func TestContractCandleReadResponses(t *testing.T) {
+func TestContractKCandleHandler_ContractCandleReadResponses(t *testing.T) {
 	t.Run("reads a range earliest first", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.candleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
@@ -262,7 +262,7 @@ func TestContractCandleReadResponses(t *testing.T) {
 	})
 }
 
-func TestContractCandleUpdateAndDeleteResponses(t *testing.T) {
+func TestContractKCandleHandler_ContractCandleUpdateAndDeleteResponses(t *testing.T) {
 	t.Run("changes the candle the path names", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.candleRepository.EXPECT().Update(mock.Anything, mock.Anything).
@@ -331,7 +331,7 @@ func TestContractCandleUpdateAndDeleteResponses(t *testing.T) {
 	})
 }
 
-func TestContractBackfillResponses(t *testing.T) {
+func TestContractKCandleHandler_ContractBackfillResponses(t *testing.T) {
 	t.Run("catches one contract up", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
@@ -368,7 +368,7 @@ func TestContractBackfillResponses(t *testing.T) {
 	})
 }
 
-func TestContractHistorySyncResponses(t *testing.T) {
+func TestContractKCandleHandler_ContractHistorySyncResponses(t *testing.T) {
 	t.Run("accepts the request and answers with the run", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
@@ -467,7 +467,7 @@ func TestContractHistorySyncResponses(t *testing.T) {
 	})
 }
 
-func TestContractCandleFailureResponses(t *testing.T) {
+func TestContractKCandleHandler_ContractCandleFailureResponses(t *testing.T) {
 	t.Run("reports a range read failing as a bad gateway", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.candleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
@@ -500,7 +500,7 @@ func TestContractCandleFailureResponses(t *testing.T) {
 	})
 }
 
-func TestContractCandleSeriesResponses(t *testing.T) {
+func TestContractKCandleHandler_ContractCandleSeriesResponses(t *testing.T) {
 	const aStretch = "startTime=2026-08-29T09:00:00Z&endTime=2026-08-29T09:09:00Z"
 
 	t.Run("merges a stretch and says which interval it used", func(t *testing.T) {
@@ -566,7 +566,7 @@ func TestContractCandleSeriesResponses(t *testing.T) {
 	})
 }
 
-func TestChangingContractMarketDataRefusesAVisitor(t *testing.T) {
+func TestContractKCandleHandler_ChangingContractMarketDataRefusesAVisitor(t *testing.T) {
 	testCases := []struct {
 		method string
 		target string

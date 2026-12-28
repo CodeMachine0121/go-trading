@@ -73,7 +73,7 @@ func watchlistMarketCatalog() market.MarketCatalogDomain {
 	})
 }
 
-func TestWatchlistUseCaseAddToWatchlist(t *testing.T) {
+func TestWatchlistUseCase_AddToWatchlist(t *testing.T) {
 	t.Run("catches the symbol up on the spot, without waiting for a round", func(t *testing.T) {
 		// Adding also catches the symbol up, or the chart stays empty until the next round (or next
 		// start-up after the close).

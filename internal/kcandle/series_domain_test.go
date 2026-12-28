@@ -43,7 +43,7 @@ func TestNewKCandleQueryDomain(t *testing.T) {
 	}
 }
 
-func TestNewKCandleQueryDomainAcceptsValidQueries(t *testing.T) {
+func TestKCandleQueryDomain_AcceptsValidQueries(t *testing.T) {
 	testCases := []struct {
 		name      string
 		startTime time.Time
@@ -77,7 +77,7 @@ func TestNewKCandleQueryDomainAcceptsValidQueries(t *testing.T) {
 
 // Reads normalise the symbol through the same model as writes, so a bot stored as BTCUSDT is found however it was
 // typed.
-func TestNewKCandleQueryDomainAsksInOneCase(t *testing.T) {
+func TestKCandleQueryDomain_AsksInOneCase(t *testing.T) {
 	startTime := time.Date(2026, 8, 29, 9, 1, 0, 0, time.UTC)
 	endTime := time.Date(2026, 8, 29, 9, 9, 0, 0, time.UTC)
 
@@ -106,7 +106,7 @@ func TestNewKCandleQueryDomainAsksInOneCase(t *testing.T) {
 
 const seriesQueryMaxBucketCount = 1000
 
-func TestNewKCandleSeriesQueryDomainAcceptsARangeThatFitsTheLimit(t *testing.T) {
+func TestKCandleSeriesQueryDomain_AcceptsARangeThatFitsTheLimit(t *testing.T) {
 	testCases := []struct {
 		name                      string
 		startTime                 string
@@ -188,7 +188,7 @@ func TestKCandleSeriesQueryDomain_RefusesAnIntervalThatCannotCutTheRange(t *test
 	}
 }
 
-func TestNewKCandleSeriesQueryDomainRefusesWhatTheRangeQueryAlreadyRefuses(t *testing.T) {
+func TestKCandleSeriesQueryDomain_RefusesWhatTheRangeQueryAlreadyRefuses(t *testing.T) {
 	testCases := []struct {
 		name                    string
 		symbol                  string
@@ -223,7 +223,7 @@ func TestNewKCandleSeriesQueryDomainRefusesWhatTheRangeQueryAlreadyRefuses(t *te
 	}
 }
 
-func TestNewKCandleSeriesQueryDomainDeclaringNoIntervalMeansOneMinute(t *testing.T) {
+func TestKCandleSeriesQueryDomain_DeclaringNoIntervalMeansOneMinute(t *testing.T) {
 	seriesQueryDomain, err := NewKCandleSeriesQueryDomain(KCandleSeriesQueryDto{
 		Symbol:    "BTCUSDT",
 		StartTime: testsupport.MustParseTime(t, "2026-09-02T10:00:00Z"),
@@ -242,7 +242,7 @@ func displayableCandleCountOf(displayableCandleCount int) *int {
 
 // 09:00–13:30 in Taipei is 01:00–05:30 UTC.
 // 2026-09-07 is a Monday and 09-12 a Saturday.
-func TestSeriesQueryPicksTheFinestIntervalTheCallerCanDisplay(t *testing.T) {
+func TestKCandleSeriesQueryDomain_PicksTheFinestIntervalTheCallerCanDisplay(t *testing.T) {
 	testCases := []struct {
 		name                   string
 		market                 market.MarketDomain
@@ -303,7 +303,7 @@ func TestSeriesQueryPicksTheFinestIntervalTheCallerCanDisplay(t *testing.T) {
 	}
 }
 
-func TestSeriesQueryRefusesBothWaysOfAskingAtOnce(t *testing.T) {
+func TestKCandleSeriesQueryDomain_RefusesBothWaysOfAskingAtOnce(t *testing.T) {
 	_, err := NewKCandleSeriesQueryDomain(KCandleSeriesQueryDto{
 		Symbol:                 "BTCUSDT",
 		StartTime:              testsupport.MustParseTime(t, "2026-09-07T01:00:00Z"),
@@ -317,7 +317,7 @@ func TestSeriesQueryRefusesBothWaysOfAskingAtOnce(t *testing.T) {
 }
 
 // Zero is not the same as saying nothing: when nothing is said, the system picks the interval.
-func TestSeriesQueryRefusesADisplayThatHoldsNothing(t *testing.T) {
+func TestKCandleSeriesQueryDomain_RefusesADisplayThatHoldsNothing(t *testing.T) {
 	testCases := []struct {
 		name                   string
 		displayableCandleCount int
@@ -342,7 +342,7 @@ func TestSeriesQueryRefusesADisplayThatHoldsNothing(t *testing.T) {
 }
 
 // An interval the system picked is never refused by the system's own limit on one read.
-func TestAChosenIntervalIsNeverRefusedByTheSystemsOwnCeiling(t *testing.T) {
+func TestKCandleSeriesQueryDomain_AChosenIntervalIsNeverRefusedByTheSystemsOwnCeiling(t *testing.T) {
 	// The caller has room for 5000 and the system answers 1000 at most: the stricter one counts.
 	// Ten days around the clock: 14400 one-minute candles, 2880 of five minutes, 960 of fifteen, which is within 1000.
 	seriesQueryDomain, err := NewKCandleSeriesQueryDomain(
@@ -358,7 +358,7 @@ func TestAChosenIntervalIsNeverRefusedByTheSystemsOwnCeiling(t *testing.T) {
 }
 
 // The limit counts trading buckets too, or the system would refuse the interval it picked itself.
-func TestTheCeilingCountsTheBucketsThatHoldTrading(t *testing.T) {
+func TestKCandleSeriesQueryDomain_TheCeilingCountsTheBucketsThatHoldTrading(t *testing.T) {
 	t.Run("台股明確指定一分鐘看一整天：271 格，答得出來", func(t *testing.T) {
 		seriesQueryDomain, err := NewKCandleSeriesQueryDomain(
 			KCandleSeriesQueryDto{
@@ -389,7 +389,7 @@ func TestTheCeilingCountsTheBucketsThatHoldTrading(t *testing.T) {
 }
 
 // A stretch without any trading is not an error; the answer is that there is nothing to draw.
-func TestAStretchWithNoTradingIsNotRefused(t *testing.T) {
+func TestKCandleSeriesQueryDomain_AStretchWithNoTradingIsNotRefused(t *testing.T) {
 	testCases := []struct {
 		name      string
 		startTime string
@@ -417,7 +417,7 @@ func TestAStretchWithNoTradingIsNotRefused(t *testing.T) {
 
 // Picking an interval looks only at trading hours, not at a list of holidays; Monday 2026-09-07 to Wednesday 09-09 has
 // three sessions.
-func TestSeriesQueryDoesNotDeductHolidaysWhenPickingTheInterval(t *testing.T) {
+func TestKCandleSeriesQueryDomain_DoesNotDeductHolidaysWhenPickingTheInterval(t *testing.T) {
 	displayableCandleCount := 200
 
 	seriesQueryDomain, err := NewKCandleSeriesQueryDomain(
@@ -434,7 +434,7 @@ func TestSeriesQueryDoesNotDeductHolidaysWhenPickingTheInterval(t *testing.T) {
 	assert.Equal(t, (162+1)*5, seriesQueryDomain.SourceCandleLimit())
 }
 
-func TestNewKCandleSeriesQueryDomainChoosesACoarsenessWhenTheCallerSaysNothing(t *testing.T) {
+func TestKCandleSeriesQueryDomain_ChoosesACoarsenessWhenTheCallerSaysNothing(t *testing.T) {
 	// Callers naming neither interval nor display budget get the finest interval that fits instead of a refusal.
 	testCases := []struct {
 		name             string
@@ -509,7 +509,7 @@ func TestNewKCandleSeriesQueryDomainChoosesACoarsenessWhenTheCallerSaysNothing(t
 	}
 }
 
-func TestNewKCandleSeriesQueryDomainStillRefusesWhatNoCoarsenessCanHold(t *testing.T) {
+func TestKCandleSeriesQueryDomain_StillRefusesWhatNoCoarsenessCanHold(t *testing.T) {
 	// The ceiling still refuses what no interval can fit: ten years needs 3650 daily candles.
 	_, err := NewKCandleSeriesQueryDomain(KCandleSeriesQueryDto{
 		Symbol:    "BTCUSDT",
@@ -522,7 +522,7 @@ func TestNewKCandleSeriesQueryDomainStillRefusesWhatNoCoarsenessCanHold(t *testi
 	assert.Contains(t, err.Error(), "時間區間過大")
 }
 
-func TestNewKCandleSeriesQueryDomainKeepsRefusingACoarsenessTheCallerNamedItself(t *testing.T) {
+func TestKCandleSeriesQueryDomain_KeepsRefusingACoarsenessTheCallerNamedItself(t *testing.T) {
 	// An explicitly named interval is still refused when too wide; only unspecified callers get flexibility.
 	_, err := NewKCandleSeriesQueryDomain(KCandleSeriesQueryDto{
 		Symbol:    "BTCUSDT",
@@ -536,7 +536,7 @@ func TestNewKCandleSeriesQueryDomainKeepsRefusingACoarsenessTheCallerNamedItself
 	assert.Contains(t, err.Error(), "時間區間過大")
 }
 
-func TestNewKCandleSeriesQueryDomainStillHonoursADisplayBudgetWhenOneIsNamed(t *testing.T) {
+func TestKCandleSeriesQueryDomain_StillHonoursADisplayBudgetWhenOneIsNamed(t *testing.T) {
 	// A named display budget wins over the ceiling when tighter: 672 buckets fit 1000 but not 400, so it steps one
 	// coarser.
 	seriesQueryDomain, err := NewKCandleSeriesQueryDomain(KCandleSeriesQueryDto{
@@ -550,7 +550,7 @@ func TestNewKCandleSeriesQueryDomainStillHonoursADisplayBudgetWhenOneIsNamed(t *
 	assert.Equal(t, "1h", seriesQueryDomain.SeriesOf(nil).ToDto().Interval)
 }
 
-func TestTaiwanYearsAreRefusedNowThatTheBucketsAreCounted(t *testing.T) {
+func TestKCandleSeriesQueryDomain_TaiwanYearsAreRefusedNowThatTheBucketsAreCounted(t *testing.T) {
 	// Five years of a Taiwan stock are 1304 one-day buckets. Dividing trading time by the interval gives only 244 and
 	// would let more than the maximum through.
 	testCases := []struct {
@@ -588,7 +588,7 @@ func TestTaiwanYearsAreRefusedNowThatTheBucketsAreCounted(t *testing.T) {
 	}
 }
 
-func TestTaiwanAYearAnswersAtAFinerCoarsenessThanBefore(t *testing.T) {
+func TestKCandleSeriesQueryDomain_TaiwanAYearAnswersAtAFinerCoarsenessThanBefore(t *testing.T) {
 	// Counting buckets also gives some requests a finer interval: a year of a Taiwan stock is 500 four-hour buckets and
 	// fits, where division would give 1467 and fall back to one day.
 	seriesQueryDomain, err := NewKCandleSeriesQueryDomain(
@@ -622,7 +622,7 @@ func buildBucketKCandle(
 	}
 }
 
-func TestKCandleBucketDomainMergesTheCandlesItHolds(t *testing.T) {
+func TestKCandleBucketDomain_MergesTheCandlesItHolds(t *testing.T) {
 	bucketStart := testsupport.MustParseTime(t, "2026-09-02T10:00:00Z")
 	bucketDomain := NewKCandleBucketDomain(bucketStart, []KCandle{
 		buildBucketKCandle(t, "2026-09-02T10:00:00Z", "100", "130", "95", "120", "3"),
@@ -643,7 +643,7 @@ func TestKCandleBucketDomainMergesTheCandlesItHolds(t *testing.T) {
 	assert.True(t, decimal.RequireFromString("50").Equal(mergedKCandle.TakerBuyQuoteVolume.Decimal))
 }
 
-func TestKCandleBucketDomainKeepsUnreportedFiguresUnreported(t *testing.T) {
+func TestKCandleBucketDomain_KeepsUnreportedFiguresUnreported(t *testing.T) {
 	// A market without turnover must merge to absent turnover, not a confident zero.
 	unreportingKCandle := func(openTime string, volume string) KCandle {
 		kCandle := buildBucketKCandle(t, openTime, "100", "130", "95", "120", volume)
@@ -669,7 +669,7 @@ func TestKCandleBucketDomainKeepsUnreportedFiguresUnreported(t *testing.T) {
 	assert.True(t, decimal.RequireFromString("10").Equal(mergedKCandle.Volume))
 }
 
-func TestKCandleBucketDomainDecidesOpenAndCloseByOpenTimeNotByPosition(t *testing.T) {
+func TestKCandleBucketDomain_DecidesOpenAndCloseByOpenTimeNotByPosition(t *testing.T) {
 	bucketDomain := NewKCandleBucketDomain(
 		testsupport.MustParseTime(t, "2026-09-02T10:00:00Z"),
 		[]KCandle{
@@ -683,7 +683,7 @@ func TestKCandleBucketDomainDecidesOpenAndCloseByOpenTimeNotByPosition(t *testin
 	assert.True(t, decimal.RequireFromString("110").Equal(mergedKCandle.Close))
 }
 
-func TestKCandleBucketDomainHoldingOneCandleKeepsItsFiguresAsTheyAre(t *testing.T) {
+func TestKCandleBucketDomain_HoldingOneCandleKeepsItsFiguresAsTheyAre(t *testing.T) {
 	bucketStart := testsupport.MustParseTime(t, "2026-09-02T10:00:00Z")
 	bucketDomain := NewKCandleBucketDomain(bucketStart, []KCandle{
 		buildBucketKCandle(t, "2026-09-02T10:35:00Z", "100", "110", "90", "105", "4"),
@@ -699,7 +699,7 @@ func TestKCandleBucketDomainHoldingOneCandleKeepsItsFiguresAsTheyAre(t *testing.
 	assert.True(t, decimal.RequireFromString("4").Equal(mergedKCandle.Volume))
 }
 
-func TestKCandleBucketDomainToVoIsTheSameMergeInTheShapeAScriptSees(t *testing.T) {
+func TestKCandleBucketDomain_ToVoIsTheSameMergeInTheShapeAScriptSees(t *testing.T) {
 	bucketStart := testsupport.MustParseTime(t, "2026-09-02T10:00:00Z")
 	bucketDomain := NewKCandleBucketDomain(bucketStart, []KCandle{
 		buildBucketKCandle(t, "2026-09-02T10:00:00Z", "100", "130", "95", "120", "3"),
@@ -719,7 +719,7 @@ func TestKCandleBucketDomainToVoIsTheSameMergeInTheShapeAScriptSees(t *testing.T
 	assert.InDelta(t, 50.0, kCandleVo.TakerBuyQuoteVolume, 0.0001)
 }
 
-func TestKCandleBucketDomainToVoCarriesTheBucketsOpenTimeAsSeconds(t *testing.T) {
+func TestKCandleBucketDomain_ToVoCarriesTheBucketsOpenTimeAsSeconds(t *testing.T) {
 	// Scripts get the bucket's start as seconds so they can't reach the clock through a time value.
 	bucketStart := testsupport.MustParseTime(t, "2026-09-02T10:00:00Z")
 	bucketDomain := NewKCandleBucketDomain(bucketStart, []KCandle{
@@ -755,7 +755,7 @@ func buildSeriesDomain(t *testing.T, declaredInterval string, kCandles []KCandle
 	return NewKCandleSeriesDomain("BTCUSDT", intervalDomain, kCandles)
 }
 
-func TestKCandleSeriesDomainPutsEachCandleInItsOwnBucket(t *testing.T) {
+func TestKCandleSeriesDomain_PutsEachCandleInItsOwnBucket(t *testing.T) {
 	testCases := []struct {
 		name                 string
 		declaredInterval     string
@@ -804,7 +804,7 @@ func TestKCandleSeriesDomainPutsEachCandleInItsOwnBucket(t *testing.T) {
 	}
 }
 
-func TestKCandleSeriesDomainRunsEarliestFirstWhateverOrderItRead(t *testing.T) {
+func TestKCandleSeriesDomain_RunsEarliestFirstWhateverOrderItRead(t *testing.T) {
 	seriesDto := buildSeriesDomain(t, "1h", []KCandle{
 		buildSeriesKCandle(t, "2026-09-02T12:00:00Z", "105"),
 		buildSeriesKCandle(t, "2026-09-02T10:00:00Z", "105"),
@@ -820,7 +820,7 @@ func TestKCandleSeriesDomainRunsEarliestFirstWhateverOrderItRead(t *testing.T) {
 		})
 }
 
-func TestKCandleSeriesDomainMergesEveryCandleThatSharesABucket(t *testing.T) {
+func TestKCandleSeriesDomain_MergesEveryCandleThatSharesABucket(t *testing.T) {
 	seriesDto := buildSeriesDomain(t, "1h", []KCandle{
 		buildSeriesKCandle(t, "2026-09-02T10:00:00Z", "120"),
 		buildSeriesKCandle(t, "2026-09-02T10:05:00Z", "110"),
@@ -833,7 +833,7 @@ func TestKCandleSeriesDomainMergesEveryCandleThatSharesABucket(t *testing.T) {
 		"the bucket traded what both candles traded")
 }
 
-func TestKCandleSeriesDomainReadingNothingIsAnEmptySeries(t *testing.T) {
+func TestKCandleSeriesDomain_ReadingNothingIsAnEmptySeries(t *testing.T) {
 	seriesDto := buildSeriesDomain(t, "1h", []KCandle{}).ToDto()
 
 	assert.Empty(t, seriesDto.KCandles)
@@ -841,7 +841,7 @@ func TestKCandleSeriesDomainReadingNothingIsAnEmptySeries(t *testing.T) {
 	assert.Equal(t, "1h", seriesDto.Interval)
 }
 
-func TestKCandleSeriesDomainNamesTheIntervalItWasCutAt(t *testing.T) {
+func TestKCandleSeriesDomain_NamesTheIntervalItWasCutAt(t *testing.T) {
 	seriesDto := buildSeriesDomain(t, "", []KCandle{
 		buildSeriesKCandle(t, "2026-09-02T10:00:00Z", "105"),
 	}).ToDto()
@@ -849,7 +849,7 @@ func TestKCandleSeriesDomainNamesTheIntervalItWasCutAt(t *testing.T) {
 	assert.Equal(t, "1m", seriesDto.Interval, "declaring nothing means one minute")
 }
 
-func TestKCandleSeriesDomainBucketsAreHandedOutEarliestFirst(t *testing.T) {
+func TestKCandleSeriesDomain_BucketsAreHandedOutEarliestFirst(t *testing.T) {
 	// Consumers rely on the series guaranteeing time order regardless of read order.
 	seriesDomain := buildSeriesDomain(t, "1h", []KCandle{
 		buildSeriesKCandle(t, "2026-09-02T12:00:00Z", "120"),
@@ -865,7 +865,7 @@ func TestKCandleSeriesDomainBucketsAreHandedOutEarliestFirst(t *testing.T) {
 	assert.Equal(t, testsupport.MustParseTime(t, "2026-09-02T12:00:00Z"), buckets[2].ToDto().OpenTime)
 }
 
-func TestKCandleSeriesDomainBucketsLeaveOutTheStretchesNothingFellInto(t *testing.T) {
+func TestKCandleSeriesDomain_BucketsLeaveOutTheStretchesNothingFellInto(t *testing.T) {
 	// No candle is invented for a missing hour, since it would look real and imply flat trading.
 	seriesDomain := buildSeriesDomain(t, "1h", []KCandle{
 		buildSeriesKCandle(t, "2026-09-02T10:00:00Z", "100"),
@@ -879,7 +879,7 @@ func TestKCandleSeriesDomainBucketsLeaveOutTheStretchesNothingFellInto(t *testin
 	assert.Equal(t, testsupport.MustParseTime(t, "2026-09-02T12:00:00Z"), buckets[1].ToDto().OpenTime)
 }
 
-func TestKCandleSeriesDomainBucketsGatherEveryCandleOfTheSameStretch(t *testing.T) {
+func TestKCandleSeriesDomain_BucketsGatherEveryCandleOfTheSameStretch(t *testing.T) {
 	seriesDomain := buildSeriesDomain(t, "1h", []KCandle{
 		buildSeriesKCandle(t, "2026-09-02T10:00:00Z", "100"),
 		buildSeriesKCandle(t, "2026-09-02T10:05:00Z", "105"),
@@ -893,7 +893,7 @@ func TestKCandleSeriesDomainBucketsGatherEveryCandleOfTheSameStretch(t *testing.
 		"三根都併進同一格，收盤價來自最晚那一根")
 }
 
-func TestKCandleSeriesDomainBucketsOfNoCandlesIsEmptyRatherThanNothing(t *testing.T) {
+func TestKCandleSeriesDomain_BucketsOfNoCandlesIsEmptyRatherThanNothing(t *testing.T) {
 	seriesDomain := buildSeriesDomain(t, "1h", []KCandle{})
 
 	buckets := seriesDomain.Buckets()
@@ -948,7 +948,7 @@ func storedBars(t *testing.T, bars []pricedBar) []KCandle {
 	return kCandles
 }
 
-func TestSplitsAreRestored(t *testing.T) {
+func TestPriceAdjustmentDomain_SplitsAreRestored(t *testing.T) {
 	testCases := []struct {
 		name     string
 		bars     []pricedBar
@@ -997,7 +997,7 @@ func TestSplitsAreRestored(t *testing.T) {
 	}
 }
 
-func TestPricesThatNeverSplitAreLeftAlone(t *testing.T) {
+func TestPriceAdjustmentDomain_PricesThatNeverSplitAreLeftAlone(t *testing.T) {
 	testCases := []struct {
 		name   string
 		market market.MarketDomain
@@ -1023,7 +1023,7 @@ func TestPricesThatNeverSplitAreLeftAlone(t *testing.T) {
 	}
 }
 
-func TestASplitIsReadBetweenTheLastCloseAndTheFirstOpen(t *testing.T) {
+func TestPriceAdjustmentDomain_ASplitIsReadBetweenTheLastCloseAndTheFirstOpen(t *testing.T) {
 	stored := storedBars(t, []pricedBar{{"2025-06-17", "150"}, {"2025-06-18", "60"}})
 	stored[0].Close = decimal.NewFromInt(188)
 	stored[1].Open = decimal.NewFromInt(47)

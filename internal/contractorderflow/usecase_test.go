@@ -33,7 +33,7 @@ func contractOrderFlowAt(
 }
 
 // Each case reads the bar of 09:00 on one day, with noon of 13 October as the present.
-func TestADayIsReadFromTheSourceItsAgeCallsFor(t *testing.T) {
+func TestContractOrderFlowUseCase_ADayIsReadFromTheSourceItsAgeCallsFor(t *testing.T) {
 	errVenue := errors.New("venue refused")
 
 	testCases := []struct {
@@ -121,7 +121,7 @@ func TestADayIsReadFromTheSourceItsAgeCallsFor(t *testing.T) {
 	}
 }
 
-func TestAnInterruptedDayIsAskedOnlyForTheRestAndThenRemembered(t *testing.T) {
+func TestContractOrderFlowUseCase_AnInterruptedDayIsAskedOnlyForTheRestAndThenRemembered(t *testing.T) {
 	proxy := NewMockContractTradeHistoryProxy(t)
 	dayStart := orderFlowMorning.Truncate(24 * time.Hour)
 	halfPast, close := orderFlowMorning.Add(30*time.Minute), orderFlowMorning.Add(time.Hour)
@@ -156,7 +156,7 @@ func TestAnInterruptedDayIsAskedOnlyForTheRestAndThenRemembered(t *testing.T) {
 	assert.Equal(t, resumedBars, rememberedBars)
 }
 
-func TestRunsNeedingTheSameDayAtOnceFetchItOnce(t *testing.T) {
+func TestContractOrderFlowUseCase_RunsNeedingTheSameDayAtOnceFetchItOnce(t *testing.T) {
 	yesterday := orderFlowMorning.AddDate(0, 0, -1)
 	proxy := NewMockContractTradeHistoryProxy(t)
 	proxy.EXPECT().VisitDailyTrades(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).RunAndReturn(
@@ -184,7 +184,7 @@ func TestRunsNeedingTheSameDayAtOnceFetchItOnce(t *testing.T) {
 	runs.Wait()
 }
 
-func TestRunningOutOfTimeIsToldApartByWhoseTimeItWas(t *testing.T) {
+func TestContractOrderFlowUseCase_RunningOutOfTimeIsToldApartByWhoseTimeItWas(t *testing.T) {
 	testCases := []struct {
 		name          string
 		cancelsCaller bool
@@ -234,7 +234,7 @@ func TestRunningOutOfTimeIsToldApartByWhoseTimeItWas(t *testing.T) {
 	}
 }
 
-func TestARunNeedingNoOrderFlowKeepsItsBarsAsTheyAre(t *testing.T) {
+func TestContractOrderFlowUseCase_ARunNeedingNoOrderFlowKeepsItsBarsAsTheyAre(t *testing.T) {
 	held := orderFlowBarsHolding("1h", orderFlowMorning, orderFlowMorning)
 
 	bars, err := contractOrderFlowAt(NewMockContractTradeHistoryProxy(t), orderFlowNoon,
@@ -245,7 +245,7 @@ func TestARunNeedingNoOrderFlowKeepsItsBarsAsTheyAre(t *testing.T) {
 	assert.Equal(t, held.bars, bars)
 }
 
-func TestTheLeastRecentlyUsedDayIsForgottenFirst(t *testing.T) {
+func TestContractOrderFlowMemory_TheLeastRecentlyUsedDayIsForgottenFirst(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
 	firstDay := orderFlowMorning.Truncate(24 * time.Hour)
 	dayAt := func(offset int) ContractOrderFlowDayDomain {

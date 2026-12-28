@@ -97,7 +97,7 @@ func footprintsOf(
 	return footprints
 }
 
-func TestAMinuteIsTalliedByPriceLevel(t *testing.T) {
+func TestContractOrderFlowDayDomain_AMinuteIsTalliedByPriceLevel(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
 	held := orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning)
 	day := gatheredDay(t, priceStep, orderFlowMorning,
@@ -119,7 +119,7 @@ func TestAMinuteIsTalliedByPriceLevel(t *testing.T) {
 	}}, footprints)
 }
 
-func TestATradeOnTheCloseBelongsToTheNextBar(t *testing.T) {
+func TestContractOrderFlowDayDomain_ATradeOnTheCloseBelongsToTheNextBar(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
 	held := orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning.Add(time.Minute))
 	day := gatheredDay(t, priceStep, orderFlowMorning,
@@ -133,7 +133,7 @@ func TestATradeOnTheCloseBelongsToTheNextBar(t *testing.T) {
 	assert.Equal(t, []contractkcandle.OrderFlowPriceLevelVo{{Price: 84150, BuyVolume: 2, TradeCount: 1}}, footprints[1].Levels)
 }
 
-func TestACoarserBarAddsTheSameLevelAcrossItsMinutes(t *testing.T) {
+func TestContractOrderFlowDayDomain_ACoarserBarAddsTheSameLevelAcrossItsMinutes(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
 	held := orderFlowBarsHolding("1h", orderFlowMorning, orderFlowMorning.Add(59*time.Minute))
 	day := gatheredDay(t, priceStep, orderFlowMorning,
@@ -147,7 +147,7 @@ func TestACoarserBarAddsTheSameLevelAcrossItsMinutes(t *testing.T) {
 	assert.Equal(t, []contractkcandle.OrderFlowPriceLevelVo{{Price: 84150, BuyVolume: 4, TradeCount: 2}}, footprints[0].Levels)
 }
 
-func TestABarWithNoTradesHasAnEmptyFootprintAtThisRunsStep(t *testing.T) {
+func TestContractOrderFlowDayDomain_ABarWithNoTradesHasAnEmptyFootprintAtThisRunsStep(t *testing.T) {
 	priceStep := orderFlowStep(t, 25)
 	held := orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning)
 
@@ -160,7 +160,7 @@ func TestABarWithNoTradesHasAnEmptyFootprintAtThisRunsStep(t *testing.T) {
 	assert.Equal(t, 25.0, footprints[0].PriceStep)
 }
 
-func TestThePointOfControlIsTheBusiestLevel(t *testing.T) {
+func TestContractOrderFlowDayDomain_ThePointOfControlIsTheBusiestLevel(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
 	held := orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning)
 	day := gatheredDay(t, priceStep, orderFlowMorning,
@@ -175,7 +175,7 @@ func TestThePointOfControlIsTheBusiestLevel(t *testing.T) {
 	assert.Equal(t, -2.0, footprints[0].Delta)
 }
 
-func TestDaysMayBeGivenInAnyOrder(t *testing.T) {
+func TestContractOrderFlowDayDomain_DaysMayBeGivenInAnyOrder(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
 	lateNight := time.Date(2026, 10, 12, 23, 59, 0, 0, time.UTC)
 	held := orderFlowBarsHolding("1m", lateNight, lateNight.Add(time.Minute))
@@ -200,7 +200,7 @@ func tradesAtLevels(minute time.Time, levelCount int) []orderFlowTrade {
 	return trades
 }
 
-func TestABarMayHoldAThousandLevelsButNoMore(t *testing.T) {
+func TestOrderFlowReachDomain_ABarMayHoldAThousandLevelsButNoMore(t *testing.T) {
 	priceStep := orderFlowStep(t, 1)
 	held := orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning)
 	reach, err := held.reach(priceStep)
@@ -216,7 +216,7 @@ func TestABarMayHoldAThousandLevelsButNoMore(t *testing.T) {
 	assert.Contains(t, overError.Error(), "訂單流價位寬度太細，一格至多 1000 個價位")
 }
 
-func TestARunMayHoldTwoMillionLevelsButNoMore(t *testing.T) {
+func TestOrderFlowReachDomain_ARunMayHoldTwoMillionLevelsButNoMore(t *testing.T) {
 	priceStep := orderFlowStep(t, 1)
 	start := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 	// Two thousand full minutes make exactly two million levels; one more trade in the next minute is one too many.
@@ -262,7 +262,7 @@ func gatheredDays(
 	return days
 }
 
-func TestOrderFlowReachesThirtyOneCalendarDaysButNoMore(t *testing.T) {
+func TestOrderFlowReachDomain_ReachesThirtyOneCalendarDaysButNoMore(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
 	// From 00:00 on the 1st to the close of the last bar at 24:00 on the 31st is thirty-one days.
 	first := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
@@ -278,7 +278,7 @@ func TestOrderFlowReachesThirtyOneCalendarDaysButNoMore(t *testing.T) {
 	assert.Contains(t, thirtyTwoError.Error(), "訂單流一次至多涵蓋 31 天")
 }
 
-func TestAReachSpansTheDaysItsBarsTouch(t *testing.T) {
+func TestOrderFlowReachDomain_AReachSpansTheDaysItsBarsTouch(t *testing.T) {
 	lateNight := time.Date(2026, 10, 12, 23, 30, 0, 0, time.UTC)
 	held := orderFlowBarsHolding("1h", lateNight.Add(-30*time.Minute), lateNight.Add(89*time.Minute))
 
@@ -292,7 +292,7 @@ func TestAReachSpansTheDaysItsBarsTouch(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 10, 13, 1, 0, 0, 0, time.UTC), reach.End())
 }
 
-func TestADayGrowsOnlyByTheMinutesItDidNotHave(t *testing.T) {
+func TestContractOrderFlowDayDomain_ADayGrowsOnlyByTheMinutesItDidNotHave(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
 	firstLedger := NewOrderFlowMinuteLedgerDomain(priceStep)
 	firstLedger.Record(ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeCount: 1, TradeTime: orderFlowMorning, BuyerIsTaker: true})
@@ -313,7 +313,7 @@ func TestADayGrowsOnlyByTheMinutesItDidNotHave(t *testing.T) {
 	assert.Equal(t, 1.0, footprints[1].Levels[0].SellVolume)
 }
 
-func TestAWholeDayCoversAnyMomentAfterIt(t *testing.T) {
+func TestContractOrderFlowDayDomain_AWholeDayCoversAnyMomentAfterIt(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
 	day := gatheredDay(t, priceStep, orderFlowMorning)
 
@@ -322,7 +322,7 @@ func TestAWholeDayCoversAnyMomentAfterIt(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 10, 13, 0, 0, 0, 0, time.UTC), day.DayStart())
 }
 
-func TestAnInterruptedFetchTrustsOnlyTheMinutesBeforeItsLatestTrade(t *testing.T) {
+func TestOrderFlowMinuteLedgerDomain_AnInterruptedFetchTrustsOnlyTheMinutesBeforeItsLatestTrade(t *testing.T) {
 	ledger := NewOrderFlowMinuteLedgerDomain(orderFlowStep(t, 10))
 	ledger.Record(ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeTime: orderFlowMorning.Add(3*time.Minute + 59*time.Second)})
 
@@ -331,7 +331,7 @@ func TestAnInterruptedFetchTrustsOnlyTheMinutesBeforeItsLatestTrade(t *testing.T
 		"沒有比起點更新的成交時，可信到起點為止")
 }
 
-func TestARememberedDayGrowsInSizeWithWhatItHolds(t *testing.T) {
+func TestContractOrderFlowDayDomain_ARememberedDayGrowsInSizeWithWhatItHolds(t *testing.T) {
 	priceStep := orderFlowStep(t, 1)
 	empty := gatheredDay(t, priceStep, orderFlowMorning)
 	busy := gatheredDay(t, priceStep, orderFlowMorning, tradesAtLevels(orderFlowMorning, 100)...)
@@ -339,7 +339,7 @@ func TestARememberedDayGrowsInSizeWithWhatItHolds(t *testing.T) {
 	assert.Greater(t, busy.EstimatedBytes(), empty.EstimatedBytes()+100*16)
 }
 
-func TestARecordFoldingSeveralFillsCountsThemAll(t *testing.T) {
+func TestContractOrderFlowDayDomain_ARecordFoldingSeveralFillsCountsThemAll(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
 	ledger := NewOrderFlowMinuteLedgerDomain(priceStep)
 	ledger.Record(ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeCount: 3, TradeTime: orderFlowMorning, BuyerIsTaker: true})
@@ -350,7 +350,7 @@ func TestARecordFoldingSeveralFillsCountsThemAll(t *testing.T) {
 	assert.Equal(t, int64(3), footprints[0].Levels[0].TradeCount)
 }
 
-func TestOrderFlowPriceLevels(t *testing.T) {
+func TestOrderFlowPriceStepDomain_Levels(t *testing.T) {
 	testCases := []struct {
 		name          string
 		priceStep     float64
@@ -375,7 +375,7 @@ func TestOrderFlowPriceLevels(t *testing.T) {
 	}
 }
 
-func TestOrderFlowPriceStepsWithTheSameWidthShareAKey(t *testing.T) {
+func TestOrderFlowPriceStepDomain_StepsWithTheSameWidthShareAKey(t *testing.T) {
 	ten, _ := NewOrderFlowPriceStepDomain(10)
 	alsoTen, _ := NewOrderFlowPriceStepDomain(10.0)
 	twentyFive, _ := NewOrderFlowPriceStepDomain(25)
@@ -384,7 +384,7 @@ func TestOrderFlowPriceStepsWithTheSameWidthShareAKey(t *testing.T) {
 	assert.NotEqual(t, ten.Key(), twentyFive.Key())
 }
 
-func TestOrderFlowPriceStepIsNoFinerThanEightDecimals(t *testing.T) {
+func TestOrderFlowPriceStepDomain_IsNoFinerThanEightDecimals(t *testing.T) {
 	_, finestError := NewOrderFlowPriceStepDomain(0.00000001)
 	_, tooFineError := NewOrderFlowPriceStepDomain(0.000000009)
 

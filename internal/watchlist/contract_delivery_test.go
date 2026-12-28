@@ -104,7 +104,7 @@ func (c contractWatchlistRouterUnderTest) call(
 	return recorder
 }
 
-func TestContractWatchlistResponses(t *testing.T) {
+func TestContractWatchlistHandler_Responses(t *testing.T) {
 	t.Run("lists what the system knows about", func(t *testing.T) {
 		fixture := newContractWatchlistRouterUnderTest(t)
 		fixture.symbolRepository.EXPECT().List(mock.Anything).Return(
@@ -187,7 +187,7 @@ func TestContractWatchlistResponses(t *testing.T) {
 	})
 }
 
-func TestChangingTheContractWatchlistRefusesAVisitor(t *testing.T) {
+func TestContractWatchlistHandler_ChangingTheContractWatchlistRefusesAVisitor(t *testing.T) {
 	testCases := []struct {
 		method string
 		target string

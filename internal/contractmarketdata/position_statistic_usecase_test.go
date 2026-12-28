@@ -78,7 +78,7 @@ func (p positionStatisticUseCaseUnderTest) latestHeld(symbol string, statisticTi
 		ContractPositionStatistic{Symbol: symbol, StatisticTime: statisticTime}, true, nil).Once()
 }
 
-func TestPositionStatisticRoundAsksFromAnHourBehindTheLastHeldStatisticToNow(t *testing.T) {
+func TestContractPositionStatisticUseCase_PositionStatisticRoundAsksFromAnHourBehindTheLastHeldStatisticToNow(t *testing.T) {
 	underTest := newPositionStatisticUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT")
 	underTest.latestHeld("BTCUSDT", statisticMoment(9, 5))
@@ -97,7 +97,7 @@ func TestPositionStatisticRoundAsksFromAnHourBehindTheLastHeldStatisticToNow(t *
 	assert.Empty(t, report.SymbolReports[0].FetchFailureReason)
 }
 
-func TestPositionStatisticRoundStartsThirtyDaysBackForAContractNeverRecorded(t *testing.T) {
+func TestContractPositionStatisticUseCase_PositionStatisticRoundStartsThirtyDaysBackForAContractNeverRecorded(t *testing.T) {
 	underTest := newPositionStatisticUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT")
 	underTest.statisticRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
@@ -116,7 +116,7 @@ func TestPositionStatisticRoundStartsThirtyDaysBackForAContractNeverRecorded(t *
 	assert.Empty(t, report.SymbolReports[0].FetchFailureReason)
 }
 
-func TestPositionStatisticRoundAsksNothingWhenNothingCanBeAskedAboutYet(t *testing.T) {
+func TestContractPositionStatisticUseCase_PositionStatisticRoundAsksNothingWhenNothingCanBeAskedAboutYet(t *testing.T) {
 	// Only a latest statistic later than now — a clock set back — leaves no stretch.
 	underTest := newPositionStatisticUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT")
@@ -129,7 +129,7 @@ func TestPositionStatisticRoundAsksNothingWhenNothingCanBeAskedAboutYet(t *testi
 	assert.Empty(t, report.SymbolReports[0].FetchFailureReason)
 }
 
-func TestPositionStatisticRoundSkipsTheMomentMissingASplitAndStoresTheRest(t *testing.T) {
+func TestContractPositionStatisticUseCase_PositionStatisticRoundSkipsTheMomentMissingASplitAndStoresTheRest(t *testing.T) {
 	underTest := newPositionStatisticUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT")
 	underTest.latestHeld("BTCUSDT", statisticMoment(9, 0))
@@ -151,7 +151,7 @@ func TestPositionStatisticRoundSkipsTheMomentMissingASplitAndStoresTheRest(t *te
 	assert.Contains(t, symbolReport.SkippedRecords[0].Reason, "缺大戶多空持倉比")
 }
 
-func TestPositionStatisticRoundLeavesOneContractsFailureToItself(t *testing.T) {
+func TestContractPositionStatisticUseCase_PositionStatisticRoundLeavesOneContractsFailureToItself(t *testing.T) {
 	underTest := newPositionStatisticUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT", "ETHUSDT")
 	underTest.latestHeld("BTCUSDT", statisticMoment(9, 55))
@@ -173,7 +173,7 @@ func TestPositionStatisticRoundLeavesOneContractsFailureToItself(t *testing.T) {
 	assert.Equal(t, 1, report.SymbolReports[1].StoredCount)
 }
 
-func TestPositionStatisticRoundReportsStorageFailingForThatContract(t *testing.T) {
+func TestContractPositionStatisticUseCase_PositionStatisticRoundReportsStorageFailingForThatContract(t *testing.T) {
 	testCases := []struct {
 		name    string
 		arrange func(underTest positionStatisticUseCaseUnderTest)
@@ -205,7 +205,7 @@ func TestPositionStatisticRoundReportsStorageFailingForThatContract(t *testing.T
 	}
 }
 
-func TestPositionStatisticRoundAsksNothingOfAnEmptyWatchlist(t *testing.T) {
+func TestContractPositionStatisticUseCase_PositionStatisticRoundAsksNothingOfAnEmptyWatchlist(t *testing.T) {
 	underTest := newPositionStatisticUseCaseUnderTest(t)
 	underTest.watching()
 
@@ -215,7 +215,7 @@ func TestPositionStatisticRoundAsksNothingOfAnEmptyWatchlist(t *testing.T) {
 	assert.Empty(t, report.SymbolReports)
 }
 
-func TestPositionStatisticRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing.T) {
+func TestContractPositionStatisticUseCase_PositionStatisticRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing.T) {
 	underTest := newPositionStatisticUseCaseUnderTest(t)
 	underTest.symbolRepository.EXPECT().ListWatched(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
 
@@ -224,7 +224,7 @@ func TestPositionStatisticRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing
 	assert.ErrorContains(t, err, "storage unreachable")
 }
 
-func TestPositionStatisticRoundForOneContract(t *testing.T) {
+func TestContractPositionStatisticUseCase_PositionStatisticRoundForOneContract(t *testing.T) {
 	testCases := []struct {
 		name           string
 		symbol         string
@@ -268,7 +268,7 @@ func TestPositionStatisticRoundForOneContract(t *testing.T) {
 	}
 }
 
-func TestPositionStatisticRoundForOneContractPassesAStorageFailureOn(t *testing.T) {
+func TestContractPositionStatisticUseCase_PositionStatisticRoundForOneContractPassesAStorageFailureOn(t *testing.T) {
 	underTest := newPositionStatisticUseCaseUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("storage unreachable")).Once()
@@ -278,7 +278,7 @@ func TestPositionStatisticRoundForOneContractPassesAStorageFailureOn(t *testing.
 	assert.ErrorContains(t, err, "storage unreachable")
 }
 
-func TestPositionStatisticsReadBack(t *testing.T) {
+func TestContractPositionStatisticUseCase_PositionStatisticsReadBack(t *testing.T) {
 	testCases := []struct {
 		name            string
 		queryDto        kcandle.KCandleQueryDto
@@ -325,7 +325,7 @@ func TestPositionStatisticsReadBack(t *testing.T) {
 	}
 }
 
-func TestPositionStatisticRoundAsksAgainAboutAMomentSkippedBehindOnesThatWereStored(t *testing.T) {
+func TestContractPositionStatisticUseCase_PositionStatisticRoundAsksAgainAboutAMomentSkippedBehindOnesThatWereStored(t *testing.T) {
 	// 09:05 was skipped last round for a missing split while 09:10 was stored; now complete, 09:05 must be asked about
 	// and stored.
 	underTest := newPositionStatisticUseCaseUnderTest(t)
@@ -352,7 +352,7 @@ func TestPositionStatisticRoundAsksAgainAboutAMomentSkippedBehindOnesThatWereSto
 	assert.Equal(t, 1, report.SymbolReports[0].StoredCount)
 }
 
-func TestContractPositionStatisticUseCaseRecordsContractsThroughToStorage(t *testing.T) {
+func TestContractPositionStatisticUseCase_RecordsContractsThroughToStorage(t *testing.T) {
 	roundTime := time.Date(2026, 9, 23, 10, 0, 30, 0, time.UTC)
 	share := func(value string) decimal.NullDecimal {
 		return decimal.NewNullDecimal(decimal.RequireFromString(value))
@@ -408,7 +408,7 @@ func TestContractPositionStatisticUseCaseRecordsContractsThroughToStorage(t *tes
 }
 
 // Each case syncs 21 to 23 September; a day already holding 288 statistics is complete.
-func TestAStatisticHistorySyncWalksTheArchiveDayByDay(t *testing.T) {
+func TestContractPositionStatisticUseCase_AStatisticHistorySyncWalksTheArchiveDayByDay(t *testing.T) {
 	errDatabase := errors.New("database unreachable")
 	archived := func(statisticTime time.Time, openInterest decimal.NullDecimal) ContractPositionStatisticArchiveVo {
 		return ContractPositionStatisticArchiveVo{

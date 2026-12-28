@@ -56,7 +56,7 @@ func (m marginTierUseCaseUnderTest) registered(symbols ...string) {
 	m.symbolRepository.EXPECT().List(mock.Anything).Return(registeredSymbols, nil).Once()
 }
 
-func TestMaintenanceMarginRefreshReplacesTheLadderOfEveryRegisteredContractReported(t *testing.T) {
+func TestContractMaintenanceMarginTierUseCase_MaintenanceMarginRefreshReplacesTheLadderOfEveryRegisteredContractReported(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
 	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(
 		[]ContractMaintenanceMarginLadderVo{
@@ -87,7 +87,7 @@ func TestMaintenanceMarginRefreshReplacesTheLadderOfEveryRegisteredContractRepor
 	assert.Empty(t, refreshReport.RefusedLadders)
 }
 
-func TestMaintenanceMarginRefreshKeepsOnlyTheContractWhoseLadderCannotBeOne(t *testing.T) {
+func TestContractMaintenanceMarginTierUseCase_MaintenanceMarginRefreshKeepsOnlyTheContractWhoseLadderCannotBeOne(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
 	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(
 		[]ContractMaintenanceMarginLadderVo{
@@ -113,7 +113,7 @@ func TestMaintenanceMarginRefreshKeepsOnlyTheContractWhoseLadderCannotBeOne(t *t
 	assert.Contains(t, refreshReport.RefusedLadders[0].Reason, "分級重疊")
 }
 
-func TestMaintenanceMarginRefreshWritesNothingWhenNoRegisteredContractIsReported(t *testing.T) {
+func TestContractMaintenanceMarginTierUseCase_MaintenanceMarginRefreshWritesNothingWhenNoRegisteredContractIsReported(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
 	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(
 		[]ContractMaintenanceMarginLadderVo{{Symbol: "ETHUSDT", Tiers: []ContractMaintenanceMarginTierVo{
@@ -126,7 +126,7 @@ func TestMaintenanceMarginRefreshWritesNothingWhenNoRegisteredContractIsReported
 	assert.Equal(t, 0, refreshReport.RefreshedCount)
 }
 
-func TestMaintenanceMarginRefreshChangesNothingWhenItCannotFinish(t *testing.T) {
+func TestContractMaintenanceMarginTierUseCase_MaintenanceMarginRefreshChangesNothingWhenItCannotFinish(t *testing.T) {
 	testCases := []struct {
 		name          string
 		arrange       func(underTest marginTierUseCaseUnderTest)
@@ -170,7 +170,7 @@ func TestMaintenanceMarginRefreshChangesNothingWhenItCannotFinish(t *testing.T) 
 	}
 }
 
-func TestMaintenanceMarginTiersReadBack(t *testing.T) {
+func TestContractMaintenanceMarginTierUseCase_TiersReadBack(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
 	underTest.tierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").Return(
 		[]ContractMaintenanceMarginTier{
@@ -187,7 +187,7 @@ func TestMaintenanceMarginTiersReadBack(t *testing.T) {
 	assert.Equal(t, ladderConfirmedAt, tiers[1].ConfirmedAt)
 }
 
-func TestMaintenanceMarginTiersRefuseAQueryWithoutAContract(t *testing.T) {
+func TestContractMaintenanceMarginTierUseCase_TiersRefuseAQueryWithoutAContract(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
 
 	_, err := underTest.useCase.List(t.Context(), " ")
@@ -196,7 +196,7 @@ func TestMaintenanceMarginTiersRefuseAQueryWithoutAContract(t *testing.T) {
 	assert.ErrorContains(t, err, "必須指定交易標的")
 }
 
-func TestMaintenanceMarginTiersPassAStorageFailureOn(t *testing.T) {
+func TestContractMaintenanceMarginTierUseCase_TiersPassAStorageFailureOn(t *testing.T) {
 	underTest := newMarginTierUseCaseUnderTest(t)
 	underTest.tierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").Return(nil, errStorageUnreachable).Once()
 

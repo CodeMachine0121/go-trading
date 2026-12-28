@@ -46,7 +46,7 @@ func figure(value string) decimal.NullDecimal {
 	return decimal.NewNullDecimal(decimal.RequireFromString(value))
 }
 
-func TestNewContractKCandleDomainStoresEveryFigureWhenAllAreGiven(t *testing.T) {
+func TestContractKCandleDomain_StoresEveryFigureWhenAllAreGiven(t *testing.T) {
 	writeDto := validContractWriteDto()
 
 	contractDomain, err := NewContractKCandleDomain(writeDto, contractCurrentTime)
@@ -67,7 +67,7 @@ func TestNewContractKCandleDomainStoresEveryFigureWhenAllAreGiven(t *testing.T) 
 	assert.True(t, decimal.RequireFromString("85574.49072464").Equal(storedCandle.MarkClose))
 }
 
-func TestNewContractKCandleDomainRejectsAMissingFigure(t *testing.T) {
+func TestContractKCandleDomain_RejectsAMissingFigure(t *testing.T) {
 	testCases := []struct {
 		name            string
 		breakWriteDto   func(writeDto *ContractKCandleWriteDto)
@@ -123,7 +123,7 @@ func TestNewContractKCandleDomainRejectsAMissingFigure(t *testing.T) {
 	}
 }
 
-func TestNewContractKCandleDomainRejectsAnUnlawfulFigure(t *testing.T) {
+func TestContractKCandleDomain_RejectsAnUnlawfulFigure(t *testing.T) {
 	testCases := []struct {
 		name            string
 		breakWriteDto   func(writeDto *ContractKCandleWriteDto)
@@ -188,7 +188,7 @@ func TestNewContractKCandleDomainRejectsAnUnlawfulFigure(t *testing.T) {
 	}
 }
 
-func TestNewContractKCandleDomainAcceptsAZeroTradeCount(t *testing.T) {
+func TestContractKCandleDomain_AcceptsAZeroTradeCount(t *testing.T) {
 	writeDto := validContractWriteDto()
 	writeDto.TradeCount = tradeCountOf(0)
 
@@ -198,7 +198,7 @@ func TestNewContractKCandleDomainAcceptsAZeroTradeCount(t *testing.T) {
 	assert.Equal(t, int64(0), contractDomain.ToEntity().TradeCount)
 }
 
-func TestNewContractKCandleDomainAcceptsAMarkPriceFarFromTheLastPrice(t *testing.T) {
+func TestContractKCandleDomain_AcceptsAMarkPriceFarFromTheLastPrice(t *testing.T) {
 	writeDto := validContractWriteDto()
 	writeDto.Open = decimal.RequireFromString("100")
 	writeDto.High = decimal.RequireFromString("100")
@@ -217,7 +217,7 @@ func TestNewContractKCandleDomainAcceptsAMarkPriceFarFromTheLastPrice(t *testing
 	assert.True(t, decimal.RequireFromString("100000").Equal(storedCandle.MarkClose))
 }
 
-func TestNewContractKCandleDomainKeepsTheIndexPriceAndPremiumIndexAsGiven(t *testing.T) {
+func TestContractKCandleDomain_KeepsTheIndexPriceAndPremiumIndexAsGiven(t *testing.T) {
 	testCases := []struct {
 		name                                               string
 		premiumOpen, premiumHigh, premiumLow, premiumClose string
@@ -253,7 +253,7 @@ func TestNewContractKCandleDomainKeepsTheIndexPriceAndPremiumIndexAsGiven(t *tes
 	}
 }
 
-func TestNewContractKCandleDomainJudgesTheIndexPriceAndPremiumIndex(t *testing.T) {
+func TestContractKCandleDomain_JudgesTheIndexPriceAndPremiumIndex(t *testing.T) {
 	testCases := []struct {
 		name            string
 		breakWriteDto   func(writeDto *ContractKCandleWriteDto)
@@ -318,7 +318,7 @@ func TestNewContractKCandleDomainJudgesTheIndexPriceAndPremiumIndex(t *testing.T
 	}
 }
 
-func TestNewContractKCandleDomainAcceptsAnIndexPriceFarFromTheLastPrice(t *testing.T) {
+func TestContractKCandleDomain_AcceptsAnIndexPriceFarFromTheLastPrice(t *testing.T) {
 	writeDto := validContractWriteDto()
 	writeDto.Close = decimal.RequireFromString("90000")
 	writeDto.High = decimal.RequireFromString("90000")

@@ -10,7 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 )
 
-func TestContractKCandleHistorySyncRunKeepsTheCandlesAndTheStatisticsApart(t *testing.T) {
+func TestContractKCandleHistorySyncRun_KeepsTheCandlesAndTheStatisticsApart(t *testing.T) {
 	runDto := ContractKCandleHistorySyncRun{
 		StoredCount: 1000, SkippedCount: 4, FetchFailureReason: "candles refused",
 		PositionStatisticTotalDays: 181, PositionStatisticCompletedDays: 181,
@@ -27,14 +27,14 @@ func TestContractKCandleHistorySyncRunKeepsTheCandlesAndTheStatisticsApart(t *te
 	}, runDto.PositionStatistic)
 }
 
-func TestContractKCandleHistorySyncRunFromBeforeTheStatisticsHasNoneOfThem(t *testing.T) {
+func TestContractKCandleHistorySyncRun_FromBeforeTheStatisticsHasNoneOfThem(t *testing.T) {
 	runDto := ContractKCandleHistorySyncRun{StoredCount: 30, TotalChunks: 3}.ToDto()
 
 	assert.Equal(t, contractmarketdata.ContractPositionStatisticSyncProgressDto{}, runDto.PositionStatistic)
 	assert.Equal(t, 30, runDto.StoredCount)
 }
 
-func TestContractKCandleHistorySyncRunLeavesTheCandleFiguresWhereCallersAlreadyReadThem(t *testing.T) {
+func TestContractKCandleHistorySyncRun_LeavesTheCandleFiguresWhereCallersAlreadyReadThem(t *testing.T) {
 	encoded, err := json.Marshal(ContractKCandleHistorySyncRun{
 		ID: 7, StoredCount: 1000, PositionStatisticTotalDays: 181, PositionStatisticStoredCount: 500,
 	}.ToDto())

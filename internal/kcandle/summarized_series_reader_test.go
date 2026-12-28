@@ -47,7 +47,7 @@ func (s summarizedSpotSeriesUnderTest) expectSpotProbe(firstMissingDay time.Time
 		Return([]KCandle{{Symbol: "BTCUSDT", OpenTime: firstMissingDay}}, err).Once()
 }
 
-func TestSpotDailySeriesKeepsFiguresNoMinuteReportedUnreported(t *testing.T) {
+func TestKCandleUseCase_SpotDailySeriesKeepsFiguresNoMinuteReportedUnreported(t *testing.T) {
 	underTest := newSummarizedSpotSeriesUnderTest(t)
 	minuteWithoutQuoteVolume := KCandle{
 		Symbol: "BTCUSDT", OpenTime: octoberDay(11).Add(time.Hour),
@@ -76,7 +76,7 @@ func TestSpotDailySeriesKeepsFiguresNoMinuteReportedUnreported(t *testing.T) {
 	assert.True(t, series.KCandles[0].Volume.Equal(decimal.RequireFromString("1")))
 }
 
-func TestSpotCoarseSeriesReportsWhicheverReadFails(t *testing.T) {
+func TestKCandleUseCase_SpotCoarseSeriesReportsWhicheverReadFails(t *testing.T) {
 	failure := errors.New("storage unreachable")
 	testCases := []struct {
 		name    string
@@ -140,7 +140,7 @@ func spotMinuteAt(openTime time.Time, closePrice string) KCandle {
 	}
 }
 
-func TestSpotSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
+func TestKCandleUseCase_SpotSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
 	kCandleRepository := NewMockKCandleRepository(t)
 	summaryDayRepository := NewMockKCandleSummaryDayRepository(t)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
@@ -222,7 +222,7 @@ func TestSpotSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
 	require.Len(t, fourHourSeries.KCandles, 2)
 }
 
-func TestSummaryFlightCancelingOneWaiterDoesNotCancelSibling(t *testing.T) {
+func TestKCandleUseCase_SummaryFlightCancelingOneWaiterDoesNotCancelSibling(t *testing.T) {
 	underTest := newSummarizedSpotSeriesUnderTest(t)
 	dayMinutes := []KCandle{spotMinuteAt(octoberDay(11).Add(time.Hour), "100")}
 
@@ -293,7 +293,7 @@ func TestSummaryFlightCancelingOneWaiterDoesNotCancelSibling(t *testing.T) {
 	assert.Len(t, (<-siblingSeriesCh).KCandles, 1)
 }
 
-func TestSummaryFlightCancelingAllWaitersAbortsUnderlyingWorkAndEvictsKey(t *testing.T) {
+func TestKCandleUseCase_SummaryFlightCancelingAllWaitersAbortsUnderlyingWorkAndEvictsKey(t *testing.T) {
 	underTest := newSummarizedSpotSeriesUnderTest(t)
 	dayMinutes := []KCandle{spotMinuteAt(octoberDay(11).Add(time.Hour), "100")}
 
@@ -397,7 +397,7 @@ func bucketOpenTimes(candles []KCandle) []time.Time {
 	return openTimes
 }
 
-func TestSpotLatestBucketsAreReadStretchByStretch(t *testing.T) {
+func TestSummarizedSeriesReader_SpotLatestBucketsAreReadStretchByStretch(t *testing.T) {
 	failure := errors.New("storage unreachable")
 	dailySummaryOf := func(day int) KCandleSummaryDay {
 		return KCandleSummaryDay{Symbol: "BTCUSDT", Day: octoberDay(day), Revision: 1, Summarized: true,

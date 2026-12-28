@@ -46,7 +46,7 @@ func anchorCandle(openTime time.Time) ChartDrawingAnchorCandleDto {
 	}
 }
 
-func TestAssistantChartDrawingBatchDomainRefusesWithoutReadingTheMarket(t *testing.T) {
+func TestAssistantChartDrawingBatchDomain_RefusesWithoutReadingTheMarket(t *testing.T) {
 	cases := []struct {
 		name        string
 		batch       AssistantChartDrawingBatchDto
@@ -139,7 +139,7 @@ func TestAssistantChartDrawingBatchDomainRefusesWithoutReadingTheMarket(t *testi
 	})
 }
 
-func TestAssistantChartDrawingBatchDomainReadsOneBucketPerAnchorTime(t *testing.T) {
+func TestAssistantChartDrawingBatchDomain_ReadsOneBucketPerAnchorTime(t *testing.T) {
 	secondMoment := assistantAnchorMoment.Add(4 * time.Hour)
 	batch, err := NewAssistantChartDrawingBatchDomain(assistantBatch("4h",
 		AssistantChartDrawingWriteDto{Kind: "trendLine", Anchors: []AssistantChartDrawingAnchorWriteDto{
@@ -156,7 +156,7 @@ func TestAssistantChartDrawingBatchDomainReadsOneBucketPerAnchorTime(t *testing.
 	assert.Equal(t, "BTCUSDT", batch.Place().Symbol())
 }
 
-func TestAssistantChartDrawingBatchDomainPinsAnchorsToCandles(t *testing.T) {
+func TestAssistantChartDrawingBatchDomain_PinsAnchorsToCandles(t *testing.T) {
 	t.Run("a snap takes that price of the candle", func(t *testing.T) {
 		snapCases := map[string]string{"open": "61500", "high": "62400", "low": "61200", "close": "61800"}
 		for snapTo, expectedPrice := range snapCases {

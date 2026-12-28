@@ -69,7 +69,7 @@ func roundTheClockMarketCatalog() market.MarketCatalogDomain {
 	})
 }
 
-func TestChangingTheWatchlistRefusesAVisitor(t *testing.T) {
+func TestWatchlistHandler_ChangingTheWatchlistRefusesAVisitor(t *testing.T) {
 	testCases := []struct {
 		name   string
 		method string
@@ -92,7 +92,7 @@ func TestChangingTheWatchlistRefusesAVisitor(t *testing.T) {
 	}
 }
 
-func TestAnActivatedUserRemovesASymbolFromTheWatchlist(t *testing.T) {
+func TestWatchlistHandler_AnActivatedUserRemovesASymbolFromTheWatchlist(t *testing.T) {
 	fixture := newWatchlistRouterUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").
 		Return(tradingsymbol.TradingSymbol{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: true}, true, nil).Once()
@@ -108,7 +108,7 @@ func TestAnActivatedUserRemovesASymbolFromTheWatchlist(t *testing.T) {
 	assert.Equal(t, http.StatusNoContent, recorder.Code)
 }
 
-func TestAnActivatedUserAddsASymbolToTheWatchlist(t *testing.T) {
+func TestWatchlistHandler_AnActivatedUserAddsASymbolToTheWatchlist(t *testing.T) {
 	fixture := newWatchlistRouterUnderTest(t)
 	fixture.symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, market.MarketCrypto, "ETHUSDT").
 		Return(tradingsymbol.SymbolListingVo{IsListed: true}, nil).Once()
@@ -133,7 +133,7 @@ func TestAnActivatedUserAddsASymbolToTheWatchlist(t *testing.T) {
 	assert.Equal(t, http.StatusNoContent, recorder.Code)
 }
 
-func TestAWatchlistChangeThatFailsSaysWhoseFaultItIs(t *testing.T) {
+func TestWatchlistHandler_AWatchlistChangeThatFailsSaysWhoseFaultItIs(t *testing.T) {
 	testCases := []struct {
 		name            string
 		method          string

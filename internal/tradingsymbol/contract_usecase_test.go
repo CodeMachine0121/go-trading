@@ -36,7 +36,7 @@ func newContractSymbolUnderTest(t *testing.T) contractSymbolUnderTest {
 	}
 }
 
-func TestContractTradingSymbolUseCaseListsRegisteredSymbolsSortedByName(t *testing.T) {
+func TestContractTradingSymbolUseCase_ListsRegisteredSymbolsSortedByName(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.symbolRepository.EXPECT().List(mock.Anything).Return(
 		[]ContractTradingSymbol{
@@ -58,7 +58,7 @@ func TestContractTradingSymbolUseCaseListsRegisteredSymbolsSortedByName(t *testi
 	assert.False(t, contractSymbols[2].IsWatched)
 }
 
-func TestContractTradingSymbolUseCaseAddsAListedContract(t *testing.T) {
+func TestContractTradingSymbolUseCase_AddsAListedContract(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "1000PEPEUSDT").
 		Return(ContractSymbolListingVo{IsListed: true}, nil).Once()
@@ -71,7 +71,7 @@ func TestContractTradingSymbolUseCaseAddsAListedContract(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-func TestContractTradingSymbolUseCaseRefusesAContractTheVenueDoesNotList(t *testing.T) {
+func TestContractTradingSymbolUseCase_RefusesAContractTheVenueDoesNotList(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "NOSUCHPAIR").
 		Return(ContractSymbolListingVo{}, nil).Once()
@@ -81,7 +81,7 @@ func TestContractTradingSymbolUseCaseRefusesAContractTheVenueDoesNotList(t *test
 	assert.ErrorIs(t, err, ErrTradingSymbolNotInMarket)
 }
 
-func TestContractTradingSymbolUseCaseAddsNothingWhenTheVenueCannotBeReached(t *testing.T) {
+func TestContractTradingSymbolUseCase_AddsNothingWhenTheVenueCannotBeReached(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "BTCUSDT").
 		Return(ContractSymbolListingVo{}, errContractVenueUnreachable).Once()
@@ -91,7 +91,7 @@ func TestContractTradingSymbolUseCaseAddsNothingWhenTheVenueCannotBeReached(t *t
 	assert.ErrorIs(t, err, ErrMarketDataSourceUnavailable)
 }
 
-func TestContractTradingSymbolUseCaseRefusesANameItCannotRead(t *testing.T) {
+func TestContractTradingSymbolUseCase_RefusesANameItCannotRead(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 
 	addError := underTest.useCase.AddToWatchlist(t.Context(), "   ")
@@ -101,7 +101,7 @@ func TestContractTradingSymbolUseCaseRefusesANameItCannotRead(t *testing.T) {
 	assert.ErrorIs(t, removeError, ErrWatchlistEntryValidation)
 }
 
-func TestContractTradingSymbolUseCaseStopsFollowingWithoutForgettingTheContract(t *testing.T) {
+func TestContractTradingSymbolUseCase_StopsFollowingWithoutForgettingTheContract(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
@@ -114,7 +114,7 @@ func TestContractTradingSymbolUseCaseStopsFollowingWithoutForgettingTheContract(
 	assert.NoError(t, err)
 }
 
-func TestContractTradingSymbolUseCaseTreatsRemovingWhatIsNotFollowedAsDone(t *testing.T) {
+func TestContractTradingSymbolUseCase_TreatsRemovingWhatIsNotFollowedAsDone(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		ContractTradingSymbol{}, false, nil).Once()
@@ -128,7 +128,7 @@ func TestContractTradingSymbolUseCaseTreatsRemovingWhatIsNotFollowedAsDone(t *te
 	assert.NoError(t, alreadyStoppedError)
 }
 
-func TestContractTradingSymbolUseCasePassesStorageFailuresOn(t *testing.T) {
+func TestContractTradingSymbolUseCase_PassesStorageFailuresOn(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.symbolRepository.EXPECT().List(mock.Anything).Return(nil, errContractVenueUnreachable).Once()
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
@@ -141,7 +141,7 @@ func TestContractTradingSymbolUseCasePassesStorageFailuresOn(t *testing.T) {
 	assert.ErrorIs(t, removeError, errContractVenueUnreachable)
 }
 
-func TestContractTradingSymbolUseCaseBackfillsHeldSymbolsIdempotently(t *testing.T) {
+func TestContractTradingSymbolUseCase_BackfillsHeldSymbolsIdempotently(t *testing.T) {
 	t.Run("registers unregistered contracts holding candles as unwatched", func(t *testing.T) {
 		underTest := newContractSymbolUnderTest(t)
 		underTest.symbolRepository.EXPECT().List(mock.Anything).Return(
@@ -207,7 +207,7 @@ func reportedSpecificationOf(symbol string, tickSize string, fundingIntervalHour
 	}
 }
 
-func TestContractTradingSymbolUseCaseRecordsTheSpecificationWhenAddingAContract(t *testing.T) {
+func TestContractTradingSymbolUseCase_RecordsTheSpecificationWhenAddingAContract(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "BTCUSDT").Return(ContractSymbolListingVo{
 		IsListed: true, Specification: reportedSpecificationOf("BTCUSDT", "0.1", nil),
@@ -232,7 +232,7 @@ func TestContractTradingSymbolUseCaseRecordsTheSpecificationWhenAddingAContract(
 	assert.NoError(t, err)
 }
 
-func TestContractTradingSymbolUseCaseRefreshesEveryKnownContractTheVenueStillLists(t *testing.T) {
+func TestContractTradingSymbolUseCase_RefreshesEveryKnownContractTheVenueStillLists(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.symbolRepository.EXPECT().List(mock.Anything).Return([]ContractTradingSymbol{
 		{Symbol: "BTCUSDT", IsWatched: true, TickSize: decimal.NewNullDecimal(decimal.RequireFromString("0.1"))},
@@ -266,7 +266,7 @@ func TestContractTradingSymbolUseCaseRefreshesEveryKnownContractTheVenueStillLis
 	assert.Equal(t, 2, refreshedCount)
 }
 
-func TestContractTradingSymbolUseCaseRefreshLeavesOutASpecificationThatCannotBeOne(t *testing.T) {
+func TestContractTradingSymbolUseCase_RefreshLeavesOutASpecificationThatCannotBeOne(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.symbolRepository.EXPECT().List(mock.Anything).Return(
 		[]ContractTradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil).Once()
@@ -285,7 +285,7 @@ func TestContractTradingSymbolUseCaseRefreshLeavesOutASpecificationThatCannotBeO
 	assert.Equal(t, 1, refreshedCount)
 }
 
-func TestContractTradingSymbolUseCaseRefreshWritesNothingWhenNothingIsListed(t *testing.T) {
+func TestContractTradingSymbolUseCase_RefreshWritesNothingWhenNothingIsListed(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.symbolRepository.EXPECT().List(mock.Anything).Return(
 		[]ContractTradingSymbol{{Symbol: "OMGUSDT"}}, nil).Once()
@@ -298,7 +298,7 @@ func TestContractTradingSymbolUseCaseRefreshWritesNothingWhenNothingIsListed(t *
 	assert.Equal(t, 0, refreshedCount)
 }
 
-func TestContractTradingSymbolUseCaseRefreshChangesNothingWhenItCannotFinish(t *testing.T) {
+func TestContractTradingSymbolUseCase_RefreshChangesNothingWhenItCannotFinish(t *testing.T) {
 	testCases := []struct {
 		name          string
 		arrange       func(underTest contractSymbolUnderTest)
@@ -336,7 +336,7 @@ func TestContractTradingSymbolUseCaseRefreshChangesNothingWhenItCannotFinish(t *
 	}
 }
 
-func TestContractTradingSymbolUseCaseListsEachContractWithItsSpecification(t *testing.T) {
+func TestContractTradingSymbolUseCase_ListsEachContractWithItsSpecification(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	fourHours := 4
 	underTest.symbolRepository.EXPECT().List(mock.Anything).Return([]ContractTradingSymbol{
@@ -368,7 +368,7 @@ func TestContractTradingSymbolUseCaseListsEachContractWithItsSpecification(t *te
 	assert.Nil(t, listed[1].TradingSpecification)
 }
 
-func TestContractTradingSymbolUseCaseRefreshesSpecificationsThroughToStorage(t *testing.T) {
+func TestContractTradingSymbolUseCase_RefreshesSpecificationsThroughToStorage(t *testing.T) {
 	symbolRepository := NewMockContractTradingSymbolRepository(t)
 	lookupProxy := NewMockContractSymbolLookupProxy(t)
 	now := func() time.Time { return time.Date(2026, 9, 23, 0, 0, 0, 0, time.UTC) }

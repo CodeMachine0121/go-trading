@@ -23,7 +23,7 @@ func validWriteDto() KCandleWriteDto {
 	}
 }
 
-func TestNewKCandleDomainAcceptsACandleFromAMarketThatReportsFewerFigures(t *testing.T) {
+func TestKCandleDomain_AcceptsACandleFromAMarketThatReportsFewerFigures(t *testing.T) {
 	// Missing turnover is not a broken candle; it stays absent through storage instead of becoming zero.
 	writeDto := validWriteDto()
 	writeDto.QuoteVolume = decimal.NullDecimal{}
@@ -42,7 +42,7 @@ func TestNewKCandleDomainAcceptsACandleFromAMarketThatReportsFewerFigures(t *tes
 	assert.True(t, decimal.RequireFromString("11").Equal(storedKCandle.Volume))
 }
 
-func TestNewKCandleDomainAcceptsAnyWholeMinute(t *testing.T) {
+func TestKCandleDomain_AcceptsAnyWholeMinute(t *testing.T) {
 	// Candles now align to one minute, which still accepts times on the old five-minute mark.
 	currentTime := time.Date(2026, 8, 29, 9, 0, 0, 0, time.UTC)
 
@@ -68,7 +68,7 @@ func TestNewKCandleDomainAcceptsAnyWholeMinute(t *testing.T) {
 	}
 }
 
-func TestNewKCandleDomainRejectsBrokenRules(t *testing.T) {
+func TestKCandleDomain_RejectsBrokenRules(t *testing.T) {
 	currentTime := time.Date(2026, 8, 29, 9, 0, 0, 0, time.UTC)
 
 	testCases := []struct {
@@ -142,7 +142,7 @@ func TestNewKCandleDomainRejectsBrokenRules(t *testing.T) {
 	}
 }
 
-func TestNewKCandleDomainAcceptsValidCandles(t *testing.T) {
+func TestKCandleDomain_AcceptsValidCandles(t *testing.T) {
 	currentTime := time.Date(2026, 8, 29, 9, 0, 0, 0, time.UTC)
 
 	testCases := []struct {
@@ -189,7 +189,7 @@ func unreportedFigure() decimal.NullDecimal {
 	return decimal.NullDecimal{}
 }
 
-func TestAnUnreportedFigureIsNotZero(t *testing.T) {
+func TestOptionalFigureDomain_AnUnreportedFigureIsNotZero(t *testing.T) {
 	unreported := NewOptionalFigureDomain(unreportedFigure())
 	tradedNone := NewOptionalFigureDomain(reportedFigure("0"))
 
@@ -198,7 +198,7 @@ func TestAnUnreportedFigureIsNotZero(t *testing.T) {
 	assert.True(t, tradedNone.Value().Decimal.IsZero())
 }
 
-func TestPlusKeepsAnUnreportedFigureUnreported(t *testing.T) {
+func TestOptionalFigureDomain_PlusKeepsAnUnreportedFigureUnreported(t *testing.T) {
 	testCases := []struct {
 		name             string
 		accumulated      decimal.NullDecimal
@@ -246,7 +246,7 @@ func TestPlusKeepsAnUnreportedFigureUnreported(t *testing.T) {
 	}
 }
 
-func TestOnlyAReportedFigureCanBreakTheNoNegativesRule(t *testing.T) {
+func TestOptionalFigureDomain_OnlyAReportedFigureCanBreakTheNoNegativesRule(t *testing.T) {
 	testCases := []struct {
 		name               string
 		figure             decimal.NullDecimal
@@ -267,7 +267,7 @@ func TestOnlyAReportedFigureCanBreakTheNoNegativesRule(t *testing.T) {
 	}
 }
 
-func TestAnUnreportedFigureReachesAScriptAsZero(t *testing.T) {
+func TestOptionalFigureDomain_AnUnreportedFigureReachesAScriptAsZero(t *testing.T) {
 	// Scripts receive plain numbers, so "not reported" knowingly becomes zero here.
 	assert.InDelta(t, 0.0,
 		NewOptionalFigureDomain(unreportedFigure()).AsScriptFigure(), 0)

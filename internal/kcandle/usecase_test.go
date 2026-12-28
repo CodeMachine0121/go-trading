@@ -77,7 +77,7 @@ func newUseCaseUnderTest(t *testing.T) useCaseUnderTest {
 	}
 }
 
-func TestGetKCandlesInRange(t *testing.T) {
+func TestKCandleUseCase_GetKCandlesInRange(t *testing.T) {
 	t.Run("returns every candle in the range, earliest first", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
@@ -194,7 +194,7 @@ func TestGetKCandlesInRange(t *testing.T) {
 	})
 }
 
-func TestGetKCandleSeries(t *testing.T) {
+func TestKCandleUseCase_GetKCandleSeries(t *testing.T) {
 	t.Run("merges the candles of each bucket into one, earliest first", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
@@ -340,7 +340,7 @@ func TestGetKCandleSeries(t *testing.T) {
 	})
 }
 
-func TestSaveKCandle(t *testing.T) {
+func TestKCandleUseCase_SaveKCandle(t *testing.T) {
 	t.Run("stores the candle, auto-registers the symbol as unwatched, and returns what was stored", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
@@ -393,7 +393,7 @@ func TestSaveKCandle(t *testing.T) {
 	})
 }
 
-func TestGetKCandle(t *testing.T) {
+func TestKCandleUseCase_GetKCandle(t *testing.T) {
 	t.Run("returns the named candle", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
@@ -419,7 +419,7 @@ func TestGetKCandle(t *testing.T) {
 	})
 }
 
-func TestUpdateKCandle(t *testing.T) {
+func TestKCandleUseCase_UpdateKCandle(t *testing.T) {
 	t.Run("replaces the figures of an existing candle", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
@@ -456,7 +456,7 @@ func TestUpdateKCandle(t *testing.T) {
 	})
 }
 
-func TestDeleteKCandle(t *testing.T) {
+func TestKCandleUseCase_DeleteKCandle(t *testing.T) {
 	t.Run("removes the named candle", func(t *testing.T) {
 		fixture := newUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().Delete(mock.Anything, "BTCUSDT", at(9, 0)).Return(nil).Once()
@@ -480,7 +480,7 @@ func TestDeleteKCandle(t *testing.T) {
 
 // The use case turns the symbol into its market, which is what lets the series query know how many candles a stretch
 // holds.
-func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
+func TestKCandleUseCase_GetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 	// 09:00–13:30 in Taipei is 01:00–05:30 UTC; 2026-09-07 is a Monday.
 	dayStart := time.Date(2026, 9, 7, 3, 0, 0, 0, time.UTC)
 	dayEnd := dayStart.Add(24 * time.Hour)
@@ -575,7 +575,7 @@ func newRoundTheClockUseCaseUnderTest(t *testing.T) roundTheClockUseCaseUnderTes
 	}
 }
 
-func TestKCandleUseCaseSave(t *testing.T) {
+func TestKCandleUseCase_Save(t *testing.T) {
 	t.Run("stores a valid candle and hands back what was stored", func(t *testing.T) {
 		fixture := newRoundTheClockUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(kCandleAt(at(9, 0), "120"), nil).Once()
@@ -607,7 +607,7 @@ func TestKCandleUseCaseSave(t *testing.T) {
 	})
 }
 
-func TestKCandleUseCaseGetInRange(t *testing.T) {
+func TestKCandleUseCase_GetInRange(t *testing.T) {
 	t.Run("hands back the candles earliest first", func(t *testing.T) {
 		fixture := newRoundTheClockUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
@@ -635,7 +635,7 @@ func TestKCandleUseCaseGetInRange(t *testing.T) {
 	})
 }
 
-func TestKCandleUseCaseGetSeries(t *testing.T) {
+func TestKCandleUseCase_GetSeries(t *testing.T) {
 	t.Run("hands back one candle per bucket, earliest first", func(t *testing.T) {
 		fixture := newRoundTheClockUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
@@ -674,7 +674,7 @@ func TestKCandleUseCaseGetSeries(t *testing.T) {
 	})
 }
 
-func TestKCandleUseCaseGetUpdateDelete(t *testing.T) {
+func TestKCandleUseCase_GetUpdateDelete(t *testing.T) {
 	t.Run("hands back the named candle", func(t *testing.T) {
 		fixture := newRoundTheClockUseCaseUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindBySymbolAndOpenTime(mock.Anything, "BTCUSDT", at(9, 0)).Return(kCandleAt(at(9, 0), "110"), nil).Once()

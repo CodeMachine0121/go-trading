@@ -72,7 +72,7 @@ func (f fundingRateUseCaseUnderTest) nothingHeld(symbol string) {
 		ContractFundingRateSettlement{}, false, nil).Once()
 }
 
-func TestFundingRateRoundAsksOnlyForWhatCameAfterTheLastHeldSettlement(t *testing.T) {
+func TestContractFundingRateUseCase_FundingRateRoundAsksOnlyForWhatCameAfterTheLastHeldSettlement(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT")
 	underTest.latestHeld("BTCUSDT", settledAt(0))
@@ -95,7 +95,7 @@ func TestFundingRateRoundAsksOnlyForWhatCameAfterTheLastHeldSettlement(t *testin
 	assert.Empty(t, report.SymbolReports[0].FetchFailureReason)
 }
 
-func TestFundingRateRoundAsksFromTheFirstSettlementWhenNothingIsHeld(t *testing.T) {
+func TestContractFundingRateUseCase_FundingRateRoundAsksFromTheFirstSettlementWhenNothingIsHeld(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT")
 	underTest.nothingHeld("BTCUSDT")
@@ -113,7 +113,7 @@ func TestFundingRateRoundAsksFromTheFirstSettlementWhenNothingIsHeld(t *testing.
 	assert.Equal(t, 0, report.SymbolReports[0].SkippedCount)
 }
 
-func TestFundingRateRoundSkipsTheSettlementThatBreaksARuleAndStoresTheRest(t *testing.T) {
+func TestContractFundingRateUseCase_FundingRateRoundSkipsTheSettlementThatBreaksARuleAndStoresTheRest(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT")
 	underTest.latestHeld("BTCUSDT", settledAt(0))
@@ -137,7 +137,7 @@ func TestFundingRateRoundSkipsTheSettlementThatBreaksARuleAndStoresTheRest(t *te
 	assert.Contains(t, symbolReport.SkippedRecords[0].Reason, "結算當下的標記價格必須大於零")
 }
 
-func TestFundingRateRoundLeavesOneContractsFailureToItself(t *testing.T) {
+func TestContractFundingRateUseCase_FundingRateRoundLeavesOneContractsFailureToItself(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.watching("BTCUSDT", "ETHUSDT")
 	underTest.latestHeld("BTCUSDT", settledAt(0))
@@ -161,7 +161,7 @@ func TestFundingRateRoundLeavesOneContractsFailureToItself(t *testing.T) {
 	assert.Empty(t, report.SymbolReports[1].FetchFailureReason)
 }
 
-func TestFundingRateRoundReportsStorageFailingForThatContract(t *testing.T) {
+func TestContractFundingRateUseCase_FundingRateRoundReportsStorageFailingForThatContract(t *testing.T) {
 	testCases := []struct {
 		name    string
 		arrange func(underTest fundingRateUseCaseUnderTest)
@@ -194,7 +194,7 @@ func TestFundingRateRoundReportsStorageFailingForThatContract(t *testing.T) {
 	}
 }
 
-func TestFundingRateRoundAsksNothingOfAnEmptyWatchlist(t *testing.T) {
+func TestContractFundingRateUseCase_FundingRateRoundAsksNothingOfAnEmptyWatchlist(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.watching()
 
@@ -204,7 +204,7 @@ func TestFundingRateRoundAsksNothingOfAnEmptyWatchlist(t *testing.T) {
 	assert.Empty(t, report.SymbolReports)
 }
 
-func TestFundingRateRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing.T) {
+func TestContractFundingRateUseCase_FundingRateRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.symbolRepository.EXPECT().ListWatched(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
 
@@ -213,7 +213,7 @@ func TestFundingRateRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing.T) {
 	assert.ErrorContains(t, err, "storage unreachable")
 }
 
-func TestFundingRateRoundForOneContractCatchesUpARegisteredOne(t *testing.T) {
+func TestContractFundingRateUseCase_FundingRateRoundForOneContractCatchesUpARegisteredOne(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
@@ -231,7 +231,7 @@ func TestFundingRateRoundForOneContractCatchesUpARegisteredOne(t *testing.T) {
 	assert.Equal(t, 1, symbolReport.StoredCount)
 }
 
-func TestFundingRateRoundForOneContractRefusesWhatItCannotReach(t *testing.T) {
+func TestContractFundingRateUseCase_FundingRateRoundForOneContractRefusesWhatItCannotReach(t *testing.T) {
 	testCases := []struct {
 		name          string
 		symbol        string
@@ -258,7 +258,7 @@ func TestFundingRateRoundForOneContractRefusesWhatItCannotReach(t *testing.T) {
 	}
 }
 
-func TestFundingRateRoundForOneContractPassesAStorageFailureOn(t *testing.T) {
+func TestContractFundingRateUseCase_FundingRateRoundForOneContractPassesAStorageFailureOn(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("storage unreachable")).Once()
@@ -268,7 +268,7 @@ func TestFundingRateRoundForOneContractPassesAStorageFailureOn(t *testing.T) {
 	assert.ErrorContains(t, err, "storage unreachable")
 }
 
-func TestFundingRateSettlementsReadBackEarliestFirst(t *testing.T) {
+func TestContractFundingRateUseCase_SettlementsReadBackEarliestFirst(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, 4).Return(
 		[]ContractFundingRateSettlement{
@@ -286,7 +286,7 @@ func TestFundingRateSettlementsReadBackEarliestFirst(t *testing.T) {
 	assert.True(t, decimal.RequireFromString("-0.0002").Equal(settlements[1].FundingRate))
 }
 
-func TestFundingRateSettlementsRefuseAQueryTheyCannotAnswer(t *testing.T) {
+func TestContractFundingRateUseCase_SettlementsRefuseAQueryTheyCannotAnswer(t *testing.T) {
 	testCases := []struct {
 		name            string
 		queryDto        kcandle.KCandleQueryDto
@@ -315,7 +315,7 @@ func TestFundingRateSettlementsRefuseAQueryTheyCannotAnswer(t *testing.T) {
 	}
 }
 
-func TestFundingRateSettlementsPassAStorageFailureOn(t *testing.T) {
+func TestContractFundingRateUseCase_SettlementsPassAStorageFailureOn(t *testing.T) {
 	underTest := newFundingRateUseCaseUnderTest(t)
 	underTest.settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, errors.New("storage unreachable")).Once()
@@ -328,7 +328,7 @@ func TestFundingRateSettlementsPassAStorageFailureOn(t *testing.T) {
 	assert.NotErrorIs(t, err, ErrContractFundingRateSettlementValidation)
 }
 
-func TestContractFundingRateUseCaseCatchesContractsUpThroughToStorage(t *testing.T) {
+func TestContractFundingRateUseCase_CatchesContractsUpThroughToStorage(t *testing.T) {
 	roundTime := time.Date(2026, 9, 23, 9, 30, 0, 0, time.UTC)
 	settlement := ContractFundingRateSettlementVo{
 		Symbol:         "BTCUSDT",

@@ -83,7 +83,7 @@ func newContractFollowRouterUnderTest(t *testing.T, err error) contractFollowRou
 	}
 }
 
-func TestWatchingAContractIsRefusedWithTheStatusItsReasonCallsFor(t *testing.T) {
+func TestKCandleFollowHandler_WatchingAContractIsRefusedWithTheStatusItsReasonCallsFor(t *testing.T) {
 	testCases := []struct {
 		name             string
 		target           string
@@ -123,7 +123,7 @@ func TestWatchingAContractIsRefusedWithTheStatusItsReasonCallsFor(t *testing.T) 
 }
 
 // Contract updates use the same event shape as spot ones.
-func TestAContractUpdateIsWrittenAsOneEvent(t *testing.T) {
+func TestKCandleFollowHandler_AContractUpdateIsWrittenAsOneEvent(t *testing.T) {
 	router := newContractFollowRouterUnderTest(t, nil)
 
 	ctx, endTheRequest := context.WithCancel(context.Background())

@@ -20,7 +20,7 @@ func reportedSettlement(rate string, markPrice decimal.NullDecimal) ContractFund
 	}
 }
 
-func TestNewContractFundingRateSettlementDomainKeepsWhatTheVenueSettled(t *testing.T) {
+func TestContractFundingRateSettlementDomain_KeepsWhatTheVenueSettled(t *testing.T) {
 	testCases := []struct {
 		name              string
 		rate              string
@@ -57,7 +57,7 @@ func TestNewContractFundingRateSettlementDomainKeepsWhatTheVenueSettled(t *testi
 	}
 }
 
-func TestNewContractFundingRateSettlementDomainRefusesWhatCannotBeASettlement(t *testing.T) {
+func TestContractFundingRateSettlementDomain_RefusesWhatCannotBeASettlement(t *testing.T) {
 	testCases := []struct {
 		name            string
 		settlement      ContractFundingRateSettlementVo
@@ -92,7 +92,7 @@ func TestNewContractFundingRateSettlementDomainRefusesWhatCannotBeASettlement(t 
 	}
 }
 
-func TestNewContractFundingRateSettlementDomainKeepsTheMillisecondTheVenueNamed(t *testing.T) {
+func TestContractFundingRateSettlementDomain_KeepsTheMillisecondTheVenueNamed(t *testing.T) {
 	settlement := reportedSettlement("0.0001", figure("87000"))
 	settlement.SettlementTime = time.Date(2026, 9, 23, 8, 0, 0, int(time.Millisecond), time.UTC)
 

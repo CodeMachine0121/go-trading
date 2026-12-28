@@ -16,7 +16,7 @@ import (
 )
 
 // A database that hangs costs only what no longer fits in the queue, and every one dropped is named.
-func TestClosedCandlesBeyondTheQueueAreDroppedAndNamed(t *testing.T) {
+func TestKCandleFollowUseCase_ClosedCandlesBeyondTheQueueAreDroppedAndNamed(t *testing.T) {
 	logged := recordLog(t)
 	feed := newLiveFeed()
 	testBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) { return feed.kCandles, nil })
@@ -78,7 +78,7 @@ func newSnapshotFollowUnderTest(
 	return useCase
 }
 
-func TestASnapshotStoreThatFailsIsLoggedAndTheNextSightingStillWritten(t *testing.T) {
+func TestKCandleFollowUseCase_ASnapshotStoreThatFailsIsLoggedAndTheNextSightingStillWritten(t *testing.T) {
 	logged := recordLog(t)
 	snapshots := NewMockLiveKCandleSnapshotRepository(t)
 	observedAt := taipeiFollowAt(t, "2026-09-08T10:00:00+08:00").UTC()
@@ -113,7 +113,7 @@ func TestASnapshotStoreThatFailsIsLoggedAndTheNextSightingStillWritten(t *testin
 	assert.Contains(t, logged.text(), "live k candle follow: old snapshots could not be dropped: trim refused\n")
 }
 
-func TestARelayThatCannotReadIsToldAsStalledAndTriesAgainFromTheSamePlace(t *testing.T) {
+func TestKCandleFollowUseCase_ARelayThatCannotReadIsToldAsStalledAndTriesAgainFromTheSamePlace(t *testing.T) {
 	snapshots := NewMockLiveKCandleSnapshotRepository(t)
 	freshSince := taipeiFollowAt(t, "2026-09-08T09:00:00+08:00")
 	observedAt := taipeiFollowAt(t, "2026-09-08T09:59:59+08:00").UTC()

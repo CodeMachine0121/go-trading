@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestKCandleToDto(t *testing.T) {
+func TestKCandle_ToDto(t *testing.T) {
 	openTime := time.Date(2026, 8, 29, 9, 0, 0, 0, time.UTC)
 
 	testCases := []struct {
@@ -65,7 +65,7 @@ func TestKCandleToDto(t *testing.T) {
 	}
 }
 
-func TestKCandleToDtoHandsOutTheOpenTimeInUniversalTime(t *testing.T) {
+func TestKCandle_ToDtoHandsOutTheOpenTimeInUniversalTime(t *testing.T) {
 	elsewhere := time.FixedZone("UTC+8", 8*60*60)
 	openTimeElsewhere := time.Date(2026, 8, 29, 17, 0, 0, 0, elsewhere)
 

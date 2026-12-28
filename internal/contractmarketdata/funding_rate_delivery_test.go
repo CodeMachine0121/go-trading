@@ -39,7 +39,7 @@ func askFor(engine *gin.Engine, target string) *httptest.ResponseRecorder {
 	return recorder
 }
 
-func TestContractFundingRateSettlementResponses(t *testing.T) {
+func TestContractFundingRateSettlementHandler_Responses(t *testing.T) {
 	t.Run("reads a range earliest first", func(t *testing.T) {
 		engine, settlementRepository := fundingRateRouterUnderTest(t)
 		settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(

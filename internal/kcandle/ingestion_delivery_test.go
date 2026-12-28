@@ -61,7 +61,7 @@ func (b backfillRouterUnderTest) post(body string) *httptest.ResponseRecorder {
 	return recorder
 }
 
-func TestCatchingUpASymbolReportsWhatItCollected(t *testing.T) {
+func TestKCandleBackfillHandler_CatchingUpASymbolReportsWhatItCollected(t *testing.T) {
 	underTest := newBackfillRouterUnderTest(t)
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
 		tradingsymbol.TradingSymbol{
@@ -79,7 +79,7 @@ func TestCatchingUpASymbolReportsWhatItCollected(t *testing.T) {
 	assert.JSONEq(t, `{"symbolReports":[{"symbol":"BTCUSDT","market":"crypto","wasAsked":true,"storedCount":0,"skippedCount":0,"skippedKCandles":[],"skippedKCandlesTruncated":false,"fetchFailureReason":""}]}`, response.Body.String())
 }
 
-func TestCatchingUpAnswersWithASkippedListEvenWhenTheSourceWillNotAnswer(t *testing.T) {
+func TestKCandleBackfillHandler_CatchingUpAnswersWithASkippedListEvenWhenTheSourceWillNotAnswer(t *testing.T) {
 	// The skipped list must be [] rather than null on this path, where callers actually count it.
 	underTest := newBackfillRouterUnderTest(t)
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
@@ -97,7 +97,7 @@ func TestCatchingUpAnswersWithASkippedListEvenWhenTheSourceWillNotAnswer(t *test
 	assert.JSONEq(t, `{"symbolReports":[{"symbol":"BTCUSDT","market":"crypto","wasAsked":false,"storedCount":0,"skippedCount":0,"skippedKCandles":[],"skippedKCandlesTruncated":false,"fetchFailureReason":"source unavailable"}]}`, response.Body.String())
 }
 
-func TestCatchingUpASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
+func TestKCandleBackfillHandler_CatchingUpASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 	// An unknown symbol is the caller's to fix, so it must not look like an unavailable source.
 	underTest := newBackfillRouterUnderTest(t)
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "9999").
@@ -108,7 +108,7 @@ func TestCatchingUpASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, response.Code)
 }
 
-func TestCatchingUpWithNoSymbolNamedIsRefusedAsTheCallersMistake(t *testing.T) {
+func TestKCandleBackfillHandler_CatchingUpWithNoSymbolNamedIsRefusedAsTheCallersMistake(t *testing.T) {
 	underTest := newBackfillRouterUnderTest(t)
 
 	response := underTest.post(`{"symbol":"  "}`)
@@ -116,7 +116,7 @@ func TestCatchingUpWithNoSymbolNamedIsRefusedAsTheCallersMistake(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, response.Code)
 }
 
-func TestCatchingUpIsAnsweredAsThisSystemsFaultWhenStorageWillNotAnswer(t *testing.T) {
+func TestKCandleBackfillHandler_CatchingUpIsAnsweredAsThisSystemsFaultWhenStorageWillNotAnswer(t *testing.T) {
 	// The request is valid and worth retrying, so it must not be answered as a client error.
 	underTest := newBackfillRouterUnderTest(t)
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
@@ -127,7 +127,7 @@ func TestCatchingUpIsAnsweredAsThisSystemsFaultWhenStorageWillNotAnswer(t *testi
 	assert.Equal(t, http.StatusBadGateway, response.Code)
 }
 
-func TestCatchingUpRefusesAVisitorWithoutAskingTheSource(t *testing.T) {
+func TestKCandleBackfillHandler_CatchingUpRefusesAVisitorWithoutAskingTheSource(t *testing.T) {
 	underTest := newBackfillRouterUnderTest(t)
 
 	response := testsupport.RequestWithoutProof(underTest.engine, http.MethodPost, "/k-candles/backfill", `{"symbol":"BTCUSDT"}`)

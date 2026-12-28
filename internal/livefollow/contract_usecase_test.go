@@ -80,7 +80,7 @@ func oneContractFeed(t *testing.T) (*contractFollowTestBed, *liveFeed) {
 	}), feed
 }
 
-func TestAContractIsFollowedOnceHoweverManyWatchIt(t *testing.T) {
+func TestContractKCandleFollowUseCase_AContractIsFollowedOnceHoweverManyWatchIt(t *testing.T) {
 	testBed, feed := oneContractFeed(t)
 
 	firstViewer, firstViewerLeaves := context.WithCancel(context.Background())
@@ -106,7 +106,7 @@ func TestAContractIsFollowedOnceHoweverManyWatchIt(t *testing.T) {
 	assert.Equal(t, "64000.5", firstUpdateFrom(t, secondUpdates).KCandle.Close.String())
 }
 
-func TestAContractFollowEndsOnlyWithItsLastViewer(t *testing.T) {
+func TestContractKCandleFollowUseCase_AContractFollowEndsOnlyWithItsLastViewer(t *testing.T) {
 	testBed, feed := oneContractFeed(t)
 
 	firstViewer, firstViewerLeaves := context.WithCancel(context.Background())
@@ -128,7 +128,7 @@ func TestAContractFollowEndsOnlyWithItsLastViewer(t *testing.T) {
 }
 
 // A viewer arriving mid-candle is handed the shape so far rather than an empty chart.
-func TestAContractViewerArrivingMidCandleIsGivenTheShapeSoFar(t *testing.T) {
+func TestContractKCandleFollowUseCase_AContractViewerArrivingMidCandleIsGivenTheShapeSoFar(t *testing.T) {
 	testBed, feed := oneContractFeed(t)
 
 	firstViewer, firstViewerLeaves := context.WithCancel(context.Background())
@@ -147,7 +147,7 @@ func TestAContractViewerArrivingMidCandleIsGivenTheShapeSoFar(t *testing.T) {
 }
 
 // Watching a contract never touches the spot follow of the same code, and the reverse.
-func TestAContractAndTheSpotMarketOfTheSameCodeAreFollowedApart(t *testing.T) {
+func TestContractKCandleFollowUseCase_AContractAndTheSpotMarketOfTheSameCodeAreFollowedApart(t *testing.T) {
 	spotFeed := newLiveFeed()
 	spotBed := newFollowTestBed(t, func(string) (<-chan LiveKCandleVo, error) {
 		return spotFeed.kCandles, nil
@@ -174,7 +174,7 @@ func TestAContractAndTheSpotMarketOfTheSameCodeAreFollowedApart(t *testing.T) {
 		"合約觀看者收到的是合約的價格")
 }
 
-func TestOnlyAContractOnTheContractWatchlistIsFollowed(t *testing.T) {
+func TestContractKCandleFollowUseCase_OnlyAContractOnTheContractWatchlistIsFollowed(t *testing.T) {
 	testCases := []struct {
 		name            string
 		symbol          string
@@ -213,7 +213,7 @@ func TestOnlyAContractOnTheContractWatchlistIsFollowed(t *testing.T) {
 	}
 }
 
-func TestWatchingAContractFailsWhenItsEntryCannotBeRead(t *testing.T) {
+func TestContractKCandleFollowUseCase_WatchingAContractFailsWhenItsEntryCannotBeRead(t *testing.T) {
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("the database went away")).Once()
@@ -227,7 +227,7 @@ func TestWatchingAContractFailsWhenItsEntryCannotBeRead(t *testing.T) {
 }
 
 // What arrives is the last-price candle and nothing else.
-func TestAContractUpdateCarriesTheLastPriceCandle(t *testing.T) {
+func TestContractKCandleFollowUseCase_AContractUpdateCarriesTheLastPriceCandle(t *testing.T) {
 	testBed, feed := oneContractFeed(t)
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	defer viewerLeaves()
@@ -253,7 +253,7 @@ func TestAContractUpdateCarriesTheLastPriceCandle(t *testing.T) {
 }
 
 // The line going down is said; coming back gives the shape now and replays nothing.
-func TestAContractViewerIsToldOfAnOutageAndGivenTheShapeNowWhenItEnds(t *testing.T) {
+func TestContractKCandleFollowUseCase_AContractViewerIsToldOfAnOutageAndGivenTheShapeNowWhenItEnds(t *testing.T) {
 	firstFeed, secondFeed := newLiveFeed(), newLiveFeed()
 	testBed := newContractFollowTestBed(t, time.Nanosecond, func(attempt int) (<-chan LiveKCandleVo, error) {
 		if attempt == 1 {
@@ -277,7 +277,7 @@ func TestAContractViewerIsToldOfAnOutageAndGivenTheShapeNowWhenItEnds(t *testing
 }
 
 // A source that refuses outright is retried rather than given up on.
-func TestAContractSourceThatRefusesIsRetried(t *testing.T) {
+func TestContractKCandleFollowUseCase_AContractSourceThatRefusesIsRetried(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newContractFollowTestBed(t, time.Nanosecond, func(attempt int) (<-chan LiveKCandleVo, error) {
 		if attempt == 1 {
@@ -296,7 +296,7 @@ func TestAContractSourceThatRefusesIsRetried(t *testing.T) {
 }
 
 // Contracts never close and have no place ceiling, so a viewer is never told the market is shut or full.
-func TestAContractViewerIsNeverToldTheMarketIsShutOrFull(t *testing.T) {
+func TestContractKCandleFollowUseCase_AContractViewerIsNeverToldTheMarketIsShutOrFull(t *testing.T) {
 	testBed, feed := oneContractFeed(t)
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	defer viewerLeaves()
@@ -310,7 +310,7 @@ func TestAContractViewerIsNeverToldTheMarketIsShutOrFull(t *testing.T) {
 	assert.Equal(t, KCandleFollowStatusClosed, status)
 }
 
-func TestStoppingEndsEveryContractFollowAndTurnsLateViewersAway(t *testing.T) {
+func TestContractKCandleFollowUseCase_StoppingEndsEveryContractFollowAndTurnsLateViewersAway(t *testing.T) {
 	testBed, _ := oneContractFeed(t)
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	updates, _ := testBed.useCase.WatchContractKCandles(viewer, "BTCUSDT")
@@ -332,7 +332,7 @@ func TestStoppingEndsEveryContractFollowAndTurnsLateViewersAway(t *testing.T) {
 }
 
 // A late leaver of an earlier follow must never close a later follow's viewer holding the same id.
-func TestALateLeaverNeverClosesALaterContractFollowsViewer(t *testing.T) {
+func TestContractKCandleFollowUseCase_ALateLeaverNeverClosesALaterContractFollowsViewer(t *testing.T) {
 	testBed, _ := oneContractFeed(t)
 
 	firstViewer, firstViewerLeaves := context.WithCancel(context.Background())
@@ -350,7 +350,7 @@ func TestALateLeaverNeverClosesALaterContractFollowsViewer(t *testing.T) {
 }
 
 // A candle naming a contract this line does not carry is dropped rather than drawn on another chart.
-func TestACandleNamingAnotherContractIsDropped(t *testing.T) {
+func TestContractKCandleFollowUseCase_ACandleNamingAnotherContractIsDropped(t *testing.T) {
 	testBed, feed := oneContractFeed(t)
 	viewer, viewerLeaves := context.WithCancel(context.Background())
 	defer viewerLeaves()
@@ -367,7 +367,7 @@ func TestACandleNamingAnotherContractIsDropped(t *testing.T) {
 }
 
 // Watch status is checked only on arrival: a contract removed mid-watch keeps its viewer while newcomers are refused.
-func TestAContractTakenOffTheWatchlistMidWatchKeepsItsViewer(t *testing.T) {
+func TestContractKCandleFollowUseCase_AContractTakenOffTheWatchlistMidWatchKeepsItsViewer(t *testing.T) {
 	var readings atomic.Int64
 	now := func() time.Time {
 		return followStartedAt.Add(time.Duration(readings.Add(1)) * time.Second)
@@ -408,7 +408,7 @@ func TestAContractTakenOffTheWatchlistMidWatchKeepsItsViewer(t *testing.T) {
 
 // With a real ceiling, a new follow's first forming candle arrives at once and the next inside the ceiling is held
 // back.
-func TestTheFirstFormingContractCandleArrivesAtOnceAndTheNextIsThrottled(t *testing.T) {
+func TestContractKCandleFollowUseCase_TheFirstFormingContractCandleArrivesAtOnceAndTheNextIsThrottled(t *testing.T) {
 	feed := newLiveFeed()
 	testBed := newContractFollowTestBed(t, 10*time.Second, func(int) (<-chan LiveKCandleVo, error) {
 		return feed.kCandles, nil
@@ -431,7 +431,7 @@ func TestTheFirstFormingContractCandleArrivesAtOnceAndTheNextIsThrottled(t *test
 }
 
 // Shutting down closes every contract viewer's updates and turns later ones away.
-func TestStoppingTheContractLiveFollowEndsEveryViewer(t *testing.T) {
+func TestContractKCandleFollowUseCase_StoppingTheContractLiveFollowEndsEveryViewer(t *testing.T) {
 	now := func() time.Time { return time.Date(2026, 9, 24, 9, 0, 0, 0, time.UTC) }
 	liveMarketDataProxy := NewMockLiveMarketDataProxy(t)
 	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).

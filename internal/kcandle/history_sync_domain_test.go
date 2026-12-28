@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestKCandleHistorySyncCapacityAdmitsWhileAPlaceIsFree(t *testing.T) {
+func TestKCandleHistorySyncCapacityDomain_AdmitsWhileAPlaceIsFree(t *testing.T) {
 	testCases := []struct {
 		name                   string
 		maximumConcurrentSyncs int
@@ -28,7 +28,7 @@ func TestKCandleHistorySyncCapacityAdmitsWhileAPlaceIsFree(t *testing.T) {
 	}
 }
 
-func TestKCandleHistorySyncCapacityRefusesOnceEveryPlaceIsTaken(t *testing.T) {
+func TestKCandleHistorySyncCapacityDomain_RefusesOnceEveryPlaceIsTaken(t *testing.T) {
 	testCases := []struct {
 		name                   string
 		maximumConcurrentSyncs int

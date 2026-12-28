@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestContractSeriesSymbolReportDomainCountsEverySkipButNamesOnlyTheFirstFewHundred(t *testing.T) {
+func TestContractSeriesSymbolReportDomain_CountsEverySkipButNamesOnlyTheFirstFewHundred(t *testing.T) {
 	testCases := []struct {
 		name              string
 		skippedCount      int

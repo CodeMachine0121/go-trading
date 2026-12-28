@@ -44,7 +44,7 @@ func (t tradingSymbolRouterUnderTest) get() *httptest.ResponseRecorder {
 	return recorder
 }
 
-func TestListTradingSymbolsResponses(t *testing.T) {
+func TestTradingSymbolHandler_ListTradingSymbolsResponses(t *testing.T) {
 	t.Run("returns the registered markets sorted by name", func(t *testing.T) {
 		fixture := newTradingSymbolRouterUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
@@ -79,7 +79,7 @@ func TestListTradingSymbolsResponses(t *testing.T) {
 }
 
 // Only a context cancelled at the request can prove the handler passes the request's own context through.
-func TestTheRequestsOwnContextReachesStorage(t *testing.T) {
+func TestTradingSymbolHandler_TheRequestsOwnContextReachesStorage(t *testing.T) {
 	fixture := newTradingSymbolRouterUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).
 		RunAndReturn(func(ctx context.Context) ([]TradingSymbol, error) {

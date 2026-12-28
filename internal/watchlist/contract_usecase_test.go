@@ -95,7 +95,7 @@ func (c contractWatchlistUnderTest) withoutAnAccount() contractWatchlistUnderTes
 	return c
 }
 
-func TestContractApplicationCatchesAContractUpTheMomentItIsAdded(t *testing.T) {
+func TestContractWatchlistUseCase_ContractApplicationCatchesAContractUpTheMomentItIsAdded(t *testing.T) {
 	// Without this, a new contract holds nothing until next start-up, since the scheduled round
 	// only collects what closed since it last ran.
 	underTest := newContractWatchlistUnderTest(t).withoutAnAccount()
@@ -129,7 +129,7 @@ func TestContractApplicationCatchesAContractUpTheMomentItIsAdded(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-func TestContractApplicationKeepsTheContractOnTheWatchlistWhenTheCatchUpFails(t *testing.T) {
+func TestContractWatchlistUseCase_ContractApplicationKeepsTheContractOnTheWatchlistWhenTheCatchUpFails(t *testing.T) {
 	// The contract is still on the watchlist; the ordinary rounds will reach it anyway.
 	underTest := newContractWatchlistUnderTest(t).withoutAnAccount()
 	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "BTCUSDT").
@@ -143,7 +143,7 @@ func TestContractApplicationKeepsTheContractOnTheWatchlistWhenTheCatchUpFails(t 
 	assert.NoError(t, err)
 }
 
-func TestContractApplicationDoesNotCatchUpAContractItRefusedToAdd(t *testing.T) {
+func TestContractWatchlistUseCase_ContractApplicationDoesNotCatchUpAContractItRefusedToAdd(t *testing.T) {
 	underTest := newContractWatchlistUnderTest(t).withoutAnAccount()
 	underTest.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "NOSUCHPAIR").
 		Return(tradingsymbol.ContractSymbolListingVo{}, nil).Once()
@@ -153,7 +153,7 @@ func TestContractApplicationDoesNotCatchUpAContractItRefusedToAdd(t *testing.T) 
 	assert.ErrorIs(t, err, tradingsymbol.ErrTradingSymbolNotInMarket)
 }
 
-func TestContractApplicationListsAndStopsFollowingContracts(t *testing.T) {
+func TestContractWatchlistUseCase_ContractApplicationListsAndStopsFollowingContracts(t *testing.T) {
 	underTest := newContractWatchlistUnderTest(t)
 	underTest.symbolRepository.EXPECT().List(mock.Anything).Return(
 		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Once()
@@ -186,7 +186,7 @@ func (c catchUpRecords) Write(line []byte) (int, error) {
 	return len(line), nil
 }
 
-func TestContractApplicationSaysWhichSeriesCouldNotBeCaughtUpWhenAContractIsAdded(t *testing.T) {
+func TestContractWatchlistUseCase_ContractApplicationSaysWhichSeriesCouldNotBeCaughtUpWhenAContractIsAdded(t *testing.T) {
 	// A venue refusal comes back inside the report, not as an error, so it is distinguishable from
 	// a catch-up that found nothing.
 	records := catchUpRecords{lines: make(chan string, 64)}
@@ -262,7 +262,7 @@ func recordedWhile(t *testing.T, act func()) string {
 	return written
 }
 
-func TestContractApplicationFetchesTheMaintenanceMarginLadderWhenAContractIsAddedWithAnAccount(t *testing.T) {
+func TestContractWatchlistUseCase_ContractApplicationFetchesTheMaintenanceMarginLadderWhenAContractIsAddedWithAnAccount(t *testing.T) {
 	underTest := newContractWatchlistUnderTest(t)
 	underTest.addingBitcoinCatchesTheOtherSeriesUp()
 	underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(
@@ -285,7 +285,7 @@ func TestContractApplicationFetchesTheMaintenanceMarginLadderWhenAContractIsAdde
 	require.NoError(t, err)
 }
 
-func TestContractApplicationSaysNothingAboutTheLadderWhenThereIsNoAccount(t *testing.T) {
+func TestContractWatchlistUseCase_ContractApplicationSaysNothingAboutTheLadderWhenThereIsNoAccount(t *testing.T) {
 	underTest := newContractWatchlistUnderTest(t).withoutAnAccount()
 	underTest.addingBitcoinCatchesTheOtherSeriesUp()
 
@@ -296,7 +296,7 @@ func TestContractApplicationSaysNothingAboutTheLadderWhenThereIsNoAccount(t *tes
 	assert.NotContains(t, written, "maintenance margin")
 }
 
-func TestContractApplicationSaysWhenTheLadderCouldNotBeFetchedOrWasKept(t *testing.T) {
+func TestContractWatchlistUseCase_ContractApplicationSaysWhenTheLadderCouldNotBeFetchedOrWasKept(t *testing.T) {
 	testCases := []struct {
 		name     string
 		arrange  func(underTest contractWatchlistUnderTest)
@@ -329,7 +329,7 @@ func TestContractApplicationSaysWhenTheLadderCouldNotBeFetchedOrWasKept(t *testi
 	}
 }
 
-func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
+func TestContractWatchlistUseCase_RemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	// Once off the watchlist neither round asks about it, yet its stored data stays readable; the
 	// proxies carry no expectations, so any venue call fails.
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)

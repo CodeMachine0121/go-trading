@@ -20,7 +20,7 @@ func tierOf(tier int, floor string, cap string, rate string, amount string, leve
 	}
 }
 
-func TestContractMaintenanceMarginLadderDomainKeepsASensibleLadderInTierOrder(t *testing.T) {
+func TestContractMaintenanceMarginLadderDomain_KeepsASensibleLadderInTierOrder(t *testing.T) {
 	// Reported out of order: the ladder is read by tier, not by the order it arrived in.
 	ladder := ContractMaintenanceMarginLadderVo{Symbol: "btcusdt", Tiers: []ContractMaintenanceMarginTierVo{
 		tierOf(2, "50000", "250000", "0.005", "50", 100),
@@ -47,7 +47,7 @@ func TestContractMaintenanceMarginLadderDomainKeepsASensibleLadderInTierOrder(t 
 	assert.Equal(t, time.UTC, stored[1].ConfirmedAt.Location())
 }
 
-func TestContractMaintenanceMarginLadderDomainRefusesALadderThatCannotBeOne(t *testing.T) {
+func TestContractMaintenanceMarginLadderDomain_RefusesALadderThatCannotBeOne(t *testing.T) {
 	sensible := tierOf(1, "0", "50000", "0.004", "0", 125)
 	testCases := []struct {
 		name            string
@@ -93,7 +93,7 @@ func TestContractMaintenanceMarginLadderDomainRefusesALadderThatCannotBeOne(t *t
 	}
 }
 
-func TestContractMaintenanceMarginLadderDomainAcceptsTiersThatMeetEdgeToEdge(t *testing.T) {
+func TestContractMaintenanceMarginLadderDomain_AcceptsTiersThatMeetEdgeToEdge(t *testing.T) {
 	_, err := NewContractMaintenanceMarginLadderDomain(ContractMaintenanceMarginLadderVo{
 		Symbol: "BTCUSDT", Tiers: []ContractMaintenanceMarginTierVo{
 			tierOf(1, "0", "50000", "0", "0", 125),

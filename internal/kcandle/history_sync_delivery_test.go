@@ -145,7 +145,7 @@ func (h historySyncRouterUnderTest) answersNothingForEveryChunk() *market.KCandl
 	return firstAskedWindow
 }
 
-func TestSyncingHistoryReportsWhatItCollected(t *testing.T) {
+func TestKCandleHistorySyncHandler_SyncingHistoryReportsWhatItCollected(t *testing.T) {
 	underTest := newHistorySyncRouterUnderTest(t)
 	underTest.registersCrypto("BTCUSDT")
 	underTest.answersNothingForEveryChunk()
@@ -160,7 +160,7 @@ func TestSyncingHistoryReportsWhatItCollected(t *testing.T) {
 	awaitRunEnding(t, ended)
 }
 
-func TestLookingUpAHistorySyncAnswersWithWhereItGotTo(t *testing.T) {
+func TestKCandleHistorySyncHandler_LookingUpAHistorySyncAnswersWithWhereItGotTo(t *testing.T) {
 	// The returned identifier must lead to an observable run.
 	underTest := newHistorySyncRouterUnderTest(t)
 	finishedAt := time.Date(2026, 9, 7, 2, 0, 0, 0, time.UTC)
@@ -179,7 +179,7 @@ func TestLookingUpAHistorySyncAnswersWithWhereItGotTo(t *testing.T) {
 	assert.Contains(t, recorder.Body.String(), `"storedCount":43200`)
 }
 
-func TestLookingUpAHistorySyncSaysWhenThereIsNoSuchRun(t *testing.T) {
+func TestKCandleHistorySyncHandler_LookingUpAHistorySyncSaysWhenThereIsNoSuchRun(t *testing.T) {
 	testCases := []struct {
 		name               string
 		path               string
@@ -225,7 +225,7 @@ func TestLookingUpAHistorySyncSaysWhenThereIsNoSuchRun(t *testing.T) {
 	}
 }
 
-func TestSyncingHistoryReachesBackAsFarAsAsked(t *testing.T) {
+func TestKCandleHistorySyncHandler_SyncingHistoryReachesBackAsFarAsAsked(t *testing.T) {
 	// The figure in the body is the point of this route, so it must reach the window.
 	underTest := newHistorySyncRouterUnderTest(t)
 	underTest.registersCrypto("BTCUSDT")
@@ -238,7 +238,7 @@ func TestSyncingHistoryReachesBackAsFarAsAsked(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 9, 4, 0, 0, 0, 0, time.UTC), firstAskedWindow.StartTime)
 }
 
-func TestSyncingHistoryMapsEachRefusalOntoWhatTheCallerMustDoAboutIt(t *testing.T) {
+func TestKCandleHistorySyncHandler_SyncingHistoryMapsEachRefusalOntoWhatTheCallerMustDoAboutIt(t *testing.T) {
 	testCases := []struct {
 		name               string
 		body               string
@@ -372,7 +372,7 @@ func TestSyncingHistoryMapsEachRefusalOntoWhatTheCallerMustDoAboutIt(t *testing.
 	}
 }
 
-func TestSyncingHistoryOffersNoWayToChooseTheCoarseness(t *testing.T) {
+func TestKCandleHistorySyncHandler_SyncingHistoryOffersNoWayToChooseTheCoarseness(t *testing.T) {
 	// Only one candle kind is stored and coarser ones are computed, so no field for it exists.
 	underTest := newHistorySyncRouterUnderTest(t)
 	underTest.registersCrypto("BTCUSDT")
@@ -387,7 +387,7 @@ func TestSyncingHistoryOffersNoWayToChooseTheCoarseness(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 9, 6, 0, 0, 0, 0, time.UTC), firstAskedWindow.StartTime)
 }
 
-func TestHistorySyncRefusesAVisitor(t *testing.T) {
+func TestKCandleHistorySyncHandler_RefusesAVisitor(t *testing.T) {
 	testCases := []struct {
 		name   string
 		method string

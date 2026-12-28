@@ -28,7 +28,7 @@ func marginTierRouterUnderTest(t *testing.T) (*gin.Engine, *MockContractMaintena
 	return engine, tierRepository
 }
 
-func TestContractMaintenanceMarginTierResponses(t *testing.T) {
+func TestContractMaintenanceMarginTierHandler_Responses(t *testing.T) {
 	t.Run("reads a ladder first tier first", func(t *testing.T) {
 		engine, tierRepository := marginTierRouterUnderTest(t)
 		tierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").Return(

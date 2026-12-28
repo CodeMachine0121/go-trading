@@ -67,7 +67,7 @@ func writtenDuring(t *testing.T, underTest ingestionUnderTest, start func() erro
 	return written
 }
 
-func TestSpotHistorySyncWritesEveryStepOfARefusedWalk(t *testing.T) {
+func TestKCandleIngestionUseCase_SpotHistorySyncWritesEveryStepOfARefusedWalk(t *testing.T) {
 	underTest := newSpotHistorySyncUnderTest(t)
 	underTest.kCandleRepository.EXPECT().CountInRange(mock.Anything, "BTCUSDT", mock.Anything, mock.Anything).
 		Return(0, nil).Times(2)
@@ -97,7 +97,7 @@ func TestSpotHistorySyncWritesEveryStepOfARefusedWalk(t *testing.T) {
 	}, written)
 }
 
-func TestSpotHistorySyncThatPanicsIsLoggedAndClosedAsFailed(t *testing.T) {
+func TestKCandleIngestionUseCase_SpotHistorySyncThatPanicsIsLoggedAndClosedAsFailed(t *testing.T) {
 	logged := captureLog(t)
 	underTest := newSpotHistorySyncUnderTest(t)
 	underTest.kCandleRepository.EXPECT().CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -113,7 +113,7 @@ func TestSpotHistorySyncThatPanicsIsLoggedAndClosedAsFailed(t *testing.T) {
 	assert.Contains(t, logged.String(), " k candle history sync 41 panicked: storage went away mid-walk\ngoroutine ")
 }
 
-func TestSpotHistorySyncWritesProgressOnceAndTheEndingUpToThreeTimes(t *testing.T) {
+func TestKCandleIngestionUseCase_SpotHistorySyncWritesProgressOnceAndTheEndingUpToThreeTimes(t *testing.T) {
 	logged := captureLog(t)
 	underTest := newSpotHistorySyncUnderTest(t)
 	underTest.kCandleRepository.EXPECT().CountInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -163,7 +163,7 @@ func captureLog(t *testing.T) *bytes.Buffer {
 	return logged
 }
 
-func TestSpotHistorySyncReportsASymbolItCannotLookUp(t *testing.T) {
+func TestKCandleIngestionUseCase_SpotHistorySyncReportsASymbolItCannotLookUp(t *testing.T) {
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.TradingSymbol{}, false, errSourceUnreachable).Once()
