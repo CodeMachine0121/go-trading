@@ -66,22 +66,22 @@ func (u *ConnectorAuthorizationUseCase) DescribeAuthorizationServer() ConnectorA
 func (u *ConnectorAuthorizationUseCase) RegisterConnectorClient(
 	ctx context.Context, registrationDto ConnectorClientRegistrationDto,
 ) (ConnectorClientDto, error) {
-	registration, validationError := NewConnectorClientRegistrationDomain(
+	registration, err := NewConnectorClientRegistrationDomain(
 		registrationDto, u.authorizationPolicy.TrustedRedirectUris)
-	if validationError != nil {
-		return ConnectorClientDto{}, validationError
+	if err != nil {
+		return ConnectorClientDto{}, err
 	}
 
-	clientIdentifier, mintError := u.opaqueIdentifierProxy.Mint()
-	if mintError != nil {
-		return ConnectorClientDto{}, mintError
+	clientIdentifier, err := u.opaqueIdentifierProxy.Mint()
+	if err != nil {
+		return ConnectorClientDto{}, err
 	}
 
-	savedClient, saveError := u.connectorClientRepository.Save(
+	savedClient, err := u.connectorClientRepository.Save(
 		ctx,
 		registration.ToEntity(clientIdentifier.Value, u.now()))
-	if saveError != nil {
-		return ConnectorClientDto{}, saveError
+	if err != nil {
+		return ConnectorClientDto{}, err
 	}
 
 	return savedClient.ToDto(), nil
@@ -91,17 +91,17 @@ func (u *ConnectorAuthorizationUseCase) RegisterConnectorClient(
 func (u *ConnectorAuthorizationUseCase) Start(
 	ctx context.Context, startDto ConnectorAuthorizationStartDto,
 ) (ConnectorAuthorizationRedirectDto, error) {
-	connectorClient, findError := u.connectorClientRepository.FindByClientIdentifier(
+	connectorClient, err := u.connectorClientRepository.FindByClientIdentifier(
 		ctx, startDto.ClientIdentifier)
-	if findError != nil {
-		return ConnectorAuthorizationRedirectDto{}, findError
+	if err != nil {
+		return ConnectorAuthorizationRedirectDto{}, err
 	}
 
-	redirectUri, redirectUriError := NewConnectorClientDomain(
+	redirectUri, err := NewConnectorClientDomain(
 		connectorClient, u.authorizationPolicy.TrustedRedirectUris).
 		RegisteredRedirectUri(startDto.RedirectUri)
-	if redirectUriError != nil {
-		return ConnectorAuthorizationRedirectDto{}, redirectUriError
+	if err != nil {
+		return ConnectorAuthorizationRedirectDto{}, err
 	}
 
 	start := NewConnectorAuthorizationStartDomain(startDto, redirectUri)
@@ -109,9 +109,9 @@ func (u *ConnectorAuthorizationUseCase) Start(
 		return refusal, nil
 	}
 
-	requestIdentifier, mintError := u.opaqueIdentifierProxy.Mint()
-	if mintError != nil {
-		return ConnectorAuthorizationRedirectDto{}, mintError
+	requestIdentifier, err := u.opaqueIdentifierProxy.Mint()
+	if err != nil {
+		return ConnectorAuthorizationRedirectDto{}, err
 	}
 
 	if _, saveError := u.connectorAuthorizationRequestRepository.Save(
@@ -128,19 +128,19 @@ func (u *ConnectorAuthorizationUseCase) Start(
 func (u *ConnectorAuthorizationUseCase) GetRequest(
 	ctx context.Context, requestIdentifier string,
 ) (ConnectorAuthorizationRequestDto, error) {
-	authorizationRequest, openError := u.openAuthorizationRequest(
+	authorizationRequest, err := u.openAuthorizationRequest(
 		ctx, requestIdentifier)
-	if openError != nil {
-		return ConnectorAuthorizationRequestDto{}, openError
+	if err != nil {
+		return ConnectorAuthorizationRequestDto{}, err
 	}
 
-	connectorClient, findError := u.connectorClientRepository.FindByClientIdentifier(
+	connectorClient, err := u.connectorClientRepository.FindByClientIdentifier(
 		ctx, authorizationRequest.ConnectorClientIdentifier())
-	if errors.Is(findError, ErrConnectorClientNotFound) {
+	if errors.Is(err, ErrConnectorClientNotFound) {
 		return ConnectorAuthorizationRequestDto{}, ErrConnectorAuthorizationRequestNotFound
 	}
-	if findError != nil {
-		return ConnectorAuthorizationRequestDto{}, findError
+	if err != nil {
+		return ConnectorAuthorizationRequestDto{}, err
 	}
 
 	return authorizationRequest.ToDto(connectorClient.ClientName), nil
@@ -150,20 +150,20 @@ func (u *ConnectorAuthorizationUseCase) GetRequest(
 func (u *ConnectorAuthorizationUseCase) Approve(
 	ctx context.Context, requestIdentifier string, userID uint,
 ) (ConnectorAuthorizationRedirectDto, error) {
-	authorizationRequest, openError := u.openAuthorizationRequest(
+	authorizationRequest, err := u.openAuthorizationRequest(
 		ctx, requestIdentifier)
-	if openError != nil {
-		return ConnectorAuthorizationRedirectDto{}, openError
+	if err != nil {
+		return ConnectorAuthorizationRedirectDto{}, err
 	}
 
-	authorizationCode, mintError := u.opaqueIdentifierProxy.Mint()
-	if mintError != nil {
-		return ConnectorAuthorizationRedirectDto{}, mintError
+	authorizationCode, err := u.opaqueIdentifierProxy.Mint()
+	if err != nil {
+		return ConnectorAuthorizationRedirectDto{}, err
 	}
 
-	approvalRedirect, redirectError := authorizationRequest.ApprovalRedirect(authorizationCode.Value)
-	if redirectError != nil {
-		return ConnectorAuthorizationRedirectDto{}, redirectError
+	approvalRedirect, err := authorizationRequest.ApprovalRedirect(authorizationCode.Value)
+	if err != nil {
+		return ConnectorAuthorizationRedirectDto{}, err
 	}
 
 	now := u.now()
@@ -183,15 +183,15 @@ func (u *ConnectorAuthorizationUseCase) Approve(
 func (u *ConnectorAuthorizationUseCase) Deny(
 	ctx context.Context, requestIdentifier string,
 ) (ConnectorAuthorizationRedirectDto, error) {
-	authorizationRequest, openError := u.openAuthorizationRequest(
+	authorizationRequest, err := u.openAuthorizationRequest(
 		ctx, requestIdentifier)
-	if openError != nil {
-		return ConnectorAuthorizationRedirectDto{}, openError
+	if err != nil {
+		return ConnectorAuthorizationRedirectDto{}, err
 	}
 
-	denialRedirect, redirectError := authorizationRequest.DenialRedirect()
-	if redirectError != nil {
-		return ConnectorAuthorizationRedirectDto{}, redirectError
+	denialRedirect, err := authorizationRequest.DenialRedirect()
+	if err != nil {
+		return ConnectorAuthorizationRedirectDto{}, err
 	}
 
 	if denyError := u.connectorAuthorizationRequestRepository.Deny(
@@ -207,10 +207,10 @@ func (u *ConnectorAuthorizationUseCase) Deny(
 func (u *ConnectorAuthorizationUseCase) openAuthorizationRequest(
 	ctx context.Context, requestIdentifier string,
 ) (ConnectorAuthorizationRequestDomain, error) {
-	storedRequest, findError := u.connectorAuthorizationRequestRepository.
+	storedRequest, err := u.connectorAuthorizationRequestRepository.
 		FindByRequestIdentifier(ctx, requestIdentifier)
-	if findError != nil {
-		return ConnectorAuthorizationRequestDomain{}, findError
+	if err != nil {
+		return ConnectorAuthorizationRequestDomain{}, err
 	}
 
 	authorizationRequest := NewConnectorAuthorizationRequestDomain(
@@ -242,9 +242,9 @@ func (u *ConnectorAuthorizationUseCase) IssueConnectorTokens(
 func (u *ConnectorAuthorizationUseCase) ExchangeAuthorizationCode(
 	ctx context.Context, exchangeDto ConnectorAuthorizationCodeExchangeDto,
 ) (ConnectorTokensDto, error) {
-	exchange, validationError := NewConnectorAuthorizationCodeExchangeDomain(exchangeDto)
-	if validationError != nil {
-		return ConnectorTokensDto{}, validationError
+	exchange, err := NewConnectorAuthorizationCodeExchangeDomain(exchangeDto)
+	if err != nil {
+		return ConnectorTokensDto{}, err
 	}
 
 	if _, clientError := u.connectorClientRepository.FindByClientIdentifier(
@@ -253,9 +253,9 @@ func (u *ConnectorAuthorizationUseCase) ExchangeAuthorizationCode(
 	}
 
 	codeDigest := u.opaqueIdentifierProxy.DigestOf(exchange.Code())
-	authorizationCode, findError := u.singleUseCodes.unredeemed(ctx, codeDigest)
-	if findError != nil {
-		return ConnectorTokensDto{}, findError
+	authorizationCode, err := u.singleUseCodes.unredeemed(ctx, codeDigest)
+	if err != nil {
+		return ConnectorTokensDto{}, err
 	}
 
 	now := u.now()
@@ -272,24 +272,24 @@ func (u *ConnectorAuthorizationUseCase) ExchangeAuthorizationCode(
 		return ConnectorTokensDto{}, userError
 	}
 
-	refreshToken, mintError := u.refreshTokenProxy.Mint()
-	if mintError != nil {
-		return ConnectorTokensDto{}, mintError
+	refreshToken, err := u.refreshTokenProxy.Mint()
+	if err != nil {
+		return ConnectorTokensDto{}, err
 	}
 
-	accessToken, issueError := u.accessTokenProxy.Issue(
+	accessToken, err := u.accessTokenProxy.Issue(
 		authorizationCode.ToAccessTokenClaims(now.Add(u.sessionLifetimes.AccessToken)))
-	if issueError != nil {
-		return ConnectorTokensDto{}, issueError
+	if err != nil {
+		return ConnectorTokensDto{}, err
 	}
 
-	savedSession, redeemError := u.singleUseCodes.redeem(
+	savedSession, err := u.singleUseCodes.redeem(
 		ctx, codeDigest, authorizationCode.ID(),
 		authorizationCode.ToSession(refreshToken.Digest, now,
 			u.sessionLifetimes.RefreshToken),
 	)
-	if redeemError != nil {
-		return ConnectorTokensDto{}, redeemError
+	if err != nil {
+		return ConnectorTokensDto{}, err
 	}
 
 	return NewConnectorTokensDomain(user.SessionTokensVo{
@@ -307,9 +307,9 @@ func (u *ConnectorAuthorizationUseCase) RenewConnectorSession(
 		return ConnectorTokensDto{}, ErrConnectorTokenRequestInvalid
 	}
 
-	sessionTokens, now, renewError := u.sessionRotator.RotateSession(ctx, renewalDto)
-	if renewError != nil {
-		return ConnectorTokensDto{}, renewError
+	sessionTokens, now, err := u.sessionRotator.RotateSession(ctx, renewalDto)
+	if err != nil {
+		return ConnectorTokensDto{}, err
 	}
 
 	return NewConnectorTokensDomain(sessionTokens, now).ToDto(), nil
@@ -323,23 +323,23 @@ func (u *ConnectorAuthorizationUseCase) IntrospectAccessToken(
 		return AccessTokenIntrospectionDto{Active: false}, nil
 	}
 
-	claims, claimsError := u.accessTokenProxy.ClaimsOf(accessToken)
-	if claimsError != nil {
+	claims, err := u.accessTokenProxy.ClaimsOf(accessToken)
+	if err != nil {
 		return AccessTokenIntrospectionDto{Active: false}, nil
 	}
 
-	_, findError := u.userIdentityRecaller.RecallOrFetch(
+	_, err = u.userIdentityRecaller.RecallOrFetch(
 		ctx,
 		claims.UserID,
 		func(fetchContext context.Context) (user.User, error) {
 			return u.userReader.FindByID(fetchContext, claims.UserID)
 		},
 	)
-	if errors.Is(findError, user.ErrUserNotFound) {
+	if errors.Is(err, user.ErrUserNotFound) {
 		return AccessTokenIntrospectionDto{Active: false}, nil
 	}
-	if findError != nil {
-		return AccessTokenIntrospectionDto{}, findError
+	if err != nil {
+		return AccessTokenIntrospectionDto{}, err
 	}
 
 	subject := strconv.FormatUint(uint64(claims.UserID), 10)

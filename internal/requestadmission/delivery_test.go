@@ -204,9 +204,9 @@ func TestRequestBodyLimitAcceptsUpToTheLimitAndRefusesBeyond(t *testing.T) {
 			engine := gin.New()
 			engine.Use(NewRequestBodyLimitMiddleware(bodyLimitBytes).Handle)
 			engine.POST("/strategy-scripts", func(ginContext *gin.Context) {
-				body, readError := io.ReadAll(ginContext.Request.Body)
+				body, err := io.ReadAll(ginContext.Request.Body)
 				readBytes = len(body)
-				if readError != nil {
+				if err != nil {
 					ginContext.Status(http.StatusBadRequest)
 					return
 				}

@@ -28,8 +28,8 @@ func TestBinanceTradingKeyToDtoShowsTheTailMarketsAndTimeOnly(t *testing.T) {
 	assert.Equal(t, []string{"spot", "contract"}, binanceTradingKeyDto.TradableMarkets)
 	assert.Equal(t, time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC), binanceTradingKeyDto.ConfiguredAt)
 
-	serialized, marshalError := json.Marshal(binanceTradingKeyDto)
-	require.NoError(t, marshalError)
+	serialized, err := json.Marshal(binanceTradingKeyDto)
+	require.NoError(t, err)
 	assert.NotContains(t, string(serialized), "sealed-secret-key")
 	assert.NotContains(t, string(serialized), "sealed-api-key")
 }
@@ -41,8 +41,8 @@ func TestBinanceTradingKeyToStatusDtoShowsNoPartOfTheKey(t *testing.T) {
 	assert.Equal(t, []string{"contract"}, statusDto.TradableMarkets)
 	assert.Equal(t, time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC), statusDto.ConfiguredAt)
 
-	serialized, marshalError := json.Marshal(statusDto)
-	require.NoError(t, marshalError)
+	serialized, err := json.Marshal(statusDto)
+	require.NoError(t, err)
 	assert.NotContains(t, string(serialized), "a1b2")
 	assert.NotContains(t, string(serialized), "sealed")
 }

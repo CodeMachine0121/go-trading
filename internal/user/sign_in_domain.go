@@ -39,8 +39,8 @@ type SignInDomain struct {
 
 // NewSignInDomain refuses blank or malformed input before storage is queried, so the store is never asked a question that reveals who is registered.
 func NewSignInDomain(signInDto SignInDto) (SignInDomain, error) {
-	email, emailError := NewEmailDomain(signInDto.Email)
-	if emailError != nil {
+	email, err := NewEmailDomain(signInDto.Email)
+	if err != nil {
 		return SignInDomain{}, ErrCredentialsRejected
 	}
 
@@ -162,9 +162,9 @@ type PasswordChangeDomain struct {
 
 // NewPasswordChangeDomain judges the new password before the pair so the refusal is the one that must be fixed regardless; the current password is not judged, since it may predate current rules.
 func NewPasswordChangeDomain(passwordChangeDto PasswordChangeDto) (PasswordChangeDomain, error) {
-	newPassword, passwordError := NewPasswordDomain(passwordChangeDto.NewPassword)
-	if passwordError != nil {
-		return PasswordChangeDomain{}, passwordError
+	newPassword, err := NewPasswordDomain(passwordChangeDto.NewPassword)
+	if err != nil {
+		return PasswordChangeDomain{}, err
 	}
 
 	// Compared exactly as typed, since blanks and capitals are part of a password.

@@ -28,13 +28,13 @@ func NewTelegramDeliveryUseCase(
 func (u *TelegramDeliveryUseCase) GetSetting(
 	ctx context.Context, userID uint,
 ) (TelegramDeliveryDto, error) {
-	delivery, findError := u.telegramDeliveryRepository.FindByUser(
+	delivery, err := u.telegramDeliveryRepository.FindByUser(
 		ctx, userID)
-	if errors.Is(findError, ErrTelegramDeliveryNotConfigured) {
+	if errors.Is(err, ErrTelegramDeliveryNotConfigured) {
 		return TelegramDeliveryDto{Configured: false}, nil
 	}
-	if findError != nil {
-		return TelegramDeliveryDto{}, findError
+	if err != nil {
+		return TelegramDeliveryDto{}, err
 	}
 
 	return delivery.ToDto(), nil
@@ -44,21 +44,21 @@ func (u *TelegramDeliveryUseCase) GetSetting(
 func (u *TelegramDeliveryUseCase) SaveSetting(
 	ctx context.Context, userID uint, writeDto TelegramDeliveryWriteDto,
 ) (TelegramDeliveryDto, error) {
-	deliverySetting, validationError := NewTelegramDeliveryDomain(writeDto)
-	if validationError != nil {
-		return TelegramDeliveryDto{}, validationError
+	deliverySetting, err := NewTelegramDeliveryDomain(writeDto)
+	if err != nil {
+		return TelegramDeliveryDto{}, err
 	}
 
-	sealedBotToken, sealError := u.secretSealProxy.Seal(
+	sealedBotToken, err := u.secretSealProxy.Seal(
 		deliverySetting.BotToken())
-	if sealError != nil {
-		return TelegramDeliveryDto{}, sealError
+	if err != nil {
+		return TelegramDeliveryDto{}, err
 	}
 
-	savedDelivery, saveError := u.telegramDeliveryRepository.Upsert(
+	savedDelivery, err := u.telegramDeliveryRepository.Upsert(
 		ctx, deliverySetting.ToEntity(userID, sealedBotToken))
-	if saveError != nil {
-		return TelegramDeliveryDto{}, saveError
+	if err != nil {
+		return TelegramDeliveryDto{}, err
 	}
 
 	return savedDelivery.ToDto(), nil
@@ -75,15 +75,15 @@ func (u *TelegramDeliveryUseCase) RemoveSetting(
 func (u *TelegramDeliveryUseCase) SendTestMessage(
 	ctx context.Context, userID uint, testMessageDto TestMessageDto,
 ) (TestMessageResultDto, error) {
-	testMessage, validationError := NewTestMessageDomain(testMessageDto.Message)
-	if validationError != nil {
-		return TestMessageResultDto{}, validationError
+	testMessage, err := NewTestMessageDomain(testMessageDto.Message)
+	if err != nil {
+		return TestMessageResultDto{}, err
 	}
 
-	deliveryResult, deliverError := u.deliver(
+	deliveryResult, err := u.deliver(
 		ctx, userID, testMessage.Value())
-	if deliverError != nil {
-		return TestMessageResultDto{}, deliverError
+	if err != nil {
+		return TestMessageResultDto{}, err
 	}
 
 	return deliveryResult.FailureReason.ToDto(), nil
@@ -100,16 +100,16 @@ func (u *TelegramDeliveryUseCase) DeliverPendingMessage(
 func (u *TelegramDeliveryUseCase) deliver(
 	ctx context.Context, userID uint, message string,
 ) (DeliveryResultVo, error) {
-	delivery, findError := u.telegramDeliveryRepository.FindByUser(
+	delivery, err := u.telegramDeliveryRepository.FindByUser(
 		ctx, userID)
-	if findError != nil {
-		return DeliveryResultVo{}, findError
+	if err != nil {
+		return DeliveryResultVo{}, err
 	}
 
-	botToken, unsealError := u.secretSealProxy.Unseal(
+	botToken, err := u.secretSealProxy.Unseal(
 		delivery.SealedBotToken)
-	if unsealError != nil {
-		return DeliveryResultVo{}, unsealError
+	if err != nil {
+		return DeliveryResultVo{}, err
 	}
 
 	return u.messageDeliveryProxy.Deliver(

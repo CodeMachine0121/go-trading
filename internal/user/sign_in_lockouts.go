@@ -39,21 +39,21 @@ func (s signInLockouts) recordFailure(ctx context.Context, user User) error {
 
 		nextStanding := lockout.AfterFailure()
 
-		recordError := s.record(ctx, user, nextStanding)
-		if !errors.Is(recordError, ErrSignInLockoutStateStale) {
-			if recordError == nil && nextStanding.LockedUntil != nil {
+		err := s.record(ctx, user, nextStanding)
+		if !errors.Is(err, ErrSignInLockoutStateStale) {
+			if err == nil && nextStanding.LockedUntil != nil {
 				// Log only when the account locks, not every failure.
 				log.Printf("sign in lockout: account %d shut until %s after %d consecutive failures",
 					user.ID, nextStanding.LockedUntil.Format(time.RFC3339),
 					nextStanding.FailedSignInCount)
 			}
 
-			return recordError
+			return err
 		}
 
-		freshUser, findError := s.userRepository.FindByID(ctx, user.ID)
-		if findError != nil {
-			return findError
+		freshUser, err := s.userRepository.FindByID(ctx, user.ID)
+		if err != nil {
+			return err
 		}
 		user = freshUser
 	}

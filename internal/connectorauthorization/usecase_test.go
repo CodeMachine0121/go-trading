@@ -223,8 +223,8 @@ func TestConnectorAuthorizationUseCaseRegisterConnectorClient(t *testing.T) {
 				redirect, err := fixture.connectorAuthorizationUseCase.Start(t.Context(), startDto)
 
 				require.NoError(t, err)
-				sentBack, parseError := url.Parse(redirect.RedirectTo)
-				require.NoError(t, parseError)
+				sentBack, err := url.Parse(redirect.RedirectTo)
+				require.NoError(t, err)
 				assert.Equal(t, "localhost:51000", sentBack.Host)
 				assert.Equal(t, "/callback", sentBack.Path)
 				assert.Equal(t, testCase.expectedError, sentBack.Query().Get("error"))
@@ -363,8 +363,8 @@ func TestConnectorAuthorizationUseCaseStartConnectorAuthorization(t *testing.T) 
 		redirect, err := fixture.connectorAuthorizationUseCase.Start(t.Context(), startDto)
 
 		require.NoError(t, err)
-		sentBack, parseError := url.Parse(redirect.RedirectTo)
-		require.NoError(t, parseError)
+		sentBack, err := url.Parse(redirect.RedirectTo)
+		require.NoError(t, err)
 		assert.Equal(t, "localhost:51000", sentBack.Host)
 		assert.Equal(t, "/callback", sentBack.Path)
 		assert.Equal(t, "invalid_request", sentBack.Query().Get("error"))
@@ -1104,11 +1104,11 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 	userRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(user.User{ID: 7, Email: "alice@example.com", IsEnabled: true}, nil).Once()
 
-	introspectionDto, introspectError := connectorAuthorizationUseCase.IntrospectAccessToken(t.Context(), "connector-jwt")
-	require.NoError(t, introspectError)
+	introspectionDto, err := connectorAuthorizationUseCase.IntrospectAccessToken(t.Context(), "connector-jwt")
+	require.NoError(t, err)
 	assert.True(t, introspectionDto.Active)
 
-	userDto, identifyError := authenticationUseCase.IdentifyActivatedUser(t.Context(), "connector-jwt")
-	require.NoError(t, identifyError)
+	userDto, err := authenticationUseCase.IdentifyActivatedUser(t.Context(), "connector-jwt")
+	require.NoError(t, err)
 	assert.Equal(t, uint(7), userDto.ID)
 }

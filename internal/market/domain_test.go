@@ -328,8 +328,8 @@ func TestACatalogAlwaysRecognisesTheMarketItFallsBackTo(t *testing.T) {
 
 func TestASessionKeepsItsClockReadingOnADayThatLosesAnHour(t *testing.T) {
 	// A DST zone still opens at 09:00 local on the spring-forward day (London, 2026-03-29, 23 hours long), not midnight plus nine hours.
-	london, loadError := time.LoadLocation("Europe/London")
-	require.NoError(t, loadError)
+	london, err := time.LoadLocation("Europe/London")
+	require.NoError(t, err)
 	marketDomain := NewMarketCatalogDomain(map[MarketVo]MarketRulesVo{
 		MarketTaiwanStock: {
 			TradingSession: TradingSessionVo{

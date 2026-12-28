@@ -76,8 +76,8 @@ func (h *BinanceTradingKeyHandler) GetStatus(ginContext *gin.Context) {
 func (h *BinanceTradingKeyHandler) Save(ginContext *gin.Context) {
 	var binanceTradingKeyRequest BinanceTradingKeyRequest
 
-	if bindError := ginContext.ShouldBindJSON(&binanceTradingKeyRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&binanceTradingKeyRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 

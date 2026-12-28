@@ -78,8 +78,8 @@ func NewUserHandler(userUseCase *UserUseCase, authenticationUseCase *Authenticat
 func (h *UserHandler) Register(ginContext *gin.Context) {
 	var userRegistrationRequest UserRegistrationRequest
 
-	if bindError := ginContext.ShouldBindJSON(&userRegistrationRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&userRegistrationRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -98,8 +98,8 @@ func (h *UserHandler) Register(ginContext *gin.Context) {
 func (h *UserHandler) SignIn(ginContext *gin.Context) {
 	var signInRequest SignInRequest
 
-	if bindError := ginContext.ShouldBindJSON(&signInRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&signInRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -118,8 +118,8 @@ func (h *UserHandler) SignIn(ginContext *gin.Context) {
 func (h *UserHandler) RenewSession(ginContext *gin.Context) {
 	var sessionRenewalRequest SessionRenewalRequest
 
-	if bindError := ginContext.ShouldBindJSON(&sessionRenewalRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&sessionRenewalRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -138,8 +138,8 @@ func (h *UserHandler) RenewSession(ginContext *gin.Context) {
 func (h *UserHandler) RevokeSession(ginContext *gin.Context) {
 	var sessionRenewalRequest SessionRenewalRequest
 
-	if bindError := ginContext.ShouldBindJSON(&sessionRenewalRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&sessionRenewalRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -169,8 +169,8 @@ func (h *UserHandler) GetCurrentUser(ginContext *gin.Context) {
 func (h *UserHandler) ChangePassword(ginContext *gin.Context) {
 	var passwordChangeRequest PasswordChangeRequest
 
-	if bindError := ginContext.ShouldBindJSON(&passwordChangeRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&passwordChangeRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 

@@ -22,8 +22,8 @@ func NewConnectorClientDomain(
 func (c ConnectorClientDomain) RegisteredRedirectUri(
 	rawAddress string,
 ) (ConnectorRedirectUriDomain, error) {
-	requested, requestedError := NewConnectorRedirectUriDomain(rawAddress, c.trustedRedirectUris)
-	if requestedError != nil {
+	requested, err := NewConnectorRedirectUriDomain(rawAddress, c.trustedRedirectUris)
+	if err != nil {
 		return ConnectorRedirectUriDomain{}, ErrConnectorRedirectUriNotRegistered
 	}
 
@@ -61,8 +61,8 @@ func NewConnectorClientRegistrationDomain(
 		return ConnectorClientRegistrationDomain{}, ErrConnectorRedirectUriInvalid
 	}
 	for _, redirectUri := range registrationDto.RedirectUris {
-		if _, redirectUriError := NewConnectorRedirectUriDomain(redirectUri, trustedRedirectUris); redirectUriError != nil {
-			return ConnectorClientRegistrationDomain{}, redirectUriError
+		if _, err := NewConnectorRedirectUriDomain(redirectUri, trustedRedirectUris); err != nil {
+			return ConnectorClientRegistrationDomain{}, err
 		}
 	}
 

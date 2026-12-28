@@ -43,8 +43,8 @@ type RequesterDomain struct {
 
 // NewRequesterDomain takes zero as "not identified"; an unreadable address is still counted, just verbatim.
 func NewRequesterDomain(userID uint, clientAddress string) RequesterDomain {
-	address, parseError := netip.ParseAddr(clientAddress)
-	if parseError != nil {
+	address, err := netip.ParseAddr(clientAddress)
+	if err != nil {
 		return RequesterDomain{userID: userID, addressKey: "address:" + clientAddress}
 	}
 

@@ -27,8 +27,8 @@ func positionTakenOn(
 		sizingMode, availableCash = "allIn", stake
 	}
 
-	sizing, sizingError := NewPositionSizingDomain(sizingMode, stake)
-	require.NoError(t, sizingError)
+	sizing, err := NewPositionSizingDomain(sizingMode, stake)
+	require.NoError(t, err)
 
 	return NewPositionTermsDomain(
 		sizing, exitLevels, transactionCosts, SlippageDomain{}).
@@ -225,8 +225,8 @@ func TestSpotOnlyReplayDomainAcceptsWhatAlreadyMeansSpot(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			declaredLeverage, parseError := decimal.NewFromString(testCase.declaredLeverage)
-			require.NoError(t, parseError)
+			declaredLeverage, err := decimal.NewFromString(testCase.declaredLeverage)
+			require.NoError(t, err)
 
 			_, refusal := NewSpotOnlyReplayDomain(
 				testCase.declaredTradingMode, declaredLeverage, decimal.Zero)
@@ -308,8 +308,8 @@ func TestSpotOnlyReplayDomainRefusesBorrowing(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			declaredLeverage, parseError := decimal.NewFromString(testCase.declaredLeverage)
-			require.NoError(t, parseError)
+			declaredLeverage, err := decimal.NewFromString(testCase.declaredLeverage)
+			require.NoError(t, err)
 
 			_, refusal := NewSpotOnlyReplayDomain("", declaredLeverage, decimal.Zero)
 
@@ -346,9 +346,9 @@ func TestSpotOnlyReplayDomainRefusesAMaintenanceMarginRate(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			declaredRate, parseError := decimal.NewFromString(
+			declaredRate, err := decimal.NewFromString(
 				testCase.declaredMaintenanceMarginRate)
-			require.NoError(t, parseError)
+			require.NoError(t, err)
 
 			_, refusal := NewSpotOnlyReplayDomain("", decimal.Zero, declaredRate)
 

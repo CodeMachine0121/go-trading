@@ -124,14 +124,14 @@ func TestRequestAdmissionCountsEachRequestAgainstTheRightRequester(t *testing.T)
 				require.NoError(t, requestAdmissionUseCase.AdmitIntrospectionRequest(requester))
 			}
 
-			admissionError := testCase.admit(requestAdmissionUseCase)
+			err := testCase.admit(requestAdmissionUseCase)
 
 			if testCase.expectedRetryAfter == 0 {
-				assert.NoError(t, admissionError)
+				assert.NoError(t, err)
 				return
 			}
 			var rateExceeded RequestRateExceededError
-			require.True(t, errors.As(admissionError, &rateExceeded))
+			require.True(t, errors.As(err, &rateExceeded))
 			assert.Equal(t, testCase.expectedRetryAfter, rateExceeded.RetryAfter)
 		})
 	}
@@ -152,17 +152,17 @@ func TestRequestAdmissionHoldsALiveStreamPlaceUntilItCloses(t *testing.T) {
 			requestAdmissionUseCase := newRequestAdmissionUseCase(t)
 			openedSlots := make([]LiveStreamSlotDto, 0, 20)
 			for range 20 {
-				liveStreamSlot, openError := requestAdmissionUseCase.OpenLiveStream(xiaomingRequester)
-				require.NoError(t, openError)
+				liveStreamSlot, err := requestAdmissionUseCase.OpenLiveStream(xiaomingRequester)
+				require.NoError(t, err)
 				openedSlots = append(openedSlots, liveStreamSlot)
 			}
 			if testCase.closeOne {
 				requestAdmissionUseCase.CloseLiveStream(openedSlots[0])
 			}
 
-			_, openError := requestAdmissionUseCase.OpenLiveStream(xiaomingAtA)
+			_, err := requestAdmissionUseCase.OpenLiveStream(xiaomingAtA)
 
-			assert.Equal(t, testCase.expectedError, openError)
+			assert.Equal(t, testCase.expectedError, err)
 		})
 	}
 }

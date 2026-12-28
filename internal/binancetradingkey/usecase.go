@@ -30,13 +30,13 @@ func NewBinanceTradingKeyUseCase(
 func (u *BinanceTradingKeyUseCase) Get(
 	ctx context.Context, userID uint,
 ) (BinanceTradingKeyDto, error) {
-	binanceTradingKey, findError := u.binanceTradingKeyRepository.FindByUser(
+	binanceTradingKey, err := u.binanceTradingKeyRepository.FindByUser(
 		ctx, userID)
-	if errors.Is(findError, ErrBinanceTradingKeyNotConfigured) {
+	if errors.Is(err, ErrBinanceTradingKeyNotConfigured) {
 		return BinanceTradingKeyDto{Configured: false, TradableMarkets: []string{}}, nil
 	}
-	if findError != nil {
-		return BinanceTradingKeyDto{}, findError
+	if err != nil {
+		return BinanceTradingKeyDto{}, err
 	}
 
 	return binanceTradingKey.ToDto(), nil
@@ -46,13 +46,13 @@ func (u *BinanceTradingKeyUseCase) Get(
 func (u *BinanceTradingKeyUseCase) GetStatus(
 	ctx context.Context, userID uint,
 ) (BinanceTradingKeyStatusDto, error) {
-	binanceTradingKey, findError := u.binanceTradingKeyRepository.FindByUser(
+	binanceTradingKey, err := u.binanceTradingKeyRepository.FindByUser(
 		ctx, userID)
-	if errors.Is(findError, ErrBinanceTradingKeyNotConfigured) {
+	if errors.Is(err, ErrBinanceTradingKeyNotConfigured) {
 		return BinanceTradingKeyStatusDto{Configured: false, TradableMarkets: []string{}}, nil
 	}
-	if findError != nil {
-		return BinanceTradingKeyStatusDto{}, findError
+	if err != nil {
+		return BinanceTradingKeyStatusDto{}, err
 	}
 
 	return binanceTradingKey.ToStatusDto(), nil
@@ -62,9 +62,9 @@ func (u *BinanceTradingKeyUseCase) GetStatus(
 func (u *BinanceTradingKeyUseCase) Save(
 	ctx context.Context, userID uint, writeDto BinanceTradingKeyWriteDto,
 ) (BinanceTradingKeyDto, error) {
-	tradingKey, validationError := NewBinanceTradingKeyDomain(writeDto)
-	if validationError != nil {
-		return BinanceTradingKeyDto{}, validationError
+	tradingKey, err := NewBinanceTradingKeyDomain(writeDto)
+	if err != nil {
+		return BinanceTradingKeyDto{}, err
 	}
 
 	credential := tradingKey.ToCredentialVo()
@@ -80,10 +80,10 @@ func (u *BinanceTradingKeyUseCase) Save(
 		return BinanceTradingKeyDto{}, sealError
 	}
 
-	verification, verifyError := u.tradingKeyVerificationProxy.VerifyTradingKey(
+	verification, err := u.tradingKeyVerificationProxy.VerifyTradingKey(
 		ctx, credential)
-	if verifyError != nil {
-		return BinanceTradingKeyDto{}, verifyError
+	if err != nil {
+		return BinanceTradingKeyDto{}, err
 	}
 
 	tradableMarkets, refusal := NewBinanceTradingKeyVerificationDomain(verification).TradableMarkets()
@@ -91,12 +91,12 @@ func (u *BinanceTradingKeyUseCase) Save(
 		return BinanceTradingKeyDto{}, refusal
 	}
 
-	savedTradingKey, saveError := u.binanceTradingKeyRepository.Replace(
+	savedTradingKey, err := u.binanceTradingKeyRepository.Replace(
 		ctx,
 		tradingKey.ToEntity(userID, sealedApiKey, sealedSecretKey, tradableMarkets),
 		tradableMarkets.UncoveredBotMarketDataKinds())
-	if saveError != nil {
-		return BinanceTradingKeyDto{}, saveError
+	if err != nil {
+		return BinanceTradingKeyDto{}, err
 	}
 
 	return savedTradingKey.ToDto(), nil

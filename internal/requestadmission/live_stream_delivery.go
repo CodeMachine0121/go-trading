@@ -18,10 +18,10 @@ func NewLiveStreamLimitMiddleware(
 }
 
 func (l *LiveStreamLimitMiddleware) Handle(ginContext *gin.Context) {
-	liveStreamSlot, openError := l.requestAdmissionUseCase.OpenLiveStream(
+	liveStreamSlot, err := l.requestAdmissionUseCase.OpenLiveStream(
 		requesterOf(ginContext))
-	if openError != nil {
-		ginContext.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"message": openError.Error()})
+	if err != nil {
+		ginContext.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"message": err.Error()})
 		return
 	}
 	defer l.requestAdmissionUseCase.CloseLiveStream(liveStreamSlot)

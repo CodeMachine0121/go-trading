@@ -69,11 +69,11 @@ func TestLiveStreamOccupancyRefusesPastEitherCap(t *testing.T) {
 				}
 			}
 
-			occupyError := occupancy.Occupy(testCase.requesterKey)
+			err := occupancy.Occupy(testCase.requesterKey)
 
-			assert.Equal(t, testCase.expectedError, occupyError)
+			assert.Equal(t, testCase.expectedError, err)
 			if testCase.expectedError != nil {
-				assert.Equal(t, "同時開著的即時跟盤已達上限，請先關掉一些再開", occupyError.Error())
+				assert.Equal(t, "同時開著的即時跟盤已達上限，請先關掉一些再開", err.Error())
 			}
 		})
 	}

@@ -74,17 +74,17 @@ func TestRequestAllowanceLedgerAdmitsUntilTheAllowanceIsSpent(t *testing.T) {
 				_ = ledger.Admit(earlier.requesterKey, firstRequestAt.Add(earlier.after))
 			}
 
-			admitError := ledger.Admit(testCase.then.requesterKey, firstRequestAt.Add(testCase.then.after))
+			err := ledger.Admit(testCase.then.requesterKey, firstRequestAt.Add(testCase.then.after))
 
 			if testCase.expectedRetryAfter == 0 {
-				assert.NoError(t, admitError)
+				assert.NoError(t, err)
 				return
 			}
 			var rateExceeded RequestRateExceededError
-			require.True(t, errors.As(admitError, &rateExceeded))
-			assert.ErrorIs(t, admitError, ErrRequestRateExceeded)
+			require.True(t, errors.As(err, &rateExceeded))
+			assert.ErrorIs(t, err, ErrRequestRateExceeded)
 			assert.Equal(t, testCase.expectedRetryAfter, rateExceeded.RetryAfter)
-			assert.Equal(t, testCase.expectedMessage, admitError.Error())
+			assert.Equal(t, testCase.expectedMessage, err.Error())
 		})
 	}
 }

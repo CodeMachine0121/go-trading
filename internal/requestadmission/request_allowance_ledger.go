@@ -65,7 +65,7 @@ func (r *RequestAllowanceLedger) Admit(requesterKey string, now time.Time) error
 	}
 	shardIndex := uint32(hash & (allowanceShardCount - 1))
 
-	admitError := r.shards[shardIndex].admit(requesterKey, now, r.refillRate, r.burst)
+	err := r.shards[shardIndex].admit(requesterKey, now, r.refillRate, r.burst)
 
 	// Opportunistically sweep one peer shard after releasing the target shard lock so two shard locks are never held together.
 	peerIndex := (r.sweepCursor.Add(1) - 1) & (allowanceShardCount - 1)
@@ -74,7 +74,7 @@ func (r *RequestAllowanceLedger) Admit(requesterKey string, now time.Time) error
 	}
 	r.shards[peerIndex].trySweep(now, float64(r.burst))
 
-	return admitError
+	return err
 }
 
 func (r *RequestAllowanceLedger) TrackedRequesterCount() int {
@@ -113,15 +113,15 @@ func (a *allowanceShard) admit(
 	a.newest = entry
 
 	reservation := entry.limiter.ReserveN(now, 1)
-	admitError := error(nil)
+	err := error(nil)
 	if delay := reservation.DelayFrom(now); delay > 0 {
 		reservation.CancelAt(now)
-		admitError = RequestRateExceededError{RetryAfter: delay}
+		err = RequestRateExceededError{RetryAfter: delay}
 	}
 
 	a.sweepRefilled(now, float64(burst), entry)
 
-	return admitError
+	return err
 }
 
 // trySweep scopes the non-blocking TryLock to opportunistic peer cleanup so busy shards are never stalled and locks always release via defer.

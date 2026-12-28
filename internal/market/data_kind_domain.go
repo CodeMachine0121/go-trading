@@ -55,9 +55,9 @@ func (m MarketDataKindDomain) Retaining(
 		return m, nil
 	}
 
-	requestedKind, declarationError := NewMarketDataKindDomain(requested)
-	if declarationError != nil {
-		return MarketDataKindDomain{}, declarationError
+	requestedKind, err := NewMarketDataKindDomain(requested)
+	if err != nil {
+		return MarketDataKindDomain{}, err
 	}
 
 	if requestedKind.value != m.value {

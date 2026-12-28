@@ -12,8 +12,8 @@ import (
 func mustParseTime(t *testing.T, value string) time.Time {
 	t.Helper()
 
-	parsedTime, parseError := time.Parse(time.RFC3339, value)
-	require.NoError(t, parseError)
+	parsedTime, err := time.Parse(time.RFC3339, value)
+	require.NoError(t, err)
 
 	return parsedTime
 }
@@ -39,9 +39,9 @@ func TestNewAggregationIntervalDomainReadsWhatWasDeclared(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			intervalDomain, validationError := NewAggregationIntervalDomain(testCase.declared)
+			intervalDomain, err := NewAggregationIntervalDomain(testCase.declared)
 
-			require.NoError(t, validationError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedValue, intervalDomain.Value())
 		})
 	}
@@ -59,11 +59,11 @@ func TestNewAggregationIntervalDomainRefusesAnythingElse(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, validationError := NewAggregationIntervalDomain(testCase.declared)
+			_, err := NewAggregationIntervalDomain(testCase.declared)
 
 			// The wrapping sentinel is asserted by the callers that wrap this error.
-			require.Error(t, validationError)
-			assert.Contains(t, validationError.Error(), "彙總刻度只能是 1m、5m、15m、1h、4h、1d 其中之一")
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "彙總刻度只能是 1m、5m、15m、1h、4h、1d 其中之一")
 		})
 	}
 }
@@ -111,8 +111,8 @@ func TestAggregationIntervalDomainBucketStartCutsFromMidnight(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			intervalDomain, validationError := NewAggregationIntervalDomain(testCase.declared)
-			require.NoError(t, validationError)
+			intervalDomain, err := NewAggregationIntervalDomain(testCase.declared)
+			require.NoError(t, err)
 
 			bucketStart := intervalDomain.BucketStart(mustParseTime(t, testCase.moment))
 
@@ -152,8 +152,8 @@ func TestTheCoarsestIntervalIsADayAndItsEdgesServeEveryOtherInterval(t *testing.
 		require.Len(t, declarableSpellings, 6, "六種——多一種就要回來讀這條不變量")
 
 		for _, declared := range declarableSpellings {
-			intervalDomain, buildError := NewAggregationIntervalDomain(declared)
-			require.NoError(t, buildError)
+			intervalDomain, err := NewAggregationIntervalDomain(declared)
+			require.NoError(t, err)
 
 			assert.Equal(t, coarsestEdge, intervalDomain.BucketStart(coarsestEdge),
 				"最粗那一種的邊界必須也是 %s 的邊界", declared)
@@ -193,8 +193,8 @@ func TestAggregationIntervalDomainBucketCountIncludesBothEnds(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			intervalDomain, validationError := NewAggregationIntervalDomain(testCase.declared)
-			require.NoError(t, validationError)
+			intervalDomain, err := NewAggregationIntervalDomain(testCase.declared)
+			require.NoError(t, err)
 
 			bucketCount := intervalDomain.BucketCount(
 				mustParseTime(t, testCase.startTime), mustParseTime(t, testCase.endTime))
@@ -220,8 +220,8 @@ func TestAggregationIntervalDomainSourceCandleCountBoundsWhatABucketCanHold(t *t
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			intervalDomain, validationError := NewAggregationIntervalDomain(testCase.declared)
-			require.NoError(t, validationError)
+			intervalDomain, err := NewAggregationIntervalDomain(testCase.declared)
+			require.NoError(t, err)
 
 			assert.Equal(t,
 				testCase.expectedSourceCandleCount,
@@ -340,8 +340,8 @@ func TestTradingSlotCountCountsTheBucketsThatHoldTrading(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			interval, buildError := NewAggregationIntervalDomain(testCase.declared)
-			require.NoError(t, buildError)
+			interval, err := NewAggregationIntervalDomain(testCase.declared)
+			require.NoError(t, err)
 
 			assert.Equal(t, testCase.expectedSlotCount, interval.TradingSlotCount(
 				testCase.market,
@@ -354,8 +354,8 @@ func TestTradingSlotCountCountsTheBucketsThatHoldTrading(t *testing.T) {
 func mustParseIntervalTime(t *testing.T, value string) time.Time {
 	t.Helper()
 
-	parsed, parseError := time.Parse(time.RFC3339, value)
-	require.NoError(t, parseError)
+	parsed, err := time.Parse(time.RFC3339, value)
+	require.NoError(t, err)
 
 	return parsed
 }
@@ -486,10 +486,10 @@ func TestObservationWindowSettlesWhereTheStretchEnds(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			observationWindow, buildError := NewObservationWindowDomain(
+			observationWindow, err := NewObservationWindowDomain(
 				testCase.declaredStart, testCase.declaredEnd, windowNow)
 
-			require.NoError(t, buildError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedEndTime, observationWindow.EndTime())
 			assert.Equal(t, testCase.declaredStart.UTC(), observationWindow.StartTime())
 		})
@@ -531,11 +531,11 @@ func TestObservationWindowRefusesAStretchNobodyCouldLookAt(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, buildError := NewObservationWindowDomain(
+			_, err := NewObservationWindowDomain(
 				testCase.declaredStart, testCase.declaredEnd, windowNow)
 
-			require.ErrorIs(t, buildError, ErrObservationWindowValidation)
-			assert.Contains(t, buildError.Error(), testCase.expectedReason)
+			require.ErrorIs(t, err, ErrObservationWindowValidation)
+			assert.Contains(t, err.Error(), testCase.expectedReason)
 		})
 	}
 }

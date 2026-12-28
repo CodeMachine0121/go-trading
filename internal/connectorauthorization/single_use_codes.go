@@ -17,12 +17,12 @@ type singleUseCodes struct {
 func (s singleUseCodes) unredeemed(
 	ctx context.Context, codeDigest string,
 ) (ConnectorAuthorizationCodeDomain, error) {
-	storedCode, findError := s.connectorAuthorizationCodeRepository.FindByDigest(ctx, codeDigest)
-	if errors.Is(findError, ErrConnectorAuthorizationCodeNotFound) {
+	storedCode, err := s.connectorAuthorizationCodeRepository.FindByDigest(ctx, codeDigest)
+	if errors.Is(err, ErrConnectorAuthorizationCodeNotFound) {
 		return ConnectorAuthorizationCodeDomain{}, ErrConnectorGrantInvalid
 	}
-	if findError != nil {
-		return ConnectorAuthorizationCodeDomain{}, findError
+	if err != nil {
+		return ConnectorAuthorizationCodeDomain{}, err
 	}
 
 	authorizationCode := storedCode.ToDomain()
@@ -37,15 +37,15 @@ func (s singleUseCodes) unredeemed(
 func (s singleUseCodes) redeem(
 	ctx context.Context, codeDigest string, codeID uint, session user.Session,
 ) (user.Session, error) {
-	savedSession, redeemError := s.connectorAuthorizationCodeRepository.Redeem(ctx, codeID, session)
-	if !errors.Is(redeemError, ErrConnectorAuthorizationCodeAlreadyRedeemed) {
-		return savedSession, redeemError
+	savedSession, err := s.connectorAuthorizationCodeRepository.Redeem(ctx, codeID, session)
+	if !errors.Is(err, ErrConnectorAuthorizationCodeAlreadyRedeemed) {
+		return savedSession, err
 	}
 
 	// The winner's chain is only known after it committed.
-	redeemedCode, rereadError := s.connectorAuthorizationCodeRepository.FindByDigest(ctx, codeDigest)
-	if rereadError != nil {
-		return user.Session{}, rereadError
+	redeemedCode, err := s.connectorAuthorizationCodeRepository.FindByDigest(ctx, codeDigest)
+	if err != nil {
+		return user.Session{}, err
 	}
 
 	return user.Session{}, s.revokedReplay(ctx, redeemedCode.ToDomain())
@@ -56,9 +56,9 @@ func (s singleUseCodes) revokedReplay(
 	ctx context.Context, authorizationCode ConnectorAuthorizationCodeDomain,
 ) error {
 	if authorizationCode.IsRedeemed() {
-		if revokeError := s.sessionChainRevoker.RevokeChain(
-			ctx, authorizationCode.SessionChainID()); revokeError != nil {
-			return revokeError
+		if err := s.sessionChainRevoker.RevokeChain(
+			ctx, authorizationCode.SessionChainID()); err != nil {
+			return err
 		}
 	}
 

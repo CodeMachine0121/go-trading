@@ -67,8 +67,8 @@ func NewEmailDomain(email string) (EmailDomain, error) {
 	}
 
 	// Use the standard parser, but require the parsed address to equal the input so display-name forms like `Name <a@b>` are refused.
-	parsedAddress, parseError := mail.ParseAddress(normalizedEmail)
-	if parseError != nil || parsedAddress.Address != normalizedEmail {
+	parsedAddress, err := mail.ParseAddress(normalizedEmail)
+	if err != nil || parsedAddress.Address != normalizedEmail {
 		return EmailDomain{}, fmt.Errorf(
 			"%w: 「%s」不是一個電子郵件的格式", ErrUserValidation, normalizedEmail)
 	}
@@ -91,14 +91,14 @@ type UserRegistrationDomain struct {
 // NewUserRegistrationDomain reports an invalid email before an invalid password, since the
 // email is the account.
 func NewUserRegistrationDomain(registrationDto UserRegistrationDto) (UserRegistrationDomain, error) {
-	email, emailError := NewEmailDomain(registrationDto.Email)
-	if emailError != nil {
-		return UserRegistrationDomain{}, emailError
+	email, err := NewEmailDomain(registrationDto.Email)
+	if err != nil {
+		return UserRegistrationDomain{}, err
 	}
 
-	password, passwordError := NewPasswordDomain(registrationDto.Password)
-	if passwordError != nil {
-		return UserRegistrationDomain{}, passwordError
+	password, err := NewPasswordDomain(registrationDto.Password)
+	if err != nil {
+		return UserRegistrationDomain{}, err
 	}
 
 	return UserRegistrationDomain{email: email, password: password}, nil

@@ -36,8 +36,8 @@ type Deps struct {
 // trusted proxies it cannot read.
 func Register(engine *gin.Engine, deps Deps) (*RequestRateLimitMiddleware, *LiveStreamLimitMiddleware, error) {
 	// Always set, because gin otherwise believes forwarding headers from anyone.
-	if trustError := engine.SetTrustedProxies(deps.TrustedProxyRanges); trustError != nil {
-		return nil, nil, fmt.Errorf("invalid TRUSTED_PROXY_CIDRS: %w", trustError)
+	if err := engine.SetTrustedProxies(deps.TrustedProxyRanges); err != nil {
+		return nil, nil, fmt.Errorf("invalid TRUSTED_PROXY_CIDRS: %w", err)
 	}
 	engine.RemoteIPHeaders = deps.ClientAddressHeaders
 
@@ -113,10 +113,10 @@ func (r *RequestRateLimitMiddleware) HandleIntrospectionRequest(ginContext *gin.
 }
 
 func (r *RequestRateLimitMiddleware) admitOrRefuse(
-	ginContext *gin.Context, admissionError error,
+	ginContext *gin.Context, err error,
 ) {
 	var rateExceeded RequestRateExceededError
-	if errors.As(admissionError, &rateExceeded) {
+	if errors.As(err, &rateExceeded) {
 		ginContext.Header("Retry-After", strconv.Itoa(rateExceeded.RetryAfterSeconds()))
 		ginContext.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"message": rateExceeded.Error()})
 		return

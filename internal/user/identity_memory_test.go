@@ -48,8 +48,8 @@ func TestUserIdentityMemoryCachesActivatedUsersAndNeverCachesPendingOrMissing(t 
 
 		// At TTL boundary, cache expires and fetches fresh from storage.
 		currentTime = baseTime.Add(30 * time.Second)
-		_, thirdError := memory.RecallOrFetch(t.Context(), 7, fetch)
-		require.NoError(t, thirdError)
+		_, err := memory.RecallOrFetch(t.Context(), 7, fetch)
+		require.NoError(t, err)
 		assert.Equal(t, 2, fetchCount)
 	})
 
@@ -64,13 +64,13 @@ func TestUserIdentityMemoryCachesActivatedUsersAndNeverCachesPendingOrMissing(t 
 			return User{ID: 7, Email: "pending@example.com", IsEnabled: activated}, nil
 		}
 
-		pendingUser, pendingError := memory.RecallOrFetch(t.Context(), 7, fetch)
-		require.NoError(t, pendingError)
+		pendingUser, err := memory.RecallOrFetch(t.Context(), 7, fetch)
+		require.NoError(t, err)
 		assert.False(t, pendingUser.IsEnabled)
 
 		activated = true
-		activeUser, activeError := memory.RecallOrFetch(t.Context(), 7, fetch)
-		require.NoError(t, activeError)
+		activeUser, err := memory.RecallOrFetch(t.Context(), 7, fetch)
+		require.NoError(t, err)
 		assert.True(t, activeUser.IsEnabled)
 		assert.Equal(t, 2, fetchCount)
 	})
@@ -224,12 +224,12 @@ func TestUserIdentityMemoryStaysWithinItsCapacity(t *testing.T) {
 	memory := NewUserIdentityMemory(func() time.Time { return currentTime }, 30*time.Second, 2)
 	fetchCount := map[uint]int{}
 	recall := func(userID uint) {
-		_, recallError := memory.RecallOrFetch(t.Context(), userID, func(context.Context) (User, error) {
+		_, err := memory.RecallOrFetch(t.Context(), userID, func(context.Context) (User, error) {
 			fetchCount[userID]++
 
 			return User{ID: userID, IsEnabled: true}, nil
 		})
-		require.NoError(t, recallError)
+		require.NoError(t, err)
 	}
 
 	recall(1)
@@ -257,25 +257,25 @@ func TestUserIdentityMemoryLooksNothingUpForACallerWhoHasLeft(t *testing.T) {
 	ctx, leave := context.WithCancel(t.Context())
 	leave()
 
-	_, recallError := memory.RecallOrFetch(ctx, 7, func(context.Context) (User, error) {
+	_, err := memory.RecallOrFetch(ctx, 7, func(context.Context) (User, error) {
 		t.Error("nobody is waiting for this lookup")
 
 		return User{}, nil
 	})
 
-	require.ErrorIs(t, recallError, context.Canceled)
+	require.ErrorIs(t, err, context.Canceled)
 }
 
 func TestAnAbsentUserIdentityMemoryRemembersNothing(t *testing.T) {
 	var memory *UserIdentityMemory
 	fetchCount := 0
 	for range 2 {
-		_, recallError := memory.RecallOrFetch(t.Context(), 7, func(context.Context) (User, error) {
+		_, err := memory.RecallOrFetch(t.Context(), 7, func(context.Context) (User, error) {
 			fetchCount++
 
 			return User{ID: 7, IsEnabled: true}, nil
 		})
-		require.NoError(t, recallError)
+		require.NoError(t, err)
 	}
 
 	assert.NotPanics(t, func() { memory.Forget(7) })
@@ -313,8 +313,8 @@ func TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn(t *testing.T) {
 		userRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 			Return(User{ID: 7, Email: "alice@example.com", IsEnabled: true}, nil).Once()
 
-		userDto, identifyError := authenticationUseCase.IdentifyActivatedWebUser(t.Context(), "web-jwt")
-		require.NoError(t, identifyError)
+		userDto, err := authenticationUseCase.IdentifyActivatedWebUser(t.Context(), "web-jwt")
+		require.NoError(t, err)
 		assert.Equal(t, uint(7), userDto.ID)
 	})
 
@@ -420,10 +420,10 @@ func TestUserIdentityMemoryIsSharedByIdentifyingAndSigningIn(t *testing.T) {
 		_, err := authenticationUseCase.IdentifyActivatedUser(t.Context(), "web-jwt")
 		require.NoError(t, err)
 
-		_, signInError := userUseCase.SignIn(t.Context(), SignInDto{
+		_, err = userUseCase.SignIn(t.Context(), SignInDto{
 			Email:    "alice@example.com",
 			Password: "wrong-password",
 		})
-		require.ErrorIs(t, signInError, ErrCredentialsRejected)
+		require.ErrorIs(t, err, ErrCredentialsRejected)
 	})
 }

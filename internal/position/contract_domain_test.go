@@ -17,8 +17,8 @@ import (
 func heldContractPosition(t *testing.T, direction PositionDirectionVo, exitPrices ExitPricesVo) ContractPositionDomain {
 	t.Helper()
 
-	slippage, slippageError := NewSlippageDomain(decimal.NewFromInt(1))
-	require.NoError(t, slippageError)
+	slippage, err := NewSlippageDomain(decimal.NewFromInt(1))
+	require.NoError(t, err)
 
 	heldPosition := NewHeldContractPositionDomain(
 		direction, decimal.NewFromInt(100), decimal.NewFromInt(1), decimal.NewFromInt(10),

@@ -14,10 +14,10 @@ func transactionCostsOf(
 ) TransactionCostsDomain {
 	t.Helper()
 
-	transactionCosts, buildError := NewTransactionCostsDomain(
+	transactionCosts, err := NewTransactionCostsDomain(
 		decimal.RequireFromString(entryCostPercentage),
 		decimal.RequireFromString(exitCostPercentage))
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 
 	return transactionCosts
 }
@@ -57,12 +57,12 @@ func TestBacktestTransactionCostsRefuseRatesThatCannotBeCharged(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, buildError := NewTransactionCostsDomain(
+			_, err := NewTransactionCostsDomain(
 				decimal.RequireFromString(testCase.entryCostPercentage),
 				decimal.RequireFromString(testCase.exitCostPercentage))
 
-			require.Error(t, buildError)
-			assert.Equal(t, testCase.expectedReason, buildError.Error())
+			require.Error(t, err)
+			assert.Equal(t, testCase.expectedReason, err.Error())
 		})
 	}
 }
@@ -254,9 +254,9 @@ func TestPositionSizingKnowsWhenItCouldNeverStake(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			positionSizing, sizingError := NewPositionSizingDomain(
+			positionSizing, err := NewPositionSizingDomain(
 				testCase.declaredMode, decimal.RequireFromString(testCase.declaredValue))
-			require.NoError(t, sizingError)
+			require.NoError(t, err)
 
 			assert.Equal(t, testCase.neverStakes, positionSizing.NeverStakesUnder(transactionCostsOf(t, testCase.entryCostPercentage, "0")))
 		})
@@ -281,9 +281,9 @@ func exitPricesUnderTest(
 ) ExitPricesVo {
 	t.Helper()
 
-	exitLevels, buildError := NewExitLevelsDomain(
+	exitLevels, err := NewExitLevelsDomain(
 		decimal.NewFromInt(stopLoss), decimal.NewFromInt(takeProfit))
-	require.NoError(t, buildError)
+	require.NoError(t, err)
 
 	return exitLevels.PricesFrom(anEntryPrice())
 }
@@ -356,12 +356,12 @@ func TestBacktestExitLevelsRefusesDistancesThatCannotBePlaced(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, buildError := NewExitLevelsDomain(
+			_, err := NewExitLevelsDomain(
 				decimal.RequireFromString(testCase.stopLoss),
 				decimal.RequireFromString(testCase.takeProfit))
 
-			require.Error(t, buildError)
-			assert.Contains(t, buildError.Error(), testCase.expectedMessage)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }

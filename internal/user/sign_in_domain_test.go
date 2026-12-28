@@ -75,12 +75,12 @@ func TestNewSignInDomainSaysTheSameSentenceWhicheverHalfIsWrong(t *testing.T) {
 		SignInDto{Email: "", Password: "correct horse"})
 	_, malformedAddressError := NewSignInDomain(
 		SignInDto{Email: "not-an-email", Password: "correct horse"})
-	_, missingPasswordError := NewSignInDomain(
+	_, err := NewSignInDomain(
 		SignInDto{Email: "james@example.com", Password: ""})
 
 	assert.Equal(t, "電子郵件或密碼不正確", missingAddressError.Error())
 	assert.Equal(t, missingAddressError.Error(), malformedAddressError.Error())
-	assert.Equal(t, missingAddressError.Error(), missingPasswordError.Error())
+	assert.Equal(t, missingAddressError.Error(), err.Error())
 }
 
 // Sign-in doesn't apply the password-setting length rules, which would mislabel a wrong password and lock accounts out if the minimum rose.

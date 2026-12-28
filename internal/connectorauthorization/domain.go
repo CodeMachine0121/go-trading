@@ -81,10 +81,10 @@ func (c ConnectorAuthorizationRequestDomain) redirectWith(
 ) (ConnectorAuthorizationRedirectDto, error) {
 	authorizationRequest := c.authorizationRequest
 
-	redirectUri, redirectUriError := NewConnectorRedirectUriDomain(
+	redirectUri, err := NewConnectorRedirectUriDomain(
 		authorizationRequest.RedirectUri, c.trustedRedirectUris)
-	if redirectUriError != nil {
-		return ConnectorAuthorizationRedirectDto{}, redirectUriError
+	if err != nil {
+		return ConnectorAuthorizationRedirectDto{}, err
 	}
 	if authorizationRequest.State != "" {
 		parameters.Set("state", authorizationRequest.State)
@@ -146,7 +146,7 @@ func (c ConnectorAuthorizationStartDomain) RefusalRedirect() (
 ) {
 	startDto := c.startDto
 	errorCode, description := "invalid_request", ""
-	_, resourceError := NewConnectorResourceDomain(startDto.Resource)
+	_, err := NewConnectorResourceDomain(startDto.Resource)
 	switch {
 	case startDto.ResponseType != connectorCodeResponseType:
 		description = "只支援授權碼（response_type=code）"
@@ -161,8 +161,8 @@ func (c ConnectorAuthorizationStartDomain) RefusalRedirect() (
 		description = "請求內容過長"
 	case startDto.Resource == "":
 		description = "缺少對象服務（resource）"
-	case resourceError != nil:
-		errorCode, description = "invalid_target", resourceError.Error()
+	case err != nil:
+		errorCode, description = "invalid_target", err.Error()
 	default:
 		return ConnectorAuthorizationRedirectDto{}, false
 	}
@@ -214,8 +214,8 @@ func NewConnectorRedirectUriDomain(
 		return ConnectorRedirectUriDomain{}, ErrConnectorRedirectUriInvalid
 	}
 
-	address, parseError := url.Parse(rawAddress)
-	if parseError != nil ||
+	address, err := url.Parse(rawAddress)
+	if err != nil ||
 		address.User != nil ||
 		address.Fragment != "" ||
 		strings.Contains(rawAddress, "#") {
@@ -287,8 +287,8 @@ func newTrustedRedirectUriPrefix(rawRule string) (trustedRedirectUriPrefix, bool
 		return trustedRedirectUriPrefix{}, false
 	}
 
-	prefixUrl, parseError := url.Parse(prefixRaw)
-	if parseError != nil ||
+	prefixUrl, err := url.Parse(prefixRaw)
+	if err != nil ||
 		!strings.EqualFold(prefixUrl.Scheme, "https") ||
 		prefixUrl.Hostname() == "" ||
 		prefixUrl.User != nil {
@@ -364,8 +364,8 @@ type ConnectorResourceDomain struct {
 
 // NewConnectorResourceDomain allows plain http only on loopback, so a local connector server can still be developed against.
 func NewConnectorResourceDomain(rawResource string) (ConnectorResourceDomain, error) {
-	address, parseError := url.Parse(rawResource)
-	if parseError != nil ||
+	address, err := url.Parse(rawResource)
+	if err != nil ||
 		address.Hostname() == "" ||
 		address.User != nil ||
 		strings.ContainsAny(rawResource, "#?") {

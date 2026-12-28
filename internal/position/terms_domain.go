@@ -18,12 +18,12 @@ type ExitLevelsDomain struct {
 func NewExitLevelsDomain(
 	stopLoss decimal.Decimal, takeProfit decimal.Decimal,
 ) (ExitLevelsDomain, error) {
-	if stopLossError := validatedDistance(stopLoss, "停損距離"); stopLossError != nil {
-		return ExitLevelsDomain{}, stopLossError
+	if err := validatedDistance(stopLoss, "停損距離"); err != nil {
+		return ExitLevelsDomain{}, err
 	}
 
-	if takeProfitError := validatedDistance(takeProfit, "停利距離"); takeProfitError != nil {
-		return ExitLevelsDomain{}, takeProfitError
+	if err := validatedDistance(takeProfit, "停利距離"); err != nil {
+		return ExitLevelsDomain{}, err
 	}
 
 	return ExitLevelsDomain{stopLoss: stopLoss, takeProfit: takeProfit}, nil
@@ -227,14 +227,14 @@ type TransactionCostsDomain struct {
 func NewTransactionCostsDomain(
 	entryCostPercentage decimal.Decimal, exitCostPercentage decimal.Decimal,
 ) (TransactionCostsDomain, error) {
-	if entryError := validatedCostPercentage(
-		entryCostPercentage, "進場成本率"); entryError != nil {
-		return TransactionCostsDomain{}, entryError
+	if err := validatedCostPercentage(
+		entryCostPercentage, "進場成本率"); err != nil {
+		return TransactionCostsDomain{}, err
 	}
 
-	if exitError := validatedCostPercentage(
-		exitCostPercentage, "出場成本率"); exitError != nil {
-		return TransactionCostsDomain{}, exitError
+	if err := validatedCostPercentage(
+		exitCostPercentage, "出場成本率"); err != nil {
+		return TransactionCostsDomain{}, err
 	}
 
 	if !exitCostPercentage.IsPositive() {

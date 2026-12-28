@@ -48,8 +48,8 @@ func (u *UserIdentityMemory) RecallOrFetch(
 	if u == nil || u.ttl <= 0 {
 		return fetch(ctx)
 	}
-	if contextError := ctx.Err(); contextError != nil {
-		return User{}, contextError
+	if err := ctx.Err(); err != nil {
+		return User{}, err
 	}
 
 	rememberedUser, flight, isLeader := u.identities.recallOrJoin(userID, u.now())

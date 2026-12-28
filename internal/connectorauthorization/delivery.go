@@ -106,7 +106,7 @@ func (h *ConnectorAuthorizationHandler) RegisterConnectorClient(
 ) {
 	var registrationRequest ConnectorClientRegistrationRequest
 
-	if bindError := ginContext.ShouldBindJSON(&registrationRequest); bindError != nil {
+	if err := ginContext.ShouldBindJSON(&registrationRequest); err != nil {
 		h.respondWithProtocolError(
 			ginContext, ErrConnectorClientMetadataInvalid)
 		return
@@ -196,7 +196,7 @@ func (h *ConnectorAuthorizationHandler) IssueConnectorTokens(
 
 	var tokenRequest ConnectorTokenRequest
 
-	if bindError := ginContext.ShouldBind(&tokenRequest); bindError != nil {
+	if err := ginContext.ShouldBind(&tokenRequest); err != nil {
 		h.respondWithProtocolError(ginContext, ErrConnectorTokenRequestInvalid)
 		return
 	}
@@ -216,7 +216,7 @@ func (h *ConnectorAuthorizationHandler) IntrospectAccessToken(
 ) {
 	var introspectionRequest AccessTokenIntrospectionRequest
 
-	if bindError := ginContext.ShouldBind(&introspectionRequest); bindError != nil {
+	if err := ginContext.ShouldBind(&introspectionRequest); err != nil {
 		h.respondWithProtocolError(ginContext, ErrConnectorTokenRequestInvalid)
 		return
 	}

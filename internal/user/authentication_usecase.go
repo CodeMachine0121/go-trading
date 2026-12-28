@@ -35,14 +35,14 @@ func (u *AuthenticationUseCase) IdentifyUser(
 		return UserDto{}, ErrAuthenticationRequired
 	}
 
-	userID, identifyError := u.accessTokenProxy.UserIdentifiedBy(accessToken)
-	if identifyError != nil {
-		return UserDto{}, identifyError
+	userID, err := u.accessTokenProxy.UserIdentifiedBy(accessToken)
+	if err != nil {
+		return UserDto{}, err
 	}
 
-	user, findError := u.identifiedUserByID(ctx, userID)
-	if findError != nil {
-		return UserDto{}, findError
+	user, err := u.identifiedUserByID(ctx, userID)
+	if err != nil {
+		return UserDto{}, err
 	}
 
 	return NewAccountActivationDomain(user, u.activationPolicy).ToUserDto(), nil
@@ -56,9 +56,9 @@ func (u *AuthenticationUseCase) IdentifyActivatedUser(
 		return UserDto{}, ErrAuthenticationRequired
 	}
 
-	userID, identifyError := u.accessTokenProxy.UserIdentifiedBy(accessToken)
-	if identifyError != nil {
-		return UserDto{}, identifyError
+	userID, err := u.accessTokenProxy.UserIdentifiedBy(accessToken)
+	if err != nil {
+		return UserDto{}, err
 	}
 
 	return u.activatedUserByID(ctx, userID)
@@ -72,9 +72,9 @@ func (u *AuthenticationUseCase) IdentifyActivatedWebUser(
 		return UserDto{}, ErrAuthenticationRequired
 	}
 
-	claims, claimsError := u.accessTokenProxy.ClaimsOf(accessToken)
-	if claimsError != nil {
-		return UserDto{}, claimsError
+	claims, err := u.accessTokenProxy.ClaimsOf(accessToken)
+	if err != nil {
+		return UserDto{}, err
 	}
 	if claims.BelongsToConnector() {
 		return UserDto{}, ErrAuthenticationRequired
@@ -87,9 +87,9 @@ func (u *AuthenticationUseCase) IdentifyActivatedWebUser(
 func (u *AuthenticationUseCase) IdentifyActivatedAdministrator(
 	ctx context.Context, accessToken string,
 ) (UserDto, error) {
-	userDto, identifyError := u.IdentifyActivatedUser(ctx, accessToken)
-	if identifyError != nil {
-		return UserDto{}, identifyError
+	userDto, err := u.IdentifyActivatedUser(ctx, accessToken)
+	if err != nil {
+		return UserDto{}, err
 	}
 	if !userDto.IsAdmin {
 		return UserDto{}, ErrAdministratorRequired
@@ -101,9 +101,9 @@ func (u *AuthenticationUseCase) IdentifyActivatedAdministrator(
 func (u *AuthenticationUseCase) activatedUserByID(
 	ctx context.Context, userID uint,
 ) (UserDto, error) {
-	user, identifyError := u.identifiedUserByID(ctx, userID)
-	if identifyError != nil {
-		return UserDto{}, identifyError
+	user, err := u.identifiedUserByID(ctx, userID)
+	if err != nil {
+		return UserDto{}, err
 	}
 
 	activation := NewAccountActivationDomain(user, u.activationPolicy)
@@ -118,18 +118,18 @@ func (u *AuthenticationUseCase) activatedUserByID(
 func (u *AuthenticationUseCase) identifiedUserByID(
 	ctx context.Context, userID uint,
 ) (User, error) {
-	user, findError := u.userIdentityMemory.RecallOrFetch(
+	user, err := u.userIdentityMemory.RecallOrFetch(
 		ctx,
 		userID,
 		func(fetchContext context.Context) (User, error) {
 			return u.userRepository.FindByID(fetchContext, userID)
 		},
 	)
-	if errors.Is(findError, ErrUserNotFound) {
+	if errors.Is(err, ErrUserNotFound) {
 		return User{}, ErrAuthenticationRequired
 	}
-	if findError != nil {
-		return User{}, findError
+	if err != nil {
+		return User{}, err
 	}
 
 	return user, nil

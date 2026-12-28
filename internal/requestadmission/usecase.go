@@ -65,8 +65,8 @@ func (u *RequestAdmissionUseCase) OpenLiveStream(
 	requesterDto RequesterDto,
 ) (LiveStreamSlotDto, error) {
 	requesterKey := u.requesterOf(requesterDto).Key()
-	if occupyError := u.liveStreamOccupancy.Occupy(requesterKey); occupyError != nil {
-		return LiveStreamSlotDto{}, occupyError
+	if err := u.liveStreamOccupancy.Occupy(requesterKey); err != nil {
+		return LiveStreamSlotDto{}, err
 	}
 
 	return LiveStreamSlotDto{RequesterKey: requesterKey}, nil
@@ -83,8 +83,8 @@ func (u *RequestAdmissionUseCase) requesterOf(requesterDto RequesterDto) Request
 		return NewRequesterDomain(0, requesterDto.ClientAddress)
 	}
 
-	userID, identifyError := u.accessTokenReader.UserIdentifiedBy(requesterDto.AccessToken)
-	if identifyError != nil {
+	userID, err := u.accessTokenReader.UserIdentifiedBy(requesterDto.AccessToken)
+	if err != nil {
 		return NewRequesterDomain(0, requesterDto.ClientAddress)
 	}
 

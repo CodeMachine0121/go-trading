@@ -702,11 +702,11 @@ func TestUserUseCaseRenewSession(t *testing.T) {
 
 		_, notFoundError := notFound.userUseCase.RenewSession(t.Context(), aRenewal())
 		_, expiredError := expired.userUseCase.RenewSession(t.Context(), aRenewal())
-		_, goneError := gone.userUseCase.RenewSession(t.Context(), aRenewal())
+		_, err := gone.userUseCase.RenewSession(t.Context(), aRenewal())
 
 		assert.Equal(t, "請重新登入", notFoundError.Error())
 		assert.Equal(t, notFoundError.Error(), expiredError.Error())
-		assert.Equal(t, notFoundError.Error(), goneError.Error())
+		assert.Equal(t, notFoundError.Error(), err.Error())
 	})
 
 	t.Run("an empty proof never reaches storage", func(t *testing.T) {

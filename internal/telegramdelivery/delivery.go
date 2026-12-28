@@ -71,8 +71,8 @@ func (h *TelegramDeliveryHandler) SaveSetting(
 ) {
 	var telegramDeliveryRequest TelegramDeliveryRequest
 
-	if bindError := ginContext.ShouldBindJSON(&telegramDeliveryRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&telegramDeliveryRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 
@@ -111,8 +111,8 @@ func (h *TelegramDeliveryHandler) SendTestMessage(
 ) {
 	var testMessageRequest TestMessageRequest
 
-	if bindError := ginContext.ShouldBindJSON(&testMessageRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&testMessageRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 

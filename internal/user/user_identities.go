@@ -40,9 +40,9 @@ func (u *userLookupFlight) lookUp(ctx context.Context, fetch func(context.Contex
 		}
 	}()
 
-	fetchedUser, fetchError := fetch(ctx)
-	if fetchError != nil {
-		u.err = fetchError
+	fetchedUser, err := fetch(ctx)
+	if err != nil {
+		u.err = err
 
 		return
 	}

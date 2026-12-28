@@ -23,35 +23,35 @@ func NewAuthenticationMiddleware(authenticationUseCase *AuthenticationUseCase) *
 
 // Handle lets through only identified, activated users; activation is decided by the domain, not here.
 func (a *AuthenticationMiddleware) Handle(ginContext *gin.Context) {
-	userDto, identifyError := a.authenticationUseCase.IdentifyActivatedUser(
+	userDto, err := a.authenticationUseCase.IdentifyActivatedUser(
 		ginContext.Request.Context(), bearerTokenOf(ginContext))
-	a.admitOrRefuse(ginContext, userDto, identifyError)
+	a.admitOrRefuse(ginContext, userDto, err)
 }
 
 // HandleWebSignIn also refuses connector tokens, for the routes only the user in the browser may use.
 func (a *AuthenticationMiddleware) HandleWebSignIn(ginContext *gin.Context) {
-	userDto, identifyError := a.authenticationUseCase.IdentifyActivatedWebUser(
+	userDto, err := a.authenticationUseCase.IdentifyActivatedWebUser(
 		ginContext.Request.Context(), bearerTokenOf(ginContext))
-	a.admitOrRefuse(ginContext, userDto, identifyError)
+	a.admitOrRefuse(ginContext, userDto, err)
 }
 
 // HandleAdministrator admits connector tokens too, since an administrator may work through a plugin.
 func (a *AuthenticationMiddleware) HandleAdministrator(ginContext *gin.Context) {
-	userDto, identifyError := a.authenticationUseCase.IdentifyActivatedAdministrator(
+	userDto, err := a.authenticationUseCase.IdentifyActivatedAdministrator(
 		ginContext.Request.Context(), bearerTokenOf(ginContext))
-	if errors.Is(identifyError, ErrAdministratorRequired) {
-		ginContext.AbortWithStatusJSON(http.StatusForbidden, gin.H{"message": identifyError.Error()})
+	if errors.Is(err, ErrAdministratorRequired) {
+		ginContext.AbortWithStatusJSON(http.StatusForbidden, gin.H{"message": err.Error()})
 		return
 	}
-	a.admitOrRefuse(ginContext, userDto, identifyError)
+	a.admitOrRefuse(ginContext, userDto, err)
 }
 
 func (a *AuthenticationMiddleware) admitOrRefuse(
-	ginContext *gin.Context, userDto UserDto, identifyError error,
+	ginContext *gin.Context, userDto UserDto, err error,
 ) {
 	// 403, not 401: callers treat 401 as "sign in again", which cannot help an account awaiting activation; the instruction comes from the domain error.
 	var notActivated AccountNotActivatedError
-	if errors.As(identifyError, &notActivated) {
+	if errors.As(err, &notActivated) {
 		ginContext.AbortWithStatusJSON(http.StatusForbidden, gin.H{
 			"message":               notActivated.Error(),
 			"activationInstruction": notActivated.Instruction,
@@ -59,7 +59,7 @@ func (a *AuthenticationMiddleware) admitOrRefuse(
 		return
 	}
 
-	if identifyError != nil {
+	if err != nil {
 		ginContext.AbortWithStatusJSON(http.StatusUnauthorized,
 			gin.H{"message": ErrAuthenticationRequired.Error()})
 		return
