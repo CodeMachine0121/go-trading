@@ -31,20 +31,20 @@ func NewReplicaPresenceUseCase(
 	}
 }
 
-func (u *ReplicaPresenceUseCase) Beat(executionContext context.Context) error {
+func (u *ReplicaPresenceUseCase) Beat(ctx context.Context) error {
 	return u.replicaHeartbeatRepository.Beat(
-		executionContext, u.replicaName, u.now())
+		ctx, u.replicaName, u.now())
 }
 
 // OtherLiveReplicaNames is every other replica still beating; this one is left out, so whatever it left behind under its own name before restarting counts as interrupted.
 func (u *ReplicaPresenceUseCase) OtherLiveReplicaNames(
-	executionContext context.Context,
+	ctx context.Context,
 ) ([]string, error) {
 	seenSince := u.now().Add(
 		-replicaHeartbeatsBeforeVanished * u.beatInterval)
 
 	replicaNames, findError := u.replicaHeartbeatRepository.ListSeenSince(
-		executionContext, seenSince)
+		ctx, seenSince)
 	if findError != nil {
 		return nil, findError
 	}

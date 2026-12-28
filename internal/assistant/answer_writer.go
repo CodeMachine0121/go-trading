@@ -18,7 +18,7 @@ type assistantAnswerWriter struct {
 // write loops round trips until an answer, and records how the exchange ended. It deliberately ignores the caller's
 // context so a dropped connection cannot cancel the answer; per-round-trip timeouts bound it and the startup sweep cleans up after shutdowns.
 func (a assistantAnswerWriter) write() {
-	executionContext := context.Background()
+	ctx := context.Background()
 
 	// Off the request there is no HTTP recovery, so a panic here would crash the process; recover and close the exchange as failed.
 	defer func() {
@@ -29,15 +29,15 @@ func (a assistantAnswerWriter) write() {
 
 		log.Printf("assistant answer %d panicked: %v\n%s", a.origin.TurnID, panicValue, debug.Stack())
 
-		a.recordEnding(executionContext,
+		a.recordEnding(ctx,
 			a.exchange.ToFailedTurn(a.origin.TurnID, AssistantBrokeDown().Error()))
 	}()
 
 	exchange := a.exchange
 	for {
-		reply, replyError := a.assistantProxy.Reply(executionContext, exchange.Request())
+		reply, replyError := a.assistantProxy.Reply(ctx, exchange.Request())
 		if replyError != nil {
-			a.recordEnding(executionContext,
+			a.recordEnding(ctx,
 				exchange.ToFailedTurn(a.origin.TurnID, AssistantUnavailable(replyError).Error()))
 
 			return
@@ -48,18 +48,18 @@ func (a assistantAnswerWriter) write() {
 		// Lookups come before text: the assistant often narrates alongside one, and "let me look" must not end the answer.
 		if allowedCalls := exchange.AllowedCalls(reply.QueryCalls); len(allowedCalls) > 0 {
 			exchange = exchange.RecordRound(
-				reply.Answer, a.capabilities.answer(executionContext, a.origin, allowedCalls))
+				reply.Answer, a.capabilities.answer(ctx, a.origin, allowedCalls))
 
 			continue
 		}
 
-		a.recordEnding(executionContext, exchange.ToEndedTurn(a.origin.TurnID, reply.Answer))
+		a.recordEnding(ctx, exchange.ToEndedTurn(a.origin.TurnID, reply.Answer))
 
 		return
 	}
 }
 
 // recordEnding swallows write failures; the startup sweep reports an exchange left running as interrupted.
-func (a assistantAnswerWriter) recordEnding(executionContext context.Context, turn AssistantTurn) {
-	_ = a.conversationRepository.CompleteTurn(executionContext, turn)
+func (a assistantAnswerWriter) recordEnding(ctx context.Context, turn AssistantTurn) {
+	_ = a.conversationRepository.CompleteTurn(ctx, turn)
 }

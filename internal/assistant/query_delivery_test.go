@@ -59,8 +59,8 @@ var assistantOrigin = AssistantQueryOriginVo{ViewerID: assistantViewerID, Conver
 func ranByAssistant(
 	run func(context.Context, AssistantQueryOriginVo, string) (string, error),
 ) func(context.Context, string) (string, error) {
-	return func(executionContext context.Context, arguments string) (string, error) {
-		return run(executionContext, assistantOrigin, arguments)
+	return func(ctx context.Context, arguments string) (string, error) {
+		return run(ctx, assistantOrigin, arguments)
 	}
 }
 
@@ -68,8 +68,8 @@ func ranByAssistant(
 func appliedByOwner(
 	apply func(context.Context, uint, string) (string, error),
 ) func(context.Context, string) (string, error) {
-	return func(executionContext context.Context, content string) (string, error) {
-		return apply(executionContext, assistantViewerID, content)
+	return func(ctx context.Context, content string) (string, error) {
+		return apply(ctx, assistantViewerID, content)
 	}
 }
 

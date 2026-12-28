@@ -47,7 +47,7 @@ func (j *jobDiary) note(format string, values ...any) {
 }
 
 // call is one call the job makes; a done context cuts it off, a stop does not.
-func (j *jobDiary) call(executionContext context.Context, name string) error {
+func (j *jobDiary) call(ctx context.Context, name string) error {
 	j.callCount++
 	call, takes := j.callCount, j.roundsTake[min(j.callCount, len(j.roundsTake))-1]
 	j.note("%s begins", name)
@@ -55,10 +55,10 @@ func (j *jobDiary) call(executionContext context.Context, name string) error {
 		select {
 		case <-time.After(takes):
 			j.note("%s ends", name)
-		case <-executionContext.Done():
+		case <-ctx.Done():
 			j.note("%s is cut off", name)
 
-			return executionContext.Err()
+			return ctx.Err()
 		}
 	}
 	if j.failing(call) {
@@ -89,11 +89,11 @@ func (j *jobDiary) ingestion(t *testing.T) *MockKCandleIngestionRunner {
 		SkippedKCandles: []kcandle.SkippedKCandleDto{{OpenTime: time.Date(2026, 9, 7, 2, 0, 0, 0, time.UTC), Reason: "broken"}},
 	}}}
 	runner := NewMockKCandleIngestionRunner(t)
-	runner.EXPECT().RunBackfill(mock.Anything).RunAndReturn(func(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error) {
-		return report, j.call(executionContext, "backfill")
+	runner.EXPECT().RunBackfill(mock.Anything).RunAndReturn(func(ctx context.Context) (kcandle.KCandleIngestionReportDto, error) {
+		return report, j.call(ctx, "backfill")
 	}).Maybe()
-	runner.EXPECT().RunScheduledRound(mock.Anything).RunAndReturn(func(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error) {
-		return report, j.call(executionContext, "scheduled round")
+	runner.EXPECT().RunScheduledRound(mock.Anything).RunAndReturn(func(ctx context.Context) (kcandle.KCandleIngestionReportDto, error) {
+		return report, j.call(ctx, "scheduled round")
 	}).Maybe()
 
 	return runner
@@ -104,8 +104,8 @@ func (j *jobDiary) series(t *testing.T) *MockContractSeriesIngestionRunner {
 		Symbol: "BTCUSDT", FetchFailureReason: "no answer",
 	}}}
 	runner := NewMockContractSeriesIngestionRunner(t)
-	runner.EXPECT().RunRound(mock.Anything).RunAndReturn(func(executionContext context.Context) (contractmarketdata.ContractSeriesIngestionReportDto, error) {
-		return report, j.call(executionContext, "round")
+	runner.EXPECT().RunRound(mock.Anything).RunAndReturn(func(ctx context.Context) (contractmarketdata.ContractSeriesIngestionReportDto, error) {
+		return report, j.call(ctx, "round")
 	}).Maybe()
 
 	return runner
@@ -118,16 +118,16 @@ var scheduledJobs = []struct {
 }{
 	{"BacktestRunRetentionJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		runs := NewMockExpiredBacktestRunDeleter(t)
-		runs.EXPECT().DeleteExpiredRuns(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
-			return 2, diary.call(executionContext, "delete expired runs")
+		runs.EXPECT().DeleteExpiredRuns(mock.Anything).RunAndReturn(func(ctx context.Context) (int, error) {
+			return 2, diary.call(ctx, "delete expired runs")
 		}).Maybe()
 
 		return NewBacktestRunRetentionJob(runs, diary.duty(t), scheduledInterval)
 	}},
 	{"BacktestRunWorkerJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		runs := NewMockBacktestRunner(t)
-		runs.EXPECT().RunClaimedBacktests(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
-			return 1, diary.call(executionContext, "claim runs")
+		runs.EXPECT().RunClaimedBacktests(mock.Anything).RunAndReturn(func(ctx context.Context) (int, error) {
+			return 1, diary.call(ctx, "claim runs")
 		}).Maybe()
 		runs.EXPECT().StopRunners().Run(func() { diary.note("stop runners") }).Maybe()
 
@@ -135,8 +135,8 @@ var scheduledJobs = []struct {
 	}},
 	{"ContractAutoOrderExecutionJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		orders := NewMockContractAutoOrderExecutor(t)
-		orders.EXPECT().ExecuteDue(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
-			return 1, diary.call(executionContext, "execute orders")
+		orders.EXPECT().ExecuteDue(mock.Anything).RunAndReturn(func(ctx context.Context) (int, error) {
+			return 1, diary.call(ctx, "execute orders")
 		}).Maybe()
 
 		return NewContractAutoOrderExecutionJob(orders, scheduledInterval)
@@ -150,9 +150,9 @@ var scheduledJobs = []struct {
 	{"ContractMaintenanceMarginTierRefreshJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		tiers := NewMockContractMaintenanceMarginTierRefresher(t)
 		tiers.EXPECT().RefreshLadders(mock.Anything).RunAndReturn(
-			func(executionContext context.Context) (contractmarketdata.ContractMaintenanceMarginRefreshReportDto, error) {
+			func(ctx context.Context) (contractmarketdata.ContractMaintenanceMarginRefreshReportDto, error) {
 				return contractmarketdata.ContractMaintenanceMarginRefreshReportDto{RefreshedCount: 3},
-					diary.call(executionContext, "refresh ladders")
+					diary.call(ctx, "refresh ladders")
 			}).Maybe()
 
 		return NewContractMaintenanceMarginTierRefreshJob(tiers, diary.duty(t), scheduledInterval)
@@ -162,24 +162,24 @@ var scheduledJobs = []struct {
 	}},
 	{"ContractTradingSpecificationRefreshJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		symbols := NewMockContractTradingSpecificationRefresher(t)
-		symbols.EXPECT().RefreshTradingSpecifications(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
-			return 4, diary.call(executionContext, "refresh specifications")
+		symbols.EXPECT().RefreshTradingSpecifications(mock.Anything).RunAndReturn(func(ctx context.Context) (int, error) {
+			return 4, diary.call(ctx, "refresh specifications")
 		}).Maybe()
 
 		return NewContractTradingSpecificationRefreshJob(symbols, diary.duty(t), scheduledInterval)
 	}},
 	{"InterruptedWorkSweepJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		work := NewMockInterruptedWorkSweeper(t)
-		work.EXPECT().FailWorkOfVanishedReplicas(mock.Anything).RunAndReturn(func(executionContext context.Context) (replica.InterruptedWorkDto, error) {
-			return replica.InterruptedWorkDto{Answers: 1, BacktestRuns: 2}, diary.call(executionContext, "sweep")
+		work.EXPECT().FailWorkOfVanishedReplicas(mock.Anything).RunAndReturn(func(ctx context.Context) (replica.InterruptedWorkDto, error) {
+			return replica.InterruptedWorkDto{Answers: 1, BacktestRuns: 2}, diary.call(ctx, "sweep")
 		}).Maybe()
 
 		return NewInterruptedWorkSweepJob(work, diary.duty(t), scheduledInterval)
 	}},
 	{"JobLeadershipLeaseJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		leadership := NewMockJobLeadershipRenewer(t)
-		leadership.EXPECT().Renew(mock.Anything).RunAndReturn(func(executionContext context.Context) (replica.JobLeadershipChangeDto, error) {
-			renewError := diary.call(executionContext, "renew")
+		leadership.EXPECT().Renew(mock.Anything).RunAndReturn(func(ctx context.Context) (replica.JobLeadershipChangeDto, error) {
+			renewError := diary.call(ctx, "renew")
 
 			return replica.JobLeadershipChangeDto{Gained: diary.callCount == 1, Lost: renewError != nil}, renewError
 		}).Maybe()
@@ -191,59 +191,59 @@ var scheduledJobs = []struct {
 	}},
 	{"KCandleSummaryJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		summaries := NewMockKCandleSummaryRunner(t)
-		summaries.EXPECT().RunRound(mock.Anything).RunAndReturn(func(executionContext context.Context) error {
-			return diary.call(executionContext, "summarize")
+		summaries.EXPECT().RunRound(mock.Anything).RunAndReturn(func(ctx context.Context) error {
+			return diary.call(ctx, "summarize")
 		}).Maybe()
 
 		return NewKCandleSummaryJob(summaries, diary.duty(t), scheduledInterval)
 	}},
 	{"LiveFollowRosterJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		follows := NewMockLiveFollowRefresher(t)
-		follows.EXPECT().RefreshFixedFollows(mock.Anything).RunAndReturn(func(executionContext context.Context) error {
-			return diary.call(executionContext, "follow at the source")
+		follows.EXPECT().RefreshFixedFollows(mock.Anything).RunAndReturn(func(ctx context.Context) error {
+			return diary.call(ctx, "follow at the source")
 		}).Maybe()
-		follows.EXPECT().RefreshRelayedFollows(mock.Anything).RunAndReturn(func(executionContext context.Context) error {
-			return diary.call(executionContext, "relay")
+		follows.EXPECT().RefreshRelayedFollows(mock.Anything).RunAndReturn(func(ctx context.Context) error {
+			return diary.call(ctx, "relay")
 		}).Maybe()
 
 		return NewLiveFollowRosterJob(follows, diary.duty(t), scheduledInterval, scheduledInterval/4)
 	}},
 	{"PendingMessageDispatchJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		messages := NewMockPendingMessageDispatcher(t)
-		messages.EXPECT().Dispatch(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
-			return 1, diary.call(executionContext, "dispatch")
+		messages.EXPECT().Dispatch(mock.Anything).RunAndReturn(func(ctx context.Context) (int, error) {
+			return 1, diary.call(ctx, "dispatch")
 		}).Maybe()
 
 		return NewPendingMessageDispatchJob(messages, scheduledInterval)
 	}},
 	{"ReplicaHeartbeatJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		heartbeat := NewMockReplicaHeartbeatRecorder(t)
-		heartbeat.EXPECT().BeatHeartbeat(mock.Anything).RunAndReturn(func(executionContext context.Context) error {
-			return diary.call(executionContext, "beat")
+		heartbeat.EXPECT().BeatHeartbeat(mock.Anything).RunAndReturn(func(ctx context.Context) error {
+			return diary.call(ctx, "beat")
 		}).Maybe()
 
 		return NewReplicaHeartbeatJob(heartbeat, scheduledInterval)
 	}},
 	{"StrategyBotScanJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		rounds := NewMockStrategyBotRoundRunner(t)
-		rounds.EXPECT().RunDueRounds(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, error) {
-			return 2, diary.call(executionContext, "scan")
+		rounds.EXPECT().RunDueRounds(mock.Anything).RunAndReturn(func(ctx context.Context) (int, error) {
+			return 2, diary.call(ctx, "scan")
 		}).Maybe()
 
 		return NewStrategyBotScanJob(rounds, scheduledInterval)
 	}},
 	{"SymbolScreeningRetentionJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		runs := NewMockExpiredSymbolScreeningDeleter(t)
-		runs.EXPECT().DeleteExpired(mock.Anything).RunAndReturn(func(executionContext context.Context) (int, int, error) {
-			return 1, 5, diary.call(executionContext, "delete expired")
+		runs.EXPECT().DeleteExpired(mock.Anything).RunAndReturn(func(ctx context.Context) (int, int, error) {
+			return 1, 5, diary.call(ctx, "delete expired")
 		}).Maybe()
 
 		return NewSymbolScreeningRetentionJob(runs, diary.duty(t), scheduledInterval)
 	}},
 	{"SymbolScreeningRunWorkerJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		runs := NewMockSymbolScreeningRunner(t)
-		runs.EXPECT().RunClaimed(mock.Anything).RunAndReturn(func(executionContext context.Context) (bool, error) {
-			return true, diary.call(executionContext, "claim a run")
+		runs.EXPECT().RunClaimed(mock.Anything).RunAndReturn(func(ctx context.Context) (bool, error) {
+			return true, diary.call(ctx, "claim a run")
 		}).Maybe()
 		runs.EXPECT().StopRunner().Run(func() { diary.note("stop runner") }).Maybe()
 
@@ -302,13 +302,13 @@ func TestEveryJobKeepsItsSchedule(t *testing.T) {
 					}
 					log.SetOutput(diary)
 					backgroundJob := scheduled.build(diary, t)
-					executionContext, cutOff := context.WithCancel(t.Context())
+					ctx, cutOff := context.WithCancel(t.Context())
 					defer cutOff()
 					if day.cutOffAfter > 0 {
 						time.AfterFunc(day.cutOffAfter+oddMoment/2, cutOff)
 					}
 
-					backgroundJob.Start(executionContext)
+					backgroundJob.Start(ctx)
 					assert.Zero(t, time.Since(diary.startedAt), "Start waits for nothing")
 					time.AfterFunc(day.stopAfter+oddMoment/2, func() {
 						backgroundJob.Stop()

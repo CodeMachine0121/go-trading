@@ -179,7 +179,7 @@ func (t *TradingStrategyBacktestAssistantQuery) ArgumentSchema() string {
 }
 
 func (t *TradingStrategyBacktestAssistantQuery) Run(
-	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
+	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	backtestArguments, argumentsError := decodedArguments[tradingStrategyBacktestAssistantArguments](arguments)
 	if argumentsError != nil {
@@ -193,7 +193,7 @@ func (t *TradingStrategyBacktestAssistantQuery) Run(
 
 	resultDto, replayError := t.tradingStrategyBacktestUseCase.
 		Run(
-			executionContext, origin.ViewerID, backtestArguments.TradingStrategyID, requestDto)
+			ctx, origin.ViewerID, backtestArguments.TradingStrategyID, requestDto)
 	if replayError != nil {
 		return "", replayError
 	}

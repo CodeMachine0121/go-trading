@@ -18,7 +18,7 @@ import (
 )
 
 type startableJob interface {
-	Start(executionContext context.Context)
+	Start(ctx context.Context)
 	Stop()
 }
 
@@ -187,9 +187,9 @@ func TestAStoppedSeriesJobRunsNoFurtherRounds(t *testing.T) {
 func TestASeriesJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		underTest := newPositionStatisticJobUnderTest(t, onDuty(t), nil)
-		abandonedContext, abandon := context.WithCancel(t.Context())
+		ctx, abandon := context.WithCancel(t.Context())
 
-		underTest.job.Start(abandonedContext)
+		underTest.job.Start(ctx)
 		require.Equal(t, "round", nextFrom(t, underTest.rounds))
 		abandon()
 		time.Sleep(5 * testInterval)
@@ -281,8 +281,8 @@ func TestASeriesJobStoppedDuringALongRoundRunsNoRoundAfterIt(t *testing.T) {
 			for range 20 {
 				synctest.Test(t, func(t *testing.T) {
 					slowJob, rounds, release := fundingRateJobWithASlowRound(t)
-					jobContext, abandon := context.WithCancel(t.Context())
-					slowJob.Start(jobContext)
+					ctx, abandon := context.WithCancel(t.Context())
+					slowJob.Start(ctx)
 					require.Equal(t, "round", nextFrom(t, rounds))
 					release <- struct{}{}
 					require.Equal(t, "round", nextFrom(t, rounds))

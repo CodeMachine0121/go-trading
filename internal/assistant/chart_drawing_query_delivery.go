@@ -54,7 +54,7 @@ func (c *ChartDrawingCreateAssistantQuery) ArgumentSchema() string {
 }
 
 func (c *ChartDrawingCreateAssistantQuery) Run(
-	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
+	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	createArguments, argumentsError := decodedArguments[chartDrawingCreateAssistantArguments](arguments)
 	if argumentsError != nil {
@@ -62,7 +62,7 @@ func (c *ChartDrawingCreateAssistantQuery) Run(
 	}
 
 	additionDto, addError := c.chartDrawingUseCase.AddAssistantDrawings(
-		executionContext, createArguments.ToBatchDto(origin.ViewerID, origin.ConversationID, origin.TurnID))
+		ctx, createArguments.ToBatchDto(origin.ViewerID, origin.ConversationID, origin.TurnID))
 	if addError != nil {
 		return "", addError
 	}
@@ -97,7 +97,7 @@ func (c *ChartDrawingListAssistantQuery) ArgumentSchema() string {
 }
 
 func (c *ChartDrawingListAssistantQuery) Run(
-	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
+	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	placeArguments, argumentsError := decodedArguments[chartDrawingPlaceAssistantArguments](arguments)
 	if argumentsError != nil {
@@ -105,7 +105,7 @@ func (c *ChartDrawingListAssistantQuery) Run(
 	}
 
 	boardDto, getError := c.chartDrawingUseCase.GetBoard(
-		executionContext, placeArguments.ToPlaceDto(origin.ViewerID))
+		ctx, placeArguments.ToPlaceDto(origin.ViewerID))
 	if getError != nil {
 		return "", getError
 	}
@@ -140,7 +140,7 @@ func (c *ChartDrawingRemoveAssistantQuery) ArgumentSchema() string {
 }
 
 func (c *ChartDrawingRemoveAssistantQuery) Run(
-	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
+	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	removeArguments, argumentsError := decodedArguments[chartDrawingRemoveAssistantArguments](arguments)
 	if argumentsError != nil {
@@ -148,7 +148,7 @@ func (c *ChartDrawingRemoveAssistantQuery) Run(
 	}
 
 	resultDto, removeError := c.chartDrawingUseCase.RemoveAssistantDrawings(
-		executionContext, chartdrawing.AssistantChartDrawingRemovalDto{
+		ctx, chartdrawing.AssistantChartDrawingRemovalDto{
 			Place:      removeArguments.ToPlaceDto(origin.ViewerID),
 			DrawingIDs: removeArguments.DrawingIDs,
 		})

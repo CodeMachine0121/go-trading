@@ -44,10 +44,10 @@ type tradingStrategyDigest struct {
 
 // Run lists every trading strategy the asker owns; holding none is an answer, not a refusal.
 func (t *TradingStrategyListAssistantQuery) Run(
-	executionContext context.Context, origin AssistantQueryOriginVo, _ string,
+	ctx context.Context, origin AssistantQueryOriginVo, _ string,
 ) (string, error) {
 	tradingStrategyDtos, listError := t.tradingStrategyUseCase.
-		List(executionContext, origin.ViewerID)
+		List(ctx, origin.ViewerID)
 	if listError != nil {
 		return "", listError
 	}
@@ -106,7 +106,7 @@ func (t *TradingStrategyGetAssistantQuery) ArgumentSchema() string {
 }
 
 func (t *TradingStrategyGetAssistantQuery) Run(
-	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
+	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	getArguments, argumentsError := decodedArguments[tradingStrategyGetAssistantArguments](arguments)
 	if argumentsError != nil {
@@ -114,7 +114,7 @@ func (t *TradingStrategyGetAssistantQuery) Run(
 	}
 
 	tradingStrategyDto, findError := t.tradingStrategyUseCase.
-		Get(executionContext, origin.ViewerID, getArguments.TradingStrategyID)
+		Get(ctx, origin.ViewerID, getArguments.TradingStrategyID)
 	if findError != nil {
 		return "", findError
 	}

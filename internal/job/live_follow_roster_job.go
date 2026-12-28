@@ -28,7 +28,7 @@ func NewLiveFollowRosterJob(
 	followingRoster, followingAsRelay, lastRefreshedAt := false, false, time.Time{}
 
 	return &LiveFollowRosterJob{repeatingRound: newRepeatingRound(min(interval, dutyCheckInterval),
-		func(executionContext context.Context) {
+		func(ctx context.Context) {
 			asRelay := !jobLeadershipUseCase.IsLeader()
 			if followingRoster && followingAsRelay == asRelay && time.Since(lastRefreshedAt) < interval {
 				return
@@ -36,14 +36,14 @@ func NewLiveFollowRosterJob(
 			followingRoster, followingAsRelay, lastRefreshedAt = true, asRelay, time.Now()
 
 			if asRelay {
-				if relayError := kCandleFollowUseCase.RefreshRelayedFollows(executionContext); relayError != nil {
+				if relayError := kCandleFollowUseCase.RefreshRelayedFollows(ctx); relayError != nil {
 					log.Printf("live follow roster could not be relayed: %v", relayError)
 				}
 
 				return
 			}
 
-			if refreshError := kCandleFollowUseCase.RefreshFixedFollows(executionContext); refreshError != nil {
+			if refreshError := kCandleFollowUseCase.RefreshFixedFollows(ctx); refreshError != nil {
 				log.Printf("live follow roster did not run: %v", refreshError)
 			}
 		})}

@@ -48,8 +48,8 @@ func (_m *MockJobLeadershipLeaseRepository) EXPECT() *MockJobLeadershipLeaseRepo
 }
 
 // Acquire provides a mock function for the type MockJobLeadershipLeaseRepository
-func (_mock *MockJobLeadershipLeaseRepository) Acquire(executionContext context.Context, name string, holderName string, now time.Time, expiresAt time.Time) (bool, error) {
-	ret := _mock.Called(executionContext, name, holderName, now, expiresAt)
+func (_mock *MockJobLeadershipLeaseRepository) Acquire(ctx context.Context, name string, holderName string, now time.Time, expiresAt time.Time) (bool, error) {
+	ret := _mock.Called(ctx, name, holderName, now, expiresAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Acquire")
@@ -58,15 +58,15 @@ func (_mock *MockJobLeadershipLeaseRepository) Acquire(executionContext context.
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, time.Time, time.Time) (bool, error)); ok {
-		return returnFunc(executionContext, name, holderName, now, expiresAt)
+		return returnFunc(ctx, name, holderName, now, expiresAt)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, time.Time, time.Time) bool); ok {
-		r0 = returnFunc(executionContext, name, holderName, now, expiresAt)
+		r0 = returnFunc(ctx, name, holderName, now, expiresAt)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, name, holderName, now, expiresAt)
+		r1 = returnFunc(ctx, name, holderName, now, expiresAt)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -79,16 +79,16 @@ type MockJobLeadershipLeaseRepository_Acquire_Call struct {
 }
 
 // Acquire is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - name string
 //   - holderName string
 //   - now time.Time
 //   - expiresAt time.Time
-func (_e *MockJobLeadershipLeaseRepository_Expecter) Acquire(executionContext any, name any, holderName any, now any, expiresAt any) *MockJobLeadershipLeaseRepository_Acquire_Call {
-	return &MockJobLeadershipLeaseRepository_Acquire_Call{Call: _e.mock.On("Acquire", executionContext, name, holderName, now, expiresAt)}
+func (_e *MockJobLeadershipLeaseRepository_Expecter) Acquire(ctx any, name any, holderName any, now any, expiresAt any) *MockJobLeadershipLeaseRepository_Acquire_Call {
+	return &MockJobLeadershipLeaseRepository_Acquire_Call{Call: _e.mock.On("Acquire", ctx, name, holderName, now, expiresAt)}
 }
 
-func (_c *MockJobLeadershipLeaseRepository_Acquire_Call) Run(run func(executionContext context.Context, name string, holderName string, now time.Time, expiresAt time.Time)) *MockJobLeadershipLeaseRepository_Acquire_Call {
+func (_c *MockJobLeadershipLeaseRepository_Acquire_Call) Run(run func(ctx context.Context, name string, holderName string, now time.Time, expiresAt time.Time)) *MockJobLeadershipLeaseRepository_Acquire_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -126,14 +126,14 @@ func (_c *MockJobLeadershipLeaseRepository_Acquire_Call) Return(b bool, err erro
 	return _c
 }
 
-func (_c *MockJobLeadershipLeaseRepository_Acquire_Call) RunAndReturn(run func(executionContext context.Context, name string, holderName string, now time.Time, expiresAt time.Time) (bool, error)) *MockJobLeadershipLeaseRepository_Acquire_Call {
+func (_c *MockJobLeadershipLeaseRepository_Acquire_Call) RunAndReturn(run func(ctx context.Context, name string, holderName string, now time.Time, expiresAt time.Time) (bool, error)) *MockJobLeadershipLeaseRepository_Acquire_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Release provides a mock function for the type MockJobLeadershipLeaseRepository
-func (_mock *MockJobLeadershipLeaseRepository) Release(executionContext context.Context, name string, holderName string) error {
-	ret := _mock.Called(executionContext, name, holderName)
+func (_mock *MockJobLeadershipLeaseRepository) Release(ctx context.Context, name string, holderName string) error {
+	ret := _mock.Called(ctx, name, holderName)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Release")
@@ -141,7 +141,7 @@ func (_mock *MockJobLeadershipLeaseRepository) Release(executionContext context.
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
-		r0 = returnFunc(executionContext, name, holderName)
+		r0 = returnFunc(ctx, name, holderName)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -154,14 +154,14 @@ type MockJobLeadershipLeaseRepository_Release_Call struct {
 }
 
 // Release is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - name string
 //   - holderName string
-func (_e *MockJobLeadershipLeaseRepository_Expecter) Release(executionContext any, name any, holderName any) *MockJobLeadershipLeaseRepository_Release_Call {
-	return &MockJobLeadershipLeaseRepository_Release_Call{Call: _e.mock.On("Release", executionContext, name, holderName)}
+func (_e *MockJobLeadershipLeaseRepository_Expecter) Release(ctx any, name any, holderName any) *MockJobLeadershipLeaseRepository_Release_Call {
+	return &MockJobLeadershipLeaseRepository_Release_Call{Call: _e.mock.On("Release", ctx, name, holderName)}
 }
 
-func (_c *MockJobLeadershipLeaseRepository_Release_Call) Run(run func(executionContext context.Context, name string, holderName string)) *MockJobLeadershipLeaseRepository_Release_Call {
+func (_c *MockJobLeadershipLeaseRepository_Release_Call) Run(run func(ctx context.Context, name string, holderName string)) *MockJobLeadershipLeaseRepository_Release_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -189,7 +189,7 @@ func (_c *MockJobLeadershipLeaseRepository_Release_Call) Return(err error) *Mock
 	return _c
 }
 
-func (_c *MockJobLeadershipLeaseRepository_Release_Call) RunAndReturn(run func(executionContext context.Context, name string, holderName string) error) *MockJobLeadershipLeaseRepository_Release_Call {
+func (_c *MockJobLeadershipLeaseRepository_Release_Call) RunAndReturn(run func(ctx context.Context, name string, holderName string) error) *MockJobLeadershipLeaseRepository_Release_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -231,8 +231,8 @@ func (_m *MockReplicaHeartbeatRepository) EXPECT() *MockReplicaHeartbeatReposito
 }
 
 // Beat provides a mock function for the type MockReplicaHeartbeatRepository
-func (_mock *MockReplicaHeartbeatRepository) Beat(executionContext context.Context, replicaName string, seenAt time.Time) error {
-	ret := _mock.Called(executionContext, replicaName, seenAt)
+func (_mock *MockReplicaHeartbeatRepository) Beat(ctx context.Context, replicaName string, seenAt time.Time) error {
+	ret := _mock.Called(ctx, replicaName, seenAt)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Beat")
@@ -240,7 +240,7 @@ func (_mock *MockReplicaHeartbeatRepository) Beat(executionContext context.Conte
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) error); ok {
-		r0 = returnFunc(executionContext, replicaName, seenAt)
+		r0 = returnFunc(ctx, replicaName, seenAt)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -253,14 +253,14 @@ type MockReplicaHeartbeatRepository_Beat_Call struct {
 }
 
 // Beat is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - replicaName string
 //   - seenAt time.Time
-func (_e *MockReplicaHeartbeatRepository_Expecter) Beat(executionContext any, replicaName any, seenAt any) *MockReplicaHeartbeatRepository_Beat_Call {
-	return &MockReplicaHeartbeatRepository_Beat_Call{Call: _e.mock.On("Beat", executionContext, replicaName, seenAt)}
+func (_e *MockReplicaHeartbeatRepository_Expecter) Beat(ctx any, replicaName any, seenAt any) *MockReplicaHeartbeatRepository_Beat_Call {
+	return &MockReplicaHeartbeatRepository_Beat_Call{Call: _e.mock.On("Beat", ctx, replicaName, seenAt)}
 }
 
-func (_c *MockReplicaHeartbeatRepository_Beat_Call) Run(run func(executionContext context.Context, replicaName string, seenAt time.Time)) *MockReplicaHeartbeatRepository_Beat_Call {
+func (_c *MockReplicaHeartbeatRepository_Beat_Call) Run(run func(ctx context.Context, replicaName string, seenAt time.Time)) *MockReplicaHeartbeatRepository_Beat_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -288,14 +288,14 @@ func (_c *MockReplicaHeartbeatRepository_Beat_Call) Return(err error) *MockRepli
 	return _c
 }
 
-func (_c *MockReplicaHeartbeatRepository_Beat_Call) RunAndReturn(run func(executionContext context.Context, replicaName string, seenAt time.Time) error) *MockReplicaHeartbeatRepository_Beat_Call {
+func (_c *MockReplicaHeartbeatRepository_Beat_Call) RunAndReturn(run func(ctx context.Context, replicaName string, seenAt time.Time) error) *MockReplicaHeartbeatRepository_Beat_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListSeenSince provides a mock function for the type MockReplicaHeartbeatRepository
-func (_mock *MockReplicaHeartbeatRepository) ListSeenSince(executionContext context.Context, since time.Time) ([]string, error) {
-	ret := _mock.Called(executionContext, since)
+func (_mock *MockReplicaHeartbeatRepository) ListSeenSince(ctx context.Context, since time.Time) ([]string, error) {
+	ret := _mock.Called(ctx, since)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListSeenSince")
@@ -304,17 +304,17 @@ func (_mock *MockReplicaHeartbeatRepository) ListSeenSince(executionContext cont
 	var r0 []string
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) ([]string, error)); ok {
-		return returnFunc(executionContext, since)
+		return returnFunc(ctx, since)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) []string); ok {
-		r0 = returnFunc(executionContext, since)
+		r0 = returnFunc(ctx, since)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]string)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time) error); ok {
-		r1 = returnFunc(executionContext, since)
+		r1 = returnFunc(ctx, since)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -327,13 +327,13 @@ type MockReplicaHeartbeatRepository_ListSeenSince_Call struct {
 }
 
 // ListSeenSince is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - since time.Time
-func (_e *MockReplicaHeartbeatRepository_Expecter) ListSeenSince(executionContext any, since any) *MockReplicaHeartbeatRepository_ListSeenSince_Call {
-	return &MockReplicaHeartbeatRepository_ListSeenSince_Call{Call: _e.mock.On("ListSeenSince", executionContext, since)}
+func (_e *MockReplicaHeartbeatRepository_Expecter) ListSeenSince(ctx any, since any) *MockReplicaHeartbeatRepository_ListSeenSince_Call {
+	return &MockReplicaHeartbeatRepository_ListSeenSince_Call{Call: _e.mock.On("ListSeenSince", ctx, since)}
 }
 
-func (_c *MockReplicaHeartbeatRepository_ListSeenSince_Call) Run(run func(executionContext context.Context, since time.Time)) *MockReplicaHeartbeatRepository_ListSeenSince_Call {
+func (_c *MockReplicaHeartbeatRepository_ListSeenSince_Call) Run(run func(ctx context.Context, since time.Time)) *MockReplicaHeartbeatRepository_ListSeenSince_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -356,7 +356,7 @@ func (_c *MockReplicaHeartbeatRepository_ListSeenSince_Call) Return(strings []st
 	return _c
 }
 
-func (_c *MockReplicaHeartbeatRepository_ListSeenSince_Call) RunAndReturn(run func(executionContext context.Context, since time.Time) ([]string, error)) *MockReplicaHeartbeatRepository_ListSeenSince_Call {
+func (_c *MockReplicaHeartbeatRepository_ListSeenSince_Call) RunAndReturn(run func(ctx context.Context, since time.Time) ([]string, error)) *MockReplicaHeartbeatRepository_ListSeenSince_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -398,8 +398,8 @@ func (_m *MockInterruptedWorkFailer) EXPECT() *MockInterruptedWorkFailer_Expecte
 }
 
 // FailInterruptedWork provides a mock function for the type MockInterruptedWorkFailer
-func (_mock *MockInterruptedWorkFailer) FailInterruptedWork(executionContext context.Context, liveReplicaNames []string) (int, error) {
-	ret := _mock.Called(executionContext, liveReplicaNames)
+func (_mock *MockInterruptedWorkFailer) FailInterruptedWork(ctx context.Context, liveReplicaNames []string) (int, error) {
+	ret := _mock.Called(ctx, liveReplicaNames)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FailInterruptedWork")
@@ -408,15 +408,15 @@ func (_mock *MockInterruptedWorkFailer) FailInterruptedWork(executionContext con
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) (int, error)); ok {
-		return returnFunc(executionContext, liveReplicaNames)
+		return returnFunc(ctx, liveReplicaNames)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) int); ok {
-		r0 = returnFunc(executionContext, liveReplicaNames)
+		r0 = returnFunc(ctx, liveReplicaNames)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string) error); ok {
-		r1 = returnFunc(executionContext, liveReplicaNames)
+		r1 = returnFunc(ctx, liveReplicaNames)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -429,13 +429,13 @@ type MockInterruptedWorkFailer_FailInterruptedWork_Call struct {
 }
 
 // FailInterruptedWork is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - liveReplicaNames []string
-func (_e *MockInterruptedWorkFailer_Expecter) FailInterruptedWork(executionContext any, liveReplicaNames any) *MockInterruptedWorkFailer_FailInterruptedWork_Call {
-	return &MockInterruptedWorkFailer_FailInterruptedWork_Call{Call: _e.mock.On("FailInterruptedWork", executionContext, liveReplicaNames)}
+func (_e *MockInterruptedWorkFailer_Expecter) FailInterruptedWork(ctx any, liveReplicaNames any) *MockInterruptedWorkFailer_FailInterruptedWork_Call {
+	return &MockInterruptedWorkFailer_FailInterruptedWork_Call{Call: _e.mock.On("FailInterruptedWork", ctx, liveReplicaNames)}
 }
 
-func (_c *MockInterruptedWorkFailer_FailInterruptedWork_Call) Run(run func(executionContext context.Context, liveReplicaNames []string)) *MockInterruptedWorkFailer_FailInterruptedWork_Call {
+func (_c *MockInterruptedWorkFailer_FailInterruptedWork_Call) Run(run func(ctx context.Context, liveReplicaNames []string)) *MockInterruptedWorkFailer_FailInterruptedWork_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -458,7 +458,7 @@ func (_c *MockInterruptedWorkFailer_FailInterruptedWork_Call) Return(n int, err 
 	return _c
 }
 
-func (_c *MockInterruptedWorkFailer_FailInterruptedWork_Call) RunAndReturn(run func(executionContext context.Context, liveReplicaNames []string) (int, error)) *MockInterruptedWorkFailer_FailInterruptedWork_Call {
+func (_c *MockInterruptedWorkFailer_FailInterruptedWork_Call) RunAndReturn(run func(ctx context.Context, liveReplicaNames []string) (int, error)) *MockInterruptedWorkFailer_FailInterruptedWork_Call {
 	_c.Call.Return(run)
 	return _c
 }

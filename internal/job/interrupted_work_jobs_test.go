@@ -61,8 +61,8 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 	screeningCandidateRepository.EXPECT().CancelUnfinishedOfRuns(mock.Anything, mock.Anything).Return(nil).Maybe()
 	screeningTransactionRepository := symbolscreening.NewMockTransactionRepository(t)
 	screeningTransactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(executionContext)
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
 		}).Maybe()
 	now := func() time.Time { return currentTime }
 	catalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})

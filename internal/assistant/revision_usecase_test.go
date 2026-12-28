@@ -704,7 +704,7 @@ func TestAssistantRevisionUseCaseConfirmHandsTheProposalBackEvenWhenThePressIsAb
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
 	fixture.expectTheProposal(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending))
-	pressContext, abandonPress := context.WithCancel(t.Context())
+	ctx, abandonPress := context.WithCancel(t.Context())
 	fixture.expectStatusMove("pending", "confirmed", true)
 	fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).
 		RunAndReturn(func(context.Context, strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
@@ -722,7 +722,7 @@ func TestAssistantRevisionUseCaseConfirmHandsTheProposalBackEvenWhenThePressIsAb
 		}).Once()
 
 	_, confirmError := fixture.revision.application.Confirm(
-		pressContext, assistantViewerID, proposedPendingRevisionID)
+		ctx, assistantViewerID, proposedPendingRevisionID)
 
 	require.ErrorIs(t, confirmError, context.Canceled)
 	assert.True(t, handedBack, "the revision must be pending again so the owner can press once more")

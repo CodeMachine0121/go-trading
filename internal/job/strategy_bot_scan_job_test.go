@@ -157,8 +157,8 @@ func TestStrategyBotScanJobStopsScanningWhenTheContextIsDone(t *testing.T) {
 	scans := make(chan struct{}, 8)
 	scanJob := newStrategyBotScanJobUnderTest(t, scans, nil)
 
-	executionContext, endExecution := context.WithCancel(t.Context())
-	scanJob.Start(executionContext)
+	ctx, endExecution := context.WithCancel(t.Context())
+	scanJob.Start(ctx)
 	requireScanWithin(t, scans, "the first scan")
 
 	endExecution()
@@ -222,10 +222,10 @@ func TestStrategyBotScanJobDropsTheTurnThatCameDueBeforeTheStop(t *testing.T) {
 
 						return nil
 					})
-					executionContext, endExecution := context.WithCancel(t.Context())
+					ctx, endExecution := context.WithCancel(t.Context())
 					defer endExecution()
 
-					scanJob.Start(executionContext)
+					scanJob.Start(ctx)
 					// The next turn comes due while the first scan is still running.
 					time.Sleep(2 * scanInterval)
 					testCase.stop(scanJob, endExecution)

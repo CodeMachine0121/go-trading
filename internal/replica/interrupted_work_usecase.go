@@ -33,41 +33,41 @@ func NewInterruptedWorkUseCase(
 }
 
 // BeatHeartbeat says this replica is still alive, so its own work is never taken for interrupted.
-func (u *InterruptedWorkUseCase) BeatHeartbeat(executionContext context.Context) error {
-	return u.replicaPresenceUseCase.Beat(executionContext)
+func (u *InterruptedWorkUseCase) BeatHeartbeat(ctx context.Context) error {
+	return u.replicaPresenceUseCase.Beat(ctx)
 }
 
 // FailWorkLeftByLastRun runs at startup and spares only other live replicas: with a fixed REPLICA_NAME, anything under this replica's own name was left by its previous run.
 // With the default name, which changes on every start, the previous run looks like another replica until it misses three beats; the sweep on duty catches it then.
 func (u *InterruptedWorkUseCase) FailWorkLeftByLastRun(
-	executionContext context.Context,
+	ctx context.Context,
 ) (InterruptedWorkDto, error) {
 	otherLiveReplicaNames, findError := u.replicaPresenceUseCase.
-		OtherLiveReplicaNames(executionContext)
+		OtherLiveReplicaNames(ctx)
 	if findError != nil {
 		return InterruptedWorkDto{}, findError
 	}
 
-	return u.failWorkOutside(executionContext, otherLiveReplicaNames)
+	return u.failWorkOutside(ctx, otherLiveReplicaNames)
 }
 
 // FailWorkOfVanishedReplicas runs while serving: this replica and every other one still beating are spared.
 func (u *InterruptedWorkUseCase) FailWorkOfVanishedReplicas(
-	executionContext context.Context,
+	ctx context.Context,
 ) (InterruptedWorkDto, error) {
 	otherLiveReplicaNames, findError := u.replicaPresenceUseCase.
-		OtherLiveReplicaNames(executionContext)
+		OtherLiveReplicaNames(ctx)
 	if findError != nil {
 		return InterruptedWorkDto{}, findError
 	}
 
-	return u.failWorkOutside(executionContext,
+	return u.failWorkOutside(ctx,
 		append(otherLiveReplicaNames, u.replicaPresenceUseCase.ThisReplicaName()))
 }
 
 // failWorkOutside is shared by both sweeps, which differ only in whether this replica's own work is spared; it stops at the first kind that cannot be swept.
 func (u *InterruptedWorkUseCase) failWorkOutside(
-	executionContext context.Context, liveReplicaNames []string,
+	ctx context.Context, liveReplicaNames []string,
 ) (InterruptedWorkDto, error) {
 	interrupted := InterruptedWorkDto{}
 	for _, kind := range []struct {
@@ -80,7 +80,7 @@ func (u *InterruptedWorkUseCase) failWorkOutside(
 		{failer: u.backtestRuns, count: &interrupted.BacktestRuns},
 		{failer: u.symbolScreeningRuns, count: &interrupted.SymbolScreeningRuns},
 	} {
-		failedCount, failError := kind.failer.FailInterruptedWork(executionContext, liveReplicaNames)
+		failedCount, failError := kind.failer.FailInterruptedWork(ctx, liveReplicaNames)
 		if failError != nil {
 			return interrupted, failError
 		}

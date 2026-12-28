@@ -38,7 +38,7 @@ func (s *StrategyScriptCreateAssistantQuery) ArgumentSchema() string {
 }
 
 func (s *StrategyScriptCreateAssistantQuery) Run(
-	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
+	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	writeArguments, argumentsError := decodedArguments[strategyScriptWriteAssistantArguments](arguments)
 	if argumentsError != nil {
@@ -46,13 +46,13 @@ func (s *StrategyScriptCreateAssistantQuery) Run(
 	}
 
 	strategyScriptDto, createError := s.strategyScriptUseCase.Create(
-		executionContext, writeArguments.ToWriteDto(0, origin.ViewerID))
+		ctx, writeArguments.ToWriteDto(0, origin.ViewerID))
 	if createError != nil {
 		return "", createError
 	}
 
 	s.assistantRevisionUseCase.RecordCreation(
-		executionContext, origin, AssistantRevisionSubjectStrategyScript, strategyScriptDto.ID)
+		ctx, origin, AssistantRevisionSubjectStrategyScript, strategyScriptDto.ID)
 
 	return renderedOutcome("strategy script", strategyScriptDto)
 }
@@ -91,10 +91,10 @@ func (s *StrategyScriptUpdateAssistantQuery) ArgumentSchema() string {
 }
 
 func (s *StrategyScriptUpdateAssistantQuery) Run(
-	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
+	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	return s.assistantRevisionUseCase.Revise(
-		executionContext, origin, AssistantRevisionSubjectStrategyScript, arguments)
+		ctx, origin, AssistantRevisionSubjectStrategyScript, arguments)
 }
 
 // StrategyScriptRevisionApplier reads a rewrite in the shape update_strategy_script takes and carries it out
@@ -114,7 +114,7 @@ func (s *StrategyScriptRevisionApplier) SubjectKind() AssistantRevisionSubjectKi
 }
 
 func (s *StrategyScriptRevisionApplier) Inspect(
-	executionContext context.Context, viewerID uint, content string,
+	ctx context.Context, viewerID uint, content string,
 ) (strategyscript.RewriteTargetDto, error) {
 	writeDto, readError := s.writeDtoOf(viewerID, content)
 	if readError != nil {
@@ -122,11 +122,11 @@ func (s *StrategyScriptRevisionApplier) Inspect(
 	}
 
 	return s.strategyScriptUseCase.InspectRewrite(
-		executionContext, writeDto)
+		ctx, writeDto)
 }
 
 func (s *StrategyScriptRevisionApplier) Apply(
-	executionContext context.Context, viewerID uint, content string,
+	ctx context.Context, viewerID uint, content string,
 ) (string, error) {
 	writeDto, readError := s.writeDtoOf(viewerID, content)
 	if readError != nil {
@@ -134,7 +134,7 @@ func (s *StrategyScriptRevisionApplier) Apply(
 	}
 
 	strategyScriptDto, updateError := s.strategyScriptUseCase.Update(
-		executionContext, writeDto)
+		ctx, writeDto)
 	if updateError != nil {
 		return "", updateError
 	}

@@ -10,7 +10,7 @@ import (
 type repeatingRound struct {
 	// openWith runs the first round and hands back the ticker of the ones after it.
 	openWith func(firstRound func()) *time.Ticker
-	runRound func(executionContext context.Context)
+	runRound func(ctx context.Context)
 	done     chan struct{}
 	// finished closes when the job's goroutine has returned, in-flight round included.
 	finished chan struct{}
@@ -20,7 +20,7 @@ type repeatingRound struct {
 // newRepeatingRound counts the first interval from the end of the first round, so a long catch-up is never followed at
 // once by a scheduled round.
 func newRepeatingRound(
-	interval time.Duration, runRound func(executionContext context.Context),
+	interval time.Duration, runRound func(ctx context.Context),
 ) *repeatingRound {
 	done := make(chan struct{})
 
@@ -40,7 +40,7 @@ func newRepeatingRound(
 // newRepeatingRoundFromStart counts the first interval from the start instead, so a first round that outlasts it is followed
 // by the next one at once.
 func newRepeatingRoundFromStart(
-	interval time.Duration, runRound func(executionContext context.Context),
+	interval time.Duration, runRound func(ctx context.Context),
 ) *repeatingRound {
 	round := newRepeatingRound(interval, runRound)
 	round.openWith = func(firstRound func()) *time.Ticker {
@@ -55,28 +55,28 @@ func newRepeatingRoundFromStart(
 
 // newRepeatingRoundOnDuty runs a round only while this replica is on duty; the interval goes on either way.
 func newRepeatingRoundOnDuty(
-	jobLeadershipUseCase IJobLeadershipReader, interval time.Duration, runRound func(executionContext context.Context),
+	jobLeadershipUseCase IJobLeadershipReader, interval time.Duration, runRound func(ctx context.Context),
 ) *repeatingRound {
-	return newRepeatingRound(interval, func(executionContext context.Context) {
+	return newRepeatingRound(interval, func(ctx context.Context) {
 		if !jobLeadershipUseCase.IsLeader() {
 			return
 		}
 
-		runRound(executionContext)
+		runRound(ctx)
 	})
 }
 
-func (r *repeatingRound) Start(executionContext context.Context) {
+func (r *repeatingRound) Start(ctx context.Context) {
 	go func() {
 		defer close(r.finished)
 
-		ticker := r.openWith(func() { r.runRound(executionContext) })
+		ticker := r.openWith(func() { r.runRound(ctx) })
 		defer ticker.Stop()
 
 		for {
 			select {
 			case <-r.done:
-			case <-executionContext.Done():
+			case <-ctx.Done():
 			case <-ticker.C:
 			}
 
@@ -84,12 +84,12 @@ func (r *repeatingRound) Start(executionContext context.Context) {
 			select {
 			case <-r.done:
 				return
-			case <-executionContext.Done():
+			case <-ctx.Done():
 				return
 			default:
 			}
 
-			r.runRound(executionContext)
+			r.runRound(ctx)
 		}
 	}()
 }

@@ -30,7 +30,7 @@ func newKCandleIngestionRound(
 }
 
 // run backfills on the first round on duty and keeps up afterwards; off duty it only remembers to backfill.
-func (k *kCandleIngestionRound) run(executionContext context.Context) {
+func (k *kCandleIngestionRound) run(ctx context.Context) {
 	if !k.jobLeadershipUseCase.IsLeader() {
 		k.needsBackfill = true
 
@@ -38,7 +38,7 @@ func (k *kCandleIngestionRound) run(executionContext context.Context) {
 	}
 
 	if k.needsBackfill {
-		backfillReport, backfillError := k.kCandleIngestionUseCase.RunBackfill(executionContext)
+		backfillReport, backfillError := k.kCandleIngestionUseCase.RunBackfill(ctx)
 		k.report("backfill", backfillReport, backfillError)
 		// Kept when the backfill could not run, so the next round tries again instead of leaving the gap.
 		k.needsBackfill = backfillError != nil
@@ -46,7 +46,7 @@ func (k *kCandleIngestionRound) run(executionContext context.Context) {
 		return
 	}
 
-	roundReport, roundError := k.kCandleIngestionUseCase.RunScheduledRound(executionContext)
+	roundReport, roundError := k.kCandleIngestionUseCase.RunScheduledRound(ctx)
 	k.report("scheduled round", roundReport, roundError)
 }
 

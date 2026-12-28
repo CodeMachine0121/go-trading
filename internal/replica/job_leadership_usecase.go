@@ -34,12 +34,12 @@ func NewJobLeadershipUseCase(
 // Renew takes or extends the duty; the time is read before the write so a slow write only shortens how long this replica trusts it.
 // A failed write counts as not renewed: the duty is kept only until the last successful renewal runs out, never extended.
 func (u *JobLeadershipUseCase) Renew(
-	executionContext context.Context,
+	ctx context.Context,
 ) (JobLeadershipChangeDto, error) {
 	acquiredAt := u.now()
 
 	acquired, acquireError := u.jobLeadershipLeaseRepository.Acquire(
-		executionContext, jobLeadershipLeaseName, u.replicaName,
+		ctx, jobLeadershipLeaseName, u.replicaName,
 		acquiredAt, u.term.ExpiresAt(acquiredAt))
 
 	if acquireError != nil {
@@ -55,11 +55,11 @@ func (u *JobLeadershipUseCase) IsLeader() bool {
 }
 
 // Release gives the duty back so the next replica need not wait out the lease, and reports whether there was one to give.
-func (u *JobLeadershipUseCase) Release(executionContext context.Context) (bool, error) {
+func (u *JobLeadershipUseCase) Release(ctx context.Context) (bool, error) {
 	if !u.duty.End() {
 		return false, nil
 	}
 
 	return true, u.jobLeadershipLeaseRepository.Release(
-		executionContext, jobLeadershipLeaseName, u.replicaName)
+		ctx, jobLeadershipLeaseName, u.replicaName)
 }

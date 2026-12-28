@@ -35,10 +35,10 @@ func (t *TradingSymbolListAssistantQuery) ArgumentSchema() string {
 
 // Run lists every known market; holding none is an answer, since a fresh system knows of none.
 func (t *TradingSymbolListAssistantQuery) Run(
-	executionContext context.Context, _ AssistantQueryOriginVo, _ string,
+	ctx context.Context, _ AssistantQueryOriginVo, _ string,
 ) (string, error) {
 	tradingSymbolDtos, listError := t.tradingSymbolUseCase.List(
-		executionContext)
+		ctx)
 	if listError != nil {
 		return "", listError
 	}
@@ -103,7 +103,7 @@ func (k *KCandleSeriesAssistantQuery) ArgumentSchema() string {
 // Run hands over at most the ceiling's worth of the stretch, most recent last, returning every
 // refusal of the underlying query as a reason the assistant can act on.
 func (k *KCandleSeriesAssistantQuery) Run(
-	executionContext context.Context, _ AssistantQueryOriginVo, arguments string,
+	ctx context.Context, _ AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	seriesArguments, argumentsError := decodedArguments[kCandleSeriesAssistantArguments](arguments)
 	if argumentsError != nil {
@@ -122,7 +122,7 @@ func (k *KCandleSeriesAssistantQuery) Run(
 	}
 
 	seriesDto, seriesError := k.kCandleUseCase.GetSeries(
-		executionContext, kcandle.KCandleSeriesQueryDto{
+		ctx, kcandle.KCandleSeriesQueryDto{
 			Symbol:    seriesArguments.Symbol,
 			StartTime: stretch.StartTime(),
 			EndTime:   stretch.EndTime(),
@@ -193,7 +193,7 @@ func (k *KCandleRangeAssistantQuery) ArgumentSchema() string {
 
 // Run hands over at most the ceiling's worth of the stretch, most recent last.
 func (k *KCandleRangeAssistantQuery) Run(
-	executionContext context.Context, _ AssistantQueryOriginVo, arguments string,
+	ctx context.Context, _ AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	rangeArguments, argumentsError := decodedArguments[kCandleRangeAssistantArguments](arguments)
 	if argumentsError != nil {
@@ -212,7 +212,7 @@ func (k *KCandleRangeAssistantQuery) Run(
 	}
 
 	kCandleDtos, findError := k.kCandleUseCase.ListInRange(
-		executionContext, kcandle.KCandleQueryDto{
+		ctx, kcandle.KCandleQueryDto{
 			Symbol:    rangeArguments.Symbol,
 			StartTime: stretch.StartTime(),
 			EndTime:   stretch.EndTime(),

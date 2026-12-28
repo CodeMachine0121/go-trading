@@ -49,8 +49,8 @@ func (_m *MockAssistantCreatedSubjectRepository) EXPECT() *MockAssistantCreatedS
 }
 
 // Exists provides a mock function for the type MockAssistantCreatedSubjectRepository
-func (_mock *MockAssistantCreatedSubjectRepository) Exists(executionContext context.Context, conversationID uint, subjectKind string, subjectID uint) (bool, error) {
-	ret := _mock.Called(executionContext, conversationID, subjectKind, subjectID)
+func (_mock *MockAssistantCreatedSubjectRepository) Exists(ctx context.Context, conversationID uint, subjectKind string, subjectID uint) (bool, error) {
+	ret := _mock.Called(ctx, conversationID, subjectKind, subjectID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Exists")
@@ -59,15 +59,15 @@ func (_mock *MockAssistantCreatedSubjectRepository) Exists(executionContext cont
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, uint) (bool, error)); ok {
-		return returnFunc(executionContext, conversationID, subjectKind, subjectID)
+		return returnFunc(ctx, conversationID, subjectKind, subjectID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, uint) bool); ok {
-		r0 = returnFunc(executionContext, conversationID, subjectKind, subjectID)
+		r0 = returnFunc(ctx, conversationID, subjectKind, subjectID)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string, uint) error); ok {
-		r1 = returnFunc(executionContext, conversationID, subjectKind, subjectID)
+		r1 = returnFunc(ctx, conversationID, subjectKind, subjectID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -80,15 +80,15 @@ type MockAssistantCreatedSubjectRepository_Exists_Call struct {
 }
 
 // Exists is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - conversationID uint
 //   - subjectKind string
 //   - subjectID uint
-func (_e *MockAssistantCreatedSubjectRepository_Expecter) Exists(executionContext any, conversationID any, subjectKind any, subjectID any) *MockAssistantCreatedSubjectRepository_Exists_Call {
-	return &MockAssistantCreatedSubjectRepository_Exists_Call{Call: _e.mock.On("Exists", executionContext, conversationID, subjectKind, subjectID)}
+func (_e *MockAssistantCreatedSubjectRepository_Expecter) Exists(ctx any, conversationID any, subjectKind any, subjectID any) *MockAssistantCreatedSubjectRepository_Exists_Call {
+	return &MockAssistantCreatedSubjectRepository_Exists_Call{Call: _e.mock.On("Exists", ctx, conversationID, subjectKind, subjectID)}
 }
 
-func (_c *MockAssistantCreatedSubjectRepository_Exists_Call) Run(run func(executionContext context.Context, conversationID uint, subjectKind string, subjectID uint)) *MockAssistantCreatedSubjectRepository_Exists_Call {
+func (_c *MockAssistantCreatedSubjectRepository_Exists_Call) Run(run func(ctx context.Context, conversationID uint, subjectKind string, subjectID uint)) *MockAssistantCreatedSubjectRepository_Exists_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -121,14 +121,14 @@ func (_c *MockAssistantCreatedSubjectRepository_Exists_Call) Return(b bool, err 
 	return _c
 }
 
-func (_c *MockAssistantCreatedSubjectRepository_Exists_Call) RunAndReturn(run func(executionContext context.Context, conversationID uint, subjectKind string, subjectID uint) (bool, error)) *MockAssistantCreatedSubjectRepository_Exists_Call {
+func (_c *MockAssistantCreatedSubjectRepository_Exists_Call) RunAndReturn(run func(ctx context.Context, conversationID uint, subjectKind string, subjectID uint) (bool, error)) *MockAssistantCreatedSubjectRepository_Exists_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockAssistantCreatedSubjectRepository
-func (_mock *MockAssistantCreatedSubjectRepository) Save(executionContext context.Context, assistantCreatedSubject AssistantCreatedSubject) error {
-	ret := _mock.Called(executionContext, assistantCreatedSubject)
+func (_mock *MockAssistantCreatedSubjectRepository) Save(ctx context.Context, assistantCreatedSubject AssistantCreatedSubject) error {
+	ret := _mock.Called(ctx, assistantCreatedSubject)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -136,7 +136,7 @@ func (_mock *MockAssistantCreatedSubjectRepository) Save(executionContext contex
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, AssistantCreatedSubject) error); ok {
-		r0 = returnFunc(executionContext, assistantCreatedSubject)
+		r0 = returnFunc(ctx, assistantCreatedSubject)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -149,13 +149,13 @@ type MockAssistantCreatedSubjectRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - assistantCreatedSubject AssistantCreatedSubject
-func (_e *MockAssistantCreatedSubjectRepository_Expecter) Save(executionContext any, assistantCreatedSubject any) *MockAssistantCreatedSubjectRepository_Save_Call {
-	return &MockAssistantCreatedSubjectRepository_Save_Call{Call: _e.mock.On("Save", executionContext, assistantCreatedSubject)}
+func (_e *MockAssistantCreatedSubjectRepository_Expecter) Save(ctx any, assistantCreatedSubject any) *MockAssistantCreatedSubjectRepository_Save_Call {
+	return &MockAssistantCreatedSubjectRepository_Save_Call{Call: _e.mock.On("Save", ctx, assistantCreatedSubject)}
 }
 
-func (_c *MockAssistantCreatedSubjectRepository_Save_Call) Run(run func(executionContext context.Context, assistantCreatedSubject AssistantCreatedSubject)) *MockAssistantCreatedSubjectRepository_Save_Call {
+func (_c *MockAssistantCreatedSubjectRepository_Save_Call) Run(run func(ctx context.Context, assistantCreatedSubject AssistantCreatedSubject)) *MockAssistantCreatedSubjectRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -178,7 +178,7 @@ func (_c *MockAssistantCreatedSubjectRepository_Save_Call) Return(err error) *Mo
 	return _c
 }
 
-func (_c *MockAssistantCreatedSubjectRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, assistantCreatedSubject AssistantCreatedSubject) error) *MockAssistantCreatedSubjectRepository_Save_Call {
+func (_c *MockAssistantCreatedSubjectRepository_Save_Call) RunAndReturn(run func(ctx context.Context, assistantCreatedSubject AssistantCreatedSubject) error) *MockAssistantCreatedSubjectRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -220,8 +220,8 @@ func (_m *MockAssistantPendingRevisionRepository) EXPECT() *MockAssistantPending
 }
 
 // FindByID provides a mock function for the type MockAssistantPendingRevisionRepository
-func (_mock *MockAssistantPendingRevisionRepository) FindByID(executionContext context.Context, id uint) (AssistantPendingRevision, error) {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockAssistantPendingRevisionRepository) FindByID(ctx context.Context, id uint) (AssistantPendingRevision, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByID")
@@ -230,15 +230,15 @@ func (_mock *MockAssistantPendingRevisionRepository) FindByID(executionContext c
 	var r0 AssistantPendingRevision
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (AssistantPendingRevision, error)); ok {
-		return returnFunc(executionContext, id)
+		return returnFunc(ctx, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) AssistantPendingRevision); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Get(0).(AssistantPendingRevision)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, id)
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -251,13 +251,13 @@ type MockAssistantPendingRevisionRepository_FindByID_Call struct {
 }
 
 // FindByID is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockAssistantPendingRevisionRepository_Expecter) FindByID(executionContext any, id any) *MockAssistantPendingRevisionRepository_FindByID_Call {
-	return &MockAssistantPendingRevisionRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
+func (_e *MockAssistantPendingRevisionRepository_Expecter) FindByID(ctx any, id any) *MockAssistantPendingRevisionRepository_FindByID_Call {
+	return &MockAssistantPendingRevisionRepository_FindByID_Call{Call: _e.mock.On("FindByID", ctx, id)}
 }
 
-func (_c *MockAssistantPendingRevisionRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockAssistantPendingRevisionRepository_FindByID_Call {
+func (_c *MockAssistantPendingRevisionRepository_FindByID_Call) Run(run func(ctx context.Context, id uint)) *MockAssistantPendingRevisionRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -280,14 +280,14 @@ func (_c *MockAssistantPendingRevisionRepository_FindByID_Call) Return(assistant
 	return _c
 }
 
-func (_c *MockAssistantPendingRevisionRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (AssistantPendingRevision, error)) *MockAssistantPendingRevisionRepository_FindByID_Call {
+func (_c *MockAssistantPendingRevisionRepository_FindByID_Call) RunAndReturn(run func(ctx context.Context, id uint) (AssistantPendingRevision, error)) *MockAssistantPendingRevisionRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockAssistantPendingRevisionRepository
-func (_mock *MockAssistantPendingRevisionRepository) Save(executionContext context.Context, assistantPendingRevision AssistantPendingRevision) (AssistantPendingRevision, error) {
-	ret := _mock.Called(executionContext, assistantPendingRevision)
+func (_mock *MockAssistantPendingRevisionRepository) Save(ctx context.Context, assistantPendingRevision AssistantPendingRevision) (AssistantPendingRevision, error) {
+	ret := _mock.Called(ctx, assistantPendingRevision)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -296,15 +296,15 @@ func (_mock *MockAssistantPendingRevisionRepository) Save(executionContext conte
 	var r0 AssistantPendingRevision
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, AssistantPendingRevision) (AssistantPendingRevision, error)); ok {
-		return returnFunc(executionContext, assistantPendingRevision)
+		return returnFunc(ctx, assistantPendingRevision)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, AssistantPendingRevision) AssistantPendingRevision); ok {
-		r0 = returnFunc(executionContext, assistantPendingRevision)
+		r0 = returnFunc(ctx, assistantPendingRevision)
 	} else {
 		r0 = ret.Get(0).(AssistantPendingRevision)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, AssistantPendingRevision) error); ok {
-		r1 = returnFunc(executionContext, assistantPendingRevision)
+		r1 = returnFunc(ctx, assistantPendingRevision)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -317,13 +317,13 @@ type MockAssistantPendingRevisionRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - assistantPendingRevision AssistantPendingRevision
-func (_e *MockAssistantPendingRevisionRepository_Expecter) Save(executionContext any, assistantPendingRevision any) *MockAssistantPendingRevisionRepository_Save_Call {
-	return &MockAssistantPendingRevisionRepository_Save_Call{Call: _e.mock.On("Save", executionContext, assistantPendingRevision)}
+func (_e *MockAssistantPendingRevisionRepository_Expecter) Save(ctx any, assistantPendingRevision any) *MockAssistantPendingRevisionRepository_Save_Call {
+	return &MockAssistantPendingRevisionRepository_Save_Call{Call: _e.mock.On("Save", ctx, assistantPendingRevision)}
 }
 
-func (_c *MockAssistantPendingRevisionRepository_Save_Call) Run(run func(executionContext context.Context, assistantPendingRevision AssistantPendingRevision)) *MockAssistantPendingRevisionRepository_Save_Call {
+func (_c *MockAssistantPendingRevisionRepository_Save_Call) Run(run func(ctx context.Context, assistantPendingRevision AssistantPendingRevision)) *MockAssistantPendingRevisionRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -346,14 +346,14 @@ func (_c *MockAssistantPendingRevisionRepository_Save_Call) Return(assistantPend
 	return _c
 }
 
-func (_c *MockAssistantPendingRevisionRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, assistantPendingRevision AssistantPendingRevision) (AssistantPendingRevision, error)) *MockAssistantPendingRevisionRepository_Save_Call {
+func (_c *MockAssistantPendingRevisionRepository_Save_Call) RunAndReturn(run func(ctx context.Context, assistantPendingRevision AssistantPendingRevision) (AssistantPendingRevision, error)) *MockAssistantPendingRevisionRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // TransitionStatus provides a mock function for the type MockAssistantPendingRevisionRepository
-func (_mock *MockAssistantPendingRevisionRepository) TransitionStatus(executionContext context.Context, id uint, from string, to string) (bool, error) {
-	ret := _mock.Called(executionContext, id, from, to)
+func (_mock *MockAssistantPendingRevisionRepository) TransitionStatus(ctx context.Context, id uint, from string, to string) (bool, error) {
+	ret := _mock.Called(ctx, id, from, to)
 
 	if len(ret) == 0 {
 		panic("no return value specified for TransitionStatus")
@@ -362,15 +362,15 @@ func (_mock *MockAssistantPendingRevisionRepository) TransitionStatus(executionC
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, string) (bool, error)); ok {
-		return returnFunc(executionContext, id, from, to)
+		return returnFunc(ctx, id, from, to)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string, string) bool); ok {
-		r0 = returnFunc(executionContext, id, from, to)
+		r0 = returnFunc(ctx, id, from, to)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string, string) error); ok {
-		r1 = returnFunc(executionContext, id, from, to)
+		r1 = returnFunc(ctx, id, from, to)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -383,15 +383,15 @@ type MockAssistantPendingRevisionRepository_TransitionStatus_Call struct {
 }
 
 // TransitionStatus is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
 //   - from string
 //   - to string
-func (_e *MockAssistantPendingRevisionRepository_Expecter) TransitionStatus(executionContext any, id any, from any, to any) *MockAssistantPendingRevisionRepository_TransitionStatus_Call {
-	return &MockAssistantPendingRevisionRepository_TransitionStatus_Call{Call: _e.mock.On("TransitionStatus", executionContext, id, from, to)}
+func (_e *MockAssistantPendingRevisionRepository_Expecter) TransitionStatus(ctx any, id any, from any, to any) *MockAssistantPendingRevisionRepository_TransitionStatus_Call {
+	return &MockAssistantPendingRevisionRepository_TransitionStatus_Call{Call: _e.mock.On("TransitionStatus", ctx, id, from, to)}
 }
 
-func (_c *MockAssistantPendingRevisionRepository_TransitionStatus_Call) Run(run func(executionContext context.Context, id uint, from string, to string)) *MockAssistantPendingRevisionRepository_TransitionStatus_Call {
+func (_c *MockAssistantPendingRevisionRepository_TransitionStatus_Call) Run(run func(ctx context.Context, id uint, from string, to string)) *MockAssistantPendingRevisionRepository_TransitionStatus_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -424,7 +424,7 @@ func (_c *MockAssistantPendingRevisionRepository_TransitionStatus_Call) Return(b
 	return _c
 }
 
-func (_c *MockAssistantPendingRevisionRepository_TransitionStatus_Call) RunAndReturn(run func(executionContext context.Context, id uint, from string, to string) (bool, error)) *MockAssistantPendingRevisionRepository_TransitionStatus_Call {
+func (_c *MockAssistantPendingRevisionRepository_TransitionStatus_Call) RunAndReturn(run func(ctx context.Context, id uint, from string, to string) (bool, error)) *MockAssistantPendingRevisionRepository_TransitionStatus_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -466,8 +466,8 @@ func (_m *MockAssistantProxy) EXPECT() *MockAssistantProxy_Expecter {
 }
 
 // Reply provides a mock function for the type MockAssistantProxy
-func (_mock *MockAssistantProxy) Reply(executionContext context.Context, request AssistantTurnRequestVo) (AssistantReplyVo, error) {
-	ret := _mock.Called(executionContext, request)
+func (_mock *MockAssistantProxy) Reply(ctx context.Context, request AssistantTurnRequestVo) (AssistantReplyVo, error) {
+	ret := _mock.Called(ctx, request)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Reply")
@@ -476,15 +476,15 @@ func (_mock *MockAssistantProxy) Reply(executionContext context.Context, request
 	var r0 AssistantReplyVo
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, AssistantTurnRequestVo) (AssistantReplyVo, error)); ok {
-		return returnFunc(executionContext, request)
+		return returnFunc(ctx, request)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, AssistantTurnRequestVo) AssistantReplyVo); ok {
-		r0 = returnFunc(executionContext, request)
+		r0 = returnFunc(ctx, request)
 	} else {
 		r0 = ret.Get(0).(AssistantReplyVo)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, AssistantTurnRequestVo) error); ok {
-		r1 = returnFunc(executionContext, request)
+		r1 = returnFunc(ctx, request)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -497,13 +497,13 @@ type MockAssistantProxy_Reply_Call struct {
 }
 
 // Reply is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - request AssistantTurnRequestVo
-func (_e *MockAssistantProxy_Expecter) Reply(executionContext any, request any) *MockAssistantProxy_Reply_Call {
-	return &MockAssistantProxy_Reply_Call{Call: _e.mock.On("Reply", executionContext, request)}
+func (_e *MockAssistantProxy_Expecter) Reply(ctx any, request any) *MockAssistantProxy_Reply_Call {
+	return &MockAssistantProxy_Reply_Call{Call: _e.mock.On("Reply", ctx, request)}
 }
 
-func (_c *MockAssistantProxy_Reply_Call) Run(run func(executionContext context.Context, request AssistantTurnRequestVo)) *MockAssistantProxy_Reply_Call {
+func (_c *MockAssistantProxy_Reply_Call) Run(run func(ctx context.Context, request AssistantTurnRequestVo)) *MockAssistantProxy_Reply_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -526,7 +526,7 @@ func (_c *MockAssistantProxy_Reply_Call) Return(assistantReplyVo AssistantReplyV
 	return _c
 }
 
-func (_c *MockAssistantProxy_Reply_Call) RunAndReturn(run func(executionContext context.Context, request AssistantTurnRequestVo) (AssistantReplyVo, error)) *MockAssistantProxy_Reply_Call {
+func (_c *MockAssistantProxy_Reply_Call) RunAndReturn(run func(ctx context.Context, request AssistantTurnRequestVo) (AssistantReplyVo, error)) *MockAssistantProxy_Reply_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -700,8 +700,8 @@ func (_c *MockAssistantQuery_Name_Call) RunAndReturn(run func() string) *MockAss
 }
 
 // Run provides a mock function for the type MockAssistantQuery
-func (_mock *MockAssistantQuery) Run(executionContext context.Context, origin AssistantQueryOriginVo, arguments string) (string, error) {
-	ret := _mock.Called(executionContext, origin, arguments)
+func (_mock *MockAssistantQuery) Run(ctx context.Context, origin AssistantQueryOriginVo, arguments string) (string, error) {
+	ret := _mock.Called(ctx, origin, arguments)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Run")
@@ -710,15 +710,15 @@ func (_mock *MockAssistantQuery) Run(executionContext context.Context, origin As
 	var r0 string
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, AssistantQueryOriginVo, string) (string, error)); ok {
-		return returnFunc(executionContext, origin, arguments)
+		return returnFunc(ctx, origin, arguments)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, AssistantQueryOriginVo, string) string); ok {
-		r0 = returnFunc(executionContext, origin, arguments)
+		r0 = returnFunc(ctx, origin, arguments)
 	} else {
 		r0 = ret.Get(0).(string)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, AssistantQueryOriginVo, string) error); ok {
-		r1 = returnFunc(executionContext, origin, arguments)
+		r1 = returnFunc(ctx, origin, arguments)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -731,14 +731,14 @@ type MockAssistantQuery_Run_Call struct {
 }
 
 // Run is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - origin AssistantQueryOriginVo
 //   - arguments string
-func (_e *MockAssistantQuery_Expecter) Run(executionContext any, origin any, arguments any) *MockAssistantQuery_Run_Call {
-	return &MockAssistantQuery_Run_Call{Call: _e.mock.On("Run", executionContext, origin, arguments)}
+func (_e *MockAssistantQuery_Expecter) Run(ctx any, origin any, arguments any) *MockAssistantQuery_Run_Call {
+	return &MockAssistantQuery_Run_Call{Call: _e.mock.On("Run", ctx, origin, arguments)}
 }
 
-func (_c *MockAssistantQuery_Run_Call) Run(run func(executionContext context.Context, origin AssistantQueryOriginVo, arguments string)) *MockAssistantQuery_Run_Call {
+func (_c *MockAssistantQuery_Run_Call) Run(run func(ctx context.Context, origin AssistantQueryOriginVo, arguments string)) *MockAssistantQuery_Run_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -766,7 +766,7 @@ func (_c *MockAssistantQuery_Run_Call) Return(s string, err error) *MockAssistan
 	return _c
 }
 
-func (_c *MockAssistantQuery_Run_Call) RunAndReturn(run func(executionContext context.Context, origin AssistantQueryOriginVo, arguments string) (string, error)) *MockAssistantQuery_Run_Call {
+func (_c *MockAssistantQuery_Run_Call) RunAndReturn(run func(ctx context.Context, origin AssistantQueryOriginVo, arguments string) (string, error)) *MockAssistantQuery_Run_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -808,8 +808,8 @@ func (_m *MockAssistantRevisionApplier) EXPECT() *MockAssistantRevisionApplier_E
 }
 
 // Apply provides a mock function for the type MockAssistantRevisionApplier
-func (_mock *MockAssistantRevisionApplier) Apply(executionContext context.Context, viewerID uint, content string) (string, error) {
-	ret := _mock.Called(executionContext, viewerID, content)
+func (_mock *MockAssistantRevisionApplier) Apply(ctx context.Context, viewerID uint, content string) (string, error) {
+	ret := _mock.Called(ctx, viewerID, content)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Apply")
@@ -818,15 +818,15 @@ func (_mock *MockAssistantRevisionApplier) Apply(executionContext context.Contex
 	var r0 string
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) (string, error)); ok {
-		return returnFunc(executionContext, viewerID, content)
+		return returnFunc(ctx, viewerID, content)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) string); ok {
-		r0 = returnFunc(executionContext, viewerID, content)
+		r0 = returnFunc(ctx, viewerID, content)
 	} else {
 		r0 = ret.Get(0).(string)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string) error); ok {
-		r1 = returnFunc(executionContext, viewerID, content)
+		r1 = returnFunc(ctx, viewerID, content)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -839,14 +839,14 @@ type MockAssistantRevisionApplier_Apply_Call struct {
 }
 
 // Apply is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - viewerID uint
 //   - content string
-func (_e *MockAssistantRevisionApplier_Expecter) Apply(executionContext any, viewerID any, content any) *MockAssistantRevisionApplier_Apply_Call {
-	return &MockAssistantRevisionApplier_Apply_Call{Call: _e.mock.On("Apply", executionContext, viewerID, content)}
+func (_e *MockAssistantRevisionApplier_Expecter) Apply(ctx any, viewerID any, content any) *MockAssistantRevisionApplier_Apply_Call {
+	return &MockAssistantRevisionApplier_Apply_Call{Call: _e.mock.On("Apply", ctx, viewerID, content)}
 }
 
-func (_c *MockAssistantRevisionApplier_Apply_Call) Run(run func(executionContext context.Context, viewerID uint, content string)) *MockAssistantRevisionApplier_Apply_Call {
+func (_c *MockAssistantRevisionApplier_Apply_Call) Run(run func(ctx context.Context, viewerID uint, content string)) *MockAssistantRevisionApplier_Apply_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -874,14 +874,14 @@ func (_c *MockAssistantRevisionApplier_Apply_Call) Return(s string, err error) *
 	return _c
 }
 
-func (_c *MockAssistantRevisionApplier_Apply_Call) RunAndReturn(run func(executionContext context.Context, viewerID uint, content string) (string, error)) *MockAssistantRevisionApplier_Apply_Call {
+func (_c *MockAssistantRevisionApplier_Apply_Call) RunAndReturn(run func(ctx context.Context, viewerID uint, content string) (string, error)) *MockAssistantRevisionApplier_Apply_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Inspect provides a mock function for the type MockAssistantRevisionApplier
-func (_mock *MockAssistantRevisionApplier) Inspect(executionContext context.Context, viewerID uint, content string) (strategyscript.RewriteTargetDto, error) {
-	ret := _mock.Called(executionContext, viewerID, content)
+func (_mock *MockAssistantRevisionApplier) Inspect(ctx context.Context, viewerID uint, content string) (strategyscript.RewriteTargetDto, error) {
+	ret := _mock.Called(ctx, viewerID, content)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Inspect")
@@ -890,15 +890,15 @@ func (_mock *MockAssistantRevisionApplier) Inspect(executionContext context.Cont
 	var r0 strategyscript.RewriteTargetDto
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) (strategyscript.RewriteTargetDto, error)); ok {
-		return returnFunc(executionContext, viewerID, content)
+		return returnFunc(ctx, viewerID, content)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, string) strategyscript.RewriteTargetDto); ok {
-		r0 = returnFunc(executionContext, viewerID, content)
+		r0 = returnFunc(ctx, viewerID, content)
 	} else {
 		r0 = ret.Get(0).(strategyscript.RewriteTargetDto)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, string) error); ok {
-		r1 = returnFunc(executionContext, viewerID, content)
+		r1 = returnFunc(ctx, viewerID, content)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -911,14 +911,14 @@ type MockAssistantRevisionApplier_Inspect_Call struct {
 }
 
 // Inspect is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - viewerID uint
 //   - content string
-func (_e *MockAssistantRevisionApplier_Expecter) Inspect(executionContext any, viewerID any, content any) *MockAssistantRevisionApplier_Inspect_Call {
-	return &MockAssistantRevisionApplier_Inspect_Call{Call: _e.mock.On("Inspect", executionContext, viewerID, content)}
+func (_e *MockAssistantRevisionApplier_Expecter) Inspect(ctx any, viewerID any, content any) *MockAssistantRevisionApplier_Inspect_Call {
+	return &MockAssistantRevisionApplier_Inspect_Call{Call: _e.mock.On("Inspect", ctx, viewerID, content)}
 }
 
-func (_c *MockAssistantRevisionApplier_Inspect_Call) Run(run func(executionContext context.Context, viewerID uint, content string)) *MockAssistantRevisionApplier_Inspect_Call {
+func (_c *MockAssistantRevisionApplier_Inspect_Call) Run(run func(ctx context.Context, viewerID uint, content string)) *MockAssistantRevisionApplier_Inspect_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -946,7 +946,7 @@ func (_c *MockAssistantRevisionApplier_Inspect_Call) Return(rewriteTargetDto str
 	return _c
 }
 
-func (_c *MockAssistantRevisionApplier_Inspect_Call) RunAndReturn(run func(executionContext context.Context, viewerID uint, content string) (strategyscript.RewriteTargetDto, error)) *MockAssistantRevisionApplier_Inspect_Call {
+func (_c *MockAssistantRevisionApplier_Inspect_Call) RunAndReturn(run func(ctx context.Context, viewerID uint, content string) (strategyscript.RewriteTargetDto, error)) *MockAssistantRevisionApplier_Inspect_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1032,8 +1032,8 @@ func (_m *MockConversationRepository) EXPECT() *MockConversationRepository_Expec
 }
 
 // AppendTurn provides a mock function for the type MockConversationRepository
-func (_mock *MockConversationRepository) AppendTurn(executionContext context.Context, conversationId uint, turn AssistantTurn) (AssistantTurn, error) {
-	ret := _mock.Called(executionContext, conversationId, turn)
+func (_mock *MockConversationRepository) AppendTurn(ctx context.Context, conversationId uint, turn AssistantTurn) (AssistantTurn, error) {
+	ret := _mock.Called(ctx, conversationId, turn)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AppendTurn")
@@ -1042,15 +1042,15 @@ func (_mock *MockConversationRepository) AppendTurn(executionContext context.Con
 	var r0 AssistantTurn
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, AssistantTurn) (AssistantTurn, error)); ok {
-		return returnFunc(executionContext, conversationId, turn)
+		return returnFunc(ctx, conversationId, turn)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint, AssistantTurn) AssistantTurn); ok {
-		r0 = returnFunc(executionContext, conversationId, turn)
+		r0 = returnFunc(ctx, conversationId, turn)
 	} else {
 		r0 = ret.Get(0).(AssistantTurn)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint, AssistantTurn) error); ok {
-		r1 = returnFunc(executionContext, conversationId, turn)
+		r1 = returnFunc(ctx, conversationId, turn)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1063,14 +1063,14 @@ type MockConversationRepository_AppendTurn_Call struct {
 }
 
 // AppendTurn is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - conversationId uint
 //   - turn AssistantTurn
-func (_e *MockConversationRepository_Expecter) AppendTurn(executionContext any, conversationId any, turn any) *MockConversationRepository_AppendTurn_Call {
-	return &MockConversationRepository_AppendTurn_Call{Call: _e.mock.On("AppendTurn", executionContext, conversationId, turn)}
+func (_e *MockConversationRepository_Expecter) AppendTurn(ctx any, conversationId any, turn any) *MockConversationRepository_AppendTurn_Call {
+	return &MockConversationRepository_AppendTurn_Call{Call: _e.mock.On("AppendTurn", ctx, conversationId, turn)}
 }
 
-func (_c *MockConversationRepository_AppendTurn_Call) Run(run func(executionContext context.Context, conversationId uint, turn AssistantTurn)) *MockConversationRepository_AppendTurn_Call {
+func (_c *MockConversationRepository_AppendTurn_Call) Run(run func(ctx context.Context, conversationId uint, turn AssistantTurn)) *MockConversationRepository_AppendTurn_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1098,14 +1098,14 @@ func (_c *MockConversationRepository_AppendTurn_Call) Return(assistantTurn Assis
 	return _c
 }
 
-func (_c *MockConversationRepository_AppendTurn_Call) RunAndReturn(run func(executionContext context.Context, conversationId uint, turn AssistantTurn) (AssistantTurn, error)) *MockConversationRepository_AppendTurn_Call {
+func (_c *MockConversationRepository_AppendTurn_Call) RunAndReturn(run func(ctx context.Context, conversationId uint, turn AssistantTurn) (AssistantTurn, error)) *MockConversationRepository_AppendTurn_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // CompleteTurn provides a mock function for the type MockConversationRepository
-func (_mock *MockConversationRepository) CompleteTurn(executionContext context.Context, turn AssistantTurn) error {
-	ret := _mock.Called(executionContext, turn)
+func (_mock *MockConversationRepository) CompleteTurn(ctx context.Context, turn AssistantTurn) error {
+	ret := _mock.Called(ctx, turn)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CompleteTurn")
@@ -1113,7 +1113,7 @@ func (_mock *MockConversationRepository) CompleteTurn(executionContext context.C
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, AssistantTurn) error); ok {
-		r0 = returnFunc(executionContext, turn)
+		r0 = returnFunc(ctx, turn)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -1126,13 +1126,13 @@ type MockConversationRepository_CompleteTurn_Call struct {
 }
 
 // CompleteTurn is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - turn AssistantTurn
-func (_e *MockConversationRepository_Expecter) CompleteTurn(executionContext any, turn any) *MockConversationRepository_CompleteTurn_Call {
-	return &MockConversationRepository_CompleteTurn_Call{Call: _e.mock.On("CompleteTurn", executionContext, turn)}
+func (_e *MockConversationRepository_Expecter) CompleteTurn(ctx any, turn any) *MockConversationRepository_CompleteTurn_Call {
+	return &MockConversationRepository_CompleteTurn_Call{Call: _e.mock.On("CompleteTurn", ctx, turn)}
 }
 
-func (_c *MockConversationRepository_CompleteTurn_Call) Run(run func(executionContext context.Context, turn AssistantTurn)) *MockConversationRepository_CompleteTurn_Call {
+func (_c *MockConversationRepository_CompleteTurn_Call) Run(run func(ctx context.Context, turn AssistantTurn)) *MockConversationRepository_CompleteTurn_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1155,14 +1155,14 @@ func (_c *MockConversationRepository_CompleteTurn_Call) Return(err error) *MockC
 	return _c
 }
 
-func (_c *MockConversationRepository_CompleteTurn_Call) RunAndReturn(run func(executionContext context.Context, turn AssistantTurn) error) *MockConversationRepository_CompleteTurn_Call {
+func (_c *MockConversationRepository_CompleteTurn_Call) RunAndReturn(run func(ctx context.Context, turn AssistantTurn) error) *MockConversationRepository_CompleteTurn_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FailRunningTurnsOutside provides a mock function for the type MockConversationRepository
-func (_mock *MockConversationRepository) FailRunningTurnsOutside(executionContext context.Context, liveReplicaNames []string, reason string) (int, error) {
-	ret := _mock.Called(executionContext, liveReplicaNames, reason)
+func (_mock *MockConversationRepository) FailRunningTurnsOutside(ctx context.Context, liveReplicaNames []string, reason string) (int, error) {
+	ret := _mock.Called(ctx, liveReplicaNames, reason)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FailRunningTurnsOutside")
@@ -1171,15 +1171,15 @@ func (_mock *MockConversationRepository) FailRunningTurnsOutside(executionContex
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, string) (int, error)); ok {
-		return returnFunc(executionContext, liveReplicaNames, reason)
+		return returnFunc(ctx, liveReplicaNames, reason)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, string) int); ok {
-		r0 = returnFunc(executionContext, liveReplicaNames, reason)
+		r0 = returnFunc(ctx, liveReplicaNames, reason)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string, string) error); ok {
-		r1 = returnFunc(executionContext, liveReplicaNames, reason)
+		r1 = returnFunc(ctx, liveReplicaNames, reason)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1192,14 +1192,14 @@ type MockConversationRepository_FailRunningTurnsOutside_Call struct {
 }
 
 // FailRunningTurnsOutside is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - liveReplicaNames []string
 //   - reason string
-func (_e *MockConversationRepository_Expecter) FailRunningTurnsOutside(executionContext any, liveReplicaNames any, reason any) *MockConversationRepository_FailRunningTurnsOutside_Call {
-	return &MockConversationRepository_FailRunningTurnsOutside_Call{Call: _e.mock.On("FailRunningTurnsOutside", executionContext, liveReplicaNames, reason)}
+func (_e *MockConversationRepository_Expecter) FailRunningTurnsOutside(ctx any, liveReplicaNames any, reason any) *MockConversationRepository_FailRunningTurnsOutside_Call {
+	return &MockConversationRepository_FailRunningTurnsOutside_Call{Call: _e.mock.On("FailRunningTurnsOutside", ctx, liveReplicaNames, reason)}
 }
 
-func (_c *MockConversationRepository_FailRunningTurnsOutside_Call) Run(run func(executionContext context.Context, liveReplicaNames []string, reason string)) *MockConversationRepository_FailRunningTurnsOutside_Call {
+func (_c *MockConversationRepository_FailRunningTurnsOutside_Call) Run(run func(ctx context.Context, liveReplicaNames []string, reason string)) *MockConversationRepository_FailRunningTurnsOutside_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1227,14 +1227,14 @@ func (_c *MockConversationRepository_FailRunningTurnsOutside_Call) Return(n int,
 	return _c
 }
 
-func (_c *MockConversationRepository_FailRunningTurnsOutside_Call) RunAndReturn(run func(executionContext context.Context, liveReplicaNames []string, reason string) (int, error)) *MockConversationRepository_FailRunningTurnsOutside_Call {
+func (_c *MockConversationRepository_FailRunningTurnsOutside_Call) RunAndReturn(run func(ctx context.Context, liveReplicaNames []string, reason string) (int, error)) *MockConversationRepository_FailRunningTurnsOutside_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FindByID provides a mock function for the type MockConversationRepository
-func (_mock *MockConversationRepository) FindByID(executionContext context.Context, id uint) (Conversation, error) {
-	ret := _mock.Called(executionContext, id)
+func (_mock *MockConversationRepository) FindByID(ctx context.Context, id uint) (Conversation, error) {
+	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FindByID")
@@ -1243,15 +1243,15 @@ func (_mock *MockConversationRepository) FindByID(executionContext context.Conte
 	var r0 Conversation
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (Conversation, error)); ok {
-		return returnFunc(executionContext, id)
+		return returnFunc(ctx, id)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) Conversation); ok {
-		r0 = returnFunc(executionContext, id)
+		r0 = returnFunc(ctx, id)
 	} else {
 		r0 = ret.Get(0).(Conversation)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, id)
+		r1 = returnFunc(ctx, id)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1264,13 +1264,13 @@ type MockConversationRepository_FindByID_Call struct {
 }
 
 // FindByID is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - id uint
-func (_e *MockConversationRepository_Expecter) FindByID(executionContext any, id any) *MockConversationRepository_FindByID_Call {
-	return &MockConversationRepository_FindByID_Call{Call: _e.mock.On("FindByID", executionContext, id)}
+func (_e *MockConversationRepository_Expecter) FindByID(ctx any, id any) *MockConversationRepository_FindByID_Call {
+	return &MockConversationRepository_FindByID_Call{Call: _e.mock.On("FindByID", ctx, id)}
 }
 
-func (_c *MockConversationRepository_FindByID_Call) Run(run func(executionContext context.Context, id uint)) *MockConversationRepository_FindByID_Call {
+func (_c *MockConversationRepository_FindByID_Call) Run(run func(ctx context.Context, id uint)) *MockConversationRepository_FindByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1293,14 +1293,14 @@ func (_c *MockConversationRepository_FindByID_Call) Return(conversation Conversa
 	return _c
 }
 
-func (_c *MockConversationRepository_FindByID_Call) RunAndReturn(run func(executionContext context.Context, id uint) (Conversation, error)) *MockConversationRepository_FindByID_Call {
+func (_c *MockConversationRepository_FindByID_Call) RunAndReturn(run func(ctx context.Context, id uint) (Conversation, error)) *MockConversationRepository_FindByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListByOwner provides a mock function for the type MockConversationRepository
-func (_mock *MockConversationRepository) ListByOwner(executionContext context.Context, ownerID uint) ([]Conversation, error) {
-	ret := _mock.Called(executionContext, ownerID)
+func (_mock *MockConversationRepository) ListByOwner(ctx context.Context, ownerID uint) ([]Conversation, error) {
+	ret := _mock.Called(ctx, ownerID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByOwner")
@@ -1309,17 +1309,17 @@ func (_mock *MockConversationRepository) ListByOwner(executionContext context.Co
 	var r0 []Conversation
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) ([]Conversation, error)); ok {
-		return returnFunc(executionContext, ownerID)
+		return returnFunc(ctx, ownerID)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) []Conversation); ok {
-		r0 = returnFunc(executionContext, ownerID)
+		r0 = returnFunc(ctx, ownerID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]Conversation)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
-		r1 = returnFunc(executionContext, ownerID)
+		r1 = returnFunc(ctx, ownerID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1332,13 +1332,13 @@ type MockConversationRepository_ListByOwner_Call struct {
 }
 
 // ListByOwner is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - ownerID uint
-func (_e *MockConversationRepository_Expecter) ListByOwner(executionContext any, ownerID any) *MockConversationRepository_ListByOwner_Call {
-	return &MockConversationRepository_ListByOwner_Call{Call: _e.mock.On("ListByOwner", executionContext, ownerID)}
+func (_e *MockConversationRepository_Expecter) ListByOwner(ctx any, ownerID any) *MockConversationRepository_ListByOwner_Call {
+	return &MockConversationRepository_ListByOwner_Call{Call: _e.mock.On("ListByOwner", ctx, ownerID)}
 }
 
-func (_c *MockConversationRepository_ListByOwner_Call) Run(run func(executionContext context.Context, ownerID uint)) *MockConversationRepository_ListByOwner_Call {
+func (_c *MockConversationRepository_ListByOwner_Call) Run(run func(ctx context.Context, ownerID uint)) *MockConversationRepository_ListByOwner_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1361,14 +1361,14 @@ func (_c *MockConversationRepository_ListByOwner_Call) Return(conversations []Co
 	return _c
 }
 
-func (_c *MockConversationRepository_ListByOwner_Call) RunAndReturn(run func(executionContext context.Context, ownerID uint) ([]Conversation, error)) *MockConversationRepository_ListByOwner_Call {
+func (_c *MockConversationRepository_ListByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID uint) ([]Conversation, error)) *MockConversationRepository_ListByOwner_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Save provides a mock function for the type MockConversationRepository
-func (_mock *MockConversationRepository) Save(executionContext context.Context, conversation Conversation) (Conversation, error) {
-	ret := _mock.Called(executionContext, conversation)
+func (_mock *MockConversationRepository) Save(ctx context.Context, conversation Conversation) (Conversation, error) {
+	ret := _mock.Called(ctx, conversation)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -1377,15 +1377,15 @@ func (_mock *MockConversationRepository) Save(executionContext context.Context, 
 	var r0 Conversation
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, Conversation) (Conversation, error)); ok {
-		return returnFunc(executionContext, conversation)
+		return returnFunc(ctx, conversation)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, Conversation) Conversation); ok {
-		r0 = returnFunc(executionContext, conversation)
+		r0 = returnFunc(ctx, conversation)
 	} else {
 		r0 = ret.Get(0).(Conversation)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, Conversation) error); ok {
-		r1 = returnFunc(executionContext, conversation)
+		r1 = returnFunc(ctx, conversation)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1398,13 +1398,13 @@ type MockConversationRepository_Save_Call struct {
 }
 
 // Save is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - conversation Conversation
-func (_e *MockConversationRepository_Expecter) Save(executionContext any, conversation any) *MockConversationRepository_Save_Call {
-	return &MockConversationRepository_Save_Call{Call: _e.mock.On("Save", executionContext, conversation)}
+func (_e *MockConversationRepository_Expecter) Save(ctx any, conversation any) *MockConversationRepository_Save_Call {
+	return &MockConversationRepository_Save_Call{Call: _e.mock.On("Save", ctx, conversation)}
 }
 
-func (_c *MockConversationRepository_Save_Call) Run(run func(executionContext context.Context, conversation Conversation)) *MockConversationRepository_Save_Call {
+func (_c *MockConversationRepository_Save_Call) Run(run func(ctx context.Context, conversation Conversation)) *MockConversationRepository_Save_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1427,14 +1427,14 @@ func (_c *MockConversationRepository_Save_Call) Return(conversation1 Conversatio
 	return _c
 }
 
-func (_c *MockConversationRepository_Save_Call) RunAndReturn(run func(executionContext context.Context, conversation Conversation) (Conversation, error)) *MockConversationRepository_Save_Call {
+func (_c *MockConversationRepository_Save_Call) RunAndReturn(run func(ctx context.Context, conversation Conversation) (Conversation, error)) *MockConversationRepository_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SumUsageBetween provides a mock function for the type MockConversationRepository
-func (_mock *MockConversationRepository) SumUsageBetween(executionContext context.Context, from time.Time, to time.Time) (int, error) {
-	ret := _mock.Called(executionContext, from, to)
+func (_mock *MockConversationRepository) SumUsageBetween(ctx context.Context, from time.Time, to time.Time) (int, error) {
+	ret := _mock.Called(ctx, from, to)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SumUsageBetween")
@@ -1443,15 +1443,15 @@ func (_mock *MockConversationRepository) SumUsageBetween(executionContext contex
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time, time.Time) (int, error)); ok {
-		return returnFunc(executionContext, from, to)
+		return returnFunc(ctx, from, to)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time, time.Time) int); ok {
-		r0 = returnFunc(executionContext, from, to)
+		r0 = returnFunc(ctx, from, to)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time, time.Time) error); ok {
-		r1 = returnFunc(executionContext, from, to)
+		r1 = returnFunc(ctx, from, to)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1464,14 +1464,14 @@ type MockConversationRepository_SumUsageBetween_Call struct {
 }
 
 // SumUsageBetween is a helper method to define mock.On call
-//   - executionContext context.Context
+//   - ctx context.Context
 //   - from time.Time
 //   - to time.Time
-func (_e *MockConversationRepository_Expecter) SumUsageBetween(executionContext any, from any, to any) *MockConversationRepository_SumUsageBetween_Call {
-	return &MockConversationRepository_SumUsageBetween_Call{Call: _e.mock.On("SumUsageBetween", executionContext, from, to)}
+func (_e *MockConversationRepository_Expecter) SumUsageBetween(ctx any, from any, to any) *MockConversationRepository_SumUsageBetween_Call {
+	return &MockConversationRepository_SumUsageBetween_Call{Call: _e.mock.On("SumUsageBetween", ctx, from, to)}
 }
 
-func (_c *MockConversationRepository_SumUsageBetween_Call) Run(run func(executionContext context.Context, from time.Time, to time.Time)) *MockConversationRepository_SumUsageBetween_Call {
+func (_c *MockConversationRepository_SumUsageBetween_Call) Run(run func(ctx context.Context, from time.Time, to time.Time)) *MockConversationRepository_SumUsageBetween_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1499,7 +1499,7 @@ func (_c *MockConversationRepository_SumUsageBetween_Call) Return(n int, err err
 	return _c
 }
 
-func (_c *MockConversationRepository_SumUsageBetween_Call) RunAndReturn(run func(executionContext context.Context, from time.Time, to time.Time) (int, error)) *MockConversationRepository_SumUsageBetween_Call {
+func (_c *MockConversationRepository_SumUsageBetween_Call) RunAndReturn(run func(ctx context.Context, from time.Time, to time.Time) (int, error)) *MockConversationRepository_SumUsageBetween_Call {
 	_c.Call.Return(run)
 	return _c
 }

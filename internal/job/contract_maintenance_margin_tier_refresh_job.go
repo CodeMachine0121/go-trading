@@ -18,8 +18,8 @@ func NewContractMaintenanceMarginTierRefreshJob(
 	interval time.Duration,
 ) *ContractMaintenanceMarginTierRefreshJob {
 	return &ContractMaintenanceMarginTierRefreshJob{repeatingRound: newRepeatingRoundOnDuty(jobLeadershipUseCase, interval,
-		func(executionContext context.Context) {
-			refreshReport, refreshError := tierApplication.RefreshLadders(executionContext)
+		func(ctx context.Context) {
+			refreshReport, refreshError := tierApplication.RefreshLadders(ctx)
 			if refreshError != nil {
 				log.Printf("contract maintenance margin refresh did not run: %v", refreshError)
 

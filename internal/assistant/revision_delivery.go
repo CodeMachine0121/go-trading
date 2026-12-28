@@ -65,7 +65,7 @@ func (h *AssistantPendingRevisionHandler) Reject(
 // resolve is shared by confirming and rejecting, which differ only in the use case they call.
 func (h *AssistantPendingRevisionHandler) resolve(
 	ginContext *gin.Context,
-	resolution func(executionContext context.Context, viewerID uint, id uint) (AssistantPendingRevisionDto, error),
+	resolution func(ctx context.Context, viewerID uint, id uint) (AssistantPendingRevisionDto, error),
 ) {
 	id, idIsReadable := pathIDOf(ginContext)
 	if !idIsReadable {

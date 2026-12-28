@@ -22,8 +22,8 @@ func NewInterruptedWorkSweepJob(
 	interval time.Duration,
 ) *InterruptedWorkSweepJob {
 	return &InterruptedWorkSweepJob{repeatingRound: newRepeatingRoundOnDuty(jobLeadershipUseCase, interval,
-		func(executionContext context.Context) {
-			interrupted, sweepError := interruptedWorkUseCase.FailWorkOfVanishedReplicas(executionContext)
+		func(ctx context.Context) {
+			interrupted, sweepError := interruptedWorkUseCase.FailWorkOfVanishedReplicas(ctx)
 			if sweepError != nil {
 				log.Printf("work of vanished replicas could not be swept: %v", sweepError)
 

@@ -17,14 +17,14 @@ func NewSymbolScreeningRunWorkerJob(
 	interval time.Duration,
 ) *SymbolScreeningRunWorkerJob {
 	return &SymbolScreeningRunWorkerJob{workerRound: newWorkerRound(newRepeatingRound(interval,
-		func(executionContext context.Context) {
+		func(ctx context.Context) {
 			if !jobLeadershipUseCase.IsLeader() {
 				screeningRuns.StopRunner()
 
 				return
 			}
 
-			started, claimError := screeningRuns.RunClaimed(executionContext)
+			started, claimError := screeningRuns.RunClaimed(ctx)
 			if claimError != nil {
 				log.Printf("symbol screening runs could not be claimed this round: %v", claimError)
 			}

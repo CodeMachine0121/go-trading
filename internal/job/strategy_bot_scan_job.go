@@ -17,8 +17,8 @@ func NewStrategyBotScanJob(
 	strategyBotRoundUseCase IStrategyBotRoundRunner, interval time.Duration,
 ) *StrategyBotScanJob {
 	return &StrategyBotScanJob{repeatingRound: newRepeatingRoundFromStart(interval,
-		func(executionContext context.Context) {
-			roundsRun, scanError := strategyBotRoundUseCase.RunDueRounds(executionContext)
+		func(ctx context.Context) {
+			roundsRun, scanError := strategyBotRoundUseCase.RunDueRounds(ctx)
 			if scanError != nil {
 				log.Printf("strategy bot scan failed: %v", scanError)
 

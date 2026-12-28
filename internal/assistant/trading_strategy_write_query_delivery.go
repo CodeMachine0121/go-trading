@@ -41,7 +41,7 @@ func (t *TradingStrategyCreateAssistantQuery) ArgumentSchema() string {
 }
 
 func (t *TradingStrategyCreateAssistantQuery) Run(
-	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
+	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	writeArguments, argumentsError := decodedArguments[tradingStrategyWriteAssistantArguments](arguments)
 	if argumentsError != nil {
@@ -49,13 +49,13 @@ func (t *TradingStrategyCreateAssistantQuery) Run(
 	}
 
 	tradingStrategyDto, createError := t.tradingStrategyUseCase.
-		Create(executionContext, origin.ViewerID, writeArguments.ToWriteDto(0))
+		Create(ctx, origin.ViewerID, writeArguments.ToWriteDto(0))
 	if createError != nil {
 		return "", createError
 	}
 
 	t.assistantRevisionUseCase.RecordCreation(
-		executionContext, origin, AssistantRevisionSubjectTradingStrategy, tradingStrategyDto.ID)
+		ctx, origin, AssistantRevisionSubjectTradingStrategy, tradingStrategyDto.ID)
 
 	return renderedOutcome("trading strategy", tradingStrategyDto)
 }
@@ -95,10 +95,10 @@ func (t *TradingStrategyUpdateAssistantQuery) ArgumentSchema() string {
 }
 
 func (t *TradingStrategyUpdateAssistantQuery) Run(
-	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
+	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	return t.assistantRevisionUseCase.Revise(
-		executionContext, origin, AssistantRevisionSubjectTradingStrategy, arguments)
+		ctx, origin, AssistantRevisionSubjectTradingStrategy, arguments)
 }
 
 // TradingStrategyRevisionApplier reads a rewrite in the shape update_trading_strategy takes and carries it out
@@ -118,7 +118,7 @@ func (t *TradingStrategyRevisionApplier) SubjectKind() AssistantRevisionSubjectK
 }
 
 func (t *TradingStrategyRevisionApplier) Inspect(
-	executionContext context.Context, viewerID uint, content string,
+	ctx context.Context, viewerID uint, content string,
 ) (strategyscript.RewriteTargetDto, error) {
 	writeDto, readError := t.writeDtoOf(content)
 	if readError != nil {
@@ -126,11 +126,11 @@ func (t *TradingStrategyRevisionApplier) Inspect(
 	}
 
 	return t.tradingStrategyUseCase.InspectRewrite(
-		executionContext, viewerID, writeDto)
+		ctx, viewerID, writeDto)
 }
 
 func (t *TradingStrategyRevisionApplier) Apply(
-	executionContext context.Context, viewerID uint, content string,
+	ctx context.Context, viewerID uint, content string,
 ) (string, error) {
 	writeDto, readError := t.writeDtoOf(content)
 	if readError != nil {
@@ -138,7 +138,7 @@ func (t *TradingStrategyRevisionApplier) Apply(
 	}
 
 	tradingStrategyDto, updateError := t.tradingStrategyUseCase.
-		Update(executionContext, viewerID, writeDto)
+		Update(ctx, viewerID, writeDto)
 	if updateError != nil {
 		return "", updateError
 	}

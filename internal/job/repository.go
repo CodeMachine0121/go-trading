@@ -10,7 +10,7 @@ import (
 
 // IBackgroundJob must not block in Start; Stop means finish in-hand work, while a done context abandons in-flight calls.
 type IBackgroundJob interface {
-	Start(executionContext context.Context)
+	Start(ctx context.Context)
 	Stop()
 	// Finished closes once the job has stopped, by Stop or by its context, and its in-flight round has ended.
 	Finished() <-chan struct{}
@@ -23,94 +23,94 @@ type IJobLeadershipReader interface {
 
 // IJobLeadershipRenewer takes or keeps the duty for this replica, and says what changed.
 type IJobLeadershipRenewer interface {
-	Renew(executionContext context.Context) (replica.JobLeadershipChangeDto, error)
+	Renew(ctx context.Context) (replica.JobLeadershipChangeDto, error)
 }
 
 // IReplicaHeartbeatRecorder records that this replica is alive.
 type IReplicaHeartbeatRecorder interface {
-	BeatHeartbeat(executionContext context.Context) error
+	BeatHeartbeat(ctx context.Context) error
 }
 
 // IInterruptedWorkSweeper marks as failed what vanished replicas left running, and counts it by kind.
 type IInterruptedWorkSweeper interface {
-	FailWorkOfVanishedReplicas(executionContext context.Context) (replica.InterruptedWorkDto, error)
+	FailWorkOfVanishedReplicas(ctx context.Context) (replica.InterruptedWorkDto, error)
 }
 
 // IKCandleIngestionRunner fetches candles of the watched symbols: spot from one provider, contracts from another.
 type IKCandleIngestionRunner interface {
 	// RunBackfill closes the gap since the last stored candle of each symbol.
-	RunBackfill(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error)
+	RunBackfill(ctx context.Context) (kcandle.KCandleIngestionReportDto, error)
 	// RunScheduledRound fetches the newest candles only.
-	RunScheduledRound(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error)
+	RunScheduledRound(ctx context.Context) (kcandle.KCandleIngestionReportDto, error)
 }
 
 // IKCandleSummaryRunner summarizes the recently finished days of the watched symbols.
 type IKCandleSummaryRunner interface {
-	RunRound(executionContext context.Context) error
+	RunRound(ctx context.Context) error
 }
 
 // IContractSeriesIngestionRunner stores the newest records of one contract series: funding rates from one provider,
 // position statistics from another.
 type IContractSeriesIngestionRunner interface {
-	RunRound(executionContext context.Context) (contractmarketdata.ContractSeriesIngestionReportDto, error)
+	RunRound(ctx context.Context) (contractmarketdata.ContractSeriesIngestionReportDto, error)
 }
 
 // IContractMaintenanceMarginTierRefresher fetches the maintenance margin ladder of every contract.
 type IContractMaintenanceMarginTierRefresher interface {
-	RefreshLadders(executionContext context.Context) (contractmarketdata.ContractMaintenanceMarginRefreshReportDto, error)
+	RefreshLadders(ctx context.Context) (contractmarketdata.ContractMaintenanceMarginRefreshReportDto, error)
 }
 
 // IContractTradingSpecificationRefresher fetches the trading rules of the watched contracts, and counts the
 // refreshed ones.
 type IContractTradingSpecificationRefresher interface {
-	RefreshTradingSpecifications(executionContext context.Context) (int, error)
+	RefreshTradingSpecifications(ctx context.Context) (int, error)
 }
 
 // ILiveFollowRefresher brings the live follows in line with the watched symbols.
 type ILiveFollowRefresher interface {
 	// RefreshFixedFollows follows them at the source, which only the replica on duty may do.
-	RefreshFixedFollows(executionContext context.Context) error
+	RefreshFixedFollows(ctx context.Context) error
 	// RefreshRelayedFollows passes on what the replica on duty saw.
-	RefreshRelayedFollows(executionContext context.Context) error
+	RefreshRelayedFollows(ctx context.Context) error
 }
 
 // IStrategyBotRoundRunner runs the rounds of the bots that are due, and counts them.
 type IStrategyBotRoundRunner interface {
-	RunDueRounds(executionContext context.Context) (int, error)
+	RunDueRounds(ctx context.Context) (int, error)
 }
 
 // IPendingMessageDispatcher sends the queued messages, and counts them.
 type IPendingMessageDispatcher interface {
-	Dispatch(executionContext context.Context) (int, error)
+	Dispatch(ctx context.Context) (int, error)
 }
 
 // IContractAutoOrderExecutor carries out the queued auto orders, and counts them.
 type IContractAutoOrderExecutor interface {
-	ExecuteDue(executionContext context.Context) (int, error)
+	ExecuteDue(ctx context.Context) (int, error)
 }
 
 // IBacktestRunner replays queued backtest runs in the background.
 type IBacktestRunner interface {
 	// RunClaimedBacktests starts as many queued runs as there are free places, and counts them.
-	RunClaimedBacktests(executionContext context.Context) (int, error)
+	RunClaimedBacktests(ctx context.Context) (int, error)
 	// StopRunners cuts off the runs in flight and returns once they have ended.
 	StopRunners()
 }
 
 // IExpiredBacktestRunDeleter deletes the runs that ended longer ago than they are kept, and counts them.
 type IExpiredBacktestRunDeleter interface {
-	DeleteExpiredRuns(executionContext context.Context) (int, error)
+	DeleteExpiredRuns(ctx context.Context) (int, error)
 }
 
 // ISymbolScreeningRunner screens symbols in the background, one run at a time.
 type ISymbolScreeningRunner interface {
 	// RunClaimed says whether it started a queued run.
-	RunClaimed(executionContext context.Context) (bool, error)
+	RunClaimed(ctx context.Context) (bool, error)
 	// StopRunner cuts off the run in flight and returns once it is marked interrupted.
 	StopRunner()
 }
 
 // IExpiredSymbolScreeningDeleter deletes what is past its retention, and counts the runs and the market data rows.
 type IExpiredSymbolScreeningDeleter interface {
-	DeleteExpired(executionContext context.Context) (int, int, error)
+	DeleteExpired(ctx context.Context) (int, int, error)
 }

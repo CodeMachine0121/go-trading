@@ -44,10 +44,10 @@ func newRosterJobUnderTestEvery(
 	sourceEnded := make(chan string, 16)
 	liveMarketDataProxy := livefollow.NewMockLiveMarketDataProxy(t)
 	liveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).RunAndReturn(
-		func(executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan livefollow.LiveKCandleVo, error) {
+		func(ctx context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan livefollow.LiveKCandleVo, error) {
 			sourceOpened <- channel.Key
 			go func() {
-				<-executionContext.Done()
+				<-ctx.Done()
 				sourceEnded <- channel.Key
 			}()
 

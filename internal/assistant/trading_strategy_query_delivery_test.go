@@ -624,10 +624,10 @@ func TestTradingStrategyBacktestAssistantQueryIsCutOffByTheOnDemandAllowance(t *
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
-			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, _ []kcandle.KCandleVo,
+			ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, _ []kcandle.KCandleVo,
 			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
-			<-executionContext.Done()
+			<-ctx.Done()
 			return nil, errors.New("算式已中止，因為發動它的請求已經結束")
 		}).Once()
 

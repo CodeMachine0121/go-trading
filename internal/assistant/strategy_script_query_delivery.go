@@ -43,10 +43,10 @@ type strategyScriptDigest struct {
 // Run lists the asker's own strategy scripts and those adopted from the marketplace as one list;
 // holding none is an answer, not a refusal.
 func (s *StrategyScriptListAssistantQuery) Run(
-	executionContext context.Context, origin AssistantQueryOriginVo, _ string,
+	ctx context.Context, origin AssistantQueryOriginVo, _ string,
 ) (string, error) {
 	availableStrategyScriptsDto, listError := s.strategyScriptUseCase.ListAvailable(
-		executionContext, origin.ViewerID)
+		ctx, origin.ViewerID)
 	if listError != nil {
 		return "", listError
 	}
@@ -121,7 +121,7 @@ func (s *StrategyScriptGetAssistantQuery) ArgumentSchema() string {
 }
 
 func (s *StrategyScriptGetAssistantQuery) Run(
-	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
+	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	getArguments, argumentsError := decodedArguments[strategyScriptGetAssistantArguments](arguments)
 	if argumentsError != nil {
@@ -129,7 +129,7 @@ func (s *StrategyScriptGetAssistantQuery) Run(
 	}
 
 	strategyScriptDto, findError := s.strategyScriptAccessUseCase.Get(
-		executionContext, origin.ViewerID, getArguments.StrategyScriptID)
+		ctx, origin.ViewerID, getArguments.StrategyScriptID)
 	if findError != nil {
 		return "", findError
 	}

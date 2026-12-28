@@ -62,10 +62,10 @@ func TestServeStartsAndStopsEverythingInOrder(t *testing.T) {
 				RunAndReturn(func(context.Context, string, string) error { events <- "duty given back"; return nil }).Once()
 			roundEnded := make(chan struct{})
 			backgroundJob := job.NewMockBackgroundJob(t)
-			backgroundJob.EXPECT().Start(mock.Anything).Run(func(executionContext context.Context) {
+			backgroundJob.EXPECT().Start(mock.Anything).Run(func(ctx context.Context) {
 				events <- "jobs started"
 				go func() {
-					<-executionContext.Done()
+					<-ctx.Done()
 					events <- "rounds cut off"
 					close(roundEnded)
 				}()

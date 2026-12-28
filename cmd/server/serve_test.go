@@ -188,10 +188,10 @@ func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *
 		}).Once()
 	backgroundJob := job.NewMockBackgroundJob(t)
 	roundEnded := make(chan struct{})
-	backgroundJob.EXPECT().Start(mock.Anything).Run(func(executionContext context.Context) {
+	backgroundJob.EXPECT().Start(mock.Anything).Run(func(ctx context.Context) {
 		events <- "started"
 		go func() {
-			<-executionContext.Done()
+			<-ctx.Done()
 			// The round notices the cut-off a moment later; the duty must not be given back before it has.
 			time.Sleep(50 * time.Millisecond)
 			events <- "round ended"

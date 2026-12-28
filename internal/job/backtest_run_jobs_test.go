@@ -50,11 +50,11 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
-			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
 			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			replaying <- struct{}{}
-			<-executionContext.Done()
+			<-ctx.Done()
 			return nil, errors.New("cut off")
 		}).Maybe()
 	endingsMutex := &sync.Mutex{}
@@ -69,8 +69,8 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 		}).Maybe()
 	transactionRepository := backtest.NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(executionContext)
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
 		}).Maybe()
 
 	return backtestRunJobsUnderTest{
@@ -145,9 +145,9 @@ func TestBacktestRunWorkerJobLetsGoOfItsRunsWhenItStops(t *testing.T) {
 			underTest := newBacktestRunJobsUnderTest(t)
 			underTest.queueHoldsOneRun()
 			workerJob := NewBacktestRunWorkerJob(underTest.backtestRunUseCase, time.Hour)
-			jobContext, cancel := context.WithCancel(t.Context())
+			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
-			workerJob.Start(jobContext)
+			workerJob.Start(ctx)
 			waitForReplaying(t, underTest.replaying)
 
 			testCase.stop(workerJob, cancel)

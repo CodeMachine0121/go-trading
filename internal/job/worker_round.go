@@ -17,8 +17,8 @@ func newWorkerRound(repeatingRound *repeatingRound, letGo func()) *workerRound {
 }
 
 // Start lets go of the work only after the rounds have ended, so none is started after the cut.
-func (w *workerRound) Start(executionContext context.Context) {
-	w.repeatingRound.Start(executionContext)
+func (w *workerRound) Start(ctx context.Context) {
+	w.repeatingRound.Start(ctx)
 
 	go func() {
 		<-w.repeatingRound.Finished()

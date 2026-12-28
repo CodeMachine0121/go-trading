@@ -18,9 +18,9 @@ func NewContractTradingSpecificationRefreshJob(
 	interval time.Duration,
 ) *ContractTradingSpecificationRefreshJob {
 	return &ContractTradingSpecificationRefreshJob{repeatingRound: newRepeatingRoundOnDuty(jobLeadershipUseCase, interval,
-		func(executionContext context.Context) {
+		func(ctx context.Context) {
 			refreshedCount, refreshError := contractTradingSymbolUseCase.
-				RefreshTradingSpecifications(executionContext)
+				RefreshTradingSpecifications(ctx)
 			if refreshError != nil {
 				log.Printf("contract trading specification refresh did not run: %v", refreshError)
 

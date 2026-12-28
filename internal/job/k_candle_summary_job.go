@@ -17,8 +17,8 @@ func NewKCandleSummaryJob(
 	interval time.Duration,
 ) *KCandleSummaryJob {
 	return &KCandleSummaryJob{repeatingRound: newRepeatingRoundOnDuty(jobLeadershipUseCase, interval,
-		func(executionContext context.Context) {
-			if roundError := kCandleSummaryUseCase.RunRound(executionContext); roundError != nil {
+		func(ctx context.Context) {
+			if roundError := kCandleSummaryUseCase.RunRound(ctx); roundError != nil {
 				log.Printf("k candle summary round did not finish: %v", roundError)
 			}
 		})}

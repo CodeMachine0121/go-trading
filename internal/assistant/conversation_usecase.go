@@ -47,7 +47,7 @@ func NewAssistantConversationUseCase(
 
 // Ask validates the question, reserves the answer's place, and writes the answer in the background, returning where it will appear; checks run cheapest first and nothing is stored until all pass.
 func (u *AssistantConversationUseCase) Ask(
-	executionContext context.Context, askDto AssistantAskDto,
+	ctx context.Context, askDto AssistantAskDto,
 ) (AssistantAnswerStartedDto, error) {
 	ask, askError := NewAssistantAskDomain(askDto.Question)
 	if askError != nil {
@@ -57,7 +57,7 @@ func (u *AssistantConversationUseCase) Ask(
 	now := u.now()
 	allowance := NewDailyUsageAllowanceDomain(u.dailyUsageAllowance, now)
 	usageToday, sumError := u.conversationRepository.SumUsageBetween(
-		executionContext, allowance.StartOfDay(), allowance.ResetsAt())
+		ctx, allowance.StartOfDay(), allowance.ResetsAt())
 	if sumError != nil {
 		return AssistantAnswerStartedDto{}, sumError
 	}
@@ -66,7 +66,7 @@ func (u *AssistantConversationUseCase) Ask(
 	}
 
 	conversation, openError := u.ownedConversations.Open(
-		executionContext, askDto.ViewerID, askDto.ConversationID)
+		ctx, askDto.ViewerID, askDto.ConversationID)
 	if openError != nil {
 		return AssistantAnswerStartedDto{}, openError
 	}
@@ -80,7 +80,7 @@ func (u *AssistantConversationUseCase) Ask(
 	)
 
 	conversationID, turnID, reserveError := u.ownedConversations.Reserve(
-		executionContext, conversation, exchange.ToStartedTurn(now, u.replicaName))
+		ctx, conversation, exchange.ToStartedTurn(now, u.replicaName))
 	if reserveError != nil {
 		return AssistantAnswerStartedDto{}, reserveError
 	}
@@ -104,10 +104,10 @@ func (u *AssistantConversationUseCase) Ask(
 
 // List returns this person's conversations, most recently active first; ownership is filtered by the store.
 func (u *AssistantConversationUseCase) List(
-	executionContext context.Context, viewerID uint,
+	ctx context.Context, viewerID uint,
 ) ([]ConversationSummaryDto, error) {
 	conversations, findError := u.conversationRepository.ListByOwner(
-		executionContext, viewerID)
+		ctx, viewerID)
 	if findError != nil {
 		return nil, findError
 	}
@@ -122,9 +122,9 @@ func (u *AssistantConversationUseCase) List(
 
 // Get returns one of this person's conversations with every message.
 func (u *AssistantConversationUseCase) Get(
-	executionContext context.Context, viewerID uint, id uint,
+	ctx context.Context, viewerID uint, id uint,
 ) (ConversationDto, error) {
-	conversation, findError := u.ownedConversations.Get(executionContext, viewerID, id)
+	conversation, findError := u.ownedConversations.Get(ctx, viewerID, id)
 	if findError != nil {
 		return ConversationDto{}, findError
 	}
@@ -134,8 +134,8 @@ func (u *AssistantConversationUseCase) Get(
 
 // FailInterruptedWork marks answers left running by replicas no longer alive as failed and returns how many.
 func (u *AssistantConversationUseCase) FailInterruptedWork(
-	executionContext context.Context, liveReplicaNames []string,
+	ctx context.Context, liveReplicaNames []string,
 ) (int, error) {
 	return u.conversationRepository.FailRunningTurnsOutside(
-		executionContext, liveReplicaNames, AssistantAnswerInterruptedByRestart())
+		ctx, liveReplicaNames, AssistantAnswerInterruptedByRestart())
 }

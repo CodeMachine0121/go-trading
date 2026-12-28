@@ -28,7 +28,7 @@ func newAssistantCapabilities(assistantQueries []IAssistantQuery) assistantCapab
 // answer runs lookups in the order asked; every request gets a result, as the assistant's interface requires. A refusal
 // is an outcome for the assistant to read rather than a failure, so one bad lookup does not discard the ones that succeeded.
 func (a assistantCapabilities) answer(
-	executionContext context.Context, origin AssistantQueryOriginVo, calls []AssistantQueryCallVo,
+	ctx context.Context, origin AssistantQueryOriginVo, calls []AssistantQueryCallVo,
 ) []AssistantQueryExchangeVo {
 	exchanges := make([]AssistantQueryExchangeVo, 0, len(calls))
 	for _, call := range calls {
@@ -45,7 +45,7 @@ func (a assistantCapabilities) answer(
 			continue
 		}
 
-		outcome, runError := a.assistantQueries[index].Run(executionContext, origin, call.Arguments)
+		outcome, runError := a.assistantQueries[index].Run(ctx, origin, call.Arguments)
 		if runError != nil {
 			outcome = AssistantReadableReason(runError)
 		}

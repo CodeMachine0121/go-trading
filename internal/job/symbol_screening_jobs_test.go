@@ -32,8 +32,8 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 	now := func() time.Time { return currentTime }
 	transactionRepository := symbolscreening.NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
-		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
-			return work(executionContext)
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
 		}).Maybe()
 	underTest := screeningJobsUnderTest{
 		runRepository:        symbolscreening.NewMockSymbolScreeningRunRepository(t),
@@ -50,10 +50,10 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 	candidateRepository.EXPECT().CancelUnfinished(mock.Anything, mock.Anything).Return(nil).Maybe()
 	symbolLookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(t)
 	symbolLookupProxy.EXPECT().LookUpSymbol(mock.Anything, "LINKUSDT").
-		RunAndReturn(func(executionContext context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
+		RunAndReturn(func(ctx context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
 			underTest.looking <- "looking"
-			<-executionContext.Done()
-			return tradingsymbol.ContractSymbolListingVo{}, executionContext.Err()
+			<-ctx.Done()
+			return tradingsymbol.ContractSymbolListingVo{}, ctx.Err()
 		}).Maybe()
 	marginTierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(t)
 	marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).Return(nil, nil).Maybe()

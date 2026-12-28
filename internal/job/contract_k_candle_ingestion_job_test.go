@@ -138,9 +138,9 @@ func TestAStoppedContractJobRunsNoFurtherRounds(t *testing.T) {
 func TestAContractJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		underTest := newContractJobUnderTest(t, []string{"BTCUSDT"})
-		abandonedContext, abandon := context.WithCancel(t.Context())
+		ctx, abandon := context.WithCancel(t.Context())
 
-		underTest.job.Start(abandonedContext)
+		underTest.job.Start(ctx)
 		require.Equal(t, "backfill", nextFrom(t, underTest.stages))
 		abandon()
 		time.Sleep(5 * testInterval)

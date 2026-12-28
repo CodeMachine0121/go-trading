@@ -118,7 +118,7 @@ func (i *IndicatorCalculationAssistantQuery) ArgumentSchema() string {
 // Run surfaces every refusal of the calculation as a readable reason; a stretch merely shorter
 // than asked is answered, with required and used candle counts so the assistant can say so.
 func (i *IndicatorCalculationAssistantQuery) Run(
-	executionContext context.Context, origin AssistantQueryOriginVo, arguments string,
+	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	calculationArguments, argumentsError := decodedArguments[indicatorCalculationAssistantArguments](arguments)
 	if argumentsError != nil {
@@ -133,7 +133,7 @@ func (i *IndicatorCalculationAssistantQuery) Run(
 	// Naming a script and carrying an algorithm are told apart by the calculation, so the assistant cannot read "one or the
 	// other" differently from everybody else.
 	resultDto, calculateError := i.indicatorCalculationUseCase.Calculate(
-		executionContext, origin.ViewerID,
+		ctx, origin.ViewerID,
 		calculationArguments.ToRunSubjectDto(), requestDto)
 	if calculateError != nil {
 		return "", calculateError

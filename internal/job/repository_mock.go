@@ -96,8 +96,8 @@ func (_c *MockBackgroundJob_Finished_Call) RunAndReturn(run func() <-chan struct
 }
 
 // Start provides a mock function for the type MockBackgroundJob
-func (_mock *MockBackgroundJob) Start(executionContext context.Context) {
-	_mock.Called(executionContext)
+func (_mock *MockBackgroundJob) Start(ctx context.Context) {
+	_mock.Called(ctx)
 	return
 }
 
@@ -107,12 +107,12 @@ type MockBackgroundJob_Start_Call struct {
 }
 
 // Start is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockBackgroundJob_Expecter) Start(executionContext any) *MockBackgroundJob_Start_Call {
-	return &MockBackgroundJob_Start_Call{Call: _e.mock.On("Start", executionContext)}
+//   - ctx context.Context
+func (_e *MockBackgroundJob_Expecter) Start(ctx any) *MockBackgroundJob_Start_Call {
+	return &MockBackgroundJob_Start_Call{Call: _e.mock.On("Start", ctx)}
 }
 
-func (_c *MockBackgroundJob_Start_Call) Run(run func(executionContext context.Context)) *MockBackgroundJob_Start_Call {
+func (_c *MockBackgroundJob_Start_Call) Run(run func(ctx context.Context)) *MockBackgroundJob_Start_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -130,7 +130,7 @@ func (_c *MockBackgroundJob_Start_Call) Return() *MockBackgroundJob_Start_Call {
 	return _c
 }
 
-func (_c *MockBackgroundJob_Start_Call) RunAndReturn(run func(executionContext context.Context)) *MockBackgroundJob_Start_Call {
+func (_c *MockBackgroundJob_Start_Call) RunAndReturn(run func(ctx context.Context)) *MockBackgroundJob_Start_Call {
 	_c.Run(run)
 	return _c
 }
@@ -285,8 +285,8 @@ func (_m *MockJobLeadershipRenewer) EXPECT() *MockJobLeadershipRenewer_Expecter 
 }
 
 // Renew provides a mock function for the type MockJobLeadershipRenewer
-func (_mock *MockJobLeadershipRenewer) Renew(executionContext context.Context) (replica.JobLeadershipChangeDto, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockJobLeadershipRenewer) Renew(ctx context.Context) (replica.JobLeadershipChangeDto, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Renew")
@@ -295,15 +295,15 @@ func (_mock *MockJobLeadershipRenewer) Renew(executionContext context.Context) (
 	var r0 replica.JobLeadershipChangeDto
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (replica.JobLeadershipChangeDto, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) replica.JobLeadershipChangeDto); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(replica.JobLeadershipChangeDto)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -316,12 +316,12 @@ type MockJobLeadershipRenewer_Renew_Call struct {
 }
 
 // Renew is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockJobLeadershipRenewer_Expecter) Renew(executionContext any) *MockJobLeadershipRenewer_Renew_Call {
-	return &MockJobLeadershipRenewer_Renew_Call{Call: _e.mock.On("Renew", executionContext)}
+//   - ctx context.Context
+func (_e *MockJobLeadershipRenewer_Expecter) Renew(ctx any) *MockJobLeadershipRenewer_Renew_Call {
+	return &MockJobLeadershipRenewer_Renew_Call{Call: _e.mock.On("Renew", ctx)}
 }
 
-func (_c *MockJobLeadershipRenewer_Renew_Call) Run(run func(executionContext context.Context)) *MockJobLeadershipRenewer_Renew_Call {
+func (_c *MockJobLeadershipRenewer_Renew_Call) Run(run func(ctx context.Context)) *MockJobLeadershipRenewer_Renew_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -339,7 +339,7 @@ func (_c *MockJobLeadershipRenewer_Renew_Call) Return(jobLeadershipChangeDto rep
 	return _c
 }
 
-func (_c *MockJobLeadershipRenewer_Renew_Call) RunAndReturn(run func(executionContext context.Context) (replica.JobLeadershipChangeDto, error)) *MockJobLeadershipRenewer_Renew_Call {
+func (_c *MockJobLeadershipRenewer_Renew_Call) RunAndReturn(run func(ctx context.Context) (replica.JobLeadershipChangeDto, error)) *MockJobLeadershipRenewer_Renew_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -381,8 +381,8 @@ func (_m *MockReplicaHeartbeatRecorder) EXPECT() *MockReplicaHeartbeatRecorder_E
 }
 
 // BeatHeartbeat provides a mock function for the type MockReplicaHeartbeatRecorder
-func (_mock *MockReplicaHeartbeatRecorder) BeatHeartbeat(executionContext context.Context) error {
-	ret := _mock.Called(executionContext)
+func (_mock *MockReplicaHeartbeatRecorder) BeatHeartbeat(ctx context.Context) error {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for BeatHeartbeat")
@@ -390,7 +390,7 @@ func (_mock *MockReplicaHeartbeatRecorder) BeatHeartbeat(executionContext contex
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -403,12 +403,12 @@ type MockReplicaHeartbeatRecorder_BeatHeartbeat_Call struct {
 }
 
 // BeatHeartbeat is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockReplicaHeartbeatRecorder_Expecter) BeatHeartbeat(executionContext any) *MockReplicaHeartbeatRecorder_BeatHeartbeat_Call {
-	return &MockReplicaHeartbeatRecorder_BeatHeartbeat_Call{Call: _e.mock.On("BeatHeartbeat", executionContext)}
+//   - ctx context.Context
+func (_e *MockReplicaHeartbeatRecorder_Expecter) BeatHeartbeat(ctx any) *MockReplicaHeartbeatRecorder_BeatHeartbeat_Call {
+	return &MockReplicaHeartbeatRecorder_BeatHeartbeat_Call{Call: _e.mock.On("BeatHeartbeat", ctx)}
 }
 
-func (_c *MockReplicaHeartbeatRecorder_BeatHeartbeat_Call) Run(run func(executionContext context.Context)) *MockReplicaHeartbeatRecorder_BeatHeartbeat_Call {
+func (_c *MockReplicaHeartbeatRecorder_BeatHeartbeat_Call) Run(run func(ctx context.Context)) *MockReplicaHeartbeatRecorder_BeatHeartbeat_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -426,7 +426,7 @@ func (_c *MockReplicaHeartbeatRecorder_BeatHeartbeat_Call) Return(err error) *Mo
 	return _c
 }
 
-func (_c *MockReplicaHeartbeatRecorder_BeatHeartbeat_Call) RunAndReturn(run func(executionContext context.Context) error) *MockReplicaHeartbeatRecorder_BeatHeartbeat_Call {
+func (_c *MockReplicaHeartbeatRecorder_BeatHeartbeat_Call) RunAndReturn(run func(ctx context.Context) error) *MockReplicaHeartbeatRecorder_BeatHeartbeat_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -468,8 +468,8 @@ func (_m *MockInterruptedWorkSweeper) EXPECT() *MockInterruptedWorkSweeper_Expec
 }
 
 // FailWorkOfVanishedReplicas provides a mock function for the type MockInterruptedWorkSweeper
-func (_mock *MockInterruptedWorkSweeper) FailWorkOfVanishedReplicas(executionContext context.Context) (replica.InterruptedWorkDto, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockInterruptedWorkSweeper) FailWorkOfVanishedReplicas(ctx context.Context) (replica.InterruptedWorkDto, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FailWorkOfVanishedReplicas")
@@ -478,15 +478,15 @@ func (_mock *MockInterruptedWorkSweeper) FailWorkOfVanishedReplicas(executionCon
 	var r0 replica.InterruptedWorkDto
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (replica.InterruptedWorkDto, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) replica.InterruptedWorkDto); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(replica.InterruptedWorkDto)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -499,12 +499,12 @@ type MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call struct {
 }
 
 // FailWorkOfVanishedReplicas is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockInterruptedWorkSweeper_Expecter) FailWorkOfVanishedReplicas(executionContext any) *MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call {
-	return &MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call{Call: _e.mock.On("FailWorkOfVanishedReplicas", executionContext)}
+//   - ctx context.Context
+func (_e *MockInterruptedWorkSweeper_Expecter) FailWorkOfVanishedReplicas(ctx any) *MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call {
+	return &MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call{Call: _e.mock.On("FailWorkOfVanishedReplicas", ctx)}
 }
 
-func (_c *MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call) Run(run func(executionContext context.Context)) *MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call {
+func (_c *MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call) Run(run func(ctx context.Context)) *MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -522,7 +522,7 @@ func (_c *MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call) Return(int
 	return _c
 }
 
-func (_c *MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call) RunAndReturn(run func(executionContext context.Context) (replica.InterruptedWorkDto, error)) *MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call {
+func (_c *MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call) RunAndReturn(run func(ctx context.Context) (replica.InterruptedWorkDto, error)) *MockInterruptedWorkSweeper_FailWorkOfVanishedReplicas_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -564,8 +564,8 @@ func (_m *MockKCandleIngestionRunner) EXPECT() *MockKCandleIngestionRunner_Expec
 }
 
 // RunBackfill provides a mock function for the type MockKCandleIngestionRunner
-func (_mock *MockKCandleIngestionRunner) RunBackfill(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockKCandleIngestionRunner) RunBackfill(ctx context.Context) (kcandle.KCandleIngestionReportDto, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RunBackfill")
@@ -574,15 +574,15 @@ func (_mock *MockKCandleIngestionRunner) RunBackfill(executionContext context.Co
 	var r0 kcandle.KCandleIngestionReportDto
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (kcandle.KCandleIngestionReportDto, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) kcandle.KCandleIngestionReportDto); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(kcandle.KCandleIngestionReportDto)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -595,12 +595,12 @@ type MockKCandleIngestionRunner_RunBackfill_Call struct {
 }
 
 // RunBackfill is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockKCandleIngestionRunner_Expecter) RunBackfill(executionContext any) *MockKCandleIngestionRunner_RunBackfill_Call {
-	return &MockKCandleIngestionRunner_RunBackfill_Call{Call: _e.mock.On("RunBackfill", executionContext)}
+//   - ctx context.Context
+func (_e *MockKCandleIngestionRunner_Expecter) RunBackfill(ctx any) *MockKCandleIngestionRunner_RunBackfill_Call {
+	return &MockKCandleIngestionRunner_RunBackfill_Call{Call: _e.mock.On("RunBackfill", ctx)}
 }
 
-func (_c *MockKCandleIngestionRunner_RunBackfill_Call) Run(run func(executionContext context.Context)) *MockKCandleIngestionRunner_RunBackfill_Call {
+func (_c *MockKCandleIngestionRunner_RunBackfill_Call) Run(run func(ctx context.Context)) *MockKCandleIngestionRunner_RunBackfill_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -618,14 +618,14 @@ func (_c *MockKCandleIngestionRunner_RunBackfill_Call) Return(kCandleIngestionRe
 	return _c
 }
 
-func (_c *MockKCandleIngestionRunner_RunBackfill_Call) RunAndReturn(run func(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error)) *MockKCandleIngestionRunner_RunBackfill_Call {
+func (_c *MockKCandleIngestionRunner_RunBackfill_Call) RunAndReturn(run func(ctx context.Context) (kcandle.KCandleIngestionReportDto, error)) *MockKCandleIngestionRunner_RunBackfill_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RunScheduledRound provides a mock function for the type MockKCandleIngestionRunner
-func (_mock *MockKCandleIngestionRunner) RunScheduledRound(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockKCandleIngestionRunner) RunScheduledRound(ctx context.Context) (kcandle.KCandleIngestionReportDto, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RunScheduledRound")
@@ -634,15 +634,15 @@ func (_mock *MockKCandleIngestionRunner) RunScheduledRound(executionContext cont
 	var r0 kcandle.KCandleIngestionReportDto
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (kcandle.KCandleIngestionReportDto, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) kcandle.KCandleIngestionReportDto); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(kcandle.KCandleIngestionReportDto)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -655,12 +655,12 @@ type MockKCandleIngestionRunner_RunScheduledRound_Call struct {
 }
 
 // RunScheduledRound is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockKCandleIngestionRunner_Expecter) RunScheduledRound(executionContext any) *MockKCandleIngestionRunner_RunScheduledRound_Call {
-	return &MockKCandleIngestionRunner_RunScheduledRound_Call{Call: _e.mock.On("RunScheduledRound", executionContext)}
+//   - ctx context.Context
+func (_e *MockKCandleIngestionRunner_Expecter) RunScheduledRound(ctx any) *MockKCandleIngestionRunner_RunScheduledRound_Call {
+	return &MockKCandleIngestionRunner_RunScheduledRound_Call{Call: _e.mock.On("RunScheduledRound", ctx)}
 }
 
-func (_c *MockKCandleIngestionRunner_RunScheduledRound_Call) Run(run func(executionContext context.Context)) *MockKCandleIngestionRunner_RunScheduledRound_Call {
+func (_c *MockKCandleIngestionRunner_RunScheduledRound_Call) Run(run func(ctx context.Context)) *MockKCandleIngestionRunner_RunScheduledRound_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -678,7 +678,7 @@ func (_c *MockKCandleIngestionRunner_RunScheduledRound_Call) Return(kCandleInges
 	return _c
 }
 
-func (_c *MockKCandleIngestionRunner_RunScheduledRound_Call) RunAndReturn(run func(executionContext context.Context) (kcandle.KCandleIngestionReportDto, error)) *MockKCandleIngestionRunner_RunScheduledRound_Call {
+func (_c *MockKCandleIngestionRunner_RunScheduledRound_Call) RunAndReturn(run func(ctx context.Context) (kcandle.KCandleIngestionReportDto, error)) *MockKCandleIngestionRunner_RunScheduledRound_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -720,8 +720,8 @@ func (_m *MockKCandleSummaryRunner) EXPECT() *MockKCandleSummaryRunner_Expecter 
 }
 
 // RunRound provides a mock function for the type MockKCandleSummaryRunner
-func (_mock *MockKCandleSummaryRunner) RunRound(executionContext context.Context) error {
-	ret := _mock.Called(executionContext)
+func (_mock *MockKCandleSummaryRunner) RunRound(ctx context.Context) error {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RunRound")
@@ -729,7 +729,7 @@ func (_mock *MockKCandleSummaryRunner) RunRound(executionContext context.Context
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -742,12 +742,12 @@ type MockKCandleSummaryRunner_RunRound_Call struct {
 }
 
 // RunRound is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockKCandleSummaryRunner_Expecter) RunRound(executionContext any) *MockKCandleSummaryRunner_RunRound_Call {
-	return &MockKCandleSummaryRunner_RunRound_Call{Call: _e.mock.On("RunRound", executionContext)}
+//   - ctx context.Context
+func (_e *MockKCandleSummaryRunner_Expecter) RunRound(ctx any) *MockKCandleSummaryRunner_RunRound_Call {
+	return &MockKCandleSummaryRunner_RunRound_Call{Call: _e.mock.On("RunRound", ctx)}
 }
 
-func (_c *MockKCandleSummaryRunner_RunRound_Call) Run(run func(executionContext context.Context)) *MockKCandleSummaryRunner_RunRound_Call {
+func (_c *MockKCandleSummaryRunner_RunRound_Call) Run(run func(ctx context.Context)) *MockKCandleSummaryRunner_RunRound_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -765,7 +765,7 @@ func (_c *MockKCandleSummaryRunner_RunRound_Call) Return(err error) *MockKCandle
 	return _c
 }
 
-func (_c *MockKCandleSummaryRunner_RunRound_Call) RunAndReturn(run func(executionContext context.Context) error) *MockKCandleSummaryRunner_RunRound_Call {
+func (_c *MockKCandleSummaryRunner_RunRound_Call) RunAndReturn(run func(ctx context.Context) error) *MockKCandleSummaryRunner_RunRound_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -807,8 +807,8 @@ func (_m *MockContractSeriesIngestionRunner) EXPECT() *MockContractSeriesIngesti
 }
 
 // RunRound provides a mock function for the type MockContractSeriesIngestionRunner
-func (_mock *MockContractSeriesIngestionRunner) RunRound(executionContext context.Context) (contractmarketdata.ContractSeriesIngestionReportDto, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockContractSeriesIngestionRunner) RunRound(ctx context.Context) (contractmarketdata.ContractSeriesIngestionReportDto, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RunRound")
@@ -817,15 +817,15 @@ func (_mock *MockContractSeriesIngestionRunner) RunRound(executionContext contex
 	var r0 contractmarketdata.ContractSeriesIngestionReportDto
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (contractmarketdata.ContractSeriesIngestionReportDto, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) contractmarketdata.ContractSeriesIngestionReportDto); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(contractmarketdata.ContractSeriesIngestionReportDto)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -838,12 +838,12 @@ type MockContractSeriesIngestionRunner_RunRound_Call struct {
 }
 
 // RunRound is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockContractSeriesIngestionRunner_Expecter) RunRound(executionContext any) *MockContractSeriesIngestionRunner_RunRound_Call {
-	return &MockContractSeriesIngestionRunner_RunRound_Call{Call: _e.mock.On("RunRound", executionContext)}
+//   - ctx context.Context
+func (_e *MockContractSeriesIngestionRunner_Expecter) RunRound(ctx any) *MockContractSeriesIngestionRunner_RunRound_Call {
+	return &MockContractSeriesIngestionRunner_RunRound_Call{Call: _e.mock.On("RunRound", ctx)}
 }
 
-func (_c *MockContractSeriesIngestionRunner_RunRound_Call) Run(run func(executionContext context.Context)) *MockContractSeriesIngestionRunner_RunRound_Call {
+func (_c *MockContractSeriesIngestionRunner_RunRound_Call) Run(run func(ctx context.Context)) *MockContractSeriesIngestionRunner_RunRound_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -861,7 +861,7 @@ func (_c *MockContractSeriesIngestionRunner_RunRound_Call) Return(contractSeries
 	return _c
 }
 
-func (_c *MockContractSeriesIngestionRunner_RunRound_Call) RunAndReturn(run func(executionContext context.Context) (contractmarketdata.ContractSeriesIngestionReportDto, error)) *MockContractSeriesIngestionRunner_RunRound_Call {
+func (_c *MockContractSeriesIngestionRunner_RunRound_Call) RunAndReturn(run func(ctx context.Context) (contractmarketdata.ContractSeriesIngestionReportDto, error)) *MockContractSeriesIngestionRunner_RunRound_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -903,8 +903,8 @@ func (_m *MockContractMaintenanceMarginTierRefresher) EXPECT() *MockContractMain
 }
 
 // RefreshLadders provides a mock function for the type MockContractMaintenanceMarginTierRefresher
-func (_mock *MockContractMaintenanceMarginTierRefresher) RefreshLadders(executionContext context.Context) (contractmarketdata.ContractMaintenanceMarginRefreshReportDto, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockContractMaintenanceMarginTierRefresher) RefreshLadders(ctx context.Context) (contractmarketdata.ContractMaintenanceMarginRefreshReportDto, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RefreshLadders")
@@ -913,15 +913,15 @@ func (_mock *MockContractMaintenanceMarginTierRefresher) RefreshLadders(executio
 	var r0 contractmarketdata.ContractMaintenanceMarginRefreshReportDto
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (contractmarketdata.ContractMaintenanceMarginRefreshReportDto, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) contractmarketdata.ContractMaintenanceMarginRefreshReportDto); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(contractmarketdata.ContractMaintenanceMarginRefreshReportDto)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -934,12 +934,12 @@ type MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call struct {
 }
 
 // RefreshLadders is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockContractMaintenanceMarginTierRefresher_Expecter) RefreshLadders(executionContext any) *MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call {
-	return &MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call{Call: _e.mock.On("RefreshLadders", executionContext)}
+//   - ctx context.Context
+func (_e *MockContractMaintenanceMarginTierRefresher_Expecter) RefreshLadders(ctx any) *MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call {
+	return &MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call{Call: _e.mock.On("RefreshLadders", ctx)}
 }
 
-func (_c *MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call) Run(run func(executionContext context.Context)) *MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call {
+func (_c *MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call) Run(run func(ctx context.Context)) *MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -957,7 +957,7 @@ func (_c *MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call) Return
 	return _c
 }
 
-func (_c *MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call) RunAndReturn(run func(executionContext context.Context) (contractmarketdata.ContractMaintenanceMarginRefreshReportDto, error)) *MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call {
+func (_c *MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call) RunAndReturn(run func(ctx context.Context) (contractmarketdata.ContractMaintenanceMarginRefreshReportDto, error)) *MockContractMaintenanceMarginTierRefresher_RefreshLadders_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -999,8 +999,8 @@ func (_m *MockContractTradingSpecificationRefresher) EXPECT() *MockContractTradi
 }
 
 // RefreshTradingSpecifications provides a mock function for the type MockContractTradingSpecificationRefresher
-func (_mock *MockContractTradingSpecificationRefresher) RefreshTradingSpecifications(executionContext context.Context) (int, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockContractTradingSpecificationRefresher) RefreshTradingSpecifications(ctx context.Context) (int, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RefreshTradingSpecifications")
@@ -1009,15 +1009,15 @@ func (_mock *MockContractTradingSpecificationRefresher) RefreshTradingSpecificat
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (int, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) int); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1030,12 +1030,12 @@ type MockContractTradingSpecificationRefresher_RefreshTradingSpecifications_Call
 }
 
 // RefreshTradingSpecifications is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockContractTradingSpecificationRefresher_Expecter) RefreshTradingSpecifications(executionContext any) *MockContractTradingSpecificationRefresher_RefreshTradingSpecifications_Call {
-	return &MockContractTradingSpecificationRefresher_RefreshTradingSpecifications_Call{Call: _e.mock.On("RefreshTradingSpecifications", executionContext)}
+//   - ctx context.Context
+func (_e *MockContractTradingSpecificationRefresher_Expecter) RefreshTradingSpecifications(ctx any) *MockContractTradingSpecificationRefresher_RefreshTradingSpecifications_Call {
+	return &MockContractTradingSpecificationRefresher_RefreshTradingSpecifications_Call{Call: _e.mock.On("RefreshTradingSpecifications", ctx)}
 }
 
-func (_c *MockContractTradingSpecificationRefresher_RefreshTradingSpecifications_Call) Run(run func(executionContext context.Context)) *MockContractTradingSpecificationRefresher_RefreshTradingSpecifications_Call {
+func (_c *MockContractTradingSpecificationRefresher_RefreshTradingSpecifications_Call) Run(run func(ctx context.Context)) *MockContractTradingSpecificationRefresher_RefreshTradingSpecifications_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1053,7 +1053,7 @@ func (_c *MockContractTradingSpecificationRefresher_RefreshTradingSpecifications
 	return _c
 }
 
-func (_c *MockContractTradingSpecificationRefresher_RefreshTradingSpecifications_Call) RunAndReturn(run func(executionContext context.Context) (int, error)) *MockContractTradingSpecificationRefresher_RefreshTradingSpecifications_Call {
+func (_c *MockContractTradingSpecificationRefresher_RefreshTradingSpecifications_Call) RunAndReturn(run func(ctx context.Context) (int, error)) *MockContractTradingSpecificationRefresher_RefreshTradingSpecifications_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1095,8 +1095,8 @@ func (_m *MockLiveFollowRefresher) EXPECT() *MockLiveFollowRefresher_Expecter {
 }
 
 // RefreshFixedFollows provides a mock function for the type MockLiveFollowRefresher
-func (_mock *MockLiveFollowRefresher) RefreshFixedFollows(executionContext context.Context) error {
-	ret := _mock.Called(executionContext)
+func (_mock *MockLiveFollowRefresher) RefreshFixedFollows(ctx context.Context) error {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RefreshFixedFollows")
@@ -1104,7 +1104,7 @@ func (_mock *MockLiveFollowRefresher) RefreshFixedFollows(executionContext conte
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -1117,12 +1117,12 @@ type MockLiveFollowRefresher_RefreshFixedFollows_Call struct {
 }
 
 // RefreshFixedFollows is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockLiveFollowRefresher_Expecter) RefreshFixedFollows(executionContext any) *MockLiveFollowRefresher_RefreshFixedFollows_Call {
-	return &MockLiveFollowRefresher_RefreshFixedFollows_Call{Call: _e.mock.On("RefreshFixedFollows", executionContext)}
+//   - ctx context.Context
+func (_e *MockLiveFollowRefresher_Expecter) RefreshFixedFollows(ctx any) *MockLiveFollowRefresher_RefreshFixedFollows_Call {
+	return &MockLiveFollowRefresher_RefreshFixedFollows_Call{Call: _e.mock.On("RefreshFixedFollows", ctx)}
 }
 
-func (_c *MockLiveFollowRefresher_RefreshFixedFollows_Call) Run(run func(executionContext context.Context)) *MockLiveFollowRefresher_RefreshFixedFollows_Call {
+func (_c *MockLiveFollowRefresher_RefreshFixedFollows_Call) Run(run func(ctx context.Context)) *MockLiveFollowRefresher_RefreshFixedFollows_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1140,14 +1140,14 @@ func (_c *MockLiveFollowRefresher_RefreshFixedFollows_Call) Return(err error) *M
 	return _c
 }
 
-func (_c *MockLiveFollowRefresher_RefreshFixedFollows_Call) RunAndReturn(run func(executionContext context.Context) error) *MockLiveFollowRefresher_RefreshFixedFollows_Call {
+func (_c *MockLiveFollowRefresher_RefreshFixedFollows_Call) RunAndReturn(run func(ctx context.Context) error) *MockLiveFollowRefresher_RefreshFixedFollows_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RefreshRelayedFollows provides a mock function for the type MockLiveFollowRefresher
-func (_mock *MockLiveFollowRefresher) RefreshRelayedFollows(executionContext context.Context) error {
-	ret := _mock.Called(executionContext)
+func (_mock *MockLiveFollowRefresher) RefreshRelayedFollows(ctx context.Context) error {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RefreshRelayedFollows")
@@ -1155,7 +1155,7 @@ func (_mock *MockLiveFollowRefresher) RefreshRelayedFollows(executionContext con
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -1168,12 +1168,12 @@ type MockLiveFollowRefresher_RefreshRelayedFollows_Call struct {
 }
 
 // RefreshRelayedFollows is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockLiveFollowRefresher_Expecter) RefreshRelayedFollows(executionContext any) *MockLiveFollowRefresher_RefreshRelayedFollows_Call {
-	return &MockLiveFollowRefresher_RefreshRelayedFollows_Call{Call: _e.mock.On("RefreshRelayedFollows", executionContext)}
+//   - ctx context.Context
+func (_e *MockLiveFollowRefresher_Expecter) RefreshRelayedFollows(ctx any) *MockLiveFollowRefresher_RefreshRelayedFollows_Call {
+	return &MockLiveFollowRefresher_RefreshRelayedFollows_Call{Call: _e.mock.On("RefreshRelayedFollows", ctx)}
 }
 
-func (_c *MockLiveFollowRefresher_RefreshRelayedFollows_Call) Run(run func(executionContext context.Context)) *MockLiveFollowRefresher_RefreshRelayedFollows_Call {
+func (_c *MockLiveFollowRefresher_RefreshRelayedFollows_Call) Run(run func(ctx context.Context)) *MockLiveFollowRefresher_RefreshRelayedFollows_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1191,7 +1191,7 @@ func (_c *MockLiveFollowRefresher_RefreshRelayedFollows_Call) Return(err error) 
 	return _c
 }
 
-func (_c *MockLiveFollowRefresher_RefreshRelayedFollows_Call) RunAndReturn(run func(executionContext context.Context) error) *MockLiveFollowRefresher_RefreshRelayedFollows_Call {
+func (_c *MockLiveFollowRefresher_RefreshRelayedFollows_Call) RunAndReturn(run func(ctx context.Context) error) *MockLiveFollowRefresher_RefreshRelayedFollows_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1233,8 +1233,8 @@ func (_m *MockStrategyBotRoundRunner) EXPECT() *MockStrategyBotRoundRunner_Expec
 }
 
 // RunDueRounds provides a mock function for the type MockStrategyBotRoundRunner
-func (_mock *MockStrategyBotRoundRunner) RunDueRounds(executionContext context.Context) (int, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockStrategyBotRoundRunner) RunDueRounds(ctx context.Context) (int, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RunDueRounds")
@@ -1243,15 +1243,15 @@ func (_mock *MockStrategyBotRoundRunner) RunDueRounds(executionContext context.C
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (int, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) int); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1264,12 +1264,12 @@ type MockStrategyBotRoundRunner_RunDueRounds_Call struct {
 }
 
 // RunDueRounds is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockStrategyBotRoundRunner_Expecter) RunDueRounds(executionContext any) *MockStrategyBotRoundRunner_RunDueRounds_Call {
-	return &MockStrategyBotRoundRunner_RunDueRounds_Call{Call: _e.mock.On("RunDueRounds", executionContext)}
+//   - ctx context.Context
+func (_e *MockStrategyBotRoundRunner_Expecter) RunDueRounds(ctx any) *MockStrategyBotRoundRunner_RunDueRounds_Call {
+	return &MockStrategyBotRoundRunner_RunDueRounds_Call{Call: _e.mock.On("RunDueRounds", ctx)}
 }
 
-func (_c *MockStrategyBotRoundRunner_RunDueRounds_Call) Run(run func(executionContext context.Context)) *MockStrategyBotRoundRunner_RunDueRounds_Call {
+func (_c *MockStrategyBotRoundRunner_RunDueRounds_Call) Run(run func(ctx context.Context)) *MockStrategyBotRoundRunner_RunDueRounds_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1287,7 +1287,7 @@ func (_c *MockStrategyBotRoundRunner_RunDueRounds_Call) Return(n int, err error)
 	return _c
 }
 
-func (_c *MockStrategyBotRoundRunner_RunDueRounds_Call) RunAndReturn(run func(executionContext context.Context) (int, error)) *MockStrategyBotRoundRunner_RunDueRounds_Call {
+func (_c *MockStrategyBotRoundRunner_RunDueRounds_Call) RunAndReturn(run func(ctx context.Context) (int, error)) *MockStrategyBotRoundRunner_RunDueRounds_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1329,8 +1329,8 @@ func (_m *MockPendingMessageDispatcher) EXPECT() *MockPendingMessageDispatcher_E
 }
 
 // Dispatch provides a mock function for the type MockPendingMessageDispatcher
-func (_mock *MockPendingMessageDispatcher) Dispatch(executionContext context.Context) (int, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockPendingMessageDispatcher) Dispatch(ctx context.Context) (int, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Dispatch")
@@ -1339,15 +1339,15 @@ func (_mock *MockPendingMessageDispatcher) Dispatch(executionContext context.Con
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (int, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) int); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1360,12 +1360,12 @@ type MockPendingMessageDispatcher_Dispatch_Call struct {
 }
 
 // Dispatch is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockPendingMessageDispatcher_Expecter) Dispatch(executionContext any) *MockPendingMessageDispatcher_Dispatch_Call {
-	return &MockPendingMessageDispatcher_Dispatch_Call{Call: _e.mock.On("Dispatch", executionContext)}
+//   - ctx context.Context
+func (_e *MockPendingMessageDispatcher_Expecter) Dispatch(ctx any) *MockPendingMessageDispatcher_Dispatch_Call {
+	return &MockPendingMessageDispatcher_Dispatch_Call{Call: _e.mock.On("Dispatch", ctx)}
 }
 
-func (_c *MockPendingMessageDispatcher_Dispatch_Call) Run(run func(executionContext context.Context)) *MockPendingMessageDispatcher_Dispatch_Call {
+func (_c *MockPendingMessageDispatcher_Dispatch_Call) Run(run func(ctx context.Context)) *MockPendingMessageDispatcher_Dispatch_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1383,7 +1383,7 @@ func (_c *MockPendingMessageDispatcher_Dispatch_Call) Return(n int, err error) *
 	return _c
 }
 
-func (_c *MockPendingMessageDispatcher_Dispatch_Call) RunAndReturn(run func(executionContext context.Context) (int, error)) *MockPendingMessageDispatcher_Dispatch_Call {
+func (_c *MockPendingMessageDispatcher_Dispatch_Call) RunAndReturn(run func(ctx context.Context) (int, error)) *MockPendingMessageDispatcher_Dispatch_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1425,8 +1425,8 @@ func (_m *MockContractAutoOrderExecutor) EXPECT() *MockContractAutoOrderExecutor
 }
 
 // ExecuteDue provides a mock function for the type MockContractAutoOrderExecutor
-func (_mock *MockContractAutoOrderExecutor) ExecuteDue(executionContext context.Context) (int, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockContractAutoOrderExecutor) ExecuteDue(ctx context.Context) (int, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ExecuteDue")
@@ -1435,15 +1435,15 @@ func (_mock *MockContractAutoOrderExecutor) ExecuteDue(executionContext context.
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (int, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) int); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1456,12 +1456,12 @@ type MockContractAutoOrderExecutor_ExecuteDue_Call struct {
 }
 
 // ExecuteDue is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockContractAutoOrderExecutor_Expecter) ExecuteDue(executionContext any) *MockContractAutoOrderExecutor_ExecuteDue_Call {
-	return &MockContractAutoOrderExecutor_ExecuteDue_Call{Call: _e.mock.On("ExecuteDue", executionContext)}
+//   - ctx context.Context
+func (_e *MockContractAutoOrderExecutor_Expecter) ExecuteDue(ctx any) *MockContractAutoOrderExecutor_ExecuteDue_Call {
+	return &MockContractAutoOrderExecutor_ExecuteDue_Call{Call: _e.mock.On("ExecuteDue", ctx)}
 }
 
-func (_c *MockContractAutoOrderExecutor_ExecuteDue_Call) Run(run func(executionContext context.Context)) *MockContractAutoOrderExecutor_ExecuteDue_Call {
+func (_c *MockContractAutoOrderExecutor_ExecuteDue_Call) Run(run func(ctx context.Context)) *MockContractAutoOrderExecutor_ExecuteDue_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1479,7 +1479,7 @@ func (_c *MockContractAutoOrderExecutor_ExecuteDue_Call) Return(n int, err error
 	return _c
 }
 
-func (_c *MockContractAutoOrderExecutor_ExecuteDue_Call) RunAndReturn(run func(executionContext context.Context) (int, error)) *MockContractAutoOrderExecutor_ExecuteDue_Call {
+func (_c *MockContractAutoOrderExecutor_ExecuteDue_Call) RunAndReturn(run func(ctx context.Context) (int, error)) *MockContractAutoOrderExecutor_ExecuteDue_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1521,8 +1521,8 @@ func (_m *MockBacktestRunner) EXPECT() *MockBacktestRunner_Expecter {
 }
 
 // RunClaimedBacktests provides a mock function for the type MockBacktestRunner
-func (_mock *MockBacktestRunner) RunClaimedBacktests(executionContext context.Context) (int, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockBacktestRunner) RunClaimedBacktests(ctx context.Context) (int, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RunClaimedBacktests")
@@ -1531,15 +1531,15 @@ func (_mock *MockBacktestRunner) RunClaimedBacktests(executionContext context.Co
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (int, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) int); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1552,12 +1552,12 @@ type MockBacktestRunner_RunClaimedBacktests_Call struct {
 }
 
 // RunClaimedBacktests is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockBacktestRunner_Expecter) RunClaimedBacktests(executionContext any) *MockBacktestRunner_RunClaimedBacktests_Call {
-	return &MockBacktestRunner_RunClaimedBacktests_Call{Call: _e.mock.On("RunClaimedBacktests", executionContext)}
+//   - ctx context.Context
+func (_e *MockBacktestRunner_Expecter) RunClaimedBacktests(ctx any) *MockBacktestRunner_RunClaimedBacktests_Call {
+	return &MockBacktestRunner_RunClaimedBacktests_Call{Call: _e.mock.On("RunClaimedBacktests", ctx)}
 }
 
-func (_c *MockBacktestRunner_RunClaimedBacktests_Call) Run(run func(executionContext context.Context)) *MockBacktestRunner_RunClaimedBacktests_Call {
+func (_c *MockBacktestRunner_RunClaimedBacktests_Call) Run(run func(ctx context.Context)) *MockBacktestRunner_RunClaimedBacktests_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1575,7 +1575,7 @@ func (_c *MockBacktestRunner_RunClaimedBacktests_Call) Return(n int, err error) 
 	return _c
 }
 
-func (_c *MockBacktestRunner_RunClaimedBacktests_Call) RunAndReturn(run func(executionContext context.Context) (int, error)) *MockBacktestRunner_RunClaimedBacktests_Call {
+func (_c *MockBacktestRunner_RunClaimedBacktests_Call) RunAndReturn(run func(ctx context.Context) (int, error)) *MockBacktestRunner_RunClaimedBacktests_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1650,8 +1650,8 @@ func (_m *MockExpiredBacktestRunDeleter) EXPECT() *MockExpiredBacktestRunDeleter
 }
 
 // DeleteExpiredRuns provides a mock function for the type MockExpiredBacktestRunDeleter
-func (_mock *MockExpiredBacktestRunDeleter) DeleteExpiredRuns(executionContext context.Context) (int, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockExpiredBacktestRunDeleter) DeleteExpiredRuns(ctx context.Context) (int, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DeleteExpiredRuns")
@@ -1660,15 +1660,15 @@ func (_mock *MockExpiredBacktestRunDeleter) DeleteExpiredRuns(executionContext c
 	var r0 int
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (int, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) int); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1681,12 +1681,12 @@ type MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call struct {
 }
 
 // DeleteExpiredRuns is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockExpiredBacktestRunDeleter_Expecter) DeleteExpiredRuns(executionContext any) *MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call {
-	return &MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call{Call: _e.mock.On("DeleteExpiredRuns", executionContext)}
+//   - ctx context.Context
+func (_e *MockExpiredBacktestRunDeleter_Expecter) DeleteExpiredRuns(ctx any) *MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call {
+	return &MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call{Call: _e.mock.On("DeleteExpiredRuns", ctx)}
 }
 
-func (_c *MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call) Run(run func(executionContext context.Context)) *MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call {
+func (_c *MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call) Run(run func(ctx context.Context)) *MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1704,7 +1704,7 @@ func (_c *MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call) Return(n int, er
 	return _c
 }
 
-func (_c *MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call) RunAndReturn(run func(executionContext context.Context) (int, error)) *MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call {
+func (_c *MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call) RunAndReturn(run func(ctx context.Context) (int, error)) *MockExpiredBacktestRunDeleter_DeleteExpiredRuns_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1746,8 +1746,8 @@ func (_m *MockSymbolScreeningRunner) EXPECT() *MockSymbolScreeningRunner_Expecte
 }
 
 // RunClaimed provides a mock function for the type MockSymbolScreeningRunner
-func (_mock *MockSymbolScreeningRunner) RunClaimed(executionContext context.Context) (bool, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockSymbolScreeningRunner) RunClaimed(ctx context.Context) (bool, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RunClaimed")
@@ -1756,15 +1756,15 @@ func (_mock *MockSymbolScreeningRunner) RunClaimed(executionContext context.Cont
 	var r0 bool
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (bool, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) bool); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -1777,12 +1777,12 @@ type MockSymbolScreeningRunner_RunClaimed_Call struct {
 }
 
 // RunClaimed is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockSymbolScreeningRunner_Expecter) RunClaimed(executionContext any) *MockSymbolScreeningRunner_RunClaimed_Call {
-	return &MockSymbolScreeningRunner_RunClaimed_Call{Call: _e.mock.On("RunClaimed", executionContext)}
+//   - ctx context.Context
+func (_e *MockSymbolScreeningRunner_Expecter) RunClaimed(ctx any) *MockSymbolScreeningRunner_RunClaimed_Call {
+	return &MockSymbolScreeningRunner_RunClaimed_Call{Call: _e.mock.On("RunClaimed", ctx)}
 }
 
-func (_c *MockSymbolScreeningRunner_RunClaimed_Call) Run(run func(executionContext context.Context)) *MockSymbolScreeningRunner_RunClaimed_Call {
+func (_c *MockSymbolScreeningRunner_RunClaimed_Call) Run(run func(ctx context.Context)) *MockSymbolScreeningRunner_RunClaimed_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1800,7 +1800,7 @@ func (_c *MockSymbolScreeningRunner_RunClaimed_Call) Return(b bool, err error) *
 	return _c
 }
 
-func (_c *MockSymbolScreeningRunner_RunClaimed_Call) RunAndReturn(run func(executionContext context.Context) (bool, error)) *MockSymbolScreeningRunner_RunClaimed_Call {
+func (_c *MockSymbolScreeningRunner_RunClaimed_Call) RunAndReturn(run func(ctx context.Context) (bool, error)) *MockSymbolScreeningRunner_RunClaimed_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1875,8 +1875,8 @@ func (_m *MockExpiredSymbolScreeningDeleter) EXPECT() *MockExpiredSymbolScreenin
 }
 
 // DeleteExpired provides a mock function for the type MockExpiredSymbolScreeningDeleter
-func (_mock *MockExpiredSymbolScreeningDeleter) DeleteExpired(executionContext context.Context) (int, int, error) {
-	ret := _mock.Called(executionContext)
+func (_mock *MockExpiredSymbolScreeningDeleter) DeleteExpired(ctx context.Context) (int, int, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DeleteExpired")
@@ -1886,20 +1886,20 @@ func (_mock *MockExpiredSymbolScreeningDeleter) DeleteExpired(executionContext c
 	var r1 int
 	var r2 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context) (int, int, error)); ok {
-		return returnFunc(executionContext)
+		return returnFunc(ctx)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context) int); ok {
-		r0 = returnFunc(executionContext)
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) int); ok {
-		r1 = returnFunc(executionContext)
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Get(1).(int)
 	}
 	if returnFunc, ok := ret.Get(2).(func(context.Context) error); ok {
-		r2 = returnFunc(executionContext)
+		r2 = returnFunc(ctx)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -1912,12 +1912,12 @@ type MockExpiredSymbolScreeningDeleter_DeleteExpired_Call struct {
 }
 
 // DeleteExpired is a helper method to define mock.On call
-//   - executionContext context.Context
-func (_e *MockExpiredSymbolScreeningDeleter_Expecter) DeleteExpired(executionContext any) *MockExpiredSymbolScreeningDeleter_DeleteExpired_Call {
-	return &MockExpiredSymbolScreeningDeleter_DeleteExpired_Call{Call: _e.mock.On("DeleteExpired", executionContext)}
+//   - ctx context.Context
+func (_e *MockExpiredSymbolScreeningDeleter_Expecter) DeleteExpired(ctx any) *MockExpiredSymbolScreeningDeleter_DeleteExpired_Call {
+	return &MockExpiredSymbolScreeningDeleter_DeleteExpired_Call{Call: _e.mock.On("DeleteExpired", ctx)}
 }
 
-func (_c *MockExpiredSymbolScreeningDeleter_DeleteExpired_Call) Run(run func(executionContext context.Context)) *MockExpiredSymbolScreeningDeleter_DeleteExpired_Call {
+func (_c *MockExpiredSymbolScreeningDeleter_DeleteExpired_Call) Run(run func(ctx context.Context)) *MockExpiredSymbolScreeningDeleter_DeleteExpired_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1935,7 +1935,7 @@ func (_c *MockExpiredSymbolScreeningDeleter_DeleteExpired_Call) Return(n int, n1
 	return _c
 }
 
-func (_c *MockExpiredSymbolScreeningDeleter_DeleteExpired_Call) RunAndReturn(run func(executionContext context.Context) (int, int, error)) *MockExpiredSymbolScreeningDeleter_DeleteExpired_Call {
+func (_c *MockExpiredSymbolScreeningDeleter_DeleteExpired_Call) RunAndReturn(run func(ctx context.Context) (int, int, error)) *MockExpiredSymbolScreeningDeleter_DeleteExpired_Call {
 	_c.Call.Return(run)
 	return _c
 }

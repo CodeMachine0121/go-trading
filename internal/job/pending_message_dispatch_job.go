@@ -15,9 +15,9 @@ func NewPendingMessageDispatchJob(
 	pendingMessageDispatcher IPendingMessageDispatcher, interval time.Duration,
 ) *PendingMessageDispatchJob {
 	return &PendingMessageDispatchJob{repeatingRound: newRepeatingRound(interval,
-		func(executionContext context.Context) {
+		func(ctx context.Context) {
 			if _, dispatchError := pendingMessageDispatcher.Dispatch(
-				executionContext); dispatchError != nil {
+				ctx); dispatchError != nil {
 				log.Printf("pending messages could not be sent this round: %v", dispatchError)
 			}
 		})}
