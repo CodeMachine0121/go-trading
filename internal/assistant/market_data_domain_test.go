@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestNewAssistantCandleLimitDomainHandsOverAtMostTheLimit(t *testing.T) {
+func TestAssistantCandleLimitDomain_HandsOverAtMostTheLimit(t *testing.T) {
 	testCases := []struct {
 		name              string
 		limit             int
@@ -58,7 +58,7 @@ func TestNewAssistantCandleLimitDomainHandsOverAtMostTheLimit(t *testing.T) {
 	}
 }
 
-func TestNewAssistantCandleLimitDomainRefusesACountBelowZero(t *testing.T) {
+func TestAssistantCandleLimitDomain_RefusesACountBelowZero(t *testing.T) {
 	_, err := NewAssistantCandleLimitDomain(200, -1)
 
 	require.ErrorIs(t, err, ErrAssistantQueryArgument)

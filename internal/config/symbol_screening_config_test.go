@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestLoadAppliesTheSymbolScreeningDefaultsWhenNothingIsSet(t *testing.T) {
+func TestLoad_AppliesTheSymbolScreeningDefaultsWhenNothingIsSet(t *testing.T) {
 	assert.Equal(t, SymbolScreeningConfig{
 		MaximumCandidatesPerRun: 20,
 		TimeAllowance:           120 * time.Minute,
@@ -17,7 +17,7 @@ func TestLoadAppliesTheSymbolScreeningDefaultsWhenNothingIsSet(t *testing.T) {
 	}, Load().SymbolScreening)
 }
 
-func TestLoadReadsTheSymbolScreeningSettings(t *testing.T) {
+func TestLoad_ReadsTheSymbolScreeningSettings(t *testing.T) {
 	t.Setenv("SYMBOL_SCREENING_MAX_CANDIDATES_PER_RUN", "10")
 	t.Setenv("SYMBOL_SCREENING_RUN_TIME_ALLOWANCE_MINUTES", "60")
 	t.Setenv("SYMBOL_SCREENING_RUN_POLL_INTERVAL_SECONDS", "30")
@@ -33,7 +33,7 @@ func TestLoadReadsTheSymbolScreeningSettings(t *testing.T) {
 	}, Load().SymbolScreening)
 }
 
-func TestLoadFallsBackToTheScreeningDefaultsForUnusableSettings(t *testing.T) {
+func TestLoad_FallsBackToTheScreeningDefaultsForUnusableSettings(t *testing.T) {
 	t.Setenv("SYMBOL_SCREENING_MAX_CANDIDATES_PER_RUN", "0")
 	t.Setenv("SYMBOL_SCREENING_RUN_POLL_INTERVAL_SECONDS", "-1")
 

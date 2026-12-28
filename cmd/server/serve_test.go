@@ -26,7 +26,7 @@ func listeningOnAnyFreePort() *http.Server {
 	}
 }
 
-func TestServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
+func TestServedProgram_ServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
 	backgroundJob := job.NewMockBackgroundJob(t)
 	backgroundJob.EXPECT().Start(mock.Anything).Once()
 	backgroundJob.EXPECT().Stop().Once()
@@ -57,7 +57,7 @@ func TestServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
 	}
 }
 
-func TestServeReportsAnAddressItCannotListenOn(t *testing.T) {
+func TestServedProgram_ServeReportsAnAddressItCannotListenOn(t *testing.T) {
 	backgroundJob := job.NewMockBackgroundJob(t)
 	backgroundJob.EXPECT().Start(mock.Anything).Once()
 	backgroundJob.EXPECT().Stop().Once()
@@ -82,7 +82,7 @@ func TestServeReportsAnAddressItCannotListenOn(t *testing.T) {
 	assert.Contains(t, err.Error(), takenListener.Addr().String())
 }
 
-func TestServeWithNoBackgroundJobsStillShutsDown(t *testing.T) {
+func TestServedProgram_ServeWithNoBackgroundJobsStillShutsDown(t *testing.T) {
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
 	go func() {
@@ -105,7 +105,7 @@ func TestServeWithNoBackgroundJobsStillShutsDown(t *testing.T) {
 	}
 }
 
-func TestServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody(t *testing.T) {
+func TestNewServer_ServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody(t *testing.T) {
 	testCases := []struct {
 		name            string
 		request         string
@@ -172,7 +172,7 @@ func TestServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody(t *testing.T)
 	}
 }
 
-func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *testing.T) {
+func TestServedProgram_ServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *testing.T) {
 	events := make(chan string, 8)
 	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
 	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
@@ -243,7 +243,7 @@ func nextEvent(t *testing.T, events <-chan string) string {
 	}
 }
 
-func TestServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.T) {
+func TestServedProgram_ServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.T) {
 	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
 	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
 	// Taken once so there is a duty to give back, then the storage fails both ways.
@@ -275,7 +275,7 @@ func TestServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.
 	}
 }
 
-func TestServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
+func TestServedProgram_ServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
 	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
 	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
 	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
@@ -306,7 +306,7 @@ func TestServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
 	}
 }
 
-func TestServeKeepsTheDutyWhenARoundWillNotEnd(t *testing.T) {
+func TestServedProgram_ServeKeepsTheDutyWhenARoundWillNotEnd(t *testing.T) {
 	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
 	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
 	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).

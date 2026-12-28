@@ -537,9 +537,9 @@ var argumentsForEveryTool = []string{
 	``, ` `, `{}`, `null`, `[]`, `1`, `"text"`, `{`, `{"symbol":}`, `{} {}`, `{}x`, "{\"symbol\":\"\x01\"}", `{"symbol":["BTCUSDT"],"name":{}}`,
 }
 
-// TestTheAssistantFeatureAsWrittenDown records every tool as it is described to the assistant, what each answers to
-// what it may be sent, and what a person reads and decides through the routes.
-func TestTheAssistantFeatureAsWrittenDown(t *testing.T) {
+// TestAssistantPendingRevisionNotFound_TheAssistantFeatureAsWrittenDown records every tool as it is described to the
+// assistant, what each answers to what it may be sent, and what a person reads and decides through the routes.
+func TestAssistantPendingRevisionNotFound_TheAssistantFeatureAsWrittenDown(t *testing.T) {
 	desk := newAssistantDesk(t)
 	written := bytes.Buffer{}
 	record := func(format string, values ...any) { fmt.Fprintf(&written, format+"\n", values...) }

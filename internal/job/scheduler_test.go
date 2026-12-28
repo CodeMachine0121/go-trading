@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/mock"
 )
 
-func TestStartAllStartsEveryJobItHolds(t *testing.T) {
+func TestJobScheduler_StartAllStartsEveryJobItHolds(t *testing.T) {
 	backgroundJobs := make([]IBackgroundJob, 0, 3)
 	for range 3 {
 		backgroundJob := NewMockBackgroundJob(t)
@@ -20,11 +20,11 @@ func TestStartAllStartsEveryJobItHolds(t *testing.T) {
 	NewJobScheduler(backgroundJobs).StartAll(t.Context())
 }
 
-func TestStartAllWithNoJobsDoesNothing(t *testing.T) {
+func TestJobScheduler_StartAllWithNoJobsDoesNothing(t *testing.T) {
 	NewJobScheduler([]IBackgroundJob{}).StartAll(t.Context())
 }
 
-func TestStopAllStopsEveryJobItHolds(t *testing.T) {
+func TestJobScheduler_StopAllStopsEveryJobItHolds(t *testing.T) {
 	backgroundJobs := make([]IBackgroundJob, 0, 3)
 	for range 3 {
 		backgroundJob := NewMockBackgroundJob(t)
@@ -35,11 +35,11 @@ func TestStopAllStopsEveryJobItHolds(t *testing.T) {
 	NewJobScheduler(backgroundJobs).StopAll()
 }
 
-func TestStopAllWithNoJobsDoesNothing(t *testing.T) {
+func TestJobScheduler_StopAllWithNoJobsDoesNothing(t *testing.T) {
 	NewJobScheduler([]IBackgroundJob{}).StopAll()
 }
 
-func TestWaitAllReturnsOnceEveryJobHasFinished(t *testing.T) {
+func TestJobScheduler_WaitAllReturnsOnceEveryJobHasFinished(t *testing.T) {
 	finished := make(chan struct{})
 	close(finished)
 	backgroundJob := NewMockBackgroundJob(t)
@@ -48,7 +48,7 @@ func TestWaitAllReturnsOnceEveryJobHasFinished(t *testing.T) {
 	assert.True(t, NewJobScheduler([]IBackgroundJob{backgroundJob}).WaitAll(t.Context()))
 }
 
-func TestWaitAllGivesUpWhenAJobNeverFinishes(t *testing.T) {
+func TestJobScheduler_WaitAllGivesUpWhenAJobNeverFinishes(t *testing.T) {
 	backgroundJob := NewMockBackgroundJob(t)
 	backgroundJob.EXPECT().Finished().Return(make(chan struct{})).Once()
 	waiting, giveUp := context.WithTimeout(t.Context(), 50*time.Millisecond)
@@ -57,7 +57,7 @@ func TestWaitAllGivesUpWhenAJobNeverFinishes(t *testing.T) {
 	assert.False(t, NewJobScheduler([]IBackgroundJob{backgroundJob}).WaitAll(waiting))
 }
 
-func TestAJobFinishesOnceStoppedAndItsRoundHasEnded(t *testing.T) {
+func TestRepeatingRound_AJobFinishesOnceStoppedAndItsRoundHasEnded(t *testing.T) {
 	scanJob := newStrategyBotScanJobUnderTest(t, make(chan struct{}, 8), nil)
 	scanJob.Start(t.Context())
 

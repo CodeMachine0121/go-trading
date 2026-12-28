@@ -29,7 +29,7 @@ type itemRequest struct {
 
 type pricesVo []int
 
-func TestKeepShowsATypeOfOursInThePackageItStoodIn(t *testing.T) {
+func TestKeep_ShowsATypeOfOursInThePackageItStoodIn(t *testing.T) {
 	tests := []struct {
 		name     string
 		body     string
@@ -62,13 +62,13 @@ func TestKeepShowsATypeOfOursInThePackageItStoodIn(t *testing.T) {
 	}
 }
 
-func TestKeepLeavesAPointerInFrontOfTheType(t *testing.T) {
+func TestKeep_LeavesAPointerInFrontOfTheType(t *testing.T) {
 	kept := Keep(&json.UnmarshalTypeError{Value: "number", Type: reflect.TypeFor[*itemRequest]()}, AssistantQueries)
 
 	assert.EqualError(t, kept, "json: cannot unmarshal number into Go value of type *assistantqueries.itemRequest")
 }
 
-func TestKeepLeavesTheWordsAroundTheErrorAlone(t *testing.T) {
+func TestKeep_LeavesTheWordsAroundTheErrorAlone(t *testing.T) {
 	refused := errors.New("refused")
 
 	kept := Keep(fmt.Errorf("%w: read answer: %w", refused, json.Unmarshal([]byte(`1`), &itemRequest{})), MarketData)
@@ -77,7 +77,7 @@ func TestKeepLeavesTheWordsAroundTheErrorAlone(t *testing.T) {
 	assert.ErrorIs(t, kept, refused)
 }
 
-func TestKeepReturnsAnErrorThatNamesNoTypeOfOurs(t *testing.T) {
+func TestKeep_ReturnsAnErrorThatNamesNoTypeOfOurs(t *testing.T) {
 	for name, err := range map[string]error{
 		"no error":            nil,
 		"a plain error":       errors.New("of type wiretypename.itemRequest"),
@@ -92,7 +92,7 @@ func TestKeepReturnsAnErrorThatNamesNoTypeOfOurs(t *testing.T) {
 	}
 }
 
-func TestKeepInScriptShowsOnlyTheGivenTypesInVo(t *testing.T) {
+func TestKeepInScript_ShowsOnlyTheGivenTypesInVo(t *testing.T) {
 	scriptTypes := []reflect.Type{reflect.TypeFor[pricesVo](), reflect.TypeFor[itemRequest]()}
 	tests := []struct {
 		name     string

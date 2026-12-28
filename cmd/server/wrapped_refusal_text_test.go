@@ -15,7 +15,7 @@ import (
 
 // These refusals come from a rule several features share and are passed on under the asking feature's own sentinel. The
 // sentence is shown to people, and the sentinel chooses the status code.
-func TestSharedRulesRefuseInTheirOwnWordsUnderTheAskingFeaturesSentinel(t *testing.T) {
+func TestRefusalTexts_SharedRulesKeepTheirWordsUnderTheAskingFeaturesSentinel(t *testing.T) {
 	leverageOf := func(kind market.MarketDataKindVo, leverage string) func(*testing.T) error {
 		return func(t *testing.T) error {
 			t.Helper()

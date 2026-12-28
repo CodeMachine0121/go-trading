@@ -45,7 +45,7 @@ func newJobLeadershipUseCaseUnderTest(t *testing.T) jobLeadershipUseCaseUnderTes
 	}
 }
 
-func TestJobLeadershipUseCaseTrustsTheDutyUntilJustBeforeTheLeaseEnds(t *testing.T) {
+func TestJobLeadershipUseCase_TrustsTheDutyUntilJustBeforeTheLeaseEnds(t *testing.T) {
 	testCases := []struct {
 		name          string
 		askedAt       time.Time
@@ -72,7 +72,7 @@ func TestJobLeadershipUseCaseTrustsTheDutyUntilJustBeforeTheLeaseEnds(t *testing
 	}
 }
 
-func TestJobLeadershipUseCaseRenewal(t *testing.T) {
+func TestJobLeadershipUseCase_Renewal(t *testing.T) {
 	testCases := []struct {
 		name           string
 		previouslyHeld bool
@@ -125,7 +125,7 @@ func TestJobLeadershipUseCaseRenewal(t *testing.T) {
 	}
 }
 
-func TestJobLeadershipUseCaseReleaseGivesTheDutyBack(t *testing.T) {
+func TestJobLeadershipUseCase_ReleaseGivesTheDutyBack(t *testing.T) {
 	underTest := newJobLeadershipUseCaseUnderTest(t)
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(true, nil).Once()
@@ -140,7 +140,7 @@ func TestJobLeadershipUseCaseReleaseGivesTheDutyBack(t *testing.T) {
 	assert.False(t, underTest.jobLeadershipUseCase.IsLeader())
 }
 
-func TestJobLeadershipUseCaseReleaseDoesNothingWhenNeverOnDuty(t *testing.T) {
+func TestJobLeadershipUseCase_ReleaseDoesNothingWhenNeverOnDuty(t *testing.T) {
 	underTest := newJobLeadershipUseCaseUnderTest(t)
 	// No Release expectation: the mock fails the test if it is called.
 
@@ -150,7 +150,7 @@ func TestJobLeadershipUseCaseReleaseDoesNothingWhenNeverOnDuty(t *testing.T) {
 	assert.False(t, released)
 }
 
-func TestJobLeadershipUseCaseAFailedRenewalAfterTheCutoffReportsTheLoss(t *testing.T) {
+func TestJobLeadershipUseCase_AFailedRenewalAfterTheCutoffReportsTheLoss(t *testing.T) {
 	underTest := newJobLeadershipUseCaseUnderTest(t)
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(mock.Anything, mock.Anything, mock.Anything, renewedAt, mock.Anything).Return(true, nil).Once()
@@ -166,7 +166,7 @@ func TestJobLeadershipUseCaseAFailedRenewalAfterTheCutoffReportsTheLoss(t *testi
 	assert.False(t, underTest.jobLeadershipUseCase.IsLeader())
 }
 
-func TestJobLeadershipUseCaseAFailedRenewalNeverExtendsTheDuty(t *testing.T) {
+func TestJobLeadershipUseCase_AFailedRenewalNeverExtendsTheDuty(t *testing.T) {
 	underTest := newJobLeadershipUseCaseUnderTest(t)
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(mock.Anything, mock.Anything, mock.Anything, renewedAt, mock.Anything).Return(true, nil).Once()
@@ -182,7 +182,7 @@ func TestJobLeadershipUseCaseAFailedRenewalNeverExtendsTheDuty(t *testing.T) {
 		"the failed renewal at 24 seconds must not move the cutoff past 25")
 }
 
-func TestJobLeadershipUseCaseWinningTheDutyBackAfterItRanOutIsAGain(t *testing.T) {
+func TestJobLeadershipUseCase_WinningTheDutyBackAfterItRanOutIsAGain(t *testing.T) {
 	underTest := newJobLeadershipUseCaseUnderTest(t)
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(mock.Anything, mock.Anything, mock.Anything, renewedAt, mock.Anything).Return(true, nil).Once()

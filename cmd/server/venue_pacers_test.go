@@ -10,9 +10,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
-// TestEachVenueIsPacedOnItsOwnAllowance guards that venues with separate request budgets never share
+// TestNewVenuePacers_EachVenueIsPacedOnItsOwnAllowance guards that venues with separate request budgets never share
 // a pacer, which would silently halve each budget.
-func TestEachVenueIsPacedOnItsOwnAllowance(t *testing.T) {
+func TestNewVenuePacers_EachVenueIsPacedOnItsOwnAllowance(t *testing.T) {
 	pacers := newVenuePacers(config.Load())
 
 	assert.NotSame(t, pacers.crypto.Limiter(), pacers.cryptoContract.Limiter(),
@@ -36,7 +36,7 @@ func TestEachVenueIsPacedOnItsOwnAllowance(t *testing.T) {
 	}
 }
 
-func TestEachVenuesPaceComesFromItsOwnSetting(t *testing.T) {
+func TestVenuePacers_EachVenuesPaceComesFromItsOwnSetting(t *testing.T) {
 	t.Setenv("MARKET_DATA_REQUESTS_PER_MINUTE", "600")
 	t.Setenv("CONTRACT_MARKET_DATA_REQUESTS_PER_MINUTE", "111")
 	t.Setenv("CONTRACT_MARKET_DATA_STATISTICS_REQUESTS_PER_MINUTE", "77")

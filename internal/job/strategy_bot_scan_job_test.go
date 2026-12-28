@@ -115,7 +115,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 		scanInterval)
 }
 
-func TestStrategyBotScanJobScansImmediatelyAndThenKeepsScanning(t *testing.T) {
+func TestStrategyBotScanJob_ScansImmediatelyAndThenKeepsScanning(t *testing.T) {
 	scans := make(chan struct{}, 8)
 	scanJob := newStrategyBotScanJobUnderTest(t, scans, nil)
 
@@ -126,7 +126,7 @@ func TestStrategyBotScanJobScansImmediatelyAndThenKeepsScanning(t *testing.T) {
 	requireScanWithin(t, scans, "the scan after the first interval")
 }
 
-func TestStrategyBotScanJobKeepsGoingAfterAScanThatFailed(t *testing.T) {
+func TestStrategyBotScanJob_KeepsGoingAfterAScanThatFailed(t *testing.T) {
 	scans := make(chan struct{}, 8)
 	scanJob := newStrategyBotScanJobUnderTest(t, scans, assert.AnError)
 
@@ -138,7 +138,7 @@ func TestStrategyBotScanJobKeepsGoingAfterAScanThatFailed(t *testing.T) {
 	requireScanWithin(t, scans, "the scan after the failure")
 }
 
-func TestStrategyBotScanJobStopsScanningWhenStopped(t *testing.T) {
+func TestStrategyBotScanJob_StopsScanningWhenStopped(t *testing.T) {
 	scans := make(chan struct{}, 8)
 	scanJob := newStrategyBotScanJobUnderTest(t, scans, nil)
 
@@ -153,7 +153,7 @@ func TestStrategyBotScanJobStopsScanningWhenStopped(t *testing.T) {
 	assert.Never(t, func() bool { return len(scans) > 0 }, 80*time.Millisecond, 10*time.Millisecond)
 }
 
-func TestStrategyBotScanJobStopsScanningWhenTheContextIsDone(t *testing.T) {
+func TestStrategyBotScanJob_StopsScanningWhenTheContextIsDone(t *testing.T) {
 	scans := make(chan struct{}, 8)
 	scanJob := newStrategyBotScanJobUnderTest(t, scans, nil)
 
@@ -188,7 +188,7 @@ func drainScans(scans chan struct{}) {
 	}
 }
 
-func TestStrategyBotScanJobScansWhenThereAreBotsToRun(t *testing.T) {
+func TestStrategyBotScanJob_ScansWhenThereAreBotsToRun(t *testing.T) {
 	scans := make(chan struct{}, 8)
 	scanJob := newStrategyBotScanJobUnderTest(t, scans, nil)
 
@@ -201,7 +201,7 @@ func TestStrategyBotScanJobScansWhenThereAreBotsToRun(t *testing.T) {
 }
 
 // Whether a waiting turn or the stop is seen first is chance, so each case is played many times.
-func TestStrategyBotScanJobDropsTheTurnThatCameDueBeforeTheStop(t *testing.T) {
+func TestStrategyBotScanJob_DropsTheTurnThatCameDueBeforeTheStop(t *testing.T) {
 	testCases := []struct {
 		name string
 		stop func(scanJob *StrategyBotScanJob, endExecution context.CancelFunc)

@@ -108,7 +108,7 @@ func assertGolden(t *testing.T, fileName string, lines []string) {
 }
 
 // The recorded guards are frozen: a refactor that has to edit them has changed who may reach a route.
-func TestEveryRouteKeepsItsGuardsInOrder(t *testing.T) {
+func TestRegisteredFeatures_EveryRouteKeepsItsGuardsInOrder(t *testing.T) {
 	routes, unknown := walkMountedRoutes(t)
 
 	lines := []string{}
@@ -123,7 +123,7 @@ func TestEveryRouteKeepsItsGuardsInOrder(t *testing.T) {
 }
 
 // The recorded handlers may be edited by a commit that renames one; the reviewer reads the pairs.
-func TestEveryRouteReachesItsOwnHandler(t *testing.T) {
+func TestRegisteredFeatures_EveryRouteReachesItsOwnHandler(t *testing.T) {
 	routes, _ := walkMountedRoutes(t)
 
 	lines := []string{}
@@ -138,7 +138,7 @@ func TestEveryRouteReachesItsOwnHandler(t *testing.T) {
 
 // A label alone does not prove that the guard refuses, so every route that needs a sign-in is asked without one. Each
 // request comes from an address of its own, or the rate limit would answer in place of the guard.
-func TestEveryGuardedRouteRefusesAMissingSignIn(t *testing.T) {
+func TestRegisteredFeatures_EveryGuardedRouteRefusesAMissingSignIn(t *testing.T) {
 	routes, _ := walkMountedRoutes(t)
 	engine := newMountedEngine(t)
 

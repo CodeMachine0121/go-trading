@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestNewOutboundHttpTransportTunesConnectionPoolAndReusesConnections(t *testing.T) {
+func TestNewOutboundHttpTransport_TunesConnectionPoolAndReusesConnections(t *testing.T) {
 	transport := newOutboundHttpTransport()
 	t.Cleanup(transport.CloseIdleConnections)
 

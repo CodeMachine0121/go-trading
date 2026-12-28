@@ -113,7 +113,7 @@ const aWellFormedTradingStrategyArgument = `{
   "sellCondition": {"sourceLabel": "A", "signal": "sell"}
 }`
 
-func TestTradingStrategyCreateAssistantQueryStoresItForWhoeverAskedTheAssistant(t *testing.T) {
+func TestTradingStrategyCreateAssistantQuery_StoresItForWhoeverAskedTheAssistant(t *testing.T) {
 	// The assistant cannot name an owner, so what it builds belongs to the asker.
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
@@ -133,7 +133,7 @@ func TestTradingStrategyCreateAssistantQueryStoresItForWhoeverAskedTheAssistant(
 	assert.Contains(t, outcome, `"id":11`)
 }
 
-func TestTradingStrategyCreateAssistantQueryOffersNoWayToNameAnOwner(t *testing.T) {
+func TestTradingStrategyCreateAssistantQuery_OffersNoWayToNameAnOwner(t *testing.T) {
 	// The schema is the whole of what the assistant may send, so the missing owner field is checked there.
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 
@@ -141,7 +141,7 @@ func TestTradingStrategyCreateAssistantQueryOffersNoWayToNameAnOwner(t *testing.
 	assert.NotContains(t, fixture.updateAssistantQuery.ArgumentSchema(), "ownerId")
 }
 
-func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenTheNameIsTaken(t *testing.T) {
+func TestTradingStrategyCreateAssistantQuery_HandsBackTheRefusalWhenTheNameIsTaken(t *testing.T) {
 	// The assistant reads the refusal and can rename and retry.
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
@@ -199,7 +199,7 @@ func TestTradingStrategyCreateAssistantQuery_NamesWhatWasNotDeclaredWhenItRefuse
 	}
 }
 
-func TestTradingStrategyCreateAssistantQueryRefusesArgumentsThatAreNotJson(t *testing.T) {
+func TestTradingStrategyCreateAssistantQuery_RefusesArgumentsThatAreNotJson(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 
 	_, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, "not json")
@@ -207,7 +207,7 @@ func TestTradingStrategyCreateAssistantQueryRefusesArgumentsThatAreNotJson(t *te
 	require.ErrorIs(t, err, ErrAssistantQueryArgument)
 }
 
-func TestTradingStrategyUpdateAssistantQueryRewritesTheNamedOne(t *testing.T) {
+func TestTradingStrategyUpdateAssistantQuery_RewritesTheNamedOne(t *testing.T) {
 	// Created by the assistant in this conversation and followed by no bot, so the rewrite needs no confirmation.
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	*fixture.revision.createdInConversation = true
@@ -238,7 +238,7 @@ func TestTradingStrategyUpdateAssistantQueryRewritesTheNamedOne(t *testing.T) {
 	assert.Contains(t, outcome, "動能追蹤")
 }
 
-func TestTradingStrategyUpdateAssistantQueryLeavesTheRewriteForTheOwnerOnceABotFollowsIt(t *testing.T) {
+func TestTradingStrategyUpdateAssistantQuery_LeavesTheRewriteForTheOwnerOnceABotFollowsIt(t *testing.T) {
 	// Even one the assistant just created is not rewritten behind a bot's back; the refusal comes at confirmation.
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	*fixture.revision.createdInConversation = true
@@ -270,7 +270,7 @@ func TestTradingStrategyUpdateAssistantQueryLeavesTheRewriteForTheOwnerOnceABotF
 	assert.Contains(t, outcome, `"status":"pending"`)
 }
 
-func TestTradingStrategyGetAssistantQueryReadsItInFull(t *testing.T) {
+func TestTradingStrategyGetAssistantQuery_ReadsItInFull(t *testing.T) {
 	// A full read is needed because a rewrite replaces everything.
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
@@ -286,7 +286,7 @@ func TestTradingStrategyGetAssistantQueryReadsItInFull(t *testing.T) {
 	assert.Contains(t, outcome, `"lookback"`)
 }
 
-func TestTradingStrategyGetAssistantQueryAnswersSomebodyElsesAsNotFound(t *testing.T) {
+func TestTradingStrategyGetAssistantQuery_AnswersSomebodyElsesAsNotFound(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
 		FindByID(mock.Anything, assistantTradingStrategyID).
@@ -298,7 +298,7 @@ func TestTradingStrategyGetAssistantQueryAnswersSomebodyElsesAsNotFound(t *testi
 	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
-func TestTradingStrategyListAssistantQueryNamesEachOneWithItsCoarseness(t *testing.T) {
+func TestTradingStrategyListAssistantQuery_NamesEachOneWithItsCoarseness(t *testing.T) {
 	// The coarseness is in the digest so the assistant can see which strategies it cannot replay without reading each
 	// in full.
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
@@ -329,7 +329,7 @@ func TestTradingStrategyListAssistantQueryNamesEachOneWithItsCoarseness(t *testi
 	assert.Equal(t, []string{"1h"}, digests.TradingStrategies[0].AggregationIntervals)
 }
 
-func TestTradingStrategyListAssistantQueryAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
+func TestTradingStrategyListAssistantQuery_AnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
 		ListByOwner(mock.Anything, assistantViewerID).
@@ -341,7 +341,7 @@ func TestTradingStrategyListAssistantQueryAnswersHoldingNoneWithAnEmptyList(t *t
 	assert.JSONEq(t, `{"tradingStrategies":[]}`, outcome)
 }
 
-func TestTradingStrategyAssistantQueriesAreNamedSoTheAssistantCanTellThemApart(t *testing.T) {
+func TestAssistantRevisionUseCase_TradingStrategyAssistantQueriesAreNamedSoTheAssistantCanTellThemApart(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 
 	assert.Equal(t, "create_trading_strategy", fixture.createAssistantQuery.Name())
@@ -350,7 +350,7 @@ func TestTradingStrategyAssistantQueriesAreNamedSoTheAssistantCanTellThemApart(t
 	assert.Equal(t, "list_trading_strategies", fixture.listAssistantQuery.Name())
 }
 
-func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesAStrategyScriptItCannotSee(t *testing.T) {
+func TestTradingStrategyCreateAssistantQuery_HandsBackTheRefusalWhenASourceNamesAStrategyScriptItCannotSee(t *testing.T) {
 	// Someone else's unpublished script reads as missing, so a strategy's sources can't probe other people's
 	// algorithms.
 
@@ -380,7 +380,7 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 }
 
 // The schema offers no trading mode, since any choice would be refused.
-func TestTradingStrategyWritingAssistantQueriesOfferNoTradingMode(t *testing.T) {
+func TestAssistantRevisionUseCase_TradingStrategyWritingAssistantQueriesOfferNoTradingMode(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 
 	for _, schema := range []string{
@@ -395,7 +395,7 @@ func TestTradingStrategyWritingAssistantQueriesOfferNoTradingMode(t *testing.T) 
 }
 
 // A trading strategy holds no trading mode; the bot running it does, so the list must not promise one.
-func TestTradingStrategyListAssistantQueryPromisesNoTradingMode(t *testing.T) {
+func TestTradingStrategyListAssistantQuery_PromisesNoTradingMode(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 
 	assert.NotContains(t, fixture.listAssistantQuery.Description(), "交易模式")
@@ -552,7 +552,7 @@ func (ts tradingStrategyBacktestAssistantQueryUnderTest) replay(
 	return report, outcome
 }
 
-func TestTradingStrategyBacktestAssistantQueryHandsBackTheReportCard(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_HandsBackTheReportCard(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
 		FindByID(mock.Anything, assistantTradingStrategyID).
@@ -576,7 +576,7 @@ func TestTradingStrategyBacktestAssistantQueryHandsBackTheReportCard(t *testing.
 	assert.Equal(t, string(position.PositionDirectionLong), report.ClosedTrades[0].Direction)
 }
 
-func TestTradingStrategyBacktestAssistantQueryLeavesTheEquityCurveOut(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_LeavesTheEquityCurveOut(t *testing.T) {
 	// The equity curve is omitted since it crowds the report and is derivable from the trades and opening capital.
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
@@ -595,7 +595,7 @@ func TestTradingStrategyBacktestAssistantQueryLeavesTheEquityCurveOut(t *testing
 	assert.NotContains(t, outcome, "equityCurve")
 }
 
-func TestTradingStrategyBacktestAssistantQueryAlwaysReportsTheConflictCount(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_AlwaysReportsTheConflictCount(t *testing.T) {
 	// Without this, a report with almost no trades reads as a steady strategy rather than one that decided nothing.
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
@@ -616,7 +616,7 @@ func TestTradingStrategyBacktestAssistantQueryAlwaysReportsTheConflictCount(t *t
 	assert.Equal(t, 0, report.Summary.PositionOpenCount)
 }
 
-func TestTradingStrategyBacktestAssistantQueryHandsBackTheUnknownIntervalRefusal(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_HandsBackTheUnknownIntervalRefusal(t *testing.T) {
 	// The refusal names the interval so the assistant can correct it.
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
@@ -630,7 +630,7 @@ func TestTradingStrategyBacktestAssistantQueryHandsBackTheUnknownIntervalRefusal
 	assert.Contains(t, err.Error(), "1m、5m、15m、1h、4h、1d")
 }
 
-func TestTradingStrategyBacktestAssistantQueryIsCutOffByTheOnDemandAllowance(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_IsCutOffByTheOnDemandAllowance(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryAllowing(t, 20*time.Millisecond)
 	fixture.tradingStrategyRepository.EXPECT().
 		FindByID(mock.Anything, assistantTradingStrategyID).
@@ -652,7 +652,7 @@ func TestTradingStrategyBacktestAssistantQueryIsCutOffByTheOnDemandAllowance(t *
 	require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 }
 
-func TestTradingStrategyBacktestAssistantQueryAnswersSomebodyElsesAsNotFound(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_AnswersSomebodyElsesAsNotFound(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	strangersTradingStrategy := aReplayableTradingStrategy("1h")
 	strangersTradingStrategy.OwnerID = assistantViewerID + 1
@@ -666,7 +666,7 @@ func TestTradingStrategyBacktestAssistantQueryAnswersSomebodyElsesAsNotFound(t *
 	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
-func TestTradingStrategyBacktestAssistantQueryRefusesArgumentsThatAreNotJson(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_RefusesArgumentsThatAreNotJson(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 
 	_, err := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, "not json")
@@ -674,7 +674,7 @@ func TestTradingStrategyBacktestAssistantQueryRefusesArgumentsThatAreNotJson(t *
 	require.ErrorIs(t, err, ErrAssistantQueryArgument)
 }
 
-func TestTradingStrategyBacktestAssistantQueryIsNamedForWhatItReplays(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_IsNamedForWhatItReplays(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 
 	assert.Equal(t, "run_trading_strategy_backtest", fixture.backtestAssistantQuery.Name())
@@ -694,7 +694,7 @@ func aConflictingTradingStrategy() tradingstrategy.TradingStrategy {
 	return tradingStrategy
 }
 
-func TestTradingStrategyBacktestAssistantQueryCapsTheTradesItHandsOverAndSaysSo(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_CapsTheTradesItHandsOverAndSaysSo(t *testing.T) {
 	// Trades are capped because the result is replayed on every later round of the answer, and the cap is reported so a
 	// partial list isn't read as complete.
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
@@ -736,7 +736,7 @@ func TestTradingStrategyBacktestAssistantQueryCapsTheTradesItHandsOverAndSaysSo(
 	assert.Greater(t, report.Summary.PositionOpenCount, 50)
 }
 
-func TestTradingStrategyBacktestAssistantQuerySaysNothingAboutTruncationWhenNothingWasLeftOut(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_SaysNothingAboutTruncationWhenNothingWasLeftOut(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
 		FindByID(mock.Anything, assistantTradingStrategyID).
@@ -755,7 +755,7 @@ func TestTradingStrategyBacktestAssistantQuerySaysNothingAboutTruncationWhenNoth
 }
 
 // Spot is the only mode, so there is nothing for the assistant to declare.
-func TestTradingStrategyBacktestAssistantQueryReplaysSpot(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_ReplaysSpot(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
 		FindByID(mock.Anything, assistantTradingStrategyID).
@@ -779,7 +779,7 @@ func TestTradingStrategyBacktestAssistantQueryReplaysSpot(t *testing.T) {
 
 // Transaction costs and the two exit distances are the assistant's to set, matching the other replay entry points so
 // report cards stay comparable.
-func TestTradingStrategyBacktestAssistantQueryChargesWhatTheAssistantSaysItCosts(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_ChargesWhatTheAssistantSaysItCosts(t *testing.T) {
 	replayingWith := func(t *testing.T, costArguments string) replayReport {
 		t.Helper()
 
@@ -853,7 +853,7 @@ func TestTradingStrategyBacktestAssistantQueryChargesWhatTheAssistantSaysItCosts
 }
 
 // The assistant's slippage reaches the replay exactly as a person's would: dearer in, cheaper out.
-func TestTradingStrategyBacktestAssistantQuerySlipsEveryFillItWasToldTo(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_SlipsEveryFillItWasToldTo(t *testing.T) {
 	replayingWith := func(t *testing.T, slippageArgument string) replayReport {
 		t.Helper()
 
@@ -903,7 +903,7 @@ func TestTradingStrategyBacktestAssistantQuerySlipsEveryFillItWasToldTo(t *testi
 }
 
 // Checks the exit distances are actually simulated, not merely declared in the schema.
-func TestTradingStrategyBacktestAssistantQuerySimulatesTheExitDistancesItWasGiven(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_SimulatesTheExitDistancesItWasGiven(t *testing.T) {
 	replayingWith := func(t *testing.T, exitArguments string) replayReport {
 		t.Helper()
 
@@ -952,7 +952,7 @@ func TestTradingStrategyBacktestAssistantQuerySimulatesTheExitDistancesItWasGive
 }
 
 // All four fields are optional: a required cost rate would force a fee argument on every replay.
-func TestTradingStrategyBacktestAssistantQueryOffersCostsAndExitsWithoutDemandingThem(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_OffersCostsAndExitsWithoutDemandingThem(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 
 	argumentSchema := fixture.backtestAssistantQuery.ArgumentSchema()
@@ -979,7 +979,7 @@ func TestTradingStrategyBacktestAssistantQueryOffersCostsAndExitsWithoutDemandin
 }
 
 // The tool offers no mode or borrowing, since either would be refused.
-func TestTradingStrategyBacktestAssistantQueryOffersNoModeAndNoBorrowing(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_OffersNoModeAndNoBorrowing(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 
 	argumentSchema := fixture.backtestAssistantQuery.ArgumentSchema()
@@ -999,7 +999,7 @@ func TestTradingStrategyBacktestAssistantQueryOffersNoModeAndNoBorrowing(t *test
 
 // Read as zero, a stop loss, cost or slippage nobody could read would be left out of the replay without a word.
 // Nothing is stubbed: the refusal comes before anything is read.
-func TestTradingStrategyBacktestAssistantQueryRefusesAnAmountItCannotRead(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_RefusesAnAmountItCannotRead(t *testing.T) {
 	testCases := []struct {
 		argumentName string
 		unreadable   string
@@ -1034,7 +1034,7 @@ func TestTradingStrategyBacktestAssistantQueryRefusesAnAmountItCannotRead(t *tes
 
 // One comparison with a number such as 1e100000000 takes many seconds and nothing can interrupt it.
 // Nothing is stubbed: the refusal comes before anything is read or calculated.
-func TestTradingStrategyBacktestAssistantQueryRefusesAnAmountTooBigToCalculateWith(t *testing.T) {
+func TestTradingStrategyBacktestAssistantQuery_RefusesAnAmountTooBigToCalculateWith(t *testing.T) {
 	for _, argumentName := range []string{
 		"initialCapital", "positionSizingValue", "stopLossPercentage", "takeProfitPercentage",
 		"entryCostPercentage", "exitCostPercentage", "slippagePercentage",

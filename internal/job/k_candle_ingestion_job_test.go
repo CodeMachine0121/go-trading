@@ -104,7 +104,7 @@ func nextFrom(t *testing.T, events chan string) string {
 	}
 }
 
-func TestTheJobBackfillsBeforeItStartsKeepingUp(t *testing.T) {
+func TestKCandleIngestionJob_BackfillsBeforeItStartsKeepingUp(t *testing.T) {
 	underTest := newJobUnderTest(t, []string{"BTCUSDT"})
 
 	underTest.job.Start(t.Context())
@@ -113,7 +113,7 @@ func TestTheJobBackfillsBeforeItStartsKeepingUp(t *testing.T) {
 	assert.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
 }
 
-func TestTheJobKeepsRunningRoundsAtItsInterval(t *testing.T) {
+func TestKCandleIngestionJob_KeepsRunningRoundsAtItsInterval(t *testing.T) {
 	underTest := newJobUnderTest(t, []string{"BTCUSDT"})
 
 	underTest.job.Start(t.Context())
@@ -123,7 +123,7 @@ func TestTheJobKeepsRunningRoundsAtItsInterval(t *testing.T) {
 	assert.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
 }
 
-func TestTheJobWorksFromItsOwnCopyOfTheWatchlist(t *testing.T) {
+func TestKCandleIngestionJob_WorksFromItsOwnCopyOfTheWatchlist(t *testing.T) {
 	watchlist := []string{"BTCUSDT"}
 	underTest := newJobUnderTest(t, watchlist)
 	watchlist[0] = "SOLUSDT"
@@ -133,7 +133,7 @@ func TestTheJobWorksFromItsOwnCopyOfTheWatchlist(t *testing.T) {
 	assert.Equal(t, "BTCUSDT", nextFrom(t, underTest.backfillSymbols))
 }
 
-func TestAStoppedJobRunsNoFurtherRounds(t *testing.T) {
+func TestRepeatingRound_AStoppedJobRunsNoFurtherRounds(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		underTest := newJobUnderTest(t, []string{"BTCUSDT"})
 		underTest.job.Start(t.Context())
@@ -159,12 +159,12 @@ func drain(events chan string) {
 	}
 }
 
-func TestTheIntervalBetweenRoundsIsTheLengthOneKCandleCovers(t *testing.T) {
+func TestKCandleIngestionJob_TheIntervalBetweenRoundsIsTheLengthOneKCandleCovers(t *testing.T) {
 	assert.Equal(t, time.Minute, KCandleIngestionInterval)
 }
 
 // A done context must stop the job on its own, for shutdowns that never call Stop.
-func TestAJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
+func TestKCandleIngestionJob_AJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		underTest := newJobUnderTest(t, []string{"BTCUSDT"})
 		backgroundJobWork, giveUpOnBackgroundJobWork := context.WithCancel(t.Context())
@@ -238,7 +238,7 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 
 // A round outrunning the interval leaves a tick waiting, so a stop races it in select; the job must still start no
 // further round.
-func TestAJobToldToStopStartsNoRoundFromATickThatWasAlreadyWaiting(t *testing.T) {
+func TestRepeatingRound_AJobToldToStopStartsNoRoundFromATickThatWasAlreadyWaiting(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		underTest := newSlowJobUnderTest(t)
 
@@ -257,7 +257,7 @@ func TestAJobToldToStopStartsNoRoundFromATickThatWasAlreadyWaiting(t *testing.T)
 	})
 }
 
-func TestTheJobFetchesNothingWhileThisReplicaIsOffDuty(t *testing.T) {
+func TestKCandleIngestionJob_FetchesNothingWhileThisReplicaIsOffDuty(t *testing.T) {
 	duty := newDuty(t, false)
 	underTest := newJobUnderTestWith(t, []string{"BTCUSDT"}, duty.application)
 
@@ -267,7 +267,7 @@ func TestTheJobFetchesNothingWhileThisReplicaIsOffDuty(t *testing.T) {
 	assert.Empty(t, underTest.stages)
 }
 
-func TestTheJobBackfillsFirstWhenItComesOnDuty(t *testing.T) {
+func TestKCandleIngestionJob_BackfillsFirstWhenItComesOnDuty(t *testing.T) {
 	duty := newDuty(t, false)
 	underTest := newJobUnderTestWith(t, []string{"BTCUSDT"}, duty.application)
 	underTest.job.Start(t.Context())
@@ -279,7 +279,7 @@ func TestTheJobBackfillsFirstWhenItComesOnDuty(t *testing.T) {
 	assert.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
 }
 
-func TestTheJobBackfillsAgainOnEveryReturnToDuty(t *testing.T) {
+func TestKCandleIngestionJob_BackfillsAgainOnEveryReturnToDuty(t *testing.T) {
 	duty := newDuty(t, true)
 	underTest := newJobUnderTestWith(t, []string{"BTCUSDT"}, duty.application)
 	underTest.job.Start(t.Context())

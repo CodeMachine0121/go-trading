@@ -101,7 +101,7 @@ func (s screeningJobsUnderTest) lastEnding(t *testing.T) symbolscreening.SymbolS
 	}
 }
 
-func TestSymbolScreeningWorkerJobScreensOnDutyAndLetsGoWhenItStops(t *testing.T) {
+func TestWorkerRound_SymbolScreeningWorkerJobScreensOnDutyAndLetsGoWhenItStops(t *testing.T) {
 	underTest := newScreeningJobsUnderTest(t)
 	underTest.queueHoldsOneRun()
 	workerJob := NewSymbolScreeningRunWorkerJob(underTest.runs, onDuty(t), time.Hour)
@@ -116,7 +116,7 @@ func TestSymbolScreeningWorkerJobScreensOnDutyAndLetsGoWhenItStops(t *testing.T)
 	assert.Equal(t, "被重新啟動打斷", ending.FailureReason)
 }
 
-func TestSymbolScreeningWorkerJobLetsGoWhenItLosesDuty(t *testing.T) {
+func TestSymbolScreeningRunWorkerJob_SymbolScreeningWorkerJobLetsGoWhenItLosesDuty(t *testing.T) {
 	underTest := newScreeningJobsUnderTest(t)
 	underTest.queueHoldsOneRun()
 	duty := newDuty(t, true)
@@ -130,7 +130,7 @@ func TestSymbolScreeningWorkerJobLetsGoWhenItLosesDuty(t *testing.T) {
 	assert.Equal(t, "被重新啟動打斷", underTest.lastEnding(t).FailureReason)
 }
 
-func TestSymbolScreeningWorkerJobLeavesTheQueueAloneOffDuty(t *testing.T) {
+func TestWorkerRound_SymbolScreeningWorkerJobLeavesTheQueueAloneOffDuty(t *testing.T) {
 	underTest := newScreeningJobsUnderTest(t)
 	workerJob := NewSymbolScreeningRunWorkerJob(underTest.runs, newDuty(t, false).application, time.Hour)
 
@@ -140,7 +140,7 @@ func TestSymbolScreeningWorkerJobLeavesTheQueueAloneOffDuty(t *testing.T) {
 	waitForFinished(t, workerJob.Finished())
 }
 
-func TestSymbolScreeningWorkerJobCarriesOnWhenTheQueueCannotBeRead(t *testing.T) {
+func TestSymbolScreeningRunWorkerJob_SymbolScreeningWorkerJobCarriesOnWhenTheQueueCannotBeRead(t *testing.T) {
 	underTest := newScreeningJobsUnderTest(t)
 	read := make(chan string, 4)
 	underTest.runRepository.EXPECT().LockOldestQueued(mock.Anything).
@@ -157,7 +157,7 @@ func TestSymbolScreeningWorkerJobCarriesOnWhenTheQueueCannotBeRead(t *testing.T)
 	nextFrom(t, read)
 }
 
-func TestSymbolScreeningRetentionJobClearsOutOnlyOnDuty(t *testing.T) {
+func TestSymbolScreeningRetentionJob_ClearsOutOnlyOnDuty(t *testing.T) {
 	t.Run("on duty", func(t *testing.T) {
 		underTest := newScreeningJobsUnderTest(t)
 		deleted := make(chan string, 4)

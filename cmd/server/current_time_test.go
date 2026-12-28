@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestCurrentTimeIsNowInUtc(t *testing.T) {
+func TestCurrentTime_IsNowInUtc(t *testing.T) {
 	reportedTime := currentTime()
 
 	assert.Equal(t, time.UTC, reportedTime.Location())

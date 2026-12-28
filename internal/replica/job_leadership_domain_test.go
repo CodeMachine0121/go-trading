@@ -10,7 +10,7 @@ import (
 // leaseAcquiredAt and the moments below are written out so assertions state the requirement, not the arithmetic.
 var leaseAcquiredAt = time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)
 
-func TestJobLeadershipTermDomain(t *testing.T) {
+func TestJobLeadershipTermDomain_HeldUntil(t *testing.T) {
 	testCases := []struct {
 		name              string
 		leaseDuration     time.Duration

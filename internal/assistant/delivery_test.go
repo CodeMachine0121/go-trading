@@ -11,10 +11,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 )
 
-// TestTheAssistantIsOfferedNothingItMustNotDo pins the assistant's capabilities: deleting scripts or
+// TestDeps_TheAssistantIsOfferedNothingItMustNotDo pins the assistant's capabilities: deleting scripts or
 // strategies and touching bots are deliberately absent rather than guarded, since a lost algorithm is unrecoverable;
 // removing chart drawings is offered because it reaches only what an assistant drew.
-func TestTheAssistantIsOfferedNothingItMustNotDo(t *testing.T) {
+func TestDeps_TheAssistantIsOfferedNothingItMustNotDo(t *testing.T) {
 	assistantQueries := Deps{CandleLimit: 200, ChartDrawingLimits: chartdrawing.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}}.
 		queriesOffered(nil)
 
@@ -44,7 +44,7 @@ func TestTheAssistantIsOfferedNothingItMustNotDo(t *testing.T) {
 	}, offeredNames)
 }
 
-func TestEveryOfferedCapabilityIsUsable(t *testing.T) {
+func TestDeps_EveryOfferedCapabilityIsUsable(t *testing.T) {
 	assistantQueries := Deps{CandleLimit: 200, ChartDrawingLimits: chartdrawing.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}}.
 		queriesOffered(nil)
 

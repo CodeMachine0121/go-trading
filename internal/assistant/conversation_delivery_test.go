@@ -101,7 +101,7 @@ func (c chatRouterUnderTest) expectUsageToday(usageToday int) {
 		Return(usageToday, nil).Once()
 }
 
-func TestChatAskAcceptsTheQuestionAndSaysWhereTheAnswerWillAppear(t *testing.T) {
+func TestAssistantConversationHandler_ChatAskAcceptsTheQuestionAndSaysWhereTheAnswerWillAppear(t *testing.T) {
 	// 202 rather than 200: nothing is answered yet, and a 200 without an answer would render as an empty reply.
 	fixture := newChatRouterUnderTest(t)
 	fixture.expectUsageToday(0)
@@ -133,7 +133,7 @@ func TestChatAskAcceptsTheQuestionAndSaysWhereTheAnswerWillAppear(t *testing.T) 
 	assert.Equal(t, "最近在盤整", fixture.awaitCompletedTurn(t).Answer)
 }
 
-func TestChatAskReportsABodyItCannotRead(t *testing.T) {
+func TestAssistantConversationHandler_ChatAskReportsABodyItCannotRead(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
 
 	recorder := fixture.send(http.MethodPost, "/chat", `{"question":`)
@@ -141,7 +141,7 @@ func TestChatAskReportsABodyItCannotRead(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, recorder.Code)
 }
 
-func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
+func TestAssistantConversationHandler_ChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 	testCases := []struct {
 		name               string
 		body               string
@@ -214,7 +214,7 @@ func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 	}
 }
 
-func TestChatListConversationsAnswersWhateverIsThere(t *testing.T) {
+func TestAssistantConversationHandler_ChatListConversationsAnswersWhateverIsThere(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
 	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, testsupport.SignedInViewerID).
 		Return([]Conversation{
@@ -233,7 +233,7 @@ func TestChatListConversationsAnswersWhateverIsThere(t *testing.T) {
 	assert.Equal(t, uint(2), summaries[0].ID)
 }
 
-func TestChatListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
+func TestAssistantConversationHandler_ChatListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
 	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, testsupport.SignedInViewerID).
 		Return([]Conversation{}, nil).Once()
@@ -244,7 +244,7 @@ func TestChatListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	assert.JSONEq(t, `[]`, recorder.Body.String())
 }
 
-func TestChatListConversationsReportsAFailureToRead(t *testing.T) {
+func TestAssistantConversationHandler_ChatListConversationsReportsAFailureToRead(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
 	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, testsupport.SignedInViewerID).
 		Return(nil, errors.New("storage unavailable")).Once()
@@ -254,7 +254,7 @@ func TestChatListConversationsReportsAFailureToRead(t *testing.T) {
 	assert.Equal(t, http.StatusBadGateway, recorder.Code)
 }
 
-func TestChatGetConversationHandsBackEveryMessage(t *testing.T) {
+func TestAssistantConversationHandler_ChatGetConversationHandsBackEveryMessage(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(Conversation{
@@ -269,7 +269,7 @@ func TestChatGetConversationHandsBackEveryMessage(t *testing.T) {
 	assert.Contains(t, recorder.Body.String(), "答 1")
 }
 
-func TestChatGetConversationRefusesAnIdentifierThatIsNotOne(t *testing.T) {
+func TestAssistantConversationHandler_ChatGetConversationRefusesAnIdentifierThatIsNotOne(t *testing.T) {
 	testCases := []struct {
 		name string
 		path string
@@ -292,7 +292,7 @@ func TestChatGetConversationRefusesAnIdentifierThatIsNotOne(t *testing.T) {
 	}
 }
 
-func TestChatGetConversationAnswersSomebodyElsesAsNotFound(t *testing.T) {
+func TestAssistantConversationHandler_ChatGetConversationAnswersSomebodyElsesAsNotFound(t *testing.T) {
 	// Same status as a nonexistent conversation, so identifiers don't reveal which ones exist.
 	fixture := newChatRouterUnderTest(t)
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
@@ -307,7 +307,7 @@ func TestChatGetConversationAnswersSomebodyElsesAsNotFound(t *testing.T) {
 	assert.NotContains(t, recorder.Body.String(), "別人的答案")
 }
 
-func TestChatRefusesEveryRouteWithoutAProof(t *testing.T) {
+func TestAssistantConversationHandler_ChatRefusesEveryRouteWithoutAProof(t *testing.T) {
 	// The assistant acts as the caller, so every route must refuse a request without proof.
 	testCases := []struct {
 		name   string
@@ -334,7 +334,7 @@ func TestChatRefusesEveryRouteWithoutAProof(t *testing.T) {
 	}
 }
 
-func TestChatGetConversationReportsOneThatIsNotThere(t *testing.T) {
+func TestAssistantConversationHandler_ChatGetConversationReportsOneThatIsNotThere(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(Conversation{}, ConversationNotFound(99)).Once()

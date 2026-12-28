@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestCorsMiddlewareAnswersOnlyTheOriginsItWasGiven(t *testing.T) {
+func TestCorsMiddleware_AnswersOnlyTheOriginsItWasGiven(t *testing.T) {
 	testCases := []struct {
 		name                  string
 		requestOrigin         string
@@ -55,7 +55,7 @@ func TestCorsMiddlewareAnswersOnlyTheOriginsItWasGiven(t *testing.T) {
 	}
 }
 
-func TestCorsMiddlewareAnswersThePreflightWithoutReachingARoute(t *testing.T) {
+func TestCorsMiddleware_AnswersThePreflightWithoutReachingARoute(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodOptions, "/k-candles", nil)
 	request.Header.Set("Origin", "http://localhost:3000")

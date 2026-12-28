@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestSingleUseCheck_Run(t *testing.T) {
+func TestSingleUseCheck__Run(t *testing.T) {
 	const noProblem = ""
 	const end = " problem(s); the rule is in .claude/rules/architecture.md\n"
 	tests := []struct {
@@ -99,7 +99,7 @@ func TestSingleUseCheck_Run(t *testing.T) {
 	}
 }
 
-func TestSingleUseCheck_CodeThatCannotBeReadIsNotTakenForGood(t *testing.T) {
+func TestSingleUseCheck__CodeThatCannotBeReadIsNotTakenForGood(t *testing.T) {
 	tests := []struct {
 		name      string
 		files     map[string]string

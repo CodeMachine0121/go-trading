@@ -131,7 +131,7 @@ func waitForFinished(t *testing.T, finished <-chan struct{}) {
 	}
 }
 
-func TestBacktestRunWorkerJobLetsGoOfItsRunsWhenItStops(t *testing.T) {
+func TestBacktestRunWorkerJob_LetsGoOfItsRunsWhenItStops(t *testing.T) {
 	testCases := []struct {
 		name string
 		stop func(workerJob *BacktestRunWorkerJob, cancel context.CancelFunc)
@@ -160,7 +160,7 @@ func TestBacktestRunWorkerJobLetsGoOfItsRunsWhenItStops(t *testing.T) {
 	}
 }
 
-func TestBacktestRunRetentionJobClearsOutOnlyOnDuty(t *testing.T) {
+func TestBacktestRunRetentionJob_ClearsOutOnlyOnDuty(t *testing.T) {
 	t.Run("on duty", func(t *testing.T) {
 		underTest := newBacktestRunJobsUnderTest(t)
 		deleted := make(chan string, 4)

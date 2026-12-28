@@ -26,7 +26,7 @@ func marketDataKindOf(t *testing.T, kind market.MarketDataKindVo) market.MarketD
 
 // These refusals are due to be wrapped by their callers instead. A person reads the text and the status code follows
 // the sentinel, so both are pinned whole.
-func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
+func TestRefusalTexts_KeepTheirTextAndTheirSentinel(t *testing.T) {
 	spot := marketDataKindOf(t, market.MarketDataKindKCandle)
 	contract := marketDataKindOf(t, market.MarketDataKindContractKCandle)
 	retainingScript := func(held market.MarketDataKindDomain, requested string) error {

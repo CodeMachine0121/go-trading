@@ -149,7 +149,7 @@ func queryingReply(name string, usage int) AssistantReplyVo {
 	}
 }
 
-func TestAskStartsAConversationWhenTheQuestionNamesNone(t *testing.T) {
+func TestAssistantConversationUseCase_AskStartsAConversationWhenTheQuestionNamesNone(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.assistantProxy.EXPECT().Reply(mock.Anything, mock.Anything).
@@ -186,7 +186,7 @@ func TestAskStartsAConversationWhenTheQuestionNamesNone(t *testing.T) {
 	assert.False(t, completedTurn.StoppedAtQueryLimit)
 }
 
-func TestAskAddsToTheConversationTheQuestionNames(t *testing.T) {
+func TestAssistantConversationUseCase_AskAddsToTheConversationTheQuestionNames(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
@@ -208,7 +208,7 @@ func TestAskAddsToTheConversationTheQuestionNames(t *testing.T) {
 	assert.Equal(t, "ETHUSDT 在漲", fixture.awaitCompletedTurn(t).Answer)
 }
 
-func TestAskShowsTheAssistantWhatTheConversationAlreadySaid(t *testing.T) {
+func TestAssistantConversationUseCase_AskShowsTheAssistantWhatTheConversationAlreadySaid(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
@@ -236,7 +236,7 @@ func TestAskShowsTheAssistantWhatTheConversationAlreadySaid(t *testing.T) {
 	assert.Equal(t, "那 ETHUSDT 呢", sentRequest.Messages[2].Content)
 }
 
-func TestAskTellsTheAssistantEverythingItMayDoAndNothingMore(t *testing.T) {
+func TestAssistantConversationUseCase_AskTellsTheAssistantEverythingItMayDoAndNothingMore(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 
@@ -261,7 +261,7 @@ func TestAskTellsTheAssistantEverythingItMayDoAndNothingMore(t *testing.T) {
 	assert.Equal(t, 2000, sentRequest.AnswerLengthLimit)
 }
 
-func TestAskRefusesAQuestionThatSaidNothingBeforeSpendingAnything(t *testing.T) {
+func TestAssistantConversationUseCase_AskRefusesAQuestionThatSaidNothingBeforeSpendingAnything(t *testing.T) {
 	// Nothing is read or asked: the cheapest refusal must not pay for the lookup.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 
@@ -271,7 +271,7 @@ func TestAskRefusesAQuestionThatSaidNothingBeforeSpendingAnything(t *testing.T) 
 	require.ErrorIs(t, err, ErrAssistantAskEmpty)
 }
 
-func TestAskReportsAConversationThatIsNotThere(t *testing.T) {
+func TestAssistantConversationUseCase_AskReportsAConversationThatIsNotThere(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(99)).
@@ -283,7 +283,7 @@ func TestAskReportsAConversationThatIsNotThere(t *testing.T) {
 	require.ErrorIs(t, err, ErrConversationNotFound)
 }
 
-func TestAskRefusesOnceTodaysAllowanceIsSpent(t *testing.T) {
+func TestAssistantConversationUseCase_AskRefusesOnceTodaysAllowanceIsSpent(t *testing.T) {
 	testCases := []struct {
 		name       string
 		usageToday int
@@ -306,7 +306,7 @@ func TestAskRefusesOnceTodaysAllowanceIsSpent(t *testing.T) {
 	}
 }
 
-func TestAskAnswersInFullWhenTheAllowanceIsOnlySpentAfterwards(t *testing.T) {
+func TestAssistantConversationUseCase_AskAnswersInFullWhenTheAllowanceIsOnlySpentAfterwards(t *testing.T) {
 	// Usage is only known after the answer, so overshooting by one exchange is the accepted price.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(299999)
@@ -321,7 +321,7 @@ func TestAskAnswersInFullWhenTheAllowanceIsOnlySpentAfterwards(t *testing.T) {
 	assert.Equal(t, 5000, fixture.awaitCompletedTurn(t).Usage)
 }
 
-func TestAskRunsTheCapabilityTheAssistantAskedFor(t *testing.T) {
+func TestAssistantConversationUseCase_AskRunsTheCapabilityTheAssistantAskedFor(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.assistantQuery.EXPECT().Run(mock.Anything, mock.Anything, `{}`).Return(`{"symbols":["BTCUSDT"]}`, nil).Once()
@@ -356,7 +356,7 @@ func TestAskRunsTheCapabilityTheAssistantAskedFor(t *testing.T) {
 	assert.Equal(t, theQueryName, completedTurn.Queries[0].QueryName)
 }
 
-func TestAskDoesNotMistakeWhatTheAssistantSaysOnTheWayForAnAnswer(t *testing.T) {
+func TestAssistantConversationUseCase_AskDoesNotMistakeWhatTheAssistantSaysOnTheWayForAnAnswer(t *testing.T) {
 	// The assistant often talks and asks for a query in one reply. What it says then is narration, not an answer, so
 	// whether it asked is judged first.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
@@ -395,7 +395,7 @@ func TestAskDoesNotMistakeWhatTheAssistantSaysOnTheWayForAnAnswer(t *testing.T) 
 	assert.Len(t, completedTurn.Queries, 1)
 }
 
-func TestAskAnswersWithWhatItSaidWhenItsQueriesAreSpent(t *testing.T) {
+func TestAssistantConversationUseCase_AskAnswersWithWhatItSaidWhenItsQueriesAreSpent(t *testing.T) {
 	// Once the queries are used up, keeping the only sentence the assistant said, marked as stopped at the limit, is
 	// more honest than answering that it did not reply.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 1, 300000)
@@ -423,7 +423,7 @@ func TestAskAnswersWithWhatItSaidWhenItsQueriesAreSpent(t *testing.T) {
 	assert.True(t, completedTurn.StoppedAtQueryLimit)
 }
 
-func TestAskRunsEveryCapabilityAskedForAtOnce(t *testing.T) {
+func TestAssistantConversationUseCase_AskRunsEveryCapabilityAskedForAtOnce(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.assistantQuery.EXPECT().Run(mock.Anything, mock.Anything, mock.Anything).Return("{}", nil).Times(2)
@@ -449,7 +449,7 @@ func TestAskRunsEveryCapabilityAskedForAtOnce(t *testing.T) {
 	assert.Equal(t, 2, fixture.awaitCompletedTurn(t).QueryCount)
 }
 
-func TestAskHandsARefusalBackToTheAssistantInsteadOfGivingUp(t *testing.T) {
+func TestAssistantConversationUseCase_AskHandsARefusalBackToTheAssistantInsteadOfGivingUp(t *testing.T) {
 	testCases := []struct {
 		name            string
 		requestedName   string
@@ -526,7 +526,7 @@ func TestAskHandsARefusalBackToTheAssistantInsteadOfGivingUp(t *testing.T) {
 	}
 }
 
-func TestAskStopsRunningCapabilitiesOnceTheirLimitIsSpent(t *testing.T) {
+func TestAssistantConversationUseCase_AskStopsRunningCapabilitiesOnceTheirLimitIsSpent(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 2, 300000)
 	fixture.expectUsageToday(0)
 	fixture.assistantQuery.EXPECT().Run(mock.Anything, mock.Anything, mock.Anything).Return("{}", nil).Times(2)
@@ -557,7 +557,7 @@ func TestAskStopsRunningCapabilitiesOnceTheirLimitIsSpent(t *testing.T) {
 	assert.True(t, completedTurn.StoppedAtQueryLimit)
 }
 
-func TestAskStopsPartWayThroughARoundThatWouldOverspend(t *testing.T) {
+func TestAssistantConversationUseCase_AskStopsPartWayThroughARoundThatWouldOverspend(t *testing.T) {
 	// Lookups are counted individually, so a round asking for three with one left is cut short.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 1, 300000)
 	fixture.expectUsageToday(0)
@@ -587,7 +587,7 @@ func TestAskStopsPartWayThroughARoundThatWouldOverspend(t *testing.T) {
 	assert.True(t, completedTurn.StoppedAtQueryLimit)
 }
 
-func TestAskRecordsAFailureWhenTheAssistantAsksForMoreItCannotHave(t *testing.T) {
+func TestAssistantConversationUseCase_AskRecordsAFailureWhenTheAssistantAsksForMoreItCannotHave(t *testing.T) {
 	// Its queries are spent and it still asked instead of answering, so the exchange closes as failed.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 1, 300000)
 	fixture.expectUsageToday(0)
@@ -610,7 +610,7 @@ func TestAskRecordsAFailureWhenTheAssistantAsksForMoreItCannotHave(t *testing.T)
 	assert.NotEmpty(t, completedTurn.FailureReason)
 }
 
-func TestAskRecordsAFailureWhenTheAssistantDoesNotAnswer(t *testing.T) {
+func TestAssistantConversationUseCase_AskRecordsAFailureWhenTheAssistantDoesNotAnswer(t *testing.T) {
 	testCases := []struct {
 		name  string
 		reply AssistantReplyVo
@@ -649,7 +649,7 @@ func TestAskRecordsAFailureWhenTheAssistantDoesNotAnswer(t *testing.T) {
 	}
 }
 
-func TestAskRefusesASecondQuestionWhileTheFirstAnswerIsStillBeingWritten(t *testing.T) {
+func TestAssistantConversationUseCase_AskRefusesASecondQuestionWhileTheFirstAnswerIsStillBeingWritten(t *testing.T) {
 	// Two concurrent answers in one conversation would leave the record ambiguous.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
@@ -664,7 +664,7 @@ func TestAskRefusesASecondQuestionWhileTheFirstAnswerIsStillBeingWritten(t *test
 	require.ErrorIs(t, err, ErrAssistantAnswerInProgress)
 }
 
-func TestAskAcceptsTheNextQuestionOnceTheExchangeBeforeItHasEnded(t *testing.T) {
+func TestAssistantConversationUseCase_AskAcceptsTheNextQuestionOnceTheExchangeBeforeItHasEnded(t *testing.T) {
 	testCases := []struct {
 		name          string
 		previousState string
@@ -696,7 +696,7 @@ func TestAskAcceptsTheNextQuestionOnceTheExchangeBeforeItHasEnded(t *testing.T) 
 	}
 }
 
-func TestAskDoesNotShowTheAssistantAQuestionThatWasNeverAnswered(t *testing.T) {
+func TestAssistantConversationUseCase_AskDoesNotShowTheAssistantAQuestionThatWasNeverAnswered(t *testing.T) {
 	// An unanswered question would read to the assistant as one it declined, and it would explain a refusal that never
 	// happened.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
@@ -730,7 +730,7 @@ func TestAskDoesNotShowTheAssistantAQuestionThatWasNeverAnswered(t *testing.T) {
 	assert.Equal(t, "再問一句", sentRequest.Messages[2].Content)
 }
 
-func TestFailInterruptedAnswersClearsWhatTheLastShutdownCutOff(t *testing.T) {
+func TestAssistantConversationUseCase_FailInterruptedAnswersClearsWhatTheLastShutdownCutOff(t *testing.T) {
 	// In-flight answers live only in this process, so any turn left running at startup is stale.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 
@@ -750,7 +750,7 @@ func TestFailInterruptedAnswersClearsWhatTheLastShutdownCutOff(t *testing.T) {
 	assert.Contains(t, sweptReason, "重新啟動")
 }
 
-func TestFailInterruptedAnswersReportsAFailureToSweep(t *testing.T) {
+func TestAssistantConversationUseCase_FailInterruptedAnswersReportsAFailureToSweep(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
 		Return(0, errors.New("storage unavailable")).Once()
@@ -760,7 +760,7 @@ func TestFailInterruptedAnswersReportsAFailureToSweep(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestAskReportsAFailureToReadTodaysUsage(t *testing.T) {
+func TestAssistantConversationUseCase_AskReportsAFailureToReadTodaysUsage(t *testing.T) {
 	// Answering without the usage figure would make the spending ceiling optional.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.conversationRepository.EXPECT().SumUsageBetween(mock.Anything, dayStart, dayEnd).
@@ -773,7 +773,7 @@ func TestAskReportsAFailureToReadTodaysUsage(t *testing.T) {
 	assert.Contains(t, err.Error(), "storage unavailable")
 }
 
-func TestAskReportsAFailureToReserveThePlaceTheAnswerWouldGo(t *testing.T) {
+func TestAssistantConversationUseCase_AskReportsAFailureToReserveThePlaceTheAnswerWouldGo(t *testing.T) {
 	// The assistant is never asked; failing to reserve the row fails the ask itself.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
@@ -787,7 +787,7 @@ func TestAskReportsAFailureToReserveThePlaceTheAnswerWouldGo(t *testing.T) {
 	assert.Contains(t, err.Error(), "storage unavailable")
 }
 
-func TestListConversationsPutsTheMostRecentlyActiveFirst(t *testing.T) {
+func TestAssistantConversationUseCase_ListConversationsPutsTheMostRecentlyActiveFirst(t *testing.T) {
 	// Storage does the ordering; this checks it survives conversion and that the message count comes along.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, uint(3)).
@@ -808,7 +808,7 @@ func TestListConversationsPutsTheMostRecentlyActiveFirst(t *testing.T) {
 	assert.Equal(t, 0, summaryDtos[1].MessageCount)
 }
 
-func TestListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
+func TestAssistantConversationUseCase_ListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, uint(3)).
 		Return([]Conversation{}, nil).Once()
@@ -819,7 +819,7 @@ func TestListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	assert.Empty(t, summaryDtos)
 }
 
-func TestListConversationsReportsAFailureToRead(t *testing.T) {
+func TestAssistantConversationUseCase_ListConversationsReportsAFailureToRead(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, uint(3)).
 		Return(nil, errors.New("storage unavailable")).Once()
@@ -829,7 +829,7 @@ func TestListConversationsReportsAFailureToRead(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestGetConversationHandsBackEveryMessageEverSaid(t *testing.T) {
+func TestAssistantConversationUseCase_GetConversationHandsBackEveryMessageEverSaid(t *testing.T) {
 	// Neither the allowance nor the assistant is consulted, so an assistant outage cannot hide the record.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
@@ -846,7 +846,7 @@ func TestGetConversationHandsBackEveryMessageEverSaid(t *testing.T) {
 	assert.Equal(t, "答 2", conversationDto.Messages[3].Content)
 }
 
-func TestGetConversationRefusesSomebodyElsesAsOneThatIsNotThere(t *testing.T) {
+func TestAssistantConversationUseCase_GetConversationRefusesSomebodyElsesAsOneThatIsNotThere(t *testing.T) {
 	// Transcripts can hold the owner's algorithms, and a distinct refusal would reveal whose conversation it is.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
@@ -857,7 +857,7 @@ func TestGetConversationRefusesSomebodyElsesAsOneThatIsNotThere(t *testing.T) {
 	require.ErrorIs(t, err, ErrConversationNotFound)
 }
 
-func TestAskRefusesSomebodyElsesConversationBeforeAskingTheAssistant(t *testing.T) {
+func TestAssistantConversationUseCase_AskRefusesSomebodyElsesConversationBeforeAskingTheAssistant(t *testing.T) {
 	// Refused at the first read, so the assistant never sees or bills for it.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
@@ -872,7 +872,7 @@ func TestAskRefusesSomebodyElsesConversationBeforeAskingTheAssistant(t *testing.
 	require.ErrorIs(t, err, ErrConversationNotFound)
 }
 
-func TestGetConversationReportsOneThatIsNotThere(t *testing.T) {
+func TestAssistantConversationUseCase_GetConversationReportsOneThatIsNotThere(t *testing.T) {
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(Conversation{}, ConversationNotFound(99)).Once()
@@ -882,7 +882,7 @@ func TestGetConversationReportsOneThatIsNotThere(t *testing.T) {
 	require.ErrorIs(t, err, ErrConversationNotFound)
 }
 
-func TestAskRecordsAFailureWhenWritingTheAnswerBreaksDown(t *testing.T) {
+func TestAssistantConversationUseCase_AskRecordsAFailureWhenWritingTheAnswerBreaksDown(t *testing.T) {
 	// Off the request path nothing contains a panic, so the loop must recover and close the turn as failed rather than
 	// leave it running.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)

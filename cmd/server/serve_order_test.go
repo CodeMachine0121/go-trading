@@ -19,7 +19,7 @@ import (
 )
 
 // A live follow holds its request open until the follows are ended, so this order is what lets a shutdown finish.
-func TestServeStartsAndStopsEverythingInOrder(t *testing.T) {
+func TestServedProgram_ServeStartsAndStopsEverythingInOrder(t *testing.T) {
 	testCases := []struct {
 		name             string
 		addressTaken     bool

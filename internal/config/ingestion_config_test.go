@@ -9,7 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-func TestLoadAppliesIngestionDefaultsWhenNothingIsSet(t *testing.T) {
+func TestLoad_AppliesIngestionDefaultsWhenNothingIsSet(t *testing.T) {
 	applicationConfig := Load()
 
 	assert.True(t, applicationConfig.BackgroundJobsEnabled)
@@ -19,7 +19,7 @@ func TestLoadAppliesIngestionDefaultsWhenNothingIsSet(t *testing.T) {
 	assert.NotEmpty(t, applicationConfig.Ingestion.MarketDataBaseUrl)
 }
 
-func TestLoadReadsTheBackgroundJobSwitch(t *testing.T) {
+func TestLoad_ReadsTheBackgroundJobSwitch(t *testing.T) {
 	testCases := []struct {
 		name            string
 		switchValue     string
@@ -41,7 +41,7 @@ func TestLoadReadsTheBackgroundJobSwitch(t *testing.T) {
 	}
 }
 
-func TestLoadReadsTheIngestionAmounts(t *testing.T) {
+func TestLoad_ReadsTheIngestionAmounts(t *testing.T) {
 	testCases := []struct {
 		name                     string
 		roundCandleCountValue    string
@@ -95,7 +95,7 @@ func TestLoadReadsTheIngestionAmounts(t *testing.T) {
 	}
 }
 
-func TestLoadReadsTheMarketSourceAddress(t *testing.T) {
+func TestLoad_ReadsTheMarketSourceAddress(t *testing.T) {
 	t.Setenv("MARKET_DATA_BASE_URL", "http://127.0.0.1:9999/klines")
 
 	applicationConfig := Load()
@@ -103,7 +103,7 @@ func TestLoadReadsTheMarketSourceAddress(t *testing.T) {
 	assert.Equal(t, "http://127.0.0.1:9999/klines", applicationConfig.Ingestion.MarketDataBaseUrl)
 }
 
-func TestLoadAppliesTaiwanStockDefaultsWhenNothingIsSet(t *testing.T) {
+func TestLoad_AppliesTaiwanStockDefaultsWhenNothingIsSet(t *testing.T) {
 	applicationConfig := Load()
 
 	assert.Equal(t, 9*time.Hour, applicationConfig.TaiwanStock.SessionStart)
@@ -116,7 +116,7 @@ func TestLoadAppliesTaiwanStockDefaultsWhenNothingIsSet(t *testing.T) {
 	assert.Equal(t, 5*time.Second, applicationConfig.TaiwanStock.LiveCandleInterval)
 }
 
-func TestLoadReadsTheTaiwanStockSessionAsATimeOfDay(t *testing.T) {
+func TestLoad_ReadsTheTaiwanStockSessionAsATimeOfDay(t *testing.T) {
 	t.Setenv("TAIWAN_STOCK_SESSION_START", "08:45")
 	t.Setenv("TAIWAN_STOCK_SESSION_END", "14:30")
 
@@ -126,7 +126,7 @@ func TestLoadReadsTheTaiwanStockSessionAsATimeOfDay(t *testing.T) {
 	assert.Equal(t, 14*time.Hour+30*time.Minute, applicationConfig.TaiwanStock.SessionEnd)
 }
 
-func TestLoadFallsBackWhenTheSessionIsNotATimeOfDay(t *testing.T) {
+func TestLoad_FallsBackWhenTheSessionIsNotATimeOfDay(t *testing.T) {
 	t.Setenv("TAIWAN_STOCK_SESSION_START", "quarter to nine")
 
 	applicationConfig := Load()
@@ -134,7 +134,7 @@ func TestLoadFallsBackWhenTheSessionIsNotATimeOfDay(t *testing.T) {
 	assert.Equal(t, 9*time.Hour, applicationConfig.TaiwanStock.SessionStart)
 }
 
-func TestLoadFallsBackWhenTheTimeZoneIsOneNobodyHasHeardOf(t *testing.T) {
+func TestLoad_FallsBackWhenTheTimeZoneIsOneNobodyHasHeardOf(t *testing.T) {
 	// A nil zone means the market never closes, so an unloadable zone must fall back rather than be
 	// nil.
 	t.Setenv("TAIWAN_STOCK_TIME_ZONE", "Asia/Taipeh")
@@ -145,7 +145,7 @@ func TestLoadFallsBackWhenTheTimeZoneIsOneNobodyHasHeardOf(t *testing.T) {
 	assert.NotNil(t, applicationConfig.MarketRules[market.MarketTaiwanStock].TradingSession.Location)
 }
 
-func TestTheRecognisedMarketsCarryTheirOwnRules(t *testing.T) {
+func TestLoad_TheRecognisedMarketsCarryTheirOwnRules(t *testing.T) {
 	applicationConfig := Load()
 
 	// The round-the-clock market is entirely the zero value: no zone, no ceiling, no roster.
@@ -171,7 +171,7 @@ func TestTheRecognisedMarketsCarryTheirOwnRules(t *testing.T) {
 	assert.True(t, marketCatalog.MarketOf(string(market.MarketCrypto)).DailyPriceLimitRate().IsZero())
 }
 
-func TestLoadBoundsHowFarBackOneHistorySyncMayReach(t *testing.T) {
+func TestLoad_BoundsHowFarBackOneHistorySyncMayReach(t *testing.T) {
 	// The ceiling is a typo guard, not a cost bound.
 	const defaultCeilingDays = 3650
 

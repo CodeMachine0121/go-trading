@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestLoadAppliesTheBacktestRunDefaultsWhenNothingIsSet(t *testing.T) {
+func TestLoad_AppliesTheBacktestRunDefaultsWhenNothingIsSet(t *testing.T) {
 	applicationConfig := Load()
 
 	assert.Equal(t, BacktestRunConfig{
@@ -25,7 +25,7 @@ func TestLoadAppliesTheBacktestRunDefaultsWhenNothingIsSet(t *testing.T) {
 	assert.Equal(t, 200, applicationConfig.BacktestDefaultWarmupBarCount)
 }
 
-func TestLoadReadsTheBacktestRunSettings(t *testing.T) {
+func TestLoad_ReadsTheBacktestRunSettings(t *testing.T) {
 	t.Setenv("BACKTEST_RUN_WORKER_COUNT", "1")
 	t.Setenv("BACKTEST_RUN_OWNER_ACTIVE_LIMIT", "5")
 	t.Setenv("BACKTEST_RUN_TIME_ALLOWANCE_MINUTES", "45")
@@ -53,7 +53,7 @@ func TestLoadReadsTheBacktestRunSettings(t *testing.T) {
 	assert.Equal(t, 1000, applicationConfig.BacktestDefaultWarmupBarCount)
 }
 
-func TestLoadFallsBackToTheDefaultForAnUnusableOwnerLimit(t *testing.T) {
+func TestLoad_FallsBackToTheDefaultForAnUnusableOwnerLimit(t *testing.T) {
 	for _, unusable := range []string{"0", "-1", "abc"} {
 		t.Run(unusable, func(t *testing.T) {
 			t.Setenv("BACKTEST_RUN_OWNER_ACTIVE_LIMIT", unusable)
@@ -67,7 +67,7 @@ func TestLoadFallsBackToTheDefaultForAnUnusableOwnerLimit(t *testing.T) {
 	}
 }
 
-func TestLoadFallsBackToTheDefaultForAnUnusableParameterSweepSetting(t *testing.T) {
+func TestLoad_FallsBackToTheDefaultForAnUnusableParameterSweepSetting(t *testing.T) {
 	for _, unusable := range []string{"0", "-1", "abc"} {
 		t.Run(unusable, func(t *testing.T) {
 			t.Setenv("BACKTEST_PARAMETER_SWEEP_MAXIMUM_CELL_COUNT", unusable)

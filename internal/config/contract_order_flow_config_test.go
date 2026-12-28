@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestLoadAppliesTheContractOrderFlowDefaultsWhenNothingIsSet(t *testing.T) {
+func TestLoad_AppliesTheContractOrderFlowDefaultsWhenNothingIsSet(t *testing.T) {
 	applicationConfig := Load()
 
 	assert.Equal(t, ContractOrderFlowConfig{
@@ -21,7 +21,7 @@ func TestLoadAppliesTheContractOrderFlowDefaultsWhenNothingIsSet(t *testing.T) {
 	}, applicationConfig.ContractOrderFlow)
 }
 
-func TestLoadReadsTheContractOrderFlowSettings(t *testing.T) {
+func TestLoad_ReadsTheContractOrderFlowSettings(t *testing.T) {
 	t.Setenv("CONTRACT_ORDER_FLOW_ARCHIVE_BASE_URL", "https://archive.example.com")
 	t.Setenv("CONTRACT_ORDER_FLOW_TRADES_URL", "https://trades.example.com")
 	t.Setenv("CONTRACT_ORDER_FLOW_ARCHIVE_TIMEOUT_SECONDS", "60")

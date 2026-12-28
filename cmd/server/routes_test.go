@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestMountedRoutesAreExactlyTheOnesIntended pins the whole reachable surface so widening it is a
+// TestRegisteredFeatures_MountedRoutesAreExactlyTheOnesIntended pins the whole reachable surface so widening it is a
 // deliberate decision; no route may start or stop an ingestion round.
-func TestMountedRoutesAreExactlyTheOnesIntended(t *testing.T) {
+func TestRegisteredFeatures_MountedRoutesAreExactlyTheOnesIntended(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	t.Setenv("BACKGROUND_JOBS_ENABLED", "true")
 	engine := gin.New()

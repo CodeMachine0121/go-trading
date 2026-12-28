@@ -64,7 +64,7 @@ const Strict = true
 `
 )
 
-func TestDeclarationDiff_Run(t *testing.T) {
+func TestDeclarationDiff__Run(t *testing.T) {
 	before := map[string]string{"domains/market_domain.go": marketBefore, "vo/hours_vo.go": "package vo" + hours}
 	moved := func(edits ...string) map[string]string {
 		market := marketMoved
@@ -187,7 +187,7 @@ func TestDeclarationDiff_Run(t *testing.T) {
 	}
 }
 
-func TestDeclarationDiff_RunRefusesACommitItCannotRead(t *testing.T) {
+func TestDeclarationDiff__RunRefusesACommitItCannotRead(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 
 	code := declarationDiff{directory: t.TempDir(), base: "before", head: "after"}.Run(&stdout, &stderr)

@@ -10,7 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
-func TestBackgroundJobsRespectsTheSwitch(t *testing.T) {
+func TestRegisteredFeatures_BackgroundJobsRespectsTheSwitch(t *testing.T) {
 	testCases := []struct {
 		name             string
 		switchValue      string
@@ -34,7 +34,7 @@ func TestBackgroundJobsRespectsTheSwitch(t *testing.T) {
 	}
 }
 
-func TestBackgroundJobsLeavesOutARoundSwitchedOff(t *testing.T) {
+func TestRegisteredFeatures_BackgroundJobsLeavesOutARoundSwitchedOff(t *testing.T) {
 	testCases := []struct {
 		name             string
 		switchedOff      string
@@ -58,7 +58,7 @@ func TestBackgroundJobsLeavesOutARoundSwitchedOff(t *testing.T) {
 	}
 }
 
-func TestBackgroundJobsRefreshesTheMaintenanceMarginLadderOnlyWithAnAccount(t *testing.T) {
+func TestRegisteredFeatures_BackgroundJobsRefreshesTheMaintenanceMarginLadderOnlyWithAnAccount(t *testing.T) {
 	testCases := []struct {
 		name             string
 		apiKey           string
@@ -86,7 +86,7 @@ func TestBackgroundJobsRefreshesTheMaintenanceMarginLadderOnlyWithAnAccount(t *t
 	}
 }
 
-func TestJobLeadershipStartsOffDuty(t *testing.T) {
+func TestRegisterFeatures_JobLeadershipStartsOffDuty(t *testing.T) {
 	features, refusal := registerFeatures(gin.New(), nil, config.Load())
 	require.NoError(t, refusal)
 

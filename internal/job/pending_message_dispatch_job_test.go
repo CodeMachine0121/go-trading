@@ -10,7 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 )
 
-func TestPendingMessageDispatchJobLooksAtTheQueueOnStartAndThenEveryInterval(t *testing.T) {
+func TestPendingMessageDispatchJob_LooksAtTheQueueOnStartAndThenEveryInterval(t *testing.T) {
 	looks := make(chan string, 64)
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
 	pendingMessageRepository.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).Return(nil).Maybe()

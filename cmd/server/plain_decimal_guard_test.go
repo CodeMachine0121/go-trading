@@ -34,7 +34,7 @@ var (
 
 // A plain decimal reads any number at all, so a new field that used one would quietly bring the problem back. Types are
 // followed instead of source text, so a folder, an alias or a wrapper hides nothing.
-func TestNoRequestOrAssistantArgumentReadsAnAmountAsAPlainDecimal(t *testing.T) {
+func TestPlainDecimalGuard_NoRequestOrAssistantArgumentReadsAnAmountAsAPlainDecimal(t *testing.T) {
 	folders := foldersDeclaringSubmittedTypes(t)
 	exports := exportDataOf(t, folders)
 
@@ -49,7 +49,7 @@ func TestNoRequestOrAssistantArgumentReadsAnAmountAsAPlainDecimal(t *testing.T) 
 	assert.GreaterOrEqual(t, submittedTypeCount, 84)
 }
 
-func TestThePlainDecimalSearchSeesThroughEveryDisguise(t *testing.T) {
+func TestPlainDecimalGuard_SeesThroughEveryDisguise(t *testing.T) {
 	exports := exportDataOf(t, []string{"../../internal/utilities/submitteddecimal"})
 	tests := []struct {
 		name     string

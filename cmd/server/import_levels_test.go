@@ -67,7 +67,7 @@ var (
 
 // The compiler refuses only a circle. An import that goes up is the first half of one, and the second half may be
 // written much later.
-func TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower(t *testing.T) {
+func TestImportLevels_NoFeatureImportsAnOldLayerOrOneThatIsNotLower(t *testing.T) {
 	check := importLevelCheck{internal: os.DirFS("../../internal"), externalTestImports: externalTestImports}
 
 	findings, err := check.Findings()
@@ -77,7 +77,7 @@ func TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower(t *testing.T) {
 	assert.NotEmpty(t, check.Features(), "no feature was found, so nothing was checked")
 }
 
-func TestTheImportLevelCheckFindsWhatMayNotBe(t *testing.T) {
+func TestImportLevels_TheCheckFindsWhatMayNotBe(t *testing.T) {
 	tests := []struct {
 		name     string
 		file     string
@@ -124,7 +124,7 @@ func TestTheImportLevelCheckFindsWhatMayNotBe(t *testing.T) {
 	}
 }
 
-func TestATestFromOutsideThePackageUsesOnlyWhatIsListedForIt(t *testing.T) {
+func TestImportLevels_ATestFromOutsideThePackageUsesOnlyWhatIsListedForIt(t *testing.T) {
 	const file = "strategyscript/usecase_test.go"
 	tests := []struct {
 		name     string

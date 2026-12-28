@@ -19,7 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-func TestClientAddressIsBelievedOnlyFromTrustedProxies(t *testing.T) {
+func TestRegisteredFeatures_ClientAddressIsBelievedOnlyFromTrustedProxies(t *testing.T) {
 	testCases := []struct {
 		name            string
 		trustedProxies  string
@@ -78,7 +78,7 @@ func TestClientAddressIsBelievedOnlyFromTrustedProxies(t *testing.T) {
 	}
 }
 
-func TestCredentialRoutesHaveTheStricterAllowance(t *testing.T) {
+func TestRegisteredFeatures_CredentialRoutesHaveTheStricterAllowance(t *testing.T) {
 	testCases := []struct {
 		name          string
 		method        string
@@ -124,7 +124,7 @@ func TestCredentialRoutesHaveTheStricterAllowance(t *testing.T) {
 }
 
 // Connector token exchange has its own 60/min (burst 20) allowance isolated from password brute-force limits.
-func TestConnectorTokenRouteHasDedicatedAllowanceIsolatedFromSessions(t *testing.T) {
+func TestRegisteredFeatures_ConnectorTokenRouteHasDedicatedAllowanceIsolatedFromSessions(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.Use(gin.RecoveryWithWriter(io.Discard))
@@ -158,7 +158,7 @@ func TestConnectorTokenRouteHasDedicatedAllowanceIsolatedFromSessions(t *testing
 
 // Introspection keys valid tokens by verified user ID on an isolated ledger and contains invalid-token floods under the
 // caller IP without affecting valid users or general routes.
-func TestIntrospectionIsolatesUsersAndInvalidTokensBehindOneAddress(t *testing.T) {
+func TestRegisteredFeatures_IntrospectionIsolatesUsersAndInvalidTokensBehindOneAddress(t *testing.T) {
 	const signingKey = "introspection-rate-limit-test-key"
 	t.Setenv("AUTH_ACCESS_TOKEN_SIGNING_KEY", signingKey)
 	t.Setenv("RATE_LIMIT_INTROSPECTION_BURST", "5")
@@ -228,7 +228,7 @@ func TestIntrospectionIsolatesUsersAndInvalidTokensBehindOneAddress(t *testing.T
 	assert.Equal(t, http.StatusOK, healthRecorder.Code)
 }
 
-func TestPreflightRequestsSpendNoAllowance(t *testing.T) {
+func TestRegisteredFeatures_PreflightRequestsSpendNoAllowance(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	mountProgram(t, engine)
@@ -246,7 +246,7 @@ func TestPreflightRequestsSpendNoAllowance(t *testing.T) {
 	assert.Equal(t, http.StatusOK, recorder.Code)
 }
 
-func TestLiveRoutesHoldALiveStreamPlace(t *testing.T) {
+func TestRegisteredFeatures_LiveRoutesHoldALiveStreamPlace(t *testing.T) {
 	testCases := []struct {
 		name string
 		path string
@@ -272,7 +272,7 @@ func TestLiveRoutesHoldALiveStreamPlace(t *testing.T) {
 	}
 }
 
-func TestInvalidTrustedProxiesStopStartup(t *testing.T) {
+func TestRegisterFeatures_InvalidTrustedProxiesStopStartup(t *testing.T) {
 	t.Setenv("TRUSTED_PROXY_CIDRS", "not-a-range")
 	gin.SetMode(gin.TestMode)
 

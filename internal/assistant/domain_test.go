@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestNewAssistantAskDomainKeepsTheQuestionWithoutTheBlanksAroundIt(t *testing.T) {
+func TestAssistantAskDomain_KeepsTheQuestionWithoutTheBlanksAroundIt(t *testing.T) {
 	testCases := []struct {
 		name             string
 		question         string
@@ -40,7 +40,7 @@ func TestNewAssistantAskDomainKeepsTheQuestionWithoutTheBlanksAroundIt(t *testin
 	}
 }
 
-func TestNewAssistantAskDomainRefusesAQuestionThatSaidNothing(t *testing.T) {
+func TestAssistantAskDomain_RefusesAQuestionThatSaidNothing(t *testing.T) {
 	testCases := []struct {
 		name     string
 		question string

@@ -159,7 +159,7 @@ func (r reachableObjects) followHandler(t *testing.T, handler reflect.Value) {
 
 // These objects remember something, limit something or take turns: a second one would remember its own version, double
 // the limit or let two do the same work, and nothing else would show it.
-func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
+func TestRegisteredFeatures_RoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 	t.Setenv("BACKGROUND_JOBS_ENABLED", "true")
 	t.Setenv("CONTRACT_ACCOUNT_API_KEY", "key")
 	t.Setenv("CONTRACT_ACCOUNT_API_SECRET", "secret")

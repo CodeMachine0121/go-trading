@@ -103,7 +103,7 @@ func (i interruptedWorkUnderTest) expectSweptOutside(liveReplicaNames []string) 
 		CancelUnfinishedOfRuns(mock.Anything, []uint{11, 12, 13, 14, 15}).Return(nil).Once()
 }
 
-func TestInterruptedWorkUseCaseAtStartupSparesOnlyOtherLiveReplicas(t *testing.T) {
+func TestInterruptedWorkUseCase_AtStartupSparesOnlyOtherLiveReplicas(t *testing.T) {
 	underTest := newInterruptedWorkUnderTest(t)
 	// Three missed beats of ten seconds make a replica gone; this one is left out of the spared list.
 	underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, sweptAt.Add(-30*time.Second)).
@@ -118,7 +118,7 @@ func TestInterruptedWorkUseCaseAtStartupSparesOnlyOtherLiveReplicas(t *testing.T
 	}, interrupted)
 }
 
-func TestInterruptedWorkUseCaseWhileServingSparesThisReplicaToo(t *testing.T) {
+func TestInterruptedWorkUseCase_WhileServingSparesThisReplicaToo(t *testing.T) {
 	underTest := newInterruptedWorkUnderTest(t)
 	underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, mock.Anything).
 		Return([]string{"replica-other"}, nil).Once()
@@ -129,7 +129,7 @@ func TestInterruptedWorkUseCaseWhileServingSparesThisReplicaToo(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestInterruptedWorkUseCaseSweepsNothingWhenItCannotTellWhoIsAlive(t *testing.T) {
+func TestInterruptedWorkUseCase_SweepsNothingWhenItCannotTellWhoIsAlive(t *testing.T) {
 	underTest := newInterruptedWorkUnderTest(t)
 	underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, mock.Anything).
 		Return(nil, errors.New("storage unavailable")).Once()
@@ -144,7 +144,7 @@ func TestInterruptedWorkUseCaseSweepsNothingWhenItCannotTellWhoIsAlive(t *testin
 	assert.Error(t, servingError)
 }
 
-func TestInterruptedWorkUseCaseStopsAtTheFirstSweepThatFails(t *testing.T) {
+func TestInterruptedWorkUseCase_StopsAtTheFirstSweepThatFails(t *testing.T) {
 	testCases := []struct {
 		name     string
 		arrange  func(underTest interruptedWorkUnderTest)
@@ -244,7 +244,7 @@ func TestInterruptedWorkUseCaseStopsAtTheFirstSweepThatFails(t *testing.T) {
 	}
 }
 
-func TestInterruptedWorkUseCaseBeatsUnderThisReplicasName(t *testing.T) {
+func TestInterruptedWorkUseCase_BeatsUnderThisReplicasName(t *testing.T) {
 	underTest := newInterruptedWorkUnderTest(t)
 	underTest.replicaHeartbeatRepository.EXPECT().Beat(mock.Anything, thisSweepingReplica, sweptAt).Return(nil).Once()
 

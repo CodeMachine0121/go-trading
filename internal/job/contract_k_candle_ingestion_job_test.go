@@ -89,7 +89,7 @@ func newContractJobUnderTestWith(
 	}
 }
 
-func TestTheContractJobBackfillsBeforeItStartsKeepingUp(t *testing.T) {
+func TestContractKCandleIngestionJob_TheContractJobBackfillsBeforeItStartsKeepingUp(t *testing.T) {
 	// A round overlapping the backfill would have both halves writing the same candle.
 	underTest := newContractJobUnderTest(t, []string{"BTCUSDT"})
 
@@ -99,7 +99,7 @@ func TestTheContractJobBackfillsBeforeItStartsKeepingUp(t *testing.T) {
 	assert.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
 }
 
-func TestTheContractJobKeepsRunningRoundsAtItsInterval(t *testing.T) {
+func TestContractKCandleIngestionJob_TheContractJobKeepsRunningRoundsAtItsInterval(t *testing.T) {
 	underTest := newContractJobUnderTest(t, []string{"BTCUSDT"})
 
 	underTest.job.Start(t.Context())
@@ -109,7 +109,7 @@ func TestTheContractJobKeepsRunningRoundsAtItsInterval(t *testing.T) {
 	assert.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
 }
 
-func TestTheContractJobWorksFromItsOwnCopyOfTheWatchlist(t *testing.T) {
+func TestContractKCandleIngestionJob_TheContractJobWorksFromItsOwnCopyOfTheWatchlist(t *testing.T) {
 	watchlist := []string{"BTCUSDT"}
 	underTest := newContractJobUnderTest(t, watchlist)
 	watchlist[0] = "SOLUSDT"
@@ -119,7 +119,7 @@ func TestTheContractJobWorksFromItsOwnCopyOfTheWatchlist(t *testing.T) {
 	assert.Equal(t, "BTCUSDT", nextFrom(t, underTest.backfillSymbols))
 }
 
-func TestAStoppedContractJobRunsNoFurtherRounds(t *testing.T) {
+func TestRepeatingRound_AStoppedContractJobRunsNoFurtherRounds(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		underTest := newContractJobUnderTest(t, []string{"BTCUSDT"})
 		underTest.job.Start(t.Context())
@@ -135,7 +135,7 @@ func TestAStoppedContractJobRunsNoFurtherRounds(t *testing.T) {
 	})
 }
 
-func TestAContractJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
+func TestContractKCandleIngestionJob_AContractJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		underTest := newContractJobUnderTest(t, []string{"BTCUSDT"})
 		ctx, abandon := context.WithCancel(t.Context())
@@ -151,7 +151,7 @@ func TestAContractJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
 	})
 }
 
-func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
+func TestContractKCandleIngestionJob_TheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 	// One contract failing must not take the round down.
 	candleRepository := contractkcandle.NewMockContractKCandleRepository(t)
 	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(t)
@@ -235,7 +235,7 @@ func contractJobReaching(
 	return ingestionJob
 }
 
-func TestTheContractJobSurvivesARoundItCouldNotEvenStart(t *testing.T) {
+func TestContractKCandleIngestionJob_TheContractJobSurvivesARoundItCouldNotEvenStart(t *testing.T) {
 	// An unreadable watchlist ends the round early; the job logs it and carries on.
 	readAttempts := make(chan struct{}, 64)
 	ingestionJob := contractJobReaching(t,
@@ -259,7 +259,7 @@ func TestTheContractJobSurvivesARoundItCouldNotEvenStart(t *testing.T) {
 	}
 }
 
-func TestTheContractJobWritesDownEveryCandleItHadToSkip(t *testing.T) {
+func TestContractKCandleIngestionJob_TheContractJobWritesDownEveryCandleItHadToSkip(t *testing.T) {
 	// A minute missing its mark price is skipped and named individually in the log.
 	rounds := make(chan struct{}, 64)
 	withoutMarkPrice := contractkcandle.ContractMarketKCandleVo{
@@ -296,7 +296,7 @@ func TestTheContractJobWritesDownEveryCandleItHadToSkip(t *testing.T) {
 	}
 }
 
-func TestTheContractJobFetchesNothingWhileThisReplicaIsOffDuty(t *testing.T) {
+func TestContractKCandleIngestionJob_TheContractJobFetchesNothingWhileThisReplicaIsOffDuty(t *testing.T) {
 	duty := newDuty(t, false)
 	underTest := newContractJobUnderTestWith(t, []string{"BTCUSDT"}, duty.application)
 
@@ -306,7 +306,7 @@ func TestTheContractJobFetchesNothingWhileThisReplicaIsOffDuty(t *testing.T) {
 	assert.Empty(t, underTest.stages)
 }
 
-func TestTheContractJobBackfillsAgainOnEveryReturnToDuty(t *testing.T) {
+func TestContractKCandleIngestionJob_TheContractJobBackfillsAgainOnEveryReturnToDuty(t *testing.T) {
 	duty := newDuty(t, true)
 	underTest := newContractJobUnderTestWith(t, []string{"BTCUSDT"}, duty.application)
 	underTest.job.Start(t.Context())
@@ -322,7 +322,7 @@ func TestTheContractJobBackfillsAgainOnEveryReturnToDuty(t *testing.T) {
 	assert.Equal(t, "scheduled round", nextFrom(t, underTest.stages))
 }
 
-func TestTheContractJobTriesABackfillThatCouldNotRunAgainNextRound(t *testing.T) {
+func TestContractKCandleIngestionJob_TheContractJobTriesABackfillThatCouldNotRunAgainNextRound(t *testing.T) {
 	recorded := captureRecords(t)
 	ingestionJob := contractJobReaching(t,
 		func() ([]tradingsymbol.ContractTradingSymbol, error) { return nil, errJob },

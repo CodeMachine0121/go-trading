@@ -23,7 +23,7 @@ import (
 
 // Comparing a number such as 1e100000000 takes many seconds and nothing can interrupt it, so it has to be refused while
 // the body is read. The controllers here have nothing behind them: a request that got any further would answer 500.
-func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing.T) {
+func TestSubmittedDecimal_EveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing.T) {
 	kCandleHandler := kcandle.NewKCandleHandler(nil)
 	contractKCandleController := contractkcandle.NewContractKCandleHandler(nil)
 	backtestHandler := backtest.NewBacktestHandler(nil)

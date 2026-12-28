@@ -137,7 +137,7 @@ func newAssistantRevisionUnderTest(
 
 // Go puts the package and the name of a type into the text a malformed argument is refused with, and the assistant
 // reads that text. The sentences are frozen: moving or renaming an argument type must not reach them.
-func TestAMalformedArgumentIsAnsweredWithTheSameTypeNames(t *testing.T) {
+func TestChartDrawingCreateAssistantQuery_AMalformedArgumentIsAnsweredWithTheSameTypeNames(t *testing.T) {
 	type malformedArgument struct{ arguments, expected string }
 	whole := func(typeName string) malformedArgument {
 		return malformedArgument{`[]`, "cannot unmarshal array into Go value of type assistantqueries." + typeName}
@@ -258,7 +258,7 @@ func declaredArgumentTypes(t *testing.T) []string {
 
 // Malformed arguments are refused before anything is read, so no application stands behind these queries. The assistant
 // corrects itself from the sentence, which is why every word of it is held.
-func TestAssistantQueriesNameWhatIsWrongWithMalformedArguments(t *testing.T) {
+func TestChartDrawingCreateAssistantQuery_AssistantQueriesNameWhatIsWrongWithMalformedArguments(t *testing.T) {
 	const (
 		refusal = "assistant query argument rejected: 參數不是合法的 JSON: "
 		// A query reads its arguments whole, while an applier reads them as a stream, so they end differently.

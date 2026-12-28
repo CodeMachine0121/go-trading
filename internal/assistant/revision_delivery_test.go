@@ -70,7 +70,7 @@ func (p pendingRevisionRouterUnderTest) expectAPendingRevisionOnAnUnchangedSubje
 		Return(strategyscript.RewriteTargetDto{ID: 1, UpdatedAt: revisedSubjectLastChangedAt}, nil).Once()
 }
 
-func TestPendingRevisionRouterConfirmAnswersWithTheConfirmedRevision(t *testing.T) {
+func TestAssistantPendingRevisionHandler_PendingRevisionRouterConfirmAnswersWithTheConfirmedRevision(t *testing.T) {
 	fixture := newPendingRevisionRouterUnderTest(t)
 	fixture.expectAPendingRevisionOnAnUnchangedSubject()
 	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "pending", "confirmed").
@@ -85,7 +85,7 @@ func TestPendingRevisionRouterConfirmAnswersWithTheConfirmedRevision(t *testing.
 		response.Body.String())
 }
 
-func TestPendingRevisionRouterRejectAnswersWithTheRejectedRevision(t *testing.T) {
+func TestAssistantPendingRevisionHandler_PendingRevisionRouterRejectAnswersWithTheRejectedRevision(t *testing.T) {
 	fixture := newPendingRevisionRouterUnderTest(t)
 	fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
 		Return(aWaitingStrategyScriptRevision(AssistantPendingRevisionPending), nil).Once()
@@ -98,7 +98,7 @@ func TestPendingRevisionRouterRejectAnswersWithTheRejectedRevision(t *testing.T)
 	assert.Contains(t, response.Body.String(), `"status":"rejected"`)
 }
 
-func TestPendingRevisionRouterIsBehindSignIn(t *testing.T) {
+func TestAssistantPendingRevisionHandler_PendingRevisionRouterIsBehindSignIn(t *testing.T) {
 	fixture := newPendingRevisionRouterUnderTest(t)
 
 	response := testsupport.RequestWithoutProof(fixture.engine, http.MethodPost, "/chat/pending-revisions/70/confirm", "")
@@ -106,7 +106,7 @@ func TestPendingRevisionRouterIsBehindSignIn(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, response.Code)
 }
 
-func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
+func TestAssistantPendingRevisionHandler_PendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 	testCases := []struct {
 		name           string
 		target         string

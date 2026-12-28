@@ -16,7 +16,7 @@ func recordedRounds(limit int, spent int) AssistantQueryRoundsDomain {
 	return rounds
 }
 
-func TestAssistantQueryRoundsAllowsUpToTheLimitAndNoFurther(t *testing.T) {
+func TestAssistantQueryRoundsDomain_AllowsUpToTheLimitAndNoFurther(t *testing.T) {
 	testCases := []struct {
 		name                 string
 		limit                int
@@ -52,7 +52,7 @@ func TestAssistantQueryRoundsAllowsUpToTheLimitAndNoFurther(t *testing.T) {
 	}
 }
 
-func TestAssistantQueryRoundsLeavesTheCountItWasAskedFromAlone(t *testing.T) {
+func TestAssistantQueryRoundsDomain_LeavesTheCountItWasAskedFromAlone(t *testing.T) {
 	// Recording must not mutate the value the caller holds, since it is checked several times per answer.
 	rounds := NewAssistantQueryRoundsDomain(1)
 
@@ -64,7 +64,7 @@ func TestAssistantQueryRoundsLeavesTheCountItWasAskedFromAlone(t *testing.T) {
 	assert.False(t, recorded.Allows())
 }
 
-func TestAssistantQueryRoundsRemainingNeverGoesBelowNone(t *testing.T) {
+func TestAssistantQueryRoundsDomain_RemainingNeverGoesBelowNone(t *testing.T) {
 	// Asking for five with two left lets the first two through; a negative count would make the slice panic.
 	rounds := NewAssistantQueryRoundsDomain(2).Record(5)
 
@@ -72,7 +72,7 @@ func TestAssistantQueryRoundsRemainingNeverGoesBelowNone(t *testing.T) {
 	assert.False(t, rounds.Allows())
 }
 
-func TestAssistantQueryRoundsRecordsAWholeRoundAtOnce(t *testing.T) {
+func TestAssistantQueryRoundsDomain_RecordsAWholeRoundAtOnce(t *testing.T) {
 	// Queries are counted one by one, not by the round.
 	rounds := NewAssistantQueryRoundsDomain(8).Record(3)
 

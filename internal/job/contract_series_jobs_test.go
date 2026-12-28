@@ -138,7 +138,7 @@ func everySeriesJob() map[string]func(t *testing.T) seriesJobUnderTest {
 	}
 }
 
-func TestEverySeriesJobRunsARoundOnStartAndThenEveryInterval(t *testing.T) {
+func TestContractFundingRateIngestionJob_EverySeriesJobRunsARoundOnStartAndThenEveryInterval(t *testing.T) {
 	for name, build := range everySeriesJob() {
 		t.Run(name, func(t *testing.T) {
 			underTest := build(t)
@@ -152,7 +152,7 @@ func TestEverySeriesJobRunsARoundOnStartAndThenEveryInterval(t *testing.T) {
 	}
 }
 
-func TestEverySeriesJobRunsTheStartRoundBeforeTheFirstTick(t *testing.T) {
+func TestContractFundingRateIngestionJob_EverySeriesJobRunsTheStartRoundBeforeTheFirstTick(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		underTest := newFundingRateJobUnderTest(t, onDuty(t), nil, nil)
 		started := time.Now()
@@ -164,7 +164,7 @@ func TestEverySeriesJobRunsTheStartRoundBeforeTheFirstTick(t *testing.T) {
 	})
 }
 
-func TestAStoppedSeriesJobRunsNoFurtherRounds(t *testing.T) {
+func TestContractFundingRateIngestionJob_AStoppedSeriesJobRunsNoFurtherRounds(t *testing.T) {
 	for name, build := range everySeriesJob() {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -184,7 +184,7 @@ func TestAStoppedSeriesJobRunsNoFurtherRounds(t *testing.T) {
 	}
 }
 
-func TestASeriesJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
+func TestContractPositionStatisticIngestionJob_ASeriesJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		underTest := newPositionStatisticJobUnderTest(t, onDuty(t), nil)
 		ctx, abandon := context.WithCancel(t.Context())
@@ -200,7 +200,7 @@ func TestASeriesJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
 	})
 }
 
-func TestTheSeriesJobsWriteDownWhatWentWrongWithoutStopping(t *testing.T) {
+func TestContractFundingRateIngestionJob_TheSeriesJobsWriteDownWhatWentWrongWithoutStopping(t *testing.T) {
 	testCases := []struct {
 		name     string
 		build    func(t *testing.T) seriesJobUnderTest
@@ -266,7 +266,7 @@ func fundingRateJobWithASlowRound(t *testing.T) (startableJob, chan string, chan
 	return fundingRateJob, rounds, release
 }
 
-func TestASeriesJobStoppedDuringALongRoundRunsNoRoundAfterIt(t *testing.T) {
+func TestContractFundingRateIngestionJob_ASeriesJobStoppedDuringALongRoundRunsNoRoundAfterIt(t *testing.T) {
 	// A tick piles up behind the running round, so on release the tick and stop race in select; repetition covers both
 	// outcomes.
 	stoppings := []struct {
@@ -330,7 +330,7 @@ func newMarginTierRefreshJobUnderTest(
 	return seriesJobUnderTest{job: refreshJob, rounds: rounds}
 }
 
-func TestTheMaintenanceMarginJobRefreshesOnStartAndEveryIntervalAndSaysWhatHappened(t *testing.T) {
+func TestContractMaintenanceMarginTierRefreshJob_TheMaintenanceMarginJobRefreshesOnStartAndEveryIntervalAndSaysWhatHappened(t *testing.T) {
 	sensibleTier := contractmarketdata.ContractMaintenanceMarginTierVo{
 		Tier: 1, NotionalFloor: decimal.Zero, NotionalCap: decimal.RequireFromString("50000"),
 		MaintenanceMarginRate: decimal.RequireFromString("0.004"), MaximumLeverage: 125,
@@ -364,7 +364,7 @@ func TestTheMaintenanceMarginJobRefreshesOnStartAndEveryIntervalAndSaysWhatHappe
 	}
 }
 
-func TestEverySeriesJobDoesNothingWhileThisReplicaIsOffDuty(t *testing.T) {
+func TestRepeatingRound_EverySeriesJobDoesNothingWhileThisReplicaIsOffDuty(t *testing.T) {
 	builders := map[string]func(*replica.JobLeadershipUseCase) seriesJobUnderTest{
 		"資金費率": func(duty *replica.JobLeadershipUseCase) seriesJobUnderTest {
 			return newFundingRateJobUnderTest(t, duty, nil, nil)

@@ -164,7 +164,7 @@ func (m *malformedBodies) Add(requestType reflect.Type, place func(value string)
 // Go puts the package and the name of a type into the text a malformed body is refused with, and that text is an answer
 // of the API. The recorded answers are frozen: moving or renaming a type must not reach them. The handlers run on their
 // own here, because the sign-in in front of them needs a database; a body they could read would answer 500.
-func TestAMalformedBodyIsAnsweredWithTheSameTypeNames(t *testing.T) {
+func TestRegisteredFeatures_AMalformedBodyIsAnsweredWithTheSameTypeNames(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.Use(gin.CustomRecovery(func(context *gin.Context, _ any) {

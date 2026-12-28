@@ -30,7 +30,7 @@ func conversationOf(exchangeCount int) Conversation {
 	}
 }
 
-func TestConversationDomainShowsTheAssistantAtMostTheRecentLimit(t *testing.T) {
+func TestConversationDomain_ShowsTheAssistantAtMostTheRecentLimit(t *testing.T) {
 	testCases := []struct {
 		name                 string
 		exchangeCount        int
@@ -78,7 +78,7 @@ func TestConversationDomainShowsTheAssistantAtMostTheRecentLimit(t *testing.T) {
 	}
 }
 
-func TestConversationDomainShowsTheAssistantOnlyQuestionsAndAnswers(t *testing.T) {
+func TestConversationDomain_ShowsTheAssistantOnlyQuestionsAndAnswers(t *testing.T) {
 	// Earlier lookups are not resent; they were only needed while that answer was written.
 	conversation := conversationOf(1)
 	conversation.Turns[0].Queries = []AssistantQueryRecord{
@@ -95,7 +95,7 @@ func TestConversationDomainShowsTheAssistantOnlyQuestionsAndAnswers(t *testing.T
 	}
 }
 
-func TestConversationDomainToDtoKeepsEveryMessageEverSaid(t *testing.T) {
+func TestConversationDomain_ToDtoKeepsEveryMessageEverSaid(t *testing.T) {
 	// The assistant's memory is trimmed but the reader's record is not.
 	conversationDto := conversationOf(13).ToDomain().ToDto()
 
@@ -107,7 +107,7 @@ func TestConversationDomainToDtoKeepsEveryMessageEverSaid(t *testing.T) {
 	assert.Equal(t, "回答 13", conversationDto.Messages[25].Content)
 }
 
-func TestConversationDomainToDtoHandsOutTimesInUniversalTime(t *testing.T) {
+func TestConversationDomain_ToDtoHandsOutTimesInUniversalTime(t *testing.T) {
 	conversation := conversationOf(1)
 	elsewhere := time.FixedZone("UTC+8", 8*60*60)
 	conversation.LastActiveAt = conversation.LastActiveAt.In(elsewhere)
@@ -119,7 +119,7 @@ func TestConversationDomainToDtoHandsOutTimesInUniversalTime(t *testing.T) {
 	assert.Equal(t, time.UTC, conversationDto.Messages[0].CreatedAt.Location())
 }
 
-func TestConversationDomainToSummaryDtoCountsWhatIsInIt(t *testing.T) {
+func TestConversationDomain_ToSummaryDtoCountsWhatIsInIt(t *testing.T) {
 	summaryDto := conversationOf(3).ToDomain().ToSummaryDto()
 
 	assert.Equal(t, uint(7), summaryDto.ID)
@@ -127,7 +127,7 @@ func TestConversationDomainToSummaryDtoCountsWhatIsInIt(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 9, 4, 10, 3, 0, 0, time.UTC), summaryDto.LastActiveAt)
 }
 
-func TestConversationDomainToSummaryDtoCountsNothingAsNothing(t *testing.T) {
+func TestConversationDomain_ToSummaryDtoCountsNothingAsNothing(t *testing.T) {
 	summaryDto := conversationOf(0).ToDomain().ToSummaryDto()
 
 	assert.Equal(t, 0, summaryDto.MessageCount)
@@ -143,7 +143,7 @@ func conversationEndingWith(turn AssistantTurn) Conversation {
 	return conversation
 }
 
-func TestConversationDomainToDtoSaysWhatStateEachExchangeIsIn(t *testing.T) {
+func TestConversationDomain_ToDtoSaysWhatStateEachExchangeIsIn(t *testing.T) {
 	// Unfinished exchanges must be shown with their state, or the reader sees a blank and asks again.
 	testCases := []struct {
 		name                  string
@@ -204,7 +204,7 @@ func TestConversationDomainToDtoSaysWhatStateEachExchangeIsIn(t *testing.T) {
 	}
 }
 
-func TestConversationDomainDoesNotShowTheAssistantAQuestionThatWasNeverAnswered(t *testing.T) {
+func TestConversationDomain_DoesNotShowTheAssistantAQuestionThatWasNeverAnswered(t *testing.T) {
 	// An unanswered question would read to the assistant as one it declined.
 	conversation := conversationEndingWith(AssistantTurn{
 		Ask: "壞掉的那句", Status: string(AssistantTurnFailed),
@@ -219,7 +219,7 @@ func TestConversationDomainDoesNotShowTheAssistantAQuestionThatWasNeverAnswered(
 	assert.Equal(t, "回答 1", recentMessages[1].Content)
 }
 
-func TestConversationDomainKnowsWhetherAnAnswerIsStillBeingWritten(t *testing.T) {
+func TestConversationDomain_KnowsWhetherAnAnswerIsStillBeingWritten(t *testing.T) {
 	// Only an in-flight exchange blocks the next question; a failed one has nothing still being written.
 	testCases := []struct {
 		name             string
@@ -244,7 +244,7 @@ func TestConversationDomainKnowsWhetherAnAnswerIsStillBeingWritten(t *testing.T)
 	}
 }
 
-func TestConversationDomainReadsAnExchangeStoredBeforeStatesExistedAsAnswered(t *testing.T) {
+func TestConversationDomain_ReadsAnExchangeStoredBeforeStatesExistedAsAnswered(t *testing.T) {
 	// Legacy rows with no status and a full answer read as answered.
 	conversationDto := conversationOf(1).ToDomain().ToDto()
 
@@ -253,7 +253,7 @@ func TestConversationDomainReadsAnExchangeStoredBeforeStatesExistedAsAnswered(t 
 	assert.Equal(t, "回答 1", conversationDto.Messages[1].Content)
 }
 
-func TestConversationDomainToDtoCarriesWhatAnAnswerCost(t *testing.T) {
+func TestConversationDomain_ToDtoCarriesWhatAnAnswerCost(t *testing.T) {
 	// This record is the only place the query counts survive.
 	conversation := conversationEndingWith(AssistantTurn{
 		Ask: "查到底", Answer: "只查到這些", Status: string(AssistantTurnAnswered),
@@ -275,7 +275,7 @@ func TestConversationDomainToDtoCarriesWhatAnAnswerCost(t *testing.T) {
 	assert.Equal(t, 0, conversationDto.Messages[2].Usage)
 }
 
-func TestConversationDomainToDtoKeepsFinishedAndUnfinishedExchangesInOrder(t *testing.T) {
+func TestConversationDomain_ToDtoKeepsFinishedAndUnfinishedExchangesInOrder(t *testing.T) {
 	// The unfinished exchange is read back in order as the last one, not hoisted or dropped.
 	conversation := conversationOf(3)
 	for index := range conversation.Turns {
@@ -332,7 +332,7 @@ func anOutcome(name string, outcome string, rejected bool) AssistantQueryExchang
 	return AssistantQueryExchangeVo{Call: aCall(name), Outcome: outcome, Rejected: rejected}
 }
 
-func TestAssistantExchangeRequestPutsTheQuestionAfterWhatCameBefore(t *testing.T) {
+func TestAssistantExchangeDomain_RequestPutsTheQuestionAfterWhatCameBefore(t *testing.T) {
 	request := anExchange(8).Request()
 
 	require.Len(t, request.Messages, 3)
@@ -345,7 +345,7 @@ func TestAssistantExchangeRequestPutsTheQuestionAfterWhatCameBefore(t *testing.T
 	assert.Empty(t, request.Rounds)
 }
 
-func TestAssistantExchangeShowsTheAssistantWhatItHasAlreadyLookedAt(t *testing.T) {
+func TestAssistantExchangeDomain_ShowsTheAssistantWhatItHasAlreadyLookedAt(t *testing.T) {
 	exchange := anExchange(8).RecordRound("", aRound(
 		anOutcome("list_trading_symbols", `{"symbols":["BTCUSDT"]}`, false)))
 
@@ -358,7 +358,7 @@ func TestAssistantExchangeShowsTheAssistantWhatItHasAlreadyLookedAt(t *testing.T
 	assert.False(t, request.Rounds[0].Exchanges[0].Rejected)
 }
 
-func TestAssistantExchangeKeepsWhatTheAssistantSaidOnTheWay(t *testing.T) {
+func TestAssistantExchangeDomain_KeepsWhatTheAssistantSaidOnTheWay(t *testing.T) {
 	// The thinking goes back with the query request, or the assistant's next round would continue from a thought it
 	// cannot see.
 	exchange := anExchange(8).RecordRound(
@@ -371,7 +371,7 @@ func TestAssistantExchangeKeepsWhatTheAssistantSaidOnTheWay(t *testing.T) {
 	assert.Equal(t, "我先看一下系統裡既有策略腳本的算式寫法。", request.Rounds[0].Narration)
 }
 
-func TestAssistantExchangeKeepsOneRoundsLookupsTogether(t *testing.T) {
+func TestAssistantExchangeDomain_KeepsOneRoundsLookupsTogether(t *testing.T) {
 	// Asking three things in a round is still one round; sending them back apart would teach the assistant not to ask
 	// several things at once.
 	exchange := anExchange(8).RecordRound("一次查三件", aRound(
@@ -385,7 +385,7 @@ func TestAssistantExchangeKeepsOneRoundsLookupsTogether(t *testing.T) {
 	assert.Len(t, request.Rounds[0].Exchanges, 3)
 }
 
-func TestAssistantExchangeCountsEveryLookupInARound(t *testing.T) {
+func TestAssistantExchangeDomain_CountsEveryLookupInARound(t *testing.T) {
 	// Queries are counted one by one, not by the round.
 	exchange := anExchange(8).RecordRound("", aRound(
 		anOutcome("a", "{}", false),
@@ -398,7 +398,7 @@ func TestAssistantExchangeCountsEveryLookupInARound(t *testing.T) {
 	assert.Equal(t, 3, exchange.ToAnsweredTurn(theTurnID, "答完了").QueryCount)
 }
 
-func TestAssistantExchangeRecordsNothingForARoundThatLookedAtNothing(t *testing.T) {
+func TestAssistantExchangeDomain_RecordsNothingForARoundThatLookedAtNothing(t *testing.T) {
 	// A round without a query leaves no record.
 	exchange := anExchange(8).RecordRound("只是說說話", aRound())
 
@@ -406,7 +406,7 @@ func TestAssistantExchangeRecordsNothingForARoundThatLookedAtNothing(t *testing.
 	assert.Equal(t, 0, exchange.ToAnsweredTurn(theTurnID, "答完了").QueryCount)
 }
 
-func TestAssistantExchangeTellsTheAssistantWhenItsQueriesAreSpent(t *testing.T) {
+func TestAssistantExchangeDomain_TellsTheAssistantWhenItsQueriesAreSpent(t *testing.T) {
 	// Telling the assistant lets it answer with what it has instead of asking again.
 	exchange := anExchange(1).RecordRound("", aRound(
 		anOutcome("list_trading_symbols", "{}", false)))
@@ -415,7 +415,7 @@ func TestAssistantExchangeTellsTheAssistantWhenItsQueriesAreSpent(t *testing.T) 
 	assert.True(t, exchange.Request().QueryLimitReached)
 }
 
-func TestAssistantExchangeAllowsOnlyAsManyLookupsAsItHasLeft(t *testing.T) {
+func TestAssistantExchangeDomain_AllowsOnlyAsManyLookupsAsItHasLeft(t *testing.T) {
 	// Asking for five with two left lets the first two through.
 	exchange := anExchange(3).RecordRound("", aRound(anOutcome("a", "{}", false)))
 
@@ -428,13 +428,13 @@ func TestAssistantExchangeAllowsOnlyAsManyLookupsAsItHasLeft(t *testing.T) {
 	assert.Equal(t, "c", allowed[1].Name)
 }
 
-func TestAssistantExchangeAllowsEveryLookupWhenThereIsRoom(t *testing.T) {
+func TestAssistantExchangeDomain_AllowsEveryLookupWhenThereIsRoom(t *testing.T) {
 	allowed := anExchange(8).AllowedCalls([]AssistantQueryCallVo{aCall("a"), aCall("b")})
 
 	assert.Len(t, allowed, 2)
 }
 
-func TestAssistantExchangeAddsUpWhatEveryRoundTripCost(t *testing.T) {
+func TestAssistantExchangeDomain_AddsUpWhatEveryRoundTripCost(t *testing.T) {
 	// Lookup-only round trips still count toward usage.
 	exchange := anExchange(8).RecordUsage(100).RecordUsage(150).RecordUsage(50)
 
@@ -443,7 +443,7 @@ func TestAssistantExchangeAddsUpWhatEveryRoundTripCost(t *testing.T) {
 	assert.Equal(t, 300, turn.Usage)
 }
 
-func TestAssistantExchangeToStartedTurnReservesThePlaceTheAnswerWillGo(t *testing.T) {
+func TestAssistantExchangeDomain_ToStartedTurnReservesThePlaceTheAnswerWillGo(t *testing.T) {
 	// Written before the assistant is asked, so an in-progress answer is visible and a restart can sweep it up.
 	exchange := anExchange(8)
 
@@ -458,7 +458,7 @@ func TestAssistantExchangeToStartedTurnReservesThePlaceTheAnswerWillGo(t *testin
 	assert.Equal(t, time.Date(2026, 9, 4, 10, 30, 0, 0, time.UTC), turn.CreatedAt)
 }
 
-func TestAssistantExchangeToFailedTurnChargesNobodyForAnAnswerTheyNeverGot(t *testing.T) {
+func TestAssistantExchangeDomain_ToFailedTurnChargesNobodyForAnAnswerTheyNeverGot(t *testing.T) {
 	// A failed exchange records zero usage so repeated failures can't spend someone's daily allowance without an
 	// answer.
 	exchange := anExchange(8).RecordUsage(120).RecordRound("", aRound(
@@ -474,7 +474,7 @@ func TestAssistantExchangeToFailedTurnChargesNobodyForAnAnswerTheyNeverGot(t *te
 	assert.Empty(t, turn.Queries)
 }
 
-func TestAssistantExchangeToAnsweredTurnIsWhatWillBeStored(t *testing.T) {
+func TestAssistantExchangeDomain_ToAnsweredTurnIsWhatWillBeStored(t *testing.T) {
 	exchange := anExchange(8).
 		RecordUsage(120).
 		RecordRound("", aRound(
@@ -502,7 +502,7 @@ func TestAssistantExchangeToAnsweredTurnIsWhatWillBeStored(t *testing.T) {
 	assert.True(t, turn.Queries[1].Rejected)
 }
 
-func TestAssistantExchangeToAnsweredTurnMarksAnAnswerThatRanOutOfQueries(t *testing.T) {
+func TestAssistantExchangeDomain_ToAnsweredTurnMarksAnAnswerThatRanOutOfQueries(t *testing.T) {
 	// Recorded so an answer that stopped early is distinguishable from a poor one.
 	exchange := anExchange(2).
 		RecordRound("", aRound(anOutcome("list_trading_symbols", "{}", false))).
@@ -514,7 +514,7 @@ func TestAssistantExchangeToAnsweredTurnMarksAnAnswerThatRanOutOfQueries(t *test
 	assert.Equal(t, 2, turn.QueryCount)
 }
 
-func TestAssistantExchangeToStartedTurnStoresTheMomentInUniversalTime(t *testing.T) {
+func TestAssistantExchangeDomain_ToStartedTurnStoresTheMomentInUniversalTime(t *testing.T) {
 	elsewhere := time.FixedZone("UTC+8", 8*60*60)
 
 	turn := anExchange(8).ToStartedTurn(time.Date(2026, 9, 4, 18, 0, 0, 0, elsewhere), "replica-a")
@@ -523,7 +523,7 @@ func TestAssistantExchangeToStartedTurnStoresTheMomentInUniversalTime(t *testing
 	assert.Equal(t, time.UTC, turn.CreatedAt.Location())
 }
 
-func TestAssistantExchangeLeavesTheValueItWasAskedFromAlone(t *testing.T) {
+func TestAssistantExchangeDomain_LeavesTheValueItWasAskedFromAlone(t *testing.T) {
 	exchange := anExchange(8)
 
 	recorded := exchange.RecordUsage(100).RecordRound("", aRound(
@@ -534,7 +534,7 @@ func TestAssistantExchangeLeavesTheValueItWasAskedFromAlone(t *testing.T) {
 	assert.Len(t, recorded.Request().Rounds, 1)
 }
 
-func TestDailyUsageAllowanceIsSpentOnceItIsReached(t *testing.T) {
+func TestDailyUsageAllowanceDomain_IsSpentOnceItIsReached(t *testing.T) {
 	testCases := []struct {
 		name              string
 		allowance         int
@@ -563,7 +563,7 @@ func TestDailyUsageAllowanceIsSpentOnceItIsReached(t *testing.T) {
 	}
 }
 
-func TestDailyUsageAllowanceCutsTheDayAtUniversalMidnight(t *testing.T) {
+func TestDailyUsageAllowanceDomain_CutsTheDayAtUniversalMidnight(t *testing.T) {
 	testCases := []struct {
 		name               string
 		now                time.Time
@@ -627,7 +627,7 @@ func aPendingRevisionRow(id uint, status AssistantPendingRevisionStatusVo) Assis
 	}
 }
 
-func TestConversationDomainToDtoCarriesEachExchangesProposalsOnItsLastMessage(t *testing.T) {
+func TestConversationDomain_ToDtoCarriesEachExchangesProposalsOnItsLastMessage(t *testing.T) {
 	testCases := []struct {
 		name                    string
 		status                  string
@@ -674,7 +674,7 @@ func TestConversationDomainToDtoCarriesEachExchangesProposalsOnItsLastMessage(t 
 	}
 }
 
-func TestConversationDomainToDtoCarriesNoProposalsWhenThereAreNone(t *testing.T) {
+func TestConversationDomain_ToDtoCarriesNoProposalsWhenThereAreNone(t *testing.T) {
 	conversationDto := conversationOf(1).ToDomain().ToDto()
 
 	payload, err := json.Marshal(conversationDto)
@@ -683,7 +683,7 @@ func TestConversationDomainToDtoCarriesNoProposalsWhenThereAreNone(t *testing.T)
 	assert.NotContains(t, string(payload), "pendingRevisions")
 }
 
-func TestAssistantRevisionProposalDomainWritesNowOnlyWhatTheAssistantCreatedHereAndNoBotUses(t *testing.T) {
+func TestAssistantRevisionProposalDomain_WritesNowOnlyWhatTheAssistantCreatedHereAndNoBotUses(t *testing.T) {
 	testCases := []struct {
 		name                    string
 		createdInConversation   bool

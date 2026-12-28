@@ -279,8 +279,8 @@ var jobDays = []struct {
 		}},
 }
 
-// TestEveryJobKeepsItsSchedule runs every job through every day on a clock that only moves when all wait.
-func TestEveryJobKeepsItsSchedule(t *testing.T) {
+// TestJobSchedule_EveryJobKeepsItsOwn runs every job through every day on a clock that only moves when all wait.
+func TestJobSchedule_EveryJobKeepsItsOwn(t *testing.T) {
 	written := bytes.Buffer{}
 	outputBefore, flagsBefore := log.Writer(), log.Flags()
 	log.SetFlags(0)

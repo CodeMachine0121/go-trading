@@ -8,7 +8,7 @@ import (
 )
 
 // Saving a whole board can erase what the person drew by hand, so a connector's sign-in counts for nothing there.
-func TestSavingAWholeChartDrawingBoardRefusesConnectors(t *testing.T) {
+func TestRegisteredFeatures_SavingAWholeChartDrawingBoardRefusesConnectors(t *testing.T) {
 	engine := newMountedEngine(t)
 
 	assert.Equal(t, http.StatusUnauthorized,
@@ -19,7 +19,7 @@ func TestSavingAWholeChartDrawingBoardRefusesConnectors(t *testing.T) {
 }
 
 // A connector reads the board and draws or removes only the assistant's own drawings.
-func TestConnectorsReachTheAssistantDrawingRoutes(t *testing.T) {
+func TestRegisteredFeatures_ConnectorsReachTheAssistantDrawingRoutes(t *testing.T) {
 	engine := newMountedEngine(t)
 	connectorProof := connectorAccessToken(t)
 

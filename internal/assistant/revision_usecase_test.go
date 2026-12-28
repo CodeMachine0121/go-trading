@@ -58,7 +58,7 @@ func (a assistantRevisionUseCaseUnderTest) expectAnUnchangedSubject() {
 		Return(strategyscript.RewriteTargetDto{ID: 1, UpdatedAt: revisedSubjectChangedAt}, nil).Once()
 }
 
-func TestAssistantRevisionUseCaseReviseReportsStorageFailures(t *testing.T) {
+func TestAssistantRevisionUseCase_ReviseReportsStorageFailures(t *testing.T) {
 	t.Run("asking whether the assistant created it here", func(t *testing.T) {
 		fixture := newAssistantRevisionUseCaseUnderTest(t)
 		fixture.expectAnUnchangedSubject()
@@ -86,7 +86,7 @@ func TestAssistantRevisionUseCaseReviseReportsStorageFailures(t *testing.T) {
 	})
 }
 
-func TestAssistantRevisionUseCaseReportsStorageFailuresWhileActingOnAProposal(t *testing.T) {
+func TestAssistantRevisionUseCase_ReportsStorageFailuresWhileActingOnAProposal(t *testing.T) {
 	testCases := []struct {
 		name string
 		act  func(fixture assistantRevisionUseCaseUnderTest) error
@@ -146,7 +146,7 @@ func TestAssistantRevisionUseCaseReportsStorageFailuresWhileActingOnAProposal(t 
 	}
 }
 
-func TestAssistantRevisionUseCaseConfirmReportsARefusedRewriteEvenWhenItCannotBeReopened(t *testing.T) {
+func TestAssistantRevisionUseCase_ConfirmReportsARefusedRewriteEvenWhenItCannotBeReopened(t *testing.T) {
 	// Both reasons reach the owner, so a proposal stuck as confirmed is not a silent failure.
 	fixture := newAssistantRevisionUseCaseUnderTest(t)
 	fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).Return(aPendingRevisionOwnedBy(1), nil).Once()
@@ -164,7 +164,7 @@ func TestAssistantRevisionUseCaseConfirmReportsARefusedRewriteEvenWhenItCannotBe
 	require.ErrorIs(t, err, errRevisionStorageUnreachable)
 }
 
-func TestAssistantRevisionUseCaseRefusesAProposalForAnAnonymousViewer(t *testing.T) {
+func TestAssistantRevisionUseCase_RefusesAProposalForAnAnonymousViewer(t *testing.T) {
 	// A proposal stored without an owner must not belong to every unauthenticated request.
 	fixture := newAssistantRevisionUseCaseUnderTest(t)
 	fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).Return(aPendingRevisionOwnedBy(0), nil).Once()
@@ -216,7 +216,7 @@ func (s strategyScriptAssistantQueriesUnderTest) expectStatusMove(from string, t
 		TransitionStatus(mock.Anything, proposedPendingRevisionID, from, to).Return(moved, nil).Once()
 }
 
-func TestStrategyScriptUpdateAssistantQueryOnlyProposesARewriteOfAScriptThePersonAlreadyHad(t *testing.T) {
+func TestStrategyScriptUpdateAssistantQuery_OnlyProposesARewriteOfAScriptThePersonAlreadyHad(t *testing.T) {
 	// Update is unstubbed, so writing the script would fail the test.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
@@ -242,7 +242,7 @@ func TestStrategyScriptUpdateAssistantQueryOnlyProposesARewriteOfAScriptThePerso
 	assert.Equal(t, []uint{assistantOrigin.ConversationID}, *fixture.revision.askedAboutConversations)
 }
 
-func TestStrategyScriptUpdateAssistantQueryRefusesContentThatCouldNeverBeWrittenWithoutProposingIt(t *testing.T) {
+func TestStrategyScriptUpdateAssistantQuery_RefusesContentThatCouldNeverBeWrittenWithoutProposingIt(t *testing.T) {
 	// Neither Save nor Update is stubbed: nothing may be proposed or written.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
@@ -254,7 +254,7 @@ func TestStrategyScriptUpdateAssistantQueryRefusesContentThatCouldNeverBeWritten
 	assert.Contains(t, err.Error(), "必須給策略腳本取一個名稱")
 }
 
-func TestStrategyScriptUpdateAssistantQueryProposesARewriteOfItsOwnScriptOnceABotUsesIt(t *testing.T) {
+func TestStrategyScriptUpdateAssistantQuery_ProposesARewriteOfItsOwnScriptOnceABotUsesIt(t *testing.T) {
 	// Created in this conversation, but a stopped bot's trading strategy names it.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	*fixture.revision.createdInConversation = true
@@ -271,7 +271,7 @@ func TestStrategyScriptUpdateAssistantQueryProposesARewriteOfItsOwnScriptOnceABo
 	assert.Contains(t, outcome, `"status":"pending"`)
 }
 
-func TestStrategyScriptCreateAssistantQueryRemembersWhatItCreatedInThisConversation(t *testing.T) {
+func TestStrategyScriptCreateAssistantQuery_RemembersWhatItCreatedInThisConversation(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		Return(aStoredStrategyScriptWithKnobs(8, "二十根均線"), nil).Once()
@@ -287,7 +287,7 @@ func TestStrategyScriptCreateAssistantQueryRemembersWhatItCreatedInThisConversat
 	assert.Equal(t, uint(8), createdSubject.SubjectID)
 }
 
-func TestAssistantRevisionUseCaseConfirmWritesTheProposedRewrite(t *testing.T) {
+func TestAssistantRevisionUseCase_ConfirmWritesTheProposedRewrite(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
 	fixture.expectTheProposal(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending))
@@ -308,7 +308,7 @@ func TestAssistantRevisionUseCaseConfirmWritesTheProposedRewrite(t *testing.T) {
 	assert.Equal(t, proposedPendingRevisionID, confirmed.ID)
 }
 
-func TestAssistantRevisionUseCaseConfirmRefusesWithoutWriting(t *testing.T) {
+func TestAssistantRevisionUseCase_ConfirmRefusesWithoutWriting(t *testing.T) {
 	// Update and every status move are unstubbed unless a case says so: none may happen.
 	someoneElsesProposal := aProposedStrategyScriptRewrite(AssistantPendingRevisionPending)
 	someoneElsesProposal.OwnerID = assistantViewerID + 1
@@ -362,7 +362,7 @@ func TestAssistantRevisionUseCaseConfirmRefusesWithoutWriting(t *testing.T) {
 	}
 }
 
-func TestAssistantRevisionUseCaseConfirmLeavesTheProposalPendingWhenTheRewriteIsRefused(t *testing.T) {
+func TestAssistantRevisionUseCase_ConfirmLeavesTheProposalPendingWhenTheRewriteIsRefused(t *testing.T) {
 	testCases := []struct {
 		name            string
 		botsUsingScript []strategybot.StrategyBot
@@ -411,7 +411,7 @@ func TestAssistantRevisionUseCaseConfirmLeavesTheProposalPendingWhenTheRewriteIs
 	}
 }
 
-func TestAssistantRevisionUseCaseConfirmLosingARaceReadsAsAlreadyHandled(t *testing.T) {
+func TestAssistantRevisionUseCase_ConfirmLosingARaceReadsAsAlreadyHandled(t *testing.T) {
 	// The other press moved it first; Update is unstubbed, so it must not be written twice.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
@@ -424,7 +424,7 @@ func TestAssistantRevisionUseCaseConfirmLosingARaceReadsAsAlreadyHandled(t *test
 	require.ErrorIs(t, err, ErrAssistantPendingRevisionResolved)
 }
 
-func TestAssistantRevisionUseCaseRejectWritesNothing(t *testing.T) {
+func TestAssistantRevisionUseCase_RejectWritesNothing(t *testing.T) {
 	// Update is unstubbed: a rejection never touches the script.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheProposal(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending))
@@ -437,7 +437,7 @@ func TestAssistantRevisionUseCaseRejectWritesNothing(t *testing.T) {
 	assert.Equal(t, "rejected", rejected.Status)
 }
 
-func TestAssistantRevisionUseCaseRejectRefusesWhatItMayNotReject(t *testing.T) {
+func TestAssistantRevisionUseCase_RejectRefusesWhatItMayNotReject(t *testing.T) {
 	someoneElsesProposal := aProposedStrategyScriptRewrite(AssistantPendingRevisionPending)
 	someoneElsesProposal.OwnerID = assistantViewerID + 1
 
@@ -471,7 +471,7 @@ func TestAssistantRevisionUseCaseRejectRefusesWhatItMayNotReject(t *testing.T) {
 	}
 }
 
-func TestAssistantRevisionUseCaseConfirmReportsAProposalThatIsNotThere(t *testing.T) {
+func TestAssistantRevisionUseCase_ConfirmReportsAProposalThatIsNotThere(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.revision.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(404)).
 		Return(AssistantPendingRevision{}, AssistantPendingRevisionNotFound(404)).Once()
@@ -481,7 +481,7 @@ func TestAssistantRevisionUseCaseConfirmReportsAProposalThatIsNotThere(t *testin
 	require.ErrorIs(t, err, ErrAssistantPendingRevisionNotFound)
 }
 
-func TestTradingStrategyUpdateAssistantQueryOnlyProposesARewriteOfAStrategyThePersonAlreadyHad(t *testing.T) {
+func TestTradingStrategyUpdateAssistantQuery_OnlyProposesARewriteOfAStrategyThePersonAlreadyHad(t *testing.T) {
 	// Save on the trading strategy is unstubbed, so writing it would fail the test.
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
@@ -513,7 +513,7 @@ const aTradingStrategyRewrite = `{
   "sellCondition": {"sourceLabel": "A", "signal": "sell"}
 }`
 
-func TestTradingStrategyCreateAssistantQueryRemembersWhatItCreatedInThisConversation(t *testing.T) {
+func TestTradingStrategyCreateAssistantQuery_RemembersWhatItCreatedInThisConversation(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).Once()
@@ -526,7 +526,7 @@ func TestTradingStrategyCreateAssistantQueryRemembersWhatItCreatedInThisConversa
 	assert.Equal(t, assistantTradingStrategyID, (*fixture.revision.createdSubjects)[0].SubjectID)
 }
 
-func TestStrategyScriptCreateAssistantQueryStillReportsTheCreationWhenItCannotBeRemembered(t *testing.T) {
+func TestStrategyScriptCreateAssistantQuery_StillReportsTheCreationWhenItCannotBeRemembered(t *testing.T) {
 	// Reporting a failure would make the assistant create the same script again.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	*fixture.revision.createdSubjectFailure = errors.New("storage unreachable")
@@ -540,7 +540,7 @@ func TestStrategyScriptCreateAssistantQueryStillReportsTheCreationWhenItCannotBe
 	assert.Contains(t, outcome, "二十根均線")
 }
 
-func TestStrategyScriptUpdateAssistantQueryReportsAProposalThatCouldNotBeStored(t *testing.T) {
+func TestStrategyScriptUpdateAssistantQuery_ReportsAProposalThatCouldNotBeStored(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
 	storageFailure := errors.New("storage unreachable")
@@ -552,7 +552,7 @@ func TestStrategyScriptUpdateAssistantQueryReportsAProposalThatCouldNotBeStored(
 	require.ErrorIs(t, err, storageFailure)
 }
 
-func TestAssistantRevisionUseCaseConfirmReportsASubjectThatIsGoneAndLeavesItPending(t *testing.T) {
+func TestAssistantRevisionUseCase_ConfirmReportsASubjectThatIsGoneAndLeavesItPending(t *testing.T) {
 	// No status move is stubbed: the proposal must stay pending so the owner can reject it.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheProposal(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending))
@@ -565,7 +565,7 @@ func TestAssistantRevisionUseCaseConfirmReportsASubjectThatIsGoneAndLeavesItPend
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
 
-func TestAssistantRevisionUseCaseRefusesAKindNobodyCarriesOut(t *testing.T) {
+func TestAssistantRevisionUseCase_RefusesAKindNobodyCarriesOut(t *testing.T) {
 	unknownKindProposal := aProposedStrategyScriptRewrite(AssistantPendingRevisionPending)
 	unknownKindProposal.SubjectKind = "strategyBot"
 
@@ -589,7 +589,7 @@ func TestAssistantRevisionUseCaseRefusesAKindNobodyCarriesOut(t *testing.T) {
 	})
 }
 
-func TestAssistantRevisionAppliersRefuseContentTheyCannotRead(t *testing.T) {
+func TestAssistantRevisionUseCase_AppliersRefuseContentTheyCannotRead(t *testing.T) {
 	strategyScriptFixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	tradingStrategyFixture := newTradingStrategyAssistantQueriesUnderTest(t)
 
@@ -617,7 +617,7 @@ func TestAssistantRevisionAppliersRefuseContentTheyCannotRead(t *testing.T) {
 	}
 }
 
-func TestAssistantRevisionUseCaseConfirmOfATradingStrategyIsRefusedWhileABotRunsIt(t *testing.T) {
+func TestAssistantRevisionUseCase_ConfirmOfATradingStrategyIsRefusedWhileABotRunsIt(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	storedStrategy := aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID)
 	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, assistantTradingStrategyID).
@@ -652,7 +652,7 @@ func TestAssistantRevisionUseCaseConfirmOfATradingStrategyIsRefusedWhileABotRuns
 	assert.Contains(t, err.Error(), "夜班")
 }
 
-func TestAssistantRevisionAppliersRefuseToWriteContentTheyCannotRead(t *testing.T) {
+func TestStrategyScriptRevisionApplier_AssistantRevisionAppliersRefuseToWriteContentTheyCannotRead(t *testing.T) {
 	testCases := map[string]func() (string, error){
 		"a strategy script": func() (string, error) {
 			return NewStrategyScriptRevisionApplier(nil).Apply(t.Context(), assistantViewerID, `not json`)
@@ -671,7 +671,7 @@ func TestAssistantRevisionAppliersRefuseToWriteContentTheyCannotRead(t *testing.
 	}
 }
 
-func TestAssistantRevisionUseCaseConfirmOfOneProposalVoidsTheOtherOnTheSameScript(t *testing.T) {
+func TestAssistantRevisionUseCase_ConfirmOfOneProposalVoidsTheOtherOnTheSameScript(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	storedScript := aStoredStrategyScriptWithKnobs(1, "二十根均線")
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
@@ -700,7 +700,7 @@ func TestAssistantRevisionUseCaseConfirmOfOneProposalVoidsTheOtherOnTheSameScrip
 	assert.Contains(t, secondError.Error(), "提出這筆修改之後，它已經被改過了，請請助手重新提出")
 }
 
-func TestAssistantRevisionUseCaseConfirmHandsTheProposalBackEvenWhenThePressIsAbandoned(t *testing.T) {
+func TestAssistantRevisionUseCase_ConfirmHandsTheProposalBackEvenWhenThePressIsAbandoned(t *testing.T) {
 	// The press is cancelled while the rewrite runs; the hand-back must still reach storage.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
@@ -729,7 +729,7 @@ func TestAssistantRevisionUseCaseConfirmHandsTheProposalBackEvenWhenThePressIsAb
 	assert.True(t, handedBack, "the revision must be pending again so the owner can press once more")
 }
 
-func TestAssistantRevisionAppliersRefuseFieldsTheirCapabilityDoesNotTake(t *testing.T) {
+func TestAssistantRevisionUseCase_AppliersRefuseFieldsTheirCapabilityDoesNotTake(t *testing.T) {
 	// Proposed content is shown to the owner verbatim, so nothing in it may be silently dropped on writing.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 
@@ -740,7 +740,7 @@ func TestAssistantRevisionAppliersRefuseFieldsTheirCapabilityDoesNotTake(t *test
 	assert.Contains(t, err.Error(), "ownerId")
 }
 
-func TestAssistantRevisionAppliersRefuseAnythingAfterTheArguments(t *testing.T) {
+func TestAssistantRevisionUseCase_AppliersRefuseAnythingAfterTheArguments(t *testing.T) {
 	// A second object would be shown to the owner but never written, and would break reading the conversation back.
 	strategyScriptFixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	tradingStrategyFixture := newTradingStrategyAssistantQueriesUnderTest(t)
@@ -770,7 +770,7 @@ func TestAssistantRevisionAppliersRefuseAnythingAfterTheArguments(t *testing.T) 
 	}
 }
 
-func TestStrategyScriptUpdateAssistantQueryCannotProposeRewritingAMarketplaceCopy(t *testing.T) {
+func TestStrategyScriptUpdateAssistantQuery_CannotProposeRewritingAMarketplaceCopy(t *testing.T) {
 	// Neither Save nor Update is stubbed: nothing may be proposed or written.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	copied := aStoredStrategyScriptWithKnobs(1, "二十根均線")
@@ -822,7 +822,7 @@ func aStoredPendingRevision(
 	}
 }
 
-func TestAStoredStrategyScriptRevisionIsWrittenAsItWasProposed(t *testing.T) {
+func TestAssistantRevisionUseCase_AStoredStrategyScriptRevisionIsWrittenAsItWasProposed(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
 	proposal := aStoredPendingRevision(AssistantRevisionSubjectStrategyScript, 1, aStoredStrategyScriptRevision)
@@ -851,7 +851,7 @@ func TestAStoredStrategyScriptRevisionIsWrittenAsItWasProposed(t *testing.T) {
 	}, written)
 }
 
-func TestAStoredTradingStrategyRevisionIsWrittenAsItWasProposed(t *testing.T) {
+func TestAssistantRevisionUseCase_AStoredTradingStrategyRevisionIsWrittenAsItWasProposed(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	storedStrategy := aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID)
 	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, assistantTradingStrategyID).

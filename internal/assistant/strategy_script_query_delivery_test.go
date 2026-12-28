@@ -77,7 +77,7 @@ func aStoredStrategyScriptWithKnobs(id uint, name string) strategyscript.Strateg
 	}
 }
 
-func TestStrategyScriptListAssistantQueryNamesEachStrategyScriptWithoutSendingItsAlgorithm(t *testing.T) {
+func TestStrategyScriptListAssistantQuery_NamesEachStrategyScriptWithoutSendingItsAlgorithm(t *testing.T) {
 	// A list omits each script's source, the longest and costliest field.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
@@ -94,7 +94,7 @@ func TestStrategyScriptListAssistantQueryNamesEachStrategyScriptWithoutSendingIt
 	assert.NotContains(t, outcome, "func Calculate")
 }
 
-func TestStrategyScriptListAssistantQueryAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
+func TestStrategyScriptListAssistantQuery_AnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
 		ListByOwner(mock.Anything, assistantViewerID).Return([]strategyscript.StrategyScript{}, nil).Once()
@@ -105,7 +105,7 @@ func TestStrategyScriptListAssistantQueryAnswersHoldingNoneWithAnEmptyList(t *te
 	assert.JSONEq(t, `{"strategyScripts":[]}`, outcome)
 }
 
-func TestStrategyScriptListAssistantQueryReportsAFailureToRead(t *testing.T) {
+func TestStrategyScriptListAssistantQuery_ReportsAFailureToRead(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	// The caller's own scripts are read first, so a failure there ends before the marketplace is queried.
 	fixture.strategyScriptRepository.EXPECT().
@@ -117,7 +117,7 @@ func TestStrategyScriptListAssistantQueryReportsAFailureToRead(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestStrategyScriptGetAssistantQueryHandsOverTheAlgorithmToo(t *testing.T) {
+func TestStrategyScriptGetAssistantQuery_HandsOverTheAlgorithmToo(t *testing.T) {
 	// A full read is needed because a rewrite replaces everything.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
@@ -130,7 +130,7 @@ func TestStrategyScriptGetAssistantQueryHandsOverTheAlgorithmToo(t *testing.T) {
 	assert.Contains(t, outcome, "二十根均線")
 }
 
-func TestStrategyScriptGetAssistantQueryRelaysTheSystemsOwnWordsForAStrategyScriptThatIsNotThere(t *testing.T) {
+func TestStrategyScriptGetAssistantQuery_RelaysTheSystemsOwnWordsForAStrategyScriptThatIsNotThere(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99)).Once()
@@ -140,7 +140,7 @@ func TestStrategyScriptGetAssistantQueryRelaysTheSystemsOwnWordsForAStrategyScri
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
 
-func TestStrategyScriptCreateAssistantQuerySavesWhatTheAssistantDeclared(t *testing.T) {
+func TestStrategyScriptCreateAssistantQuery_SavesWhatTheAssistantDeclared(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 
 	savedStrategyScript := strategyscript.StrategyScript{}
@@ -163,7 +163,7 @@ func TestStrategyScriptCreateAssistantQuerySavesWhatTheAssistantDeclared(t *test
 	assert.Contains(t, outcome, `"id":5`)
 }
 
-func TestStrategyScriptCreateAssistantQueryIsBoundByEveryRuleAPersonsSaveIsBoundBy(t *testing.T) {
+func TestStrategyScriptCreateAssistantQuery_IsBoundByEveryRuleAPersonsSaveIsBoundBy(t *testing.T) {
 	testCases := []struct {
 		name            string
 		arguments       string
@@ -211,7 +211,7 @@ func TestStrategyScriptCreateAssistantQueryIsBoundByEveryRuleAPersonsSaveIsBound
 	}
 }
 
-func TestStrategyScriptUpdateAssistantQueryRewritesTheStrategyScriptItNames(t *testing.T) {
+func TestStrategyScriptUpdateAssistantQuery_RewritesTheStrategyScriptItNames(t *testing.T) {
 	// Created by the assistant in this conversation and used by no bot, so the rewrite needs no confirmation.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	*fixture.revision.createdInConversation = true
@@ -238,7 +238,7 @@ func TestStrategyScriptUpdateAssistantQueryRewritesTheStrategyScriptItNames(t *t
 	assert.Contains(t, outcome, "三十根均線")
 }
 
-func TestStrategyScriptUpdateAssistantQueryReportsAStrategyScriptThatIsNotThere(t *testing.T) {
+func TestStrategyScriptUpdateAssistantQuery_ReportsAStrategyScriptThatIsNotThere(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99)).Once()
@@ -249,7 +249,7 @@ func TestStrategyScriptUpdateAssistantQueryReportsAStrategyScriptThatIsNotThere(
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
 
-func TestStrategyScriptAssistantQueriesRefuseArgumentsTheyCannotRead(t *testing.T) {
+func TestAssistantRevisionUseCase_StrategyScriptAssistantQueriesRefuseArgumentsTheyCannotRead(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 
 	assistantQueries := map[string]func(string) (string, error){
@@ -274,7 +274,7 @@ func TestStrategyScriptAssistantQueriesRefuseArgumentsTheyCannotRead(t *testing.
 	}
 }
 
-func TestStrategyScriptAssistantQueriesRenderStrategyScriptsTheSameWayEveryTime(t *testing.T) {
+func TestAssistantRevisionUseCase_StrategyScriptAssistantQueriesRenderStrategyScriptsTheSameWayEveryTime(t *testing.T) {
 	// Read, save and rewrite return the same shape.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	*fixture.revision.createdInConversation = true
@@ -306,7 +306,7 @@ func keysOf(shape map[string]json.RawMessage) []string {
 	return keys
 }
 
-func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
+func TestAssistantRevisionUseCase_StrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 	// The assistant has no standing of its own: it saves and reads as the person who asked.
 	t.Run("a strategy script it saves belongs to the asker", func(t *testing.T) {
 		fixture := newStrategyScriptAssistantQueriesUnderTest(t)
@@ -368,7 +368,7 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 
 // A rewrite is refused over a key its reader does not know, so a parameter key the schema offers must be one that is
 // kept.
-func TestStrategyScriptWritingAssistantQueriesKeepEveryParameterKeyTheyOffer(t *testing.T) {
+func TestAssistantRevisionUseCase_StrategyScriptWritingAssistantQueriesKeepEveryParameterKeyTheyOffer(t *testing.T) {
 	const scriptArguments = `"name":"三十根均線","script":"func Calculate() {}","resultType":"floatList","parameters":[`
 	testCases := []struct {
 		name      string

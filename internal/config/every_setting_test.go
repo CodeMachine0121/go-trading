@@ -215,9 +215,9 @@ func settingsRead(path string, value reflect.Value) []string {
 	return lines
 }
 
-// TestEverySettingIsReadAsWrittenDown records the whole configuration without any setting, and then what each written
-// value of each setting changes about it.
-func TestEverySettingIsReadAsWrittenDown(t *testing.T) {
+// TestLoad_EverySettingIsReadAsWrittenDown records the whole configuration without any setting, and then what each
+// written value of each setting changes about it.
+func TestLoad_EverySettingIsReadAsWrittenDown(t *testing.T) {
 	for _, setting := range everySetting {
 		t.Setenv(setting, "")
 	}

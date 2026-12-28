@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestLoadReadsTheRequestLimits(t *testing.T) {
+func TestLoad_ReadsTheRequestLimits(t *testing.T) {
 	defaults := RequestLimitConfig{
 		TrustedProxyCidrs:              []string{},
 		ClientIpHeaders:                []string{"X-Forwarded-For", "X-Real-IP"},

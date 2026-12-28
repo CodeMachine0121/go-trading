@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestLoadReadsDatabasePoolSettings(t *testing.T) {
+func TestLoad_ReadsDatabasePoolSettings(t *testing.T) {
 	defaults := DatabaseConfig{
 		Host:            "localhost",
 		Port:            "5432",
@@ -90,7 +90,7 @@ func TestLoadReadsDatabasePoolSettings(t *testing.T) {
 	}
 }
 
-func TestLoadReadsAuthUserCacheTtl(t *testing.T) {
+func TestLoad_ReadsAuthUserCacheTtl(t *testing.T) {
 	testCases := []struct {
 		name        string
 		environment string

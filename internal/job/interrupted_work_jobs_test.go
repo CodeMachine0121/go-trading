@@ -95,7 +95,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 	}
 }
 
-func TestReplicaHeartbeatJobBeatsOnStartAndThenEveryInterval(t *testing.T) {
+func TestReplicaHeartbeatJob_BeatsOnStartAndThenEveryInterval(t *testing.T) {
 	underTest := newInterruptedWorkJobsUnderTest(t)
 	heartbeatJob := NewReplicaHeartbeatJob(underTest.application, testInterval)
 	t.Cleanup(heartbeatJob.Stop)
@@ -106,7 +106,7 @@ func TestReplicaHeartbeatJobBeatsOnStartAndThenEveryInterval(t *testing.T) {
 	assert.Equal(t, "beat", nextFrom(t, underTest.beats))
 }
 
-func TestInterruptedWorkSweepJobSweepsOnlyOnDuty(t *testing.T) {
+func TestInterruptedWorkSweepJob_SweepsOnlyOnDuty(t *testing.T) {
 	underTest := newInterruptedWorkJobsUnderTest(t)
 	duty := newDuty(t, false)
 	sweepJob := NewInterruptedWorkSweepJob(underTest.application, duty.application, testInterval)
@@ -120,7 +120,7 @@ func TestInterruptedWorkSweepJobSweepsOnlyOnDuty(t *testing.T) {
 	assert.Equal(t, "sweep", nextFrom(t, underTest.sweeps))
 }
 
-func TestInterruptedWorkSweepJobRecordsEveryKindOfWorkItSwept(t *testing.T) {
+func TestInterruptedWorkSweepJob_RecordsEveryKindOfWorkItSwept(t *testing.T) {
 	recorded := captureRecords(t)
 	underTest := newInterruptedWorkJobsUnderTest(t)
 	sweepJob := NewInterruptedWorkSweepJob(underTest.application, onDuty(t), time.Hour)

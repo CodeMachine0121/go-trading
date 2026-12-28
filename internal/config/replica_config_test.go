@@ -9,13 +9,13 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestLoadNamesTheReplica(t *testing.T) {
+func TestLoad_NamesTheReplica(t *testing.T) {
 	t.Setenv("REPLICA_NAME", "go-trading-0")
 
 	assert.Equal(t, "go-trading-0", Load().Replica.Name)
 }
 
-func TestLoadGivesEveryProcessOnAHostItsOwnName(t *testing.T) {
+func TestLoad_GivesEveryProcessOnAHostItsOwnName(t *testing.T) {
 	hostname, _ := os.Hostname()
 	t.Setenv("REPLICA_NAME", "")
 
@@ -26,7 +26,7 @@ func TestLoadGivesEveryProcessOnAHostItsOwnName(t *testing.T) {
 	assert.NotEqual(t, firstName, secondName, "two processes on one host must not share a name")
 }
 
-func TestLoadAppliesTheJobLeadershipDefaults(t *testing.T) {
+func TestLoad_AppliesTheJobLeadershipDefaults(t *testing.T) {
 	jobLeadership := Load().JobLeadership
 
 	assert.Equal(t, 30*time.Second, jobLeadership.LeaseDuration)
@@ -34,7 +34,7 @@ func TestLoadAppliesTheJobLeadershipDefaults(t *testing.T) {
 	assert.Equal(t, 5*time.Second, jobLeadership.SafetyMargin)
 }
 
-func TestLoadAppliesThePendingMessageDefaults(t *testing.T) {
+func TestLoad_AppliesThePendingMessageDefaults(t *testing.T) {
 	pendingMessage := Load().PendingMessage
 
 	assert.Equal(t, 2*time.Second, pendingMessage.DispatchInterval)
@@ -42,7 +42,7 @@ func TestLoadAppliesThePendingMessageDefaults(t *testing.T) {
 	assert.Equal(t, 8, pendingMessage.MaxConcurrentDeliveries)
 }
 
-func TestLoadCorrectsTimingSettingsThatContradictEachOther(t *testing.T) {
+func TestLoad_CorrectsTimingSettingsThatContradictEachOther(t *testing.T) {
 	testCases := []struct {
 		name                string
 		variables           map[string]string

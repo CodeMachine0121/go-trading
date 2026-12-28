@@ -90,7 +90,7 @@ func newRosterJobUnderTestEvery(
 	}
 }
 
-func TestTheRosterJobFollowsTheRosterOnDuty(t *testing.T) {
+func TestLiveFollowRosterJob_TheRosterJobFollowsTheRosterOnDuty(t *testing.T) {
 	underTest := newRosterJobUnderTest(t, onDuty(t))
 
 	underTest.job.Start(t.Context())
@@ -100,7 +100,7 @@ func TestTheRosterJobFollowsTheRosterOnDuty(t *testing.T) {
 		time.Second, 5*time.Millisecond)
 }
 
-func TestTheRosterJobRelaysTheRosterOffDutyWithoutAskingTheSource(t *testing.T) {
+func TestLiveFollowRosterJob_TheRosterJobRelaysTheRosterOffDutyWithoutAskingTheSource(t *testing.T) {
 	underTest := newRosterJobUnderTest(t, newDuty(t, false).application)
 
 	underTest.job.Start(t.Context())
@@ -111,7 +111,7 @@ func TestTheRosterJobRelaysTheRosterOffDutyWithoutAskingTheSource(t *testing.T) 
 	assert.Empty(t, underTest.sourceOpened, "the source's places belong to the replica on duty")
 }
 
-func TestTheRosterJobLetsGoOfTheSourceAtTheNextDutyCheckAfterLeavingDuty(t *testing.T) {
+func TestLiveFollowRosterJob_TheRosterJobLetsGoOfTheSourceAtTheNextDutyCheckAfterLeavingDuty(t *testing.T) {
 	duty := newDuty(t, true)
 	underTest := newRosterJobUnderTestEvery(t, duty.application, time.Hour)
 	underTest.job.Start(t.Context())

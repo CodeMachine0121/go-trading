@@ -85,7 +85,7 @@ func (c chartDrawingAssistantQueriesUnderTest) savedBoard() *chartdrawing.ChartD
 	return saved
 }
 
-func TestChartDrawingCreateAssistantQuery(t *testing.T) {
+func TestChartDrawingCreateAssistantQuery_Run(t *testing.T) {
 	t.Run("drawings land on the asker's board tied to the answer they came from", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 		fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
@@ -175,7 +175,7 @@ func TestChartDrawingCreateAssistantQuery(t *testing.T) {
 	})
 }
 
-func TestChartDrawingListAssistantQuery(t *testing.T) {
+func TestChartDrawingListAssistantQuery_Run(t *testing.T) {
 	t.Run("every drawing is listed with who drew it", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 		fixture.boardOfTheViewerIs(2, assistantBoardDrawing(1, "manual"), assistantBoardDrawing(2, "assistant"))
@@ -229,7 +229,7 @@ func TestChartDrawingListAssistantQuery(t *testing.T) {
 	})
 }
 
-func TestChartDrawingRemoveAssistantQuery(t *testing.T) {
+func TestChartDrawingRemoveAssistantQuery_Run(t *testing.T) {
 	t.Run("only the assistant's drawings go", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 		fixture.boardOfTheViewerIs(2, assistantBoardDrawing(1, "manual"), assistantBoardDrawing(2, "assistant"))

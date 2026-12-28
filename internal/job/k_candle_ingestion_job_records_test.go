@@ -113,7 +113,7 @@ func startJobEvery(
 	ingestionJob.Start(t.Context())
 }
 
-func TestTheJobRecordsWhichSymbolTheSourceWouldNotAnswerFor(t *testing.T) {
+func TestKCandleIngestionJob_RecordsWhichSymbolTheSourceWouldNotAnswerFor(t *testing.T) {
 	recorded := captureRecords(t)
 
 	startJobWith(t, roundCandleCount,
@@ -126,7 +126,7 @@ func TestTheJobRecordsWhichSymbolTheSourceWouldNotAnswerFor(t *testing.T) {
 	assert.Contains(t, line, "market source unreachable")
 }
 
-func TestTheJobRecordsWhichCandleBrokeWhichRule(t *testing.T) {
+func TestKCandleIngestionJob_RecordsWhichCandleBrokeWhichRule(t *testing.T) {
 	recorded := captureRecords(t)
 
 	startJobWith(t, roundCandleCount,
@@ -140,7 +140,7 @@ func TestTheJobRecordsWhichCandleBrokeWhichRule(t *testing.T) {
 	assert.Contains(t, line, "最高價不得低於最低價")
 }
 
-func TestTheJobRecordsARunThatCouldNotHappenAtAll(t *testing.T) {
+func TestKCandleIngestionJob_RecordsARunThatCouldNotHappenAtAll(t *testing.T) {
 	recorded := captureRecords(t)
 
 	startJobWith(t, 0, func(_ context.Context, window market.KCandleFetchWindowVo) ([]kcandle.MarketKCandleVo, error) {
@@ -150,7 +150,7 @@ func TestTheJobRecordsARunThatCouldNotHappenAtAll(t *testing.T) {
 	assert.Contains(t, recorded.waitFor(t, "did not run"), "backfill")
 }
 
-func TestRoundsKeepComingAfterAWholeRoundFails(t *testing.T) {
+func TestKCandleIngestionJob_RoundsKeepComingAfterAWholeRoundFails(t *testing.T) {
 	recorded := captureRecords(t)
 
 	startJobEvery(t, 20*time.Millisecond, roundCandleCount,
@@ -172,7 +172,7 @@ func soundKCandle(openTime time.Time) kcandle.MarketKCandleVo {
 	return marketKCandle
 }
 
-func TestARoundWithNothingWrongRecordsNothing(t *testing.T) {
+func TestKCandleIngestionJob_ARoundWithNothingWrongRecordsNothing(t *testing.T) {
 	recorded := captureRecords(t)
 	fetched := make(chan struct{}, 64)
 
@@ -198,7 +198,7 @@ func waitForFetch(t *testing.T, fetched chan struct{}) {
 	}
 }
 
-func TestABackfillThatCouldNotRunIsTriedAgainNextRound(t *testing.T) {
+func TestKCandleIngestionJob_ABackfillThatCouldNotRunIsTriedAgainNextRound(t *testing.T) {
 	recorded := captureRecords(t)
 
 	startJobEvery(t, 20*time.Millisecond, 0, func(_ context.Context, window market.KCandleFetchWindowVo) ([]kcandle.MarketKCandleVo, error) {

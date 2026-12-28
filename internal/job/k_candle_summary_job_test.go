@@ -48,7 +48,7 @@ func newSummaryJobUnderTest(
 	return seriesJobUnderTest{job: summaryJob, rounds: rounds}
 }
 
-func TestSummaryJobOnDutyRunsARoundOnStartAndAgainAfterAFailedOne(t *testing.T) {
+func TestKCandleSummaryJob_SummaryJobOnDutyRunsARoundOnStartAndAgainAfterAFailedOne(t *testing.T) {
 	underTest := newSummaryJobUnderTest(t, onDuty(t), errors.New("watchlist unreadable"))
 
 	underTest.job.Start(t.Context())
@@ -62,7 +62,7 @@ func TestSummaryJobOnDutyRunsARoundOnStartAndAgainAfterAFailedOne(t *testing.T) 
 	}
 }
 
-func TestSummaryJobOffDutyRunsNoRound(t *testing.T) {
+func TestKCandleSummaryJob_SummaryJobOffDutyRunsNoRound(t *testing.T) {
 	duty := newDuty(t, false)
 	underTest := newSummaryJobUnderTest(t, duty.application, nil)
 

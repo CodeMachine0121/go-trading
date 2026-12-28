@@ -13,7 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
-func TestJobLeadershipLeaseJobRenewsOnStartAndNeverReleasesOnStop(t *testing.T) {
+func TestJobLeadershipLeaseJob_RenewsOnStartAndNeverReleasesOnStop(t *testing.T) {
 	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
 	now := func() time.Time { return currentTime }
 	renewals := make(chan string, 8)
@@ -40,7 +40,7 @@ func TestJobLeadershipLeaseJobRenewsOnStartAndNeverReleasesOnStop(t *testing.T) 
 	assert.Eventually(t, leadership.IsLeader, time.Second, 5*time.Millisecond)
 }
 
-func TestJobLeadershipLeaseJobSaysWhenTheDutyIsLostOrCannotBeRenewed(t *testing.T) {
+func TestJobLeadershipLeaseJob_SaysWhenTheDutyIsLostOrCannotBeRenewed(t *testing.T) {
 	testCases := []struct {
 		name          string
 		acquireError  error
@@ -73,7 +73,7 @@ func TestJobLeadershipLeaseJobSaysWhenTheDutyIsLostOrCannotBeRenewed(t *testing.
 	}
 }
 
-func TestPendingMessageDispatchJobSaysWhenTheQueueCannotBeRead(t *testing.T) {
+func TestPendingMessageDispatchJob_SaysWhenTheQueueCannotBeRead(t *testing.T) {
 	recorded := captureRecords(t)
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
 	pendingMessageRepository.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).

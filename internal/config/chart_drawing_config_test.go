@@ -8,7 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 )
 
-func TestLoadReadsTheChartDrawingLimits(t *testing.T) {
+func TestLoad_ReadsTheChartDrawingLimits(t *testing.T) {
 	cases := []struct {
 		name                string
 		boardCapacity       string

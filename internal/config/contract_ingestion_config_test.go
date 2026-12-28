@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestContractIngestionDefaultsPointAtTheContractVenue(t *testing.T) {
+func TestLoad_ContractIngestionDefaultsPointAtTheContractVenue(t *testing.T) {
 	applicationConfig := Load()
 
 	contractIngestion := applicationConfig.ContractIngestion
@@ -20,7 +20,7 @@ func TestContractIngestionDefaultsPointAtTheContractVenue(t *testing.T) {
 	assert.Equal(t, 3650, contractIngestion.HistorySyncMaxLookbackDays)
 }
 
-func TestTheContractAllowanceDefaultsToHalfTheSpotOne(t *testing.T) {
+func TestLoad_TheContractAllowanceDefaultsToHalfTheSpotOne(t *testing.T) {
 	// Half the spot default because each contract candle costs two requests.
 	applicationConfig := Load()
 
@@ -28,7 +28,7 @@ func TestTheContractAllowanceDefaultsToHalfTheSpotOne(t *testing.T) {
 	assert.Equal(t, 300, applicationConfig.ContractIngestion.RequestsPerMinute)
 }
 
-func TestTheTwoVenuesAreSettledApart(t *testing.T) {
+func TestLoad_TheTwoVenuesAreSettledApart(t *testing.T) {
 	t.Setenv("CONTRACT_MARKET_DATA_BASE_URL", "https://example.test/contract/klines")
 	t.Setenv("CONTRACT_MARKET_DATA_MARK_PRICE_URL", "https://example.test/contract/mark")
 	t.Setenv("CONTRACT_MARKET_DATA_SYMBOL_CATALOG_URL", "https://example.test/contract/catalog")
@@ -58,7 +58,7 @@ func TestTheTwoVenuesAreSettledApart(t *testing.T) {
 	assert.Equal(t, 3650, spotIngestion.HistorySyncMaxLookbackDays)
 }
 
-func TestTheContractSupplementsDefaultToTheVenueAndTheirOwnPace(t *testing.T) {
+func TestLoad_TheContractSupplementsDefaultToTheVenueAndTheirOwnPace(t *testing.T) {
 	contractIngestion := Load().ContractIngestion
 
 	assert.Equal(t, "https://fapi.binance.com/fapi/v1/indexPriceKlines", contractIngestion.IndexPriceUrl)
@@ -76,7 +76,7 @@ func TestTheContractSupplementsDefaultToTheVenueAndTheirOwnPace(t *testing.T) {
 	assert.Equal(t, 5*time.Minute, contractIngestion.SymbolCatalogueCacheTTL)
 }
 
-func TestTheContractSupplementsAreSettable(t *testing.T) {
+func TestLoad_TheContractSupplementsAreSettable(t *testing.T) {
 	t.Setenv("CONTRACT_MARKET_DATA_INDEX_PRICE_URL", "https://example.test/index")
 	t.Setenv("CONTRACT_MARKET_DATA_PREMIUM_INDEX_URL", "https://example.test/premium")
 	t.Setenv("CONTRACT_MARKET_DATA_FUNDING_RATE_URL", "https://example.test/funding")
@@ -104,7 +104,7 @@ func TestTheContractSupplementsAreSettable(t *testing.T) {
 	assert.Equal(t, 6*time.Hour, contractIngestion.TradingSpecificationRefreshInterval)
 }
 
-func TestContractSymbolCatalogueCacheTTLReadsEnvAndAllowsDisabling(t *testing.T) {
+func TestLoad_ContractSymbolCatalogueCacheTTLReadsEnvAndAllowsDisabling(t *testing.T) {
 	testCases := []struct {
 		name     string
 		value    string
@@ -125,7 +125,7 @@ func TestContractSymbolCatalogueCacheTTLReadsEnvAndAllowsDisabling(t *testing.T)
 	}
 }
 
-func TestAContractSupplementRoundIsSwitchedOffByZeroOrLess(t *testing.T) {
+func TestLoad_AContractSupplementRoundIsSwitchedOffByZeroOrLess(t *testing.T) {
 	testCases := []struct {
 		name     string
 		value    string
@@ -145,7 +145,7 @@ func TestAContractSupplementRoundIsSwitchedOffByZeroOrLess(t *testing.T) {
 	}
 }
 
-func TestTheContractAccountHasNoKeyUnlessOneIsGiven(t *testing.T) {
+func TestContractIngestionConfig_TheContractAccountHasNoKeyUnlessOneIsGiven(t *testing.T) {
 	t.Setenv("CONTRACT_ACCOUNT_API_KEY", "")
 	t.Setenv("CONTRACT_ACCOUNT_API_SECRET", "")
 
@@ -158,7 +158,7 @@ func TestTheContractAccountHasNoKeyUnlessOneIsGiven(t *testing.T) {
 	assert.Equal(t, 24*time.Hour, contractIngestion.MaintenanceMarginTierRefreshInterval)
 }
 
-func TestTheContractAccountNeedsBothHalvesOfItsKey(t *testing.T) {
+func TestContractIngestionConfig_TheContractAccountNeedsBothHalvesOfItsKey(t *testing.T) {
 	testCases := []struct {
 		name     string
 		key      string
@@ -187,7 +187,7 @@ func TestTheContractAccountNeedsBothHalvesOfItsKey(t *testing.T) {
 	}
 }
 
-func TestTheHistorySyncConcurrencyLimitsAreSettledApart(t *testing.T) {
+func TestLoad_TheHistorySyncConcurrencyLimitsAreSettledApart(t *testing.T) {
 	testCases := []struct {
 		name                  string
 		spotValue             string

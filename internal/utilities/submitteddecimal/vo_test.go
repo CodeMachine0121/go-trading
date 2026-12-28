@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestSubmittedDecimalKeepsEveryAmountAMarketCouldUse(t *testing.T) {
+func TestSubmittedDecimalVo_KeepsEveryAmountAMarketCouldUse(t *testing.T) {
 	testCases := []struct {
 		name string
 		text string
@@ -39,7 +39,7 @@ func TestSubmittedDecimalKeepsEveryAmountAMarketCouldUse(t *testing.T) {
 	}
 }
 
-func TestSubmittedDecimalRefusesANumberTooBigToCalculateWith(t *testing.T) {
+func TestSubmittedDecimalVo_RefusesANumberTooBigToCalculateWith(t *testing.T) {
 	testCases := []struct {
 		name string
 		text string
@@ -70,7 +70,7 @@ func TestSubmittedDecimalRefusesANumberTooBigToCalculateWith(t *testing.T) {
 }
 
 // Text that is no number is no number at any length: only digits can be too many.
-func TestSubmittedDecimalSaysThatLongTextIsNoNumber(t *testing.T) {
+func TestSubmittedDecimalVo_SaysThatLongTextIsNoNumber(t *testing.T) {
 	testCases := []struct {
 		name string
 		text string
@@ -94,7 +94,7 @@ func TestSubmittedDecimalSaysThatLongTextIsNoNumber(t *testing.T) {
 }
 
 // The words are those a shorter text of the same kind gets, and they repeat all of what was sent.
-func TestSubmittedDecimalSaysWhyLongTextIsNoNumber(t *testing.T) {
+func TestSubmittedDecimalVo_SaysWhyLongTextIsNoNumber(t *testing.T) {
 	testCases := []struct {
 		name   string
 		text   string
@@ -126,7 +126,7 @@ func TestSubmittedDecimalSaysWhyLongTextIsNoNumber(t *testing.T) {
 }
 
 // What a caller could send before the limits existed must read, and be refused, exactly as a plain decimal is.
-func TestSubmittedDecimalReadsJSONAsAPlainDecimalDoes(t *testing.T) {
+func TestOptionalSubmittedDecimalVo_ReadsJSONAsAPlainDecimalDoes(t *testing.T) {
 	type plainAmounts struct {
 		Amount   decimal.Decimal     `json:"amount"`
 		Optional decimal.NullDecimal `json:"optional"`

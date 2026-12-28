@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestLoadAppliesDefaultsWhenNothingIsSet(t *testing.T) {
+func TestLoad_AppliesDefaultsWhenNothingIsSet(t *testing.T) {
 	applicationConfig := Load()
 
 	assert.Equal(t, "8080", applicationConfig.ServerPort)
@@ -21,7 +21,7 @@ func TestLoadAppliesDefaultsWhenNothingIsSet(t *testing.T) {
 	assert.Contains(t, applicationConfig.Database.DataSourceName(), "dbname=go_trading")
 }
 
-func TestLoadReadsTheEnvironment(t *testing.T) {
+func TestLoad_ReadsTheEnvironment(t *testing.T) {
 	testCases := []struct {
 		name                   string
 		queryMaxResults        string
@@ -48,7 +48,7 @@ func TestLoadReadsTheEnvironment(t *testing.T) {
 	}
 }
 
-func TestLoadReadsTheIndicatorScriptAllowance(t *testing.T) {
+func TestLoad_ReadsTheIndicatorScriptAllowance(t *testing.T) {
 	testCases := []struct {
 		name            string
 		allowanceValue  string
@@ -71,7 +71,7 @@ func TestLoadReadsTheIndicatorScriptAllowance(t *testing.T) {
 	}
 }
 
-func TestLoadReadsTheInteractiveReservedCompartments(t *testing.T) {
+func TestLoad_ReadsTheInteractiveReservedCompartments(t *testing.T) {
 	testCases := []struct {
 		name             string
 		envValue         string
@@ -94,7 +94,7 @@ func TestLoadReadsTheInteractiveReservedCompartments(t *testing.T) {
 	}
 }
 
-func TestLiveFollowRulesComeFromTheEnvironmentAndFallBackToTheStatedDefaults(t *testing.T) {
+func TestLoad_LiveFollowRulesComeFromTheEnvironmentAndFallBackToTheStatedDefaults(t *testing.T) {
 	t.Run("未設定時採用規則所寫的值", func(t *testing.T) {
 		applicationConfig := Load()
 
@@ -135,13 +135,13 @@ func TestLiveFollowRulesComeFromTheEnvironmentAndFallBackToTheStatedDefaults(t *
 }
 
 // A default sealing key would be known to everyone running this code, so none must exist.
-func TestLoadLeavesTheSealingKeyEmptyWhenNothingIsSet(t *testing.T) {
+func TestLoad_LeavesTheSealingKeyEmptyWhenNothingIsSet(t *testing.T) {
 	applicationConfig := Load()
 
 	assert.Empty(t, applicationConfig.Secrets.SealKey)
 }
 
-func TestLoadReadsTheSealingKey(t *testing.T) {
+func TestLoad_ReadsTheSealingKey(t *testing.T) {
 	t.Setenv("SECRET_SEAL_KEY", "a-base64-key")
 
 	applicationConfig := Load()
@@ -149,14 +149,14 @@ func TestLoadReadsTheSealingKey(t *testing.T) {
 	assert.Equal(t, "a-base64-key", applicationConfig.Secrets.SealKey)
 }
 
-func TestLoadAppliesTelegramDefaultsWhenNothingIsSet(t *testing.T) {
+func TestLoad_AppliesTelegramDefaultsWhenNothingIsSet(t *testing.T) {
 	applicationConfig := Load()
 
 	assert.Equal(t, "https://api.telegram.org", applicationConfig.Telegram.ApiBaseUrl)
 	assert.Equal(t, 10*time.Second, applicationConfig.Telegram.RequestTimeout)
 }
 
-func TestLoadReadsHowLongItWillWaitForTelegram(t *testing.T) {
+func TestLoad_ReadsHowLongItWillWaitForTelegram(t *testing.T) {
 	testCases := []struct {
 		name            string
 		waitSeconds     string
@@ -182,14 +182,14 @@ func TestLoadReadsHowLongItWillWaitForTelegram(t *testing.T) {
 	}
 }
 
-func TestLoadAppliesBinanceTradingDefaultsWhenNothingIsSet(t *testing.T) {
+func TestLoad_AppliesBinanceTradingDefaultsWhenNothingIsSet(t *testing.T) {
 	applicationConfig := Load()
 
 	assert.Equal(t, "https://api.binance.com", applicationConfig.BinanceTrading.ApiBaseUrl)
 	assert.Equal(t, 10*time.Second, applicationConfig.BinanceTrading.RequestTimeout)
 }
 
-func TestLoadReadsHowLongItWillWaitForBinance(t *testing.T) {
+func TestLoad_ReadsHowLongItWillWaitForBinance(t *testing.T) {
 	testCases := []struct {
 		name            string
 		waitSeconds     string
@@ -213,7 +213,7 @@ func TestLoadReadsHowLongItWillWaitForBinance(t *testing.T) {
 	}
 }
 
-func TestLoadGivesTheAssistantEnoughQueriesToFinishWhatItStarted(t *testing.T) {
+func TestLoad_GivesTheAssistantEnoughQueriesToFinishWhatItStarted(t *testing.T) {
 	// The ceiling must allow build-replay-adjust loops of about five queries per turn.
 	testCases := []struct {
 		name          string
@@ -238,7 +238,7 @@ func TestLoadGivesTheAssistantEnoughQueriesToFinishWhatItStarted(t *testing.T) {
 	}
 }
 
-func TestLoadAppliesAccountActivationDefaultsWhenNothingIsSet(t *testing.T) {
+func TestLoad_AppliesAccountActivationDefaultsWhenNothingIsSet(t *testing.T) {
 	applicationConfig := Load()
 
 	// Unlike the keys these have defaults, since neither value is a secret.
@@ -247,7 +247,7 @@ func TestLoadAppliesAccountActivationDefaultsWhenNothingIsSet(t *testing.T) {
 	assert.Equal(t, "go-trading 開通申請", applicationConfig.AccountActivation.SubjectPrefix)
 }
 
-func TestLoadReadsWhereToAskToBeLetIn(t *testing.T) {
+func TestLoad_ReadsWhereToAskToBeLetIn(t *testing.T) {
 	t.Setenv("ACCOUNT_ACTIVATION_REQUEST_MAILBOX", "gatekeeper@example.com")
 	t.Setenv("ACCOUNT_ACTIVATION_SUBJECT_PREFIX", "console access request")
 
@@ -258,7 +258,7 @@ func TestLoadReadsWhereToAskToBeLetIn(t *testing.T) {
 	assert.Equal(t, "console access request", applicationConfig.AccountActivation.SubjectPrefix)
 }
 
-func TestLoadAppliesSignInLockoutDefaultsWhenNothingIsSet(t *testing.T) {
+func TestLoad_AppliesSignInLockoutDefaultsWhenNothingIsSet(t *testing.T) {
 	applicationConfig := Load()
 
 	assert.Equal(t, 3, applicationConfig.SignInLockout.FailureThreshold)
@@ -266,7 +266,7 @@ func TestLoadAppliesSignInLockoutDefaultsWhenNothingIsSet(t *testing.T) {
 		"單位是天。寫成小時會讓一週的鎖安靜地變成七小時")
 }
 
-func TestLoadReadsHowTiredTheSignInDoorGets(t *testing.T) {
+func TestLoad_ReadsHowTiredTheSignInDoorGets(t *testing.T) {
 	t.Setenv("AUTH_SIGN_IN_FAILURE_THRESHOLD", "5")
 	t.Setenv("AUTH_SIGN_IN_LOCKOUT_DAYS", "2")
 
@@ -276,7 +276,7 @@ func TestLoadReadsHowTiredTheSignInDoorGets(t *testing.T) {
 	assert.Equal(t, 48*time.Hour, applicationConfig.SignInLockout.LockoutDuration)
 }
 
-func TestLoadRefusesToLetAnybodySwitchTheSignInLockOff(t *testing.T) {
+func TestLoad_RefusesToLetAnybodySwitchTheSignInLockOff(t *testing.T) {
 	// Zero or negative values fall back, so the lockout can never be switched off on an
 	// internet-facing endpoint.
 	testCases := []struct {
@@ -302,7 +302,7 @@ func TestLoadRefusesToLetAnybodySwitchTheSignInLockOff(t *testing.T) {
 	}
 }
 
-func TestLoadReadsTheReplaySettings(t *testing.T) {
+func TestLoad_ReadsTheReplaySettings(t *testing.T) {
 	t.Setenv("BACKTEST_MAX_CANDLE_COUNT", "100000")
 	t.Setenv("BACKTEST_TIME_ALLOWANCE_SECONDS", "45")
 
@@ -312,7 +312,7 @@ func TestLoadReadsTheReplaySettings(t *testing.T) {
 	assert.Equal(t, 45*time.Second, applicationConfig.BacktestTimeAllowance)
 }
 
-func TestLoadReadsTheIndicatorScriptMemoryLimit(t *testing.T) {
+func TestLoad_ReadsTheIndicatorScriptMemoryLimit(t *testing.T) {
 	testCases := []struct {
 		name          string
 		limitValue    string
@@ -335,7 +335,7 @@ func TestLoadReadsTheIndicatorScriptMemoryLimit(t *testing.T) {
 	}
 }
 
-func TestLoadReadsTheIndicatorScriptCompartmentCap(t *testing.T) {
+func TestLoad_ReadsTheIndicatorScriptCompartmentCap(t *testing.T) {
 	testCases := []struct {
 		name          string
 		capValue      string
@@ -358,7 +358,7 @@ func TestLoadReadsTheIndicatorScriptCompartmentCap(t *testing.T) {
 	}
 }
 
-func TestLoadReadsThePublicAddressesForConnectorAuthorization(t *testing.T) {
+func TestLoad_ReadsThePublicAddressesForConnectorAuthorization(t *testing.T) {
 	testCases := []struct {
 		name                    string
 		publicBaseUrl           string
@@ -388,7 +388,7 @@ func TestLoadReadsThePublicAddressesForConnectorAuthorization(t *testing.T) {
 	}
 }
 
-func TestLoadReadsTheTrustedConnectorRedirectUris(t *testing.T) {
+func TestLoad_ReadsTheTrustedConnectorRedirectUris(t *testing.T) {
 	testCases := []struct {
 		name     string
 		value    string
@@ -425,7 +425,7 @@ func TestLoadReadsTheTrustedConnectorRedirectUris(t *testing.T) {
 	}
 }
 
-func TestKCandleSummaryRoundDefaultsToFiveMinutesAndCanBeSwitchedOff(t *testing.T) {
+func TestLoad_KCandleSummaryRoundDefaultsToFiveMinutesAndCanBeSwitchedOff(t *testing.T) {
 	testCases := []struct {
 		name             string
 		declared         string
