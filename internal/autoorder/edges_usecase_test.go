@@ -379,8 +379,8 @@ func TestAnAutoOrderTakenOverMidWayLeavesEverythingToItsNewHolder(t *testing.T) 
 }
 
 // openIsAlreadyFilled is a venue that already filled this order's open, so the next write is the open's step.
-func (underTest autoOrderExecutionUnderTest) openIsAlreadyFilled() {
-	underTest.contractOrderProxy.EXPECT().FindOrder(mock.Anything, theCredential, "BTCUSDT", openClientOrderID).
+func (a autoOrderExecutionUnderTest) openIsAlreadyFilled() {
+	a.contractOrderProxy.EXPECT().FindOrder(mock.Anything, theCredential, "BTCUSDT", openClientOrderID).
 		Return(autoorder.ContractOrderStateVo{
 			Progress: autoorder.ContractOrderFilled, ExecutedQuantity: decimal.RequireFromString("0.002"),
 			AveragePrice: decimal.NewFromInt(85000),

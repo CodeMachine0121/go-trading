@@ -39,10 +39,10 @@ func NewContractTradeOpeningUseCase(
 
 // Open copies the round a journal link named onto the trade; a round that can no longer be read or belongs to the spot
 // journal simply leaves no source.
-func (openingUseCase *ContractTradeOpeningUseCase) Open(
+func (u *ContractTradeOpeningUseCase) Open(
 	executionContext context.Context, viewerID uint, writeDto ContractTradeRecordWriteDto,
 ) (ContractTradeRecordDomain, error) {
-	linkRound := openingUseCase.tradeJournalLinkUseCase.GetOwnedRoundIfRemembered(
+	linkRound := u.tradeJournalLinkUseCase.GetOwnedRoundIfRemembered(
 		executionContext, viewerID, writeDto.JournalLinkIdentifier)
 
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
@@ -50,7 +50,7 @@ func (openingUseCase *ContractTradeOpeningUseCase) Open(
 		return ContractTradeRecordDomain{}, fmt.Errorf("%w: %w", ErrContractTradeValidation, symbolError)
 	}
 
-	_, isRegistered, symbolFindError := openingUseCase.contractTradingSymbolReader.FindBySymbol(
+	_, isRegistered, symbolFindError := u.contractTradingSymbolReader.FindBySymbol(
 		executionContext, contractSymbol.Value())
 	if symbolFindError != nil {
 		return ContractTradeRecordDomain{}, symbolFindError
@@ -61,7 +61,7 @@ func (openingUseCase *ContractTradeOpeningUseCase) Open(
 	}
 
 	if writeDto.TradingStrategyID != nil {
-		readsContracts, strategyError := openingUseCase.followedStrategyUseCase.ReadsContracts(
+		readsContracts, strategyError := u.followedStrategyUseCase.ReadsContracts(
 			executionContext, viewerID, *writeDto.TradingStrategyID)
 		if strategyError != nil {
 			return ContractTradeRecordDomain{}, strategyError
@@ -71,17 +71,17 @@ func (openingUseCase *ContractTradeOpeningUseCase) Open(
 		}
 	}
 
-	setupTags, tagError := openingUseCase.ownedTradeTagUseCase.ListByIDs(executionContext, viewerID, writeDto.SetupTagIDs)
+	setupTags, tagError := u.ownedTradeTagUseCase.ListByIDs(executionContext, viewerID, writeDto.SetupTagIDs)
 	if tagError != nil {
 		return ContractTradeRecordDomain{}, tagError
 	}
 
-	setting, _, settingError := openingUseCase.tradeJournalSettingRepository.FindByUser(executionContext, viewerID)
+	setting, _, settingError := u.tradeJournalSettingRepository.FindByUser(executionContext, viewerID)
 	if settingError != nil {
 		return ContractTradeRecordDomain{}, settingError
 	}
 
-	now := openingUseCase.now()
+	now := u.now()
 	recordDomain, validationError := NewOpeningContractTradeRecordDomain(ContractTradeOpeningDto{
 		OwnerID: viewerID, Symbol: contractSymbol.Value(), Trade: writeDto,
 		Fills: setting.ToDomain().PricedFills(writeDto.Fills(), now), SetupTags: setupTags,

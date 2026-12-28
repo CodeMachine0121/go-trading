@@ -29,38 +29,38 @@ func NewContractTradeLiquidationDomain(
 }
 
 // WithTradingRules has hasTradingRules false when the symbol has no specification yet.
-func (liquidationDomain ContractTradeLiquidationDomain) WithTradingRules(
+func (c ContractTradeLiquidationDomain) WithTradingRules(
 	tradingRules position.ContractTradingRulesDomain, hasTradingRules bool,
 ) ContractTradeLiquidationDomain {
-	liquidationDomain.tradingRules = tradingRules
-	liquidationDomain.rulesRequested = true
-	liquidationDomain.hasTradingRules = hasTradingRules
+	c.tradingRules = tradingRules
+	c.rulesRequested = true
+	c.hasTradingRules = hasTradingRules
 
-	return liquidationDomain
+	return c
 }
 
 // Estimate uses the replay's isolated-margin formula on what is still held, so the journal and the replay never disagree.
-func (liquidationDomain ContractTradeLiquidationDomain) Estimate(isHeld bool) ContractTradeLiquidationDto {
+func (c ContractTradeLiquidationDomain) Estimate(isHeld bool) ContractTradeLiquidationDto {
 	switch {
 	case !isHeld:
 		return ContractTradeLiquidationDto{UnavailableReason: outcomeUnavailableNotOpen}
-	case !liquidationDomain.rulesRequested:
+	case !c.rulesRequested:
 		return ContractTradeLiquidationDto{UnavailableReason: outcomeUnavailableNotComputed}
-	case !liquidationDomain.hasTradingRules:
+	case !c.hasTradingRules:
 		return ContractTradeLiquidationDto{UnavailableReason: outcomeUnavailableNoTradingSpecification}
 	}
 
-	averageEntryPrice := liquidationDomain.ledger.AverageEntryPrice()
-	openQuantity := liquidationDomain.ledger.Position()
+	averageEntryPrice := c.ledger.AverageEntryPrice()
+	openQuantity := c.ledger.Position()
 	liquidationPrice := position.NewHeldContractPositionDomain(
-		liquidationDomain.direction, averageEntryPrice, openQuantity, liquidationDomain.leverage,
-		liquidationDomain.tradingRules.TierFor(averageEntryPrice.Mul(openQuantity))).LiquidationPrice()
+		c.direction, averageEntryPrice, openQuantity, c.leverage,
+		c.tradingRules.TierFor(averageEntryPrice.Mul(openQuantity))).LiquidationPrice()
 	if !liquidationPrice.IsPositive() {
 		return ContractTradeLiquidationDto{Available: true, CannotBeLiquidated: true}
 	}
 
 	return ContractTradeLiquidationDto{
 		Available: true,
-		Price:     liquidationDomain.tradingRules.RoundedToTick(liquidationPrice),
+		Price:     c.tradingRules.RoundedToTick(liquidationPrice),
 	}
 }

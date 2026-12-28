@@ -19,10 +19,10 @@ func NewFollowedStrategyUseCase(tradingStrategyRepository tradingstrategy.ITradi
 
 // ReadsContracts tells a contract strategy from a spot one. It reads only the viewer's strategies, so a missing one and a
 // foreign one are the same not found.
-func (followedStrategyUseCase *FollowedStrategyUseCase) ReadsContracts(
+func (u *FollowedStrategyUseCase) ReadsContracts(
 	executionContext context.Context, viewerID uint, tradingStrategyID uint,
 ) (bool, error) {
-	tradingStrategies, findError := followedStrategyUseCase.tradingStrategyRepository.ListSummariesByOwnerAndIDs(
+	tradingStrategies, findError := u.tradingStrategyRepository.ListSummariesByOwnerAndIDs(
 		executionContext, viewerID, []uint{tradingStrategyID})
 	if findError != nil {
 		return false, findError
@@ -37,7 +37,7 @@ func (followedStrategyUseCase *FollowedStrategyUseCase) ReadsContracts(
 
 // NamesOf takes nil for a trade that followed no strategy, and reads nothing when none did. Names that cannot be read mark
 // nothing deleted, so no trade is wrongly shown as orphaned.
-func (followedStrategyUseCase *FollowedStrategyUseCase) NamesOf(
+func (u *FollowedStrategyUseCase) NamesOf(
 	executionContext context.Context, ownerID uint, tradingStrategyIDs []*uint,
 ) tradingstrategy.TradingStrategyNamesDomain {
 	followedStrategyIDs := []uint{}
@@ -50,7 +50,7 @@ func (followedStrategyUseCase *FollowedStrategyUseCase) NamesOf(
 		return tradingstrategy.NewTradingStrategyNamesDomain(nil, true)
 	}
 
-	tradingStrategies, findError := followedStrategyUseCase.tradingStrategyRepository.ListSummariesByOwnerAndIDs(
+	tradingStrategies, findError := u.tradingStrategyRepository.ListSummariesByOwnerAndIDs(
 		executionContext, ownerID, followedStrategyIDs)
 
 	return tradingstrategy.NewTradingStrategyNamesDomain(tradingStrategies, findError == nil)

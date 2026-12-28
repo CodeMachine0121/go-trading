@@ -21,17 +21,17 @@ func NewContractAutoOrderMessageDomain(
 	return ContractAutoOrderMessageDomain{botName: botName, symbol: symbol, order: order}
 }
 
-func (messageDomain ContractAutoOrderMessageDomain) Text() string {
-	result := messageDomain.order.ToResultDto()
+func (c ContractAutoOrderMessageDomain) Text() string {
+	result := c.order.ToResultDto()
 	lines := []string{}
 
-	if missing := messageDomain.order.MissingProtectionInWords(); missing != "" {
+	if missing := c.order.MissingProtectionInWords(); missing != "" {
 		lines = append(lines, fmt.Sprintf("⚠️ %s沒有掛上，請立刻到幣安自己處理", missing))
 	}
 
 	lines = append(lines,
-		fmt.Sprintf("🤖【自動下單】%s", messageDomain.botName),
-		fmt.Sprintf("%s%s｜%s", messageDomain.symbol, autoOrderContractSymbolSuffix, result.Action))
+		fmt.Sprintf("🤖【自動下單】%s", c.botName),
+		fmt.Sprintf("%s%s｜%s", c.symbol, autoOrderContractSymbolSuffix, result.Action))
 
 	if result.ClosedQuantity != nil && result.CloseAveragePrice != nil {
 		lines = append(lines, fmt.Sprintf("✅ 平倉 %s @ %s",
@@ -73,7 +73,7 @@ func (messageDomain ContractAutoOrderMessageDomain) Text() string {
 
 	if result.Reason != "" {
 		mark := "❌ "
-		switch messageDomain.order.Outcome() {
+		switch c.order.Outcome() {
 		case ContractAutoOrderFilled:
 			mark = "ℹ️ "
 		case ContractAutoOrderPartiallyDone:

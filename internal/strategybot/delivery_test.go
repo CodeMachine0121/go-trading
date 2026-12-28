@@ -202,14 +202,14 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	}
 }
 
-func (fixture strategyBotRouterUnderTest) send(
+func (s strategyBotRouterUnderTest) send(
 	method string, target string, body string,
 ) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	s.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }
@@ -223,8 +223,8 @@ const aStrategyBotBody = `{
 }`
 
 // expectResolvableTradingStrategy lets the viewer use the named trading strategy, the only outside check saving a bot makes.
-func (fixture strategyBotRouterUnderTest) expectResolvableTradingStrategy() {
-	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(9)).
+func (s strategyBotRouterUnderTest) expectResolvableTradingStrategy() {
+	s.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(9)).
 		Return(tradingstrategy.TradingStrategy{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "黃金交叉",
 		}, nil).Maybe()

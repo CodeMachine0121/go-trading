@@ -118,12 +118,12 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 	return fixture
 }
 
-func (fixture contractTradeRouterUnderTest) send(method string, path string, body string) *httptest.ResponseRecorder {
+func (c contractTradeRouterUnderTest) send(method string, path string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	response := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(response, request)
+	c.engine.ServeHTTP(response, request)
 
 	return response
 }

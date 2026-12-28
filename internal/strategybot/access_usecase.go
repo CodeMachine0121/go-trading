@@ -26,10 +26,10 @@ func NewStrategyBotAccessUseCase(
 	}
 }
 
-func (accessUseCase *StrategyBotAccessUseCase) Get(
+func (u *StrategyBotAccessUseCase) Get(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	bot, findError := accessUseCase.findOwnedBot(executionContext, viewerID, id)
+	bot, findError := u.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, findError
 	}
@@ -39,10 +39,10 @@ func (accessUseCase *StrategyBotAccessUseCase) Get(
 
 // GetReferencesTo counts the bots following a trading strategy and names the running ones, from one read so both refusals see the same moment.
 // The caller has already established ownership of the strategy.
-func (accessUseCase *StrategyBotAccessUseCase) GetReferencesTo(
+func (u *StrategyBotAccessUseCase) GetReferencesTo(
 	executionContext context.Context, tradingStrategyID uint,
 ) (tradingstrategy.TradingStrategyReferencesDto, error) {
-	bots, findError := accessUseCase.strategyBotRepository.ListByTradingStrategy(
+	bots, findError := u.strategyBotRepository.ListByTradingStrategy(
 		executionContext, tradingStrategyID)
 	if findError != nil {
 		return tradingstrategy.TradingStrategyReferencesDto{}, findError
@@ -62,10 +62,10 @@ func (accessUseCase *StrategyBotAccessUseCase) GetReferencesTo(
 }
 
 // GetReferencesToStrategyScript names only the owner's running bots, since those are the ones the owner can stop; bots only ever run their owner's scripts.
-func (accessUseCase *StrategyBotAccessUseCase) GetReferencesToStrategyScript(
+func (u *StrategyBotAccessUseCase) GetReferencesToStrategyScript(
 	executionContext context.Context, ownerID uint, strategyScriptID uint,
 ) (strategyscript.StrategyScriptReferencesDto, error) {
-	bots, findError := accessUseCase.strategyBotRepository.ListByStrategyScript(
+	bots, findError := u.strategyBotRepository.ListByStrategyScript(
 		executionContext, strategyScriptID)
 	if findError != nil {
 		return strategyscript.StrategyScriptReferencesDto{}, findError
@@ -85,10 +85,10 @@ func (accessUseCase *StrategyBotAccessUseCase) GetReferencesToStrategyScript(
 }
 
 // GetAutoOrderBot answers for any owner's bot, since auto orders are carried out by the system rather than for a viewer.
-func (accessUseCase *StrategyBotAccessUseCase) GetAutoOrderBot(
+func (u *StrategyBotAccessUseCase) GetAutoOrderBot(
 	executionContext context.Context, strategyBotID uint, symbol string,
 ) (autoorder.AutoOrderBotVo, error) {
-	bot, findError := accessUseCase.strategyBotRepository.FindByID(executionContext, strategyBotID)
+	bot, findError := u.strategyBotRepository.FindByID(executionContext, strategyBotID)
 	if findError != nil {
 		return autoorder.AutoOrderBotVo{}, findError
 	}
@@ -97,12 +97,12 @@ func (accessUseCase *StrategyBotAccessUseCase) GetAutoOrderBot(
 }
 
 // HaltForRefusedMessage halts under the row lock a round being booked also takes, so neither overwrites the other; a bot already stopped or gone is left as it is.
-func (accessUseCase *StrategyBotAccessUseCase) HaltForRefusedMessage(
+func (u *StrategyBotAccessUseCase) HaltForRefusedMessage(
 	executionContext context.Context, strategyBotID uint, refusal pendingmessage.PendingMessageAbandonReasonVo, refusedAt time.Time,
 ) error {
-	return accessUseCase.transactionRepository.Atomically(executionContext,
+	return u.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
-			bot, findError := accessUseCase.strategyBotRepository.FindByIDLocked(transactionContext, strategyBotID)
+			bot, findError := u.strategyBotRepository.FindByIDLocked(transactionContext, strategyBotID)
 			if errors.Is(findError, ErrStrategyBotNotFound) {
 				return nil
 			}
@@ -120,21 +120,21 @@ func (accessUseCase *StrategyBotAccessUseCase) HaltForRefusedMessage(
 				return haltError
 			}
 
-			return accessUseCase.strategyBotRepository.UpdateRunState(transactionContext, haltedBot)
+			return u.strategyBotRepository.UpdateRunState(transactionContext, haltedBot)
 		})
 }
 
-func (accessUseCase *StrategyBotAccessUseCase) ForgetSentSignal(
+func (u *StrategyBotAccessUseCase) ForgetSentSignal(
 	executionContext context.Context, strategyBotID uint, symbol string, roundDueAt time.Time,
 ) error {
-	return accessUseCase.strategyBotRepository.ForgetSentSignal(executionContext, strategyBotID, symbol, roundDueAt)
+	return u.strategyBotRepository.ForgetSentSignal(executionContext, strategyBotID, symbol, roundDueAt)
 }
 
 // findOwnedBot answers a stranger exactly as for a missing bot, so identifiers cannot be probed for existence.
-func (accessUseCase *StrategyBotAccessUseCase) findOwnedBot(
+func (u *StrategyBotAccessUseCase) findOwnedBot(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBot, error) {
-	bot, findError := accessUseCase.strategyBotRepository.FindByID(executionContext, id)
+	bot, findError := u.strategyBotRepository.FindByID(executionContext, id)
 	if findError != nil {
 		return StrategyBot{}, findError
 	}

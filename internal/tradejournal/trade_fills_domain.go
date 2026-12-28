@@ -16,48 +16,48 @@ func NewTradeFillsDomain[Fill ITradeFill](fills []Fill, wording TradeRulesWordin
 	return TradeFillsDomain[Fill]{fills: fills, wording: wording}
 }
 
-func (fillsDomain TradeFillsDomain[Fill]) Ledger() TradeLedgerDomain {
-	ledgerFills := make([]TradeLedgerFillVo, 0, len(fillsDomain.fills))
-	for _, fill := range fillsDomain.fills {
+func (t TradeFillsDomain[Fill]) Ledger() TradeLedgerDomain {
+	ledgerFills := make([]TradeLedgerFillVo, 0, len(t.fills))
+	for _, fill := range t.fills {
 		ledgerFills = append(ledgerFills, fill.ToTradeLedgerFillVo())
 	}
 
-	return NewTradeLedgerDomain(ledgerFills, fillsDomain.wording.Ledger)
+	return NewTradeLedgerDomain(ledgerFills, t.wording.Ledger)
 }
 
-func (fillsDomain TradeFillsDomain[Fill]) With(fill Fill) []Fill {
-	return append(slices.Clone(fillsDomain.fills), fill)
+func (t TradeFillsDomain[Fill]) With(fill Fill) []Fill {
+	return append(slices.Clone(t.fills), fill)
 }
 
 // Amended puts the fill in the place of the one with that identifier.
-func (fillsDomain TradeFillsDomain[Fill]) Amended(fillID uint, fill Fill) ([]Fill, error) {
-	index, findError := fillsDomain.indexOf(fillID)
+func (t TradeFillsDomain[Fill]) Amended(fillID uint, fill Fill) ([]Fill, error) {
+	index, findError := t.indexOf(fillID)
 	if findError != nil {
 		return nil, findError
 	}
 
-	amendedFills := slices.Clone(fillsDomain.fills)
+	amendedFills := slices.Clone(t.fills)
 	amendedFills[index] = fill
 
 	return amendedFills, nil
 }
 
-func (fillsDomain TradeFillsDomain[Fill]) Without(fillID uint) ([]Fill, error) {
-	index, findError := fillsDomain.indexOf(fillID)
+func (t TradeFillsDomain[Fill]) Without(fillID uint) ([]Fill, error) {
+	index, findError := t.indexOf(fillID)
 	if findError != nil {
 		return nil, findError
 	}
 
-	return slices.Delete(slices.Clone(fillsDomain.fills), index, index+1), nil
+	return slices.Delete(slices.Clone(t.fills), index, index+1), nil
 }
 
-func (fillsDomain TradeFillsDomain[Fill]) indexOf(fillID uint) (int, error) {
-	index := slices.IndexFunc(fillsDomain.fills, func(fill Fill) bool {
+func (t TradeFillsDomain[Fill]) indexOf(fillID uint) (int, error) {
+	index := slices.IndexFunc(t.fills, func(fill Fill) bool {
 		return fill.ToTradeLedgerFillVo().ID == fillID
 	})
 	if index < 0 {
 		return -1, fmt.Errorf("%w: 這筆交易沒有識別碼為 %d 的%s",
-			fillsDomain.wording.ValidationError, fillID, fillsDomain.wording.RecordedFills)
+			t.wording.ValidationError, fillID, t.wording.RecordedFills)
 	}
 
 	return index, nil

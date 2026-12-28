@@ -64,10 +64,10 @@ func NewStrategyBotUseCase(
 }
 
 // Create saves a new, stopped bot of the viewer's.
-func (botUseCase *StrategyBotUseCase) Create(
+func (u *StrategyBotUseCase) Create(
 	executionContext context.Context, viewerID uint, writeDto StrategyBotWriteDto,
 ) (StrategyBotDto, error) {
-	followedTradingStrategy, readError := botUseCase.readFollowedTradingStrategy(
+	followedTradingStrategy, readError := u.readFollowedTradingStrategy(
 		executionContext, viewerID, writeDto.TradingStrategyID)
 	if readError != nil {
 		return StrategyBotDto{}, readError
@@ -76,12 +76,12 @@ func (botUseCase *StrategyBotUseCase) Create(
 	// Clearing the ID stops a create from overwriting an existing (possibly foreign) bot.
 	writeDto.ID, writeDto.OwnerID = 0, viewerID
 
-	strategyBotDomain, validationError := botUseCase.settle(executionContext, writeDto, followedTradingStrategy)
+	strategyBotDomain, validationError := u.settle(executionContext, writeDto, followedTradingStrategy)
 	if validationError != nil {
 		return StrategyBotDto{}, validationError
 	}
 
-	savedBot, saveError := botUseCase.strategyBotRepository.Save(executionContext, strategyBotDomain.ToEntity())
+	savedBot, saveError := u.strategyBotRepository.Save(executionContext, strategyBotDomain.ToEntity())
 	if saveError != nil {
 		return StrategyBotDto{}, saveError
 	}
@@ -90,7 +90,7 @@ func (botUseCase *StrategyBotUseCase) Create(
 }
 
 // List returns the owner's bots, optionally narrowed to one market kind; an unknown kind is refused so it cannot read as "you have none".
-func (botUseCase *StrategyBotUseCase) List(
+func (u *StrategyBotUseCase) List(
 	executionContext context.Context, ownerID uint, marketDataKind string,
 ) ([]StrategyBotDto, error) {
 	narrowsToKind := strings.TrimSpace(marketDataKind) != ""
@@ -100,7 +100,7 @@ func (botUseCase *StrategyBotUseCase) List(
 		return nil, fmt.Errorf("%w: %w", ErrStrategyBotValidation, kindError)
 	}
 
-	bots, findError := botUseCase.strategyBotRepository.ListByOwner(
+	bots, findError := u.strategyBotRepository.ListByOwner(
 		executionContext, ownerID)
 	if findError != nil {
 		return nil, findError
@@ -119,23 +119,23 @@ func (botUseCase *StrategyBotUseCase) List(
 	return botDtos, nil
 }
 
-func (botUseCase *StrategyBotUseCase) Get(
+func (u *StrategyBotUseCase) Get(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	return botUseCase.accessUseCase.Get(executionContext, viewerID, id)
+	return u.accessUseCase.Get(executionContext, viewerID, id)
 }
 
 // Update rewrites a stopped bot under the same rules as creation, keeping the market kind it was created with.
-func (botUseCase *StrategyBotUseCase) Update(
+func (u *StrategyBotUseCase) Update(
 	executionContext context.Context, viewerID uint, writeDto StrategyBotWriteDto,
 ) (StrategyBotDto, error) {
-	followedTradingStrategy, readError := botUseCase.readFollowedTradingStrategy(
+	followedTradingStrategy, readError := u.readFollowedTradingStrategy(
 		executionContext, viewerID, writeDto.TradingStrategyID)
 	if readError != nil {
 		return StrategyBotDto{}, readError
 	}
 
-	storedBot, findError := botUseCase.accessUseCase.findOwnedBot(executionContext, viewerID, writeDto.ID)
+	storedBot, findError := u.accessUseCase.findOwnedBot(executionContext, viewerID, writeDto.ID)
 	if findError != nil {
 		return StrategyBotDto{}, findError
 	}
@@ -145,16 +145,16 @@ func (botUseCase *StrategyBotUseCase) Update(
 		return StrategyBotDto{}, retainError
 	}
 
-	strategyBotDomain, validationError := botUseCase.settle(executionContext, retainingWriteDto, followedTradingStrategy)
+	strategyBotDomain, validationError := u.settle(executionContext, retainingWriteDto, followedTradingStrategy)
 	if validationError != nil {
 		return StrategyBotDto{}, validationError
 	}
 
 	savedBot := StrategyBot{}
 	// Locked, so the bot and the symbols checked are the ones the save replaces: a start, an auto order or a position may have come meanwhile.
-	transactionError := botUseCase.transactionRepository.Atomically(executionContext,
+	transactionError := u.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
-			lockedBot, lockError := botUseCase.strategyBotRepository.FindByIDLocked(transactionContext, storedBot.ID)
+			lockedBot, lockError := u.strategyBotRepository.FindByIDLocked(transactionContext, storedBot.ID)
 			if lockError != nil {
 				return lockError
 			}
@@ -165,7 +165,7 @@ func (botUseCase *StrategyBotUseCase) Update(
 			}
 
 			for _, watchedSymbolRewrite := range rewrite.WatchedSymbolRewrites(strategyBotDomain) {
-				hasUnsettledAutoOrder, unsettledError := botUseCase.contractAutoOrderRepository.ExistsUnsettled(
+				hasUnsettledAutoOrder, unsettledError := u.contractAutoOrderRepository.ExistsUnsettled(
 					transactionContext, lockedBot.ID, watchedSymbolRewrite.Symbol())
 				if unsettledError != nil {
 					return unsettledError
@@ -175,7 +175,7 @@ func (botUseCase *StrategyBotUseCase) Update(
 				}
 			}
 
-			saved, saveError := botUseCase.strategyBotRepository.Save(transactionContext, strategyBotDomain.ToEntity())
+			saved, saveError := u.strategyBotRepository.Save(transactionContext, strategyBotDomain.ToEntity())
 			savedBot = saved
 
 			return saveError
@@ -188,14 +188,14 @@ func (botUseCase *StrategyBotUseCase) Update(
 }
 
 // Delete removes the viewer's bot even while running, since a deleted bot is never picked up again; an entry order still resting at the venue keeps it, since nothing would look after that order once the bot is gone.
-func (botUseCase *StrategyBotUseCase) Delete(
+func (u *StrategyBotUseCase) Delete(
 	executionContext context.Context, viewerID uint, id uint,
 ) error {
-	if _, findError := botUseCase.accessUseCase.findOwnedBot(executionContext, viewerID, id); findError != nil {
+	if _, findError := u.accessUseCase.findOwnedBot(executionContext, viewerID, id); findError != nil {
 		return findError
 	}
 
-	hasOutstandingEntry, entryError := botUseCase.contractAutoOrderRepository.ExistsOutstandingEntry(
+	hasOutstandingEntry, entryError := u.contractAutoOrderRepository.ExistsOutstandingEntry(
 		executionContext, id)
 	if entryError != nil {
 		return entryError
@@ -204,19 +204,19 @@ func (botUseCase *StrategyBotUseCase) Delete(
 		return StrategyBotAutoOrderEntryOutstanding()
 	}
 
-	return botUseCase.strategyBotRepository.Delete(executionContext, id)
+	return u.strategyBotRepository.Delete(executionContext, id)
 }
 
 // Start starts the bot, due immediately; starting a running bot is a no-op that keeps its sent-signal memory and announces nothing.
-func (botUseCase *StrategyBotUseCase) Start(
+func (u *StrategyBotUseCase) Start(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	deliverySetting, deliveryError := botUseCase.telegramDeliveryUseCase.GetSetting(executionContext, viewerID)
+	deliverySetting, deliveryError := u.telegramDeliveryUseCase.GetSetting(executionContext, viewerID)
 	if deliveryError != nil {
 		return StrategyBotDto{}, deliveryError
 	}
 
-	storedBot, findError := botUseCase.accessUseCase.findOwnedBot(executionContext, viewerID, id)
+	storedBot, findError := u.accessUseCase.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, findError
 	}
@@ -226,7 +226,7 @@ func (botUseCase *StrategyBotUseCase) Start(
 		return storedBot.ToDto(), nil
 	}
 
-	runningBotCount, countError := botUseCase.strategyBotRepository.CountRunningByOwner(executionContext, storedBot.OwnerID)
+	runningBotCount, countError := u.strategyBotRepository.CountRunningByOwner(executionContext, storedBot.OwnerID)
 	if countError != nil {
 		return StrategyBotDto{}, countError
 	}
@@ -235,36 +235,36 @@ func (botUseCase *StrategyBotUseCase) Start(
 		return StrategyBotDto{}, startableError
 	}
 
-	startedBot := runState.Start(botUseCase.now())
-	if updateError := botUseCase.strategyBotRepository.UpdateRunState(executionContext, startedBot); updateError != nil {
+	startedBot := runState.Start(u.now())
+	if updateError := u.strategyBotRepository.UpdateRunState(executionContext, startedBot); updateError != nil {
 		return StrategyBotDto{}, updateError
 	}
 
 	startedBotDto := startedBot.ToDto()
-	botUseCase.announce(executionContext, startedBotDto, NewStrategyBotLifecycleMessageDomain(
+	u.announce(executionContext, startedBotDto, NewStrategyBotLifecycleMessageDomain(
 		startedBotDto.Name, startedBotDto.MarketDataKind, startedBotDto.Symbols(), StrategyBotHaltNone).StartedText())
 
 	return startedBotDto, nil
 }
 
 // Stop stops the bot; stopping a stopped bot is not a failure, clears why it halted and announces nothing.
-func (botUseCase *StrategyBotUseCase) Stop(
+func (u *StrategyBotUseCase) Stop(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	storedBot, findError := botUseCase.accessUseCase.findOwnedBot(executionContext, viewerID, id)
+	storedBot, findError := u.accessUseCase.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, findError
 	}
 
 	runState := NewStrategyBotRunStateDomain(storedBot)
 	stoppedBot := runState.Stop()
-	if updateError := botUseCase.strategyBotRepository.UpdateRunState(executionContext, stoppedBot); updateError != nil {
+	if updateError := u.strategyBotRepository.UpdateRunState(executionContext, stoppedBot); updateError != nil {
 		return StrategyBotDto{}, updateError
 	}
 
 	stoppedBotDto := stoppedBot.ToDto()
 	if runState.IsRunning() {
-		botUseCase.announce(executionContext, stoppedBotDto, NewStrategyBotLifecycleMessageDomain(
+		u.announce(executionContext, stoppedBotDto, NewStrategyBotLifecycleMessageDomain(
 			stoppedBotDto.Name, stoppedBotDto.MarketDataKind, stoppedBotDto.Symbols(), StrategyBotHaltNone).StoppedText())
 	}
 
@@ -272,15 +272,15 @@ func (botUseCase *StrategyBotUseCase) Stop(
 }
 
 // EnableAutoOrder switches the viewer's bot's auto order on when the viewer's trading key covers its kind; already on is not a failure, and running or stopped makes no difference.
-func (botUseCase *StrategyBotUseCase) EnableAutoOrder(
+func (u *StrategyBotUseCase) EnableAutoOrder(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	binanceTradingKeyStatus, statusError := botUseCase.binanceTradingKeyUseCase.GetStatus(executionContext, viewerID)
+	binanceTradingKeyStatus, statusError := u.binanceTradingKeyUseCase.GetStatus(executionContext, viewerID)
 	if statusError != nil {
 		return StrategyBotDto{}, statusError
 	}
 
-	storedBot, findError := botUseCase.accessUseCase.findOwnedBot(executionContext, viewerID, id)
+	storedBot, findError := u.accessUseCase.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, findError
 	}
@@ -293,7 +293,7 @@ func (botUseCase *StrategyBotUseCase) EnableAutoOrder(
 		return storedBot.ToDto(), nil
 	}
 
-	if enableError := botUseCase.strategyBotRepository.EnableAutoOrder(
+	if enableError := u.strategyBotRepository.EnableAutoOrder(
 		executionContext, id, storedBot.OwnerID, binanceTradingKeyStatus.ConfiguredAt); enableError != nil {
 		return StrategyBotDto{}, enableError
 	}
@@ -304,15 +304,15 @@ func (botUseCase *StrategyBotUseCase) EnableAutoOrder(
 }
 
 // DisableAutoOrder is the emergency brake, so nothing but ownership is ever checked.
-func (botUseCase *StrategyBotUseCase) DisableAutoOrder(
+func (u *StrategyBotUseCase) DisableAutoOrder(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
-	storedBot, findError := botUseCase.accessUseCase.findOwnedBot(executionContext, viewerID, id)
+	storedBot, findError := u.accessUseCase.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, findError
 	}
 
-	if disableError := botUseCase.strategyBotRepository.DisableAutoOrder(
+	if disableError := u.strategyBotRepository.DisableAutoOrder(
 		executionContext, id); disableError != nil {
 		return StrategyBotDto{}, disableError
 	}
@@ -323,10 +323,10 @@ func (botUseCase *StrategyBotUseCase) DisableAutoOrder(
 }
 
 // ListRunRecords returns the bot's remembered rounds, newest first, to its owner only; a symbol narrows them to that symbol's, read the way symbols are stored.
-func (botUseCase *StrategyBotUseCase) ListRunRecords(
+func (u *StrategyBotUseCase) ListRunRecords(
 	executionContext context.Context, viewerID uint, id uint, symbol string,
 ) ([]StrategyBotRunRecordDto, error) {
-	if _, findError := botUseCase.accessUseCase.findOwnedBot(executionContext, viewerID, id); findError != nil {
+	if _, findError := u.accessUseCase.findOwnedBot(executionContext, viewerID, id); findError != nil {
 		return nil, findError
 	}
 
@@ -339,7 +339,7 @@ func (botUseCase *StrategyBotUseCase) ListRunRecords(
 		narrowedSymbol = tradingSymbol.Value()
 	}
 
-	runRecords, listError := botUseCase.strategyBotRunRecordRepository.ListLatestByBot(
+	runRecords, listError := u.strategyBotRunRecordRepository.ListLatestByBot(
 		executionContext, id, narrowedSymbol)
 	if listError != nil {
 		return nil, listError
@@ -350,7 +350,7 @@ func (botUseCase *StrategyBotUseCase) ListRunRecords(
 		runNumbers = append(runNumbers, runRecord.RunNumber)
 	}
 
-	contractAutoOrders, findOrdersError := botUseCase.contractAutoOrderRepository.ListByBotRunNumbers(
+	contractAutoOrders, findOrdersError := u.contractAutoOrderRepository.ListByBotRunNumbers(
 		executionContext, id, runNumbers)
 	if findOrdersError != nil {
 		return nil, findOrdersError
@@ -374,8 +374,8 @@ func (botUseCase *StrategyBotUseCase) ListRunRecords(
 }
 
 // announce queues a bot notification and only logs a failure, since the action it reports has already happened.
-func (botUseCase *StrategyBotUseCase) announce(executionContext context.Context, botDto StrategyBotDto, text string) {
-	if enqueueError := botUseCase.pendingMessageUseCase.EnqueueLifecycleMessage(
+func (u *StrategyBotUseCase) announce(executionContext context.Context, botDto StrategyBotDto, text string) {
+	if enqueueError := u.pendingMessageUseCase.EnqueueLifecycleMessage(
 		executionContext, pendingmessage.LifecycleMessageDto{
 			StrategyBotID: botDto.ID, RecipientUserID: botDto.OwnerID, Text: text,
 		}); enqueueError != nil {
@@ -384,19 +384,19 @@ func (botUseCase *StrategyBotUseCase) announce(executionContext context.Context,
 }
 
 // readFollowedTradingStrategy fails for someone else's strategy with the same error as a missing one, so the field can't probe other users' strategies; naming nothing passes here.
-func (botUseCase *StrategyBotUseCase) readFollowedTradingStrategy(
+func (u *StrategyBotUseCase) readFollowedTradingStrategy(
 	executionContext context.Context, viewerID uint, tradingStrategyID uint,
 ) (tradingstrategy.TradingStrategyDto, error) {
 	if tradingStrategyID == 0 {
 		return tradingstrategy.TradingStrategyDto{}, nil
 	}
 
-	return botUseCase.tradingStrategyUseCase.Get(
+	return u.tradingStrategyUseCase.Get(
 		executionContext, viewerID, tradingStrategyID)
 }
 
 // settle applies every save rule for both create and update, so a bot cannot be rewritten into something that could never have been created.
-func (botUseCase *StrategyBotUseCase) settle(
+func (u *StrategyBotUseCase) settle(
 	executionContext context.Context, writeDto StrategyBotWriteDto,
 	followedTradingStrategy tradingstrategy.TradingStrategyDto,
 ) (StrategyBotDomain, error) {
@@ -416,13 +416,13 @@ func (botUseCase *StrategyBotUseCase) settle(
 
 	// Every symbol must pass, since each one trades with the bot's whole plan.
 	for _, symbol := range strategyBotDomain.Symbols() {
-		contractTradingSymbol, isRegistered, findSymbolError := botUseCase.
+		contractTradingSymbol, isRegistered, findSymbolError := u.
 			contractTradingSymbolReader.FindBySymbol(executionContext, symbol)
 		if findSymbolError != nil {
 			return StrategyBotDomain{}, findSymbolError
 		}
 
-		maintenanceMarginTiers, findTiersError := botUseCase.
+		maintenanceMarginTiers, findTiersError := u.
 			contractMaintenanceMarginTierRepository.ListBySymbol(executionContext, symbol)
 		if findTiersError != nil {
 			return StrategyBotDomain{}, findTiersError

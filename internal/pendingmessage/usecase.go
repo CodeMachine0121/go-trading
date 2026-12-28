@@ -50,32 +50,32 @@ func NewPendingMessageUseCase(
 }
 
 // EnqueueLifecycleMessage queues what a bot says about itself, such as having started or stopped.
-func (pendingMessageUseCase *PendingMessageUseCase) EnqueueLifecycleMessage(
+func (u *PendingMessageUseCase) EnqueueLifecycleMessage(
 	executionContext context.Context, lifecycleMessage LifecycleMessageDto,
 ) error {
-	return pendingMessageUseCase.pendingMessageRepository.Enqueue(executionContext,
+	return u.pendingMessageRepository.Enqueue(executionContext,
 		NewLifecyclePendingMessageDomain(
 			lifecycleMessage.StrategyBotID, lifecycleMessage.RecipientUserID, lifecycleMessage.Text,
-			pendingMessageUseCase.now()).ToEntity())
+			u.now()).ToEntity())
 }
 
 // Dispatch sends each person's oldest due message and reports how many arrived.
 // A failure on one message is logged and left for its claim to run out, so it never stops the others.
 // Each message reads the clock when its turn comes, so a long batch never claims with a deadline already past.
-func (pendingMessageUseCase *PendingMessageUseCase) Dispatch(
+func (u *PendingMessageUseCase) Dispatch(
 	executionContext context.Context,
 ) (int, error) {
-	lookedAt := pendingMessageUseCase.now()
+	lookedAt := u.now()
 
 	// Trimmed here rather than by its own schedule, so there is no second job that could stop running.
-	if pendingMessageUseCase.trimSchedule.takeTurn(lookedAt) {
-		if trimError := pendingMessageUseCase.pendingMessageRepository.DeleteSettledBefore(
+	if u.trimSchedule.takeTurn(lookedAt) {
+		if trimError := u.pendingMessageRepository.DeleteSettledBefore(
 			executionContext, lookedAt.Add(-PendingMessageRetention)); trimError != nil {
 			return 0, trimError
 		}
 	}
 
-	candidates, findError := pendingMessageUseCase.pendingMessageRepository.ListDispatchCandidates(
+	candidates, findError := u.pendingMessageRepository.ListDispatchCandidates(
 		executionContext, lookedAt, pendingMessageReadLimit)
 	if findError != nil {
 		return 0, findError
@@ -83,7 +83,7 @@ func (pendingMessageUseCase *PendingMessageUseCase) Dispatch(
 
 	deliveredCount := atomic.Int64{}
 	waitGroup := sync.WaitGroup{}
-	deliverySlots := make(chan struct{}, pendingMessageUseCase.maxConcurrentDeliveries)
+	deliverySlots := make(chan struct{}, u.maxConcurrentDeliveries)
 
 	for _, dueMessage := range NewPendingMessageQueueDomain(candidates).DueAt(lookedAt) {
 		waitGroup.Add(1)
@@ -93,7 +93,7 @@ func (pendingMessageUseCase *PendingMessageUseCase) Dispatch(
 			defer waitGroup.Done()
 			defer func() { <-deliverySlots }()
 
-			dispatch := pendingMessageDispatch{useCase: pendingMessageUseCase, message: dueMessage}
+			dispatch := pendingMessageDispatch{useCase: u, message: dueMessage}
 			claimedAt, claimed := dispatch.claim(executionContext)
 			if !claimed {
 				return

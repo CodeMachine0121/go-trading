@@ -53,71 +53,71 @@ type SpotTradeRecord struct {
 	Tags []TradeTag `gorm:"many2many:spot_trade_record_tags;joinForeignKey:spot_trade_record_id;joinReferences:trade_tag_id;constraint:OnDelete:CASCADE"`
 }
 
-func (spotTradeRecord SpotTradeRecord) TableName() string {
+func (s SpotTradeRecord) TableName() string {
 	return "SpotTradeRecords"
 }
 
-func (spotTradeRecord SpotTradeRecord) ToDomain() SpotTradeRecordDomain {
-	return SpotTradeRecordDomain{record: spotTradeRecord}
+func (s SpotTradeRecord) ToDomain() SpotTradeRecordDomain {
+	return SpotTradeRecordDomain{record: s}
 }
 
 // ToDto leaves the currency and the figures worked out from fills and market data to the domain.
-func (spotTradeRecord SpotTradeRecord) ToDto() SpotTradeRecordDto {
-	fillDtos := make([]SpotTradeFillDto, 0, len(spotTradeRecord.Fills))
-	for _, fill := range spotTradeRecord.Fills {
+func (s SpotTradeRecord) ToDto() SpotTradeRecordDto {
+	fillDtos := make([]SpotTradeFillDto, 0, len(s.Fills))
+	for _, fill := range s.Fills {
 		fillDtos = append(fillDtos, fill.ToDto())
 	}
 
-	noteDtos := make([]TradeNoteDto, 0, len(spotTradeRecord.Notes))
-	for _, note := range spotTradeRecord.Notes {
+	noteDtos := make([]TradeNoteDto, 0, len(s.Notes))
+	for _, note := range s.Notes {
 		noteDtos = append(noteDtos, note.ToDto())
 	}
 
-	setupTagDtos, mistakeTagDtos := NewTradeTagsDomain(spotTradeRecord.Tags).ToDtos()
+	setupTagDtos, mistakeTagDtos := NewTradeTagsDomain(s.Tags).ToDtos()
 
 	recordDto := SpotTradeRecordDto{
-		ID:     spotTradeRecord.ID,
-		Symbol: spotTradeRecord.Symbol,
-		Market: spotTradeRecord.Market,
-		Status: spotTradeRecord.Status,
+		ID:     s.ID,
+		Symbol: s.Symbol,
+		Market: s.Market,
+		Status: s.Status,
 		Plan: TradePlanDto{
-			PlannedStopLossPrice:   spotTradeRecord.PlannedStopLossPrice,
-			PlannedTakeProfitPrice: spotTradeRecord.PlannedTakeProfitPrice,
-			EntryReason:            spotTradeRecord.EntryReason,
-			Confidence:             spotTradeRecord.Confidence,
-			Locked:                 spotTradeRecord.Status != string(TradeStatusOpen),
+			PlannedStopLossPrice:   s.PlannedStopLossPrice,
+			PlannedTakeProfitPrice: s.PlannedTakeProfitPrice,
+			EntryReason:            s.EntryReason,
+			Confidence:             s.Confidence,
+			Locked:                 s.Status != string(TradeStatusOpen),
 		},
 		Fills:             fillDtos,
 		Notes:             noteDtos,
 		SetupTags:         setupTagDtos,
 		MistakeTags:       mistakeTagDtos,
-		TradingStrategyID: spotTradeRecord.TradingStrategyID,
-		OpenedAt:          spotTradeRecord.OpenedAt.UTC(),
+		TradingStrategyID: s.TradingStrategyID,
+		OpenedAt:          s.OpenedAt.UTC(),
 	}
 
-	if spotTradeRecord.ClosedAt != nil {
-		closedAt := spotTradeRecord.ClosedAt.UTC()
+	if s.ClosedAt != nil {
+		closedAt := s.ClosedAt.UTC()
 		recordDto.ClosedAt = &closedAt
 	}
 
-	if spotTradeRecord.SourceStrategyBotID != nil && spotTradeRecord.SourceRunNumber != nil {
+	if s.SourceStrategyBotID != nil && s.SourceRunNumber != nil {
 		recordDto.Source = &TradeSourceDto{
-			StrategyBotID:            *spotTradeRecord.SourceStrategyBotID,
-			StrategyBotName:          spotTradeRecord.SourceStrategyBotName,
-			RunNumber:                *spotTradeRecord.SourceRunNumber,
-			ReferencePrice:           spotTradeRecord.SourceReferencePrice,
-			SuggestedStopLossPrice:   spotTradeRecord.SourceSuggestedStopLossPrice,
-			SuggestedTakeProfitPrice: spotTradeRecord.SourceSuggestedTakeProfitPrice,
+			StrategyBotID:            *s.SourceStrategyBotID,
+			StrategyBotName:          s.SourceStrategyBotName,
+			RunNumber:                *s.SourceRunNumber,
+			ReferencePrice:           s.SourceReferencePrice,
+			SuggestedStopLossPrice:   s.SourceSuggestedStopLossPrice,
+			SuggestedTakeProfitPrice: s.SourceSuggestedTakeProfitPrice,
 		}
 	}
 
-	if spotTradeRecord.ReviewedAt != nil && spotTradeRecord.ExecutionScore != nil {
+	if s.ReviewedAt != nil && s.ExecutionScore != nil {
 		recordDto.Review = &TradeReviewDto{
-			WentWell:       spotTradeRecord.ReviewWentWell,
-			WentWrong:      spotTradeRecord.ReviewWentWrong,
-			NextTime:       spotTradeRecord.ReviewNextTime,
-			ExecutionScore: *spotTradeRecord.ExecutionScore,
-			ReviewedAt:     spotTradeRecord.ReviewedAt.UTC(),
+			WentWell:       s.ReviewWentWell,
+			WentWrong:      s.ReviewWentWrong,
+			NextTime:       s.ReviewNextTime,
+			ExecutionScore: *s.ExecutionScore,
+			ReviewedAt:     s.ReviewedAt.UTC(),
 		}
 	}
 
@@ -134,25 +134,25 @@ type SpotTradeFill struct {
 	Fee               decimal.Decimal `gorm:"column:fee;type:numeric(38,18);not null"`
 }
 
-func (spotTradeFill SpotTradeFill) TableName() string {
+func (s SpotTradeFill) TableName() string {
 	return "SpotTradeFills"
 }
 
-func (spotTradeFill SpotTradeFill) ToDto() SpotTradeFillDto {
+func (s SpotTradeFill) ToDto() SpotTradeFillDto {
 	return SpotTradeFillDto{
-		ID:       spotTradeFill.ID,
-		Kind:     spotTradeFill.Kind,
-		FilledAt: spotTradeFill.FilledAt.UTC(),
-		Price:    spotTradeFill.Price,
-		Quantity: spotTradeFill.Quantity,
-		Fee:      spotTradeFill.Fee,
+		ID:       s.ID,
+		Kind:     s.Kind,
+		FilledAt: s.FilledAt.UTC(),
+		Price:    s.Price,
+		Quantity: s.Quantity,
+		Fee:      s.Fee,
 	}
 }
 
 // ToTradeLedgerFillVo reads a buy as the ledger's entry and a sell as its exit; any other kind, contract ones included, becomes a kind the ledger refuses.
-func (spotTradeFill SpotTradeFill) ToTradeLedgerFillVo() TradeLedgerFillVo {
+func (s SpotTradeFill) ToTradeLedgerFillVo() TradeLedgerFillVo {
 	kind := ContractTradeFillKindVo("")
-	switch SpotTradeFillKindVo(spotTradeFill.Kind) {
+	switch SpotTradeFillKindVo(s.Kind) {
 	case SpotTradeFillKindBuy:
 		kind = ContractTradeFillKindEntry
 	case SpotTradeFillKindSell:
@@ -160,12 +160,12 @@ func (spotTradeFill SpotTradeFill) ToTradeLedgerFillVo() TradeLedgerFillVo {
 	}
 
 	return TradeLedgerFillVo{
-		ID:       spotTradeFill.ID,
+		ID:       s.ID,
 		Kind:     kind,
-		FilledAt: spotTradeFill.FilledAt,
-		Price:    spotTradeFill.Price,
-		Quantity: spotTradeFill.Quantity,
-		Fee:      spotTradeFill.Fee,
+		FilledAt: s.FilledAt,
+		Price:    s.Price,
+		Quantity: s.Quantity,
+		Fee:      s.Fee,
 	}
 }
 
@@ -176,14 +176,14 @@ type SpotTradeNote struct {
 	CreatedAt         time.Time `gorm:"column:created_at;type:timestamptz;not null"`
 }
 
-func (spotTradeNote SpotTradeNote) TableName() string {
+func (s SpotTradeNote) TableName() string {
 	return "SpotTradeNotes"
 }
 
-func (spotTradeNote SpotTradeNote) ToDto() TradeNoteDto {
+func (s SpotTradeNote) ToDto() TradeNoteDto {
 	return TradeNoteDto{
-		ID:        spotTradeNote.ID,
-		Content:   spotTradeNote.Content,
-		CreatedAt: spotTradeNote.CreatedAt.UTC(),
+		ID:        s.ID,
+		Content:   s.Content,
+		CreatedAt: s.CreatedAt.UTC(),
 	}
 }

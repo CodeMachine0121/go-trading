@@ -32,10 +32,10 @@ func NewTradeJournalSettingUseCase(
 }
 
 // GetSetting answers null rates for a person who never set any, which is their ordinary state.
-func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) GetSetting(
+func (u *TradeJournalSettingUseCase) GetSetting(
 	executionContext context.Context, userID uint,
 ) (TradeJournalSettingDto, error) {
-	setting, _, findError := tradeJournalSettingUseCase.tradeJournalSettingRepository.FindByUser(
+	setting, _, findError := u.tradeJournalSettingRepository.FindByUser(
 		executionContext, userID)
 	if findError != nil {
 		return TradeJournalSettingDto{}, findError
@@ -44,10 +44,10 @@ func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) GetSetting(
 	return setting.ToDto(), nil
 }
 
-func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) SaveFeeRates(
+func (u *TradeJournalSettingUseCase) SaveFeeRates(
 	executionContext context.Context, userID uint, writeDto TradeJournalSettingWriteDto,
 ) (TradeJournalSettingDto, error) {
-	setting, _, findError := tradeJournalSettingUseCase.tradeJournalSettingRepository.FindByUser(
+	setting, _, findError := u.tradeJournalSettingRepository.FindByUser(
 		executionContext, userID)
 	if findError != nil {
 		return TradeJournalSettingDto{}, findError
@@ -58,7 +58,7 @@ func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) SaveFeeRates(
 		return TradeJournalSettingDto{}, validationError
 	}
 
-	savedSetting, saveError := tradeJournalSettingUseCase.tradeJournalSettingRepository.SaveFeeRates(
+	savedSetting, saveError := u.tradeJournalSettingRepository.SaveFeeRates(
 		executionContext, updatedSetting.ToEntity(userID))
 	if saveError != nil {
 		return TradeJournalSettingDto{}, saveError
@@ -68,28 +68,28 @@ func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) SaveFeeRates(
 }
 
 // ListTags hands out the default mistake tags the first time only, so tags the person deleted stay deleted.
-func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) ListTags(
+func (u *TradeJournalSettingUseCase) ListTags(
 	executionContext context.Context, ownerID uint,
 ) ([]TradeTagDto, error) {
-	setting, _, findError := tradeJournalSettingUseCase.tradeJournalSettingRepository.FindByUser(
+	setting, _, findError := u.tradeJournalSettingRepository.FindByUser(
 		executionContext, ownerID)
 	if findError != nil {
 		return nil, findError
 	}
 
 	if setting.ToDomain().NeedsDefaultMistakeTags() {
-		if seedError := tradeJournalSettingUseCase.tradeTagRepository.CreateIfAbsent(
+		if seedError := u.tradeTagRepository.CreateIfAbsent(
 			executionContext, setting.ToDomain().DefaultMistakeTags(ownerID)); seedError != nil {
 			return nil, seedError
 		}
 
-		if markError := tradeJournalSettingUseCase.tradeJournalSettingRepository.MarkDefaultMistakeTagsSeeded(
-			executionContext, ownerID, tradeJournalSettingUseCase.now()); markError != nil {
+		if markError := u.tradeJournalSettingRepository.MarkDefaultMistakeTagsSeeded(
+			executionContext, ownerID, u.now()); markError != nil {
 			return nil, markError
 		}
 	}
 
-	tags, listError := tradeJournalSettingUseCase.tradeTagRepository.ListByOwner(executionContext, ownerID)
+	tags, listError := u.tradeTagRepository.ListByOwner(executionContext, ownerID)
 	if listError != nil {
 		return nil, listError
 	}
@@ -102,7 +102,7 @@ func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) ListTags(
 	return tagDtos, nil
 }
 
-func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) CreateTag(
+func (u *TradeJournalSettingUseCase) CreateTag(
 	executionContext context.Context, ownerID uint, writeDto TradeTagWriteDto,
 ) (TradeTagDto, error) {
 	tagDomain, validationError := NewTradeTagDomain(writeDto)
@@ -110,7 +110,7 @@ func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) CreateTag(
 		return TradeTagDto{}, validationError
 	}
 
-	createdTag, createError := tradeJournalSettingUseCase.tradeTagRepository.Create(
+	createdTag, createError := u.tradeTagRepository.Create(
 		executionContext, tagDomain.ToEntity(ownerID))
 	if createError != nil {
 		return TradeTagDto{}, createError
@@ -120,10 +120,10 @@ func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) CreateTag(
 }
 
 // RenameTag keeps the tag's kind; the trades carrying it follow the new name because they point at the tag.
-func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) RenameTag(
+func (u *TradeJournalSettingUseCase) RenameTag(
 	executionContext context.Context, ownerID uint, id uint, name string,
 ) (TradeTagDto, error) {
-	tag, findError := tradeJournalSettingUseCase.findOwnedTag(executionContext, ownerID, id)
+	tag, findError := u.findOwnedTag(executionContext, ownerID, id)
 	if findError != nil {
 		return TradeTagDto{}, findError
 	}
@@ -133,7 +133,7 @@ func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) RenameTag(
 		return TradeTagDto{}, validationError
 	}
 
-	renamedTag, renameError := tradeJournalSettingUseCase.tradeTagRepository.Rename(
+	renamedTag, renameError := u.tradeTagRepository.Rename(
 		executionContext, id, tagDomain.Name())
 	if renameError != nil {
 		return TradeTagDto{}, renameError
@@ -142,19 +142,19 @@ func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) RenameTag(
 	return renamedTag.ToDto(), nil
 }
 
-func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) DeleteTag(
+func (u *TradeJournalSettingUseCase) DeleteTag(
 	executionContext context.Context, ownerID uint, id uint,
 ) error {
-	if _, findError := tradeJournalSettingUseCase.findOwnedTag(executionContext, ownerID, id); findError != nil {
+	if _, findError := u.findOwnedTag(executionContext, ownerID, id); findError != nil {
 		return findError
 	}
 
-	contractCarryingCount, contractCountError := tradeJournalSettingUseCase.contractTradeRecordRepository.CountByTag(
+	contractCarryingCount, contractCountError := u.contractTradeRecordRepository.CountByTag(
 		executionContext, id)
 	if contractCountError != nil {
 		return contractCountError
 	}
-	spotCarryingCount, spotCountError := tradeJournalSettingUseCase.spotTradeRecordRepository.CountByTag(
+	spotCarryingCount, spotCountError := u.spotTradeRecordRepository.CountByTag(
 		executionContext, id)
 	if spotCountError != nil {
 		return spotCountError
@@ -167,13 +167,13 @@ func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) DeleteTag(
 			ErrTradeTagInUse, carryingCount)
 	}
 
-	return tradeJournalSettingUseCase.tradeTagRepository.Delete(executionContext, id)
+	return u.tradeTagRepository.Delete(executionContext, id)
 }
 
-func (tradeJournalSettingUseCase *TradeJournalSettingUseCase) findOwnedTag(
+func (u *TradeJournalSettingUseCase) findOwnedTag(
 	executionContext context.Context, ownerID uint, id uint,
 ) (TradeTag, error) {
-	tag, findError := tradeJournalSettingUseCase.tradeTagRepository.FindByID(executionContext, id)
+	tag, findError := u.tradeTagRepository.FindByID(executionContext, id)
 	if findError != nil {
 		return TradeTag{}, findError
 	}

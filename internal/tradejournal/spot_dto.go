@@ -36,17 +36,17 @@ type SpotTradeRecordDto struct {
 }
 
 // ToTradeResultVo is only for a closed trade that already carries its outcome.
-func (recordDto SpotTradeRecordDto) ToTradeResultVo() TradeResultVo {
+func (s SpotTradeRecordDto) ToTradeResultVo() TradeResultVo {
 	return TradeResultVo{
-		Symbol:                  recordDto.Symbol,
-		OpenedAt:                recordDto.OpenedAt,
-		ClosedAt:                *recordDto.ClosedAt,
-		NetProfit:               recordDto.Outcome.NetProfit,
-		RMultiple:               recordDto.Outcome.RMultiple,
-		ReturnRate:              recordDto.Outcome.ReturnRate,
-		EntrySlippagePercentage: recordDto.Outcome.EntrySlippagePercentage,
+		Symbol:                  s.Symbol,
+		OpenedAt:                s.OpenedAt,
+		ClosedAt:                *s.ClosedAt,
+		NetProfit:               s.Outcome.NetProfit,
+		RMultiple:               s.Outcome.RMultiple,
+		ReturnRate:              s.Outcome.ReturnRate,
+		EntrySlippagePercentage: s.Outcome.EntrySlippagePercentage,
 		Direction:               position.PositionDirectionLong,
-		FollowsTradingStrategy:  recordDto.TradingStrategyID != nil,
+		FollowsTradingStrategy:  s.TradingStrategyID != nil,
 	}
 }
 
@@ -184,18 +184,18 @@ type SpotTradeFillWriteDto struct {
 }
 
 // ToEntity is a buy or sell as it is kept: a blank time is now and a blank fee is zero, since spot keeps no fee rates.
-func (fillDto SpotTradeFillWriteDto) ToEntity(now time.Time) SpotTradeFill {
+func (s SpotTradeFillWriteDto) ToEntity(now time.Time) SpotTradeFill {
 	filledAt := now
-	if fillDto.FilledAt != nil {
-		filledAt = *fillDto.FilledAt
+	if s.FilledAt != nil {
+		filledAt = *s.FilledAt
 	}
 
 	return SpotTradeFill{
-		Kind:     strings.TrimSpace(fillDto.Kind),
+		Kind:     strings.TrimSpace(s.Kind),
 		FilledAt: filledAt.UTC(),
-		Price:    fillDto.Price,
-		Quantity: fillDto.Quantity,
-		Fee:      fillDto.Fee.Decimal,
+		Price:    s.Price,
+		Quantity: s.Quantity,
+		Fee:      s.Fee.Decimal,
 	}
 }
 
@@ -211,10 +211,10 @@ type SpotTradeOpeningDto struct {
 }
 
 // Fills are the first buy and whatever followed it, in the order written.
-func (writeDto SpotTradeRecordWriteDto) Fills(now time.Time) []SpotTradeFill {
-	fills := make([]SpotTradeFill, 0, 1+len(writeDto.AdditionalFills))
-	fills = append(fills, writeDto.FirstBuyFill.ToEntity(now))
-	for _, fillDto := range writeDto.AdditionalFills {
+func (s SpotTradeRecordWriteDto) Fills(now time.Time) []SpotTradeFill {
+	fills := make([]SpotTradeFill, 0, 1+len(s.AdditionalFills))
+	fills = append(fills, s.FirstBuyFill.ToEntity(now))
+	for _, fillDto := range s.AdditionalFills {
 		fills = append(fills, fillDto.ToEntity(now))
 	}
 

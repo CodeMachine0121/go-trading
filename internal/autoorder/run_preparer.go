@@ -21,8 +21,8 @@ type orderRunPreparer struct {
 
 // prepare fills the run in and fails for a bot it cannot read; a missing bot means it was deleted and its orders with it, so there is nothing left to do.
 // The position is the order's own symbol's, so one symbol's orders never touch another's; a symbol no longer watched holds nothing, since one with an unsettled order cannot be removed.
-func (preparer orderRunPreparer) prepare(executionContext context.Context, run *orderRun) error {
-	bot, findBotError := preparer.autoOrderBotReader.GetAutoOrderBot(
+func (o orderRunPreparer) prepare(executionContext context.Context, run *orderRun) error {
+	bot, findBotError := o.autoOrderBotReader.GetAutoOrderBot(
 		executionContext, run.order.StrategyBotID(), run.order.Symbol())
 	if findBotError != nil {
 		return findBotError
@@ -30,13 +30,13 @@ func (preparer orderRunPreparer) prepare(executionContext context.Context, run *
 
 	run.bot, run.position, run.tickSize = bot, bot.Position, decimal.Zero
 
-	contractTradingSymbol, isRegistered, findSymbolError := preparer.contractTradingSymbolRepository.
+	contractTradingSymbol, isRegistered, findSymbolError := o.contractTradingSymbolRepository.
 		FindBySymbol(executionContext, run.order.Symbol())
 	if findSymbolError == nil && isRegistered && contractTradingSymbol.TickSize.Valid {
 		run.tickSize = contractTradingSymbol.TickSize.Decimal
 	}
 
-	binanceTradingKey, findKeyError := preparer.binanceTradingKeyRepository.FindByUser(
+	binanceTradingKey, findKeyError := o.binanceTradingKeyRepository.FindByUser(
 		executionContext, run.order.OwnerUserID())
 	if errors.Is(findKeyError, binancetradingkey.ErrBinanceTradingKeyNotConfigured) {
 		return nil
@@ -48,8 +48,8 @@ func (preparer orderRunPreparer) prepare(executionContext context.Context, run *
 		return nil
 	}
 
-	apiKey, unsealApiKeyError := preparer.secretSealProxy.Unseal(binanceTradingKey.SealedApiKey)
-	secretKey, unsealSecretKeyError := preparer.secretSealProxy.Unseal(binanceTradingKey.SealedSecretKey)
+	apiKey, unsealApiKeyError := o.secretSealProxy.Unseal(binanceTradingKey.SealedApiKey)
+	secretKey, unsealSecretKeyError := o.secretSealProxy.Unseal(binanceTradingKey.SealedSecretKey)
 	if unsealError := errors.Join(unsealApiKeyError, unsealSecretKeyError); unsealError != nil {
 		log.Printf("contract auto order %d: the trading key could not be opened: %v", run.order.ID(), unsealError)
 		run.unsealable = true

@@ -158,16 +158,16 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 	}
 }
 
-func (underTest strategyBotUseCaseUnderTest) expectTheNamedTradingStrategyIsThisPersons() {
-	underTest.tradingStrategyRepository.EXPECT().
+func (s strategyBotUseCaseUnderTest) expectTheNamedTradingStrategyIsThisPersons() {
+	s.tradingStrategyRepository.EXPECT().
 		FindByID(mock.Anything, botsTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "黃金交叉",
 		}, nil).Once()
 }
 
-func (underTest strategyBotUseCaseUnderTest) announced() []string {
-	return *underTest.announcements
+func (s strategyBotUseCaseUnderTest) announced() []string {
+	return *s.announcements
 }
 
 func aBotWrite() strategybot.StrategyBotWriteDto {

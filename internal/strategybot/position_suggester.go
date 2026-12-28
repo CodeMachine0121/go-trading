@@ -15,26 +15,26 @@ type positionSuggester struct {
 }
 
 // suggest leaves a round whose settings no one can read without a position. The venue is read only when there is something to suggest, and a failed read counts as not known.
-func (suggester positionSuggester) suggest(executionContext context.Context, round StrategyBotRoundDto) StrategyBotRoundDto {
+func (p positionSuggester) suggest(executionContext context.Context, round StrategyBotRoundDto) StrategyBotRoundDto {
 	suggestion, settingsError := NewStrategyBotPositionSuggestionDomain(round)
 	if settingsError != nil {
-		return suggester.journalLinkOfferer.OfferJournalLink(round)
+		return p.journalLinkOfferer.OfferJournalLink(round)
 	}
 	if !suggestion.NeedsVenue() {
-		return suggester.journalLinkOfferer.OfferJournalLink(suggestion.ToRoundDto())
+		return p.journalLinkOfferer.OfferJournalLink(suggestion.ToRoundDto())
 	}
 
-	contractTradingSymbol, isRegistered, findSymbolError := suggester.contractTradingSymbolReader.
+	contractTradingSymbol, isRegistered, findSymbolError := p.contractTradingSymbolReader.
 		FindBySymbol(executionContext, round.Symbol)
-	maintenanceMarginTiers, findTiersError := suggester.contractMaintenanceMarginTierRepository.
+	maintenanceMarginTiers, findTiersError := p.contractMaintenanceMarginTierRepository.
 		ListBySymbol(executionContext, round.Symbol)
 	if findTiersError != nil {
 		maintenanceMarginTiers = nil
 	}
-	latestSettlement, hasSettlement, findSettlementError := suggester.contractFundingRateSettlementRepository.
+	latestSettlement, hasSettlement, findSettlementError := p.contractFundingRateSettlementRepository.
 		FindLatest(executionContext, round.Symbol)
 
-	return suggester.journalLinkOfferer.OfferJournalLink(suggestion.ToRoundDtoOn(NewContractStrategyBotVenueDomain(
+	return p.journalLinkOfferer.OfferJournalLink(suggestion.ToRoundDtoOn(NewContractStrategyBotVenueDomain(
 		contractTradingSymbol, isRegistered && findSymbolError == nil, maintenanceMarginTiers,
 		latestSettlement, hasSettlement && findSettlementError == nil)))
 }

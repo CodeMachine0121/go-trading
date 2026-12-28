@@ -44,9 +44,9 @@ type StrategyBotDto struct {
 }
 
 // Symbols lists the watched symbols in the bot's order.
-func (strategyBotDto StrategyBotDto) Symbols() []string {
-	symbols := make([]string, 0, len(strategyBotDto.WatchedSymbols))
-	for _, watchedSymbolDto := range strategyBotDto.WatchedSymbols {
+func (s StrategyBotDto) Symbols() []string {
+	symbols := make([]string, 0, len(s.WatchedSymbols))
+	for _, watchedSymbolDto := range s.WatchedSymbols {
 		symbols = append(symbols, watchedSymbolDto.Symbol)
 	}
 

@@ -66,32 +66,32 @@ type journalledExecution struct {
 
 type journalTransaction struct{}
 
-func (journal *journalledExecution) write(format string, values ...any) {
-	journal.entries = append(journal.entries, fmt.Sprintf(format, values...))
+func (j *journalledExecution) write(format string, values ...any) {
+	j.entries = append(j.entries, fmt.Sprintf(format, values...))
 }
 
 // venue writes a call down and gives its answer.
-func (journal *journalledExecution) venue(callContext context.Context, call string, details string) ContractOrderCallVo {
-	journal.write("venue: %s", strings.TrimSpace(call+" "+details))
-	if journal.onVenueCall != nil {
-		journal.onVenueCall(callContext)
+func (j *journalledExecution) venue(callContext context.Context, call string, details string) ContractOrderCallVo {
+	j.write("venue: %s", strings.TrimSpace(call+" "+details))
+	if j.onVenueCall != nil {
+		j.onVenueCall(callContext)
 	}
 
-	return journal.answers[call]
+	return j.answers[call]
 }
 
 // store writes a storage step down, says so when it stands outside a transaction, and gives its failure.
-func (journal *journalledExecution) store(writeContext context.Context, step string, details string) error {
+func (j *journalledExecution) store(writeContext context.Context, step string, details string) error {
 	inside := "alone"
 	if marked, isMarked := writeContext.Value(journalTransaction{}).(bool); isMarked && marked {
 		inside = "together"
 	}
-	journal.write("%s: %s", inside, strings.TrimSpace(step+" "+details))
-	if journal.onWrite != nil {
-		journal.onWrite(writeContext)
+	j.write("%s: %s", inside, strings.TrimSpace(step+" "+details))
+	if j.onWrite != nil {
+		j.onWrite(writeContext)
 	}
 
-	return journal.failures[step]
+	return j.failures[step]
 }
 
 // newJournalledExecution has an order for the target queued by a round at 85000 with a 0.1% tolerance, a bot holding nothing, and a venue that
@@ -124,20 +124,20 @@ func newJournalledExecution(t *testing.T, target string, openQuantity string, st
 }
 
 // botHolds is what the bot opened before, guarded by an earlier order's stop and target.
-func (journal *journalledExecution) botHolds(direction position.TargetPositionVo, quantity string) {
-	journal.bot.Position = AutoOrderPositionVo{
+func (j *journalledExecution) botHolds(direction position.TargetPositionVo, quantity string) {
+	j.bot.Position = AutoOrderPositionVo{
 		Direction: direction, Quantity: decimal.RequireFromString(quantity), StopLossClientID: "gt-ao-30-sl", TakeProfitClientID: "gt-ao-30-tp",
 	}
 }
 
 // entryRestsAtTheVenue is an order whose entry was placed and written down by an earlier look.
-func (journal *journalledExecution) entryRestsAtTheVenue(states ...ContractOrderStateVo) {
+func (j *journalledExecution) entryRestsAtTheVenue(states ...ContractOrderStateVo) {
 	placedAt := journalRoundRanAt.Add(5 * time.Second)
-	journal.order.EntryPlacedAt = &placedAt
-	journal.order.EntryLimitPrice = decimal.NewNullDecimal(decimal.NewFromInt(85085))
-	journal.order.EntryStatus = string(ContractEntryWorking)
-	journal.found = states
-	delete(journal.answers, "find entry")
+	j.order.EntryPlacedAt = &placedAt
+	j.order.EntryLimitPrice = decimal.NewNullDecimal(decimal.NewFromInt(85085))
+	j.order.EntryStatus = string(ContractEntryWorking)
+	j.found = states
+	delete(j.answers, "find entry")
 }
 
 func journalState(progress ContractOrderProgressVo, executed string, averagePrice string) ContractOrderStateVo {
@@ -147,12 +147,12 @@ func journalState(progress ContractOrderProgressVo, executed string, averagePric
 	}
 }
 
-func (journal *journalledExecution) useCase() *ContractAutoOrderUseCase {
-	orders := NewMockContractAutoOrderRepository(journal.t)
-	orders.EXPECT().ListDispatchCandidates(mock.Anything, 200).Return([]ContractAutoOrder{journal.order}, nil).Maybe()
+func (j *journalledExecution) useCase() *ContractAutoOrderUseCase {
+	orders := NewMockContractAutoOrderRepository(j.t)
+	orders.EXPECT().ListDispatchCandidates(mock.Anything, 200).Return([]ContractAutoOrder{j.order}, nil).Maybe()
 	orders.EXPECT().Claim(mock.Anything, journalOrderID, journalReplica, mock.Anything, mock.Anything).
 		RunAndReturn(func(writeContext context.Context, _ uint, _ string, moment time.Time, until time.Time) (bool, error) {
-			claimError := journal.store(writeContext, "claim", moment.Format(time.TimeOnly)+" to "+until.Format(time.TimeOnly))
+			claimError := j.store(writeContext, "claim", moment.Format(time.TimeOnly)+" to "+until.Format(time.TimeOnly))
 
 			return claimError == nil, claimError
 		}).Maybe()
@@ -165,149 +165,149 @@ func (journal *journalledExecution) useCase() *ContractAutoOrderUseCase {
 			case order.Outcome != "":
 				details += strings.TrimRight(" "+order.Outcome+" "+order.Reason, " ")
 			}
-			saveError := journal.store(writeContext, "save order", details)
+			saveError := j.store(writeContext, "save order", details)
 
-			return saveError == nil && !journal.lostClaim, saveError
+			return saveError == nil && !j.lostClaim, saveError
 		}).Maybe()
 	orders.EXPECT().ExistsUnsettledAfter(mock.Anything, journalBotID, "BTCUSDT", journalOrderID).
 		RunAndReturn(func(context.Context, uint, string, uint) (bool, error) {
-			journal.write("look for a later order")
+			j.write("look for a later order")
 
-			return journal.laterQueued, journal.failures["look for a later order"]
+			return j.laterQueued, j.failures["look for a later order"]
 		}).Maybe()
 
-	bots := NewMockAutoOrderBotReader(journal.t)
+	bots := NewMockAutoOrderBotReader(j.t)
 	bots.EXPECT().GetAutoOrderBot(mock.Anything, journalBotID, "BTCUSDT").
 		RunAndReturn(func(context.Context, uint, string) (AutoOrderBotVo, error) {
-			journal.write("read bot")
+			j.write("read bot")
 
-			return journal.bot, journal.failures["read bot"]
+			return j.bot, j.failures["read bot"]
 		}).Maybe()
-	symbols := tradingsymbol.NewMockContractTradingSymbolRepository(journal.t)
+	symbols := tradingsymbol.NewMockContractTradingSymbolRepository(j.t)
 	symbols.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		RunAndReturn(func(context.Context, string) (tradingsymbol.ContractTradingSymbol, bool, error) {
-			journal.write("read tick size")
+			j.write("read tick size")
 
 			return tradingsymbol.ContractTradingSymbol{TickSize: decimal.NewNullDecimal(decimal.RequireFromString("0.1"))},
-				true, journal.failures["read tick size"]
+				true, j.failures["read tick size"]
 		}).Maybe()
-	keys := binancetradingkey.NewMockBinanceTradingKeyRepository(journal.t)
+	keys := binancetradingkey.NewMockBinanceTradingKeyRepository(j.t)
 	keys.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 		RunAndReturn(func(context.Context, uint) (binancetradingkey.BinanceTradingKey, error) {
-			journal.write("read key")
+			j.write("read key")
 
 			return binancetradingkey.BinanceTradingKey{
 				SealedApiKey: "sealed-api", SealedSecretKey: "sealed-secret", ContractTradingEnabled: true,
-			}, journal.failures["read key"]
+			}, j.failures["read key"]
 		}).Maybe()
-	seals := binancetradingkey.NewMockSecretSealProxy(journal.t)
+	seals := binancetradingkey.NewMockSecretSealProxy(j.t)
 	seals.EXPECT().Unseal("sealed-api").Return("the-api-key", nil).Maybe()
 	seals.EXPECT().Unseal("sealed-secret").RunAndReturn(func(string) (string, error) {
-		return "the-secret-key", journal.failures["unseal"]
+		return "the-secret-key", j.failures["unseal"]
 	}).Maybe()
 
-	positions := NewMockStrategyBotPositionRecorder(journal.t)
+	positions := NewMockStrategyBotPositionRecorder(j.t)
 	positions.EXPECT().UpdateAutoOrderPosition(mock.Anything, journalBotID, "BTCUSDT", mock.Anything).
 		RunAndReturn(func(writeContext context.Context, _ uint, _ string, held AutoOrderPositionVo) error {
-			return journal.store(writeContext, "save position",
+			return j.store(writeContext, "save position",
 				fmt.Sprintf("%s %s [%s %s]", held.Direction, held.Quantity, held.StopLossClientID, held.TakeProfitClientID))
 		}).Maybe()
-	switches := NewMockStrategyBotAutoOrderDisabler(journal.t)
+	switches := NewMockStrategyBotAutoOrderDisabler(j.t)
 	switches.EXPECT().DisableAutoOrderByOwner(mock.Anything, journalOwnerID, mock.Anything).
 		RunAndReturn(func(writeContext context.Context, _ uint, kinds []string) error {
-			return journal.store(writeContext, "switch off", fmt.Sprintf("%q", kinds))
+			return j.store(writeContext, "switch off", fmt.Sprintf("%q", kinds))
 		}).Maybe()
-	messages := pendingmessage.NewMockPendingMessageRepository(journal.t)
+	messages := pendingmessage.NewMockPendingMessageRepository(j.t)
 	messages.EXPECT().Enqueue(mock.Anything, mock.Anything).
 		RunAndReturn(func(writeContext context.Context, message pendingmessage.PendingMessage) error {
-			return journal.store(writeContext, "queue message", "at "+message.CreatedAt.Format(time.TimeOnly))
+			return j.store(writeContext, "queue message", "at "+message.CreatedAt.Format(time.TimeOnly))
 		}).Maybe()
-	transactions := NewMockTransactionRepository(journal.t)
+	transactions := NewMockTransactionRepository(j.t)
 	transactions.EXPECT().Atomically(mock.Anything, mock.Anything).
 		RunAndReturn(func(writeContext context.Context, work func(context.Context) error) error {
 			workError := work(context.WithValue(writeContext, journalTransaction{}, true))
 			if workError != nil {
-				journal.write("rolled back")
+				j.write("rolled back")
 			}
 
 			return workError
 		}).Maybe()
 
-	keyChecks := binancetradingkey.NewMockTradingKeyVerificationProxy(journal.t)
+	keyChecks := binancetradingkey.NewMockTradingKeyVerificationProxy(j.t)
 	keyChecks.EXPECT().VerifyTradingKey(mock.Anything, journalCredential).
 		RunAndReturn(func(context.Context, binancetradingkey.TradingKeyCredentialVo) (binancetradingkey.TradingKeyVerificationVo, error) {
-			journal.write("venue: verify key")
+			j.write("venue: verify key")
 
-			return journal.verification, nil
+			return j.verification, nil
 		}).Maybe()
 
 	return NewContractAutoOrderUseCase(
-		orders, bots, positions, switches, keys, symbols, messages, transactions, seals, journal.contractOrderProxy(), keyChecks,
-		func() time.Time { return journal.now }, journalReplica, journalExecutionTimeout, 4)
+		orders, bots, positions, switches, keys, symbols, messages, transactions, seals, j.contractOrderProxy(), keyChecks,
+		func() time.Time { return j.now }, journalReplica, journalExecutionTimeout, 4)
 }
 
-func (journal *journalledExecution) contractOrderProxy() *MockContractOrderProxy {
-	venue := NewMockContractOrderProxy(journal.t)
+func (j *journalledExecution) contractOrderProxy() *MockContractOrderProxy {
+	venue := NewMockContractOrderProxy(j.t)
 	venue.EXPECT().ReadPositionMode(mock.Anything, journalCredential).
 		RunAndReturn(func(callContext context.Context, _ binancetradingkey.TradingKeyCredentialVo) (bool, ContractOrderCallVo) {
-			return journal.isHedgeMode, journal.venue(callContext, "read position mode", "")
+			return j.isHedgeMode, j.venue(callContext, "read position mode", "")
 		}).Maybe()
 	venue.EXPECT().ReadPosition(mock.Anything, journalCredential, "BTCUSDT").
 		RunAndReturn(func(callContext context.Context, _ binancetradingkey.TradingKeyCredentialVo, _ string) (ContractExchangePositionVo, ContractOrderCallVo) {
-			return journal.held, journal.venue(callContext, "read position", "")
+			return j.held, j.venue(callContext, "read position", "")
 		}).Maybe()
 	venue.EXPECT().PrepareIsolatedLeverage(mock.Anything, journalCredential, "BTCUSDT", mock.Anything).
 		RunAndReturn(func(callContext context.Context, _ binancetradingkey.TradingKeyCredentialVo, _ string, leverage int) ContractOrderCallVo {
-			return journal.venue(callContext, "set leverage", fmt.Sprint(leverage))
+			return j.venue(callContext, "set leverage", fmt.Sprint(leverage))
 		}).Maybe()
 	venue.EXPECT().FindMarketOrder(mock.Anything, journalCredential, "BTCUSDT", mock.Anything).
 		RunAndReturn(func(callContext context.Context, _ binancetradingkey.TradingKeyCredentialVo, _ string, clientID string) (ContractOrderFillVo, ContractOrderCallVo) {
-			return journal.closeFill, journal.venue(callContext, "find close", clientID)
+			return j.closeFill, j.venue(callContext, "find close", clientID)
 		}).Maybe()
 	venue.EXPECT().PlaceMarketOrder(mock.Anything, journalCredential, mock.Anything).
 		RunAndReturn(func(callContext context.Context, _ binancetradingkey.TradingKeyCredentialVo, order ContractMarketOrderVo) (ContractOrderFillVo, ContractOrderCallVo) {
-			return journal.closeFill, journal.venue(callContext, "place close",
+			return j.closeFill, j.venue(callContext, "place close",
 				fmt.Sprintf("%s %s %s reduceOnly=%t %s", order.Symbol, order.Side, order.Quantity, order.ReduceOnly, order.ClientOrderID))
 		}).Maybe()
 	venue.EXPECT().FindOrder(mock.Anything, journalCredential, "BTCUSDT", mock.Anything).
 		RunAndReturn(func(callContext context.Context, _ binancetradingkey.TradingKeyCredentialVo, _ string, clientID string) (ContractOrderStateVo, ContractOrderCallVo) {
-			call := journal.venue(callContext, "find entry", clientID)
-			if len(journal.found) == 0 {
+			call := j.venue(callContext, "find entry", clientID)
+			if len(j.found) == 0 {
 				return ContractOrderStateVo{}, call
 			}
-			state := journal.found[0]
-			journal.found = journal.found[1:]
+			state := j.found[0]
+			j.found = j.found[1:]
 
 			return state, call
 		}).Maybe()
 	venue.EXPECT().PlaceLimitOrder(mock.Anything, journalCredential, mock.Anything).
 		RunAndReturn(func(callContext context.Context, _ binancetradingkey.TradingKeyCredentialVo, order ContractLimitOrderVo) (ContractOrderStateVo, ContractOrderCallVo) {
-			return journal.placed, journal.venue(callContext, "place entry",
+			return j.placed, j.venue(callContext, "place entry",
 				fmt.Sprintf("%s %s %s at %s %s", order.Symbol, order.Side, order.Quantity, order.Price, order.ClientOrderID))
 		}).Maybe()
 	venue.EXPECT().CancelOrder(mock.Anything, journalCredential, "BTCUSDT", mock.Anything).
 		RunAndReturn(func(callContext context.Context, _ binancetradingkey.TradingKeyCredentialVo, _ string, clientID string) (ContractOrderStateVo, ContractOrderCallVo) {
-			return journal.cancelled, journal.venue(callContext, "cancel entry", clientID)
+			return j.cancelled, j.venue(callContext, "cancel entry", clientID)
 		}).Maybe()
 	venue.EXPECT().FindProtectiveOrder(mock.Anything, journalCredential, "BTCUSDT", mock.Anything).
 		RunAndReturn(func(callContext context.Context, _ binancetradingkey.TradingKeyCredentialVo, _ string, clientID string) ContractOrderCallVo {
-			return journal.venue(callContext, "find guard", clientID)
+			return j.venue(callContext, "find guard", clientID)
 		}).Maybe()
 	venue.EXPECT().PlaceProtectiveOrder(mock.Anything, journalCredential, mock.Anything).
 		RunAndReturn(func(callContext context.Context, _ binancetradingkey.TradingKeyCredentialVo, order ContractProtectiveOrderVo) ContractOrderCallVo {
-			return journal.venue(callContext, "place guard",
+			return j.venue(callContext, "place guard",
 				fmt.Sprintf("%s %s %s %s at %s %s", order.Symbol, order.Kind, order.Side, order.Quantity, order.TriggerPrice, order.ClientOrderID))
 		}).Maybe()
 	venue.EXPECT().CancelProtectiveOrder(mock.Anything, journalCredential, "BTCUSDT", mock.Anything).
 		RunAndReturn(func(callContext context.Context, _ binancetradingkey.TradingKeyCredentialVo, _ string, clientID string) ContractOrderCallVo {
-			return journal.venue(callContext, "cancel guard", clientID)
+			return j.venue(callContext, "cancel guard", clientID)
 		}).Maybe()
 
 	return venue
 }
 
 // execute carries the order out and reports how many settled and what was logged, without the time in front.
-func (journal *journalledExecution) execute() (int, string) {
+func (j *journalledExecution) execute() (int, string) {
 	recorded := &bytes.Buffer{}
 	previousWriter, previousFlags := log.Writer(), log.Flags()
 	log.SetOutput(recorded)
@@ -317,8 +317,8 @@ func (journal *journalledExecution) execute() (int, string) {
 		log.SetFlags(previousFlags)
 	}()
 
-	settledCount, executeError := journal.useCase().ExecuteDue(journal.t.Context())
-	require.NoError(journal.t, executeError)
+	settledCount, executeError := j.useCase().ExecuteDue(j.t.Context())
+	require.NoError(j.t, executeError)
 
 	return settledCount, recorded.String()
 }

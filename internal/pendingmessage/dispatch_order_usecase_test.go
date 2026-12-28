@@ -46,60 +46,60 @@ func newJournalledDispatch(t *testing.T) *journalledDispatch {
 	}
 }
 
-func (journal *journalledDispatch) asked(step string, details string) error {
-	journal.entries = append(journal.entries, step+": "+details)
+func (j *journalledDispatch) asked(step string, details string) error {
+	j.entries = append(j.entries, step+": "+details)
 
-	return journal.failures[step]
+	return j.failures[step]
 }
 
 // dispatch looks at the queue once and reports how many arrived and what was logged, without the time in front.
-func (journal *journalledDispatch) dispatch() (int, string) {
-	queue := NewMockPendingMessageRepository(journal.t)
+func (j *journalledDispatch) dispatch() (int, string) {
+	queue := NewMockPendingMessageRepository(j.t)
 	queue.EXPECT().DeleteSettledBefore(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, cutoff time.Time) error {
-			return journal.asked("trim", cutoff.Format(time.DateTime))
+			return j.asked("trim", cutoff.Format(time.DateTime))
 		}).Once()
 	queue.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything, 500).
 		RunAndReturn(func(_ context.Context, moment time.Time, _ int) ([]PendingMessage, error) {
-			return []PendingMessage{journal.message}, journal.asked("look", moment.Format(time.TimeOnly))
+			return []PendingMessage{j.message}, j.asked("look", moment.Format(time.TimeOnly))
 		}).Once()
 	queue.EXPECT().Claim(mock.Anything, uint(41), "replica-a", mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ uint, _ string, moment time.Time, until time.Time) (bool, error) {
-			claimError := journal.asked("claim", moment.Format(time.TimeOnly)+" to "+until.Format(time.TimeOnly))
+			claimError := j.asked("claim", moment.Format(time.TimeOnly)+" to "+until.Format(time.TimeOnly))
 
 			return claimError == nil, claimError
 		}).Maybe()
 	queue.EXPECT().MarkSent(mock.Anything, uint(41), "replica-a", mock.Anything).
 		RunAndReturn(func(_ context.Context, _ uint, _ string, settledAt time.Time) error {
-			return journal.asked("mark sent", settledAt.Format(time.TimeOnly))
+			return j.asked("mark sent", settledAt.Format(time.TimeOnly))
 		}).Maybe()
 	queue.EXPECT().Reschedule(mock.Anything, uint(41), "replica-a", mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ uint, _ string, attemptCount int, nextAttemptAt time.Time) error {
-			return journal.asked("reschedule", fmt.Sprintf("attempt %d at %s", attemptCount, nextAttemptAt.Format(time.TimeOnly)))
+			return j.asked("reschedule", fmt.Sprintf("attempt %d at %s", attemptCount, nextAttemptAt.Format(time.TimeOnly)))
 		}).Maybe()
 	queue.EXPECT().Abandon(mock.Anything, uint(41), "replica-a", mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ uint, _ string, reason PendingMessageAbandonReasonVo, settledAt time.Time) error {
-			return journal.asked("abandon", string(reason)+" at "+settledAt.Format(time.TimeOnly))
+			return j.asked("abandon", string(reason)+" at "+settledAt.Format(time.TimeOnly))
 		}).Maybe()
-	halter := NewMockStrategyBotHalter(journal.t)
+	halter := NewMockStrategyBotHalter(j.t)
 	halter.EXPECT().HaltForRefusedMessage(mock.Anything, uint(3), mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ uint, refusal PendingMessageAbandonReasonVo, refusedAt time.Time) error {
-			return journal.asked("halt", string(refusal)+" at "+refusedAt.Format(time.TimeOnly))
+			return j.asked("halt", string(refusal)+" at "+refusedAt.Format(time.TimeOnly))
 		}).Maybe()
-	forgetter := NewMockSentSignalForgetter(journal.t)
+	forgetter := NewMockSentSignalForgetter(j.t)
 	forgetter.EXPECT().ForgetSentSignal(mock.Anything, uint(3), "BTCUSDT", mock.Anything).
 		RunAndReturn(func(_ context.Context, _ uint, _ string, roundDueAt time.Time) error {
-			return journal.asked("forget", roundDueAt.Format(time.TimeOnly))
+			return j.asked("forget", roundDueAt.Format(time.TimeOnly))
 		}).Maybe()
-	deliveries := telegramdelivery.NewMockTelegramDeliveryRepository(journal.t)
+	deliveries := telegramdelivery.NewMockTelegramDeliveryRepository(j.t)
 	deliveries.EXPECT().FindByUser(mock.Anything, uint(7)).
 		Return(telegramdelivery.TelegramDelivery{UserID: 7, SealedBotToken: "sealed", ChatID: "987654"}, nil).Maybe()
-	seals := telegramdelivery.NewMockSecretSealProxy(journal.t)
+	seals := telegramdelivery.NewMockSecretSealProxy(j.t)
 	seals.EXPECT().Unseal("sealed").Return("the-token", nil).Maybe()
-	venue := telegramdelivery.NewMockMessageDeliveryProxy(journal.t)
+	venue := telegramdelivery.NewMockMessageDeliveryProxy(j.t)
 	venue.EXPECT().Deliver(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ telegramdelivery.MessageDeliveryCredentialVo, text string) (telegramdelivery.DeliveryResultVo, error) {
-			return journal.answer, journal.asked("deliver", text)
+			return j.answer, j.asked("deliver", text)
 		}).Maybe()
 
 	recorded := &bytes.Buffer{}
@@ -114,11 +114,11 @@ func (journal *journalledDispatch) dispatch() (int, string) {
 	deliveredCount, dispatchError := NewPendingMessageUseCase(
 		queue, halter, forgetter, telegramdelivery.NewTelegramDeliveryUseCase(deliveries, seals, venue),
 		func() time.Time {
-			journal.readings++
+			j.readings++
 
-			return journalLookedAt.Add(time.Duration(journal.readings-1) * time.Second)
-		}, "replica-a", 2*time.Minute, 1).Dispatch(journal.t.Context())
-	require.NoError(journal.t, dispatchError)
+			return journalLookedAt.Add(time.Duration(j.readings-1) * time.Second)
+		}, "replica-a", 2*time.Minute, 1).Dispatch(j.t.Context())
+	require.NoError(j.t, dispatchError)
 
 	return deliveredCount, recorded.String()
 }

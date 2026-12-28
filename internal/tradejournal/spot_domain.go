@@ -76,88 +76,88 @@ func NewOpeningSpotTradeRecordDomain(
 	return recordDomain, nil
 }
 
-func (recordDomain SpotTradeRecordDomain) Ledger() TradeLedgerDomain {
-	return recordDomain.fills().Ledger()
+func (s SpotTradeRecordDomain) Ledger() TradeLedgerDomain {
+	return s.fills().Ledger()
 }
 
-func (recordDomain SpotTradeRecordDomain) IsOpen() bool {
-	return recordDomain.record.Status == string(TradeStatusOpen)
+func (s SpotTradeRecordDomain) IsOpen() bool {
+	return s.record.Status == string(TradeStatusOpen)
 }
 
 // WithSource copies the bot round's suggestion onto the trade, since the bot forgets old rounds.
 // WithSource keeps a round only when it was about this very symbol, so its reference price never skews another trade's slippage.
-func (recordDomain *SpotTradeRecordDomain) WithSource(round JournalLinkRoundDto) {
-	if round.Symbol != recordDomain.record.Symbol {
+func (s *SpotTradeRecordDomain) WithSource(round JournalLinkRoundDto) {
+	if round.Symbol != s.record.Symbol {
 		return
 	}
 
 	strategyBotID := round.StrategyBotID
 	runNumber := round.RunNumber
 
-	recordDomain.record.SourceStrategyBotID = &strategyBotID
-	recordDomain.record.SourceStrategyBotName = round.StrategyBotName
-	recordDomain.record.SourceRunNumber = &runNumber
-	recordDomain.record.SourceReferencePrice = round.ReferencePrice
-	recordDomain.record.SourceSuggestedStopLossPrice = round.SuggestedStopLossPrice
-	recordDomain.record.SourceSuggestedTakeProfitPrice = round.SuggestedTakeProfitPrice
+	s.record.SourceStrategyBotID = &strategyBotID
+	s.record.SourceStrategyBotName = round.StrategyBotName
+	s.record.SourceRunNumber = &runNumber
+	s.record.SourceReferencePrice = round.ReferencePrice
+	s.record.SourceSuggestedStopLossPrice = round.SuggestedStopLossPrice
+	s.record.SourceSuggestedTakeProfitPrice = round.SuggestedTakeProfitPrice
 }
 
-func (recordDomain *SpotTradeRecordDomain) AddFill(fill SpotTradeFill, now time.Time) error {
-	if lockedError := recordDomain.rules().CheckNewFill(); lockedError != nil {
+func (s *SpotTradeRecordDomain) AddFill(fill SpotTradeFill, now time.Time) error {
+	if lockedError := s.rules().CheckNewFill(); lockedError != nil {
 		return lockedError
 	}
 
-	return recordDomain.settle(recordDomain.fills().With(fill), now)
+	return s.settle(s.fills().With(fill), now)
 }
 
 // AddFills adds every fill in order or none of them: the first rejection leaves the trade exactly as it was.
-func (recordDomain *SpotTradeRecordDomain) AddFills(fills []SpotTradeFill, now time.Time) error {
-	if countError := recordDomain.rules().CheckSubmittedFillCount(len(fills)); countError != nil {
+func (s *SpotTradeRecordDomain) AddFills(fills []SpotTradeFill, now time.Time) error {
+	if countError := s.rules().CheckSubmittedFillCount(len(fills)); countError != nil {
 		return countError
 	}
 
-	pending := *recordDomain
+	pending := *s
 	for _, fill := range fills {
 		if addError := pending.AddFill(fill, now); addError != nil {
 			return addError
 		}
 	}
-	*recordDomain = pending
+	*s = pending
 
 	return nil
 }
 
-func (recordDomain *SpotTradeRecordDomain) AmendFill(fillID uint, fill SpotTradeFill, now time.Time) error {
-	if lockedError := recordDomain.rules().CheckRecordedFillChange(); lockedError != nil {
+func (s *SpotTradeRecordDomain) AmendFill(fillID uint, fill SpotTradeFill, now time.Time) error {
+	if lockedError := s.rules().CheckRecordedFillChange(); lockedError != nil {
 		return lockedError
 	}
 
 	fill.ID = fillID
-	fill.SpotTradeRecordID = recordDomain.record.ID
-	amendedFills, findError := recordDomain.fills().Amended(fillID, fill)
+	fill.SpotTradeRecordID = s.record.ID
+	amendedFills, findError := s.fills().Amended(fillID, fill)
 	if findError != nil {
 		return findError
 	}
 
-	return recordDomain.settle(amendedFills, now)
+	return s.settle(amendedFills, now)
 }
 
-func (recordDomain *SpotTradeRecordDomain) RemoveFill(fillID uint, now time.Time) error {
-	if lockedError := recordDomain.rules().CheckRecordedFillChange(); lockedError != nil {
+func (s *SpotTradeRecordDomain) RemoveFill(fillID uint, now time.Time) error {
+	if lockedError := s.rules().CheckRecordedFillChange(); lockedError != nil {
 		return lockedError
 	}
 
-	remainingFills, findError := recordDomain.fills().Without(fillID)
+	remainingFills, findError := s.fills().Without(fillID)
 	if findError != nil {
 		return findError
 	}
 
-	return recordDomain.settle(remainingFills, now)
+	return s.settle(remainingFills, now)
 }
 
 // settle takes the fills only when they still make one trade, and closes it the moment nothing is held, dated by the last sell.
-func (recordDomain *SpotTradeRecordDomain) settle(fills []SpotTradeFill, now time.Time) error {
-	marketDomain := recordDomain.MarketDomain()
+func (s *SpotTradeRecordDomain) settle(fills []SpotTradeFill, now time.Time) error {
+	marketDomain := s.MarketDomain()
 	for _, fill := range fills {
 		if quantityError := marketDomain.CheckQuantity(fill.Quantity); quantityError != nil {
 			return quantityError
@@ -169,45 +169,45 @@ func (recordDomain *SpotTradeRecordDomain) settle(fills []SpotTradeFill, now tim
 		return ledgerError
 	}
 
-	if planError := recordDomain.planFitsFirstBuy(
-		recordDomain.record.PlannedStopLossPrice, recordDomain.record.PlannedTakeProfitPrice,
+	if planError := s.planFitsFirstBuy(
+		s.record.PlannedStopLossPrice, s.record.PlannedTakeProfitPrice,
 		ledger.FirstEntryPrice()); planError != nil {
 		return planError
 	}
 
-	recordDomain.record.Fills = fills
-	recordDomain.record.OpenedAt = ledger.FirstEntryAt()
+	s.record.Fills = fills
+	s.record.OpenedAt = ledger.FirstEntryAt()
 
 	if ledger.IsFlat() {
 		closedAt := ledger.LastFillAt()
-		recordDomain.record.Status = string(TradeStatusClosed)
-		recordDomain.record.ClosedAt = &closedAt
+		s.record.Status = string(TradeStatusClosed)
+		s.record.ClosedAt = &closedAt
 	}
 
 	return nil
 }
 
-func (recordDomain *SpotTradeRecordDomain) AmendPlan(planDto TradePlanWriteDto) error {
-	if ruleError := recordDomain.rules().CheckPlan(planDto); ruleError != nil {
+func (s *SpotTradeRecordDomain) AmendPlan(planDto TradePlanWriteDto) error {
+	if ruleError := s.rules().CheckPlan(planDto); ruleError != nil {
 		return ruleError
 	}
 
-	if planError := recordDomain.planFitsFirstBuy(
+	if planError := s.planFitsFirstBuy(
 		planDto.PlannedStopLossPrice, planDto.PlannedTakeProfitPrice,
-		recordDomain.Ledger().FirstEntryPrice()); planError != nil {
+		s.Ledger().FirstEntryPrice()); planError != nil {
 		return planError
 	}
 
-	recordDomain.record.PlannedStopLossPrice = planDto.PlannedStopLossPrice
-	recordDomain.record.PlannedTakeProfitPrice = planDto.PlannedTakeProfitPrice
-	recordDomain.record.EntryReason = strings.TrimSpace(planDto.EntryReason)
-	recordDomain.record.Confidence = planDto.Confidence
+	s.record.PlannedStopLossPrice = planDto.PlannedStopLossPrice
+	s.record.PlannedTakeProfitPrice = planDto.PlannedTakeProfitPrice
+	s.record.EntryReason = strings.TrimSpace(planDto.EntryReason)
+	s.record.Confidence = planDto.Confidence
 
 	return nil
 }
 
 // planFitsFirstBuy keeps the stop below and the target above the first buy.
-func (recordDomain SpotTradeRecordDomain) planFitsFirstBuy(
+func (s SpotTradeRecordDomain) planFitsFirstBuy(
 	plannedStopLossPrice decimal.NullDecimal, plannedTakeProfitPrice decimal.NullDecimal, firstBuyPrice decimal.Decimal,
 ) error {
 	if plannedStopLossPrice.Valid {
@@ -226,14 +226,14 @@ func (recordDomain SpotTradeRecordDomain) planFitsFirstBuy(
 	return nil
 }
 
-func (recordDomain *SpotTradeRecordDomain) AddNote(content string, now time.Time) error {
-	note, blankError := recordDomain.rules().NoteOf(content, now)
+func (s *SpotTradeRecordDomain) AddNote(content string, now time.Time) error {
+	note, blankError := s.rules().NoteOf(content, now)
 	if blankError != nil {
 		return blankError
 	}
 
-	recordDomain.record.Notes = append(recordDomain.record.Notes, SpotTradeNote{
-		SpotTradeRecordID: recordDomain.record.ID,
+	s.record.Notes = append(s.record.Notes, SpotTradeNote{
+		SpotTradeRecordID: s.record.ID,
 		Content:           note.Content,
 		CreatedAt:         note.CreatedAt,
 	})
@@ -241,62 +241,62 @@ func (recordDomain *SpotTradeRecordDomain) AddNote(content string, now time.Time
 	return nil
 }
 
-func (recordDomain *SpotTradeRecordDomain) WriteReview(
+func (s *SpotTradeRecordDomain) WriteReview(
 	reviewDto TradeReviewWriteDto, mistakeTags []TradeTag, now time.Time,
 ) error {
-	if ruleError := recordDomain.rules().CheckReview(reviewDto); ruleError != nil {
+	if ruleError := s.rules().CheckReview(reviewDto); ruleError != nil {
 		return ruleError
 	}
 
-	if tagError := recordDomain.replaceTagsOfKind(TradeTagKindMistake, mistakeTags); tagError != nil {
+	if tagError := s.replaceTagsOfKind(TradeTagKindMistake, mistakeTags); tagError != nil {
 		return tagError
 	}
 
 	executionScore := reviewDto.ExecutionScore
 	reviewedAt := now.UTC()
 
-	recordDomain.record.ReviewWentWell = strings.TrimSpace(reviewDto.WentWell)
-	recordDomain.record.ReviewWentWrong = strings.TrimSpace(reviewDto.WentWrong)
-	recordDomain.record.ReviewNextTime = strings.TrimSpace(reviewDto.NextTime)
-	recordDomain.record.ExecutionScore = &executionScore
-	recordDomain.record.ReviewedAt = &reviewedAt
-	recordDomain.record.Status = string(TradeStatusReviewed)
+	s.record.ReviewWentWell = strings.TrimSpace(reviewDto.WentWell)
+	s.record.ReviewWentWrong = strings.TrimSpace(reviewDto.WentWrong)
+	s.record.ReviewNextTime = strings.TrimSpace(reviewDto.NextTime)
+	s.record.ExecutionScore = &executionScore
+	s.record.ReviewedAt = &reviewedAt
+	s.record.Status = string(TradeStatusReviewed)
 
 	return nil
 }
 
-func (recordDomain *SpotTradeRecordDomain) AssignSetupTags(setupTags []TradeTag) error {
-	return recordDomain.replaceTagsOfKind(TradeTagKindSetup, setupTags)
+func (s *SpotTradeRecordDomain) AssignSetupTags(setupTags []TradeTag) error {
+	return s.replaceTagsOfKind(TradeTagKindSetup, setupTags)
 }
 
-func (recordDomain *SpotTradeRecordDomain) replaceTagsOfKind(kind TradeTagKindVo, tags []TradeTag) error {
-	replacedTags, kindError := NewTradeTagsDomain(recordDomain.record.Tags).WithKind(kind, tags, ErrSpotTradeValidation)
+func (s *SpotTradeRecordDomain) replaceTagsOfKind(kind TradeTagKindVo, tags []TradeTag) error {
+	replacedTags, kindError := NewTradeTagsDomain(s.record.Tags).WithKind(kind, tags, ErrSpotTradeValidation)
 	if kindError != nil {
 		return kindError
 	}
-	recordDomain.record.Tags = replacedTags
+	s.record.Tags = replacedTags
 
 	return nil
 }
 
 // HoldingEnd is when the trade closed; the clock is only read while it is still held.
-func (recordDomain SpotTradeRecordDomain) HoldingEnd(now func() time.Time) time.Time {
-	if recordDomain.record.ClosedAt != nil {
-		return recordDomain.record.ClosedAt.UTC()
+func (s SpotTradeRecordDomain) HoldingEnd(now func() time.Time) time.Time {
+	if s.record.ClosedAt != nil {
+		return s.record.ClosedAt.UTC()
 	}
 
 	return now().UTC()
 }
 
-func (recordDomain SpotTradeRecordDomain) ToEntity() SpotTradeRecord {
-	return recordDomain.record
+func (s SpotTradeRecordDomain) ToEntity() SpotTradeRecord {
+	return s.record
 }
 
 // ToDto adds the figures the fills alone decide; the outcome needs the market and is left blank.
-func (recordDomain SpotTradeRecordDomain) ToDto() SpotTradeRecordDto {
-	ledger := recordDomain.Ledger()
-	recordDto := recordDomain.record.ToDto()
-	recordDto.Currency = recordDomain.MarketDomain().Currency()
+func (s SpotTradeRecordDomain) ToDto() SpotTradeRecordDto {
+	ledger := s.Ledger()
+	recordDto := s.record.ToDto()
+	recordDto.Currency = s.MarketDomain().Currency()
 	recordDto.AverageBuyPrice = ledger.AverageEntryPrice()
 	recordDto.BoughtQuantity = ledger.EnteredQuantity()
 	recordDto.Holding = ledger.Position()
@@ -307,10 +307,10 @@ func (recordDomain SpotTradeRecordDomain) ToDto() SpotTradeRecordDto {
 	return recordDto
 }
 
-func (recordDomain SpotTradeRecordDomain) fills() TradeFillsDomain[SpotTradeFill] {
-	return NewTradeFillsDomain(recordDomain.record.Fills, spotTradeRulesWording)
+func (s SpotTradeRecordDomain) fills() TradeFillsDomain[SpotTradeFill] {
+	return NewTradeFillsDomain(s.record.Fills, spotTradeRulesWording)
 }
 
-func (recordDomain SpotTradeRecordDomain) rules() TradeRulesDomain {
-	return NewTradeRulesDomain(recordDomain.IsOpen(), spotTradeRulesWording)
+func (s SpotTradeRecordDomain) rules() TradeRulesDomain {
+	return NewTradeRulesDomain(s.IsOpen(), spotTradeRulesWording)
 }

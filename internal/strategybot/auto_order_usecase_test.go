@@ -26,8 +26,8 @@ func storedBotOfKind(runState strategybot.StrategyBotRunStateVo, marketDataKind 
 	return bot
 }
 
-func (underTest strategyBotUseCaseUnderTest) theOwnerHasATradingKeyFor(spot bool, contract bool) {
-	underTest.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, strategyBotOwnerID).
+func (s strategyBotUseCaseUnderTest) theOwnerHasATradingKeyFor(spot bool, contract bool) {
+	s.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, strategyBotOwnerID).
 		Return(binancetradingkey.BinanceTradingKey{
 			UserID: strategyBotOwnerID, ApiKeyTail: "a1b2",
 			SpotTradingEnabled: spot, ContractTradingEnabled: contract,
@@ -35,8 +35,8 @@ func (underTest strategyBotUseCaseUnderTest) theOwnerHasATradingKeyFor(spot bool
 		}, nil).Maybe()
 }
 
-func (underTest strategyBotUseCaseUnderTest) theOwnerHasNoTradingKey() {
-	underTest.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, mock.Anything).
+func (s strategyBotUseCaseUnderTest) theOwnerHasNoTradingKey() {
+	s.binanceTradingKeyRepository.EXPECT().FindByUser(mock.Anything, mock.Anything).
 		Return(binancetradingkey.BinanceTradingKey{}, binancetradingkey.ErrBinanceTradingKeyNotConfigured).Maybe()
 }
 

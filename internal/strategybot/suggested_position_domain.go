@@ -26,18 +26,18 @@ func NewSuggestedPositionDomain(round StrategyBotRoundDto) SuggestedPositionDoma
 }
 
 // IsOpenable is false when nothing is suggested, the capital cannot carry it, or the venue would refuse it.
-func (suggestedPosition SuggestedPositionDomain) IsOpenable() bool {
-	return suggestedPosition.isSuggested && suggestedPosition.positionPlan.Affordable &&
-		!suggestedPosition.positionPlan.HasVenueRefusal
+func (s SuggestedPositionDomain) IsOpenable() bool {
+	return s.isSuggested && s.positionPlan.Affordable &&
+		!s.positionPlan.HasVenueRefusal
 }
 
 // SizeLines say how much to put down, or why nothing can be. They are empty when the round suggests no position, which keeps the message as it was before position plans.
-func (suggestedPosition SuggestedPositionDomain) SizeLines() []string {
-	if !suggestedPosition.isSuggested {
+func (s SuggestedPositionDomain) SizeLines() []string {
+	if !s.isSuggested {
 		return nil
 	}
 
-	positionPlan := suggestedPosition.positionPlan
+	positionPlan := s.positionPlan
 
 	// Labelled a suggestion in the heading so nobody reads the figures as a placed order.
 	lines := []string{"", "📐 建議部位（這個系統不下單）"}
@@ -51,8 +51,8 @@ func (suggestedPosition SuggestedPositionDomain) SizeLines() []string {
 
 	switch {
 	case !positionPlan.Affordable:
-		return append(lines, fmt.Sprintf("　・%s", suggestedPosition.shortfallInWords()))
-	case suggestedPosition.isOnContract:
+		return append(lines, fmt.Sprintf("　・%s", s.shortfallInWords()))
+	case s.isOnContract:
 		// Contract orders show both margin and notional: one is typed, the other is the exposure.
 		lines = append(lines, fmt.Sprintf("　・保證金 %s（%s 倍槓桿，名目 %s）",
 			positionPlan.Stake.String(), positionPlan.Leverage.String(), positionPlan.Notional.String()))
@@ -61,15 +61,15 @@ func (suggestedPosition SuggestedPositionDomain) SizeLines() []string {
 	}
 
 	if positionPlan.HasVenueRefusal {
-		return append(lines, fmt.Sprintf("　・%s", suggestedPosition.venueRefusalInWords()))
+		return append(lines, fmt.Sprintf("　・%s", s.venueRefusalInWords()))
 	}
 
 	return lines
 }
 
 // ExitLines say how much is bought and where to get out. Only the figures that were asked for are said.
-func (suggestedPosition SuggestedPositionDomain) ExitLines() []string {
-	positionPlan := suggestedPosition.positionPlan
+func (s SuggestedPositionDomain) ExitLines() []string {
+	positionPlan := s.positionPlan
 	lines := []string{}
 
 	if positionPlan.HasQuantity {
@@ -110,8 +110,8 @@ func (suggestedPosition SuggestedPositionDomain) ExitLines() []string {
 }
 
 // FundingLines estimate from the last settled rate, since the venue sets the next one; a spot position pays none.
-func (suggestedPosition SuggestedPositionDomain) FundingLines() []string {
-	positionPlan := suggestedPosition.positionPlan
+func (s SuggestedPositionDomain) FundingLines() []string {
+	positionPlan := s.positionPlan
 	if !positionPlan.ForContract {
 		return nil
 	}
@@ -138,8 +138,8 @@ func (suggestedPosition SuggestedPositionDomain) FundingLines() []string {
 }
 
 // WarningLines say what the figures alone would hide.
-func (suggestedPosition SuggestedPositionDomain) WarningLines() []string {
-	positionPlan := suggestedPosition.positionPlan
+func (s SuggestedPositionDomain) WarningLines() []string {
+	positionPlan := s.positionPlan
 	lines := []string{}
 
 	if positionPlan.LacksTradingSpecification {
@@ -163,18 +163,18 @@ func (suggestedPosition SuggestedPositionDomain) WarningLines() []string {
 }
 
 // OpenQuantity is what an auto order opens: the suggested quantity, only when the venue would accept it. Every other case names why nothing is opened, in the words the message uses.
-func (suggestedPosition SuggestedPositionDomain) OpenQuantity() (decimal.Decimal, bool, string) {
-	positionPlan := suggestedPosition.positionPlan
+func (s SuggestedPositionDomain) OpenQuantity() (decimal.Decimal, bool, string) {
+	positionPlan := s.positionPlan
 
 	switch {
-	case !suggestedPosition.hasCapital:
+	case !s.hasCapital:
 		return decimal.Zero, false, "沒有部位規劃，不下單"
-	case !suggestedPosition.isSuggested:
+	case !s.isSuggested:
 		return decimal.Zero, false, "這一輪算不出建議部位，不下單"
 	case !positionPlan.Affordable:
-		return decimal.Zero, false, fmt.Sprintf("%s，不下單", suggestedPosition.shortfallInWords())
+		return decimal.Zero, false, fmt.Sprintf("%s，不下單", s.shortfallInWords())
 	case positionPlan.HasVenueRefusal:
-		return decimal.Zero, false, suggestedPosition.venueRefusalInWords()
+		return decimal.Zero, false, s.venueRefusalInWords()
 	case !positionPlan.HasQuantity || !positionPlan.Quantity.IsPositive():
 		return decimal.Zero, false, "這個合約標的還沒有交易規格，算不出下單數量，不下單"
 	default:
@@ -183,16 +183,16 @@ func (suggestedPosition SuggestedPositionDomain) OpenQuantity() (decimal.Decimal
 }
 
 // shortfallInWords tells a symbol's share that is too small from a whole capital that is.
-func (suggestedPosition SuggestedPositionDomain) shortfallInWords() string {
-	if suggestedPosition.positionPlan.PartiallyAllocated {
-		return fmt.Sprintf("這個標的分到的資金不足，押不下 %s", suggestedPosition.positionPlan.Stake.String())
+func (s SuggestedPositionDomain) shortfallInWords() string {
+	if s.positionPlan.PartiallyAllocated {
+		return fmt.Sprintf("這個標的分到的資金不足，押不下 %s", s.positionPlan.Stake.String())
 	}
 
-	return fmt.Sprintf("部位資金不足，押不下 %s", suggestedPosition.positionPlan.Stake.String())
+	return fmt.Sprintf("部位資金不足，押不下 %s", s.positionPlan.Stake.String())
 }
 
-func (suggestedPosition SuggestedPositionDomain) venueRefusalInWords() string {
-	refusal := suggestedPosition.positionPlan.VenueRefusal
+func (s SuggestedPositionDomain) venueRefusalInWords() string {
+	refusal := s.positionPlan.VenueRefusal
 
 	switch position.ContractOrderRefusalReasonVo(refusal.Reason) {
 	case position.ContractOrderRefusalBelowMinimumQuantity:

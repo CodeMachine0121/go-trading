@@ -40,17 +40,17 @@ func NewContractStrategyBotMarketDomain(
 }
 
 // CheckLeverage refuses an unwatched contract or leverage above the ladder's ceiling, using the same wording as a contract replay; no ladder means no ceiling.
-func (contractMarketDomain ContractStrategyBotMarketDomain) CheckLeverage(leverage decimal.Decimal) error {
-	if !contractMarketDomain.isWatched {
+func (c ContractStrategyBotMarketDomain) CheckLeverage(leverage decimal.Decimal) error {
+	if !c.isWatched {
 		return fmt.Errorf(
 			"%w: %s 不在合約追蹤名單上，系統沒有在收它的合約行情——請先把它加進合約追蹤名單",
-			ErrStrategyBotValidation, contractMarketDomain.symbol)
+			ErrStrategyBotValidation, c.symbol)
 	}
 
-	if contractMarketDomain.hasLadder &&
-		leverage.GreaterThan(decimal.NewFromInt(int64(contractMarketDomain.maximumLeverage))) {
+	if c.hasLadder &&
+		leverage.GreaterThan(decimal.NewFromInt(int64(c.maximumLeverage))) {
 		return fmt.Errorf("%w: %s 最高只能開 %d 倍槓桿",
-			ErrStrategyBotValidation, contractMarketDomain.symbol, contractMarketDomain.maximumLeverage)
+			ErrStrategyBotValidation, c.symbol, c.maximumLeverage)
 	}
 
 	return nil
@@ -91,26 +91,26 @@ func NewContractStrategyBotVenueDomain(
 	}
 }
 
-func (venueDomain ContractStrategyBotVenueDomain) TradingRules() (position.ContractTradingRulesDomain, bool) {
-	return venueDomain.tradingRules, venueDomain.hasTradingRules
+func (c ContractStrategyBotVenueDomain) TradingRules() (position.ContractTradingRulesDomain, bool) {
+	return c.tradingRules, c.hasTradingRules
 }
 
 // WithFundingEstimate adds one settlement's payment at the last rate on the notional (positive rate: long pays, short receives), or only the interval when no settlement exists.
-func (venueDomain ContractStrategyBotVenueDomain) WithFundingEstimate(
+func (c ContractStrategyBotVenueDomain) WithFundingEstimate(
 	positionPlanDto PositionPlanDto,
 ) PositionPlanDto {
-	positionPlanDto.FundingIntervalHours = venueDomain.fundingIntervalHours
+	positionPlanDto.FundingIntervalHours = c.fundingIntervalHours
 
-	if !venueDomain.hasFundingRate {
+	if !c.hasFundingRate {
 		return positionPlanDto
 	}
 
-	fundingPayment := positionPlanDto.Notional.Mul(venueDomain.fundingRate)
+	fundingPayment := positionPlanDto.Notional.Mul(c.fundingRate)
 	if positionPlanDto.Direction == string(position.PositionDirectionShort) {
 		fundingPayment = fundingPayment.Neg()
 	}
 
-	positionPlanDto.FundingRate = venueDomain.fundingRate
+	positionPlanDto.FundingRate = c.fundingRate
 	positionPlanDto.HasFundingRate = true
 	positionPlanDto.FundingPayment = fundingPayment
 
@@ -137,60 +137,60 @@ func NewContractPlannedOpeningDomain(
 }
 
 // CannotBeLiquidated is judged on the tick-rounded price too, so a liquidation price of zero is never printed.
-func (openingDomain ContractPlannedOpeningDomain) CannotBeLiquidated() bool {
-	liquidationPrice := openingDomain.contractPosition.LiquidationPrice()
+func (c ContractPlannedOpeningDomain) CannotBeLiquidated() bool {
+	liquidationPrice := c.contractPosition.LiquidationPrice()
 
-	return !liquidationPrice.IsPositive() || !openingDomain.tradingRules.RoundedToTick(liquidationPrice).IsPositive()
+	return !liquidationPrice.IsPositive() || !c.tradingRules.RoundedToTick(liquidationPrice).IsPositive()
 }
 
 // LiquidatesBefore follows the replay's rule: the stop is held against the unrounded liquidation price, and one exactly at it fires first.
-func (openingDomain ContractPlannedOpeningDomain) LiquidatesBefore(stopLossPrice decimal.Decimal) bool {
-	if openingDomain.CannotBeLiquidated() {
+func (c ContractPlannedOpeningDomain) LiquidatesBefore(stopLossPrice decimal.Decimal) bool {
+	if c.CannotBeLiquidated() {
 		return false
 	}
 
-	switch openingDomain.direction {
+	switch c.direction {
 	case position.PositionDirectionLong:
-		return stopLossPrice.LessThan(openingDomain.contractPosition.LiquidationPrice())
+		return stopLossPrice.LessThan(c.contractPosition.LiquidationPrice())
 	case position.PositionDirectionShort:
-		return stopLossPrice.GreaterThan(openingDomain.contractPosition.LiquidationPrice())
+		return stopLossPrice.GreaterThan(c.contractPosition.LiquidationPrice())
 	default:
 		return false
 	}
 }
 
-func (openingDomain ContractPlannedOpeningDomain) ToPositionPlanDto(leverage decimal.Decimal) PositionPlanDto {
-	exitPrices := openingDomain.contractPosition.ExitPrices()
+func (c ContractPlannedOpeningDomain) ToPositionPlanDto(leverage decimal.Decimal) PositionPlanDto {
+	exitPrices := c.contractPosition.ExitPrices()
 	positionPlanDto := PositionPlanDto{
-		Stake:                       openingDomain.contractPosition.OpeningMargin(),
+		Stake:                       c.contractPosition.OpeningMargin(),
 		Affordable:                  true,
 		StopLossPrice:               exitPrices.StopLossPrice,
 		HasStopLoss:                 exitPrices.HasStopLoss,
 		TakeProfitPrice:             exitPrices.TakeProfitPrice,
 		HasTakeProfit:               exitPrices.HasTakeProfit,
-		Direction:                   string(openingDomain.direction),
+		Direction:                   string(c.direction),
 		Leverage:                    leverage,
-		Notional:                    openingDomain.notional,
+		Notional:                    c.notional,
 		ForContract:                 true,
-		Quantity:                    openingDomain.contractPosition.Quantity(),
+		Quantity:                    c.contractPosition.Quantity(),
 		HasQuantity:                 true,
-		CannotBeLiquidated:          openingDomain.CannotBeLiquidated(),
-		HasLiquidationPrice:         !openingDomain.CannotBeLiquidated(),
-		LiquidationFromSmallestTier: !openingDomain.tradingRules.HasLadder(),
+		CannotBeLiquidated:          c.CannotBeLiquidated(),
+		HasLiquidationPrice:         !c.CannotBeLiquidated(),
+		LiquidationFromSmallestTier: !c.tradingRules.HasLadder(),
 	}
 
 	if positionPlanDto.HasLiquidationPrice {
-		positionPlanDto.LiquidationPrice = openingDomain.tradingRules.RoundedToTick(
-			openingDomain.contractPosition.LiquidationPrice())
+		positionPlanDto.LiquidationPrice = c.tradingRules.RoundedToTick(
+			c.contractPosition.LiquidationPrice())
 	}
 
 	if positionPlanDto.HasStopLoss {
-		positionPlanDto.LossAtStop = openingDomain.exitLevels.LossAtStop(openingDomain.notional)
-		positionPlanDto.LiquidatesBeforeStop = openingDomain.LiquidatesBefore(positionPlanDto.StopLossPrice)
+		positionPlanDto.LossAtStop = c.exitLevels.LossAtStop(c.notional)
+		positionPlanDto.LiquidatesBeforeStop = c.LiquidatesBefore(positionPlanDto.StopLossPrice)
 	}
 
 	if positionPlanDto.HasTakeProfit {
-		positionPlanDto.GainAtTarget = openingDomain.exitLevels.GainAtTarget(openingDomain.notional)
+		positionPlanDto.GainAtTarget = c.exitLevels.GainAtTarget(c.notional)
 	}
 
 	return positionPlanDto

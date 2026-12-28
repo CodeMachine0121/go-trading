@@ -13,10 +13,10 @@ type TradeTag struct {
 	Owner user.User `gorm:"foreignKey:OwnerID;constraint:fk_TradeTags_owner,OnDelete:CASCADE"`
 }
 
-func (tradeTag TradeTag) TableName() string {
+func (t TradeTag) TableName() string {
 	return "TradeTags"
 }
 
-func (tradeTag TradeTag) ToDto() TradeTagDto {
-	return TradeTagDto{ID: tradeTag.ID, Kind: tradeTag.Kind, Name: tradeTag.Name}
+func (t TradeTag) ToDto() TradeTagDto {
+	return TradeTagDto{ID: t.ID, Kind: t.Kind, Name: t.Name}
 }

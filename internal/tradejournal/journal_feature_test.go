@@ -142,18 +142,18 @@ func maybe(amount string) decimal.NullDecimal {
 	return decimal.NewNullDecimal(money(amount))
 }
 
-func (book *tradeBook) now() time.Time {
-	book.clockReads++
+func (t *tradeBook) now() time.Time {
+	t.clockReads++
 
 	// Every read is a moment of its own, so a moment read twice instead of once is seen.
-	return bookNow.Add(time.Duration(book.clockReads) * time.Millisecond)
+	return bookNow.Add(time.Duration(t.clockReads) * time.Millisecond)
 }
 
 // step writes down what was asked and gives the failure this step has, if any.
-func (book *tradeBook) step(name string, format string, values ...any) error {
-	book.lines = append(book.lines, strings.TrimSpace(name+" "+fmt.Sprintf(format, values...)))
+func (t *tradeBook) step(name string, format string, values ...any) error {
+	t.lines = append(t.lines, strings.TrimSpace(name+" "+fmt.Sprintf(format, values...)))
 
-	return book.failures[name]
+	return t.failures[name]
 }
 
 // written is a value as JSON without its empty fields, so a line shows what is there.
@@ -220,8 +220,8 @@ func inOrder[Trade any](trades map[uint]Trade, keeps func(trade Trade) bool) []T
 	return kept
 }
 
-func (book *tradeBook) spotRecords() *tradejournal.MockSpotTradeRecordRepository {
-	repository := tradejournal.NewMockSpotTradeRecordRepository(book.t)
+func (t *tradeBook) spotRecords() *tradejournal.MockSpotTradeRecordRepository {
+	repository := tradejournal.NewMockSpotTradeRecordRepository(t.t)
 	calls := repository.EXPECT()
 	keep := func(record tradejournal.SpotTradeRecord) tradejournal.SpotTradeRecord {
 		record.Fills, record.Notes = slices.Clone(record.Fills), slices.Clone(record.Notes)
@@ -233,13 +233,13 @@ func (book *tradeBook) spotRecords() *tradejournal.MockSpotTradeRecordRepository
 		for index := range record.Notes {
 			record.Notes[index].ID = uint(index) + 1
 		}
-		book.spotTrades[record.ID] = record
+		t.spotTrades[record.ID] = record
 
 		return record
 	}
 	calls.Create(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, record tradejournal.SpotTradeRecord) (tradejournal.SpotTradeRecord, error) {
-			if failure := book.step("create spot trade", "%s", written(record)); failure != nil {
+			if failure := t.step("create spot trade", "%s", written(record)); failure != nil {
 				return tradejournal.SpotTradeRecord{}, failure
 			}
 			record.ID = 50
@@ -248,7 +248,7 @@ func (book *tradeBook) spotRecords() *tradejournal.MockSpotTradeRecordRepository
 		}).Maybe()
 	calls.Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, record tradejournal.SpotTradeRecord) (tradejournal.SpotTradeRecord, error) {
-			if failure := book.step("save spot trade", "%s", written(record)); failure != nil {
+			if failure := t.step("save spot trade", "%s", written(record)); failure != nil {
 				return tradejournal.SpotTradeRecord{}, failure
 			}
 
@@ -256,8 +256,8 @@ func (book *tradeBook) spotRecords() *tradejournal.MockSpotTradeRecordRepository
 		}).Maybe()
 	calls.FindByID(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (tradejournal.SpotTradeRecord, error) {
-			failure := book.step("read spot trade", "%d", id)
-			record, isKept := book.spotTrades[id]
+			failure := t.step("read spot trade", "%d", id)
+			record, isKept := t.spotTrades[id]
 			if failure == nil && !isKept {
 				failure = tradejournal.SpotTradeNotFound(id)
 			}
@@ -266,23 +266,23 @@ func (book *tradeBook) spotRecords() *tradejournal.MockSpotTradeRecordRepository
 		}).Maybe()
 	calls.ListPageByOwner(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, filter tradejournal.TradeListFilterVo) ([]tradejournal.SpotTradeRecord, int64, error) {
-			failure := book.step("read a page of spot trades", "of %d, %s", ownerID, written(filter))
+			failure := t.step("read a page of spot trades", "of %d, %s", ownerID, written(filter))
 
-			return inOrder(book.spotTrades, func(tradejournal.SpotTradeRecord) bool { return true }), book.tradeCount, failure
+			return inOrder(t.spotTrades, func(tradejournal.SpotTradeRecord) bool { return true }), t.tradeCount, failure
 		}).Maybe()
 	closed := func(record tradejournal.SpotTradeRecord) bool { return record.ClosedAt != nil }
 	calls.ListClosedByOwner(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, closedSince *time.Time) ([]tradejournal.SpotTradeRecord, error) {
-			return inOrder(book.spotTrades, closed), book.step("read closed spot trades", "of %d since %s", ownerID, written(closedSince))
+			return inOrder(t.spotTrades, closed), t.step("read closed spot trades", "of %d since %s", ownerID, written(closedSince))
 		}).Maybe()
 	calls.ListClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, strategyID uint) ([]tradejournal.SpotTradeRecord, error) {
-			return inOrder(book.spotTrades, closed), book.step("read closed spot trades following", "of %d, strategy %d", ownerID, strategyID)
+			return inOrder(t.spotTrades, closed), t.step("read closed spot trades following", "of %d, strategy %d", ownerID, strategyID)
 		}).Maybe()
 	calls.FindOpenByOwnerSymbol(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, symbol string) (tradejournal.SpotTradeRecord, bool, error) {
-			failure := book.step("read open spot trade", "of %d on %s", ownerID, symbol)
-			open := inOrder(book.spotTrades, func(record tradejournal.SpotTradeRecord) bool {
+			failure := t.step("read open spot trade", "of %d on %s", ownerID, symbol)
+			open := inOrder(t.spotTrades, func(record tradejournal.SpotTradeRecord) bool {
 				return record.ClosedAt == nil && record.Symbol == symbol
 			})
 			if failure != nil || len(open) == 0 {
@@ -293,17 +293,17 @@ func (book *tradeBook) spotRecords() *tradejournal.MockSpotTradeRecordRepository
 		}).Maybe()
 	calls.MarkDeleted(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint, deletedAt time.Time) error {
-			return book.step("delete spot trade", "%d at %s", id, written(deletedAt))
+			return t.step("delete spot trade", "%d at %s", id, written(deletedAt))
 		}).Maybe()
 	calls.CountByTag(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, tagID uint) (int64, error) {
-		return book.carriedBySpot, book.step("count spot trades with tag", "%d", tagID)
+		return t.carriedBySpot, t.step("count spot trades with tag", "%d", tagID)
 	}).Maybe()
 
 	return repository
 }
 
-func (book *tradeBook) contractRecords() *tradejournal.MockContractTradeRecordRepository {
-	repository := tradejournal.NewMockContractTradeRecordRepository(book.t)
+func (t *tradeBook) contractRecords() *tradejournal.MockContractTradeRecordRepository {
+	repository := tradejournal.NewMockContractTradeRecordRepository(t.t)
 	calls := repository.EXPECT()
 	keep := func(record tradejournal.ContractTradeRecord) tradejournal.ContractTradeRecord {
 		record.Fills, record.Notes = slices.Clone(record.Fills), slices.Clone(record.Notes)
@@ -315,13 +315,13 @@ func (book *tradeBook) contractRecords() *tradejournal.MockContractTradeRecordRe
 		for index := range record.Notes {
 			record.Notes[index].ID = uint(index) + 1
 		}
-		book.contractTrades[record.ID] = record
+		t.contractTrades[record.ID] = record
 
 		return record
 	}
 	calls.Create(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, record tradejournal.ContractTradeRecord) (tradejournal.ContractTradeRecord, error) {
-			if failure := book.step("create contract trade", "%s", written(record)); failure != nil {
+			if failure := t.step("create contract trade", "%s", written(record)); failure != nil {
 				return tradejournal.ContractTradeRecord{}, failure
 			}
 			record.ID = 50
@@ -330,7 +330,7 @@ func (book *tradeBook) contractRecords() *tradejournal.MockContractTradeRecordRe
 		}).Maybe()
 	calls.Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, record tradejournal.ContractTradeRecord) (tradejournal.ContractTradeRecord, error) {
-			if failure := book.step("save contract trade", "%s", written(record)); failure != nil {
+			if failure := t.step("save contract trade", "%s", written(record)); failure != nil {
 				return tradejournal.ContractTradeRecord{}, failure
 			}
 
@@ -338,8 +338,8 @@ func (book *tradeBook) contractRecords() *tradejournal.MockContractTradeRecordRe
 		}).Maybe()
 	calls.FindByID(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (tradejournal.ContractTradeRecord, error) {
-			failure := book.step("read contract trade", "%d", id)
-			record, isKept := book.contractTrades[id]
+			failure := t.step("read contract trade", "%d", id)
+			record, isKept := t.contractTrades[id]
 			if failure == nil && !isKept {
 				failure = tradejournal.ContractTradeNotFound(id)
 			}
@@ -348,25 +348,25 @@ func (book *tradeBook) contractRecords() *tradejournal.MockContractTradeRecordRe
 		}).Maybe()
 	calls.ListPageByOwner(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, filter tradejournal.TradeListFilterVo) ([]tradejournal.ContractTradeRecord, int64, error) {
-			failure := book.step("read a page of contract trades", "of %d, %s", ownerID, written(filter))
+			failure := t.step("read a page of contract trades", "of %d, %s", ownerID, written(filter))
 
-			return inOrder(book.contractTrades, func(tradejournal.ContractTradeRecord) bool { return true }), book.tradeCount, failure
+			return inOrder(t.contractTrades, func(tradejournal.ContractTradeRecord) bool { return true }), t.tradeCount, failure
 		}).Maybe()
 	closed := func(record tradejournal.ContractTradeRecord) bool { return record.ClosedAt != nil }
 	calls.ListClosedByOwner(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, closedSince *time.Time) ([]tradejournal.ContractTradeRecord, error) {
-			return inOrder(book.contractTrades, closed),
-				book.step("read closed contract trades", "of %d since %s", ownerID, written(closedSince))
+			return inOrder(t.contractTrades, closed),
+				t.step("read closed contract trades", "of %d since %s", ownerID, written(closedSince))
 		}).Maybe()
 	calls.ListClosedByOwnerAndTradingStrategy(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, strategyID uint) ([]tradejournal.ContractTradeRecord, error) {
-			return inOrder(book.contractTrades, closed),
-				book.step("read closed contract trades following", "of %d, strategy %d", ownerID, strategyID)
+			return inOrder(t.contractTrades, closed),
+				t.step("read closed contract trades following", "of %d, strategy %d", ownerID, strategyID)
 		}).Maybe()
 	calls.FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, symbol string, direction string) (tradejournal.ContractTradeRecord, bool, error) {
-			failure := book.step("read open contract trade", "of %d on %s, %s", ownerID, symbol, direction)
-			open := inOrder(book.contractTrades, func(record tradejournal.ContractTradeRecord) bool {
+			failure := t.step("read open contract trade", "of %d on %s, %s", ownerID, symbol, direction)
+			open := inOrder(t.contractTrades, func(record tradejournal.ContractTradeRecord) bool {
 				return record.ClosedAt == nil && record.Symbol == symbol && record.Direction == direction
 			})
 			if failure != nil || len(open) == 0 {
@@ -377,30 +377,30 @@ func (book *tradeBook) contractRecords() *tradejournal.MockContractTradeRecordRe
 		}).Maybe()
 	calls.MarkDeleted(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint, deletedAt time.Time) error {
-			return book.step("delete contract trade", "%d at %s", id, written(deletedAt))
+			return t.step("delete contract trade", "%d at %s", id, written(deletedAt))
 		}).Maybe()
 	calls.CountByTag(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, tagID uint) (int64, error) {
-		return book.carriedByContract, book.step("count contract trades with tag", "%d", tagID)
+		return t.carriedByContract, t.step("count contract trades with tag", "%d", tagID)
 	}).Maybe()
 
 	return repository
 }
 
-func (book *tradeBook) tradeTags() *tradejournal.MockTradeTagRepository {
-	repository := tradejournal.NewMockTradeTagRepository(book.t)
+func (t *tradeBook) tradeTags() *tradejournal.MockTradeTagRepository {
+	repository := tradejournal.NewMockTradeTagRepository(t.t)
 	calls := repository.EXPECT()
 	calls.ListByIDs(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, ids []uint) ([]tradejournal.TradeTag, error) {
-		found := inOrder(book.tags, func(tag tradejournal.TradeTag) bool { return slices.Contains(ids, tag.ID) })
+		found := inOrder(t.tags, func(tag tradejournal.TradeTag) bool { return slices.Contains(ids, tag.ID) })
 
-		return found, book.step("read tags", "%v", ids)
+		return found, t.step("read tags", "%v", ids)
 	}).Maybe()
 	calls.ListByOwner(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, ownerID uint) ([]tradejournal.TradeTag, error) {
-		return inOrder(book.tags, func(tag tradejournal.TradeTag) bool { return tag.OwnerID == ownerID }),
-			book.step("list tags", "of %d", ownerID)
+		return inOrder(t.tags, func(tag tradejournal.TradeTag) bool { return tag.OwnerID == ownerID }),
+			t.step("list tags", "of %d", ownerID)
 	}).Maybe()
 	calls.FindByID(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, id uint) (tradejournal.TradeTag, error) {
-		failure := book.step("read tag", "%d", id)
-		tag, isKept := book.tags[id]
+		failure := t.step("read tag", "%d", id)
+		tag, isKept := t.tags[id]
 		if failure == nil && !isKept {
 			failure = tradejournal.TradeTagNotFound(id)
 		}
@@ -408,65 +408,65 @@ func (book *tradeBook) tradeTags() *tradejournal.MockTradeTagRepository {
 		return tag, failure
 	}).Maybe()
 	calls.Create(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, tag tradejournal.TradeTag) (tradejournal.TradeTag, error) {
-		failure := book.step("create tag", "%s", written(tag))
+		failure := t.step("create tag", "%s", written(tag))
 		tag.ID = 60
 
 		return tag, failure
 	}).Maybe()
 	calls.CreateIfAbsent(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, tags []tradejournal.TradeTag) error {
-		return book.step("create tags if absent", "%s", written(tags))
+		return t.step("create tags if absent", "%s", written(tags))
 	}).Maybe()
 	calls.Rename(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint, name string) (tradejournal.TradeTag, error) {
-			tag := book.tags[id]
+			tag := t.tags[id]
 			tag.Name = name
 
-			return tag, book.step("rename tag", "%d to %s", id, name)
+			return tag, t.step("rename tag", "%d to %s", id, name)
 		}).Maybe()
 	calls.Delete(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, id uint) error {
-		return book.step("delete tag", "%d", id)
+		return t.step("delete tag", "%d", id)
 	}).Maybe()
 
 	return repository
 }
 
-func (book *tradeBook) settings() *tradejournal.MockTradeJournalSettingRepository {
-	repository := tradejournal.NewMockTradeJournalSettingRepository(book.t)
+func (t *tradeBook) settings() *tradejournal.MockTradeJournalSettingRepository {
+	repository := tradejournal.NewMockTradeJournalSettingRepository(t.t)
 	calls := repository.EXPECT()
 	calls.FindByUser(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, userID uint) (tradejournal.TradeJournalSetting, bool, error) {
-			return book.setting, true, book.step("read journal setting", "of %d", userID)
+			return t.setting, true, t.step("read journal setting", "of %d", userID)
 		}).Maybe()
 	calls.SaveFeeRates(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, setting tradejournal.TradeJournalSetting) (tradejournal.TradeJournalSetting, error) {
-			return setting, book.step("save fee rates", "%s", written(setting))
+			return setting, t.step("save fee rates", "%s", written(setting))
 		}).Maybe()
 	calls.MarkDefaultMistakeTagsSeeded(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, userID uint, seededAt time.Time) error {
-			return book.step("mark default tags handed out", "to %d at %s", userID, written(seededAt))
+			return t.step("mark default tags handed out", "to %d at %s", userID, written(seededAt))
 		}).Maybe()
 
 	return repository
 }
 
-func (book *tradeBook) strategyBook() *tradingstrategy.MockTradingStrategyRepository {
-	repository := tradingstrategy.NewMockTradingStrategyRepository(book.t)
+func (t *tradeBook) strategyBook() *tradingstrategy.MockTradingStrategyRepository {
+	repository := tradingstrategy.NewMockTradingStrategyRepository(t.t)
 	calls := repository.EXPECT()
 	calls.ListSummariesByOwnerAndIDs(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, ownerID uint, ids []uint) ([]tradingstrategy.TradingStrategy, error) {
-			failure := book.step("read strategy names", "of %d, %v", ownerID, ids)
+			failure := t.step("read strategy names", "of %d, %v", ownerID, ids)
 			if failure != nil {
 				return nil, failure
 			}
 
-			return inOrder(book.strategies, func(strategy tradingstrategy.TradingStrategy) bool {
+			return inOrder(t.strategies, func(strategy tradingstrategy.TradingStrategy) bool {
 				return slices.Contains(ids, strategy.ID)
 			}), nil
 		}).Maybe()
 	calls.FindByID(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, id uint) (tradingstrategy.TradingStrategy, error) {
-			failure := book.step("read strategy", "%d", id)
-			strategy, isKept := book.strategies[id]
+			failure := t.step("read strategy", "%d", id)
+			strategy, isKept := t.strategies[id]
 			if failure == nil && !isKept {
 				failure = tradingstrategy.TradingStrategyNotFound(id)
 			}
@@ -477,22 +477,22 @@ func (book *tradeBook) strategyBook() *tradingstrategy.MockTradingStrategyReposi
 	return repository
 }
 
-func (book *tradeBook) spotMarket(deps *tradejournal.Deps) {
-	tradingSymbols := tradingsymbol.NewMockTradingSymbolRepository(book.t)
+func (t *tradeBook) spotMarket(deps *tradejournal.Deps) {
+	tradingSymbols := tradingsymbol.NewMockTradingSymbolRepository(t.t)
 	tradingSymbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
-			failure := book.step("read spot symbol", "%s", symbol)
-			storedMarket, isRegistered := book.spotSymbols[symbol]
+			failure := t.step("read spot symbol", "%s", symbol)
+			storedMarket, isRegistered := t.spotSymbols[symbol]
 
 			return tradingsymbol.TradingSymbol{Symbol: symbol, Market: storedMarket}, isRegistered, failure
 		}).Maybe()
-	kCandles := kcandle.NewMockKCandleRepository(book.t)
+	kCandles := kcandle.NewMockKCandleRepository(t.t)
 	kCandles.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbols []string) ([]kcandle.KCandle, error) {
-			failure := book.step("read latest spot prices", "of %v", symbols)
+			failure := t.step("read latest spot prices", "of %v", symbols)
 			candles := []kcandle.KCandle{}
 			for _, symbol := range symbols {
-				if price, isKnown := book.latestPrices[symbol]; isKnown {
+				if price, isKnown := t.latestPrices[symbol]; isKnown {
 					candles = append(candles, kcandle.KCandle{Symbol: symbol, Close: money(price)})
 				}
 			}
@@ -501,66 +501,66 @@ func (book *tradeBook) spotMarket(deps *tradejournal.Deps) {
 		}).Maybe()
 	kCandles.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string, startTime time.Time, endTime time.Time) (kcandle.PriceExtremesVo, error) {
-			return book.extremes, book.step("read spot extremes", "of %s from %s to %s", symbol, written(startTime), written(endTime))
+			return t.extremes, t.step("read spot extremes", "of %s from %s to %s", symbol, written(startTime), written(endTime))
 		}).Maybe()
 	kCandles.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
-			failure := book.step("read spot candles", "of %s from %s to %s, at most %d",
+			failure := t.step("read spot candles", "of %s from %s to %s, at most %d",
 				query.Symbol(), written(query.StartTime()), written(query.EndTime()), limit)
 
-			return book.spotCandles, failure
+			return t.spotCandles, failure
 		}).Maybe()
 	kCandles.EXPECT().ListLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
-	scripts := indicator.NewMockIndicatorScriptProxy(book.t)
+	scripts := indicator.NewMockIndicatorScriptProxy(t.t)
 	scripts.EXPECT().ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain, candles []kcandle.KCandleVo,
 			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
-			return book.signalsSaid(), book.step("run spot script", "%q over %d candles", script, len(candles))
+			return t.signalsSaid(), t.step("run spot script", "%q over %d candles", script, len(candles))
 		}).Maybe()
 
 	deps.TradingSymbols, deps.KCandles = tradingSymbols, kCandles
 	deps.Backtests = backtest.NewBacktestUseCase(
-		kCandles, scripts, book.now, tradingSymbols, testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
+		kCandles, scripts, t.now, tradingSymbols, testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 }
 
-func (book *tradeBook) signalsSaid() []map[string]indicator.IndicatorValueVo {
+func (t *tradeBook) signalsSaid() []map[string]indicator.IndicatorValueVo {
 	said := []map[string]indicator.IndicatorValueVo{}
-	for _, signal := range book.scriptSignals {
+	for _, signal := range t.scriptSignals {
 		said = append(said, map[string]indicator.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}})
 	}
 
 	return said
 }
 
-func (book *tradeBook) contractMarket(deps *tradejournal.Deps) {
-	contractSymbols := tradingsymbol.NewMockContractTradingSymbolRepository(book.t)
+func (t *tradeBook) contractMarket(deps *tradejournal.Deps) {
+	contractSymbols := tradingsymbol.NewMockContractTradingSymbolRepository(t.t)
 	contractSymbols.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
-			failure := book.step("read contract", "%s", symbol)
-			contract, isRegistered := book.contracts[symbol]
+			failure := t.step("read contract", "%s", symbol)
+			contract, isRegistered := t.contracts[symbol]
 
 			return contract, isRegistered, failure
 		}).Maybe()
 	contractSymbols.EXPECT().ListBySymbols(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error) {
-			failure := book.step("read contracts", "%v", symbols)
+			failure := t.step("read contracts", "%v", symbols)
 			found := []tradingsymbol.ContractTradingSymbol{}
 			for _, symbol := range symbols {
-				if contract, isRegistered := book.contracts[symbol]; isRegistered {
+				if contract, isRegistered := t.contracts[symbol]; isRegistered {
 					found = append(found, contract)
 				}
 			}
 
 			return found, failure
 		}).Maybe()
-	kCandles := contractkcandle.NewMockContractKCandleRepository(book.t)
+	kCandles := contractkcandle.NewMockContractKCandleRepository(t.t)
 	kCandles.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbols []string) ([]contractkcandle.ContractKCandle, error) {
-			failure := book.step("read latest contract prices", "of %v", symbols)
+			failure := t.step("read latest contract prices", "of %v", symbols)
 			candles := []contractkcandle.ContractKCandle{}
 			for _, symbol := range symbols {
-				if price, isKnown := book.latestPrices[symbol]; isKnown {
+				if price, isKnown := t.latestPrices[symbol]; isKnown {
 					candles = append(candles, contractkcandle.ContractKCandle{Symbol: symbol, Close: money(price)})
 				}
 			}
@@ -569,112 +569,112 @@ func (book *tradeBook) contractMarket(deps *tradejournal.Deps) {
 		}).Maybe()
 	kCandles.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string, startTime time.Time, endTime time.Time) (kcandle.PriceExtremesVo, error) {
-			return book.extremes,
-				book.step("read contract extremes", "of %s from %s to %s", symbol, written(startTime), written(endTime))
+			return t.extremes,
+				t.step("read contract extremes", "of %s from %s to %s", symbol, written(startTime), written(endTime))
 		}).Maybe()
 	kCandles.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.ContractKCandle, error) {
-			failure := book.step("read contract candles", "of %s from %s to %s, at most %d",
+			failure := t.step("read contract candles", "of %s from %s to %s, at most %d",
 				query.Symbol(), written(query.StartTime()), written(query.EndTime()), limit)
 
-			return book.contractCandles, failure
+			return t.contractCandles, failure
 		}).Maybe()
 	kCandles.EXPECT().ListLatestBefore(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
-	settlements := contractmarketdata.NewMockContractFundingRateSettlementRepository(book.t)
+	settlements := contractmarketdata.NewMockContractFundingRateSettlementRepository(t.t)
 	settlements.EXPECT().ListInSymbolWindows(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, windows []kcandle.SymbolTimeWindowVo) ([]contractmarketdata.ContractFundingRateSettlement, error) {
-			return book.settlements, book.step("read settlements", "in %s", written(windows))
+			return t.settlements, t.step("read settlements", "in %s", written(windows))
 		}).Maybe()
 	settlements.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	settlements.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
-	tiers := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(book.t)
+	tiers := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t.t)
 	tiers.EXPECT().ListBySymbol(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, symbol string) ([]contractmarketdata.ContractMaintenanceMarginTier, error) {
-			return book.tiers, book.step("read margin tiers", "of %s", symbol)
+			return t.tiers, t.step("read margin tiers", "of %s", symbol)
 		}).Maybe()
-	statistics := contractmarketdata.NewMockContractPositionStatisticRepository(book.t)
+	statistics := contractmarketdata.NewMockContractPositionStatisticRepository(t.t)
 	statistics.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	statistics.EXPECT().ListStatisticTimesInRange(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
 	statistics.EXPECT().ListAtTimes(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil).Maybe()
-	scripts := indicator.NewMockContractIndicatorScriptProxy(book.t)
+	scripts := indicator.NewMockContractIndicatorScriptProxy(t.t)
 	scripts.EXPECT().ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain, candles []contractkcandle.ContractKCandleVo,
 			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
 		) ([]map[string]indicator.IndicatorValueVo, error) {
-			return book.signalsSaid(), book.step("run contract script", "%q over %d candles", script, len(candles))
+			return t.signalsSaid(), t.step("run contract script", "%q over %d candles", script, len(candles))
 		}).Maybe()
 
 	deps.ContractTradingSymbols, deps.ContractKCandles = contractSymbols, kCandles
 	deps.ContractMaintenanceMarginTiers, deps.ContractFundingRateSettlements = tiers, settlements
 	deps.ContractBacktests = backtest.NewContractBacktestUseCase(
 		kCandles, settlements, statistics, contractSymbols, tiers, scripts,
-		contractorderflowtest.NoOrderFlow(book.t), book.now, 1000, 0)
+		contractorderflowtest.NoOrderFlow(t.t), t.now, 1000, 0)
 }
 
-func (book *tradeBook) journalLinks() *tradejournal.TradeJournalLinkUseCase {
-	runRecords := strategybot.NewMockStrategyBotRunRecordRepository(book.t)
+func (t *tradeBook) journalLinks() *tradejournal.TradeJournalLinkUseCase {
+	runRecords := strategybot.NewMockStrategyBotRunRecordRepository(t.t)
 	runRecords.EXPECT().FindByJournalLinkIdentifier(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, identifier string) (strategybot.StrategyBotRunRecord, bool, error) {
-			failure := book.step("read round of link", "%s", identifier)
-			if book.round == nil {
+			failure := t.step("read round of link", "%s", identifier)
+			if t.round == nil {
 				return strategybot.StrategyBotRunRecord{}, false, failure
 			}
 
-			return *book.round, true, failure
+			return *t.round, true, failure
 		}).Maybe()
-	bots := strategybot.NewMockStrategyBotRepository(book.t)
+	bots := strategybot.NewMockStrategyBotRepository(t.t)
 	bots.EXPECT().FindByID(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, id uint) (strategybot.StrategyBot, error) {
-		failure := book.step("read bot", "%d", id)
+		failure := t.step("read bot", "%d", id)
 		if failure != nil {
 			return strategybot.StrategyBot{}, failure
 		}
-		if book.bot == nil {
+		if t.bot == nil {
 			return strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(id)
 		}
 
-		return *book.bot, nil
+		return *t.bot, nil
 	}).Maybe()
 
-	return tradejournal.NewTradeJournalLinkUseCase(user.NewMockOpaqueIdentifierProxy(book.t), runRecords, bots, "https://console.example")
+	return tradejournal.NewTradeJournalLinkUseCase(user.NewMockOpaqueIdentifierProxy(t.t), runRecords, bots, "https://console.example")
 }
 
 // opens builds the feature around what the book holds and registers its routes.
-func (book *tradeBook) opens() {
-	scripts := strategyscript.NewMockStrategyScriptRepository(book.t)
+func (t *tradeBook) opens() {
+	scripts := strategyscript.NewMockStrategyScriptRepository(t.t)
 	scripts.EXPECT().FindByID(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 		return strategyscript.StrategyScript{
 			ID: id, OwnerID: bookOwnerID, Script: "the script", ResultType: "signal",
-			MarketDataKind: book.strategies[id-bookScriptsBefore].MarketDataKind,
-		}, book.step("read script", "%d", id)
+			MarketDataKind: t.strategies[id-bookScriptsBefore].MarketDataKind,
+		}, t.step("read script", "%d", id)
 	}).Maybe()
-	published := strategyscript.NewMockPublishedStrategyScriptRepository(book.t)
+	published := strategyscript.NewMockPublishedStrategyScriptRepository(t.t)
 	published.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
-	strategies := book.strategyBook()
+	strategies := t.strategyBook()
 
 	deps := tradejournal.Deps{
-		ContractTradeRecords: book.contractRecords(), SpotTradeRecords: book.spotRecords(),
-		TradeTags: book.tradeTags(), Settings: book.settings(), JournalLinks: book.journalLinks(),
+		ContractTradeRecords: t.contractRecords(), SpotTradeRecords: t.spotRecords(),
+		TradeTags: t.tradeTags(), Settings: t.settings(), JournalLinks: t.journalLinks(),
 		TradingStrategies: strategies, Strategies: tradingstrategy.NewTradingStrategyUseCase(strategies, nil, nil),
 		SignalSources: backtest.NewBacktestSignalSourceUseCase(
 			strategyscript.NewStrategyScriptAccessUseCase(scripts, published)),
-		BacktestTimeAllowance: time.Minute, Now: book.now, RequiresSignIn: testsupport.DoorOpenFor(book.t, bookOwnerID),
+		BacktestTimeAllowance: time.Minute, Now: t.now, RequiresSignIn: testsupport.DoorOpenFor(t.t, bookOwnerID),
 	}
-	book.spotMarket(&deps)
-	book.contractMarket(&deps)
+	t.spotMarket(&deps)
+	t.contractMarket(&deps)
 
 	gin.SetMode(gin.TestMode)
-	book.engine = gin.New()
-	tradejournal.Register(book.engine, deps)
+	t.engine = gin.New()
+	tradejournal.Register(t.engine, deps)
 }
 
 // send sends one request as the owner; the answer keeps its field order, and floats only the digits every machine agrees on.
-func (book *tradeBook) send(method string, path string, body string) {
+func (t *tradeBook) send(method string, path string, body string) {
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
-	book.engine.ServeHTTP(recorder, request)
+	t.engine.ServeHTTP(recorder, request)
 
 	answer := writtenFloat.ReplaceAllStringFunc(recorder.Body.String(), func(found string) string {
 		figure, parseError := strconv.ParseFloat(found[1:], 64)
@@ -684,5 +684,5 @@ func (book *tradeBook) send(method string, path string, body string) {
 
 		return found[:1] + strconv.FormatFloat(figure, 'g', 10, 64)
 	})
-	book.lines = append(book.lines, fmt.Sprintf("%s %s answers %d %s", method, path, recorder.Code, answer))
+	t.lines = append(t.lines, fmt.Sprintf("%s %s answers %d %s", method, path, recorder.Code, answer))
 }

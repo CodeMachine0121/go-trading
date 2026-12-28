@@ -92,8 +92,8 @@ type TradeResultVo struct {
 }
 
 // IsWin is the one place a closed trade of either journal counts as a win: net profit above zero, as a replay's summary counts it.
-func (resultVo TradeResultVo) IsWin() bool {
-	return resultVo.NetProfit.IsPositive()
+func (t TradeResultVo) IsWin() bool {
+	return t.NetProfit.IsPositive()
 }
 
 // TradeDistributionBarVo takes the figures above its lower bound, up to and including its upper one; the first and last bars of a distribution are open-ended.

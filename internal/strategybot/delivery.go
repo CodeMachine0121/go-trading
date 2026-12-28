@@ -153,7 +153,7 @@ func NewStrategyBotHandler(
 }
 
 // Create handles POST /strategy-bots.
-func (strategyBotHandler *StrategyBotHandler) Create(ginContext *gin.Context) {
+func (h *StrategyBotHandler) Create(ginContext *gin.Context) {
 	var strategyBotRequest StrategyBotRequest
 
 	if bindError := ginContext.ShouldBindJSON(&strategyBotRequest); bindError != nil {
@@ -161,12 +161,12 @@ func (strategyBotHandler *StrategyBotHandler) Create(ginContext *gin.Context) {
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.Create(
+	strategyBotDto, err := h.strategyBotUseCase.Create(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		strategyBotRequest.ToWriteDto(0))
 	if err != nil {
-		strategyBotHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -174,12 +174,12 @@ func (strategyBotHandler *StrategyBotHandler) Create(ginContext *gin.Context) {
 }
 
 // List handles GET /strategy-bots, optionally filtered by the marketDataKind query.
-func (strategyBotHandler *StrategyBotHandler) List(ginContext *gin.Context) {
-	strategyBotDtos, err := strategyBotHandler.strategyBotUseCase.List(
+func (h *StrategyBotHandler) List(ginContext *gin.Context) {
+	strategyBotDtos, err := h.strategyBotUseCase.List(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext),
 		ginContext.Query("marketDataKind"))
 	if err != nil {
-		strategyBotHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -187,16 +187,16 @@ func (strategyBotHandler *StrategyBotHandler) List(ginContext *gin.Context) {
 }
 
 // Get handles GET /strategy-bots/:id, and serves owners only.
-func (strategyBotHandler *StrategyBotHandler) Get(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotHandler.readID(ginContext)
+func (h *StrategyBotHandler) Get(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.Get(
+	strategyBotDto, err := h.strategyBotUseCase.Get(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		strategyBotHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -204,8 +204,8 @@ func (strategyBotHandler *StrategyBotHandler) Get(ginContext *gin.Context) {
 }
 
 // Update handles PUT /strategy-bots/:id.
-func (strategyBotHandler *StrategyBotHandler) Update(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotHandler.readID(ginContext)
+func (h *StrategyBotHandler) Update(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
@@ -217,12 +217,12 @@ func (strategyBotHandler *StrategyBotHandler) Update(ginContext *gin.Context) {
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.Update(
+	strategyBotDto, err := h.strategyBotUseCase.Update(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		strategyBotRequest.ToWriteDto(id))
 	if err != nil {
-		strategyBotHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -230,15 +230,15 @@ func (strategyBotHandler *StrategyBotHandler) Update(ginContext *gin.Context) {
 }
 
 // Delete handles DELETE /strategy-bots/:id, running or not.
-func (strategyBotHandler *StrategyBotHandler) Delete(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotHandler.readID(ginContext)
+func (h *StrategyBotHandler) Delete(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := strategyBotHandler.strategyBotUseCase.Delete(
+	if err := h.strategyBotUseCase.Delete(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
-		strategyBotHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -247,16 +247,16 @@ func (strategyBotHandler *StrategyBotHandler) Delete(ginContext *gin.Context) {
 
 // Start handles POST /strategy-bots/:id/power.
 // Start and stop create and delete one subresource, so repeating either is harmless.
-func (strategyBotHandler *StrategyBotHandler) Start(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotHandler.readID(ginContext)
+func (h *StrategyBotHandler) Start(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.Start(
+	strategyBotDto, err := h.strategyBotUseCase.Start(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		strategyBotHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -264,16 +264,16 @@ func (strategyBotHandler *StrategyBotHandler) Start(ginContext *gin.Context) {
 }
 
 // Stop handles DELETE /strategy-bots/:id/power.
-func (strategyBotHandler *StrategyBotHandler) Stop(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotHandler.readID(ginContext)
+func (h *StrategyBotHandler) Stop(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.Stop(
+	strategyBotDto, err := h.strategyBotUseCase.Stop(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		strategyBotHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -281,7 +281,7 @@ func (strategyBotHandler *StrategyBotHandler) Stop(ginContext *gin.Context) {
 }
 
 // readID answers a bad request itself for zero, unreadable or wider-than-column IDs (a wider read would wrap onto another bot); false means the response was already sent.
-func (strategyBotHandler *StrategyBotHandler) readID(ginContext *gin.Context) (uint, bool) {
+func (h *StrategyBotHandler) readID(ginContext *gin.Context) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
 	if parseError != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "機器人識別碼必須是正整數"})
@@ -293,7 +293,7 @@ func (strategyBotHandler *StrategyBotHandler) readID(ginContext *gin.Context) (u
 
 // respondWithError maps a domain error onto the status code that reports it.
 // An invisible strategy script answers as this feature's own not-found, so the response never reveals whether the script exists.
-func (strategyBotHandler *StrategyBotHandler) respondWithError(
+func (h *StrategyBotHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	if errors.Is(err, ErrStrategyBotValidation) ||
@@ -334,16 +334,16 @@ func (strategyBotHandler *StrategyBotHandler) respondWithError(
 }
 
 // EnableAutoOrder handles POST /strategy-bots/:id/auto-order; switching on an already-on bot is not a failure.
-func (strategyBotHandler *StrategyBotHandler) EnableAutoOrder(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotHandler.readID(ginContext)
+func (h *StrategyBotHandler) EnableAutoOrder(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.EnableAutoOrder(
+	strategyBotDto, err := h.strategyBotUseCase.EnableAutoOrder(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		strategyBotHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -351,16 +351,16 @@ func (strategyBotHandler *StrategyBotHandler) EnableAutoOrder(ginContext *gin.Co
 }
 
 // DisableAutoOrder handles DELETE /strategy-bots/:id/auto-order; it never needs a key.
-func (strategyBotHandler *StrategyBotHandler) DisableAutoOrder(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotHandler.readID(ginContext)
+func (h *StrategyBotHandler) DisableAutoOrder(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotUseCase.DisableAutoOrder(
+	strategyBotDto, err := h.strategyBotUseCase.DisableAutoOrder(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		strategyBotHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -369,16 +369,16 @@ func (strategyBotHandler *StrategyBotHandler) DisableAutoOrder(ginContext *gin.C
 
 // RunRoundNow handles POST /strategy-bots/:id/runs: run one round right now.
 // Answers with the updated bot rather than the round, which is visible in the run history.
-func (strategyBotHandler *StrategyBotHandler) RunRoundNow(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotHandler.readID(ginContext)
+func (h *StrategyBotHandler) RunRoundNow(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotHandler.strategyBotRoundUseCase.RunRoundNow(
+	strategyBotDto, err := h.strategyBotRoundUseCase.RunRoundNow(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		strategyBotHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -386,16 +386,16 @@ func (strategyBotHandler *StrategyBotHandler) RunRoundNow(ginContext *gin.Contex
 }
 
 // ListRunRecords handles GET /strategy-bots/:id/runs: what this bot has been doing, optionally narrowed by the symbol query to one symbol.
-func (strategyBotHandler *StrategyBotHandler) ListRunRecords(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotHandler.readID(ginContext)
+func (h *StrategyBotHandler) ListRunRecords(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	runRecordDtos, err := strategyBotHandler.strategyBotUseCase.ListRunRecords(
+	runRecordDtos, err := h.strategyBotUseCase.ListRunRecords(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, ginContext.Query("symbol"))
 	if err != nil {
-		strategyBotHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -447,47 +447,47 @@ type CapitalAllocationRequest struct {
 	AllocationPercentage submitteddecimal.SubmittedDecimalVo `json:"allocationPercentage"`
 }
 
-func (capitalAllocationRequest CapitalAllocationRequest) ToDto() StrategyBotCapitalAllocationDto {
+func (c CapitalAllocationRequest) ToDto() StrategyBotCapitalAllocationDto {
 	return StrategyBotCapitalAllocationDto{
-		Symbol:               capitalAllocationRequest.Symbol,
-		AllocationPercentage: capitalAllocationRequest.AllocationPercentage.ToDecimal(),
+		Symbol:               c.Symbol,
+		AllocationPercentage: c.AllocationPercentage.ToDecimal(),
 	}
 }
 
 // ToSettingsDto passes the stored figures on untouched for the domain to interpret; declared leverage is carried separately because its handling depends on bot kind.
-func (positionPlanRequest PositionPlanRequest) ToSettingsDto() PositionPlanSettingsDto {
+func (p PositionPlanRequest) ToSettingsDto() PositionPlanSettingsDto {
 	return PositionPlanSettingsDto{
-		Capital:              positionPlanRequest.Capital.ToDecimal(),
-		SizingMode:           positionPlanRequest.SizingMode,
-		SizingValue:          positionPlanRequest.SizingValue.ToDecimal(),
-		StopLossPercentage:   positionPlanRequest.StopLossPercentage.ToDecimal(),
-		TakeProfitPercentage: positionPlanRequest.TakeProfitPercentage.ToDecimal(),
+		Capital:              p.Capital.ToDecimal(),
+		SizingMode:           p.SizingMode,
+		SizingValue:          p.SizingValue.ToDecimal(),
+		StopLossPercentage:   p.StopLossPercentage.ToDecimal(),
+		TakeProfitPercentage: p.TakeProfitPercentage.ToDecimal(),
 	}
 }
 
 // ToWriteDto takes the bot ID from the argument (zero means new); the owner is set by the use case.
-func (strategyBotRequest StrategyBotRequest) ToWriteDto(id uint) StrategyBotWriteDto {
-	capitalAllocations := make([]StrategyBotCapitalAllocationDto, 0, len(strategyBotRequest.PositionPlan.CapitalAllocations))
-	for _, capitalAllocationRequest := range strategyBotRequest.PositionPlan.CapitalAllocations {
+func (s StrategyBotRequest) ToWriteDto(id uint) StrategyBotWriteDto {
+	capitalAllocations := make([]StrategyBotCapitalAllocationDto, 0, len(s.PositionPlan.CapitalAllocations))
+	for _, capitalAllocationRequest := range s.PositionPlan.CapitalAllocations {
 		capitalAllocations = append(capitalAllocations, capitalAllocationRequest.ToDto())
 	}
 
 	return StrategyBotWriteDto{
 		ID:                     id,
-		Name:                   strategyBotRequest.Name,
-		Symbols:                strategyBotRequest.Symbols,
-		MarketDataKind:         strategyBotRequest.MarketDataKind,
-		TradingStrategyID:      strategyBotRequest.TradingStrategyID,
-		TriggerIntervalMinutes: strategyBotRequest.TriggerIntervalMinutes,
-		PositionPlan:           strategyBotRequest.PositionPlan.ToSettingsDto(),
+		Name:                   s.Name,
+		Symbols:                s.Symbols,
+		MarketDataKind:         s.MarketDataKind,
+		TradingStrategyID:      s.TradingStrategyID,
+		TriggerIntervalMinutes: s.TriggerIntervalMinutes,
+		PositionPlan:           s.PositionPlan.ToSettingsDto(),
 		CapitalAllocations:     capitalAllocations,
-		DeclaredLeverage:       strategyBotRequest.PositionPlan.Leverage.ToDecimal(),
-		AutoOrderEntrySlippageTolerancePercentage: strategyBotRequest.AutoOrderEntrySlippageTolerancePercentage.ToNullDecimal(),
-		TradingDirections:                         strategyBotRequest.TradingDirections,
+		DeclaredLeverage:       s.PositionPlan.Leverage.ToDecimal(),
+		AutoOrderEntrySlippageTolerancePercentage: s.AutoOrderEntrySlippageTolerancePercentage.ToNullDecimal(),
+		TradingDirections:                         s.TradingDirections,
 		Notifications: StrategyBotNotificationsWriteDto{
-			Buy:  strategyBotRequest.Notifications.Buy,
-			Sell: strategyBotRequest.Notifications.Sell,
-			Hold: strategyBotRequest.Notifications.Hold,
+			Buy:  s.Notifications.Buy,
+			Sell: s.Notifications.Sell,
+			Hold: s.Notifications.Hold,
 		},
 	}
 }

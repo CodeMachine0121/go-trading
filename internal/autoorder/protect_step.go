@@ -11,8 +11,8 @@ type protectStep struct {
 	run *orderRun
 }
 
-func (step protectStep) take(callContext context.Context) (contractAutoOrderStepOutcome, error) {
-	run := step.run
+func (p protectStep) take(callContext context.Context) (contractAutoOrderStepOutcome, error) {
+	run := p.run
 	placed := map[ContractProtectiveOrderKindVo]bool{}
 	unconfirmed := map[ContractProtectiveOrderKindVo]bool{}
 

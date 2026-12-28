@@ -46,13 +46,13 @@ func aPlacedEntryOrder(stopLoss string) autoorder.ContractAutoOrder {
 	return order
 }
 
-func (underTest autoOrderExecutionUnderTest) entryStands(state autoorder.ContractOrderStateVo) *mock.Call {
-	return underTest.contractOrderProxy.EXPECT().FindOrder(mock.Anything, theCredential, "BTCUSDT", openClientOrderID).
+func (a autoOrderExecutionUnderTest) entryStands(state autoorder.ContractOrderStateVo) *mock.Call {
+	return a.contractOrderProxy.EXPECT().FindOrder(mock.Anything, theCredential, "BTCUSDT", openClientOrderID).
 		Return(state, autoorder.ContractOrderCallVo{}).Once()
 }
 
-func (underTest autoOrderExecutionUnderTest) entryCancelAnswers(state autoorder.ContractOrderStateVo, call autoorder.ContractOrderCallVo) *mock.Call {
-	return underTest.contractOrderProxy.EXPECT().CancelOrder(mock.Anything, theCredential, "BTCUSDT", openClientOrderID).
+func (a autoOrderExecutionUnderTest) entryCancelAnswers(state autoorder.ContractOrderStateVo, call autoorder.ContractOrderCallVo) *mock.Call {
+	return a.contractOrderProxy.EXPECT().CancelOrder(mock.Anything, theCredential, "BTCUSDT", openClientOrderID).
 		Return(state, call).Once()
 }
 

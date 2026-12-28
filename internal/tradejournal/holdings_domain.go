@@ -28,15 +28,15 @@ func NewContractTradeHoldingsDomain(records []ContractTradeRecord) ContractTrade
 	return holdingsDomain
 }
 
-func (holdingsDomain ContractTradeHoldingsDomain) Symbols() []string {
-	return holdingsDomain.symbols
+func (c ContractTradeHoldingsDomain) Symbols() []string {
+	return c.symbols
 }
 
 // OpenSymbols are the symbols at least one trade still holds.
-func (holdingsDomain ContractTradeHoldingsDomain) OpenSymbols() []string {
+func (c ContractTradeHoldingsDomain) OpenSymbols() []string {
 	openSymbols := []string{}
-	for _, symbol := range holdingsDomain.symbols {
-		for _, trade := range holdingsDomain.tradesBySymbol[symbol] {
+	for _, symbol := range c.symbols {
+		for _, trade := range c.tradesBySymbol[symbol] {
 			if trade.IsOpen() {
 				openSymbols = append(openSymbols, symbol)
 
@@ -49,10 +49,10 @@ func (holdingsDomain ContractTradeHoldingsDomain) OpenSymbols() []string {
 }
 
 // Trades answers the trades symbol by symbol.
-func (holdingsDomain ContractTradeHoldingsDomain) Trades() []ContractTradeRecordDomain {
+func (c ContractTradeHoldingsDomain) Trades() []ContractTradeRecordDomain {
 	trades := []ContractTradeRecordDomain{}
-	for _, symbol := range holdingsDomain.symbols {
-		trades = append(trades, holdingsDomain.tradesBySymbol[symbol]...)
+	for _, symbol := range c.symbols {
+		trades = append(trades, c.tradesBySymbol[symbol]...)
 	}
 
 	return trades
@@ -60,10 +60,10 @@ func (holdingsDomain ContractTradeHoldingsDomain) Trades() []ContractTradeRecord
 
 // Windows run from each symbol's earliest opening to its latest holding end, so a trade opened before a statistics period
 // still gets its whole holding.
-func (holdingsDomain ContractTradeHoldingsDomain) Windows(now func() time.Time) []kcandle.SymbolTimeWindowVo {
-	windows := make([]kcandle.SymbolTimeWindowVo, 0, len(holdingsDomain.symbols))
-	for _, symbol := range holdingsDomain.symbols {
-		trades := holdingsDomain.tradesBySymbol[symbol]
+func (c ContractTradeHoldingsDomain) Windows(now func() time.Time) []kcandle.SymbolTimeWindowVo {
+	windows := make([]kcandle.SymbolTimeWindowVo, 0, len(c.symbols))
+	for _, symbol := range c.symbols {
+		trades := c.tradesBySymbol[symbol]
 		window := kcandle.SymbolTimeWindowVo{
 			Symbol: symbol, StartTime: trades[0].record.OpenedAt, EndTime: trades[0].HoldingEnd(now),
 		}

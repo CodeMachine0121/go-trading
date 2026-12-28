@@ -13,72 +13,72 @@ type pendingMessageDispatch struct {
 }
 
 // claim takes the message at the moment its turn comes, which it hands back; false means another replica has it or the queue could not say.
-func (dispatch pendingMessageDispatch) claim(executionContext context.Context) (time.Time, bool) {
-	claimedAt := dispatch.useCase.now()
+func (p pendingMessageDispatch) claim(executionContext context.Context) (time.Time, bool) {
+	claimedAt := p.useCase.now()
 
-	claimed, claimError := dispatch.useCase.pendingMessageRepository.Claim(
-		executionContext, dispatch.message.ID(), dispatch.useCase.replicaName, claimedAt,
-		claimedAt.Add(dispatch.useCase.sendTimeout))
+	claimed, claimError := p.useCase.pendingMessageRepository.Claim(
+		executionContext, p.message.ID(), p.useCase.replicaName, claimedAt,
+		claimedAt.Add(p.useCase.sendTimeout))
 	if claimError != nil {
-		log.Printf("pending message %d could not be taken: %v", dispatch.message.ID(), claimError)
+		log.Printf("pending message %d could not be taken: %v", p.message.ID(), claimError)
 
 		return claimedAt, false
 	}
-	if claimed && dispatch.message.IsBeingSentAgain() {
-		log.Printf("pending message %d is being sent again: the replica sending it never said how it went", dispatch.message.ID())
+	if claimed && p.message.IsBeingSentAgain() {
+		log.Printf("pending message %d is being sent again: the replica sending it never said how it went", p.message.ID())
 	}
 
 	return claimedAt, claimed
 }
 
 // giveUpExpired never sends the message. The signal is forgotten before giving up, so a crash between the two can only cause a resend, never a lost signal.
-func (dispatch pendingMessageDispatch) giveUpExpired(executionContext context.Context, claimedAt time.Time) {
-	if roundDueAt, speaksForARound := dispatch.message.RoundDueAt(); speaksForARound && dispatch.message.ForgetsSignalWhenAbandoned() {
-		if forgetError := dispatch.useCase.sentSignalForgetter.ForgetSentSignal(
-			executionContext, dispatch.message.StrategyBotID(), dispatch.message.Symbol(), roundDueAt); forgetError != nil {
-			log.Printf("pending message %d expired but its bot could not forget the signal: %v", dispatch.message.ID(), forgetError)
+func (p pendingMessageDispatch) giveUpExpired(executionContext context.Context, claimedAt time.Time) {
+	if roundDueAt, speaksForARound := p.message.RoundDueAt(); speaksForARound && p.message.ForgetsSignalWhenAbandoned() {
+		if forgetError := p.useCase.sentSignalForgetter.ForgetSentSignal(
+			executionContext, p.message.StrategyBotID(), p.message.Symbol(), roundDueAt); forgetError != nil {
+			log.Printf("pending message %d expired but its bot could not forget the signal: %v", p.message.ID(), forgetError)
 
 			return
 		}
 	}
 
-	if dispatch.abandon(executionContext, PendingMessageAbandonedExpired, claimedAt) {
-		log.Printf("pending message %d given up: not sent before it stopped mattering", dispatch.message.ID())
+	if p.abandon(executionContext, PendingMessageAbandonedExpired, claimedAt) {
+		log.Printf("pending message %d given up: not sent before it stopped mattering", p.message.ID())
 	}
 }
 
 // send makes one attempt, settles the message by what came of it, and reports whether it arrived.
-func (dispatch pendingMessageDispatch) send(executionContext context.Context) bool {
-	deliveryResult, deliverError := dispatch.useCase.telegramDeliveryUseCase.DeliverPendingMessage(
-		executionContext, dispatch.message.RecipientUserID(), dispatch.message.Text())
-	settledAt := dispatch.useCase.now()
-	outcome := dispatch.message.AfterAttempt(deliveryResult, deliverError, settledAt)
+func (p pendingMessageDispatch) send(executionContext context.Context) bool {
+	deliveryResult, deliverError := p.useCase.telegramDeliveryUseCase.DeliverPendingMessage(
+		executionContext, p.message.RecipientUserID(), p.message.Text())
+	settledAt := p.useCase.now()
+	outcome := p.message.AfterAttempt(deliveryResult, deliverError, settledAt)
 
 	switch outcome.Kind {
 	case PendingMessageAttemptSent:
-		if markError := dispatch.useCase.pendingMessageRepository.MarkSent(
-			executionContext, dispatch.message.ID(), dispatch.useCase.replicaName, settledAt); markError != nil {
+		if markError := p.useCase.pendingMessageRepository.MarkSent(
+			executionContext, p.message.ID(), p.useCase.replicaName, settledAt); markError != nil {
 			// Left sending, so it is sent again once the claim runs out: a repeat beats a silent loss.
-			log.Printf("pending message %d was sent but could not be marked so: %v", dispatch.message.ID(), markError)
+			log.Printf("pending message %d was sent but could not be marked so: %v", p.message.ID(), markError)
 		}
 
 		return true
 	case PendingMessageAttemptRefused:
-		if haltError := dispatch.useCase.strategyBotHalter.HaltForRefusedMessage(
-			executionContext, dispatch.message.StrategyBotID(), outcome.AbandonReason, settledAt); haltError != nil {
-			log.Printf("pending message %d was refused but its bot could not be halted: %v", dispatch.message.ID(), haltError)
+		if haltError := p.useCase.strategyBotHalter.HaltForRefusedMessage(
+			executionContext, p.message.StrategyBotID(), outcome.AbandonReason, settledAt); haltError != nil {
+			log.Printf("pending message %d was refused but its bot could not be halted: %v", p.message.ID(), haltError)
 
 			return false
 		}
 
-		if dispatch.abandon(executionContext, outcome.AbandonReason, settledAt) {
-			log.Printf("pending message %d given up and its bot halted: %s", dispatch.message.ID(), outcome.AbandonReason)
+		if p.abandon(executionContext, outcome.AbandonReason, settledAt) {
+			log.Printf("pending message %d given up and its bot halted: %s", p.message.ID(), outcome.AbandonReason)
 		}
 	default:
-		if rescheduleError := dispatch.useCase.pendingMessageRepository.Reschedule(
-			executionContext, dispatch.message.ID(), dispatch.useCase.replicaName, outcome.AttemptCount,
+		if rescheduleError := p.useCase.pendingMessageRepository.Reschedule(
+			executionContext, p.message.ID(), p.useCase.replicaName, outcome.AttemptCount,
 			outcome.NextAttemptAt); rescheduleError != nil {
-			log.Printf("pending message %d could not be put back to wait: %v", dispatch.message.ID(), rescheduleError)
+			log.Printf("pending message %d could not be put back to wait: %v", p.message.ID(), rescheduleError)
 		}
 	}
 
@@ -86,12 +86,12 @@ func (dispatch pendingMessageDispatch) send(executionContext context.Context) bo
 }
 
 // abandon settles the message as never to be sent and reports whether that was written.
-func (dispatch pendingMessageDispatch) abandon(
+func (p pendingMessageDispatch) abandon(
 	executionContext context.Context, reason PendingMessageAbandonReasonVo, settledAt time.Time,
 ) bool {
-	if abandonError := dispatch.useCase.pendingMessageRepository.Abandon(
-		executionContext, dispatch.message.ID(), dispatch.useCase.replicaName, reason, settledAt); abandonError != nil {
-		log.Printf("pending message %d could not be given up: %v", dispatch.message.ID(), abandonError)
+	if abandonError := p.useCase.pendingMessageRepository.Abandon(
+		executionContext, p.message.ID(), p.useCase.replicaName, reason, settledAt); abandonError != nil {
+		log.Printf("pending message %d could not be given up: %v", p.message.ID(), abandonError)
 
 		return false
 	}

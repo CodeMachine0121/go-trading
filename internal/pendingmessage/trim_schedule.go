@@ -15,14 +15,14 @@ type trimSchedule struct {
 }
 
 // takeTurn reports whether a trim is due and, when it is, counts it as done in the same hold, so two concurrent looks never both trim.
-func (schedule *trimSchedule) takeTurn(now time.Time) bool {
-	schedule.mutex.Lock()
-	defer schedule.mutex.Unlock()
+func (t *trimSchedule) takeTurn(now time.Time) bool {
+	t.mutex.Lock()
+	defer t.mutex.Unlock()
 
-	if !schedule.lastTrimmedAt.IsZero() && now.Sub(schedule.lastTrimmedAt) < pendingMessageTrimInterval {
+	if !t.lastTrimmedAt.IsZero() && now.Sub(t.lastTrimmedAt) < pendingMessageTrimInterval {
 		return false
 	}
-	schedule.lastTrimmedAt = now
+	t.lastTrimmedAt = now
 
 	return true
 }

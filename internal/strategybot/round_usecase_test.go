@@ -88,11 +88,11 @@ func newRoundMessageQueue(t *testing.T) *roundMessageQueue {
 	return queue
 }
 
-func (queue *roundMessageQueue) add(pendingMessage pendingmessage.PendingMessage) {
-	queue.mutex.Lock()
-	defer queue.mutex.Unlock()
+func (r *roundMessageQueue) add(pendingMessage pendingmessage.PendingMessage) {
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
 
-	queue.queued = append(queue.queued, pendingMessage)
+	r.queued = append(r.queued, pendingMessage)
 }
 
 type strategyBotRunUnderTest struct {
@@ -334,21 +334,21 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 }
 
 // expectNoRoundMessage 只禁止對市場說話的訊息；機器人關於自己停擺的通知仍放行。
-func (underTest strategyBotRunUnderTest) expectNoRoundMessage() {
-	underTest.queue.roundMessagesForbidden = true
+func (s strategyBotRunUnderTest) expectNoRoundMessage() {
+	s.queue.roundMessagesForbidden = true
 }
 
 // expectQueuedMessage expects the next message the round queues, in order, and checks its text.
-func (underTest strategyBotRunUnderTest) expectQueuedMessage(check func(message string)) {
-	underTest.queue.checks = append(underTest.queue.checks, check)
+func (s strategyBotRunUnderTest) expectQueuedMessage(check func(message string)) {
+	s.queue.checks = append(s.queue.checks, check)
 }
 
 // queuedMessages are every message rounds queued, in order.
-func (underTest strategyBotRunUnderTest) queuedMessages() []pendingmessage.PendingMessage {
-	underTest.queue.mutex.Lock()
-	defer underTest.queue.mutex.Unlock()
+func (s strategyBotRunUnderTest) queuedMessages() []pendingmessage.PendingMessage {
+	s.queue.mutex.Lock()
+	defer s.queue.mutex.Unlock()
 
-	return append([]pendingmessage.PendingMessage{}, underTest.queue.queued...)
+	return append([]pendingmessage.PendingMessage{}, s.queue.queued...)
 }
 
 func aDueBot(lastSentSignal string) strategybot.StrategyBot {
@@ -395,7 +395,7 @@ func parentOf(id uint) *uint {
 }
 
 // expectSources keys each signal on the script, not call order, because sources run concurrently.
-func (underTest strategyBotRunUnderTest) expectSources(
+func (s strategyBotRunUnderTest) expectSources(
 	firstSourceSignal position.SignalVo, secondSourceSignal position.SignalVo,
 ) {
 	signalsByScript := map[string]position.SignalVo{
@@ -403,7 +403,7 @@ func (underTest strategyBotRunUnderTest) expectSources(
 		scriptOfStrategyScript(10): secondSourceSignal,
 	}
 
-	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
+	s.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID,
@@ -411,10 +411,10 @@ func (underTest strategyBotRunUnderTest) expectSources(
 			}, nil
 		}).Maybe()
 
-	kcandletest.HoldingCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, "BTCUSDT",
+	kcandletest.HoldingCandles(s.kCandleRepository, s.kCandleSummaryDayRepository, "BTCUSDT",
 		[]kcandle.KCandle{kCandleAt(at(8, 10), "100"), kCandleAt(at(9, 10), "100")})
 
-	underTest.indicatorScriptProxy.EXPECT().
+	s.indicatorScriptProxy.EXPECT().
 		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
@@ -1340,8 +1340,8 @@ func aDueBotWatching(lastSentSignals ...[2]string) strategybot.StrategyBot {
 type sourcesBySymbol map[string][2]position.SignalVo
 
 // expectSourcesOn answers each symbol's candles with that symbol's own bars, so each symbol's sources speak for it alone.
-func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol, failingSymbols ...string) {
-	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
+func (s strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol, failingSymbols ...string) {
+	s.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID,
@@ -1354,13 +1354,13 @@ func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol
 		candle.Symbol = symbol
 		finishedHourCandle := kCandleAt(at(8, 10), "100")
 		finishedHourCandle.Symbol = symbol
-		kcandletest.HoldingCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, symbol,
+		kcandletest.HoldingCandles(s.kCandleRepository, s.kCandleSummaryDayRepository, symbol,
 			[]kcandle.KCandle{finishedHourCandle, candle})
-		underTest.kCandleRepository.EXPECT().ListLatest(mock.Anything, symbol, 1).
+		s.kCandleRepository.EXPECT().ListLatest(mock.Anything, symbol, 1).
 			Return([]kcandle.KCandle{candle}, nil).Maybe()
 	}
 
-	underTest.indicatorScriptProxy.EXPECT().
+	s.indicatorScriptProxy.EXPECT().
 		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
@@ -1384,19 +1384,19 @@ func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol
 }
 
 // runsTheBot runs one scheduled round of the bot and hands back what it stored.
-func (underTest strategyBotRunUnderTest) runsTheBot(t *testing.T, bot strategybot.StrategyBot) strategybot.StrategyBot {
-	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+func (s strategyBotRunUnderTest) runsTheBot(t *testing.T, bot strategybot.StrategyBot) strategybot.StrategyBot {
+	s.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]strategybot.StrategyBot{bot}, nil).Once()
-	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(bot, nil).Maybe()
+	s.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(bot, nil).Maybe()
 	storedBot := strategybot.StrategyBot{}
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).
+	s.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, endedBot strategybot.StrategyBot) error {
 			storedBot = endedBot
 
 			return nil
 		}).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, runError := s.strategyBotRoundUseCase.RunDueRounds(context.Background())
 	require.NoError(t, runError)
 
 	return storedBot
@@ -1583,10 +1583,10 @@ func TestAMultiSymbolBotHaltsWholeWhenItsTradingStrategyIsGone(t *testing.T) {
 }
 
 // expectContractSourcesOn answers each contract symbol with bars closing at its own price, which the sources read to speak for that symbol alone; a symbol whose newest candle is old is stale.
-func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
+func (s strategyBotRunUnderTest) expectContractSourcesOn(
 	closePrices map[string]string, signalsByClosePrice map[string]position.SignalVo, staleSymbols ...string,
 ) {
-	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
+	s.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
@@ -1600,7 +1600,7 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 			bars[index].Symbol = symbol
 			bars[index].Close = decimal.RequireFromString(closePrice)
 		}
-		contractkcandletest.HoldingCandles(underTest.contractKCandleRepository, underTest.contractKCandleSummaryDayRepository, symbol, bars)
+		contractkcandletest.HoldingCandles(s.contractKCandleRepository, s.contractKCandleSummaryDayRepository, symbol, bars)
 
 		latestOpenTime := at(9, 14)
 		for _, staleSymbol := range staleSymbols {
@@ -1611,11 +1611,11 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 		latestCandle := contractkcandletest.StoredAt(latestOpenTime)[0]
 		latestCandle.Symbol = symbol
 		latestCandle.Close = decimal.RequireFromString(closePrice)
-		underTest.contractKCandleRepository.EXPECT().ListLatest(mock.Anything, symbol, 1).
+		s.contractKCandleRepository.EXPECT().ListLatest(mock.Anything, symbol, 1).
 			Return([]contractkcandle.ContractKCandle{latestCandle}, nil).Maybe()
 	}
 
-	underTest.contractIndicatorScriptProxy.EXPECT().
+	s.contractIndicatorScriptProxy.EXPECT().
 		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
@@ -1627,16 +1627,16 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 				position.SignalIndicatorKey: {Signal: signalsByClosePrice[closePrice]},
 			}, nil
 		}).Maybe()
-	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+	s.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			specification := aContractSpecification()
 			specification.Symbol = symbol
 
 			return specification, true, nil
 		}).Maybe()
-	underTest.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).
+	s.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).
 		Return(nil, nil).Maybe()
-	underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(mock.Anything, mock.Anything).
+	s.contractFundingRateSettlementRepository.EXPECT().FindLatest(mock.Anything, mock.Anything).
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
 }
 
@@ -1790,23 +1790,23 @@ func TestAMultiSymbolBotReadsEachScriptOnceARound(t *testing.T) {
 }
 
 // runsTheContractRoundOf runs one scheduled round of this bot at 85000 with its two sources saying these, and hands back the bot as the round left it.
-func (underTest strategyBotRunUnderTest) runsTheContractRoundOf(
+func (s strategyBotRunUnderTest) runsTheContractRoundOf(
 	t *testing.T, bot strategybot.StrategyBot, firstSourceSignal position.SignalVo, secondSourceSignal position.SignalVo,
 ) strategybot.StrategyBot {
-	underTest.makeTheRulesContract()
-	underTest.expectContractSources(firstSourceSignal, secondSourceSignal)
-	underTest.expectTheContractsLatestCandle("85000")
-	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+	s.makeTheRulesContract()
+	s.expectContractSources(firstSourceSignal, secondSourceSignal)
+	s.expectTheContractsLatestCandle("85000")
+	s.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]strategybot.StrategyBot{bot}, nil).Once()
-	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(bot, nil).Maybe()
+	s.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(bot, nil).Maybe()
 	leftBot := strategybot.StrategyBot{}
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).
+	s.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, updated strategybot.StrategyBot) error {
 			leftBot = updated
 			return nil
 		}).Once()
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, runError := s.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 

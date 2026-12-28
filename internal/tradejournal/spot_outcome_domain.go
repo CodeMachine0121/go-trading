@@ -24,11 +24,11 @@ func NewSpotTradeOutcomeDomain(recordDomain SpotTradeRecordDomain, facts TradePr
 	}
 }
 
-func (outcomeDomain SpotTradeOutcomeDomain) Outcome() SpotTradeOutcomeDto {
-	figures := outcomeDomain.figures
-	totalFee := outcomeDomain.ledger.TotalFee()
+func (s SpotTradeOutcomeDomain) Outcome() SpotTradeOutcomeDto {
+	figures := s.figures
+	totalFee := s.ledger.TotalFee()
 	netProfit := figures.GrossProfit().Sub(totalFee)
-	buyCost := outcomeDomain.ledger.EntryValue()
+	buyCost := s.ledger.EntryValue()
 
 	outcomeDto := SpotTradeOutcomeDto{
 		GrossProfit:                figures.GrossProfit(),
@@ -41,7 +41,7 @@ func (outcomeDomain SpotTradeOutcomeDomain) Outcome() SpotTradeOutcomeDto {
 		Excursion:                  figures.Excursion(),
 		ProfitCaptureRate:          figures.ProfitCaptureRate(),
 		FloatingProfit:             figures.FloatingProfit(),
-		EntrySlippagePercentage:    figures.EntrySlippagePercentage(outcomeDomain.referencePrice),
+		EntrySlippagePercentage:    figures.EntrySlippagePercentage(s.referencePrice),
 	}
 
 	if buyCost.IsPositive() {

@@ -37,21 +37,21 @@ func anAutoOrderingContractBot(lastSentSignal string) strategybot.StrategyBot {
 
 // runsAContractRound runs one scheduled round of this bot at 85000, its conclusion set by the
 // two sources, and expects it to say something.
-func (underTest strategyBotRunUnderTest) runsAContractRound(
+func (s strategyBotRunUnderTest) runsAContractRound(
 	t *testing.T, bot strategybot.StrategyBot, tradingMode position.ContractTradingModeVo,
 	firstSourceSignal position.SignalVo, secondSourceSignal position.SignalVo,
 ) {
-	underTest.makeTheRulesContract()
+	s.makeTheRulesContract()
 	bot.ContractTradingMode = string(tradingMode)
-	underTest.expectContractSources(firstSourceSignal, secondSourceSignal)
-	underTest.expectTheContractsLatestCandle("85000")
-	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+	s.expectContractSources(firstSourceSignal, secondSourceSignal)
+	s.expectTheContractsLatestCandle("85000")
+	s.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]strategybot.StrategyBot{bot}, nil).Once()
-	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(bot, nil).Maybe()
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
-	underTest.expectQueuedMessage(func(string) {})
+	s.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(bot, nil).Maybe()
+	s.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).Return(nil).Once()
+	s.expectQueuedMessage(func(string) {})
 
-	_, runError := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
+	_, runError := s.strategyBotRoundUseCase.RunDueRounds(context.Background())
 
 	require.NoError(t, runError)
 }

@@ -25,8 +25,8 @@ func NewContractTradeLiveComparisonDomain(
 }
 
 // Plan replays each symbol from its first entry to its last exit at the leverage of its latest trade, all in and paying the taker rate both ways.
-func (comparisonDomain ContractTradeLiveComparisonDomain) Plan() ContractTradeComparisonPlanDto {
-	resultsBySymbol := NewTradeResultsDomain(comparisonDomain.closedTrades).BySymbol()
+func (c ContractTradeLiveComparisonDomain) Plan() ContractTradeComparisonPlanDto {
+	resultsBySymbol := NewTradeResultsDomain(c.closedTrades).BySymbol()
 	groups := make([]ContractTradeComparisonGroupDto, 0, len(resultsBySymbol))
 	for _, results := range resultsBySymbol {
 		trades, tally := results.Trades(), results.Tally()
@@ -53,8 +53,8 @@ func (comparisonDomain ContractTradeLiveComparisonDomain) Plan() ContractTradeCo
 				EndTime:             endTime,
 				InitialCapital:      liveComparisonInitialCapital,
 				PositionSizingMode:  string(position.PositionSizingModeAllIn),
-				EntryCostPercentage: comparisonDomain.takerFeeRate,
-				ExitCostPercentage:  comparisonDomain.takerFeeRate,
+				EntryCostPercentage: c.takerFeeRate,
+				ExitCostPercentage:  c.takerFeeRate,
 				Leverage:            latestTrade.Leverage,
 				// The replay faces the directions the person actually traded.
 				TradingMode: string(position.NewContractTradingModeDomainFacing(
@@ -64,7 +64,7 @@ func (comparisonDomain ContractTradeLiveComparisonDomain) Plan() ContractTradeCo
 		})
 	}
 
-	allTrades := NewTradeResultsDomain(comparisonDomain.closedTrades).Tally()
+	allTrades := NewTradeResultsDomain(c.closedTrades).Tally()
 
 	return ContractTradeComparisonPlanDto{
 		Groups:                         groups,
@@ -74,7 +74,7 @@ func (comparisonDomain ContractTradeLiveComparisonDomain) Plan() ContractTradeCo
 }
 
 // ComposeForDeletedTradingStrategy keeps the live figures and says why nothing was replayed.
-func (comparisonDomain ContractTradeLiveComparisonDomain) ComposeForDeletedTradingStrategy(
+func (c ContractTradeLiveComparisonDomain) ComposeForDeletedTradingStrategy(
 	groups []ContractTradeComparisonGroupDto,
 ) []ContractTradeLiveComparisonRowDto {
 	attempts := make([]ContractTradeBacktestAttemptDto, len(groups))
@@ -82,11 +82,11 @@ func (comparisonDomain ContractTradeLiveComparisonDomain) ComposeForDeletedTradi
 		attempts[index].FailureReason = "交易策略已刪除，無法重演"
 	}
 
-	return comparisonDomain.Compose(groups, attempts)
+	return c.Compose(groups, attempts)
 }
 
 // Compose lines each group up with how its replay went, in the same order.
-func (comparisonDomain ContractTradeLiveComparisonDomain) Compose(
+func (c ContractTradeLiveComparisonDomain) Compose(
 	groups []ContractTradeComparisonGroupDto, attempts []ContractTradeBacktestAttemptDto,
 ) []ContractTradeLiveComparisonRowDto {
 	rows := make([]ContractTradeLiveComparisonRowDto, 0, len(groups))
@@ -130,8 +130,8 @@ func NewSpotTradeLiveComparisonDomain(closedTrades []SpotTradeRecordDto) SpotTra
 }
 
 // Plan replays each symbol from its first buy to its last sell, all in and without costs, since spot keeps no fee rates.
-func (comparisonDomain SpotTradeLiveComparisonDomain) Plan() SpotTradeComparisonPlanDto {
-	resultsBySymbol := NewTradeResultsDomain(comparisonDomain.closedTrades).BySymbol()
+func (s SpotTradeLiveComparisonDomain) Plan() SpotTradeComparisonPlanDto {
+	resultsBySymbol := NewTradeResultsDomain(s.closedTrades).BySymbol()
 	groups := make([]SpotTradeComparisonGroupDto, 0, len(resultsBySymbol))
 	for _, results := range resultsBySymbol {
 		trades, tally := results.Trades(), results.Tally()
@@ -158,7 +158,7 @@ func (comparisonDomain SpotTradeLiveComparisonDomain) Plan() SpotTradeComparison
 		})
 	}
 
-	allTrades := NewTradeResultsDomain(comparisonDomain.closedTrades).Tally()
+	allTrades := NewTradeResultsDomain(s.closedTrades).Tally()
 
 	return SpotTradeComparisonPlanDto{
 		Groups:                         groups,
@@ -168,7 +168,7 @@ func (comparisonDomain SpotTradeLiveComparisonDomain) Plan() SpotTradeComparison
 }
 
 // ComposeForDeletedTradingStrategy keeps the live figures and says why nothing was replayed.
-func (comparisonDomain SpotTradeLiveComparisonDomain) ComposeForDeletedTradingStrategy(
+func (s SpotTradeLiveComparisonDomain) ComposeForDeletedTradingStrategy(
 	groups []SpotTradeComparisonGroupDto,
 ) []SpotTradeLiveComparisonRowDto {
 	attempts := make([]SpotTradeBacktestAttemptDto, len(groups))
@@ -176,11 +176,11 @@ func (comparisonDomain SpotTradeLiveComparisonDomain) ComposeForDeletedTradingSt
 		attempts[index].FailureReason = "交易策略已刪除，無法重演"
 	}
 
-	return comparisonDomain.Compose(groups, attempts)
+	return s.Compose(groups, attempts)
 }
 
 // Compose lines each group up with how its replay went, in the same order.
-func (comparisonDomain SpotTradeLiveComparisonDomain) Compose(
+func (s SpotTradeLiveComparisonDomain) Compose(
 	groups []SpotTradeComparisonGroupDto, attempts []SpotTradeBacktestAttemptDto,
 ) []SpotTradeLiveComparisonRowDto {
 	rows := make([]SpotTradeLiveComparisonRowDto, 0, len(groups))

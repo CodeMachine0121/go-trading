@@ -41,36 +41,36 @@ func NewStrategyBotMarketDomain(
 	}
 }
 
-func (strategyBotMarketDomain StrategyBotMarketDomain) IsContract() bool {
-	return strategyBotMarketDomain.isContract
+func (s StrategyBotMarketDomain) IsContract() bool {
+	return s.isContract
 }
 
 // TargetFor defers to the signal for spot and to the trading mode for contracts.
-func (strategyBotMarketDomain StrategyBotMarketDomain) TargetFor(signal position.SignalDomain) position.TargetPositionVo {
-	if !strategyBotMarketDomain.isContract {
+func (s StrategyBotMarketDomain) TargetFor(signal position.SignalDomain) position.TargetPositionVo {
+	if !s.isContract {
 		return signal.TargetPosition()
 	}
 
-	if !strategyBotMarketDomain.hasTradingMode {
+	if !s.hasTradingMode {
 		return position.TargetPositionUnchanged
 	}
 
-	return strategyBotMarketDomain.tradingMode.TargetFor(signal)
+	return s.tradingMode.TargetFor(signal)
 }
 
 // HeadlineVerb names which side a contract close applies to so a holder of the other side doesn't act on it.
-func (strategyBotMarketDomain StrategyBotMarketDomain) HeadlineVerb(signal position.SignalDomain) string {
-	if !strategyBotMarketDomain.isContract {
+func (s StrategyBotMarketDomain) HeadlineVerb(signal position.SignalDomain) string {
+	if !s.isContract {
 		return signal.HeadlineVerb()
 	}
 
-	switch strategyBotMarketDomain.TargetFor(signal) {
+	switch s.TargetFor(signal) {
 	case position.TargetPositionLong:
 		return "做多"
 	case position.TargetPositionShort:
 		return "做空"
 	case position.TargetPositionFlat:
-		if strategyBotMarketDomain.tradingMode.Value() == position.ContractTradingModeShortOnly {
+		if s.tradingMode.Value() == position.ContractTradingModeShortOnly {
 			return "平空"
 		}
 
@@ -81,8 +81,8 @@ func (strategyBotMarketDomain StrategyBotMarketDomain) HeadlineVerb(signal posit
 }
 
 // HeadlineMark uses the neutral mark for closes and unrecognised values rather than guessing a direction.
-func (strategyBotMarketDomain StrategyBotMarketDomain) HeadlineMark(signal position.SignalDomain) string {
-	if !strategyBotMarketDomain.isContract {
+func (s StrategyBotMarketDomain) HeadlineMark(signal position.SignalDomain) string {
+	if !s.isContract {
 		switch signal.Value() {
 		case position.SignalBuy:
 			return "🟢"
@@ -93,7 +93,7 @@ func (strategyBotMarketDomain StrategyBotMarketDomain) HeadlineMark(signal posit
 		return "⚪"
 	}
 
-	switch strategyBotMarketDomain.TargetFor(signal) {
+	switch s.TargetFor(signal) {
 	case position.TargetPositionLong:
 		return "🟢"
 	case position.TargetPositionShort:
@@ -104,12 +104,12 @@ func (strategyBotMarketDomain StrategyBotMarketDomain) HeadlineMark(signal posit
 }
 
 // SymbolsLabel names several symbols at once, marking contracts as perpetual only once at the end.
-func (strategyBotMarketDomain StrategyBotMarketDomain) SymbolsLabel(symbols []string) string {
-	return strategyBotMarketDomain.SymbolLabel(strings.Join(symbols, "、"))
+func (s StrategyBotMarketDomain) SymbolsLabel(symbols []string) string {
+	return s.SymbolLabel(strings.Join(symbols, "、"))
 }
 
-func (strategyBotMarketDomain StrategyBotMarketDomain) SymbolLabel(symbol string) string {
-	if !strategyBotMarketDomain.isContract {
+func (s StrategyBotMarketDomain) SymbolLabel(symbol string) string {
+	if !s.isContract {
 		return symbol
 	}
 
@@ -117,10 +117,10 @@ func (strategyBotMarketDomain StrategyBotMarketDomain) SymbolLabel(symbol string
 }
 
 // CheckCurrentMarket refuses a contract round whose newest one-minute candle is stale (sources' own bars can be legitimately old); spot is exempt because spot markets close.
-func (strategyBotMarketDomain StrategyBotMarketDomain) CheckCurrentMarket(
+func (s StrategyBotMarketDomain) CheckCurrentMarket(
 	newestCandleOpenTime time.Time, hasNewestCandle bool, now time.Time,
 ) error {
-	if !strategyBotMarketDomain.isContract {
+	if !s.isContract {
 		return nil
 	}
 
@@ -138,27 +138,27 @@ func (strategyBotMarketDomain StrategyBotMarketDomain) CheckCurrentMarket(
 
 // ConditionLines say what the round was judged under: a contract's trading mode, because the same sell is a reversal under one mode and a close under another, and the reference price.
 // A missing price is stated explicitly: it means the judged candles are older than the newest stored one.
-func (strategyBotMarketDomain StrategyBotMarketDomain) ConditionLines(round StrategyBotRoundDto) []string {
+func (s StrategyBotMarketDomain) ConditionLines(round StrategyBotRoundDto) []string {
 	lines := []string{}
-	if tradingModeInWords := strategyBotMarketDomain.TradingModeInWords(); tradingModeInWords != "" {
+	if tradingModeInWords := s.TradingModeInWords(); tradingModeInWords != "" {
 		lines = append(lines, fmt.Sprintf("⚙️ 交易模式 %s", tradingModeInWords))
 	}
 
 	if !round.HasReference {
 		return append(lines, fmt.Sprintf("💰 參考價 目前讀不到這個交易標的的最新%s",
-			strategyBotMarketDomain.ReferenceCandleWords()))
+			s.ReferenceCandleWords()))
 	}
 
 	return append(lines,
 		fmt.Sprintf("💰 參考價 %s", round.ReferencePrice.String()),
 		// On its own line so a phone wrap doesn't split it mid-meaning.
 		fmt.Sprintf("　　%s 那一根一分鐘%s的收盤價",
-			round.ReferenceTime.UTC().Format(strategyBotMessageTimeLayout), strategyBotMarketDomain.ReferenceCandleWords()))
+			round.ReferenceTime.UTC().Format(strategyBotMessageTimeLayout), s.ReferenceCandleWords()))
 }
 
 // ReferenceCandleWords names the candle kind a reference price comes from; the spot variant's leading blank is intentional spacing.
-func (strategyBotMarketDomain StrategyBotMarketDomain) ReferenceCandleWords() string {
-	if !strategyBotMarketDomain.isContract {
+func (s StrategyBotMarketDomain) ReferenceCandleWords() string {
+	if !s.isContract {
 		return " K 線"
 	}
 
@@ -166,12 +166,12 @@ func (strategyBotMarketDomain StrategyBotMarketDomain) ReferenceCandleWords() st
 }
 
 // TradingModeInWords is empty for spot bots and unreadable modes.
-func (strategyBotMarketDomain StrategyBotMarketDomain) TradingModeInWords() string {
-	if !strategyBotMarketDomain.isContract || !strategyBotMarketDomain.hasTradingMode {
+func (s StrategyBotMarketDomain) TradingModeInWords() string {
+	if !s.isContract || !s.hasTradingMode {
 		return ""
 	}
 
-	switch strategyBotMarketDomain.tradingMode.Value() {
+	switch s.tradingMode.Value() {
 	case position.ContractTradingModeLongOnly:
 		return "只做多"
 	case position.ContractTradingModeShortOnly:
@@ -191,8 +191,8 @@ func NewStrategyBotMarketDataKindDomain(marketDataKind market.MarketDataKindDoma
 }
 
 // Retaining keeps the kind when a rewrite omits or restates it and refuses a switch.
-func (kindDomain StrategyBotMarketDataKindDomain) Retaining(requested string) (market.MarketDataKindDomain, error) {
-	retained, refusal := kindDomain.marketDataKind.Retaining(requested, "這台機器人", "一台")
+func (s StrategyBotMarketDataKindDomain) Retaining(requested string) (market.MarketDataKindDomain, error) {
+	retained, refusal := s.marketDataKind.Retaining(requested, "這台機器人", "一台")
 	if refusal != nil {
 		return market.MarketDataKindDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, refusal)
 	}
@@ -201,21 +201,21 @@ func (kindDomain StrategyBotMarketDataKindDomain) Retaining(requested string) (m
 }
 
 // CheckFollowing refuses a trading strategy whose kind differs from the bot's, which would otherwise silently feed the wrong market shape every round.
-func (kindDomain StrategyBotMarketDataKindDomain) CheckFollowing(tradingStrategyKind market.MarketDataKindDomain) error {
-	if tradingStrategyKind.Value() == kindDomain.marketDataKind.Value() {
+func (s StrategyBotMarketDataKindDomain) CheckFollowing(tradingStrategyKind market.MarketDataKindDomain) error {
+	if tradingStrategyKind.Value() == s.marketDataKind.Value() {
 		return nil
 	}
 
 	return fmt.Errorf("%w: 這台機器人吃的是%s，那份交易策略吃的是%s——機器人只能引用行情種類相同的交易策略",
-		ErrStrategyBotValidation, kindDomain.marketDataKind.Label(), tradingStrategyKind.Label())
+		ErrStrategyBotValidation, s.marketDataKind.Label(), tradingStrategyKind.Label())
 }
 
 // Leverage applies spot-replay rules to a spot bot and contract-replay rules (blank is 1x, below 1x refused) to a contract bot; the symbol ceiling is checked by ContractStrategyBotMarketDomain.
 // It runs at save time rather than in the per-round position plan so bots saved before this rule are not silently stopped.
-func (kindDomain StrategyBotMarketDataKindDomain) Leverage(
+func (s StrategyBotMarketDataKindDomain) Leverage(
 	declaredLeverage decimal.Decimal,
 ) (decimal.Decimal, error) {
-	if !kindDomain.marketDataKind.IsContract() {
+	if !s.marketDataKind.IsContract() {
 		if _, borrowingRefusal := position.NewSpotOnlyReplayDomain(
 			"", declaredLeverage, decimal.Zero); borrowingRefusal != nil {
 			return decimal.Zero, fmt.Errorf("%w: %w", ErrStrategyBotValidation, borrowingRefusal)
@@ -291,17 +291,17 @@ func NewStrategyBotTradingDirectionDomain(
 }
 
 // ContractTradingMode is what the bot stores and its rounds read; blank for spot bots.
-func (tradingDirectionDomain StrategyBotTradingDirectionDomain) ContractTradingMode() string {
-	if !tradingDirectionDomain.isContract {
+func (s StrategyBotTradingDirectionDomain) ContractTradingMode() string {
+	if !s.isContract {
 		return ""
 	}
 
-	return string(tradingDirectionDomain.tradingMode.Value())
+	return string(s.tradingMode.Value())
 }
 
 // DiffersFrom tells whether this direction is not the one the bot stores; a contract bot storing none reads as long-short.
-func (tradingDirectionDomain StrategyBotTradingDirectionDomain) DiffersFrom(storedContractTradingMode string) bool {
-	if !tradingDirectionDomain.isContract {
+func (s StrategyBotTradingDirectionDomain) DiffersFrom(storedContractTradingMode string) bool {
+	if !s.isContract {
 		return false
 	}
 
@@ -310,5 +310,5 @@ func (tradingDirectionDomain StrategyBotTradingDirectionDomain) DiffersFrom(stor
 		return true
 	}
 
-	return storedTradingMode.Value() != tradingDirectionDomain.tradingMode.Value()
+	return storedTradingMode.Value() != s.tradingMode.Value()
 }

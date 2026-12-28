@@ -107,36 +107,36 @@ func NewStrategyBotDomain(writeDto StrategyBotWriteDto) (StrategyBotDomain, erro
 }
 
 // ChangesTradingDirectionOf tells whether saving this would give the stored bot a different trading direction.
-func (strategyBotDomain StrategyBotDomain) ChangesTradingDirectionOf(storedBot StrategyBot) bool {
-	return strategyBotDomain.tradingDirection.DiffersFrom(storedBot.ContractTradingMode)
+func (s StrategyBotDomain) ChangesTradingDirectionOf(storedBot StrategyBot) bool {
+	return s.tradingDirection.DiffersFrom(storedBot.ContractTradingMode)
 }
 
 // CheckFollowing refuses a trading strategy written for a different market data kind than this bot's.
-func (strategyBotDomain StrategyBotDomain) CheckFollowing(tradingStrategyMarketDataKind string) error {
+func (s StrategyBotDomain) CheckFollowing(tradingStrategyMarketDataKind string) error {
 	tradingStrategyKind, kindError := market.NewMarketDataKindDomain(tradingStrategyMarketDataKind)
 	if kindError != nil {
 		return fmt.Errorf("%w: %w", ErrStrategyBotValidation, kindError)
 	}
 
-	return NewStrategyBotMarketDataKindDomain(strategyBotDomain.marketDataKind).CheckFollowing(tradingStrategyKind)
+	return NewStrategyBotMarketDataKindDomain(s.marketDataKind).CheckFollowing(tradingStrategyKind)
 }
 
 // WatchesContracts reports whether this bot trades perpetual contract bars.
-func (strategyBotDomain StrategyBotDomain) WatchesContracts() bool {
-	return strategyBotDomain.marketDataKind.IsContract()
+func (s StrategyBotDomain) WatchesContracts() bool {
+	return s.marketDataKind.IsContract()
 }
 
-func (strategyBotDomain StrategyBotDomain) Symbols() []string {
-	return strategyBotDomain.symbols
+func (s StrategyBotDomain) Symbols() []string {
+	return s.symbols
 }
 
 // WatchedSymbolsDroppedFrom are the stored bot's watched symbols this rewrite no longer lists.
-func (strategyBotDomain StrategyBotDomain) WatchedSymbolsDroppedFrom(
+func (s StrategyBotDomain) WatchedSymbolsDroppedFrom(
 	storedBot StrategyBot,
 ) []StrategyBotWatchedSymbolDomain {
 	droppedSymbols := []StrategyBotWatchedSymbolDomain{}
 	for _, watchedSymbol := range storedBot.WatchedSymbols {
-		if !slices.Contains(strategyBotDomain.symbols, watchedSymbol.Symbol) {
+		if !slices.Contains(s.symbols, watchedSymbol.Symbol) {
 			droppedSymbols = append(droppedSymbols, NewStrategyBotWatchedSymbolDomain(watchedSymbol))
 		}
 	}
@@ -144,39 +144,39 @@ func (strategyBotDomain StrategyBotDomain) WatchedSymbolsDroppedFrom(
 	return droppedSymbols
 }
 
-func (strategyBotDomain StrategyBotDomain) Leverage() decimal.Decimal {
-	return strategyBotDomain.leverage
+func (s StrategyBotDomain) Leverage() decimal.Decimal {
+	return s.leverage
 }
 
 // ToEntity uses a new bot's default run state; rewrites share it since a bot can only be rewritten while stopped.
-func (strategyBotDomain StrategyBotDomain) ToEntity() StrategyBot {
-	positionPlanSettings := strategyBotDomain.positionPlan.ToSettingsDto()
-	notifications := strategyBotDomain.notifications.ToDto()
+func (s StrategyBotDomain) ToEntity() StrategyBot {
+	positionPlanSettings := s.positionPlan.ToSettingsDto()
+	notifications := s.notifications.ToDto()
 
-	watchedSymbols := make([]StrategyBotWatchedSymbol, 0, len(strategyBotDomain.symbols))
-	for _, symbol := range strategyBotDomain.symbols {
+	watchedSymbols := make([]StrategyBotWatchedSymbol, 0, len(s.symbols))
+	for _, symbol := range s.symbols {
 		watchedSymbols = append(watchedSymbols, StrategyBotWatchedSymbol{
-			StrategyBotID:        strategyBotDomain.id,
+			StrategyBotID:        s.id,
 			Symbol:               symbol,
-			AllocationPercentage: strategyBotDomain.capitalAllocation.PercentageOf(symbol),
+			AllocationPercentage: s.capitalAllocation.PercentageOf(symbol),
 		})
 	}
 
 	return StrategyBot{
-		ID:                               strategyBotDomain.id,
-		OwnerID:                          strategyBotDomain.ownerID,
-		Name:                             strategyBotDomain.name,
-		MarketDataKind:                   string(strategyBotDomain.marketDataKind.Value()),
-		TradingStrategyID:                strategyBotDomain.tradingStrategyID,
-		TriggerIntervalMinutes:           strategyBotDomain.triggerIntervalMinutes,
+		ID:                               s.id,
+		OwnerID:                          s.ownerID,
+		Name:                             s.name,
+		MarketDataKind:                   string(s.marketDataKind.Value()),
+		TradingStrategyID:                s.tradingStrategyID,
+		TriggerIntervalMinutes:           s.triggerIntervalMinutes,
 		PositionPlanCapital:              positionPlanSettings.Capital,
 		PositionPlanSizingMode:           positionPlanSettings.SizingMode,
 		PositionPlanSizingValue:          positionPlanSettings.SizingValue,
 		PositionPlanStopLossPercentage:   positionPlanSettings.StopLossPercentage,
 		PositionPlanTakeProfitPercentage: positionPlanSettings.TakeProfitPercentage,
-		PositionPlanLeverage:             strategyBotDomain.leverage,
-		AutoOrderEntrySlippageTolerancePercentage: strategyBotDomain.entrySlippageTolerancePercentage,
-		ContractTradingMode:                       strategyBotDomain.tradingDirection.ContractTradingMode(),
+		PositionPlanLeverage:             s.leverage,
+		AutoOrderEntrySlippageTolerancePercentage: s.entrySlippageTolerancePercentage,
+		ContractTradingMode:                       s.tradingDirection.ContractTradingMode(),
 		MutesBuyNotification:                      !notifications.NotifiesBuy,
 		MutesSellNotification:                     !notifications.NotifiesSell,
 		SendsHoldNotification:                     notifications.NotifiesHold,

@@ -95,8 +95,8 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 	return fixture
 }
 
-func (fixture liveComparisonUnderTest) theScriptIsOwned() {
-	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, comparedContractScriptID).Return(strategyscript.StrategyScript{
+func (l liveComparisonUnderTest) theScriptIsOwned() {
+	l.strategyScriptRepository.EXPECT().FindByID(mock.Anything, comparedContractScriptID).Return(strategyscript.StrategyScript{
 		ID: comparedContractScriptID, OwnerID: comparisonViewerID, Script: "the script",
 		MarketDataKind: string(market.MarketDataKindContractKCandle),
 	}, nil).Maybe()

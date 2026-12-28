@@ -24,11 +24,11 @@ type ContractTradeOpenPositionExistsError struct {
 	message     string
 }
 
-func (openPositionError ContractTradeOpenPositionExistsError) Error() string {
-	return openPositionError.message
+func (c ContractTradeOpenPositionExistsError) Error() string {
+	return c.message
 }
 
-func (openPositionError ContractTradeOpenPositionExistsError) Unwrap() error {
+func (c ContractTradeOpenPositionExistsError) Unwrap() error {
 	return ErrContractTradeOpenPositionExists
 }
 
@@ -69,11 +69,11 @@ type SpotTradeOpenHoldingExistsError struct {
 	message     string
 }
 
-func (openHoldingError SpotTradeOpenHoldingExistsError) Error() string {
-	return openHoldingError.message
+func (s SpotTradeOpenHoldingExistsError) Error() string {
+	return s.message
 }
 
-func (openHoldingError SpotTradeOpenHoldingExistsError) Unwrap() error {
+func (s SpotTradeOpenHoldingExistsError) Unwrap() error {
 	return ErrSpotTradeOpenHoldingExists
 }
 

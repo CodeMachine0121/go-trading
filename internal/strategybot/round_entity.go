@@ -33,21 +33,21 @@ type StrategyBotRunRecord struct {
 	Result string `gorm:"column:result;size:16;not null"`
 }
 
-func (strategyBotRunRecord StrategyBotRunRecord) TableName() string {
+func (s StrategyBotRunRecord) TableName() string {
 	return "StrategyBotRunRecords"
 }
 
-func (strategyBotRunRecord StrategyBotRunRecord) ToDto() StrategyBotRunRecordDto {
+func (s StrategyBotRunRecord) ToDto() StrategyBotRunRecordDto {
 	return StrategyBotRunRecordDto{
-		RunNumber:                strategyBotRunRecord.RunNumber,
-		Symbol:                   strategyBotRunRecord.Symbol,
-		RanAt:                    strategyBotRunRecord.RanAt.UTC(),
-		Result:                   strategyBotRunRecord.Result,
-		SuggestedStake:           nullabledecimal.Pointer(strategyBotRunRecord.SuggestedStake),
-		SuggestedStopLossPrice:   nullabledecimal.Pointer(strategyBotRunRecord.SuggestedStopLossPrice),
-		SuggestedTakeProfitPrice: nullabledecimal.Pointer(strategyBotRunRecord.SuggestedTakeProfitPrice),
-		SuggestedDirection:       strategyBotRunRecord.SuggestedDirection,
-		SuggestedLeverage:        nullabledecimal.Pointer(strategyBotRunRecord.SuggestedLeverage),
-		SuggestedNotional:        nullabledecimal.Pointer(strategyBotRunRecord.SuggestedNotional),
+		RunNumber:                s.RunNumber,
+		Symbol:                   s.Symbol,
+		RanAt:                    s.RanAt.UTC(),
+		Result:                   s.Result,
+		SuggestedStake:           nullabledecimal.Pointer(s.SuggestedStake),
+		SuggestedStopLossPrice:   nullabledecimal.Pointer(s.SuggestedStopLossPrice),
+		SuggestedTakeProfitPrice: nullabledecimal.Pointer(s.SuggestedTakeProfitPrice),
+		SuggestedDirection:       s.SuggestedDirection,
+		SuggestedLeverage:        nullabledecimal.Pointer(s.SuggestedLeverage),
+		SuggestedNotional:        nullabledecimal.Pointer(s.SuggestedNotional),
 	}
 }

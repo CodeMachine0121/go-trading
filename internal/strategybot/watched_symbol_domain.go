@@ -17,52 +17,52 @@ func NewStrategyBotWatchedSymbolDomain(watchedSymbol StrategyBotWatchedSymbol) S
 	return StrategyBotWatchedSymbolDomain{watchedSymbol: watchedSymbol}
 }
 
-func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) Symbol() string {
-	return watchedSymbolDomain.watchedSymbol.Symbol
+func (s StrategyBotWatchedSymbolDomain) Symbol() string {
+	return s.watchedSymbol.Symbol
 }
 
 // IsHalted is a symbol the system stopped watching on its own; rounds pass it by until the bot is started again.
-func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) IsHalted() bool {
-	return StrategyBotHaltReasonVo(watchedSymbolDomain.watchedSymbol.HaltReason) != StrategyBotHaltNone
+func (s StrategyBotWatchedSymbolDomain) IsHalted() bool {
+	return StrategyBotHaltReasonVo(s.watchedSymbol.HaltReason) != StrategyBotHaltNone
 }
 
 // CheckRemovable refuses dropping a symbol that still holds what auto orders opened, or has an auto order not yet done: once dropped, nothing would close or guard it.
-func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) CheckRemovable(hasUnsettledAutoOrder bool) error {
-	direction := position.TargetPositionVo(watchedSymbolDomain.watchedSymbol.AutoOrderPositionDirection)
+func (s StrategyBotWatchedSymbolDomain) CheckRemovable(hasUnsettledAutoOrder bool) error {
+	direction := position.TargetPositionVo(s.watchedSymbol.AutoOrderPositionDirection)
 	if direction != "" && direction != position.TargetPositionFlat {
 		return fmt.Errorf("%w: %s 還有機器人持倉，要先讓它空手才能移除",
-			ErrStrategyBotWatchedSymbolHoldsPosition, watchedSymbolDomain.watchedSymbol.Symbol)
+			ErrStrategyBotWatchedSymbolHoldsPosition, s.watchedSymbol.Symbol)
 	}
 
 	if hasUnsettledAutoOrder {
 		return fmt.Errorf("%w: %s 還有沒做完的自動下單，要等它做完才能移除",
-			ErrStrategyBotWatchedSymbolAutoOrderOutstanding, watchedSymbolDomain.watchedSymbol.Symbol)
+			ErrStrategyBotWatchedSymbolAutoOrderOutstanding, s.watchedSymbol.Symbol)
 	}
 
 	return nil
 }
 
 // CheckFlatForDirectionChange refuses a new trading direction while this symbol holds what auto orders opened or has an auto order not yet done: the new direction could leave it with nothing that closes it.
-func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) CheckFlatForDirectionChange(hasUnsettledAutoOrder bool) error {
-	direction := position.TargetPositionVo(watchedSymbolDomain.watchedSymbol.AutoOrderPositionDirection)
+func (s StrategyBotWatchedSymbolDomain) CheckFlatForDirectionChange(hasUnsettledAutoOrder bool) error {
+	direction := position.TargetPositionVo(s.watchedSymbol.AutoOrderPositionDirection)
 	if direction != "" && direction != position.TargetPositionFlat {
 		return fmt.Errorf("%w: %s 還有機器人持倉，要先讓它空手才能改交易方向",
-			ErrStrategyBotWatchedSymbolHoldsPosition, watchedSymbolDomain.watchedSymbol.Symbol)
+			ErrStrategyBotWatchedSymbolHoldsPosition, s.watchedSymbol.Symbol)
 	}
 
 	if hasUnsettledAutoOrder {
 		return fmt.Errorf("%w: %s 還有沒做完的自動下單，要等它做完才能改交易方向",
-			ErrStrategyBotWatchedSymbolAutoOrderOutstanding, watchedSymbolDomain.watchedSymbol.Symbol)
+			ErrStrategyBotWatchedSymbolAutoOrderOutstanding, s.watchedSymbol.Symbol)
 	}
 
 	return nil
 }
 
 // Concluded moves the last sent signal, with the round that said it, only when the round queued a message; a symbol that concluded is no longer halted, which only a round pressed by hand on a stopped bot can show, since a running bot passes halted symbols by.
-func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) Concluded(
+func (s StrategyBotWatchedSymbolDomain) Concluded(
 	dueAt time.Time, sentSignal position.SignalVo, opinion position.SignalVo, conflicting bool,
 ) StrategyBotWatchedSymbol {
-	concludedSymbol := watchedSymbolDomain.watchedSymbol
+	concludedSymbol := s.watchedSymbol
 	concludedSymbol.Conflicting = conflicting
 	concludedSymbol.HaltReason = string(StrategyBotHaltNone)
 
@@ -80,18 +80,18 @@ func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) Concluded(
 	return concludedSymbol
 }
 
-func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) Halted(
+func (s StrategyBotWatchedSymbolDomain) Halted(
 	haltReason StrategyBotHaltReasonVo,
 ) StrategyBotWatchedSymbol {
-	haltedSymbol := watchedSymbolDomain.watchedSymbol
+	haltedSymbol := s.watchedSymbol
 	haltedSymbol.HaltReason = string(haltReason)
 
 	return haltedSymbol
 }
 
 // ClearedForStart forgets what was said and why the symbol halted, so the first conclusion after a start is always sent; what auto orders opened stays.
-func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) ClearedForStart() StrategyBotWatchedSymbol {
-	clearedSymbol := watchedSymbolDomain.watchedSymbol
+func (s StrategyBotWatchedSymbolDomain) ClearedForStart() StrategyBotWatchedSymbol {
+	clearedSymbol := s.watchedSymbol
 	clearedSymbol.LastSentSignal = ""
 	clearedSymbol.LastOpinion = ""
 	clearedSymbol.LastSentRoundDueAt = nil
@@ -144,22 +144,22 @@ func NewStrategyBotWatchedSymbolRoundOutcomeDomain(
 }
 
 // HaltsTheBot is a failure every symbol would meet alike, so the whole bot stops.
-func (outcome StrategyBotWatchedSymbolRoundOutcomeDomain) HaltsTheBot() bool {
-	return outcome.kind == strategyBotRoundHalted
+func (s StrategyBotWatchedSymbolRoundOutcomeDomain) HaltsTheBot() bool {
+	return s.kind == strategyBotRoundHalted
 }
 
 // HaltsTheWatchedSymbol is a failure of this symbol alone; the bot keeps running its other symbols.
-func (outcome StrategyBotWatchedSymbolRoundOutcomeDomain) HaltsTheWatchedSymbol() bool {
-	return outcome.kind == strategyBotRoundWatchedSymbolHalted
+func (s StrategyBotWatchedSymbolRoundOutcomeDomain) HaltsTheWatchedSymbol() bool {
+	return s.kind == strategyBotRoundWatchedSymbolHalted
 }
 
-func (outcome StrategyBotWatchedSymbolRoundOutcomeDomain) HaltReason() StrategyBotHaltReasonVo {
-	return outcome.haltReason
+func (s StrategyBotWatchedSymbolRoundOutcomeDomain) HaltReason() StrategyBotHaltReasonVo {
+	return s.haltReason
 }
 
 // RecordedResult comes from the verdict, not the sent signal, and keeps conflict distinct from hold because a conflicted symbol needs its owner to change a condition.
-func (outcome StrategyBotWatchedSymbolRoundOutcomeDomain) RecordedResult() StrategyBotRoundResultVo {
-	switch outcome.verdict {
+func (s StrategyBotWatchedSymbolRoundOutcomeDomain) RecordedResult() StrategyBotRoundResultVo {
+	switch s.verdict {
 	case tradingstrategy.StrategyBotVerdictBuy:
 		return StrategyBotRoundResultBuy
 	case tradingstrategy.StrategyBotVerdictSell:
@@ -172,30 +172,30 @@ func (outcome StrategyBotWatchedSymbolRoundOutcomeDomain) RecordedResult() Strat
 }
 
 // ApplyTo writes a concluded or symbol-halting outcome onto the bot's watched symbol; a skip, a bot-wide halt or a symbol the bot no longer watches changes nothing here.
-func (outcome StrategyBotWatchedSymbolRoundOutcomeDomain) ApplyTo(
+func (s StrategyBotWatchedSymbolRoundOutcomeDomain) ApplyTo(
 	runStateDomain StrategyBotRunStateDomain, dueAt time.Time,
 ) StrategyBotRunStateDomain {
-	watchedSymbol, isWatched := runStateDomain.WatchedSymbol(outcome.symbol)
+	watchedSymbol, isWatched := runStateDomain.WatchedSymbol(s.symbol)
 	if !isWatched {
 		return runStateDomain
 	}
 
-	switch outcome.kind {
+	switch s.kind {
 	case strategyBotRoundWatchedSymbolHalted:
-		return runStateDomain.WithWatchedSymbol(watchedSymbol.Halted(outcome.haltReason))
+		return runStateDomain.WithWatchedSymbol(watchedSymbol.Halted(s.haltReason))
 	case strategyBotRoundConcluded:
 		return runStateDomain.WithWatchedSymbol(
-			watchedSymbol.Concluded(dueAt, outcome.sentSignal, outcome.opinion, outcome.conflicting))
+			watchedSymbol.Concluded(dueAt, s.sentSignal, s.opinion, s.conflicting))
 	default:
 		return runStateDomain
 	}
 }
 
 // MessageSignal is what a queued round message speaks of: the decided signal, or hold for a return to holding.
-func (outcome StrategyBotWatchedSymbolRoundOutcomeDomain) MessageSignal() position.SignalVo {
-	if outcome.sentSignal == "" && outcome.opinion == position.SignalHold {
+func (s StrategyBotWatchedSymbolRoundOutcomeDomain) MessageSignal() position.SignalVo {
+	if s.sentSignal == "" && s.opinion == position.SignalHold {
 		return position.SignalHold
 	}
 
-	return outcome.sentSignal
+	return s.sentSignal
 }

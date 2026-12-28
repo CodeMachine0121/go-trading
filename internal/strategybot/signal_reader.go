@@ -24,15 +24,15 @@ type signalReader struct {
 
 // read asks every source at the same time and answers in the sources' order. It fails with the first source's failure, since a
 // condition read against partial signals would quietly come out false.
-func (reader signalReader) read(
+func (s signalReader) read(
 	executionContext context.Context, round StrategyBotWatchedSymbolRoundDomain, rules StrategyBotRulesDto,
 ) ([]StrategyBotSourceSignalDto, error) {
-	endTime := reader.now()
+	endTime := s.now()
 
 	// A contract bot's sources are contract scripts (enforced on save), so they are fed contract bars.
-	calculateSignal := reader.spotIndicatorCalculationUseCase.Calculate
+	calculateSignal := s.spotIndicatorCalculationUseCase.Calculate
 	if round.IsOnContract() {
-		calculateSignal = reader.contractIndicatorCalculationUseCase.Calculate
+		calculateSignal = s.contractIndicatorCalculationUseCase.Calculate
 	}
 
 	sourceSignals := make([]StrategyBotSourceSignalDto, len(rules.TradingStrategy.SignalSources))
@@ -52,7 +52,7 @@ func (reader signalReader) read(
 				Parameters:      rules.Scripts[index].Parameters,
 				ParameterValues: signalSource.ParameterValues,
 				// Only contract scripts may declare order flow, so a spot calculation never reads it.
-				OrderFlowPreparationAllowance: reader.orderFlowPreparationAllowance,
+				OrderFlowPreparationAllowance: s.orderFlowPreparationAllowance,
 			})
 			sourceErrors[index] = calculateError
 			sourceSignals[index] = StrategyBotSourceSignalDto{

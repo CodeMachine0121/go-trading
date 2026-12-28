@@ -69,22 +69,22 @@ func newSpotTradeJournalUseCaseUnderTest(t *testing.T) spotTradeJournalUseCaseUn
 }
 
 // quietMarket answers every spot market read with nothing, so a test only arranges the reads it is about.
-func (fixture spotTradeJournalUseCaseUnderTest) quietMarket() {
-	fixture.kCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
-	fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+func (s spotTradeJournalUseCaseUnderTest) quietMarket() {
+	s.kCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	s.kCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(kcandle.PriceExtremesVo{}, nil).Maybe()
 }
 
-func (fixture spotTradeJournalUseCaseUnderTest) knowsSymbol(symbol string, market string) {
-	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, symbol).
+func (s spotTradeJournalUseCaseUnderTest) knowsSymbol(symbol string, market string) {
+	s.tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, symbol).
 		Return(tradingsymbol.TradingSymbol{Symbol: symbol, Market: market}, true, nil).Maybe()
 }
 
 // createsWhatItIsGiven hands back the trade as stored, with identifiers filled in.
-func (fixture spotTradeJournalUseCaseUnderTest) createsWhatItIsGiven() {
-	fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(mock.Anything, mock.Anything, mock.Anything).
+func (s spotTradeJournalUseCaseUnderTest) createsWhatItIsGiven() {
+	s.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(mock.Anything, mock.Anything, mock.Anything).
 		Return(SpotTradeRecord{}, false, nil).Maybe()
-	fixture.spotTradeRecordRepository.EXPECT().Create(mock.Anything, mock.Anything).RunAndReturn(
+	s.spotTradeRecordRepository.EXPECT().Create(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, record SpotTradeRecord) (SpotTradeRecord, error) {
 			record.ID = 5
 			for index := range record.Fills {
@@ -95,8 +95,8 @@ func (fixture spotTradeJournalUseCaseUnderTest) createsWhatItIsGiven() {
 }
 
 // savesWhatItIsGiven hands back the trade as saved.
-func (fixture spotTradeJournalUseCaseUnderTest) savesWhatItIsGiven() {
-	fixture.spotTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
+func (s spotTradeJournalUseCaseUnderTest) savesWhatItIsGiven() {
+	s.spotTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, record SpotTradeRecord) (SpotTradeRecord, error) {
 			return record, nil
 		}).Maybe()

@@ -63,10 +63,10 @@ type ContractTradeComparisonGroupDto struct {
 }
 
 // RequestFor completes the group's replay with what the strategy decides.
-func (groupDto ContractTradeComparisonGroupDto) RequestFor(
+func (c ContractTradeComparisonGroupDto) RequestFor(
 	tradingStrategyDto tradingstrategy.TradingStrategyDto, signalSources []backtest.ResolvedSignalSourceDto, timeAllowance time.Duration,
 ) backtest.ContractTradingStrategyBacktestRequestDto {
-	requestDto := groupDto.BacktestRequest
+	requestDto := c.BacktestRequest
 	requestDto.SignalSources = signalSources
 	requestDto.BuyCondition = tradingStrategyDto.BuyCondition
 	requestDto.SellCondition = tradingStrategyDto.SellCondition
@@ -135,10 +135,10 @@ type SpotTradeComparisonGroupDto struct {
 }
 
 // RequestFor completes the group's replay with what the strategy decides.
-func (groupDto SpotTradeComparisonGroupDto) RequestFor(
+func (s SpotTradeComparisonGroupDto) RequestFor(
 	tradingStrategyDto tradingstrategy.TradingStrategyDto, signalSources []backtest.ResolvedSignalSourceDto, timeAllowance time.Duration,
 ) backtest.TradingStrategyBacktestRequestDto {
-	requestDto := groupDto.BacktestRequest
+	requestDto := s.BacktestRequest
 	requestDto.SignalSources = signalSources
 	requestDto.BuyCondition = tradingStrategyDto.BuyCondition
 	requestDto.SellCondition = tradingStrategyDto.SellCondition

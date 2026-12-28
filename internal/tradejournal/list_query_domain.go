@@ -24,32 +24,32 @@ func NewTradeListQueryDomain(queryDto TradeListQueryDto, validationError error) 
 }
 
 // Filter reads the clock only when a period is asked for.
-func (queryDomain TradeListQueryDomain) Filter(now func() time.Time) (TradeListFilterVo, error) {
-	queryDto := queryDomain.queryDto
+func (t TradeListQueryDomain) Filter(now func() time.Time) (TradeListFilterVo, error) {
+	queryDto := t.queryDto
 	filter := TradeListFilterVo{Status: queryDto.Status, Market: queryDto.Market, Limit: queryDto.Limit}
 
 	switch TradeStatusVo(queryDto.Status) {
 	case "", TradeStatusOpen, TradeStatusClosed, TradeStatusReviewed:
 	default:
-		return TradeListFilterVo{}, fmt.Errorf("%w: 狀態只有 open、closed 與 reviewed", queryDomain.validationError)
+		return TradeListFilterVo{}, fmt.Errorf("%w: 狀態只有 open、closed 與 reviewed", t.validationError)
 	}
 
 	switch market.MarketVo(queryDto.Market) {
 	case "", market.MarketCrypto, market.MarketTaiwanStock:
 	default:
-		return TradeListFilterVo{}, fmt.Errorf("%w: 市場只有 crypto 與 taiwanStock", queryDomain.validationError)
+		return TradeListFilterVo{}, fmt.Errorf("%w: 市場只有 crypto 與 taiwanStock", t.validationError)
 	}
 
 	if symbol := strings.TrimSpace(queryDto.Symbol); symbol != "" {
 		tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
 		if symbolError != nil {
-			return TradeListFilterVo{}, fmt.Errorf("%w: %w", queryDomain.validationError, symbolError)
+			return TradeListFilterVo{}, fmt.Errorf("%w: %w", t.validationError, symbolError)
 		}
 		filter.Symbol = tradingSymbol.Value()
 	}
 
 	if queryDto.Period != "" {
-		periodDomain, periodError := NewTradeStatisticsPeriodDomain(queryDto.Period, queryDomain.validationError)
+		periodDomain, periodError := NewTradeStatisticsPeriodDomain(queryDto.Period, t.validationError)
 		if periodError != nil {
 			return TradeListFilterVo{}, periodError
 		}

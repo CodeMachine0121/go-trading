@@ -93,6 +93,6 @@ func NewStrategyBotCapitalAllocationDomainOf(
 }
 
 // PercentageOf is the symbol's share in percent; zero for a symbol the bot does not watch.
-func (capitalAllocationDomain StrategyBotCapitalAllocationDomain) PercentageOf(symbol string) decimal.Decimal {
-	return capitalAllocationDomain.percentages[symbol]
+func (s StrategyBotCapitalAllocationDomain) PercentageOf(symbol string) decimal.Decimal {
+	return s.percentages[symbol]
 }

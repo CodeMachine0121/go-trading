@@ -36,16 +36,16 @@ type ContractTradeRecordDto struct {
 }
 
 // ToTradeResultVo is only for a closed trade that already carries its outcome.
-func (recordDto ContractTradeRecordDto) ToTradeResultVo() TradeResultVo {
+func (c ContractTradeRecordDto) ToTradeResultVo() TradeResultVo {
 	return TradeResultVo{
-		Symbol:                  recordDto.Symbol,
-		OpenedAt:                recordDto.OpenedAt,
-		ClosedAt:                *recordDto.ClosedAt,
-		NetProfit:               recordDto.Outcome.NetProfit,
-		RMultiple:               recordDto.Outcome.RMultiple,
-		EntrySlippagePercentage: recordDto.Outcome.EntrySlippagePercentage,
-		Direction:               position.PositionDirectionVo(recordDto.Direction),
-		FollowsTradingStrategy:  recordDto.TradingStrategyID != nil,
+		Symbol:                  c.Symbol,
+		OpenedAt:                c.OpenedAt,
+		ClosedAt:                *c.ClosedAt,
+		NetProfit:               c.Outcome.NetProfit,
+		RMultiple:               c.Outcome.RMultiple,
+		EntrySlippagePercentage: c.Outcome.EntrySlippagePercentage,
+		Direction:               position.PositionDirectionVo(c.Direction),
+		FollowsTradingStrategy:  c.TradingStrategyID != nil,
 	}
 }
 
@@ -219,6 +219,6 @@ type ContractTradeOpeningDto struct {
 }
 
 // Fills are the first entry and whatever followed it, in the order written.
-func (writeDto ContractTradeRecordWriteDto) Fills() []ContractTradeFillWriteDto {
-	return slices.Concat([]ContractTradeFillWriteDto{writeDto.FirstEntryFill}, writeDto.AdditionalFills)
+func (c ContractTradeRecordWriteDto) Fills() []ContractTradeFillWriteDto {
+	return slices.Concat([]ContractTradeFillWriteDto{c.FirstEntryFill}, c.AdditionalFills)
 }

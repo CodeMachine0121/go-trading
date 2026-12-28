@@ -80,27 +80,27 @@ func NewStrategyBotRoundUseCase(
 
 // RunDueRounds runs one round per due bot concurrently and reports how many ran; the read
 // caps the batch, and one bot failing never stops the others.
-func (roundUseCase *StrategyBotRoundUseCase) RunDueRounds(
+func (u *StrategyBotRoundUseCase) RunDueRounds(
 	executionContext context.Context,
 ) (int, error) {
 	// Claimed rather than just read, so no other replica runs these bots until this one is done with them.
-	dueBots, claimError := roundUseCase.bookingUseCase.ClaimDue(
-		executionContext, roundUseCase.maxConcurrentRounds,
-		roundUseCase.replicaName, roundUseCase.roundClaimDuration())
+	dueBots, claimError := u.bookingUseCase.ClaimDue(
+		executionContext, u.maxConcurrentRounds,
+		u.replicaName, u.roundClaimDuration())
 	if claimError != nil {
 		return 0, claimError
 	}
 
 	// A full batch means some due bots wait for the next scan, which is otherwise invisible.
-	if len(dueBots) == roundUseCase.maxConcurrentRounds {
+	if len(dueBots) == u.maxConcurrentRounds {
 		log.Printf(
 			"strategy bot scan filled its batch of %d; some due bots wait for the next scan",
-			roundUseCase.maxConcurrentRounds)
+			u.maxConcurrentRounds)
 	}
 
 	waitGroup := sync.WaitGroup{}
 	for _, botDto := range dueBots {
-		waitGroup.Go(func() { roundUseCase.runOneRound(executionContext, botDto) })
+		waitGroup.Go(func() { u.runOneRound(executionContext, botDto) })
 	}
 	waitGroup.Wait()
 
@@ -109,39 +109,39 @@ func (roundUseCase *StrategyBotRoundUseCase) RunDueRounds(
 
 // RunRoundNow runs this person's bot through exactly the same path as a scheduled round,
 // including when the bot is stopped, so it can be used to test what the bot would do.
-func (roundUseCase *StrategyBotRoundUseCase) RunRoundNow(
+func (u *StrategyBotRoundUseCase) RunRoundNow(
 	executionContext context.Context, viewerID uint, id uint,
 ) (StrategyBotDto, error) {
 	// Read as this person so somebody else's bot answers "not found".
-	botDto, findError := roundUseCase.accessUseCase.Get(
+	botDto, findError := u.accessUseCase.Get(
 		executionContext, viewerID, id)
 	if findError != nil {
 		return StrategyBotDto{}, findError
 	}
 
 	// Shares the scan's claim so a hand-pressed and a scheduled round are never in flight together, on any replica.
-	if claimError := roundUseCase.bookingUseCase.Claim(
-		executionContext, id, roundUseCase.replicaName,
-		roundUseCase.roundClaimDuration()); claimError != nil {
+	if claimError := u.bookingUseCase.Claim(
+		executionContext, id, u.replicaName,
+		u.roundClaimDuration()); claimError != nil {
 		return StrategyBotDto{}, claimError
 	}
 
-	roundUseCase.runOneRound(executionContext, botDto)
+	u.runOneRound(executionContext, botDto)
 
-	return roundUseCase.accessUseCase.Get(
+	return u.accessUseCase.Get(
 		executionContext, viewerID, id)
 }
 
 // runOneRound works out the round's outcome and then always books it in, because a round
 // that records nothing leaves its bot due forever.
-func (roundUseCase *StrategyBotRoundUseCase) runOneRound(
+func (u *StrategyBotRoundUseCase) runOneRound(
 	executionContext context.Context, botDto StrategyBotDto,
 ) {
 	roundContext, endRound := context.WithTimeout(
-		executionContext, NewStrategyBotRoundDomain(botDto).Deadline(roundUseCase.roundTimeout))
+		executionContext, NewStrategyBotRoundDomain(botDto).Deadline(u.roundTimeout))
 	defer endRound()
 
-	outcomeDto := roundUseCase.roundPlayer.play(roundContext, botDto)
+	outcomeDto := u.roundPlayer.play(roundContext, botDto)
 
 	// Its own deadline, not the round's and not the caller's: a slow round or a hand-pressed request
 	// the caller gave up on must not cancel the one write that books the round and frees its claim.
@@ -150,21 +150,21 @@ func (roundUseCase *StrategyBotRoundUseCase) runOneRound(
 	defer endRecord()
 
 	// The round's message and any halt notice are queued in the same write, so nothing is said here.
-	_, recordError := roundUseCase.bookingUseCase.RecordRound(
-		recordContext, botDto.ID, botDto.NextRunAt, roundUseCase.replicaName, outcomeDto)
+	_, recordError := u.bookingUseCase.RecordRound(
+		recordContext, botDto.ID, botDto.NextRunAt, u.replicaName, outcomeDto)
 	if recordError == nil {
 		return
 	}
 	log.Printf("strategy bot %d: could not record its round: %v", botDto.ID, recordError)
 
 	// The release rolled back with the booking; freed on its own so the bot is not kept from every replica until the claim runs out.
-	if releaseError := roundUseCase.bookingUseCase.ReleaseClaim(
-		recordContext, botDto.ID, roundUseCase.replicaName); releaseError != nil {
+	if releaseError := u.bookingUseCase.ReleaseClaim(
+		recordContext, botDto.ID, u.replicaName); releaseError != nil {
 		log.Printf("strategy bot %d: could not free its claim: %v", botDto.ID, releaseError)
 	}
 }
 
 // roundClaimDuration outlasts the longest a round may take plus booking it in, so a live round's claim never lapses.
-func (roundUseCase *StrategyBotRoundUseCase) roundClaimDuration() time.Duration {
-	return roundUseCase.roundTimeout + strategyBotRecordTimeout
+func (u *StrategyBotRoundUseCase) roundClaimDuration() time.Duration {
+	return u.roundTimeout + strategyBotRecordTimeout
 }

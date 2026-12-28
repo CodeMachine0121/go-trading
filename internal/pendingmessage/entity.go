@@ -28,6 +28,6 @@ type PendingMessage struct {
 	CreatedAt     time.Time  `gorm:"column:created_at;type:timestamptz;not null"`
 }
 
-func (pendingMessage PendingMessage) TableName() string {
+func (p PendingMessage) TableName() string {
 	return "PendingMessages"
 }

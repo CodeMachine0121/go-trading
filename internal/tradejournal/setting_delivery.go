@@ -23,64 +23,64 @@ func NewTradeJournalSettingHandler(
 	return &TradeJournalSettingHandler{tradeJournalSettingUseCase: tradeJournalSettingUseCase}
 }
 
-func (settingHandler *TradeJournalSettingHandler) GetSetting(ginContext *gin.Context) {
-	settingDto, err := settingHandler.tradeJournalSettingUseCase.GetSetting(
+func (h *TradeJournalSettingHandler) GetSetting(ginContext *gin.Context) {
+	settingDto, err := h.tradeJournalSettingUseCase.GetSetting(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
-		settingHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, settingDto)
 }
 
-func (settingHandler *TradeJournalSettingHandler) SaveFeeRates(ginContext *gin.Context) {
+func (h *TradeJournalSettingHandler) SaveFeeRates(ginContext *gin.Context) {
 	var settingRequest TradeJournalSettingRequest
 	if bindError := ginContext.ShouldBindJSON(&settingRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	settingDto, err := settingHandler.tradeJournalSettingUseCase.SaveFeeRates(
+	settingDto, err := h.tradeJournalSettingUseCase.SaveFeeRates(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), settingRequest.ToWriteDto())
 	if err != nil {
-		settingHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, settingDto)
 }
 
-func (settingHandler *TradeJournalSettingHandler) ListTags(ginContext *gin.Context) {
-	tagDtos, err := settingHandler.tradeJournalSettingUseCase.ListTags(
+func (h *TradeJournalSettingHandler) ListTags(ginContext *gin.Context) {
+	tagDtos, err := h.tradeJournalSettingUseCase.ListTags(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
-		settingHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, tagDtos)
 }
 
-func (settingHandler *TradeJournalSettingHandler) CreateTag(ginContext *gin.Context) {
+func (h *TradeJournalSettingHandler) CreateTag(ginContext *gin.Context) {
 	var tagRequest TradeTagRequest
 	if bindError := ginContext.ShouldBindJSON(&tagRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	tagDto, err := settingHandler.tradeJournalSettingUseCase.CreateTag(
+	tagDto, err := h.tradeJournalSettingUseCase.CreateTag(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), tagRequest.ToWriteDto())
 	if err != nil {
-		settingHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusCreated, tagDto)
 }
 
-func (settingHandler *TradeJournalSettingHandler) RenameTag(ginContext *gin.Context) {
-	id, idIsReadable := settingHandler.readID(ginContext)
+func (h *TradeJournalSettingHandler) RenameTag(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
@@ -91,32 +91,32 @@ func (settingHandler *TradeJournalSettingHandler) RenameTag(ginContext *gin.Cont
 		return
 	}
 
-	tagDto, err := settingHandler.tradeJournalSettingUseCase.RenameTag(
+	tagDto, err := h.tradeJournalSettingUseCase.RenameTag(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, renameRequest.Name)
 	if err != nil {
-		settingHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, tagDto)
 }
 
-func (settingHandler *TradeJournalSettingHandler) DeleteTag(ginContext *gin.Context) {
-	id, idIsReadable := settingHandler.readID(ginContext)
+func (h *TradeJournalSettingHandler) DeleteTag(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := settingHandler.tradeJournalSettingUseCase.DeleteTag(
+	if err := h.tradeJournalSettingUseCase.DeleteTag(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
-		settingHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.Status(http.StatusNoContent)
 }
 
-func (settingHandler *TradeJournalSettingHandler) readID(ginContext *gin.Context) (uint, bool) {
+func (h *TradeJournalSettingHandler) readID(ginContext *gin.Context) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
 	if parseError != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "標籤識別碼必須是正整數"})
@@ -126,7 +126,7 @@ func (settingHandler *TradeJournalSettingHandler) readID(ginContext *gin.Context
 	return uint(id), true
 }
 
-func (settingHandler *TradeJournalSettingHandler) respondWithError(ginContext *gin.Context, err error) {
+func (h *TradeJournalSettingHandler) respondWithError(ginContext *gin.Context, err error) {
 	if errors.Is(err, ErrTradeJournalSettingValidation) || errors.Is(err, ErrTradeTagValidation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
@@ -149,10 +149,10 @@ type TradeJournalSettingRequest struct {
 	TakerFeeRate submitteddecimal.OptionalSubmittedDecimalVo `json:"takerFeeRate"`
 }
 
-func (settingRequest TradeJournalSettingRequest) ToWriteDto() TradeJournalSettingWriteDto {
+func (t TradeJournalSettingRequest) ToWriteDto() TradeJournalSettingWriteDto {
 	return TradeJournalSettingWriteDto{
-		MakerFeeRate: settingRequest.MakerFeeRate.ToNullDecimal(),
-		TakerFeeRate: settingRequest.TakerFeeRate.ToNullDecimal(),
+		MakerFeeRate: t.MakerFeeRate.ToNullDecimal(),
+		TakerFeeRate: t.TakerFeeRate.ToNullDecimal(),
 	}
 }
 
@@ -161,8 +161,8 @@ type TradeTagRequest struct {
 	Name string `json:"name"`
 }
 
-func (tagRequest TradeTagRequest) ToWriteDto() TradeTagWriteDto {
-	return TradeTagWriteDto(tagRequest)
+func (t TradeTagRequest) ToWriteDto() TradeTagWriteDto {
+	return TradeTagWriteDto(t)
 }
 
 type TradeTagRenameRequest struct {

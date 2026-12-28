@@ -50,8 +50,8 @@ func NewStrategyBotNameDomain(submitted string) (StrategyBotNameDomain, error) {
 	return StrategyBotNameDomain{value: name}, nil
 }
 
-func (nameDomain StrategyBotNameDomain) Value() string {
-	return nameDomain.value
+func (s StrategyBotNameDomain) Value() string {
+	return s.value
 }
 
 // StrategyBotSymbolsDomain is the complete list of symbols a bot watches, in the owner's order.
@@ -87,8 +87,8 @@ func NewStrategyBotSymbolsDomain(submitted []string) (StrategyBotSymbolsDomain, 
 	return StrategyBotSymbolsDomain{values: symbols}, nil
 }
 
-func (symbolsDomain StrategyBotSymbolsDomain) Values() []string {
-	return symbolsDomain.values
+func (s StrategyBotSymbolsDomain) Values() []string {
+	return s.values
 }
 
 // StrategyBotTriggerIntervalDomain is how often a running bot plays a round.
@@ -110,8 +110,8 @@ func NewStrategyBotTriggerIntervalDomain(minutes int) (StrategyBotTriggerInterva
 	return StrategyBotTriggerIntervalDomain{minutes: minutes}, nil
 }
 
-func (intervalDomain StrategyBotTriggerIntervalDomain) Minutes() int {
-	return intervalDomain.minutes
+func (s StrategyBotTriggerIntervalDomain) Minutes() int {
+	return s.minutes
 }
 
 // StrategyBotEntrySlippageToleranceDomain is how far, in percent, an auto order's entry limit may sit from the reference price.
@@ -137,6 +137,6 @@ func NewStrategyBotEntrySlippageToleranceDomain(
 	return StrategyBotEntrySlippageToleranceDomain{percentage: submitted.Decimal}, nil
 }
 
-func (toleranceDomain StrategyBotEntrySlippageToleranceDomain) Percentage() decimal.Decimal {
-	return toleranceDomain.percentage
+func (s StrategyBotEntrySlippageToleranceDomain) Percentage() decimal.Decimal {
+	return s.percentage
 }

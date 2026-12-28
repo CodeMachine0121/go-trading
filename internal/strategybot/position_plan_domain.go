@@ -60,55 +60,55 @@ func NewPositionPlanDomain(
 }
 
 // AllocatedTo narrows the capital to a watched symbol's share, so sizing, exits and leverage all work within that share; a share that is not positive leaves the plan whole.
-func (positionPlanDomain PositionPlanDomain) AllocatedTo(allocationPercentage decimal.Decimal) PositionPlanDomain {
+func (p PositionPlanDomain) AllocatedTo(allocationPercentage decimal.Decimal) PositionPlanDomain {
 	if !allocationPercentage.IsPositive() {
-		return positionPlanDomain
+		return p
 	}
 
-	allocatedPlan := positionPlanDomain
-	allocatedPlan.capital = positionPlanDomain.capital.Mul(allocationPercentage).Div(strategyBotHundredPercent)
+	allocatedPlan := p
+	allocatedPlan.capital = p.capital.Mul(allocationPercentage).Div(strategyBotHundredPercent)
 	allocatedPlan.allocationPercentage = allocationPercentage
-	allocatedPlan.totalCapital = positionPlanDomain.capital
+	allocatedPlan.totalCapital = p.capital
 
 	return allocatedPlan
 }
 
 // allocated marks a suggestion sized within a share smaller than the whole capital, so the reader is told which share it came from.
-func (positionPlanDomain PositionPlanDomain) allocated(positionPlanDto PositionPlanDto) PositionPlanDto {
-	if !positionPlanDomain.allocationPercentage.IsPositive() ||
-		positionPlanDomain.allocationPercentage.GreaterThanOrEqual(strategyBotHundredPercent) {
+func (p PositionPlanDomain) allocated(positionPlanDto PositionPlanDto) PositionPlanDto {
+	if !p.allocationPercentage.IsPositive() ||
+		p.allocationPercentage.GreaterThanOrEqual(strategyBotHundredPercent) {
 		return positionPlanDto
 	}
 
 	positionPlanDto.PartiallyAllocated = true
-	positionPlanDto.TotalCapital = positionPlanDomain.totalCapital
-	positionPlanDto.AllocationPercentage = positionPlanDomain.allocationPercentage
-	positionPlanDto.AllocatedCapital = positionPlanDomain.capital
+	positionPlanDto.TotalCapital = p.totalCapital
+	positionPlanDto.AllocationPercentage = p.allocationPercentage
+	positionPlanDto.AllocatedCapital = p.capital
 
 	return positionPlanDto
 }
 
 // ToSettingsDto hands back nothing for a bot without a plan.
-func (positionPlanDomain PositionPlanDomain) ToSettingsDto() PositionPlanSettingsDto {
-	if !positionPlanDomain.capital.IsPositive() {
+func (p PositionPlanDomain) ToSettingsDto() PositionPlanSettingsDto {
+	if !p.capital.IsPositive() {
 		return PositionPlanSettingsDto{}
 	}
 
 	return PositionPlanSettingsDto{
-		Capital:              positionPlanDomain.capital,
-		SizingMode:           string(positionPlanDomain.sizing.Mode()),
-		SizingValue:          positionPlanDomain.sizing.Value(),
-		StopLossPercentage:   positionPlanDomain.stopLoss,
-		TakeProfitPercentage: positionPlanDomain.takeProfit,
-		Leverage:             positionPlanDomain.leverage,
+		Capital:              p.capital,
+		SizingMode:           string(p.sizing.Mode()),
+		SizingValue:          p.sizing.Value(),
+		StopLossPercentage:   p.stopLoss,
+		TakeProfitPercentage: p.takeProfit,
+		Leverage:             p.leverage,
 	}
 }
 
 // PlanFor suggests nothing when there is no capital, no reference price, or a target that is not long or short; short targets swap both exits.
-func (positionPlanDomain PositionPlanDomain) PlanFor(
+func (p PositionPlanDomain) PlanFor(
 	target position.TargetPositionVo, referencePrice decimal.Decimal, hasReference bool,
 ) (PositionPlanDto, bool) {
-	if !positionPlanDomain.capital.IsPositive() || !hasReference {
+	if !p.capital.IsPositive() || !hasReference {
 		return PositionPlanDto{}, false
 	}
 
@@ -117,22 +117,22 @@ func (positionPlanDomain PositionPlanDomain) PlanFor(
 	}
 
 	// No transaction costs: live advice is about a trade nobody has placed.
-	stake, affordable := positionPlanDomain.sizing.StakeFor(
-		positionPlanDomain.capital, position.TransactionCostsDomain{})
+	stake, affordable := p.sizing.StakeFor(
+		p.capital, position.TransactionCostsDomain{})
 	if !affordable {
 		// Not an error: an unaffordable fixed amount is reported rather than printing a stake nobody can put down.
-		return positionPlanDomain.allocated(PositionPlanDto{Stake: stake, Affordable: false}), true
+		return p.allocated(PositionPlanDto{Stake: stake, Affordable: false}), true
 	}
 
 	// A spot plan borrows nothing, the same as 1x.
-	leverage := decimal.Max(positionPlanDomain.leverage, smallestStrategyBotLeverage)
+	leverage := decimal.Max(p.leverage, smallestStrategyBotLeverage)
 	notional := stake.Mul(leverage)
 	direction := position.PositionDirectionLong
 	if target == position.TargetPositionShort {
 		direction = position.PositionDirectionShort
 	}
 
-	exitPrices := positionPlanDomain.exitLevels.PricesFacing(direction, referencePrice)
+	exitPrices := p.exitLevels.PricesFacing(direction, referencePrice)
 
 	positionPlanDto := PositionPlanDto{
 		Stake:           stake,
@@ -148,41 +148,41 @@ func (positionPlanDomain PositionPlanDomain) PlanFor(
 
 	if positionPlanDto.HasStopLoss {
 		// Losses scale with the notional, not the margin.
-		positionPlanDto.LossAtStop = positionPlanDomain.exitLevels.LossAtStop(notional)
+		positionPlanDto.LossAtStop = p.exitLevels.LossAtStop(notional)
 		// A simple whole-margin check that ignores maintenance margin, as the message states.
-		positionPlanDto.LiquidatesBeforeStop = positionPlanDomain.leverage.IsPositive() &&
-			positionPlanDomain.stopLoss.Mul(leverage).GreaterThanOrEqual(strategyBotHundredPercent)
+		positionPlanDto.LiquidatesBeforeStop = p.leverage.IsPositive() &&
+			p.stopLoss.Mul(leverage).GreaterThanOrEqual(strategyBotHundredPercent)
 	}
 
 	if positionPlanDto.HasTakeProfit {
-		positionPlanDto.GainAtTarget = positionPlanDomain.exitLevels.GainAtTarget(notional)
+		positionPlanDto.GainAtTarget = p.exitLevels.GainAtTarget(notional)
 	}
 
-	return positionPlanDomain.allocated(positionPlanDto), true
+	return p.allocated(positionPlanDto), true
 }
 
 // NeedsVenue reports whether a suggestion needs the venue's rules at all, so a round with nothing affordable to place reads nothing from the venue.
-func (positionPlanDomain PositionPlanDomain) NeedsVenue(target position.TargetPositionVo, hasReference bool) bool {
-	if !positionPlanDomain.capital.IsPositive() || !hasReference ||
+func (p PositionPlanDomain) NeedsVenue(target position.TargetPositionVo, hasReference bool) bool {
+	if !p.capital.IsPositive() || !hasReference ||
 		(target != position.TargetPositionLong && target != position.TargetPositionShort) {
 		return false
 	}
 
-	_, affordable := positionPlanDomain.sizing.StakeFor(
-		positionPlanDomain.capital, position.TransactionCostsDomain{})
+	_, affordable := p.sizing.StakeFor(
+		p.capital, position.TransactionCostsDomain{})
 
 	return affordable
 }
 
 // PlanOnContractVenue opens the suggestion with the contract replay's own opening model (no costs or slippage), so quantity, margin, ticks, refusals and liquidation match a replay.
 // Without known trading rules it falls back to PlanFor and says so; the funding estimate is added either way.
-func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
+func (p PositionPlanDomain) PlanOnContractVenue(
 	target position.TargetPositionVo,
 	referencePrice decimal.Decimal,
 	referenceTime time.Time,
 	venue ContractStrategyBotVenueDomain,
 ) (PositionPlanDto, bool) {
-	plainPlan, suggests := positionPlanDomain.PlanFor(target, referencePrice, true)
+	plainPlan, suggests := p.PlanFor(target, referencePrice, true)
 	if !suggests || !plainPlan.Affordable {
 		return plainPlan, suggests
 	}
@@ -195,14 +195,14 @@ func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
 		return venue.WithFundingEstimate(plainPlan), true
 	}
 
-	leverage := decimal.Max(positionPlanDomain.leverage, smallestStrategyBotLeverage)
+	leverage := decimal.Max(p.leverage, smallestStrategyBotLeverage)
 	direction := position.PositionDirectionVo(plainPlan.Direction)
 	contractPosition, outcome := position.NewContractPositionTermsDomain(
 		position.NewPositionTermsDomain(
-			positionPlanDomain.sizing, positionPlanDomain.exitLevels,
+			p.sizing, p.exitLevels,
 			position.TransactionCostsDomain{}, position.SlippageDomain{}),
 		leverage, tradingRules,
-	).OpenFor(direction, referenceTime, referencePrice, positionPlanDomain.capital)
+	).OpenFor(direction, referenceTime, referencePrice, p.capital)
 
 	// An unopenable price keeps the plain suggestion rather than deriving a liquidation from a position never opened.
 	if outcome == position.ContractOpeningUnaffordable {
@@ -215,7 +215,7 @@ func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
 		refusal, _ := tradingRules.RefusalFor(
 			tradingRules.QuantityFor(plainPlan.Stake.Mul(leverage), referencePrice), referencePrice, leverage)
 
-		return positionPlanDomain.allocated(PositionPlanDto{
+		return p.allocated(PositionPlanDto{
 			Stake:           plainPlan.Stake,
 			Affordable:      true,
 			Direction:       plainPlan.Direction,
@@ -227,8 +227,8 @@ func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
 		}), true
 	}
 
-	return venue.WithFundingEstimate(positionPlanDomain.allocated(NewContractPlannedOpeningDomain(
-		contractPosition, direction, tradingRules, positionPlanDomain.exitLevels).ToPositionPlanDto(leverage))), true
+	return venue.WithFundingEstimate(p.allocated(NewContractPlannedOpeningDomain(
+		contractPosition, direction, tradingRules, p.exitLevels).ToPositionPlanDto(leverage))), true
 }
 
 // StrategyBotPositionSuggestionDomain is the position one round suggests, worked out once so the message, the history and the auto order show the same figures.
@@ -258,25 +258,25 @@ func NewStrategyBotPositionSuggestionDomain(round StrategyBotRoundDto) (Strategy
 }
 
 // NeedsVenue is a contract round with a position to suggest, the only one worked out by the venue's rules.
-func (suggestionDomain StrategyBotPositionSuggestionDomain) NeedsVenue() bool {
-	return suggestionDomain.isOnContract &&
-		suggestionDomain.positionPlan.NeedsVenue(suggestionDomain.target, suggestionDomain.round.HasReference)
+func (s StrategyBotPositionSuggestionDomain) NeedsVenue() bool {
+	return s.isOnContract &&
+		s.positionPlan.NeedsVenue(s.target, s.round.HasReference)
 }
 
 // ToRoundDto is the round with the position it suggests without asking the venue, if any.
-func (suggestionDomain StrategyBotPositionSuggestionDomain) ToRoundDto() StrategyBotRoundDto {
-	round := suggestionDomain.round
-	round.PositionPlan, round.HasPositionPlan = suggestionDomain.positionPlan.PlanFor(
-		suggestionDomain.target, round.ReferencePrice, round.HasReference)
+func (s StrategyBotPositionSuggestionDomain) ToRoundDto() StrategyBotRoundDto {
+	round := s.round
+	round.PositionPlan, round.HasPositionPlan = s.positionPlan.PlanFor(
+		s.target, round.ReferencePrice, round.HasReference)
 
 	return round
 }
 
 // ToRoundDtoOn is the round with the position it suggests by the venue's rules.
-func (suggestionDomain StrategyBotPositionSuggestionDomain) ToRoundDtoOn(venue ContractStrategyBotVenueDomain) StrategyBotRoundDto {
-	round := suggestionDomain.round
-	round.PositionPlan, round.HasPositionPlan = suggestionDomain.positionPlan.PlanOnContractVenue(
-		suggestionDomain.target, round.ReferencePrice, round.ReferenceTime, venue)
+func (s StrategyBotPositionSuggestionDomain) ToRoundDtoOn(venue ContractStrategyBotVenueDomain) StrategyBotRoundDto {
+	round := s.round
+	round.PositionPlan, round.HasPositionPlan = s.positionPlan.PlanOnContractVenue(
+		s.target, round.ReferencePrice, round.ReferenceTime, venue)
 
 	return round
 }

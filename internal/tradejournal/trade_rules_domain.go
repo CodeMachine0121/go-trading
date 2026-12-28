@@ -19,62 +19,62 @@ func NewTradeRulesDomain(isOpen bool, wording TradeRulesWordingVo) TradeRulesDom
 	return TradeRulesDomain{isOpen: isOpen, wording: wording}
 }
 
-func (rulesDomain TradeRulesDomain) CheckNewFill() error {
-	if !rulesDomain.isOpen {
-		return fmt.Errorf("%w: 這筆交易已經平倉，%s", rulesDomain.wording.LockedError, rulesDomain.wording.NoMoreFills)
+func (t TradeRulesDomain) CheckNewFill() error {
+	if !t.isOpen {
+		return fmt.Errorf("%w: 這筆交易已經平倉，%s", t.wording.LockedError, t.wording.NoMoreFills)
 	}
 
 	return nil
 }
 
-func (rulesDomain TradeRulesDomain) CheckSubmittedFillCount(fillCount int) error {
+func (t TradeRulesDomain) CheckSubmittedFillCount(fillCount int) error {
 	if fillCount == 0 || fillCount > maximumFillsPerSubmission {
 		return fmt.Errorf("%w: 一次要加 1 到 %d 筆%s",
-			rulesDomain.wording.ValidationError, maximumFillsPerSubmission, rulesDomain.wording.SubmittedFills)
+			t.wording.ValidationError, maximumFillsPerSubmission, t.wording.SubmittedFills)
 	}
 
 	return nil
 }
 
 // CheckRecordedFillChange is asked before a fill already recorded is amended or removed.
-func (rulesDomain TradeRulesDomain) CheckRecordedFillChange() error {
-	if !rulesDomain.isOpen {
+func (t TradeRulesDomain) CheckRecordedFillChange() error {
+	if !t.isOpen {
 		return fmt.Errorf("%w: 平倉後%s已鎖定，可以加附註或刪除整筆重記",
-			rulesDomain.wording.LockedError, rulesDomain.wording.RecordedFills)
+			t.wording.LockedError, t.wording.RecordedFills)
 	}
 
 	return nil
 }
 
-func (rulesDomain TradeRulesDomain) CheckPlan(planDto TradePlanWriteDto) error {
-	if !rulesDomain.isOpen {
-		return fmt.Errorf("%w: 平倉後計畫已鎖定，可以加附註", rulesDomain.wording.LockedError)
+func (t TradeRulesDomain) CheckPlan(planDto TradePlanWriteDto) error {
+	if !t.isOpen {
+		return fmt.Errorf("%w: 平倉後計畫已鎖定，可以加附註", t.wording.LockedError)
 	}
 
 	if planDto.Confidence != nil && (*planDto.Confidence < 1 || *planDto.Confidence > 5) {
-		return fmt.Errorf("%w: 信心只能是 1 到 5", rulesDomain.wording.ValidationError)
+		return fmt.Errorf("%w: 信心只能是 1 到 5", t.wording.ValidationError)
 	}
 
 	return nil
 }
 
-func (rulesDomain TradeRulesDomain) CheckReview(reviewDto TradeReviewWriteDto) error {
-	if rulesDomain.isOpen {
-		return fmt.Errorf("%w: 平倉後才能檢討", rulesDomain.wording.ValidationError)
+func (t TradeRulesDomain) CheckReview(reviewDto TradeReviewWriteDto) error {
+	if t.isOpen {
+		return fmt.Errorf("%w: 平倉後才能檢討", t.wording.ValidationError)
 	}
 
 	if reviewDto.ExecutionScore < 1 || reviewDto.ExecutionScore > 5 {
-		return fmt.Errorf("%w: 執行評分只能是 1 到 5", rulesDomain.wording.ValidationError)
+		return fmt.Errorf("%w: 執行評分只能是 1 到 5", t.wording.ValidationError)
 	}
 
 	return nil
 }
 
 // NoteOf is the remark as it is kept; a blank one is refused.
-func (rulesDomain TradeRulesDomain) NoteOf(content string, now time.Time) (TradeNoteDto, error) {
+func (t TradeRulesDomain) NoteOf(content string, now time.Time) (TradeNoteDto, error) {
 	trimmedContent := strings.TrimSpace(content)
 	if trimmedContent == "" {
-		return TradeNoteDto{}, fmt.Errorf("%w: 附註不得為空白", rulesDomain.wording.ValidationError)
+		return TradeNoteDto{}, fmt.Errorf("%w: 附註不得為空白", t.wording.ValidationError)
 	}
 
 	return TradeNoteDto{Content: trimmedContent, CreatedAt: now.UTC()}, nil

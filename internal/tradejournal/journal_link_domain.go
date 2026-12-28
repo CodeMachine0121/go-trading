@@ -18,29 +18,29 @@ func NewTradeJournalLinkDomain(round strategybot.StrategyBotRoundDto) TradeJourn
 }
 
 // IsOffered for a contract round that suggests a position the venue would take, and for every spot buy or exit.
-func (linkDomain TradeJournalLinkDomain) IsOffered() bool {
-	if !linkDomain.isContract() {
-		verdict := strategybot.StrategyBotRoundResultVo(linkDomain.round.Verdict)
+func (t TradeJournalLinkDomain) IsOffered() bool {
+	if !t.isContract() {
+		verdict := strategybot.StrategyBotRoundResultVo(t.round.Verdict)
 
 		return verdict == strategybot.StrategyBotRoundResultBuy || verdict == strategybot.StrategyBotRoundResultSell
 	}
 
-	positionPlan := linkDomain.round.PositionPlan
+	positionPlan := t.round.PositionPlan
 	direction := position.PositionDirectionVo(positionPlan.Direction)
 
-	return linkDomain.round.HasPositionPlan && positionPlan.Affordable && !positionPlan.HasVenueRefusal &&
+	return t.round.HasPositionPlan && positionPlan.Affordable && !positionPlan.HasVenueRefusal &&
 		(direction == position.PositionDirectionLong || direction == position.PositionDirectionShort)
 }
 
-func (linkDomain TradeJournalLinkDomain) UrlFor(frontendBaseUrl string, identifier string) string {
+func (t TradeJournalLinkDomain) UrlFor(frontendBaseUrl string, identifier string) string {
 	journalPath := "/spot-trade-journal/new"
-	if linkDomain.isContract() {
+	if t.isContract() {
 		journalPath = "/contract-trade-journal/new"
 	}
 
 	return frontendBaseUrl + journalPath + "?journalLink=" + url.QueryEscape(identifier)
 }
 
-func (linkDomain TradeJournalLinkDomain) isContract() bool {
-	return linkDomain.round.MarketDataKind == string(market.MarketDataKindContractKCandle)
+func (t TradeJournalLinkDomain) isContract() bool {
+	return t.round.MarketDataKind == string(market.MarketDataKindContractKCandle)
 }

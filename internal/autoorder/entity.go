@@ -74,37 +74,37 @@ type ContractAutoOrder struct {
 	SettledAt         *time.Time `gorm:"column:settled_at;type:timestamptz"`
 }
 
-func (contractAutoOrder ContractAutoOrder) TableName() string {
+func (c ContractAutoOrder) TableName() string {
 	return "ContractAutoOrders"
 }
 
 // ToResultDto shows an unsettled order as pending whatever it has done so far, since its result is not yet final.
-func (contractAutoOrder ContractAutoOrder) ToResultDto(action string) ContractAutoOrderResultDto {
+func (c ContractAutoOrder) ToResultDto(action string) ContractAutoOrderResultDto {
 	resultDto := ContractAutoOrderResultDto{
 		Status:                "pending",
 		Action:                action,
-		ReferencePrice:        nullabledecimal.Pointer(contractAutoOrder.ReferencePrice),
-		RequestedQuantity:     nullabledecimal.Pointer(contractAutoOrder.OpenQuantity),
-		EntryLimitPrice:       nullabledecimal.Pointer(contractAutoOrder.EntryLimitPrice),
-		EntryExecutedQuantity: nullabledecimal.Pointer(contractAutoOrder.EntryExecutedQuantity),
-		EntryStatus:           contractAutoOrder.EntryStatus,
-		ClosedQuantity:        nullabledecimal.Pointer(contractAutoOrder.ClosedQuantity),
-		CloseAveragePrice:     nullabledecimal.Pointer(contractAutoOrder.CloseAveragePrice),
-		OpenedQuantity:        nullabledecimal.Pointer(contractAutoOrder.OpenedQuantity),
-		OpenAveragePrice:      nullabledecimal.Pointer(contractAutoOrder.OpenAveragePrice),
-		StopLossPrice:         nullabledecimal.Pointer(contractAutoOrder.StopLossPrice),
-		TakeProfitPrice:       nullabledecimal.Pointer(contractAutoOrder.TakeProfitPrice),
-		ProtectionMissing:     contractAutoOrder.ProtectionMissing,
-		Reason:                contractAutoOrder.Reason,
+		ReferencePrice:        nullabledecimal.Pointer(c.ReferencePrice),
+		RequestedQuantity:     nullabledecimal.Pointer(c.OpenQuantity),
+		EntryLimitPrice:       nullabledecimal.Pointer(c.EntryLimitPrice),
+		EntryExecutedQuantity: nullabledecimal.Pointer(c.EntryExecutedQuantity),
+		EntryStatus:           c.EntryStatus,
+		ClosedQuantity:        nullabledecimal.Pointer(c.ClosedQuantity),
+		CloseAveragePrice:     nullabledecimal.Pointer(c.CloseAveragePrice),
+		OpenedQuantity:        nullabledecimal.Pointer(c.OpenedQuantity),
+		OpenAveragePrice:      nullabledecimal.Pointer(c.OpenAveragePrice),
+		StopLossPrice:         nullabledecimal.Pointer(c.StopLossPrice),
+		TakeProfitPrice:       nullabledecimal.Pointer(c.TakeProfitPrice),
+		ProtectionMissing:     c.ProtectionMissing,
+		Reason:                c.Reason,
 	}
-	if contractAutoOrder.ReferencePrice.Valid {
-		resultDto.EntrySlippageTolerancePercentage = &contractAutoOrder.EntrySlippageTolerancePercentage
+	if c.ReferencePrice.Valid {
+		resultDto.EntrySlippageTolerancePercentage = &c.EntrySlippageTolerancePercentage
 	}
-	if contractAutoOrder.OpenDone {
-		resultDto.OpenedDirection = contractAutoOrder.TargetPosition
+	if c.OpenDone {
+		resultDto.OpenedDirection = c.TargetPosition
 	}
-	if contractAutoOrder.Outcome != "" {
-		resultDto.Status = contractAutoOrder.Outcome
+	if c.Outcome != "" {
+		resultDto.Status = c.Outcome
 	}
 
 	return resultDto

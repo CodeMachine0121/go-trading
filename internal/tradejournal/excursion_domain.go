@@ -24,7 +24,7 @@ func NewTradeExcursionDomain(
 }
 
 // ExcursionFor is not computed where only a summary was asked for, and unavailable when the market left no candles for the holding.
-func (excursionDomain TradeExcursionDomain) ExcursionFor(
+func (t TradeExcursionDomain) ExcursionFor(
 	extremesRequested bool, priceExtremes kcandle.PriceExtremesVo,
 ) TradeExcursionDto {
 	if !extremesRequested {
@@ -36,12 +36,12 @@ func (excursionDomain TradeExcursionDomain) ExcursionFor(
 
 	adversePrice := priceExtremes.LowestPrice
 	favorablePrice := priceExtremes.HighestPrice
-	if excursionDomain.direction == position.PositionDirectionShort {
+	if t.direction == position.PositionDirectionShort {
 		adversePrice, favorablePrice = favorablePrice, adversePrice
 	}
 
-	adverseProfit := excursionDomain.ledger.ProfitAt(excursionDomain.direction, adversePrice)
-	favorableProfit := excursionDomain.ledger.ProfitAt(excursionDomain.direction, favorablePrice)
+	adverseProfit := t.ledger.ProfitAt(t.direction, adversePrice)
+	favorableProfit := t.ledger.ProfitAt(t.direction, favorablePrice)
 
 	return TradeExcursionDto{
 		Available:          true,
@@ -49,7 +49,7 @@ func (excursionDomain TradeExcursionDomain) ExcursionFor(
 		FavorablePrice:     favorablePrice,
 		AdverseProfit:      adverseProfit,
 		FavorableProfit:    favorableProfit,
-		AdverseRMultiple:   excursionDomain.plannedRisk.RMultipleOf(adverseProfit),
-		FavorableRMultiple: excursionDomain.plannedRisk.RMultipleOf(favorableProfit),
+		AdverseRMultiple:   t.plannedRisk.RMultipleOf(adverseProfit),
+		FavorableRMultiple: t.plannedRisk.RMultipleOf(favorableProfit),
 	}
 }

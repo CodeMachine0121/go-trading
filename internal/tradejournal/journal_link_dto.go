@@ -28,8 +28,8 @@ type JournalLinkRoundDto struct {
 }
 
 // IsContract tells which journal the round belongs to; a round of an unknown kind belongs to the spot journal.
-func (roundDto JournalLinkRoundDto) IsContract() bool {
-	marketDataKind, _ := market.NewMarketDataKindDomain(roundDto.MarketDataKind)
+func (j JournalLinkRoundDto) IsContract() bool {
+	marketDataKind, _ := market.NewMarketDataKindDomain(j.MarketDataKind)
 
 	return marketDataKind.IsContract()
 }

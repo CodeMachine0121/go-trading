@@ -7,8 +7,8 @@ type followEntryStep struct {
 	run *orderRun
 }
 
-func (step followEntryStep) take(callContext context.Context) (contractAutoOrderStepOutcome, error) {
-	run := step.run
+func (f followEntryStep) take(callContext context.Context) (contractAutoOrderStepOutcome, error) {
+	run := f.run
 	now := run.useCase.now()
 	if run.unsealable {
 		return run.settle(callContext, run.order.SettledUnsealable(now))
@@ -23,17 +23,17 @@ func (step followEntryStep) take(callContext context.Context) (contractAutoOrder
 		return run.fail(callContext, findCall)
 	}
 
-	return step.actOn(callContext, state)
+	return f.actOn(callContext, state)
 }
 
 // actOn resolves an entry order that will execute no more; a working one either waits for the next look or, once it must come down, is cancelled and resolved by what it filled.
 // A cancel the venue cannot place means the order is no longer open, so it is looked up again; a cancel with no clear answer waits and is tried again.
-func (step followEntryStep) actOn(
+func (f followEntryStep) actOn(
 	callContext context.Context, state ContractOrderStateVo,
 ) (contractAutoOrderStepOutcome, error) {
-	run := step.run
+	run := f.run
 	if state.Progress != ContractOrderWorking {
-		return step.resolve(callContext, state)
+		return f.resolve(callContext, state)
 	}
 
 	now := run.useCase.now()
@@ -59,14 +59,14 @@ func (step followEntryStep) actOn(
 		return stepWaits, run.useCase.progressWriter.save(callContext, run.order.AwaitingEntry(cancelledState, now))
 	}
 
-	return step.resolve(callContext, cancelledState)
+	return f.resolve(callContext, cancelledState)
 }
 
 // resolve records what an entry order that will execute no more filled as the bot's position, or settles the order as unfilled.
-func (step followEntryStep) resolve(
+func (f followEntryStep) resolve(
 	callContext context.Context, state ContractOrderStateVo,
 ) (contractAutoOrderStepOutcome, error) {
-	run := step.run
+	run := f.run
 	resolvedOrder, resolvedPosition, settled := run.order.ResolveEntry(run.position, state, run.tickSize, run.useCase.now())
 	if settled {
 		return run.settle(callContext, resolvedOrder)

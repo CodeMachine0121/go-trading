@@ -39,9 +39,9 @@ func NewTradeDistributionDomain(bars []TradeDistributionBarVo) TradeDistribution
 }
 
 // Of keeps the bars nothing fell into, so the picture always has the same ones.
-func (distributionDomain TradeDistributionDomain) Of(figures TradeFiguresDomain) []TradeDistributionBarDto {
-	barDtos := make([]TradeDistributionBarDto, 0, len(distributionDomain.bars))
-	for _, bar := range distributionDomain.bars {
+func (t TradeDistributionDomain) Of(figures TradeFiguresDomain) []TradeDistributionBarDto {
+	barDtos := make([]TradeDistributionBarDto, 0, len(t.bars))
+	for _, bar := range t.bars {
 		barDto := TradeDistributionBarDto{Label: bar.Label}
 		for _, figure := range figures {
 			if figure > bar.Above && figure <= bar.UpTo {
@@ -68,14 +68,14 @@ func NewSpotTradeStatisticsDomain(period string, closedTrades []SpotTradeRecordD
 	return SpotTradeStatisticsDomain{period: period, results: NewTradeResultsDomain(closedTrades).InClosingOrder()}
 }
 
-func (statisticsDomain SpotTradeStatisticsDomain) Statistics() SpotTradeStatisticsDto {
+func (s SpotTradeStatisticsDomain) Statistics() SpotTradeStatisticsDto {
 	statisticsDto := SpotTradeStatisticsDto{
-		Period:  statisticsDomain.period,
+		Period:  s.period,
 		Markets: make([]SpotTradeMarketStatisticsDto, 0, len(spotTradeStatisticsMarkets)),
 	}
 
 	for _, statisticsMarket := range spotTradeStatisticsMarkets {
-		marketTrades := slices.DeleteFunc(slices.Clone(statisticsDomain.results.Trades()), func(trade SpotTradeRecordDto) bool {
+		marketTrades := slices.DeleteFunc(slices.Clone(s.results.Trades()), func(trade SpotTradeRecordDto) bool {
 			return trade.Market != string(statisticsMarket)
 		})
 		statisticsDto.Markets = append(statisticsDto.Markets,
@@ -97,12 +97,12 @@ func NewSpotTradeMarketStatisticsDomain(
 	return SpotTradeMarketStatisticsDomain{market: statisticsMarket, trades: orderedTrades}
 }
 
-func (statisticsDomain SpotTradeMarketStatisticsDomain) Statistics() SpotTradeMarketStatisticsDto {
-	tally := NewTradeResultsDomain(statisticsDomain.trades).Tally()
+func (s SpotTradeMarketStatisticsDomain) Statistics() SpotTradeMarketStatisticsDto {
+	tally := NewTradeResultsDomain(s.trades).Tally()
 
 	return SpotTradeMarketStatisticsDto{
-		Market:                         string(statisticsDomain.market),
-		Currency:                       NewSpotTradeMarketDomain(string(statisticsDomain.market)).Currency(),
+		Market:                         string(s.market),
+		Currency:                       NewSpotTradeMarketDomain(string(s.market)).Currency(),
 		ClosedTradeCount:               tally.TradeCount(),
 		WinCount:                       tally.WinCount(),
 		WinRate:                        tally.WinRate(),
@@ -111,9 +111,9 @@ func (statisticsDomain SpotTradeMarketStatisticsDomain) Statistics() SpotTradeMa
 		ProfitFactor:                   tally.ProfitFactor(),
 		AverageRMultiple:               tally.AverageRMultiple(),
 		RTradeCount:                    tally.RMultipleTradeCount(),
-		CumulativeProfit:               statisticsDomain.CumulativeProfit(),
+		CumulativeProfit:               s.CumulativeProfit(),
 		ReturnDistribution:             spotTradeReturnBars.Of(tally.ReturnRates()),
-		MistakeCosts:                   statisticsDomain.MistakeCosts(),
+		MistakeCosts:                   s.MistakeCosts(),
 		WithTradingStrategy:            tally.FollowingATradingStrategy(true).ToSpotGroupDto(),
 		SelfJudged:                     tally.FollowingATradingStrategy(false).ToSpotGroupDto(),
 		AverageEntrySlippagePercentage: tally.AverageEntrySlippagePercentage(),
@@ -121,10 +121,10 @@ func (statisticsDomain SpotTradeMarketStatisticsDomain) Statistics() SpotTradeMa
 	}
 }
 
-func (statisticsDomain SpotTradeMarketStatisticsDomain) CumulativeProfit() []SpotTradeCumulativeProfitPointDto {
+func (s SpotTradeMarketStatisticsDomain) CumulativeProfit() []SpotTradeCumulativeProfitPointDto {
 	points := []SpotTradeCumulativeProfitPointDto{}
 	cumulativeNetProfit := decimal.Zero
-	for _, trade := range statisticsDomain.trades {
+	for _, trade := range s.trades {
 		cumulativeNetProfit = cumulativeNetProfit.Add(trade.Outcome.NetProfit)
 		points = append(points, SpotTradeCumulativeProfitPointDto{
 			TradeID:             trade.ID,
@@ -138,10 +138,10 @@ func (statisticsDomain SpotTradeMarketStatisticsDomain) CumulativeProfit() []Spo
 }
 
 // MistakeCosts puts the costliest mistake first; a trade with several mistakes counts towards each.
-func (statisticsDomain SpotTradeMarketStatisticsDomain) MistakeCosts() []SpotTradeMistakeCostDto {
+func (s SpotTradeMarketStatisticsDomain) MistakeCosts() []SpotTradeMistakeCostDto {
 	mistakeTags := []TradeTagDto{}
 	tradesByTag := map[uint][]SpotTradeRecordDto{}
-	for _, trade := range statisticsDomain.trades {
+	for _, trade := range s.trades {
 		for _, mistakeTag := range trade.MistakeTags {
 			if _, isListed := tradesByTag[mistakeTag.ID]; !isListed {
 				mistakeTags = append(mistakeTags, mistakeTag)
@@ -179,11 +179,11 @@ func NewContractTradeStatisticsDomain(period string, closedTrades []ContractTrad
 	return ContractTradeStatisticsDomain{period: period, results: NewTradeResultsDomain(closedTrades).InClosingOrder()}
 }
 
-func (statisticsDomain ContractTradeStatisticsDomain) Statistics() ContractTradeStatisticsDto {
-	tally := statisticsDomain.results.Tally()
+func (c ContractTradeStatisticsDomain) Statistics() ContractTradeStatisticsDto {
+	tally := c.results.Tally()
 
 	return ContractTradeStatisticsDto{
-		Period:                         statisticsDomain.period,
+		Period:                         c.period,
 		ClosedTradeCount:               tally.TradeCount(),
 		WinCount:                       tally.WinCount(),
 		WinRate:                        tally.WinRate(),
@@ -191,22 +191,22 @@ func (statisticsDomain ContractTradeStatisticsDomain) Statistics() ContractTrade
 		AverageRMultiple:               tally.AverageRMultiple(),
 		ProfitFactor:                   tally.ProfitFactor(),
 		RExcludedCount:                 tally.TradeCount() - tally.RMultipleTradeCount(),
-		CumulativeR:                    statisticsDomain.CumulativeR(),
+		CumulativeR:                    c.CumulativeR(),
 		RDistribution:                  contractTradeRBars.Of(tally.RMultiples()),
-		MistakeCosts:                   statisticsDomain.MistakeCosts(),
+		MistakeCosts:                   c.MistakeCosts(),
 		WithTradingStrategy:            tally.FollowingATradingStrategy(true).ToContractGroupDto(),
 		SelfJudged:                     tally.FollowingATradingStrategy(false).ToContractGroupDto(),
 		AverageEntrySlippagePercentage: tally.AverageEntrySlippagePercentage(),
 		EntrySlippageTradeCount:        tally.EntrySlippageTradeCount(),
-		FeeToGrossProfitRatio:          statisticsDomain.FeeToGrossProfitRatio(),
+		FeeToGrossProfitRatio:          c.FeeToGrossProfitRatio(),
 	}
 }
 
 // CumulativeR leaves out trades without an R, as MistakeCosts does.
-func (statisticsDomain ContractTradeStatisticsDomain) CumulativeR() []ContractTradeCumulativeRPointDto {
+func (c ContractTradeStatisticsDomain) CumulativeR() []ContractTradeCumulativeRPointDto {
 	points := []ContractTradeCumulativeRPointDto{}
 	cumulativeRMultiple := 0.0
-	for _, trade := range statisticsDomain.results.Trades() {
+	for _, trade := range c.results.Trades() {
 		if trade.Outcome.RMultiple == nil {
 			continue
 		}
@@ -224,9 +224,9 @@ func (statisticsDomain ContractTradeStatisticsDomain) CumulativeR() []ContractTr
 }
 
 // MistakeCosts puts the costliest mistake first; a trade with several mistakes counts towards each.
-func (statisticsDomain ContractTradeStatisticsDomain) MistakeCosts() []ContractTradeMistakeCostDto {
+func (c ContractTradeStatisticsDomain) MistakeCosts() []ContractTradeMistakeCostDto {
 	mistakeCosts := []ContractTradeMistakeCostDto{}
-	for _, trade := range statisticsDomain.results.Trades() {
+	for _, trade := range c.results.Trades() {
 		if trade.Outcome.RMultiple == nil {
 			continue
 		}
@@ -252,10 +252,10 @@ func (statisticsDomain ContractTradeStatisticsDomain) MistakeCosts() []ContractT
 
 // FeeToGrossProfitRatio sets the fees and the funding paid on every trade against what the winning ones made before costs;
 // it is nil when none did.
-func (statisticsDomain ContractTradeStatisticsDomain) FeeToGrossProfitRatio() *float64 {
+func (c ContractTradeStatisticsDomain) FeeToGrossProfitRatio() *float64 {
 	costs := decimal.Zero
 	winningGrossProfit := decimal.Zero
-	for _, trade := range statisticsDomain.results.Trades() {
+	for _, trade := range c.results.Trades() {
 		outcome := trade.Outcome
 		costs = costs.Add(outcome.TotalFee)
 		if outcome.Funding.Available && outcome.Funding.Amount.IsNegative() {

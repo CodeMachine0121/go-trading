@@ -21,7 +21,7 @@ func NewContractTradeFundingDomain(
 }
 
 // FundingFor reports no data when a settlement was due inside the holding window yet none is stored, rather than a misleading zero.
-func (fundingDomain ContractTradeFundingDomain) FundingFor(
+func (c ContractTradeFundingDomain) FundingFor(
 	facts ContractTradeMarketFactsVo,
 ) ContractTradeFundingDto {
 	if len(facts.FundingSettlements) == 0 {
@@ -35,19 +35,19 @@ func (fundingDomain ContractTradeFundingDomain) FundingFor(
 	received := decimal.Zero
 	settlementCount := 0
 	for _, settlement := range facts.FundingSettlements {
-		openQuantity := fundingDomain.ledger.PositionAt(settlement.SettlementTime)
+		openQuantity := c.ledger.PositionAt(settlement.SettlementTime)
 		if !openQuantity.IsPositive() {
 			continue
 		}
 
 		// A missing mark only affects the venue's earliest settlements, long before any journal trade; the entry average stands in.
-		markPrice := fundingDomain.ledger.AverageEntryPrice()
+		markPrice := c.ledger.AverageEntryPrice()
 		if settlement.MarkPrice.Valid {
 			markPrice = settlement.MarkPrice.Decimal
 		}
 
 		payment := openQuantity.Mul(markPrice).Mul(settlement.FundingRate)
-		if fundingDomain.direction == position.PositionDirectionShort {
+		if c.direction == position.PositionDirectionShort {
 			received = received.Add(payment)
 		} else {
 			received = received.Sub(payment)

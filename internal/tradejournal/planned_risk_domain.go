@@ -22,17 +22,17 @@ func NewPlannedRiskDomain(
 	return PlannedRiskDomain{risk: decimal.NullDecimal{Decimal: distance.Mul(enteredQuantity), Valid: true}}
 }
 
-func (plannedRiskDomain PlannedRiskDomain) Value() decimal.NullDecimal {
-	return plannedRiskDomain.risk
+func (p PlannedRiskDomain) Value() decimal.NullDecimal {
+	return p.risk
 }
 
 // RMultipleOf is nil without a positive risk, since there is then no unit to measure in.
-func (plannedRiskDomain PlannedRiskDomain) RMultipleOf(profit decimal.Decimal) *float64 {
-	if !plannedRiskDomain.risk.Valid || !plannedRiskDomain.risk.Decimal.IsPositive() {
+func (p PlannedRiskDomain) RMultipleOf(profit decimal.Decimal) *float64 {
+	if !p.risk.Valid || !p.risk.Decimal.IsPositive() {
 		return nil
 	}
 
-	rMultiple := profit.Div(plannedRiskDomain.risk.Decimal).InexactFloat64()
+	rMultiple := profit.Div(p.risk.Decimal).InexactFloat64()
 
 	return &rMultiple
 }

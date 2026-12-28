@@ -34,33 +34,33 @@ type StrategyBotWatchedSymbol struct {
 	CreatedAt                   time.Time       `gorm:"column:created_at;type:timestamptz;not null"`
 }
 
-func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) TableName() string {
+func (s StrategyBotWatchedSymbol) TableName() string {
 	return "StrategyBotWatchedSymbols"
 }
 
-func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) ToAutoOrderPositionVo() autoorder.AutoOrderPositionVo {
+func (s StrategyBotWatchedSymbol) ToAutoOrderPositionVo() autoorder.AutoOrderPositionVo {
 	return autoorder.AutoOrderPositionVo{
-		Direction:          position.TargetPositionVo(strategyBotWatchedSymbol.AutoOrderPositionDirection),
-		Quantity:           strategyBotWatchedSymbol.AutoOrderPositionQuantity,
-		StopLossClientID:   strategyBotWatchedSymbol.AutoOrderStopLossClientID,
-		TakeProfitClientID: strategyBotWatchedSymbol.AutoOrderTakeProfitClientID,
+		Direction:          position.TargetPositionVo(s.AutoOrderPositionDirection),
+		Quantity:           s.AutoOrderPositionQuantity,
+		StopLossClientID:   s.AutoOrderStopLossClientID,
+		TakeProfitClientID: s.AutoOrderTakeProfitClientID,
 	}
 }
 
-func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) ToAutoOrderPositionDto() autoorder.AutoOrderPositionDto {
+func (s StrategyBotWatchedSymbol) ToAutoOrderPositionDto() autoorder.AutoOrderPositionDto {
 	return autoorder.AutoOrderPositionDto{
-		Direction: strategyBotWatchedSymbol.AutoOrderPositionDirection,
-		Quantity:  strategyBotWatchedSymbol.AutoOrderPositionQuantity,
+		Direction: s.AutoOrderPositionDirection,
+		Quantity:  s.AutoOrderPositionQuantity,
 	}
 }
 
-func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) ToDto() StrategyBotWatchedSymbolDto {
+func (s StrategyBotWatchedSymbol) ToDto() StrategyBotWatchedSymbolDto {
 	return StrategyBotWatchedSymbolDto{
-		Symbol:               strategyBotWatchedSymbol.Symbol,
-		AllocationPercentage: strategyBotWatchedSymbol.AllocationPercentage,
-		LastSentSignal:       strategyBotWatchedSymbol.LastSentSignal,
-		LastOpinion:          strategyBotWatchedSymbol.LastOpinion,
-		Conflicting:          strategyBotWatchedSymbol.Conflicting,
-		HaltReason:           strategyBotWatchedSymbol.HaltReason,
+		Symbol:               s.Symbol,
+		AllocationPercentage: s.AllocationPercentage,
+		LastSentSignal:       s.LastSentSignal,
+		LastOpinion:          s.LastOpinion,
+		Conflicting:          s.Conflicting,
+		HaltReason:           s.HaltReason,
 	}
 }

@@ -39,17 +39,17 @@ func NewContractTradeOutcomeDomain(
 }
 
 // WithTradingRules asks for a liquidation estimate; hasTradingRules false means the symbol has no specification yet.
-func (outcomeDomain ContractTradeOutcomeDomain) WithTradingRules(
+func (c ContractTradeOutcomeDomain) WithTradingRules(
 	tradingRules position.ContractTradingRulesDomain, hasTradingRules bool,
 ) ContractTradeOutcomeDomain {
-	outcomeDomain.liquidation = outcomeDomain.liquidation.WithTradingRules(tradingRules, hasTradingRules)
+	c.liquidation = c.liquidation.WithTradingRules(tradingRules, hasTradingRules)
 
-	return outcomeDomain
+	return c
 }
 
-func (outcomeDomain ContractTradeOutcomeDomain) Outcome() ContractTradeOutcomeDto {
-	ledger, figures, funding := outcomeDomain.ledger, outcomeDomain.figures, outcomeDomain.funding
-	isHeld := outcomeDomain.record.IsOpen()
+func (c ContractTradeOutcomeDomain) Outcome() ContractTradeOutcomeDto {
+	ledger, figures, funding := c.ledger, c.figures, c.funding
+	isHeld := c.record.IsOpen()
 
 	totalFee := ledger.TotalFee()
 	netProfit := figures.GrossProfit().Sub(totalFee)
@@ -58,12 +58,12 @@ func (outcomeDomain ContractTradeOutcomeDomain) Outcome() ContractTradeOutcomeDt
 	}
 
 	entryNotional := ledger.EntryValue()
-	entryMargin := entryNotional.DivRound(outcomeDomain.record.EntryLeverage(), averagePriceScale)
+	entryMargin := entryNotional.DivRound(c.record.EntryLeverage(), averagePriceScale)
 
 	outcomeDto := ContractTradeOutcomeDto{
 		GrossProfit:                figures.GrossProfit(),
 		TotalFee:                   totalFee,
-		FeeRateMissing:             outcomeDomain.record.IsFeeRateMissing(),
+		FeeRateMissing:             c.record.IsFeeRateMissing(),
 		Funding:                    funding,
 		NetProfit:                  netProfit,
 		NetProfitExcludesFunding:   !funding.Available,
@@ -73,8 +73,8 @@ func (outcomeDomain ContractTradeOutcomeDomain) Outcome() ContractTradeOutcomeDt
 		Excursion:                  figures.Excursion(),
 		ProfitCaptureRate:          figures.ProfitCaptureRate(),
 		FloatingProfit:             figures.FloatingProfit(),
-		LiquidationPrice:           outcomeDomain.liquidation.Estimate(isHeld),
-		EntrySlippagePercentage:    figures.EntrySlippagePercentage(outcomeDomain.record.record.SourceReferencePrice),
+		LiquidationPrice:           c.liquidation.Estimate(isHeld),
+		EntrySlippagePercentage:    figures.EntrySlippagePercentage(c.record.record.SourceReferencePrice),
 		EntryNotional:              entryNotional,
 		EntryMargin:                entryMargin,
 		ImplausibleFeeFillIDs:      ledger.ImplausibleFeeFillIDs(contractPlausibleFeeRateBand),

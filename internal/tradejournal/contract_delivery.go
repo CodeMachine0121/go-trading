@@ -30,17 +30,17 @@ func NewContractTradeRecordHandler(
 	}
 }
 
-func (recordHandler *ContractTradeRecordHandler) RecordTrade(ginContext *gin.Context) {
+func (h *ContractTradeRecordHandler) RecordTrade(ginContext *gin.Context) {
 	var recordRequest ContractTradeRecordRequest
 	if bindError := ginContext.ShouldBindJSON(&recordRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalUseCase.RecordTrade(
+	recordDto, err := h.contractTradeJournalUseCase.RecordTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), recordRequest.ToWriteDto())
 	if err != nil {
-		recordHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -48,10 +48,10 @@ func (recordHandler *ContractTradeRecordHandler) RecordTrade(ginContext *gin.Con
 }
 
 // ListTrades reads limit leniently: an unreadable limit falls back to the default rather than failing the list.
-func (recordHandler *ContractTradeRecordHandler) ListTrades(ginContext *gin.Context) {
+func (h *ContractTradeRecordHandler) ListTrades(ginContext *gin.Context) {
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 
-	pageDto, err := recordHandler.contractTradeJournalUseCase.ListTrades(
+	pageDto, err := h.contractTradeJournalUseCase.ListTrades(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), TradeListQueryDto{
 			Status: ginContext.Query("status"),
 			Symbol: ginContext.Query("symbol"),
@@ -59,18 +59,18 @@ func (recordHandler *ContractTradeRecordHandler) ListTrades(ginContext *gin.Cont
 			Limit:  limit,
 		})
 	if err != nil {
-		recordHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, pageDto)
 }
 
-func (recordHandler *ContractTradeRecordHandler) GetStatistics(ginContext *gin.Context) {
-	statisticsDto, err := recordHandler.contractTradeJournalUseCase.GetStatistics(
+func (h *ContractTradeRecordHandler) GetStatistics(ginContext *gin.Context) {
+	statisticsDto, err := h.contractTradeJournalUseCase.GetStatistics(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), ginContext.Query("period"))
 	if err != nil {
-		recordHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -78,45 +78,45 @@ func (recordHandler *ContractTradeRecordHandler) GetStatistics(ginContext *gin.C
 }
 
 // PrepareJournalLink records nothing; it only reads what the link would fill in.
-func (recordHandler *ContractTradeRecordHandler) PrepareJournalLink(ginContext *gin.Context) {
-	prefillDto, err := recordHandler.contractTradeJournalUseCase.PrepareJournalLink(
+func (h *ContractTradeRecordHandler) PrepareJournalLink(ginContext *gin.Context) {
+	prefillDto, err := h.contractTradeJournalUseCase.PrepareJournalLink(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), ginContext.Param("identifier"))
 	if err != nil {
-		recordHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, prefillDto)
 }
 
-func (recordHandler *ContractTradeRecordHandler) GetTrade(ginContext *gin.Context) {
-	id, idIsReadable := recordHandler.readID(ginContext, "id")
+func (h *ContractTradeRecordHandler) GetTrade(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalUseCase.GetTrade(
+	recordDto, err := h.contractTradeJournalUseCase.GetTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
-	recordHandler.respondWithTrade(ginContext, recordDto, err)
+	h.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordHandler *ContractTradeRecordHandler) DeleteTrade(ginContext *gin.Context) {
-	id, idIsReadable := recordHandler.readID(ginContext, "id")
+func (h *ContractTradeRecordHandler) DeleteTrade(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	if err := recordHandler.contractTradeJournalUseCase.DeleteTrade(
+	if err := h.contractTradeJournalUseCase.DeleteTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
-		recordHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.Status(http.StatusNoContent)
 }
 
-func (recordHandler *ContractTradeRecordHandler) AddFill(ginContext *gin.Context) {
-	id, idIsReadable := recordHandler.readID(ginContext, "id")
+func (h *ContractTradeRecordHandler) AddFill(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
@@ -127,13 +127,13 @@ func (recordHandler *ContractTradeRecordHandler) AddFill(ginContext *gin.Context
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalUseCase.AddFill(
+	recordDto, err := h.contractTradeJournalUseCase.AddFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillRequest.ToWriteDto())
-	recordHandler.respondWithTrade(ginContext, recordDto, err)
+	h.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordHandler *ContractTradeRecordHandler) AddFills(ginContext *gin.Context) {
-	id, idIsReadable := recordHandler.readID(ginContext, "id")
+func (h *ContractTradeRecordHandler) AddFills(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
@@ -144,17 +144,17 @@ func (recordHandler *ContractTradeRecordHandler) AddFills(ginContext *gin.Contex
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalUseCase.AddFills(
+	recordDto, err := h.contractTradeJournalUseCase.AddFills(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, batchRequest.ToWriteDtos())
-	recordHandler.respondWithTrade(ginContext, recordDto, err)
+	h.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordHandler *ContractTradeRecordHandler) AmendFill(ginContext *gin.Context) {
-	id, idIsReadable := recordHandler.readID(ginContext, "id")
+func (h *ContractTradeRecordHandler) AmendFill(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
-	fillID, fillIDIsReadable := recordHandler.readID(ginContext, "fillId")
+	fillID, fillIDIsReadable := h.readID(ginContext, "fillId")
 	if !fillIDIsReadable {
 		return
 	}
@@ -165,28 +165,28 @@ func (recordHandler *ContractTradeRecordHandler) AmendFill(ginContext *gin.Conte
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalUseCase.AmendFill(
+	recordDto, err := h.contractTradeJournalUseCase.AmendFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillID, fillRequest.ToWriteDto())
-	recordHandler.respondWithTrade(ginContext, recordDto, err)
+	h.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordHandler *ContractTradeRecordHandler) RemoveFill(ginContext *gin.Context) {
-	id, idIsReadable := recordHandler.readID(ginContext, "id")
+func (h *ContractTradeRecordHandler) RemoveFill(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
-	fillID, fillIDIsReadable := recordHandler.readID(ginContext, "fillId")
+	fillID, fillIDIsReadable := h.readID(ginContext, "fillId")
 	if !fillIDIsReadable {
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalUseCase.RemoveFill(
+	recordDto, err := h.contractTradeJournalUseCase.RemoveFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillID)
-	recordHandler.respondWithTrade(ginContext, recordDto, err)
+	h.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordHandler *ContractTradeRecordHandler) AmendPlan(ginContext *gin.Context) {
-	id, idIsReadable := recordHandler.readID(ginContext, "id")
+func (h *ContractTradeRecordHandler) AmendPlan(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
@@ -197,13 +197,13 @@ func (recordHandler *ContractTradeRecordHandler) AmendPlan(ginContext *gin.Conte
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalUseCase.AmendPlan(
+	recordDto, err := h.contractTradeJournalUseCase.AmendPlan(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, planRequest.ToWriteDto())
-	recordHandler.respondWithTrade(ginContext, recordDto, err)
+	h.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordHandler *ContractTradeRecordHandler) AddNote(ginContext *gin.Context) {
-	id, idIsReadable := recordHandler.readID(ginContext, "id")
+func (h *ContractTradeRecordHandler) AddNote(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
@@ -214,13 +214,13 @@ func (recordHandler *ContractTradeRecordHandler) AddNote(ginContext *gin.Context
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalUseCase.AddNote(
+	recordDto, err := h.contractTradeJournalUseCase.AddNote(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, noteRequest.Content)
-	recordHandler.respondWithTrade(ginContext, recordDto, err)
+	h.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordHandler *ContractTradeRecordHandler) WriteReview(ginContext *gin.Context) {
-	id, idIsReadable := recordHandler.readID(ginContext, "id")
+func (h *ContractTradeRecordHandler) WriteReview(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
@@ -231,13 +231,13 @@ func (recordHandler *ContractTradeRecordHandler) WriteReview(ginContext *gin.Con
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalUseCase.WriteReview(
+	recordDto, err := h.contractTradeJournalUseCase.WriteReview(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, reviewRequest.ToWriteDto())
-	recordHandler.respondWithTrade(ginContext, recordDto, err)
+	h.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordHandler *ContractTradeRecordHandler) AssignSetupTags(ginContext *gin.Context) {
-	id, idIsReadable := recordHandler.readID(ginContext, "id")
+func (h *ContractTradeRecordHandler) AssignSetupTags(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
@@ -248,32 +248,32 @@ func (recordHandler *ContractTradeRecordHandler) AssignSetupTags(ginContext *gin
 		return
 	}
 
-	recordDto, err := recordHandler.contractTradeJournalUseCase.AssignSetupTags(
+	recordDto, err := h.contractTradeJournalUseCase.AssignSetupTags(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, setupTagsRequest.SetupTagIDs)
-	recordHandler.respondWithTrade(ginContext, recordDto, err)
+	h.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordHandler *ContractTradeRecordHandler) CompareWithBacktest(ginContext *gin.Context) {
-	tradingStrategyID, idIsReadable := recordHandler.readID(ginContext, "id")
+func (h *ContractTradeRecordHandler) CompareWithBacktest(ginContext *gin.Context) {
+	tradingStrategyID, idIsReadable := h.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	comparisonDto, err := recordHandler.contractTradeLiveComparisonUseCase.CompareWithBacktest(
+	comparisonDto, err := h.contractTradeLiveComparisonUseCase.CompareWithBacktest(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), tradingStrategyID)
 	if err != nil {
-		recordHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, comparisonDto)
 }
 
-func (recordHandler *ContractTradeRecordHandler) respondWithTrade(
+func (h *ContractTradeRecordHandler) respondWithTrade(
 	ginContext *gin.Context, recordDto ContractTradeRecordDto, err error,
 ) {
 	if err != nil {
-		recordHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -281,7 +281,7 @@ func (recordHandler *ContractTradeRecordHandler) respondWithTrade(
 }
 
 // readID answers a bad request itself for zero, unreadable or wider-than-column identifiers; false means the response was already sent.
-func (recordHandler *ContractTradeRecordHandler) readID(ginContext *gin.Context, name string) (uint, bool) {
+func (h *ContractTradeRecordHandler) readID(ginContext *gin.Context, name string) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param(name), 10, strconv.IntSize)
 	if parseError != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "識別碼必須是正整數"})
@@ -291,7 +291,7 @@ func (recordHandler *ContractTradeRecordHandler) readID(ginContext *gin.Context,
 	return uint(id), true
 }
 
-func (recordHandler *ContractTradeRecordHandler) respondWithError(ginContext *gin.Context, err error) {
+func (h *ContractTradeRecordHandler) respondWithError(ginContext *gin.Context, err error) {
 	if errors.Is(err, ErrContractTradeValidation) || errors.Is(err, ErrContractTradeLocked) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
@@ -329,17 +329,17 @@ type ContractTradeRecordRequest struct {
 	AdditionalFills []ContractTradeFillRequest `json:"additionalFills"`
 }
 
-func (recordRequest ContractTradeRecordRequest) ToWriteDto() ContractTradeRecordWriteDto {
+func (c ContractTradeRecordRequest) ToWriteDto() ContractTradeRecordWriteDto {
 	return ContractTradeRecordWriteDto{
-		Symbol:                recordRequest.Symbol,
-		Direction:             recordRequest.Direction,
-		Leverage:              recordRequest.Leverage.ToDecimal(),
-		FirstEntryFill:        recordRequest.FirstEntryFill.ToWriteDto(),
-		Plan:                  recordRequest.Plan.ToWriteDto(),
-		TradingStrategyID:     recordRequest.TradingStrategyID,
-		SetupTagIDs:           recordRequest.SetupTagIDs,
-		JournalLinkIdentifier: recordRequest.JournalLinkIdentifier,
-		AdditionalFills:       ContractTradeFillBatchRequest{Fills: recordRequest.AdditionalFills}.ToWriteDtos(),
+		Symbol:                c.Symbol,
+		Direction:             c.Direction,
+		Leverage:              c.Leverage.ToDecimal(),
+		FirstEntryFill:        c.FirstEntryFill.ToWriteDto(),
+		Plan:                  c.Plan.ToWriteDto(),
+		TradingStrategyID:     c.TradingStrategyID,
+		SetupTagIDs:           c.SetupTagIDs,
+		JournalLinkIdentifier: c.JournalLinkIdentifier,
+		AdditionalFills:       ContractTradeFillBatchRequest{Fills: c.AdditionalFills}.ToWriteDtos(),
 	}
 }
 
@@ -348,9 +348,9 @@ type ContractTradeFillBatchRequest struct {
 	Fills []ContractTradeFillRequest `json:"fills"`
 }
 
-func (batchRequest ContractTradeFillBatchRequest) ToWriteDtos() []ContractTradeFillWriteDto {
-	fillDtos := make([]ContractTradeFillWriteDto, 0, len(batchRequest.Fills))
-	for _, fillRequest := range batchRequest.Fills {
+func (c ContractTradeFillBatchRequest) ToWriteDtos() []ContractTradeFillWriteDto {
+	fillDtos := make([]ContractTradeFillWriteDto, 0, len(c.Fills))
+	for _, fillRequest := range c.Fills {
 		fillDtos = append(fillDtos, fillRequest.ToWriteDto())
 	}
 
@@ -368,14 +368,14 @@ type ContractTradeFillRequest struct {
 	Fee submitteddecimal.OptionalSubmittedDecimalVo `json:"fee"`
 }
 
-func (fillRequest ContractTradeFillRequest) ToWriteDto() ContractTradeFillWriteDto {
+func (c ContractTradeFillRequest) ToWriteDto() ContractTradeFillWriteDto {
 	return ContractTradeFillWriteDto{
-		Kind:      fillRequest.Kind,
-		FilledAt:  fillRequest.FilledAt,
-		Price:     fillRequest.Price.ToDecimal(),
-		Quantity:  fillRequest.Quantity.ToDecimal(),
-		Liquidity: fillRequest.Liquidity,
-		Fee:       fillRequest.Fee.ToNullDecimal(),
+		Kind:      c.Kind,
+		FilledAt:  c.FilledAt,
+		Price:     c.Price.ToDecimal(),
+		Quantity:  c.Quantity.ToDecimal(),
+		Liquidity: c.Liquidity,
+		Fee:       c.Fee.ToNullDecimal(),
 	}
 }
 
@@ -386,12 +386,12 @@ type ContractTradePlanRequest struct {
 	Confidence             *int                                        `json:"confidence"`
 }
 
-func (planRequest ContractTradePlanRequest) ToWriteDto() TradePlanWriteDto {
+func (c ContractTradePlanRequest) ToWriteDto() TradePlanWriteDto {
 	return TradePlanWriteDto{
-		PlannedStopLossPrice:   planRequest.PlannedStopLossPrice.ToNullDecimal(),
-		PlannedTakeProfitPrice: planRequest.PlannedTakeProfitPrice.ToNullDecimal(),
-		EntryReason:            planRequest.EntryReason,
-		Confidence:             planRequest.Confidence,
+		PlannedStopLossPrice:   c.PlannedStopLossPrice.ToNullDecimal(),
+		PlannedTakeProfitPrice: c.PlannedTakeProfitPrice.ToNullDecimal(),
+		EntryReason:            c.EntryReason,
+		Confidence:             c.Confidence,
 	}
 }
 
@@ -407,8 +407,8 @@ type ContractTradeReviewRequest struct {
 	MistakeTagIDs  []uint `json:"mistakeTagIds"`
 }
 
-func (reviewRequest ContractTradeReviewRequest) ToWriteDto() TradeReviewWriteDto {
-	return TradeReviewWriteDto(reviewRequest)
+func (c ContractTradeReviewRequest) ToWriteDto() TradeReviewWriteDto {
+	return TradeReviewWriteDto(c)
 }
 
 type ContractTradeSetupTagsRequest struct {

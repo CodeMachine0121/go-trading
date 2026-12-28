@@ -30,17 +30,17 @@ func NewStrategyBotRoundBookingDomain(
 	}
 }
 
-func (bookingDomain StrategyBotRoundBookingDomain) EndedBot() StrategyBot {
-	return bookingDomain.endedBot
+func (s StrategyBotRoundBookingDomain) EndedBot() StrategyBot {
+	return s.endedBot
 }
 
 // WatchedSymbolBookings leaves out a symbol dropped from the bot while the round ran: it has nowhere to land.
-func (bookingDomain StrategyBotRoundBookingDomain) WatchedSymbolBookings() []StrategyBotWatchedSymbolRoundBookingDomain {
-	watchedSymbolBookings := make([]StrategyBotWatchedSymbolRoundBookingDomain, 0, len(bookingDomain.symbolOutcomes))
-	for _, outcomeDto := range bookingDomain.symbolOutcomes {
-		if _, isWatched := bookingDomain.storedBot.WatchedSymbol(outcomeDto.Symbol); isWatched {
+func (s StrategyBotRoundBookingDomain) WatchedSymbolBookings() []StrategyBotWatchedSymbolRoundBookingDomain {
+	watchedSymbolBookings := make([]StrategyBotWatchedSymbolRoundBookingDomain, 0, len(s.symbolOutcomes))
+	for _, outcomeDto := range s.symbolOutcomes {
+		if _, isWatched := s.storedBot.WatchedSymbol(outcomeDto.Symbol); isWatched {
 			watchedSymbolBookings = append(watchedSymbolBookings, StrategyBotWatchedSymbolRoundBookingDomain{
-				round: bookingDomain, outcomeDto: outcomeDto,
+				round: s, outcomeDto: outcomeDto,
 				outcome: NewStrategyBotWatchedSymbolRoundOutcomeDomain(outcomeDto),
 			})
 		}
@@ -50,17 +50,17 @@ func (bookingDomain StrategyBotRoundBookingDomain) WatchedSymbolBookings() []Str
 }
 
 // StoppedMessage is said only when this round is what stopped the bot.
-func (bookingDomain StrategyBotRoundBookingDomain) StoppedMessage() (pendingmessage.PendingMessage, bool) {
-	if bookingDomain.botHaltReason == StrategyBotHaltNone {
+func (s StrategyBotRoundBookingDomain) StoppedMessage() (pendingmessage.PendingMessage, bool) {
+	if s.botHaltReason == StrategyBotHaltNone {
 		return pendingmessage.PendingMessage{}, false
 	}
 
 	return pendingmessage.NewLifecyclePendingMessageDomain(
-		bookingDomain.storedBot.ID, bookingDomain.storedBot.OwnerID,
+		s.storedBot.ID, s.storedBot.OwnerID,
 		NewStrategyBotLifecycleMessageDomain(
-			bookingDomain.endedBot.Name, bookingDomain.endedBot.MarketDataKind,
-			bookingDomain.endedBot.Symbols(), bookingDomain.botHaltReason).StoppedText(),
-		bookingDomain.ranAt).ToEntity(), true
+			s.endedBot.Name, s.endedBot.MarketDataKind,
+			s.endedBot.Symbols(), s.botHaltReason).StoppedText(),
+		s.ranAt).ToEntity(), true
 }
 
 // StrategyBotWatchedSymbolRoundBookingDomain is what one round leaves behind for one watched symbol.
@@ -71,62 +71,62 @@ type StrategyBotWatchedSymbolRoundBookingDomain struct {
 }
 
 // RunRecord is taken from the outcome because the bot's settings may have changed since the round was decided.
-func (bookingDomain StrategyBotWatchedSymbolRoundBookingDomain) RunRecord() StrategyBotRunRecordWriteDto {
+func (s StrategyBotWatchedSymbolRoundBookingDomain) RunRecord() StrategyBotRunRecordWriteDto {
 	return StrategyBotRunRecordWriteDto{
-		StrategyBotID:         bookingDomain.round.storedBot.ID,
-		Symbol:                bookingDomain.outcomeDto.Symbol,
-		RanAt:                 bookingDomain.round.ranAt,
-		Result:                string(bookingDomain.outcome.RecordedResult()),
-		PositionPlan:          bookingDomain.outcomeDto.PositionPlan,
-		HasPositionPlan:       bookingDomain.outcomeDto.HasPositionPlan,
-		ReferencePrice:        bookingDomain.outcomeDto.ReferencePrice,
-		JournalLinkIdentifier: bookingDomain.outcomeDto.JournalLinkIdentifier,
+		StrategyBotID:         s.round.storedBot.ID,
+		Symbol:                s.outcomeDto.Symbol,
+		RanAt:                 s.round.ranAt,
+		Result:                string(s.outcome.RecordedResult()),
+		PositionPlan:          s.outcomeDto.PositionPlan,
+		HasPositionPlan:       s.outcomeDto.HasPositionPlan,
+		ReferencePrice:        s.outcomeDto.ReferencePrice,
+		JournalLinkIdentifier: s.outcomeDto.JournalLinkIdentifier,
 	}
 }
 
 // RoundMessage is what the round has to say, if anything, naming its place in the bot's history.
-func (bookingDomain StrategyBotWatchedSymbolRoundBookingDomain) RoundMessage(
+func (s StrategyBotWatchedSymbolRoundBookingDomain) RoundMessage(
 	runNumber int,
 ) (pendingmessage.PendingMessage, bool) {
-	if !bookingDomain.outcomeDto.HasMessage {
+	if !s.outcomeDto.HasMessage {
 		return pendingmessage.PendingMessage{}, false
 	}
 
-	round := bookingDomain.outcomeDto.Round
+	round := s.outcomeDto.Round
 	round.RunNumber = runNumber
-	storedBot := bookingDomain.round.storedBot
+	storedBot := s.round.storedBot
 
 	return pendingmessage.NewRoundPendingMessageDomain(pendingmessage.RoundMessageDto{
 		StrategyBotID:   storedBot.ID,
 		RecipientUserID: storedBot.OwnerID,
-		Symbol:          bookingDomain.outcomeDto.Symbol,
-		RoundDueAt:      bookingDomain.round.dueAt,
-		Signal:          bookingDomain.outcome.MessageSignal(),
+		Symbol:          s.outcomeDto.Symbol,
+		RoundDueAt:      s.round.dueAt,
+		Signal:          s.outcome.MessageSignal(),
 		Text:            NewStrategyBotMessageDomain(round).Text(),
 		TriggerInterval: time.Duration(storedBot.TriggerIntervalMinutes) * time.Minute,
-	}, bookingDomain.round.ranAt).ToEntity(), true
+	}, s.round.ranAt).ToEntity(), true
 }
 
 // AutoOrder is judged on the bot as stored now, not the round's snapshot: a bot stopped, or switched off, while the round ran sends nothing.
 // Only a round that decided a new contract signal carries an intent, whether or not its message is wanted.
-func (bookingDomain StrategyBotWatchedSymbolRoundBookingDomain) AutoOrder(
+func (s StrategyBotWatchedSymbolRoundBookingDomain) AutoOrder(
 	runNumber int,
 ) (autoorder.ContractAutoOrder, bool) {
-	storedBot := bookingDomain.round.storedBot
-	if !bookingDomain.outcomeDto.HasAutoOrderIntent || !storedBot.AutoOrderEnabled ||
+	storedBot := s.round.storedBot
+	if !s.outcomeDto.HasAutoOrderIntent || !storedBot.AutoOrderEnabled ||
 		!NewStrategyBotRunStateDomain(storedBot).IsRunning() {
 		return autoorder.ContractAutoOrder{}, false
 	}
 
 	return autoorder.NewQueuedContractAutoOrderDomain(
-		storedBot.ToAutoOrderBotVo(bookingDomain.outcomeDto.Symbol), bookingDomain.round.dueAt, runNumber,
-		bookingDomain.outcomeDto.AutoOrderIntent, bookingDomain.round.ranAt).ToEntity(), true
+		storedBot.ToAutoOrderBotVo(s.outcomeDto.Symbol), s.round.dueAt, runNumber,
+		s.outcomeDto.AutoOrderIntent, s.round.ranAt).ToEntity(), true
 }
 
 // HaltedMessage tells a symbol's own halt only while the other symbols carry on: a halted bot says it once for all, and a stopped bot has nothing carrying on.
-func (bookingDomain StrategyBotWatchedSymbolRoundBookingDomain) HaltedMessage() (pendingmessage.PendingMessage, bool) {
-	storedBot := bookingDomain.round.storedBot
-	if !bookingDomain.outcome.HaltsTheWatchedSymbol() || bookingDomain.round.botHaltReason != StrategyBotHaltNone ||
+func (s StrategyBotWatchedSymbolRoundBookingDomain) HaltedMessage() (pendingmessage.PendingMessage, bool) {
+	storedBot := s.round.storedBot
+	if !s.outcome.HaltsTheWatchedSymbol() || s.round.botHaltReason != StrategyBotHaltNone ||
 		!NewStrategyBotRunStateDomain(storedBot).IsRunning() {
 		return pendingmessage.PendingMessage{}, false
 	}
@@ -134,7 +134,7 @@ func (bookingDomain StrategyBotWatchedSymbolRoundBookingDomain) HaltedMessage() 
 	return pendingmessage.NewLifecyclePendingMessageDomain(
 		storedBot.ID, storedBot.OwnerID,
 		NewStrategyBotLifecycleMessageDomain(
-			storedBot.Name, storedBot.MarketDataKind, []string{bookingDomain.outcomeDto.Symbol},
-			bookingDomain.outcome.HaltReason()).WatchedSymbolHaltedText(),
-		bookingDomain.round.ranAt).ToEntity(), true
+			storedBot.Name, storedBot.MarketDataKind, []string{s.outcomeDto.Symbol},
+			s.outcome.HaltReason()).WatchedSymbolHaltedText(),
+		s.round.ranAt).ToEntity(), true
 }

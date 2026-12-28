@@ -12,10 +12,10 @@ func NewOwnedTradeTagUseCase(tradeTagRepository ITradeTagRepository) *OwnedTrade
 }
 
 // ListByIDs answers not found for any tag that is missing or somebody else's.
-func (ownedTradeTagUseCase *OwnedTradeTagUseCase) ListByIDs(
+func (u *OwnedTradeTagUseCase) ListByIDs(
 	executionContext context.Context, viewerID uint, tagIDs []uint,
 ) ([]TradeTag, error) {
-	foundTags, findError := ownedTradeTagUseCase.tradeTagRepository.ListByIDs(executionContext, tagIDs)
+	foundTags, findError := u.tradeTagRepository.ListByIDs(executionContext, tagIDs)
 	if findError != nil {
 		return nil, findError
 	}

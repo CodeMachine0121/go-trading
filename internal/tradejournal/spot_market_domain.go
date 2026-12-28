@@ -8,8 +8,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-func (recordDomain SpotTradeRecordDomain) MarketDomain() SpotTradeMarketDomain {
-	return NewSpotTradeMarketDomain(recordDomain.record.Market)
+func (s SpotTradeRecordDomain) MarketDomain() SpotTradeMarketDomain {
+	return NewSpotTradeMarketDomain(s.record.Market)
 }
 
 // cryptoPrefillQuantityDecimals is how finely a prefilled crypto quantity is floored; the person corrects it to the venue's step.
@@ -29,12 +29,12 @@ func NewSpotTradeMarketDomain(storedMarket string) SpotTradeMarketDomain {
 	return SpotTradeMarketDomain{market: market.MarketCrypto}
 }
 
-func (marketDomain SpotTradeMarketDomain) Market() market.MarketVo {
-	return marketDomain.market
+func (s SpotTradeMarketDomain) Market() market.MarketVo {
+	return s.market
 }
 
-func (marketDomain SpotTradeMarketDomain) Currency() string {
-	if marketDomain.market == market.MarketTaiwanStock {
+func (s SpotTradeMarketDomain) Currency() string {
+	if s.market == market.MarketTaiwanStock {
 		return "TWD"
 	}
 
@@ -42,8 +42,8 @@ func (marketDomain SpotTradeMarketDomain) Currency() string {
 }
 
 // CheckQuantity refuses part of a share, since Taiwan stock is counted in whole shares.
-func (marketDomain SpotTradeMarketDomain) CheckQuantity(quantity decimal.Decimal) error {
-	if marketDomain.market == market.MarketTaiwanStock && !quantity.Equal(quantity.Truncate(0)) {
+func (s SpotTradeMarketDomain) CheckQuantity(quantity decimal.Decimal) error {
+	if s.market == market.MarketTaiwanStock && !quantity.Equal(quantity.Truncate(0)) {
 		return fmt.Errorf("%w: 台股數量以股計，必須是整數", ErrSpotTradeValidation)
 	}
 
@@ -51,9 +51,9 @@ func (marketDomain SpotTradeMarketDomain) CheckQuantity(quantity decimal.Decimal
 }
 
 // PrefillQuantityOf floors what a stake buys at a price: whole shares for Taiwan stock, eight decimals for crypto.
-func (marketDomain SpotTradeMarketDomain) PrefillQuantityOf(stake decimal.Decimal, price decimal.Decimal) decimal.Decimal {
+func (s SpotTradeMarketDomain) PrefillQuantityOf(stake decimal.Decimal, price decimal.Decimal) decimal.Decimal {
 	decimals := int32(cryptoPrefillQuantityDecimals)
-	if marketDomain.market == market.MarketTaiwanStock {
+	if s.market == market.MarketTaiwanStock {
 		decimals = 0
 	}
 

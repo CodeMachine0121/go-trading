@@ -50,12 +50,12 @@ func newTradeJournalSettingRouterUnderTest(t *testing.T) tradeJournalSettingRout
 	return fixture
 }
 
-func (fixture tradeJournalSettingRouterUnderTest) send(method string, path string, body string) *httptest.ResponseRecorder {
+func (t tradeJournalSettingRouterUnderTest) send(method string, path string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)
 	response := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(response, request)
+	t.engine.ServeHTTP(response, request)
 
 	return response
 }

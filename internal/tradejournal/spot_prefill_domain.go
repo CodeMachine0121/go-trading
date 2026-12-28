@@ -24,8 +24,8 @@ func NewSpotTradePrefillDomain(round JournalLinkRoundDto, market string) SpotTra
 }
 
 // Prefill adds to the trade already held when there is one; an exit with nothing held says so instead of inventing a sale.
-func (prefillDomain SpotTradePrefillDomain) Prefill(openTrade SpotTradeRecord, hasOpenTrade bool) SpotTradePrefillDto {
-	round := prefillDomain.round
+func (s SpotTradePrefillDomain) Prefill(openTrade SpotTradeRecord, hasOpenTrade bool) SpotTradePrefillDto {
+	round := s.round
 	tradingStrategyID := round.TradingStrategyID
 	isExit := round.Result == string(strategybot.StrategyBotRoundResultSell)
 
@@ -37,7 +37,7 @@ func (prefillDomain SpotTradePrefillDomain) Prefill(openTrade SpotTradeRecord, h
 		RanAt:                  round.RanAt,
 		Signal:                 string(strategybot.StrategyBotRoundResultBuy),
 		Symbol:                 round.Symbol,
-		Market:                 string(prefillDomain.marketDomain.Market()),
+		Market:                 string(s.marketDomain.Market()),
 		Price:                  round.ReferencePrice,
 		TradingStrategyID:      &tradingStrategyID,
 		PriceNeedsConfirmation: true,
@@ -67,7 +67,7 @@ func (prefillDomain SpotTradePrefillDomain) Prefill(openTrade SpotTradeRecord, h
 	prefillDto.PlannedTakeProfitPrice = round.SuggestedTakeProfitPrice
 	if round.SuggestedStake.Valid && round.ReferencePrice.Valid && round.ReferencePrice.Decimal.IsPositive() {
 		prefillDto.Quantity = decimal.NewNullDecimal(
-			prefillDomain.marketDomain.PrefillQuantityOf(round.SuggestedStake.Decimal, round.ReferencePrice.Decimal))
+			s.marketDomain.PrefillQuantityOf(round.SuggestedStake.Decimal, round.ReferencePrice.Decimal))
 	}
 
 	if hasOpenTrade {

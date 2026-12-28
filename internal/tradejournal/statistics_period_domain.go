@@ -30,13 +30,13 @@ func NewTradeStatisticsPeriodDomain(period string, validationError error) (Trade
 	return TradeStatisticsPeriodDomain{value: value}, nil
 }
 
-func (periodDomain TradeStatisticsPeriodDomain) Value() string {
-	return periodDomain.value
+func (t TradeStatisticsPeriodDomain) Value() string {
+	return t.value
 }
 
 // Since is nil for all.
-func (periodDomain TradeStatisticsPeriodDomain) Since(now time.Time) *time.Time {
-	days := tradeStatisticsPeriodDays[periodDomain.value]
+func (t TradeStatisticsPeriodDomain) Since(now time.Time) *time.Time {
+	days := tradeStatisticsPeriodDays[t.value]
 	if days == 0 {
 		return nil
 	}

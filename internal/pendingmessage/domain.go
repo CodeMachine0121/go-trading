@@ -73,52 +73,52 @@ func NewAutoOrderPendingMessageDomain(
 	})
 }
 
-func (pendingMessageDomain PendingMessageDomain) ToEntity() PendingMessage {
-	return pendingMessageDomain.message
+func (p PendingMessageDomain) ToEntity() PendingMessage {
+	return p.message
 }
 
-func (pendingMessageDomain PendingMessageDomain) ID() uint {
-	return pendingMessageDomain.message.ID
+func (p PendingMessageDomain) ID() uint {
+	return p.message.ID
 }
 
-func (pendingMessageDomain PendingMessageDomain) StrategyBotID() uint {
-	return pendingMessageDomain.message.StrategyBotID
+func (p PendingMessageDomain) StrategyBotID() uint {
+	return p.message.StrategyBotID
 }
 
 // Symbol is the watched symbol a round's message speaks for; empty on a message about the bot as a whole.
-func (pendingMessageDomain PendingMessageDomain) Symbol() string {
-	return pendingMessageDomain.message.Symbol
+func (p PendingMessageDomain) Symbol() string {
+	return p.message.Symbol
 }
 
-func (pendingMessageDomain PendingMessageDomain) RecipientUserID() uint {
-	return pendingMessageDomain.message.RecipientUserID
+func (p PendingMessageDomain) RecipientUserID() uint {
+	return p.message.RecipientUserID
 }
 
-func (pendingMessageDomain PendingMessageDomain) Text() string {
-	return pendingMessageDomain.message.Text
+func (p PendingMessageDomain) Text() string {
+	return p.message.Text
 }
 
 // RoundDueAt is the round the message speaks for; a bot's message about itself speaks for none.
-func (pendingMessageDomain PendingMessageDomain) RoundDueAt() (time.Time, bool) {
-	if pendingMessageDomain.message.RoundDueAt == nil {
+func (p PendingMessageDomain) RoundDueAt() (time.Time, bool) {
+	if p.message.RoundDueAt == nil {
 		return time.Time{}, false
 	}
 
-	return *pendingMessageDomain.message.RoundDueAt, true
+	return *p.message.RoundDueAt, true
 }
 
 // IsExpiredAt counts the deadline itself as too late.
-func (pendingMessageDomain PendingMessageDomain) IsExpiredAt(now time.Time) bool {
-	return !now.Before(pendingMessageDomain.message.ExpiresAt)
+func (p PendingMessageDomain) IsExpiredAt(now time.Time) bool {
+	return !now.Before(p.message.ExpiresAt)
 }
 
 // IsDispatchableAt is a ready message whose wait is over, or one whose sender's claim has run out, which is how a send cut short by a dying replica is retried.
-func (pendingMessageDomain PendingMessageDomain) IsDispatchableAt(now time.Time) bool {
-	switch PendingMessageStatusVo(pendingMessageDomain.message.Status) {
+func (p PendingMessageDomain) IsDispatchableAt(now time.Time) bool {
+	switch PendingMessageStatusVo(p.message.Status) {
 	case PendingMessageReady:
-		return !pendingMessageDomain.message.NextAttemptAt.After(now)
+		return !p.message.NextAttemptAt.After(now)
 	case PendingMessageSending:
-		claimedUntil := pendingMessageDomain.message.ClaimedUntil
+		claimedUntil := p.message.ClaimedUntil
 
 		return claimedUntil == nil || !claimedUntil.After(now)
 	default:
@@ -127,21 +127,21 @@ func (pendingMessageDomain PendingMessageDomain) IsDispatchableAt(now time.Time)
 }
 
 // IsBeingSentAgain is a message another replica took and never settled, which is the one way a person can receive a message twice.
-func (pendingMessageDomain PendingMessageDomain) IsBeingSentAgain() bool {
-	return PendingMessageStatusVo(pendingMessageDomain.message.Status) == PendingMessageSending
+func (p PendingMessageDomain) IsBeingSentAgain() bool {
+	return PendingMessageStatusVo(p.message.Status) == PendingMessageSending
 }
 
 // ForgetsSignalWhenAbandoned is true only for a round's buy or sell message: its bot must not go on believing the owner heard a signal that never arrived. A return to holding decided no signal, so it has none to forget.
-func (pendingMessageDomain PendingMessageDomain) ForgetsSignalWhenAbandoned() bool {
-	signal := position.SignalVo(pendingMessageDomain.message.Signal)
+func (p PendingMessageDomain) ForgetsSignalWhenAbandoned() bool {
+	signal := position.SignalVo(p.message.Signal)
 
-	return PendingMessageKindVo(pendingMessageDomain.message.Kind) == PendingMessageRound &&
-		(signal == position.SignalBuy || signal == position.SignalSell) && pendingMessageDomain.message.RoundDueAt != nil
+	return PendingMessageKindVo(p.message.Kind) == PendingMessageRound &&
+		(signal == position.SignalBuy || signal == position.SignalSell) && p.message.RoundDueAt != nil
 }
 
 // AfterAttempt halts only on failures the owner must fix: a token or chat Telegram refused, or a delivery setting the owner removed.
 // A failure on this side (unreadable setting, unbuildable request) and every other refusal wait twice as long as last time, or as long as the destination asked if that is longer.
-func (pendingMessageDomain PendingMessageDomain) AfterAttempt(
+func (p PendingMessageDomain) AfterAttempt(
 	deliveryResult telegramdelivery.DeliveryResultVo, deliverError error, now time.Time,
 ) PendingMessageAttemptOutcomeVo {
 	if errors.Is(deliverError, telegramdelivery.ErrTelegramDeliveryNotConfigured) {
@@ -172,7 +172,7 @@ func (pendingMessageDomain PendingMessageDomain) AfterAttempt(
 	}
 
 	retryWait := pendingMessageFirstRetryWait
-	for range pendingMessageDomain.message.AttemptCount {
+	for range p.message.AttemptCount {
 		retryWait *= 2
 		if retryWait >= pendingMessageLongestRetryWait {
 			retryWait = pendingMessageLongestRetryWait
@@ -183,13 +183,13 @@ func (pendingMessageDomain PendingMessageDomain) AfterAttempt(
 
 	// Never waits past the deadline, so a message that cannot get through is given up as soon as it stops mattering.
 	nextAttemptAt := now.Add(max(retryWait, deliveryResult.RetryAfter))
-	if nextAttemptAt.After(pendingMessageDomain.message.ExpiresAt) {
-		nextAttemptAt = pendingMessageDomain.message.ExpiresAt
+	if nextAttemptAt.After(p.message.ExpiresAt) {
+		nextAttemptAt = p.message.ExpiresAt
 	}
 
 	return PendingMessageAttemptOutcomeVo{
 		Kind:          PendingMessageAttemptRetry,
-		AttemptCount:  pendingMessageDomain.message.AttemptCount + 1,
+		AttemptCount:  p.message.AttemptCount + 1,
 		NextAttemptAt: nextAttemptAt,
 	}
 }
@@ -206,11 +206,11 @@ func NewPendingMessageQueueDomain(messages []PendingMessage) PendingMessageQueue
 
 // DueAt is each person's oldest unsettled message when it may be sent now, plus any later one that has already expired:
 // an expired message is never sent, so giving it up cannot break the order, and holding it back would keep its bot believing a signal arrived.
-func (pendingMessageQueueDomain PendingMessageQueueDomain) DueAt(now time.Time) []PendingMessageDomain {
+func (p PendingMessageQueueDomain) DueAt(now time.Time) []PendingMessageDomain {
 	reachedRecipients := map[uint]bool{}
 	due := []PendingMessageDomain{}
 
-	for _, message := range pendingMessageQueueDomain.messages {
+	for _, message := range p.messages {
 		candidate := NewPendingMessageDomain(message)
 		isHead := !reachedRecipients[message.RecipientUserID]
 		reachedRecipients[message.RecipientUserID] = true

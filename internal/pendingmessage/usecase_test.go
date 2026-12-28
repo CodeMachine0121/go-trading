@@ -95,22 +95,22 @@ func aDueRoundMessage() pendingmessage.PendingMessage {
 	}
 }
 
-func (underTest pendingMessageDispatchUnderTest) queueHolds(messages ...pendingmessage.PendingMessage) {
-	underTest.pendingMessageRepository.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).Return(messages, nil).Once()
+func (p pendingMessageDispatchUnderTest) queueHolds(messages ...pendingmessage.PendingMessage) {
+	p.pendingMessageRepository.EXPECT().ListDispatchCandidates(mock.Anything, mock.Anything, mock.Anything).Return(messages, nil).Once()
 }
 
-func (underTest pendingMessageDispatchUnderTest) claimSucceeds() {
-	underTest.pendingMessageRepository.EXPECT().
+func (p pendingMessageDispatchUnderTest) claimSucceeds() {
+	p.pendingMessageRepository.EXPECT().
 		Claim(mock.Anything, queuedMessageID, dispatchReplica, dispatchNow, dispatchClaimedUntil).Return(true, nil).Once()
 }
 
-func (underTest pendingMessageDispatchUnderTest) recipientHasADeliverySetting() {
-	underTest.telegramDeliveryRepository.EXPECT().FindByUser(mock.Anything, queuedRecipient).
+func (p pendingMessageDispatchUnderTest) recipientHasADeliverySetting() {
+	p.telegramDeliveryRepository.EXPECT().FindByUser(mock.Anything, queuedRecipient).
 		Return(telegramdelivery.TelegramDelivery{UserID: queuedRecipient, SealedBotToken: "sealed", ChatID: "987654"}, nil).Maybe()
 }
 
-func (underTest pendingMessageDispatchUnderTest) telegramAnswers(deliveryResult telegramdelivery.DeliveryResultVo) {
-	underTest.messageDeliveryProxy.EXPECT().Deliver(mock.Anything, mock.Anything, queuedRoundText).
+func (p pendingMessageDispatchUnderTest) telegramAnswers(deliveryResult telegramdelivery.DeliveryResultVo) {
+	p.messageDeliveryProxy.EXPECT().Deliver(mock.Anything, mock.Anything, queuedRoundText).
 		Return(deliveryResult, nil).Once()
 }
 

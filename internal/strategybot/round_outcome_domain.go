@@ -46,28 +46,28 @@ func NewStrategyBotRoundFailureDomain(roundError error) StrategyBotRoundFailureD
 }
 
 // ToOutcomeDto hands out the combined outcome for the symbol so callers can't pair a halt with no reason.
-func (strategyBotRoundFailureDomain StrategyBotRoundFailureDomain) ToOutcomeDto(
+func (s StrategyBotRoundFailureDomain) ToOutcomeDto(
 	symbol string,
 ) StrategyBotWatchedSymbolRoundOutcomeDto {
 	switch {
-	case strategyBotRoundFailureDomain.haltReason == StrategyBotHaltNone:
+	case s.haltReason == StrategyBotHaltNone:
 		return StrategyBotWatchedSymbolRoundOutcomeDto{Symbol: symbol, Kind: strategyBotRoundSkipped}
-	case strategyBotRoundFailureDomain.haltsOnlyTheWatchedSymbol:
+	case s.haltsOnlyTheWatchedSymbol:
 		return StrategyBotWatchedSymbolRoundOutcomeDto{
 			Symbol: symbol, Kind: strategyBotRoundWatchedSymbolHalted,
-			HaltReason: string(strategyBotRoundFailureDomain.haltReason),
+			HaltReason: string(s.haltReason),
 		}
 	default:
 		return StrategyBotWatchedSymbolRoundOutcomeDto{
 			Symbol: symbol, Kind: strategyBotRoundHalted,
-			HaltReason: string(strategyBotRoundFailureDomain.haltReason),
+			HaltReason: string(s.haltReason),
 		}
 	}
 }
 
 // HaltReason is empty for a failure that only skips; halting is derived from it so the two can't disagree.
-func (strategyBotRoundFailureDomain StrategyBotRoundFailureDomain) HaltReason() StrategyBotHaltReasonVo {
-	return strategyBotRoundFailureDomain.haltReason
+func (s StrategyBotRoundFailureDomain) HaltReason() StrategyBotHaltReasonVo {
+	return s.haltReason
 }
 
 // StrategyBotRoundOutcomeDomain is one whole round across the bot's watched symbols, booked in one call so no exit path can forget to reschedule the bot.
@@ -87,13 +87,13 @@ func NewStrategyBotRoundOutcomeDomain(outcomeDto StrategyBotRoundOutcomeDto) Str
 
 // ApplyTo writes every symbol's outcome onto the bot and returns the record to store with the reason this round halted the whole bot, empty when it did not.
 // A failure every symbol would meet halts the bot at once; otherwise the bot halts only once no watched symbol is left, for the last reason a symbol halted this round, so a one-symbol bot halts exactly as before.
-func (roundOutcome StrategyBotRoundOutcomeDomain) ApplyTo(
+func (s StrategyBotRoundOutcomeDomain) ApplyTo(
 	runStateDomain StrategyBotRunStateDomain, dueAt time.Time, now time.Time,
 ) (StrategyBot, StrategyBotHaltReasonVo) {
 	botHaltReason := StrategyBotHaltNone
 	lastWatchedSymbolHaltReason := StrategyBotHaltNone
 
-	for _, watchedSymbolOutcome := range roundOutcome.watchedSymbolOutcomes {
+	for _, watchedSymbolOutcome := range s.watchedSymbolOutcomes {
 		runStateDomain = watchedSymbolOutcome.ApplyTo(runStateDomain, dueAt)
 
 		if watchedSymbolOutcome.HaltsTheBot() {

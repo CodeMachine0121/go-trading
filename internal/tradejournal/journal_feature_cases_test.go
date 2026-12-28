@@ -42,9 +42,9 @@ func ago(hours int) time.Time {
 }
 
 // holdsSpot keeps a spot trade with these fills; it is closed when its last fill is a sale that leaves nothing.
-func (book *tradeBook) holdsSpot(id uint, symbol string, fills []filled, change func(record *tradejournal.SpotTradeRecord)) {
+func (t *tradeBook) holdsSpot(id uint, symbol string, fills []filled, change func(record *tradejournal.SpotTradeRecord)) {
 	record := tradejournal.SpotTradeRecord{
-		ID: id, OwnerID: bookOwnerID, Symbol: symbol, Market: book.spotSymbols[symbol], Status: "open", OpenedAt: ago(fills[0].hoursAgo),
+		ID: id, OwnerID: bookOwnerID, Symbol: symbol, Market: t.spotSymbols[symbol], Status: "open", OpenedAt: ago(fills[0].hoursAgo),
 	}
 	left := decimal.Zero
 	for index, fill := range fills {
@@ -63,11 +63,11 @@ func (book *tradeBook) holdsSpot(id uint, symbol string, fills []filled, change 
 	if change != nil {
 		change(&record)
 	}
-	book.spotTrades[id] = record
+	t.spotTrades[id] = record
 }
 
 // holdsContract keeps a contract trade the same way, long at five times unless changed.
-func (book *tradeBook) holdsContract(id uint, symbol string, fills []filled, change func(record *tradejournal.ContractTradeRecord)) {
+func (t *tradeBook) holdsContract(id uint, symbol string, fills []filled, change func(record *tradejournal.ContractTradeRecord)) {
 	record := tradejournal.ContractTradeRecord{
 		ID: id, OwnerID: bookOwnerID, Symbol: symbol, Direction: "long", Leverage: money("5"), Status: "open", OpenedAt: ago(fills[0].hoursAgo),
 	}
@@ -88,7 +88,7 @@ func (book *tradeBook) holdsContract(id uint, symbol string, fills []filled, cha
 	if change != nil {
 		change(&record)
 	}
-	book.contractTrades[id] = record
+	t.contractTrades[id] = record
 }
 
 // holdsOpenAndClosed is a book with trade 1 still held and trade 2 closed, in both journals.

@@ -33,13 +33,13 @@ func NewTradeJournalLinkUseCase(
 }
 
 // OfferJournalLink leaves the round unchanged when no identifier can be minted, since a missing link must never cost the person the signal.
-func (linkUseCase *TradeJournalLinkUseCase) OfferJournalLink(round strategybot.StrategyBotRoundDto) strategybot.StrategyBotRoundDto {
+func (u *TradeJournalLinkUseCase) OfferJournalLink(round strategybot.StrategyBotRoundDto) strategybot.StrategyBotRoundDto {
 	linkDomain := NewTradeJournalLinkDomain(round)
 	if !linkDomain.IsOffered() {
 		return round
 	}
 
-	identifier, mintError := linkUseCase.opaqueIdentifierProxy.Mint()
+	identifier, mintError := u.opaqueIdentifierProxy.Mint()
 	if mintError != nil {
 		log.Printf("strategy bot round for %s: sent without a journal link: %v", round.Symbol, mintError)
 
@@ -47,16 +47,16 @@ func (linkUseCase *TradeJournalLinkUseCase) OfferJournalLink(round strategybot.S
 	}
 
 	round.JournalLinkIdentifier = identifier.Value
-	round.JournalLinkUrl = linkDomain.UrlFor(linkUseCase.frontendBaseUrl, identifier.Value)
+	round.JournalLinkUrl = linkDomain.UrlFor(u.frontendBaseUrl, identifier.Value)
 
 	return round
 }
 
 // GetOwnedRound answers the same not-found for a forgotten round and for somebody else's bot, so links cannot be probed.
-func (linkUseCase *TradeJournalLinkUseCase) GetOwnedRound(
+func (u *TradeJournalLinkUseCase) GetOwnedRound(
 	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
 ) (JournalLinkRoundDto, error) {
-	runRecord, isRemembered, findError := linkUseCase.strategyBotRunRecordRepository.FindByJournalLinkIdentifier(
+	runRecord, isRemembered, findError := u.strategyBotRunRecordRepository.FindByJournalLinkIdentifier(
 		executionContext, journalLinkIdentifier)
 	if findError != nil {
 		return JournalLinkRoundDto{}, findError
@@ -65,7 +65,7 @@ func (linkUseCase *TradeJournalLinkUseCase) GetOwnedRound(
 		return JournalLinkRoundDto{}, fmt.Errorf("%w: 這一輪的建議已不在紀錄中", ErrJournalLinkNotFound)
 	}
 
-	strategyBot, botError := linkUseCase.strategyBotRepository.FindByID(executionContext, runRecord.StrategyBotID)
+	strategyBot, botError := u.strategyBotRepository.FindByID(executionContext, runRecord.StrategyBotID)
 	if errors.Is(botError, strategybot.ErrStrategyBotNotFound) || (botError == nil && strategyBot.OwnerID != viewerID) {
 		return JournalLinkRoundDto{}, fmt.Errorf("%w: 找不到這一輪的建議", ErrJournalLinkNotFound)
 	}
@@ -93,14 +93,14 @@ func (linkUseCase *TradeJournalLinkUseCase) GetOwnedRound(
 }
 
 // GetOwnedRoundIfRemembered is nil for a blank identifier or a round that can no longer be read, so a trade can still be recorded without its source.
-func (linkUseCase *TradeJournalLinkUseCase) GetOwnedRoundIfRemembered(
+func (u *TradeJournalLinkUseCase) GetOwnedRoundIfRemembered(
 	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
 ) *JournalLinkRoundDto {
 	if journalLinkIdentifier == "" {
 		return nil
 	}
 
-	linkRound, linkError := linkUseCase.GetOwnedRound(executionContext, viewerID, journalLinkIdentifier)
+	linkRound, linkError := u.GetOwnedRound(executionContext, viewerID, journalLinkIdentifier)
 	if linkError != nil {
 		return nil
 	}

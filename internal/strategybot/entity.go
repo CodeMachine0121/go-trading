@@ -69,8 +69,8 @@ type StrategyBot struct {
 }
 
 // WatchedSymbol finds one of the bot's watched symbols; false when the bot does not watch it.
-func (strategyBot StrategyBot) WatchedSymbol(symbol string) (StrategyBotWatchedSymbol, bool) {
-	for _, watchedSymbol := range strategyBot.WatchedSymbols {
+func (s StrategyBot) WatchedSymbol(symbol string) (StrategyBotWatchedSymbol, bool) {
+	for _, watchedSymbol := range s.WatchedSymbols {
 		if watchedSymbol.Symbol == symbol {
 			return watchedSymbol, true
 		}
@@ -79,9 +79,9 @@ func (strategyBot StrategyBot) WatchedSymbol(symbol string) (StrategyBotWatchedS
 	return StrategyBotWatchedSymbol{}, false
 }
 
-func (strategyBot StrategyBot) Symbols() []string {
-	symbols := make([]string, 0, len(strategyBot.WatchedSymbols))
-	for _, watchedSymbol := range strategyBot.WatchedSymbols {
+func (s StrategyBot) Symbols() []string {
+	symbols := make([]string, 0, len(s.WatchedSymbols))
+	for _, watchedSymbol := range s.WatchedSymbols {
 		symbols = append(symbols, watchedSymbol.Symbol)
 	}
 
@@ -89,9 +89,9 @@ func (strategyBot StrategyBot) Symbols() []string {
 }
 
 // CapitalAllocationDtos are the shares the bot's watched symbols hold now.
-func (strategyBot StrategyBot) CapitalAllocationDtos() []StrategyBotCapitalAllocationDto {
-	capitalAllocations := make([]StrategyBotCapitalAllocationDto, 0, len(strategyBot.WatchedSymbols))
-	for _, watchedSymbol := range strategyBot.WatchedSymbols {
+func (s StrategyBot) CapitalAllocationDtos() []StrategyBotCapitalAllocationDto {
+	capitalAllocations := make([]StrategyBotCapitalAllocationDto, 0, len(s.WatchedSymbols))
+	for _, watchedSymbol := range s.WatchedSymbols {
 		capitalAllocations = append(capitalAllocations, StrategyBotCapitalAllocationDto{
 			Symbol: watchedSymbol.Symbol, AllocationPercentage: watchedSymbol.AllocationPercentage,
 		})
@@ -100,74 +100,74 @@ func (strategyBot StrategyBot) CapitalAllocationDtos() []StrategyBotCapitalAlloc
 	return capitalAllocations
 }
 
-func (strategyBot StrategyBot) PositionPlanSettingsDto() PositionPlanSettingsDto {
+func (s StrategyBot) PositionPlanSettingsDto() PositionPlanSettingsDto {
 	return PositionPlanSettingsDto{
-		Capital:              strategyBot.PositionPlanCapital,
-		SizingMode:           strategyBot.PositionPlanSizingMode,
-		SizingValue:          strategyBot.PositionPlanSizingValue,
-		StopLossPercentage:   strategyBot.PositionPlanStopLossPercentage,
-		TakeProfitPercentage: strategyBot.PositionPlanTakeProfitPercentage,
-		Leverage:             strategyBot.PositionPlanLeverage,
+		Capital:              s.PositionPlanCapital,
+		SizingMode:           s.PositionPlanSizingMode,
+		SizingValue:          s.PositionPlanSizingValue,
+		StopLossPercentage:   s.PositionPlanStopLossPercentage,
+		TakeProfitPercentage: s.PositionPlanTakeProfitPercentage,
+		Leverage:             s.PositionPlanLeverage,
 	}
 }
 
-func (strategyBot StrategyBot) TableName() string {
+func (s StrategyBot) TableName() string {
 	return "StrategyBots"
 }
 
 // ToDto reads the trading strategy name through the association so a rename is always reflected.
-func (strategyBot StrategyBot) ToDto() StrategyBotDto {
-	storedMarket := NewStrategyBotStoredMarketDomain(strategyBot.MarketDataKind, strategyBot.ContractTradingMode)
+func (s StrategyBot) ToDto() StrategyBotDto {
+	storedMarket := NewStrategyBotStoredMarketDomain(s.MarketDataKind, s.ContractTradingMode)
 
-	watchedSymbolDtos := make([]StrategyBotWatchedSymbolDto, 0, len(strategyBot.WatchedSymbols))
-	for _, watchedSymbol := range strategyBot.WatchedSymbols {
+	watchedSymbolDtos := make([]StrategyBotWatchedSymbolDto, 0, len(s.WatchedSymbols))
+	for _, watchedSymbol := range s.WatchedSymbols {
 		watchedSymbolDtos = append(watchedSymbolDtos, storedMarket.ToWatchedSymbolDto(watchedSymbol))
 	}
 
 	return StrategyBotDto{
-		ID:                     strategyBot.ID,
-		OwnerID:                strategyBot.OwnerID,
-		Name:                   strategyBot.Name,
+		ID:                     s.ID,
+		OwnerID:                s.OwnerID,
+		Name:                   s.Name,
 		WatchedSymbols:         watchedSymbolDtos,
 		MarketDataKind:         storedMarket.MarketDataKind(),
-		TriggerIntervalMinutes: strategyBot.TriggerIntervalMinutes,
-		PositionPlan:           strategyBot.PositionPlanSettingsDto(),
-		NextRunAt:              strategyBot.NextRunAt.UTC(),
-		TradingStrategyID:      strategyBot.TradingStrategyID,
-		TradingStrategyName:    strategyBot.TradingStrategy.Name,
-		RunState:               strategyBot.RunState,
-		HaltReason:             strategyBot.HaltReason,
-		AutoOrderEnabled:       strategyBot.AutoOrderEnabled,
-		AutoOrderEntrySlippageTolerancePercentage: strategyBot.AutoOrderEntrySlippageTolerancePercentage,
+		TriggerIntervalMinutes: s.TriggerIntervalMinutes,
+		PositionPlan:           s.PositionPlanSettingsDto(),
+		NextRunAt:              s.NextRunAt.UTC(),
+		TradingStrategyID:      s.TradingStrategyID,
+		TradingStrategyName:    s.TradingStrategy.Name,
+		RunState:               s.RunState,
+		HaltReason:             s.HaltReason,
+		AutoOrderEnabled:       s.AutoOrderEnabled,
+		AutoOrderEntrySlippageTolerancePercentage: s.AutoOrderEntrySlippageTolerancePercentage,
 		TradingDirections:                         storedMarket.TradingDirections(),
 		ContractTradingMode:                       storedMarket.ContractTradingMode(),
-		Notifications:                             strategyBot.NotificationsDto(),
-		CreatedAt:                                 strategyBot.CreatedAt.UTC(),
-		UpdatedAt:                                 strategyBot.UpdatedAt.UTC(),
+		Notifications:                             s.NotificationsDto(),
+		CreatedAt:                                 s.CreatedAt.UTC(),
+		UpdatedAt:                                 s.UpdatedAt.UTC(),
 	}
 }
 
 // NotificationsDto turns the stored switches back into which conclusions are announced.
-func (strategyBot StrategyBot) NotificationsDto() StrategyBotNotificationsDto {
+func (s StrategyBot) NotificationsDto() StrategyBotNotificationsDto {
 	return StrategyBotNotificationsDto{
-		NotifiesBuy:  !strategyBot.MutesBuyNotification,
-		NotifiesSell: !strategyBot.MutesSellNotification,
-		NotifiesHold: strategyBot.SendsHoldNotification,
+		NotifiesBuy:  !s.MutesBuyNotification,
+		NotifiesSell: !s.MutesSellNotification,
+		NotifiesHold: s.SendsHoldNotification,
 	}
 }
 
 // ToAutoOrderBotVo is the bot as its auto orders on one symbol see it.
-func (strategyBot StrategyBot) ToAutoOrderBotVo(symbol string) autoorder.AutoOrderBotVo {
-	watchedSymbol, _ := strategyBot.WatchedSymbol(symbol)
+func (s StrategyBot) ToAutoOrderBotVo(symbol string) autoorder.AutoOrderBotVo {
+	watchedSymbol, _ := s.WatchedSymbol(symbol)
 
 	return autoorder.AutoOrderBotVo{
-		ID:                               strategyBot.ID,
-		OwnerID:                          strategyBot.OwnerID,
-		Name:                             strategyBot.Name,
-		IsRunning:                        NewStrategyBotRunStateDomain(strategyBot).IsRunning(),
-		AutoOrderEnabled:                 strategyBot.AutoOrderEnabled,
-		TriggerIntervalMinutes:           strategyBot.TriggerIntervalMinutes,
-		EntrySlippageTolerancePercentage: strategyBot.AutoOrderEntrySlippageTolerancePercentage,
+		ID:                               s.ID,
+		OwnerID:                          s.OwnerID,
+		Name:                             s.Name,
+		IsRunning:                        NewStrategyBotRunStateDomain(s).IsRunning(),
+		AutoOrderEnabled:                 s.AutoOrderEnabled,
+		TriggerIntervalMinutes:           s.TriggerIntervalMinutes,
+		EntrySlippageTolerancePercentage: s.AutoOrderEntrySlippageTolerancePercentage,
 		Symbol:                           symbol,
 		Position:                         watchedSymbol.ToAutoOrderPositionVo(),
 	}

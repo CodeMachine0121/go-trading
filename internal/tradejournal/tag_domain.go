@@ -33,12 +33,12 @@ func NewTradeTagDomain(writeDto TradeTagWriteDto) (TradeTagDomain, error) {
 	return TradeTagDomain{kind: kind, name: name}, nil
 }
 
-func (tradeTagDomain TradeTagDomain) Name() string {
-	return tradeTagDomain.name
+func (t TradeTagDomain) Name() string {
+	return t.name
 }
 
-func (tradeTagDomain TradeTagDomain) ToEntity(ownerID uint) TradeTag {
-	return TradeTag{OwnerID: ownerID, Kind: string(tradeTagDomain.kind), Name: tradeTagDomain.name}
+func (t TradeTagDomain) ToEntity(ownerID uint) TradeTag {
+	return TradeTag{OwnerID: ownerID, Kind: string(t.kind), Name: t.name}
 }
 
 // TradeTagSelectionDomain picks the tags a person asked for out of what storage found, answering not found for any that is missing or somebody else's.
@@ -58,10 +58,10 @@ func NewTradeTagSelectionDomain(foundTags []TradeTag, ownerID uint) TradeTagSele
 }
 
 // Select keeps the order asked for, so the tags read back the way the person listed them.
-func (selectionDomain TradeTagSelectionDomain) Select(tagIDs []uint) ([]TradeTag, error) {
+func (t TradeTagSelectionDomain) Select(tagIDs []uint) ([]TradeTag, error) {
 	selectedTags := make([]TradeTag, 0, len(tagIDs))
 	for _, tagID := range tagIDs {
-		tag, isOwned := selectionDomain.tagsByID[tagID]
+		tag, isOwned := t.tagsByID[tagID]
 		if !isOwned {
 			return nil, TradeTagNotFound(tagID)
 		}
@@ -82,7 +82,7 @@ func NewTradeTagsDomain(tags []TradeTag) TradeTagsDomain {
 
 // WithKind replaces the tags of one kind and leaves the other alone, since setup tags and mistake tags are written at
 // different moments.
-func (tagsDomain TradeTagsDomain) WithKind(
+func (t TradeTagsDomain) WithKind(
 	kind TradeTagKindVo, tags []TradeTag, validationError error,
 ) ([]TradeTag, error) {
 	for _, tag := range tags {
@@ -91,7 +91,7 @@ func (tagsDomain TradeTagsDomain) WithKind(
 		}
 	}
 
-	keptTags := slices.DeleteFunc(slices.Clone(tagsDomain.tags), func(tag TradeTag) bool {
+	keptTags := slices.DeleteFunc(slices.Clone(t.tags), func(tag TradeTag) bool {
 		return tag.Kind == string(kind)
 	})
 
@@ -99,9 +99,9 @@ func (tagsDomain TradeTagsDomain) WithKind(
 }
 
 // ToDtos tells the setup tags from the mistake tags; a tag of any other kind reads as a setup tag.
-func (tagsDomain TradeTagsDomain) ToDtos() (setupTagDtos []TradeTagDto, mistakeTagDtos []TradeTagDto) {
+func (t TradeTagsDomain) ToDtos() (setupTagDtos []TradeTagDto, mistakeTagDtos []TradeTagDto) {
 	setupTagDtos, mistakeTagDtos = []TradeTagDto{}, []TradeTagDto{}
-	for _, tag := range tagsDomain.tags {
+	for _, tag := range t.tags {
 		if tag.Kind == string(TradeTagKindMistake) {
 			mistakeTagDtos = append(mistakeTagDtos, tag.ToDto())
 

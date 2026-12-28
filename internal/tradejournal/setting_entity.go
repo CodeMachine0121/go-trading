@@ -21,17 +21,17 @@ type TradeJournalSetting struct {
 	User user.User `gorm:"foreignKey:UserID;constraint:fk_TradeJournalSettings_user,OnDelete:CASCADE"`
 }
 
-func (tradeJournalSetting TradeJournalSetting) TableName() string {
+func (t TradeJournalSetting) TableName() string {
 	return "TradeJournalSettings"
 }
 
-func (tradeJournalSetting TradeJournalSetting) ToDomain() TradeJournalSettingDomain {
-	return TradeJournalSettingDomain{setting: tradeJournalSetting}
+func (t TradeJournalSetting) ToDomain() TradeJournalSettingDomain {
+	return TradeJournalSettingDomain{setting: t}
 }
 
-func (tradeJournalSetting TradeJournalSetting) ToDto() TradeJournalSettingDto {
+func (t TradeJournalSetting) ToDto() TradeJournalSettingDto {
 	return TradeJournalSettingDto{
-		MakerFeeRate: tradeJournalSetting.MakerFeeRate,
-		TakerFeeRate: tradeJournalSetting.TakerFeeRate,
+		MakerFeeRate: t.MakerFeeRate,
+		TakerFeeRate: t.TakerFeeRate,
 	}
 }

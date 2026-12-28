@@ -54,72 +54,72 @@ type ContractTradeRecord struct {
 	Tags []TradeTag `gorm:"many2many:contract_trade_record_tags;joinForeignKey:contract_trade_record_id;joinReferences:trade_tag_id;constraint:OnDelete:CASCADE"`
 }
 
-func (contractTradeRecord ContractTradeRecord) TableName() string {
+func (c ContractTradeRecord) TableName() string {
 	return "ContractTradeRecords"
 }
 
-func (contractTradeRecord ContractTradeRecord) ToDomain() ContractTradeRecordDomain {
-	return ContractTradeRecordDomain{record: contractTradeRecord}
+func (c ContractTradeRecord) ToDomain() ContractTradeRecordDomain {
+	return ContractTradeRecordDomain{record: c}
 }
 
 // ToDto leaves the figures worked out from fills and market data to the domain.
-func (contractTradeRecord ContractTradeRecord) ToDto() ContractTradeRecordDto {
-	fillDtos := make([]ContractTradeFillDto, 0, len(contractTradeRecord.Fills))
-	for _, fill := range contractTradeRecord.Fills {
+func (c ContractTradeRecord) ToDto() ContractTradeRecordDto {
+	fillDtos := make([]ContractTradeFillDto, 0, len(c.Fills))
+	for _, fill := range c.Fills {
 		fillDtos = append(fillDtos, fill.ToDto())
 	}
 
-	noteDtos := make([]TradeNoteDto, 0, len(contractTradeRecord.Notes))
-	for _, note := range contractTradeRecord.Notes {
+	noteDtos := make([]TradeNoteDto, 0, len(c.Notes))
+	for _, note := range c.Notes {
 		noteDtos = append(noteDtos, note.ToDto())
 	}
 
-	setupTagDtos, mistakeTagDtos := NewTradeTagsDomain(contractTradeRecord.Tags).ToDtos()
+	setupTagDtos, mistakeTagDtos := NewTradeTagsDomain(c.Tags).ToDtos()
 
 	recordDto := ContractTradeRecordDto{
-		ID:        contractTradeRecord.ID,
-		Symbol:    contractTradeRecord.Symbol,
-		Direction: contractTradeRecord.Direction,
-		Leverage:  contractTradeRecord.Leverage,
-		Status:    contractTradeRecord.Status,
+		ID:        c.ID,
+		Symbol:    c.Symbol,
+		Direction: c.Direction,
+		Leverage:  c.Leverage,
+		Status:    c.Status,
 		Plan: TradePlanDto{
-			PlannedStopLossPrice:   contractTradeRecord.PlannedStopLossPrice,
-			PlannedTakeProfitPrice: contractTradeRecord.PlannedTakeProfitPrice,
-			EntryReason:            contractTradeRecord.EntryReason,
-			Confidence:             contractTradeRecord.Confidence,
-			Locked:                 contractTradeRecord.Status != string(TradeStatusOpen),
+			PlannedStopLossPrice:   c.PlannedStopLossPrice,
+			PlannedTakeProfitPrice: c.PlannedTakeProfitPrice,
+			EntryReason:            c.EntryReason,
+			Confidence:             c.Confidence,
+			Locked:                 c.Status != string(TradeStatusOpen),
 		},
 		Fills:             fillDtos,
 		Notes:             noteDtos,
 		SetupTags:         setupTagDtos,
 		MistakeTags:       mistakeTagDtos,
-		TradingStrategyID: contractTradeRecord.TradingStrategyID,
-		OpenedAt:          contractTradeRecord.OpenedAt.UTC(),
+		TradingStrategyID: c.TradingStrategyID,
+		OpenedAt:          c.OpenedAt.UTC(),
 	}
 
-	if contractTradeRecord.ClosedAt != nil {
-		closedAt := contractTradeRecord.ClosedAt.UTC()
+	if c.ClosedAt != nil {
+		closedAt := c.ClosedAt.UTC()
 		recordDto.ClosedAt = &closedAt
 	}
 
-	if contractTradeRecord.SourceStrategyBotID != nil && contractTradeRecord.SourceRunNumber != nil {
+	if c.SourceStrategyBotID != nil && c.SourceRunNumber != nil {
 		recordDto.Source = &TradeSourceDto{
-			StrategyBotID:            *contractTradeRecord.SourceStrategyBotID,
-			StrategyBotName:          contractTradeRecord.SourceStrategyBotName,
-			RunNumber:                *contractTradeRecord.SourceRunNumber,
-			ReferencePrice:           contractTradeRecord.SourceReferencePrice,
-			SuggestedStopLossPrice:   contractTradeRecord.SourceSuggestedStopLossPrice,
-			SuggestedTakeProfitPrice: contractTradeRecord.SourceSuggestedTakeProfitPrice,
+			StrategyBotID:            *c.SourceStrategyBotID,
+			StrategyBotName:          c.SourceStrategyBotName,
+			RunNumber:                *c.SourceRunNumber,
+			ReferencePrice:           c.SourceReferencePrice,
+			SuggestedStopLossPrice:   c.SourceSuggestedStopLossPrice,
+			SuggestedTakeProfitPrice: c.SourceSuggestedTakeProfitPrice,
 		}
 	}
 
-	if contractTradeRecord.ReviewedAt != nil && contractTradeRecord.ExecutionScore != nil {
+	if c.ReviewedAt != nil && c.ExecutionScore != nil {
 		recordDto.Review = &TradeReviewDto{
-			WentWell:       contractTradeRecord.ReviewWentWell,
-			WentWrong:      contractTradeRecord.ReviewWentWrong,
-			NextTime:       contractTradeRecord.ReviewNextTime,
-			ExecutionScore: *contractTradeRecord.ExecutionScore,
-			ReviewedAt:     contractTradeRecord.ReviewedAt.UTC(),
+			WentWell:       c.ReviewWentWell,
+			WentWrong:      c.ReviewWentWrong,
+			NextTime:       c.ReviewNextTime,
+			ExecutionScore: *c.ExecutionScore,
+			ReviewedAt:     c.ReviewedAt.UTC(),
 		}
 	}
 
@@ -138,31 +138,31 @@ type ContractTradeFill struct {
 	FeeRateMissing        bool            `gorm:"column:fee_rate_missing;not null;default:false"`
 }
 
-func (contractTradeFill ContractTradeFill) TableName() string {
+func (c ContractTradeFill) TableName() string {
 	return "ContractTradeFills"
 }
 
-func (contractTradeFill ContractTradeFill) ToDto() ContractTradeFillDto {
+func (c ContractTradeFill) ToDto() ContractTradeFillDto {
 	return ContractTradeFillDto{
-		ID:             contractTradeFill.ID,
-		Kind:           contractTradeFill.Kind,
-		FilledAt:       contractTradeFill.FilledAt.UTC(),
-		Price:          contractTradeFill.Price,
-		Quantity:       contractTradeFill.Quantity,
-		Liquidity:      contractTradeFill.Liquidity,
-		Fee:            contractTradeFill.Fee,
-		FeeRateMissing: contractTradeFill.FeeRateMissing,
+		ID:             c.ID,
+		Kind:           c.Kind,
+		FilledAt:       c.FilledAt.UTC(),
+		Price:          c.Price,
+		Quantity:       c.Quantity,
+		Liquidity:      c.Liquidity,
+		Fee:            c.Fee,
+		FeeRateMissing: c.FeeRateMissing,
 	}
 }
 
-func (contractTradeFill ContractTradeFill) ToTradeLedgerFillVo() TradeLedgerFillVo {
+func (c ContractTradeFill) ToTradeLedgerFillVo() TradeLedgerFillVo {
 	return TradeLedgerFillVo{
-		ID:       contractTradeFill.ID,
-		Kind:     ContractTradeFillKindVo(contractTradeFill.Kind),
-		FilledAt: contractTradeFill.FilledAt,
-		Price:    contractTradeFill.Price,
-		Quantity: contractTradeFill.Quantity,
-		Fee:      contractTradeFill.Fee,
+		ID:       c.ID,
+		Kind:     ContractTradeFillKindVo(c.Kind),
+		FilledAt: c.FilledAt,
+		Price:    c.Price,
+		Quantity: c.Quantity,
+		Fee:      c.Fee,
 	}
 }
 
@@ -173,14 +173,14 @@ type ContractTradeNote struct {
 	CreatedAt             time.Time `gorm:"column:created_at;type:timestamptz;not null"`
 }
 
-func (contractTradeNote ContractTradeNote) TableName() string {
+func (c ContractTradeNote) TableName() string {
 	return "ContractTradeNotes"
 }
 
-func (contractTradeNote ContractTradeNote) ToDto() TradeNoteDto {
+func (c ContractTradeNote) ToDto() TradeNoteDto {
 	return TradeNoteDto{
-		ID:        contractTradeNote.ID,
-		Content:   contractTradeNote.Content,
-		CreatedAt: contractTradeNote.CreatedAt.UTC(),
+		ID:        c.ID,
+		Content:   c.Content,
+		CreatedAt: c.CreatedAt.UTC(),
 	}
 }

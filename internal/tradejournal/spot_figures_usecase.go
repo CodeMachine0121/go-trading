@@ -24,15 +24,15 @@ func NewSpotTradeFiguresUseCase(
 }
 
 // DetailOf reads everything one trade's outcome can use; a failed read only leaves its own figure unavailable.
-func (figuresUseCase *SpotTradeFiguresUseCase) DetailOf(
+func (u *SpotTradeFiguresUseCase) DetailOf(
 	executionContext context.Context, record SpotTradeRecord,
 ) SpotTradeRecordDto {
 	recordDomain := record.ToDomain()
-	facts := figuresUseCase.latestPricesOf(executionContext, []SpotTradeRecord{record})[record.Symbol]
+	facts := u.latestPricesOf(executionContext, []SpotTradeRecord{record})[record.Symbol]
 
-	extremes, extremesError := figuresUseCase.kCandleRepository.FindPriceExtremesInRange(
+	extremes, extremesError := u.kCandleRepository.FindPriceExtremesInRange(
 		executionContext, record.Symbol, recordDomain.Ledger().FirstEntryAt().Truncate(time.Minute),
-		recordDomain.HoldingEnd(figuresUseCase.now))
+		recordDomain.HoldingEnd(u.now))
 	facts.ExtremesRequested = true
 	if extremesError == nil {
 		facts.PriceExtremes = extremes
@@ -41,17 +41,17 @@ func (figuresUseCase *SpotTradeFiguresUseCase) DetailOf(
 	recordDto := recordDomain.ToDto()
 	recordDto.Outcome = NewSpotTradeOutcomeDomain(recordDomain, facts).Outcome()
 
-	recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = figuresUseCase.followedStrategyUseCase.NamesOf(
+	recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = u.followedStrategyUseCase.NamesOf(
 		executionContext, record.OwnerID, []*uint{record.TradingStrategyID}).Describe(record.TradingStrategyID)
 
 	return recordDto
 }
 
 // SummariesOf leaves out the excursion, which only the detail reads.
-func (figuresUseCase *SpotTradeFiguresUseCase) SummariesOf(
+func (u *SpotTradeFiguresUseCase) SummariesOf(
 	executionContext context.Context, records []SpotTradeRecord, tradingStrategyNames tradingstrategy.TradingStrategyNamesDomain,
 ) []SpotTradeRecordDto {
-	latestPrices := figuresUseCase.latestPricesOf(executionContext, records)
+	latestPrices := u.latestPricesOf(executionContext, records)
 
 	summaries := make([]SpotTradeRecordDto, 0, len(records))
 	for _, record := range records {
@@ -68,7 +68,7 @@ func (figuresUseCase *SpotTradeFiguresUseCase) SummariesOf(
 }
 
 // latestPricesOf reads every held symbol's latest price in one call; a failed read leaves each held symbol without one, never at zero.
-func (figuresUseCase *SpotTradeFiguresUseCase) latestPricesOf(
+func (u *SpotTradeFiguresUseCase) latestPricesOf(
 	executionContext context.Context, records []SpotTradeRecord,
 ) map[string]TradePriceFactsVo {
 	factsBySymbol := map[string]TradePriceFactsVo{}
@@ -84,7 +84,7 @@ func (figuresUseCase *SpotTradeFiguresUseCase) latestPricesOf(
 		return factsBySymbol
 	}
 
-	latestCandles, latestError := figuresUseCase.kCandleRepository.ListLatestBySymbols(executionContext, heldSymbols)
+	latestCandles, latestError := u.kCandleRepository.ListLatestBySymbols(executionContext, heldSymbols)
 	if latestError != nil {
 		return factsBySymbol
 	}

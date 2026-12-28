@@ -15,15 +15,15 @@ func NewContractTradePrefillDomain(round JournalLinkRoundDto) ContractTradePrefi
 	return ContractTradePrefillDomain{round: round}
 }
 
-func (prefillDomain ContractTradePrefillDomain) Direction() string {
-	return prefillDomain.round.SuggestedDirection
+func (c ContractTradePrefillDomain) Direction() string {
+	return c.round.SuggestedDirection
 }
 
 // Prefill switches to adding an entry fill when the person already holds the symbol that way, since a second open trade would be refused.
-func (prefillDomain ContractTradePrefillDomain) Prefill(
+func (c ContractTradePrefillDomain) Prefill(
 	openTrade ContractTradeRecord, hasOpenTrade bool,
 ) ContractTradePrefillDto {
-	round := prefillDomain.round
+	round := c.round
 	tradingStrategyID := round.TradingStrategyID
 	prefillDto := ContractTradePrefillDto{
 		Mode:                        contractTradePrefillModeNewTrade,

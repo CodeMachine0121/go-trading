@@ -69,18 +69,18 @@ func newContractTradeJournalUseCaseUnderTest(t *testing.T) contractTradeJournalU
 }
 
 // quietMarket answers every market read with nothing, so a test only arranges the reads it is about.
-func (fixture contractTradeJournalUseCaseUnderTest) quietMarket() {
-	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+func (c contractTradeJournalUseCaseUnderTest) quietMarket() {
+	c.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.ContractTradingSymbol{}, true, nil).Maybe()
-	fixture.contractTradingSymbolRepository.EXPECT().ListBySymbols(mock.Anything, mock.Anything).
+	c.contractTradingSymbolRepository.EXPECT().ListBySymbols(mock.Anything, mock.Anything).
 		RunAndReturn(registeredContracts).Maybe()
-	fixture.contractFundingRateSettlementRepository.EXPECT().ListInSymbolWindows(mock.Anything, mock.Anything).
+	c.contractFundingRateSettlementRepository.EXPECT().ListInSymbolWindows(mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
-	fixture.contractKCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).
+	c.contractKCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).
 		Return([]contractkcandle.ContractKCandle{}, nil).Maybe()
-	fixture.contractKCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+	c.contractKCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(kcandle.PriceExtremesVo{}, nil).Maybe()
-	fixture.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).
+	c.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).Maybe()
 }
 
@@ -94,8 +94,8 @@ func registeredContracts(_ context.Context, symbols []string) ([]tradingsymbol.C
 	return contractTradingSymbols, nil
 }
 
-func (fixture contractTradeJournalUseCaseUnderTest) withoutFeeRates() {
-	fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
+func (c contractTradeJournalUseCaseUnderTest) withoutFeeRates() {
+	c.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, journalOwnerID).
 		Return(TradeJournalSetting{}, false, nil).Maybe()
 }
 

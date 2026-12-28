@@ -29,12 +29,12 @@ type ContractTradeMarketFactsVo struct {
 }
 
 // ToPriceFacts leaves out the funding, which only contracts have.
-func (factsVo ContractTradeMarketFactsVo) ToPriceFacts() TradePriceFactsVo {
+func (c ContractTradeMarketFactsVo) ToPriceFacts() TradePriceFactsVo {
 	return TradePriceFactsVo{
-		LatestPrice:       factsVo.LatestPrice,
-		HasLatestPrice:    factsVo.HasLatestPrice,
-		ExtremesRequested: factsVo.ExtremesRequested,
-		PriceExtremes:     factsVo.PriceExtremes,
+		LatestPrice:       c.LatestPrice,
+		HasLatestPrice:    c.HasLatestPrice,
+		ExtremesRequested: c.ExtremesRequested,
+		PriceExtremes:     c.PriceExtremes,
 	}
 }
 

@@ -153,15 +153,15 @@ func TestStrategyBotRouterAnswersASpotBotsPlanWithoutLeverage(t *testing.T) {
 }
 
 // expectTheContractBotCanBeSaved answers the contract trading strategy and the followed BTCUSDT a contract bot save reads.
-func (fixture strategyBotRouterUnderTest) expectTheContractBotCanBeSaved() {
-	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(9)).
+func (s strategyBotRouterUnderTest) expectTheContractBotCanBeSaved() {
+	s.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(9)).
 		Return(tradingstrategy.TradingStrategy{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "合約黃金交叉",
 			MarketDataKind: string(market.MarketDataKindContractKCandle),
 		}, nil).Maybe()
-	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+	s.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Maybe()
-	fixture.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").
+	s.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").
 		Return(nil, nil).Maybe()
 }
 

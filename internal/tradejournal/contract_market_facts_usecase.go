@@ -31,13 +31,13 @@ func NewContractTradeMarketFactsUseCase(
 // FactsOf reads every symbol's settlements and latest prices in one call each and answers the facts by trade identifier;
 // a failed read leaves only its own facts unavailable, which the outcome reports as missing data rather than zero.
 // A contract absent from contractSymbols has an unknown settlement schedule.
-func (marketFactsUseCase *ContractTradeMarketFactsUseCase) FactsOf(
+func (u *ContractTradeMarketFactsUseCase) FactsOf(
 	executionContext context.Context, holdings ContractTradeHoldingsDomain,
 	contractSymbols map[string]tradingsymbol.ContractTradingSymbol,
 ) map[uint]ContractTradeMarketFactsVo {
 	settlementsBySymbol := map[string][]FundingSettlementVo{}
-	settlements, settlementsError := marketFactsUseCase.contractFundingRateSettlementRepository.ListInSymbolWindows(
-		executionContext, holdings.Windows(marketFactsUseCase.now))
+	settlements, settlementsError := u.contractFundingRateSettlementRepository.ListInSymbolWindows(
+		executionContext, holdings.Windows(u.now))
 	if settlementsError == nil {
 		for _, settlement := range settlements {
 			settlementsBySymbol[settlement.Symbol] = append(settlementsBySymbol[settlement.Symbol], FundingSettlementVo{
@@ -50,7 +50,7 @@ func (marketFactsUseCase *ContractTradeMarketFactsUseCase) FactsOf(
 
 	latestPricesBySymbol := map[string]ContractTradeMarketFactsVo{}
 	if openSymbols := holdings.OpenSymbols(); len(openSymbols) > 0 {
-		latestCandles, latestError := marketFactsUseCase.contractKCandleRepository.ListLatestBySymbols(executionContext, openSymbols)
+		latestCandles, latestError := u.contractKCandleRepository.ListLatestBySymbols(executionContext, openSymbols)
 		if latestError == nil {
 			for _, latestCandle := range latestCandles {
 				latestPricesBySymbol[latestCandle.Symbol] = ContractTradeMarketFactsVo{
@@ -62,7 +62,7 @@ func (marketFactsUseCase *ContractTradeMarketFactsUseCase) FactsOf(
 
 	factsByRecord := map[uint]ContractTradeMarketFactsVo{}
 	for _, trade := range holdings.Trades() {
-		record, holdingEnd := trade.ToEntity(), trade.HoldingEnd(marketFactsUseCase.now)
+		record, holdingEnd := trade.ToEntity(), trade.HoldingEnd(u.now)
 		facts := latestPricesBySymbol[record.Symbol]
 		facts.FundingSettlementDue = contractmarketdata.NewFundingSettlementScheduleDomain(contractSymbols[record.Symbol]).
 			IsDueBetween(record.OpenedAt, holdingEnd)

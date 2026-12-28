@@ -19,12 +19,12 @@ func NewStrategyBotAutoOrderDomain(bot StrategyBot) StrategyBotAutoOrderDomain {
 	return StrategyBotAutoOrderDomain{bot: bot}
 }
 
-func (autoOrderDomain StrategyBotAutoOrderDomain) IsEnabled() bool {
-	return autoOrderDomain.bot.AutoOrderEnabled
+func (s StrategyBotAutoOrderDomain) IsEnabled() bool {
+	return s.bot.AutoOrderEnabled
 }
 
 // CheckEnableable checks that a key exists before checking its markets, since without a key the markets question has no answer.
-func (autoOrderDomain StrategyBotAutoOrderDomain) CheckEnableable(
+func (s StrategyBotAutoOrderDomain) CheckEnableable(
 	binanceTradingKeyStatus binancetradingkey.BinanceTradingKeyStatusDto,
 ) error {
 	if !binanceTradingKeyStatus.Configured {
@@ -33,7 +33,7 @@ func (autoOrderDomain StrategyBotAutoOrderDomain) CheckEnableable(
 	}
 
 	if marketError := binancetradingkey.NewTradableMarketsDomainOf(binanceTradingKeyStatus.TradableMarkets).
-		CheckCovering(autoOrderDomain.bot.MarketDataKind); marketError != nil {
+		CheckCovering(s.bot.MarketDataKind); marketError != nil {
 		return fmt.Errorf("%w: %w", ErrStrategyBotAutoOrderMarketNotCovered, marketError)
 	}
 
@@ -50,18 +50,18 @@ func NewContractAutoOrderIntentDomain(round StrategyBotRoundDto) ContractAutoOrd
 }
 
 // ToDto is false for a spot round, and for a round whose target cannot be named (an unreadable trading mode), since neither has anything to send.
-func (intentDomain ContractAutoOrderIntentDomain) ToDto() (autoorder.ContractAutoOrderIntentDto, bool) {
-	market := NewStrategyBotMarketDomain(intentDomain.round.MarketDataKind, intentDomain.round.ContractTradingMode)
+func (c ContractAutoOrderIntentDomain) ToDto() (autoorder.ContractAutoOrderIntentDto, bool) {
+	market := NewStrategyBotMarketDomain(c.round.MarketDataKind, c.round.ContractTradingMode)
 	if !market.IsContract() {
 		return autoorder.ContractAutoOrderIntentDto{}, false
 	}
 
-	target := market.TargetFor(position.NewSignalDomain(position.SignalVo(intentDomain.round.Verdict)))
+	target := market.TargetFor(position.NewSignalDomain(position.SignalVo(c.round.Verdict)))
 	if target != position.TargetPositionLong && target != position.TargetPositionShort && target != position.TargetPositionFlat {
 		return autoorder.ContractAutoOrderIntentDto{}, false
 	}
 
-	settings := intentDomain.round.PositionPlanSettings
+	settings := c.round.PositionPlanSettings
 	leverage := settings.Leverage
 	if !leverage.IsPositive() {
 		leverage = decimal.NewFromInt(1)
@@ -72,13 +72,13 @@ func (intentDomain ContractAutoOrderIntentDomain) ToDto() (autoorder.ContractAut
 		Leverage:             leverage,
 		StopLossPercentage:   settings.StopLossPercentage,
 		TakeProfitPercentage: settings.TakeProfitPercentage,
-		ReferencePrice:       intentDomain.round.ReferencePrice,
+		ReferencePrice:       c.round.ReferencePrice,
 	}
 	if target == position.TargetPositionFlat {
 		return intent, true
 	}
 
-	intent.OpenQuantity, intent.HasOpenQuantity, intent.NoOpenReason = NewSuggestedPositionDomain(intentDomain.round).OpenQuantity()
+	intent.OpenQuantity, intent.HasOpenQuantity, intent.NoOpenReason = NewSuggestedPositionDomain(c.round).OpenQuantity()
 
 	return intent, true
 }

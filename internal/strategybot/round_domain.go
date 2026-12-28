@@ -20,8 +20,8 @@ func NewStrategyBotRoundDomain(bot StrategyBotDto) StrategyBotRoundDomain {
 }
 
 // Deadline is the shorter of the bot's trigger interval and the ceiling, so a round never spans more than one of its own intervals.
-func (roundDomain StrategyBotRoundDomain) Deadline(ceiling time.Duration) time.Duration {
-	triggerInterval := time.Duration(roundDomain.bot.TriggerIntervalMinutes) * time.Minute
+func (s StrategyBotRoundDomain) Deadline(ceiling time.Duration) time.Duration {
+	triggerInterval := time.Duration(s.bot.TriggerIntervalMinutes) * time.Minute
 	if triggerInterval > 0 && triggerInterval < ceiling {
 		return triggerInterval
 	}
@@ -30,13 +30,13 @@ func (roundDomain StrategyBotRoundDomain) Deadline(ceiling time.Duration) time.D
 }
 
 // WatchedSymbolRounds are the rounds of the symbols that take part, in the bot's order: while running, all but those halted on their own; a round pressed by hand on a stopped bot tries every symbol, so the owner can see whether a fix worked.
-func (roundDomain StrategyBotRoundDomain) WatchedSymbolRounds() []StrategyBotWatchedSymbolRoundDomain {
-	isRunning := StrategyBotRunStateVo(roundDomain.bot.RunState) == StrategyBotRunning
-	watchedSymbolRounds := make([]StrategyBotWatchedSymbolRoundDomain, 0, len(roundDomain.bot.WatchedSymbols))
-	for _, watchedSymbolDto := range roundDomain.bot.WatchedSymbols {
+func (s StrategyBotRoundDomain) WatchedSymbolRounds() []StrategyBotWatchedSymbolRoundDomain {
+	isRunning := StrategyBotRunStateVo(s.bot.RunState) == StrategyBotRunning
+	watchedSymbolRounds := make([]StrategyBotWatchedSymbolRoundDomain, 0, len(s.bot.WatchedSymbols))
+	for _, watchedSymbolDto := range s.bot.WatchedSymbols {
 		if !isRunning || StrategyBotHaltReasonVo(watchedSymbolDto.HaltReason) == StrategyBotHaltNone {
 			watchedSymbolRounds = append(watchedSymbolRounds,
-				NewStrategyBotWatchedSymbolRoundDomain(roundDomain.bot, watchedSymbolDto))
+				NewStrategyBotWatchedSymbolRoundDomain(s.bot, watchedSymbolDto))
 		}
 	}
 
@@ -59,43 +59,43 @@ func NewStrategyBotWatchedSymbolRoundDomain(
 	}
 }
 
-func (roundDomain StrategyBotWatchedSymbolRoundDomain) Symbol() string {
-	return roundDomain.watchedSymbol.Symbol
+func (s StrategyBotWatchedSymbolRoundDomain) Symbol() string {
+	return s.watchedSymbol.Symbol
 }
 
 // LastSentSignal is what the symbol's last message said, blank when none was sent since the bot started.
-func (roundDomain StrategyBotWatchedSymbolRoundDomain) LastSentSignal() string {
-	return roundDomain.watchedSymbol.LastSentSignal
+func (s StrategyBotWatchedSymbolRoundDomain) LastSentSignal() string {
+	return s.watchedSymbol.LastSentSignal
 }
 
-func (roundDomain StrategyBotWatchedSymbolRoundDomain) IsOnContract() bool {
-	return roundDomain.market.IsContract()
+func (s StrategyBotWatchedSymbolRoundDomain) IsOnContract() bool {
+	return s.market.IsContract()
 }
 
 // Subject opens every log line about this round.
-func (roundDomain StrategyBotWatchedSymbolRoundDomain) Subject() string {
-	return fmt.Sprintf("strategy bot %d on %s", roundDomain.bot.ID, roundDomain.watchedSymbol.Symbol)
+func (s StrategyBotWatchedSymbolRoundDomain) Subject() string {
+	return fmt.Sprintf("strategy bot %d on %s", s.bot.ID, s.watchedSymbol.Symbol)
 }
 
 // CheckCurrentMarket refuses a contract round whose market data has stopped arriving; Failed reads the refusal as a skipped round.
-func (roundDomain StrategyBotWatchedSymbolRoundDomain) CheckCurrentMarket(
+func (s StrategyBotWatchedSymbolRoundDomain) CheckCurrentMarket(
 	reference StrategyBotReferencePriceDto, now time.Time,
 ) error {
-	return roundDomain.market.CheckCurrentMarket(reference.Time, reference.IsKnown, now)
+	return s.market.CheckCurrentMarket(reference.Time, reference.IsKnown, now)
 }
 
 // Failed is what the round comes to when something it needs could not be had.
-func (roundDomain StrategyBotWatchedSymbolRoundDomain) Failed(roundError error) StrategyBotWatchedSymbolRoundOutcomeDto {
-	return NewStrategyBotRoundFailureDomain(roundError).ToOutcomeDto(roundDomain.watchedSymbol.Symbol)
+func (s StrategyBotWatchedSymbolRoundDomain) Failed(roundError error) StrategyBotWatchedSymbolRoundOutcomeDto {
+	return NewStrategyBotRoundFailureDomain(roundError).ToOutcomeDto(s.watchedSymbol.Symbol)
 }
 
 // Skipped changes nothing but when the bot is next due.
-func (roundDomain StrategyBotWatchedSymbolRoundDomain) Skipped() StrategyBotWatchedSymbolRoundOutcomeDto {
-	return StrategyBotWatchedSymbolRoundOutcomeDto{Symbol: roundDomain.watchedSymbol.Symbol, Kind: strategyBotRoundSkipped}
+func (s StrategyBotWatchedSymbolRoundDomain) Skipped() StrategyBotWatchedSymbolRoundOutcomeDto {
+	return StrategyBotWatchedSymbolRoundOutcomeDto{Symbol: s.watchedSymbol.Symbol, Kind: strategyBotRoundSkipped}
 }
 
 // Decide holds the buy and sell conditions against what every source said, with no I/O, so it can be replayed over history; it fails on a stored condition no one can read.
-func (roundDomain StrategyBotWatchedSymbolRoundDomain) Decide(
+func (s StrategyBotWatchedSymbolRoundDomain) Decide(
 	tradingStrategyDto tradingstrategy.TradingStrategyDto, sourceSignals []StrategyBotSourceSignalDto,
 ) (StrategyBotRoundDecisionDomain, error) {
 	declaredLabels := make([]string, 0, len(tradingStrategyDto.SignalSources))
@@ -121,10 +121,10 @@ func (roundDomain StrategyBotWatchedSymbolRoundDomain) Decide(
 	}
 
 	return StrategyBotRoundDecisionDomain{
-		bot: roundDomain.bot, watchedSymbol: roundDomain.watchedSymbol, sourceSignals: sourceSignals,
+		bot: s.bot, watchedSymbol: s.watchedSymbol, sourceSignals: sourceSignals,
 		verdict: tradingstrategy.NewStrategyBotVerdictDomain(
-			buyCondition.Holds(signalsByLabel), sellCondition.Holds(signalsByLabel), roundDomain.watchedSymbol.LastSentSignal),
-		notifications: NewStrategyBotNotificationDomain(roundDomain.bot.Notifications),
+			buyCondition.Holds(signalsByLabel), sellCondition.Holds(signalsByLabel), s.watchedSymbol.LastSentSignal),
+		notifications: NewStrategyBotNotificationDomain(s.bot.Notifications),
 	}, nil
 }
 
@@ -138,25 +138,25 @@ type StrategyBotRoundDecisionDomain struct {
 }
 
 // DecidesANewSignal is a signal other than the last one sent, whether or not its message is wanted.
-func (decisionDomain StrategyBotRoundDecisionDomain) DecidesANewSignal() bool {
-	return decisionDomain.verdict.ShouldSend()
+func (s StrategyBotRoundDecisionDomain) DecidesANewSignal() bool {
+	return s.verdict.ShouldSend()
 }
 
-func (decisionDomain StrategyBotRoundDecisionDomain) Verdict() tradingstrategy.StrategyBotVerdictVo {
-	return decisionDomain.verdict.Verdict()
+func (s StrategyBotRoundDecisionDomain) Verdict() tradingstrategy.StrategyBotVerdictVo {
+	return s.verdict.Verdict()
 }
 
 // SpeaksReturnToHold sends the one-off message saying the symbol is back to holding.
-func (decisionDomain StrategyBotRoundDecisionDomain) SpeaksReturnToHold() bool {
-	return decisionDomain.verdict.ReturnsToHoldFrom(decisionDomain.watchedSymbol.LastOpinion) &&
-		decisionDomain.notifications.NotifiesHold()
+func (s StrategyBotRoundDecisionDomain) SpeaksReturnToHold() bool {
+	return s.verdict.ReturnsToHoldFrom(s.watchedSymbol.LastOpinion) &&
+		s.notifications.NotifiesHold()
 }
 
 // ToConcludedOutcomeDto is a round with no new signal: at most it says the symbol is back to holding.
-func (decisionDomain StrategyBotRoundDecisionDomain) ToConcludedOutcomeDto() StrategyBotWatchedSymbolRoundOutcomeDto {
-	outcomeDto := decisionDomain.outcomeDto()
-	if decisionDomain.SpeaksReturnToHold() {
-		outcomeDto.Round = decisionDomain.roundDto()
+func (s StrategyBotRoundDecisionDomain) ToConcludedOutcomeDto() StrategyBotWatchedSymbolRoundOutcomeDto {
+	outcomeDto := s.outcomeDto()
+	if s.SpeaksReturnToHold() {
+		outcomeDto.Round = s.roundDto()
 		outcomeDto.Round.ReturnsToHold = true
 		outcomeDto.HasMessage = true
 	}
@@ -165,27 +165,27 @@ func (decisionDomain StrategyBotRoundDecisionDomain) ToConcludedOutcomeDto() Str
 }
 
 // ToRoundDto is the round with everything a suggested position is worked out from.
-func (decisionDomain StrategyBotRoundDecisionDomain) ToRoundDto(reference StrategyBotReferencePriceDto) StrategyBotRoundDto {
-	roundDto := decisionDomain.roundDto()
+func (s StrategyBotRoundDecisionDomain) ToRoundDto(reference StrategyBotReferencePriceDto) StrategyBotRoundDto {
+	roundDto := s.roundDto()
 	roundDto.ReferencePrice, roundDto.ReferenceTime, roundDto.HasReference = reference.Price, reference.Time, reference.IsKnown
 	// From the bot, not the rules: capital and risk tolerance differ per bot sharing one strategy.
-	roundDto.PositionPlanSettings = decisionDomain.bot.PositionPlan
-	roundDto.AllocationPercentage = decisionDomain.watchedSymbol.AllocationPercentage
+	roundDto.PositionPlanSettings = s.bot.PositionPlan
+	roundDto.AllocationPercentage = s.watchedSymbol.AllocationPercentage
 
 	return roundDto
 }
 
 // ToSuggestingOutcomeDto is a round with a new signal: it carries the message to queue, the position it suggests, what a contract round would do with real money and, with a journal link, the reference price the link prefills.
 // The signal is decided, and acted on, whether or not its message is wanted.
-func (decisionDomain StrategyBotRoundDecisionDomain) ToSuggestingOutcomeDto(
+func (s StrategyBotRoundDecisionDomain) ToSuggestingOutcomeDto(
 	suggestedRound StrategyBotRoundDto,
 ) StrategyBotWatchedSymbolRoundOutcomeDto {
-	signal, hasSignal := decisionDomain.verdict.Signal()
+	signal, hasSignal := s.verdict.Signal()
 
-	outcomeDto := decisionDomain.outcomeDto()
+	outcomeDto := s.outcomeDto()
 	outcomeDto.SentSignal = outcomeDto.Verdict
 	outcomeDto.Round = suggestedRound
-	outcomeDto.HasMessage = hasSignal && decisionDomain.notifications.NotifiesSignal(signal)
+	outcomeDto.HasMessage = hasSignal && s.notifications.NotifiesSignal(signal)
 	outcomeDto.PositionPlan, outcomeDto.HasPositionPlan = suggestedRound.PositionPlan, suggestedRound.HasPositionPlan
 	outcomeDto.AutoOrderIntent, outcomeDto.HasAutoOrderIntent = NewContractAutoOrderIntentDomain(suggestedRound).ToDto()
 
@@ -197,23 +197,23 @@ func (decisionDomain StrategyBotRoundDecisionDomain) ToSuggestingOutcomeDto(
 	return outcomeDto
 }
 
-func (decisionDomain StrategyBotRoundDecisionDomain) outcomeDto() StrategyBotWatchedSymbolRoundOutcomeDto {
+func (s StrategyBotRoundDecisionDomain) outcomeDto() StrategyBotWatchedSymbolRoundOutcomeDto {
 	return StrategyBotWatchedSymbolRoundOutcomeDto{
-		Symbol:      decisionDomain.watchedSymbol.Symbol,
+		Symbol:      s.watchedSymbol.Symbol,
 		Kind:        strategyBotRoundConcluded,
-		Verdict:     string(decisionDomain.verdict.Verdict()),
-		Conflicting: decisionDomain.verdict.IsConflicting(),
-		Opinion:     string(decisionDomain.verdict.Opinion()),
+		Verdict:     string(s.verdict.Verdict()),
+		Conflicting: s.verdict.IsConflicting(),
+		Opinion:     string(s.verdict.Opinion()),
 	}
 }
 
-func (decisionDomain StrategyBotRoundDecisionDomain) roundDto() StrategyBotRoundDto {
+func (s StrategyBotRoundDecisionDomain) roundDto() StrategyBotRoundDto {
 	return StrategyBotRoundDto{
-		BotName:             decisionDomain.bot.Name,
-		Symbol:              decisionDomain.watchedSymbol.Symbol,
-		MarketDataKind:      decisionDomain.bot.MarketDataKind,
-		ContractTradingMode: decisionDomain.bot.ContractTradingMode,
-		Verdict:             string(decisionDomain.verdict.Verdict()),
-		SourceSignals:       decisionDomain.sourceSignals,
+		BotName:             s.bot.Name,
+		Symbol:              s.watchedSymbol.Symbol,
+		MarketDataKind:      s.bot.MarketDataKind,
+		ContractTradingMode: s.bot.ContractTradingMode,
+		Verdict:             string(s.verdict.Verdict()),
+		SourceSignals:       s.sourceSignals,
 	}
 }

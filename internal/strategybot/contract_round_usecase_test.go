@@ -37,13 +37,13 @@ func aDueContractBot(lastSentSignal string) strategybot.StrategyBot {
 
 // makeTheRulesContract turns the fixture's rules into a contract trading strategy, keeping its
 // two sources and both conditions; what buy and sell mean is the bot's trading direction.
-func (underTest strategyBotRunUnderTest) makeTheRulesContract() {
-	underTest.tradingStrategy.MarketDataKind = string(market.MarketDataKindContractKCandle)
+func (s strategyBotRunUnderTest) makeTheRulesContract() {
+	s.tradingStrategy.MarketDataKind = string(market.MarketDataKindContractKCandle)
 }
 
 // expectContractSources makes both scripts resolvable as contract scripts signalling over contract
 // bars; the spot runner has no expectation, so reaching it fails the test.
-func (underTest strategyBotRunUnderTest) expectContractSources(
+func (s strategyBotRunUnderTest) expectContractSources(
 	firstSourceSignal position.SignalVo, secondSourceSignal position.SignalVo,
 ) {
 	signalsByScript := map[string]position.SignalVo{
@@ -51,7 +51,7 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 		scriptOfStrategyScript(10): secondSourceSignal,
 	}
 
-	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
+	s.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
@@ -59,10 +59,10 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 			}, nil
 		}).Maybe()
 
-	contractkcandletest.HoldingCandles(underTest.contractKCandleRepository, underTest.contractKCandleSummaryDayRepository, "BTCUSDT",
+	contractkcandletest.HoldingCandles(s.contractKCandleRepository, s.contractKCandleSummaryDayRepository, "BTCUSDT",
 		contractkcandletest.StoredAt(at(8, 10), at(9, 10)))
 
-	underTest.contractIndicatorScriptProxy.EXPECT().
+	s.contractIndicatorScriptProxy.EXPECT().
 		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
@@ -75,8 +75,8 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 }
 
 // expectContractScriptsResolvable makes both scripts resolvable as the owner's contract scripts, for rounds that never get as far as running them.
-func (underTest strategyBotRunUnderTest) expectContractScriptsResolvable() {
-	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
+func (s strategyBotRunUnderTest) expectContractScriptsResolvable() {
+	s.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
@@ -87,11 +87,11 @@ func (underTest strategyBotRunUnderTest) expectContractScriptsResolvable() {
 
 // expectTheContractsLatestCandle is the newest one-minute contract candle, closing at
 // this price.
-func (underTest strategyBotRunUnderTest) expectTheContractsLatestCandle(closePrice string) {
+func (s strategyBotRunUnderTest) expectTheContractsLatestCandle(closePrice string) {
 	latestCandle := contractkcandletest.StoredAt(at(9, 14))[0]
 	latestCandle.Close = decimal.RequireFromString(closePrice)
 
-	underTest.contractKCandleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
+	s.contractKCandleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 		Return([]contractkcandle.ContractKCandle{latestCandle}, nil).Once()
 }
 
@@ -244,24 +244,24 @@ func aContractSpecification() tradingsymbol.ContractTradingSymbol {
 
 // expectTheVenue is what the contract's venue looks like when a suggestion is worked
 // out: its entry, its ladder, and the rate last settled — none at all when blank.
-func (underTest strategyBotRunUnderTest) expectTheVenue(
+func (s strategyBotRunUnderTest) expectTheVenue(
 	specification tradingsymbol.ContractTradingSymbol,
 	tiers []contractmarketdata.ContractMaintenanceMarginTier,
 	latestFundingRate string,
 ) {
-	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+	s.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(specification, specification.Symbol != "", nil).Once()
-	underTest.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").
+	s.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").
 		Return(tiers, nil).Once()
 
 	if latestFundingRate == "" {
-		underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+		s.contractFundingRateSettlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
 			Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Once()
 
 		return
 	}
 
-	underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
+	s.contractFundingRateSettlementRepository.EXPECT().FindLatest(mock.Anything, "BTCUSDT").
 		Return(contractmarketdata.ContractFundingRateSettlement{
 			Symbol: "BTCUSDT", FundingRate: decimal.RequireFromString(latestFundingRate),
 		}, true, nil).Once()
@@ -407,13 +407,13 @@ func TestStrategyBotRoundUseCaseReadsTheContractMarketOncePerSource(t *testing.T
 }
 
 // expectOrderFlowSources makes both scripts contract scripts declaring an order flow price step, read over the given stored bars at the given coarseness.
-func (underTest strategyBotRunUnderTest) expectOrderFlowSources(
+func (s strategyBotRunUnderTest) expectOrderFlowSources(
 	interval string, storedOpenTimes []time.Time, extraParameters ...strategyscript.StrategyScriptParameter,
 ) {
-	for index := range underTest.tradingStrategy.SignalSources {
-		underTest.tradingStrategy.SignalSources[index].AggregationInterval = interval
+	for index := range s.tradingStrategy.SignalSources {
+		s.tradingStrategy.SignalSources[index].AggregationInterval = interval
 	}
-	underTest.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
+	s.strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
@@ -427,15 +427,15 @@ func (underTest strategyBotRunUnderTest) expectOrderFlowSources(
 	for index := len(storedOpenTimes) - 1; index >= 0; index-- {
 		newestFirst = append(newestFirst, contractkcandletest.StoredAt(storedOpenTimes[index])...)
 	}
-	contractkcandletest.HoldingCandles(underTest.contractKCandleRepository, underTest.contractKCandleSummaryDayRepository, "BTCUSDT", newestFirst)
+	contractkcandletest.HoldingCandles(s.contractKCandleRepository, s.contractKCandleSummaryDayRepository, "BTCUSDT", newestFirst)
 }
 
-func (underTest strategyBotRunUnderTest) expectOneDueContractBotRound(t *testing.T, check func(strategybot.StrategyBot)) {
+func (s strategyBotRunUnderTest) expectOneDueContractBotRound(t *testing.T, check func(strategybot.StrategyBot)) {
 	dueBot := aDueContractBot(string(position.SignalBuy))
-	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
+	s.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]strategybot.StrategyBot{dueBot}, nil).Once()
-	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(dueBot, nil).Maybe()
-	underTest.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).
+	s.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(dueBot, nil).Maybe()
+	s.strategyBotRepository.EXPECT().UpdateRunState(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, bot strategybot.StrategyBot) error {
 			check(bot)
 

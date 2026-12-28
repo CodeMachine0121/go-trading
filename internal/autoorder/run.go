@@ -24,34 +24,34 @@ type orderRun struct {
 }
 
 // carryOut claims the order and walks it through its steps until it settles or has to wait; it reports whether it settled.
-func (run *orderRun) carryOut(executionContext context.Context) (bool, error) {
-	claimedAt := run.useCase.now()
-	claimedUntil := claimedAt.Add(run.useCase.executionTimeout)
+func (o *orderRun) carryOut(executionContext context.Context) (bool, error) {
+	claimedAt := o.useCase.now()
+	claimedUntil := claimedAt.Add(o.useCase.executionTimeout)
 
-	claimed, claimError := run.useCase.contractAutoOrderRepository.Claim(
-		executionContext, run.order.ID(), run.useCase.replicaName, claimedAt, claimedUntil)
+	claimed, claimError := o.useCase.contractAutoOrderRepository.Claim(
+		executionContext, o.order.ID(), o.useCase.replicaName, claimedAt, claimedUntil)
 	if claimError != nil || !claimed {
 		return false, claimError
 	}
-	run.order = run.order.ClaimedBy(run.useCase.replicaName, claimedUntil)
+	o.order = o.order.ClaimedBy(o.useCase.replicaName, claimedUntil)
 
 	// The venue calls stop short of the claim, so this replica never acts on an order another has taken over.
 	callContext, endCalls := context.WithDeadline(executionContext, claimedUntil.Add(-time.Second))
 	defer endCalls()
 
-	if prepareError := run.useCase.runPreparer.prepare(executionContext, run); prepareError != nil {
+	if prepareError := o.useCase.runPreparer.prepare(executionContext, o); prepareError != nil {
 		return false, prepareError
 	}
 
 	steps := map[ContractAutoOrderStepVo]IContractAutoOrderStep{
-		ContractAutoOrderStepClose:       closeStep{run: run},
-		ContractAutoOrderStepOpen:        openStep{run: run},
-		ContractAutoOrderStepFollowEntry: followEntryStep{run: run},
-		ContractAutoOrderStepProtect:     protectStep{run: run},
-		ContractAutoOrderStepSettle:      settleStep{run: run},
+		ContractAutoOrderStepClose:       closeStep{run: o},
+		ContractAutoOrderStepOpen:        openStep{run: o},
+		ContractAutoOrderStepFollowEntry: followEntryStep{run: o},
+		ContractAutoOrderStepProtect:     protectStep{run: o},
+		ContractAutoOrderStepSettle:      settleStep{run: o},
 	}
 	for {
-		outcome, stepError := steps[run.order.NextStep(run.position)].take(callContext)
+		outcome, stepError := steps[o.order.NextStep(o.position)].take(callContext)
 		if stepError != nil || outcome != stepContinues {
 			return outcome == stepSettled && stepError == nil, stepError
 		}
@@ -59,45 +59,45 @@ func (run *orderRun) carryOut(executionContext context.Context) (bool, error) {
 }
 
 // refuseToSend is asked right before a new order the venue has no record of; it settles the order when none may go out, and checks once that the account holds one net position.
-func (run *orderRun) refuseToSend(callContext context.Context) (contractAutoOrderStepOutcome, error) {
-	now := run.useCase.now()
-	if run.unsealable {
-		return run.settle(callContext, run.order.SettledUnsealable(now))
+func (o *orderRun) refuseToSend(callContext context.Context) (contractAutoOrderStepOutcome, error) {
+	now := o.useCase.now()
+	if o.unsealable {
+		return o.settle(callContext, o.order.SettledUnsealable(now))
 	}
-	if refused, isRefused := run.order.RefusalToSend(
-		now, run.bot.IsRunning, run.bot.AutoOrderEnabled, run.hasCredential); isRefused {
-		return run.settle(callContext, refused)
+	if refused, isRefused := o.order.RefusalToSend(
+		now, o.bot.IsRunning, o.bot.AutoOrderEnabled, o.hasCredential); isRefused {
+		return o.settle(callContext, refused)
 	}
 
-	if run.accountChecked {
+	if o.accountChecked {
 		return stepContinues, nil
 	}
 
-	isHedgeMode, modeCall := run.useCase.contractOrderProxy.ReadPositionMode(callContext, run.credential)
+	isHedgeMode, modeCall := o.useCase.contractOrderProxy.ReadPositionMode(callContext, o.credential)
 	if modeCall.Failure != ContractOrderFailureNone {
-		return run.fail(callContext, modeCall)
+		return o.fail(callContext, modeCall)
 	}
 	if isHedgeMode {
-		return run.settle(callContext, run.order.SettledInHedgeMode(now))
+		return o.settle(callContext, o.order.SettledInHedgeMode(now))
 	}
-	run.accountChecked = true
+	o.accountChecked = true
 
 	return stepContinues, nil
 }
 
 // fail waits on an answer that may come right and settles on a refusal; a rejected key is asked about once more to tell a dead key from a missing contract permission.
-func (run *orderRun) fail(callContext context.Context, call ContractOrderCallVo) (contractAutoOrderStepOutcome, error) {
+func (o *orderRun) fail(callContext context.Context, call ContractOrderCallVo) (contractAutoOrderStepOutcome, error) {
 	if call.Failure == ContractOrderFailureUncertain {
-		return run.reschedule(callContext)
+		return o.reschedule(callContext)
 	}
 
 	if call.Failure == ContractOrderFailureKeyRejected {
-		verification, verifyError := run.useCase.tradingKeyVerificationProxy.VerifyTradingKey(callContext, run.credential)
+		verification, verifyError := o.useCase.tradingKeyVerificationProxy.VerifyTradingKey(callContext, o.credential)
 		switch {
 		case verifyError != nil ||
 			verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureUnreachable ||
 			verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureTimedOut:
-			return run.reschedule(callContext)
+			return o.reschedule(callContext)
 		case verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureNone && !verification.ContractTradingEnabled:
 			call.Failure = ContractOrderFailureNoContractPermission
 		case verification.FailureReason == binancetradingkey.TradingKeyVerificationFailureNone:
@@ -106,28 +106,28 @@ func (run *orderRun) fail(callContext context.Context, call ContractOrderCallVo)
 		}
 	}
 
-	settledOrder, switchOff := run.order.SettledByFailure(call, run.useCase.now())
+	settledOrder, switchOff := o.order.SettledByFailure(call, o.useCase.now())
 
-	return stepSettled, run.useCase.progressWriter.settle(callContext, settledOrder, run.bot.Name, switchOff)
+	return stepSettled, o.useCase.progressWriter.settle(callContext, settledOrder, o.bot.Name, switchOff)
 }
 
 // reschedule hands the order back to wait, so the next look asks the venue under the same ids before sending anything again.
-func (run *orderRun) reschedule(callContext context.Context) (contractAutoOrderStepOutcome, error) {
-	return stepWaits, run.useCase.progressWriter.save(callContext, run.order.Rescheduled(run.useCase.now()))
+func (o *orderRun) reschedule(callContext context.Context) (contractAutoOrderStepOutcome, error) {
+	return stepWaits, o.useCase.progressWriter.save(callContext, o.order.Rescheduled(o.useCase.now()))
 }
 
 // record takes a finished step as where the order and the bot now stand, and writes both down together.
-func (run *orderRun) record(
+func (o *orderRun) record(
 	callContext context.Context, order ContractAutoOrderDomain, botPosition AutoOrderPositionVo,
 ) (contractAutoOrderStepOutcome, error) {
-	run.order, run.position = order, botPosition
+	o.order, o.position = order, botPosition
 
-	return stepContinues, run.useCase.progressWriter.saveWithPosition(callContext, run.order, run.position)
+	return stepContinues, o.useCase.progressWriter.saveWithPosition(callContext, o.order, o.position)
 }
 
 // settle ends the order for a reason that says nothing against the owner's trading key.
-func (run *orderRun) settle(
+func (o *orderRun) settle(
 	callContext context.Context, settledOrder ContractAutoOrderDomain,
 ) (contractAutoOrderStepOutcome, error) {
-	return stepSettled, run.useCase.progressWriter.settle(callContext, settledOrder, run.bot.Name, AutoOrderSwitchOffVo{})
+	return stepSettled, o.useCase.progressWriter.settle(callContext, settledOrder, o.bot.Name, AutoOrderSwitchOffVo{})
 }

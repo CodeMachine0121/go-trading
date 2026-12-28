@@ -31,10 +31,10 @@ func aContractBotWrite() strategybot.StrategyBotWriteDto {
 
 // expectTheNamedTradingStrategyIsOfKind makes the rules the bot names this person's,
 // written for this kind of market.
-func (underTest strategyBotUseCaseUnderTest) expectTheNamedTradingStrategyIsOfKind(
+func (s strategyBotUseCaseUnderTest) expectTheNamedTradingStrategyIsOfKind(
 	marketDataKind market.MarketDataKindVo,
 ) {
-	underTest.tradingStrategyRepository.EXPECT().
+	s.tradingStrategyRepository.EXPECT().
 		FindByID(mock.Anything, botsTradingStrategyID).
 		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "合約黃金交叉",
@@ -44,12 +44,12 @@ func (underTest strategyBotUseCaseUnderTest) expectTheNamedTradingStrategyIsOfKi
 
 // expectTheContract says how the system stands with BTCUSDT on the contract side:
 // whether it follows it, and the ladder it holds for it.
-func (underTest strategyBotUseCaseUnderTest) expectTheContract(
+func (s strategyBotUseCaseUnderTest) expectTheContract(
 	isWatched bool, tiers []contractmarketdata.ContractMaintenanceMarginTier,
 ) {
-	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+	s.contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: isWatched}, true, nil).Once()
-	underTest.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").
+	s.contractMaintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, "BTCUSDT").
 		Return(tiers, nil).Once()
 }
 
@@ -478,14 +478,14 @@ func aStoredContractBotFacing(mode position.ContractTradingModeVo) strategybot.S
 }
 
 // expectsTheRewrite answers the stored bot and hands back whatever is saved, which may happen once at most.
-func (underTest strategyBotUseCaseUnderTest) expectsTheRewrite(t *testing.T, stored strategybot.StrategyBot) *strategybot.StrategyBot {
+func (s strategyBotUseCaseUnderTest) expectsTheRewrite(t *testing.T, stored strategybot.StrategyBot) *strategybot.StrategyBot {
 	saved := &strategybot.StrategyBot{}
-	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindVo(stored.MarketDataKind))
+	s.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindVo(stored.MarketDataKind))
 	if stored.MarketDataKind == string(market.MarketDataKindContractKCandle) {
-		underTest.expectTheContract(true, aLadderAllowing(125))
+		s.expectTheContract(true, aLadderAllowing(125))
 	}
-	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(stored, nil).Maybe()
-	underTest.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
+	s.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).Return(stored, nil).Maybe()
+	s.strategyBotRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 			assert.Zero(t, saved.ID, "the bot is saved more than once")
 			*saved = bot

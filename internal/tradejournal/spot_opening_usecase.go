@@ -36,10 +36,10 @@ func NewSpotTradeOpeningUseCase(
 
 // Open copies the round a journal link named onto the trade; a round that can no longer be read or belongs to the contract
 // journal simply leaves no source.
-func (openingUseCase *SpotTradeOpeningUseCase) Open(
+func (u *SpotTradeOpeningUseCase) Open(
 	executionContext context.Context, viewerID uint, writeDto SpotTradeRecordWriteDto,
 ) (SpotTradeRecordDomain, error) {
-	linkRound := openingUseCase.tradeJournalLinkUseCase.GetOwnedRoundIfRemembered(
+	linkRound := u.tradeJournalLinkUseCase.GetOwnedRoundIfRemembered(
 		executionContext, viewerID, writeDto.JournalLinkIdentifier)
 
 	spotSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
@@ -47,7 +47,7 @@ func (openingUseCase *SpotTradeOpeningUseCase) Open(
 		return SpotTradeRecordDomain{}, fmt.Errorf("%w: %w", ErrSpotTradeValidation, symbolError)
 	}
 
-	tradingSymbol, isRegistered, symbolFindError := openingUseCase.tradingSymbolReader.FindBySymbol(
+	tradingSymbol, isRegistered, symbolFindError := u.tradingSymbolReader.FindBySymbol(
 		executionContext, spotSymbol.Value())
 	if symbolFindError != nil {
 		return SpotTradeRecordDomain{}, symbolFindError
@@ -58,7 +58,7 @@ func (openingUseCase *SpotTradeOpeningUseCase) Open(
 	}
 
 	if writeDto.TradingStrategyID != nil {
-		readsContracts, strategyError := openingUseCase.followedStrategyUseCase.ReadsContracts(
+		readsContracts, strategyError := u.followedStrategyUseCase.ReadsContracts(
 			executionContext, viewerID, *writeDto.TradingStrategyID)
 		if strategyError != nil {
 			return SpotTradeRecordDomain{}, strategyError
@@ -68,12 +68,12 @@ func (openingUseCase *SpotTradeOpeningUseCase) Open(
 		}
 	}
 
-	setupTags, tagError := openingUseCase.ownedTradeTagUseCase.ListByIDs(executionContext, viewerID, writeDto.SetupTagIDs)
+	setupTags, tagError := u.ownedTradeTagUseCase.ListByIDs(executionContext, viewerID, writeDto.SetupTagIDs)
 	if tagError != nil {
 		return SpotTradeRecordDomain{}, tagError
 	}
 
-	now := openingUseCase.now()
+	now := u.now()
 	recordDomain, validationError := NewOpeningSpotTradeRecordDomain(SpotTradeOpeningDto{
 		OwnerID: viewerID, Symbol: spotSymbol.Value(), Market: tradingSymbol.Market, Trade: writeDto,
 		Fills: writeDto.Fills(now), SetupTags: setupTags,
