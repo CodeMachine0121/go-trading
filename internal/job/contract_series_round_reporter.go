@@ -13,10 +13,10 @@ type contractSeriesRoundReporter struct {
 }
 
 func (c contractSeriesRoundReporter) report(
-	roundReport contractmarketdata.ContractSeriesIngestionReportDto, roundError error,
+	roundReport contractmarketdata.ContractSeriesIngestionReportDto, err error,
 ) {
-	if roundError != nil {
-		log.Printf("contract %s round did not run: %v", c.seriesName, roundError)
+	if err != nil {
+		log.Printf("contract %s round did not run: %v", c.seriesName, err)
 
 		return
 	}

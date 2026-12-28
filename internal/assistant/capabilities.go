@@ -45,12 +45,12 @@ func (a assistantCapabilities) answer(
 			continue
 		}
 
-		outcome, runError := a.assistantQueries[index].Run(ctx, origin, call.Arguments)
-		if runError != nil {
-			outcome = AssistantReadableReason(runError)
+		outcome, err := a.assistantQueries[index].Run(ctx, origin, call.Arguments)
+		if err != nil {
+			outcome = AssistantReadableReason(err)
 		}
 
-		exchanges = append(exchanges, AssistantQueryExchangeVo{Call: call, Outcome: outcome, Rejected: runError != nil})
+		exchanges = append(exchanges, AssistantQueryExchangeVo{Call: call, Outcome: outcome, Rejected: err != nil})
 	}
 
 	return exchanges

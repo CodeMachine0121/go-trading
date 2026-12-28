@@ -155,10 +155,10 @@ func TestAskStartsAConversationWhenTheQuestionNamesNone(t *testing.T) {
 
 	savedConversation := fixture.expectNewConversation(42)
 
-	startedDto, askError := fixture.assistantConversationUseCase.Ask(
+	startedDto, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{ViewerID: 3, Question: "BTCUSDT 最近走勢如何"})
 
-	require.NoError(t, askError)
+	require.NoError(t, err)
 	assert.Equal(t, uint(42), startedDto.ConversationID)
 	assert.Equal(t, startedTurnID, startedDto.TurnID)
 	assert.Equal(t, string(AssistantTurnRunning), startedDto.Status)
@@ -195,10 +195,10 @@ func TestAskAddsToTheConversationTheQuestionNames(t *testing.T) {
 		Return(answeredReply("ETHUSDT 在漲", 400), nil).Once()
 	startedTurn := fixture.expectAppendedTurn(7)
 
-	startedDto, askError := fixture.assistantConversationUseCase.Ask(
+	startedDto, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "那 ETHUSDT 呢"})
 
-	require.NoError(t, askError)
+	require.NoError(t, err)
 	assert.Equal(t, uint(7), startedDto.ConversationID)
 	assert.Equal(t, "那 ETHUSDT 呢", startedTurn.Ask)
 	assert.Equal(t, string(AssistantTurnRunning), startedTurn.Status)
@@ -223,10 +223,10 @@ func TestAskShowsTheAssistantWhatTheConversationAlreadySaid(t *testing.T) {
 		}).Once()
 	fixture.expectAppendedTurn(7)
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "那 ETHUSDT 呢"})
 
-	require.NoError(t, askError)
+	require.NoError(t, err)
 	fixture.awaitCompletedTurn(t)
 	require.Len(t, sentRequest.Messages, 3)
 	assert.Equal(t, "BTCUSDT 最近走勢如何", sentRequest.Messages[0].Content)
@@ -247,10 +247,10 @@ func TestAskTellsTheAssistantEverythingItMayDoAndNothingMore(t *testing.T) {
 		}).Once()
 	fixture.expectNewConversation(1)
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{Question: "你好"})
 
-	require.NoError(t, askError)
+	require.NoError(t, err)
 	fixture.awaitCompletedTurn(t)
 	require.Len(t, sentRequest.Declarations, 1)
 	assert.Equal(t, theQueryName, sentRequest.Declarations[0].Name)
@@ -263,10 +263,10 @@ func TestAskRefusesAQuestionThatSaidNothingBeforeSpendingAnything(t *testing.T) 
 	// Nothing is read or asked: the cheapest refusal must not pay for the lookup.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "   "})
 
-	require.ErrorIs(t, askError, ErrAssistantAskEmpty)
+	require.ErrorIs(t, err, ErrAssistantAskEmpty)
 }
 
 func TestAskReportsAConversationThatIsNotThere(t *testing.T) {
@@ -275,10 +275,10 @@ func TestAskReportsAConversationThatIsNotThere(t *testing.T) {
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(Conversation{}, ConversationNotFound(99)).Once()
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{ViewerID: 3, ConversationID: 99, Question: "BTCUSDT 最近走勢如何"})
 
-	require.ErrorIs(t, askError, ErrConversationNotFound)
+	require.ErrorIs(t, err, ErrConversationNotFound)
 }
 
 func TestAskRefusesOnceTodaysAllowanceIsSpent(t *testing.T) {
@@ -295,11 +295,11 @@ func TestAskRefusesOnceTodaysAllowanceIsSpent(t *testing.T) {
 			fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 			fixture.expectUsageToday(testCase.usageToday)
 
-			_, askError := fixture.assistantConversationUseCase.Ask(
+			_, err := fixture.assistantConversationUseCase.Ask(
 				t.Context(), AssistantAskDto{Question: "BTCUSDT 最近走勢如何"})
 
-			require.ErrorIs(t, askError, ErrDailyUsageAllowanceExhausted)
-			assert.Contains(t, askError.Error(), "2026-09-05T00:00:00Z")
+			require.ErrorIs(t, err, ErrDailyUsageAllowanceExhausted)
+			assert.Contains(t, err.Error(), "2026-09-05T00:00:00Z")
 		})
 	}
 }
@@ -312,10 +312,10 @@ func TestAskAnswersInFullWhenTheAllowanceIsOnlySpentAfterwards(t *testing.T) {
 		Return(answeredReply("最近在盤整", 5000), nil).Once()
 	fixture.expectNewConversation(1)
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{Question: "BTCUSDT 最近走勢如何"})
 
-	require.NoError(t, askError)
+	require.NoError(t, err)
 	assert.Equal(t, 5000, fixture.awaitCompletedTurn(t).Usage)
 }
 
@@ -341,10 +341,10 @@ func TestAskRunsTheCapabilityTheAssistantAskedFor(t *testing.T) {
 
 	fixture.expectNewConversation(1)
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{Question: "有哪些交易標的"})
 
-	require.NoError(t, askError)
+	require.NoError(t, err)
 	completedTurn := fixture.awaitCompletedTurn(t)
 	assert.Equal(t, "有 BTCUSDT", completedTurn.Answer)
 	assert.Equal(t, 1, completedTurn.QueryCount)
@@ -380,10 +380,10 @@ func TestAskDoesNotMistakeWhatTheAssistantSaysOnTheWayForAnAnswer(t *testing.T) 
 
 	fixture.expectNewConversation(1)
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{Question: "請給我一份布林通道的腳本"})
 
-	require.NoError(t, askError)
+	require.NoError(t, err)
 	completedTurn := fixture.awaitCompletedTurn(t)
 	assert.Equal(t, "這是一份布林通道的算式：…", completedTurn.Answer)
 	assert.NotContains(t, completedTurn.Answer, "我先看一下")
@@ -409,10 +409,10 @@ func TestAskAnswersWithWhatItSaidWhenItsQueriesAreSpent(t *testing.T) {
 	)
 	fixture.expectNewConversation(1)
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{Question: "查到底"})
 
-	require.NoError(t, askError)
+	require.NoError(t, err)
 	completedTurn := fixture.awaitCompletedTurn(t)
 	assert.Equal(t, "只查到這些，還缺歷史資料。", completedTurn.Answer)
 	assert.True(t, completedTurn.StoppedAtQueryLimit)
@@ -437,10 +437,10 @@ func TestAskRunsEveryCapabilityAskedForAtOnce(t *testing.T) {
 	)
 	fixture.expectNewConversation(1)
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{Question: "查兩次"})
 
-	require.NoError(t, askError)
+	require.NoError(t, err)
 	assert.Equal(t, 2, fixture.awaitCompletedTurn(t).QueryCount)
 }
 
@@ -509,10 +509,10 @@ func TestAskHandsARefusalBackToTheAssistantInsteadOfGivingUp(t *testing.T) {
 
 			fixture.expectNewConversation(1)
 
-			_, askError := fixture.assistantConversationUseCase.Ask(
+			_, err := fixture.assistantConversationUseCase.Ask(
 				t.Context(), AssistantAskDto{Question: "幫我做那件事"})
 
-			require.NoError(t, askError)
+			require.NoError(t, err)
 			completedTurn := fixture.awaitCompletedTurn(t)
 			assert.Equal(t, "這件事辦不到", completedTurn.Answer)
 			require.Len(t, completedTurn.Queries, 1)
@@ -542,10 +542,10 @@ func TestAskStopsRunningCapabilitiesOnceTheirLimitIsSpent(t *testing.T) {
 
 	fixture.expectNewConversation(1)
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{Question: "查到底"})
 
-	require.NoError(t, askError)
+	require.NoError(t, err)
 	completedTurn := fixture.awaitCompletedTurn(t)
 	assert.Equal(t, "只查到這些", completedTurn.Answer)
 	assert.Equal(t, 2, completedTurn.QueryCount)
@@ -573,10 +573,10 @@ func TestAskStopsPartWayThroughARoundThatWouldOverspend(t *testing.T) {
 	)
 	fixture.expectNewConversation(1)
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{Question: "一次查三個"})
 
-	require.NoError(t, askError)
+	require.NoError(t, err)
 	completedTurn := fixture.awaitCompletedTurn(t)
 	assert.Equal(t, 1, completedTurn.QueryCount)
 	assert.True(t, completedTurn.StoppedAtQueryLimit)
@@ -596,10 +596,10 @@ func TestAskRecordsAFailureWhenTheAssistantAsksForMoreItCannotHave(t *testing.T)
 			Return(queryingReply(theQueryName, 100), nil).Once(),
 	)
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{Question: "查到底"})
 
-	require.NoError(t, askError)
+	require.NoError(t, err)
 	completedTurn := fixture.awaitCompletedTurn(t)
 	assert.Equal(t, string(AssistantTurnFailed), completedTurn.Status)
 	assert.NotEmpty(t, completedTurn.FailureReason)
@@ -627,11 +627,11 @@ func TestAskRecordsAFailureWhenTheAssistantDoesNotAnswer(t *testing.T) {
 				Return(testCase.reply, testCase.err).Once()
 			fixture.expectAppendedTurn(7)
 
-			_, askError := fixture.assistantConversationUseCase.Ask(
+			_, err := fixture.assistantConversationUseCase.Ask(
 				t.Context(), AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "BTCUSDT 最近走勢如何"})
 
 			// Accepting succeeded; the failure belongs to the exchange, not the ask.
-			require.NoError(t, askError)
+			require.NoError(t, err)
 
 			completedTurn := fixture.awaitCompletedTurn(t)
 			assert.Equal(t, startedTurnID, completedTurn.ID)
@@ -652,10 +652,10 @@ func TestAskRefusesASecondQuestionWhileTheFirstAnswerIsStillBeingWritten(t *test
 			{ID: 1, Ask: "前一句", Status: string(AssistantTurnRunning), CreatedAt: askedAt},
 		}}, nil).Once()
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "再問一句"})
 
-	require.ErrorIs(t, askError, ErrAssistantAnswerInProgress)
+	require.ErrorIs(t, err, ErrAssistantAnswerInProgress)
 }
 
 func TestAskAcceptsTheNextQuestionOnceTheExchangeBeforeItHasEnded(t *testing.T) {
@@ -681,10 +681,10 @@ func TestAskAcceptsTheNextQuestionOnceTheExchangeBeforeItHasEnded(t *testing.T) 
 				Return(answeredReply("這次的答案", 100), nil).Once()
 			fixture.expectAppendedTurn(7)
 
-			_, askError := fixture.assistantConversationUseCase.Ask(
+			_, err := fixture.assistantConversationUseCase.Ask(
 				t.Context(), AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "再問一句"})
 
-			require.NoError(t, askError)
+			require.NoError(t, err)
 			assert.Equal(t, "這次的答案", fixture.awaitCompletedTurn(t).Answer)
 		})
 	}
@@ -711,10 +711,10 @@ func TestAskDoesNotShowTheAssistantAQuestionThatWasNeverAnswered(t *testing.T) {
 		}).Once()
 	fixture.expectAppendedTurn(7)
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "再問一句"})
 
-	require.NoError(t, askError)
+	require.NoError(t, err)
 	fixture.awaitCompletedTurn(t)
 
 	require.Len(t, sentRequest.Messages, 3)
@@ -735,10 +735,10 @@ func TestFailInterruptedAnswersClearsWhatTheLastShutdownCutOff(t *testing.T) {
 			return 3, nil
 		}).Once()
 
-	interruptedCount, sweepError := fixture.assistantConversationUseCase.FailInterruptedWork(
+	interruptedCount, err := fixture.assistantConversationUseCase.FailInterruptedWork(
 		t.Context(), []string{"replica-b"})
 
-	require.NoError(t, sweepError)
+	require.NoError(t, err)
 	assert.Equal(t, 3, interruptedCount)
 	assert.Contains(t, sweptReason, "重新啟動")
 }
@@ -748,9 +748,9 @@ func TestFailInterruptedAnswersReportsAFailureToSweep(t *testing.T) {
 	fixture.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
 		Return(0, errors.New("storage unavailable")).Once()
 
-	_, sweepError := fixture.assistantConversationUseCase.FailInterruptedWork(t.Context(), nil)
+	_, err := fixture.assistantConversationUseCase.FailInterruptedWork(t.Context(), nil)
 
-	require.Error(t, sweepError)
+	require.Error(t, err)
 }
 
 func TestAskReportsAFailureToReadTodaysUsage(t *testing.T) {
@@ -759,11 +759,11 @@ func TestAskReportsAFailureToReadTodaysUsage(t *testing.T) {
 	fixture.conversationRepository.EXPECT().SumUsageBetween(mock.Anything, dayStart, dayEnd).
 		Return(0, errors.New("storage unavailable")).Once()
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{Question: "BTCUSDT 最近走勢如何"})
 
-	require.Error(t, askError)
-	assert.Contains(t, askError.Error(), "storage unavailable")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "storage unavailable")
 }
 
 func TestAskReportsAFailureToReserveThePlaceTheAnswerWouldGo(t *testing.T) {
@@ -773,11 +773,11 @@ func TestAskReportsAFailureToReserveThePlaceTheAnswerWouldGo(t *testing.T) {
 	fixture.conversationRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		Return(Conversation{}, errors.New("storage unavailable")).Once()
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{Question: "BTCUSDT 最近走勢如何"})
 
-	require.Error(t, askError)
-	assert.Contains(t, askError.Error(), "storage unavailable")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "storage unavailable")
 }
 
 func TestListConversationsPutsTheMostRecentlyActiveFirst(t *testing.T) {
@@ -791,9 +791,9 @@ func TestListConversationsPutsTheMostRecentlyActiveFirst(t *testing.T) {
 			{ID: 1, LastActiveAt: askedAt.Add(-time.Hour)},
 		}, nil).Once()
 
-	summaryDtos, listError := fixture.assistantConversationUseCase.List(t.Context(), 3)
+	summaryDtos, err := fixture.assistantConversationUseCase.List(t.Context(), 3)
 
-	require.NoError(t, listError)
+	require.NoError(t, err)
 	require.Len(t, summaryDtos, 2)
 	assert.Equal(t, uint(2), summaryDtos[0].ID)
 	assert.Equal(t, 2, summaryDtos[0].MessageCount)
@@ -806,9 +806,9 @@ func TestListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, uint(3)).
 		Return([]Conversation{}, nil).Once()
 
-	summaryDtos, listError := fixture.assistantConversationUseCase.List(t.Context(), 3)
+	summaryDtos, err := fixture.assistantConversationUseCase.List(t.Context(), 3)
 
-	require.NoError(t, listError)
+	require.NoError(t, err)
 	assert.Empty(t, summaryDtos)
 }
 
@@ -817,9 +817,9 @@ func TestListConversationsReportsAFailureToRead(t *testing.T) {
 	fixture.conversationRepository.EXPECT().ListByOwner(mock.Anything, uint(3)).
 		Return(nil, errors.New("storage unavailable")).Once()
 
-	_, listError := fixture.assistantConversationUseCase.List(t.Context(), 3)
+	_, err := fixture.assistantConversationUseCase.List(t.Context(), 3)
 
-	require.Error(t, listError)
+	require.Error(t, err)
 }
 
 func TestGetConversationHandsBackEveryMessageEverSaid(t *testing.T) {
@@ -831,9 +831,9 @@ func TestGetConversationHandsBackEveryMessageEverSaid(t *testing.T) {
 			{Ask: "問 2", Answer: "答 2", CreatedAt: askedAt},
 		}}, nil).Once()
 
-	conversationDto, findError := fixture.assistantConversationUseCase.Get(t.Context(), 3, 7)
+	conversationDto, err := fixture.assistantConversationUseCase.Get(t.Context(), 3, 7)
 
-	require.NoError(t, findError)
+	require.NoError(t, err)
 	require.Len(t, conversationDto.Messages, 4)
 	assert.Equal(t, "問 1", conversationDto.Messages[0].Content)
 	assert.Equal(t, "答 2", conversationDto.Messages[3].Content)
@@ -845,9 +845,9 @@ func TestGetConversationRefusesSomebodyElsesAsOneThatIsNotThere(t *testing.T) {
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(7)).
 		Return(Conversation{ID: 7, OwnerID: 9, LastActiveAt: askedAt}, nil).Once()
 
-	_, findError := fixture.assistantConversationUseCase.Get(t.Context(), 3, 7)
+	_, err := fixture.assistantConversationUseCase.Get(t.Context(), 3, 7)
 
-	require.ErrorIs(t, findError, ErrConversationNotFound)
+	require.ErrorIs(t, err, ErrConversationNotFound)
 }
 
 func TestAskRefusesSomebodyElsesConversationBeforeAskingTheAssistant(t *testing.T) {
@@ -859,10 +859,10 @@ func TestAskRefusesSomebodyElsesConversationBeforeAskingTheAssistant(t *testing.
 			{Ask: "別人問的", Answer: "別人的答案", CreatedAt: askedAt},
 		}}, nil).Once()
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "接著說"})
 
-	require.ErrorIs(t, askError, ErrConversationNotFound)
+	require.ErrorIs(t, err, ErrConversationNotFound)
 }
 
 func TestGetConversationReportsOneThatIsNotThere(t *testing.T) {
@@ -870,9 +870,9 @@ func TestGetConversationReportsOneThatIsNotThere(t *testing.T) {
 	fixture.conversationRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(Conversation{}, ConversationNotFound(99)).Once()
 
-	_, findError := fixture.assistantConversationUseCase.Get(t.Context(), 3, 99)
+	_, err := fixture.assistantConversationUseCase.Get(t.Context(), 3, 99)
 
-	require.ErrorIs(t, findError, ErrConversationNotFound)
+	require.ErrorIs(t, err, ErrConversationNotFound)
 }
 
 func TestAskRecordsAFailureWhenWritingTheAnswerBreaksDown(t *testing.T) {
@@ -885,11 +885,11 @@ func TestAskRecordsAFailureWhenWritingTheAnswerBreaksDown(t *testing.T) {
 		}).Once()
 	fixture.expectNewConversation(1)
 
-	_, askError := fixture.assistantConversationUseCase.Ask(
+	_, err := fixture.assistantConversationUseCase.Ask(
 		t.Context(), AssistantAskDto{Question: "問一句"})
 
 	// Accepting the question succeeded; it is the writing that broke.
-	require.NoError(t, askError)
+	require.NoError(t, err)
 
 	completedTurn := fixture.awaitCompletedTurn(t)
 	assert.Equal(t, string(AssistantTurnFailed), completedTurn.Status)

@@ -263,7 +263,7 @@ func TestEverySettingIsReadAsWrittenDown(t *testing.T) {
 		require.NoError(t, os.MkdirAll(filepath.Dir(goldenPath), 0o755))
 		require.NoError(t, os.WriteFile(goldenPath, recorded.Bytes(), 0o644))
 	}
-	golden, readError := os.ReadFile(goldenPath)
-	require.NoError(t, readError)
+	golden, err := os.ReadFile(goldenPath)
+	require.NoError(t, err)
 	assert.Equal(t, string(golden), recorded.String())
 }

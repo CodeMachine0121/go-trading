@@ -38,12 +38,12 @@ func (u *JobLeadershipUseCase) Renew(
 ) (JobLeadershipChangeDto, error) {
 	acquiredAt := u.now()
 
-	acquired, acquireError := u.jobLeadershipLeaseRepository.Acquire(
+	acquired, err := u.jobLeadershipLeaseRepository.Acquire(
 		ctx, jobLeadershipLeaseName, u.replicaName,
 		acquiredAt, u.term.ExpiresAt(acquiredAt))
 
-	if acquireError != nil {
-		return u.duty.EndIfRunOut(acquiredAt), acquireError
+	if err != nil {
+		return u.duty.EndIfRunOut(acquiredAt), err
 	}
 
 	return u.duty.Renew(acquired, u.term.HeldUntil(acquiredAt)), nil

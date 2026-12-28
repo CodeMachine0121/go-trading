@@ -42,9 +42,9 @@ func TestTradingSymbolListAssistantQueryHandsOverEveryMarketTheSystemKnows(t *te
 	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).
 		Return([]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil).Once()
 
-	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
+	outcome, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.JSONEq(t, `{"symbols":["BTCUSDT","ETHUSDT"]}`, outcome)
 }
 
@@ -54,9 +54,9 @@ func TestTradingSymbolListAssistantQueryAnswersKnowingNoneAsAnEmptyList(t *testi
 	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).
 		Return([]tradingsymbol.TradingSymbol{}, nil).Once()
 
-	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
+	outcome, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.JSONEq(t, `{"symbols":[]}`, outcome)
 }
 
@@ -65,9 +65,9 @@ func TestTradingSymbolListAssistantQueryReportsAFailureToRead(t *testing.T) {
 	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).
 		Return(nil, errors.New("storage unavailable")).Once()
 
-	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
+	_, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
-	require.Error(t, runError)
+	require.Error(t, err)
 }
 
 // tradingSymbolNow is a fixed moment, so registration times are stated rather than read from the wall clock.
@@ -147,9 +147,9 @@ func TestKCandleSeriesAssistantQueryReadsTheStretchAtTheCoarsenessAsked(t *testi
 	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(storedCandles(2), nil).Once()
 
-	outcome, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, seriesArguments)
+	outcome, err := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, seriesArguments)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	payload := readAssistantCandlePayload(t, outcome)
 	assert.Equal(t, "BTCUSDT", payload.Symbol)
 	assert.Equal(t, "1h", payload.Interval)
@@ -164,10 +164,10 @@ func TestKCandleSeriesAssistantQueryTellsTheAssistantWhenItIsSeeingLessThanTheSt
 	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(storedCandles(5), nil).Once()
 
-	outcome, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin,
+	outcome, err := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:00:00Z","endTime":"2026-08-29T23:00:00Z"}`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	payload := readAssistantCandlePayload(t, outcome)
 	assert.Equal(t, assistantCandleLimit, payload.Count)
 	assert.Contains(t, payload.Note, "已截斷")
@@ -182,10 +182,10 @@ func TestKCandleSeriesAssistantQueryTreatsNamingNoCountAsTheCeiling(t *testing.T
 	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(storedCandles(3), nil).Once()
 
-	outcome, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin,
+	outcome, err := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:00:00Z","endTime":"2026-08-29T23:00:00Z"}`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	payload := readAssistantCandlePayload(t, outcome)
 	assert.Equal(t, 3, payload.Count)
 	assert.Empty(t, payload.Note)
@@ -197,9 +197,9 @@ func TestKCandleSeriesAssistantQuerySaysWhenTheStretchHeldNothing(t *testing.T) 
 	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return([]kcandle.KCandle{}, nil).Once()
 
-	outcome, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, seriesArguments)
+	outcome, err := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, seriesArguments)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	payload := readAssistantCandlePayload(t, outcome)
 	assert.Equal(t, 0, payload.Count)
 	assert.Contains(t, payload.Note, "沒有任何 K 線資料")
@@ -236,10 +236,10 @@ func TestKCandleSeriesAssistantQueryObeysTheRulesTheUnderlyingQueryAlreadyHas(t 
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newKCandleAssistantQueriesUnderTest(t)
 
-			_, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
+			_, err := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
 
-			require.Error(t, runError)
-			assert.Contains(t, runError.Error(), testCase.expectedMessage)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -273,10 +273,10 @@ func TestKCandleSeriesAssistantQueryRefusesArgumentsItCannotRead(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newKCandleAssistantQueriesUnderTest(t)
 
-			_, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
+			_, err := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
 
-			require.ErrorIs(t, runError, ErrAssistantQueryArgument)
-			assert.Contains(t, runError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, ErrAssistantQueryArgument)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -286,11 +286,11 @@ func TestKCandleRangeAssistantQueryObeysTheSameCeiling(t *testing.T) {
 	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(storedCandles(5), nil).Once()
 
-	outcome, runError := fixture.rangeAssistantQuery.Run(t.Context(), assistantOrigin,
+	outcome, err := fixture.rangeAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:00:00Z","endTime":"2026-08-29T23:00:00Z",`+
 			`"candleCount":500}`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	payload := readAssistantCandlePayload(t, outcome)
 	assert.Equal(t, assistantCandleLimit, payload.Count)
 	assert.Contains(t, payload.Note, "已截斷")
@@ -302,11 +302,11 @@ func TestKCandleRangeAssistantQueryHandsOverWhatFitsWithinTheCeiling(t *testing.
 	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
 		Return(storedCandles(2), nil).Once()
 
-	outcome, runError := fixture.rangeAssistantQuery.Run(t.Context(), assistantOrigin,
+	outcome, err := fixture.rangeAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:00:00Z","endTime":"2026-08-29T23:00:00Z",`+
 			`"candleCount":2}`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	payload := readAssistantCandlePayload(t, outcome)
 	assert.Equal(t, 2, payload.Count)
 	assert.Empty(t, payload.Note)
@@ -341,10 +341,10 @@ func TestKCandleRangeAssistantQueryRefusesArgumentsItCannotRead(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newKCandleAssistantQueriesUnderTest(t)
 
-			_, runError := fixture.rangeAssistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
+			_, err := fixture.rangeAssistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
 
-			require.ErrorIs(t, runError, ErrAssistantQueryArgument)
-			assert.Contains(t, runError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, ErrAssistantQueryArgument)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -352,11 +352,11 @@ func TestKCandleRangeAssistantQueryRefusesArgumentsItCannotRead(t *testing.T) {
 func TestKCandleRangeAssistantQueryObeysTheRulesTheUnderlyingQueryAlreadyHas(t *testing.T) {
 	fixture := newKCandleAssistantQueriesUnderTest(t)
 
-	_, runError := fixture.rangeAssistantQuery.Run(t.Context(), assistantOrigin,
+	_, err := fixture.rangeAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"","startTime":"2026-08-29T09:00:00Z","endTime":"2026-08-29T23:00:00Z"}`)
 
-	require.Error(t, runError)
-	assert.Contains(t, runError.Error(), "交易標的")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "交易標的")
 }
 
 // cryptoOnlyCatalog trades round the clock, keeping market-hours effects out of these tests.
@@ -421,10 +421,10 @@ func TestIndicatorCalculationAssistantQueryRunsAnAlgorithmTheAssistantBrought(t 
 		Execute(mock.Anything, "func Calculate() {}", mock.Anything, mock.Anything, mock.Anything).
 		Return(map[string]indicator.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
-	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
+	outcome, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","script":"func Calculate() {}"}`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Contains(t, outcome, `"ma":110`)
 	assert.Contains(t, outcome, `"usedCandleCount":2`)
 }
@@ -439,11 +439,11 @@ func TestIndicatorCalculationAssistantQueryRunsTheStrategyScriptItNames(t *testi
 		Execute(mock.Anything, aStoredStrategyScriptWithKnobs(1, "二十根均線").Script, mock.Anything, mock.Anything, mock.Anything).
 		Return(map[string]indicator.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
-	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
+	outcome, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","strategyScriptId":1,`+
 			`"parameterValues":[{"name":"lookback","value":30}]}`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Contains(t, outcome, `"ma"`)
 	// The value kind that runs is the strategy script's own, whatever arrived alongside it.
 	assert.Contains(t, outcome, `"resultType":"floatList"`)
@@ -453,19 +453,19 @@ func TestIndicatorCalculationAssistantQueryRefusesNamingAStrategyScriptAndSendin
 	// Sending both a named script and an algorithm is refused rather than silently picking one; the refusal lands before anything is read.
 	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
 
-	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
+	_, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","strategyScriptId":1,"script":"func Other() {}"}`)
 
-	require.ErrorIs(t, runError, strategyscript.ErrRunSubjectAmbiguous)
+	require.ErrorIs(t, err, strategyscript.ErrRunSubjectAmbiguous)
 }
 
 func TestIndicatorCalculationAssistantQueryRefusesNeitherAStrategyScriptNorAnAlgorithm(t *testing.T) {
 	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
 
-	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
+	_, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z"}`)
 
-	require.ErrorIs(t, runError, strategyscript.ErrRunSubjectAmbiguous)
+	require.ErrorIs(t, err, strategyscript.ErrRunSubjectAmbiguous)
 }
 
 func TestIndicatorCalculationAssistantQueryReadsUpToTheMomentItWasGiven(t *testing.T) {
@@ -479,11 +479,11 @@ func TestIndicatorCalculationAssistantQueryReadsUpToTheMomentItWasGiven(t *testi
 		Execute(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(map[string]indicator.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil).Once()
 
-	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
+	_, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T08:58:00Z","script":"func Calculate() {}",`+
 			`"endTime":"2026-08-29T09:00:00Z"}`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 }
 
 func TestIndicatorCalculationAssistantQueryReportsAStrategyScriptThatIsNotThere(t *testing.T) {
@@ -491,20 +491,20 @@ func TestIndicatorCalculationAssistantQueryReportsAStrategyScriptThatIsNotThere(
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99)).Once()
 
-	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
+	_, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","strategyScriptId":99}`)
 
-	require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
 
 func TestIndicatorCalculationAssistantQueryIsBoundByTheRulesTheCalculationAlreadyHas(t *testing.T) {
 	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
 
-	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
+	_, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:15:00Z","script":"func Calculate() {}"}`)
 
-	require.ErrorIs(t, runError, indicator.ErrIndicatorCalculationValidation)
-	assert.Contains(t, runError.Error(), "起點必須早於終點")
+	require.ErrorIs(t, err, indicator.ErrIndicatorCalculationValidation)
+	assert.Contains(t, err.Error(), "起點必須早於終點")
 }
 
 func TestIndicatorCalculationAssistantQueryRefusesArgumentsItCannotRead(t *testing.T) {
@@ -525,10 +525,10 @@ func TestIndicatorCalculationAssistantQueryRefusesArgumentsItCannotRead(t *testi
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
 
-			_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
+			_, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
 
-			require.ErrorIs(t, runError, ErrAssistantQueryArgument)
-			assert.Contains(t, runError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, ErrAssistantQueryArgument)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }

@@ -80,9 +80,9 @@ func newProxies(
 ) (proxies, error) {
 	// Each script runs in this binary re-launched as a memory-capped worker, so a runaway script
 	// kills only its compartment.
-	serverExecutable, executableError := os.Executable()
-	if executableError != nil {
-		return proxies{}, fmt.Errorf("failed to locate the server binary for script compartments: %w", executableError)
+	serverExecutable, err := os.Executable()
+	if err != nil {
+		return proxies{}, fmt.Errorf("failed to locate the server binary for script compartments: %w", err)
 	}
 	scriptIsolation := yaegi.IndicatorScriptIsolation{
 		WorkerCommand:    []string{serverExecutable, yaegi.IndicatorScriptWorkerCommand},

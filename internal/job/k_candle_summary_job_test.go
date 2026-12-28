@@ -19,7 +19,7 @@ import (
 
 // newSummaryJobUnderTest signals every round, which always starts by reading the spot watchlist.
 func newSummaryJobUnderTest(
-	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, watchlistError error,
+	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, err error,
 ) seriesJobUnderTest {
 	t.Helper()
 
@@ -29,7 +29,7 @@ func newSummaryJobUnderTest(
 		func(context.Context) ([]tradingsymbol.TradingSymbol, error) {
 			rounds <- "round"
 
-			return nil, watchlistError
+			return nil, err
 		}).Maybe()
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	contractTradingSymbolRepository.EXPECT().ListWatched(mock.Anything).Return(nil, nil).Maybe()

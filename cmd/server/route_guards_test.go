@@ -101,8 +101,8 @@ func assertGolden(t *testing.T, fileName string, lines []string) {
 		require.NoError(t, os.WriteFile(goldenPath, []byte(actual), 0o600))
 	}
 
-	expected, readError := os.ReadFile(goldenPath)
-	require.NoError(t, readError)
+	expected, err := os.ReadFile(goldenPath)
+	require.NoError(t, err)
 	assert.Equal(t, string(expected), actual)
 }
 

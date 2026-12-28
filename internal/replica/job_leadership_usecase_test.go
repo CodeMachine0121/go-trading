@@ -63,8 +63,8 @@ func TestJobLeadershipUseCaseTrustsTheDutyUntilJustBeforeTheLeaseEnds(t *testing
 				Acquire(mock.Anything, mock.Anything, leadershipReplicaName, renewedAt, leaseStoredUntil).
 				Return(true, nil).Once()
 
-			_, renewError := underTest.jobLeadershipUseCase.Renew(t.Context())
-			require.NoError(t, renewError)
+			_, err := underTest.jobLeadershipUseCase.Renew(t.Context())
+			require.NoError(t, err)
 			underTest.clock.now = testCase.askedAt
 
 			assert.Equal(t, testCase.expectedReply, underTest.jobLeadershipUseCase.IsLeader())
@@ -116,9 +116,9 @@ func TestJobLeadershipUseCaseRenewal(t *testing.T) {
 				Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 				Return(testCase.acquired, testCase.acquireError).Once()
 
-			change, renewError := underTest.jobLeadershipUseCase.Renew(t.Context())
+			change, err := underTest.jobLeadershipUseCase.Renew(t.Context())
 
-			assert.ErrorIs(t, renewError, testCase.acquireError)
+			assert.ErrorIs(t, err, testCase.acquireError)
 			assert.Equal(t, testCase.expectedChange, change)
 			assert.Equal(t, testCase.expectedLeader, underTest.jobLeadershipUseCase.IsLeader())
 		})
@@ -133,9 +133,9 @@ func TestJobLeadershipUseCaseReleaseGivesTheDutyBack(t *testing.T) {
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Release(mock.Anything, mock.Anything, leadershipReplicaName).Return(nil).Once()
 
-	released, releaseError := underTest.jobLeadershipUseCase.Release(t.Context())
+	released, err := underTest.jobLeadershipUseCase.Release(t.Context())
 
-	require.NoError(t, releaseError)
+	require.NoError(t, err)
 	assert.True(t, released)
 	assert.False(t, underTest.jobLeadershipUseCase.IsLeader())
 }
@@ -144,9 +144,9 @@ func TestJobLeadershipUseCaseReleaseDoesNothingWhenNeverOnDuty(t *testing.T) {
 	underTest := newJobLeadershipUseCaseUnderTest(t)
 	// No Release expectation: the mock fails the test if it is called.
 
-	released, releaseError := underTest.jobLeadershipUseCase.Release(t.Context())
+	released, err := underTest.jobLeadershipUseCase.Release(t.Context())
 
-	require.NoError(t, releaseError)
+	require.NoError(t, err)
 	assert.False(t, released)
 }
 
@@ -159,9 +159,9 @@ func TestJobLeadershipUseCaseAFailedRenewalAfterTheCutoffReportsTheLoss(t *testi
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(mock.Anything, mock.Anything, mock.Anything, renewedAtPlus26s, mock.Anything).Return(false, errLeaseStorage).Once()
 
-	change, renewError := underTest.jobLeadershipUseCase.Renew(t.Context())
+	change, err := underTest.jobLeadershipUseCase.Renew(t.Context())
 
-	assert.ErrorIs(t, renewError, errLeaseStorage)
+	assert.ErrorIs(t, err, errLeaseStorage)
 	assert.Equal(t, JobLeadershipChangeDto{Lost: true}, change)
 	assert.False(t, underTest.jobLeadershipUseCase.IsLeader())
 }
@@ -196,8 +196,8 @@ func TestJobLeadershipUseCaseWinningTheDutyBackAfterItRanOutIsAGain(t *testing.T
 	underTest.jobLeadershipLeaseRepository.EXPECT().
 		Acquire(mock.Anything, mock.Anything, mock.Anything, wonBackAt, mock.Anything).Return(true, nil).Once()
 
-	change, renewError := underTest.jobLeadershipUseCase.Renew(t.Context())
+	change, err := underTest.jobLeadershipUseCase.Renew(t.Context())
 
-	require.NoError(t, renewError)
+	require.NoError(t, err)
 	assert.Equal(t, JobLeadershipChangeDto{Gained: true}, change)
 }

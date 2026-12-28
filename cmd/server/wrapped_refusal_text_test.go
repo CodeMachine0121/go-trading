@@ -19,8 +19,8 @@ func TestSharedRulesRefuseInTheirOwnWordsUnderTheAskingFeaturesSentinel(t *testi
 	leverageOf := func(kind market.MarketDataKindVo, leverage string) func(*testing.T) error {
 		return func(t *testing.T) error {
 			t.Helper()
-			marketDataKind, kindError := market.NewMarketDataKindDomain(string(kind))
-			require.NoError(t, kindError)
+			marketDataKind, err := market.NewMarketDataKindDomain(string(kind))
+			require.NoError(t, err)
 			_, refusal := strategybot.NewStrategyBotMarketDataKindDomain(marketDataKind).Leverage(decimal.RequireFromString(leverage))
 
 			return refusal

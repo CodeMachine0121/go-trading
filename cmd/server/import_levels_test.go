@@ -69,9 +69,9 @@ var (
 func TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower(t *testing.T) {
 	check := importLevelCheck{internal: os.DirFS("../../internal"), externalTestImports: externalTestImports}
 
-	findings, checkError := check.Findings()
+	findings, err := check.Findings()
 
-	require.NoError(t, checkError)
+	require.NoError(t, err)
 	assert.Empty(t, findings)
 	assert.NotEmpty(t, check.Features(), "no feature was found, so nothing was checked")
 }
@@ -115,9 +115,9 @@ func TestTheImportLevelCheckFindsWhatMayNotBe(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			check := importLevelCheck{internal: fstest.MapFS{tt.file: &fstest.MapFile{Data: []byte(tt.source)}}}
 
-			findings, checkError := check.Findings()
+			findings, err := check.Findings()
 
-			require.NoError(t, checkError)
+			require.NoError(t, err)
 			assert.Equal(t, tt.expected, findings)
 		})
 	}
@@ -162,9 +162,9 @@ func TestATestFromOutsideThePackageUsesOnlyWhatIsListedForIt(t *testing.T) {
 				internal[name] = &fstest.MapFile{Data: []byte(source)}
 			}
 
-			findings, checkError := importLevelCheck{internal: internal, externalTestImports: tt.listed}.Findings()
+			findings, err := importLevelCheck{internal: internal, externalTestImports: tt.listed}.Findings()
 
-			require.NoError(t, checkError)
+			require.NoError(t, err)
 			assert.Equal(t, tt.expected, findings)
 		})
 	}
@@ -197,7 +197,7 @@ type forbiddenImport struct {
 func (i importLevelCheck) Features() []string {
 	features := []string{}
 	for feature := range featureLevels {
-		if folder, statError := fs.Stat(i.internal, feature); statError == nil && folder.IsDir() {
+		if folder, err := fs.Stat(i.internal, feature); err == nil && folder.IsDir() {
 			features = append(features, feature)
 		}
 	}
@@ -206,9 +206,9 @@ func (i importLevelCheck) Features() []string {
 }
 
 func (i importLevelCheck) Findings() ([]string, error) {
-	folders, readError := fs.ReadDir(i.internal, ".")
-	if readError != nil {
-		return nil, readError
+	folders, err := fs.ReadDir(i.internal, ".")
+	if err != nil {
+		return nil, err
 	}
 
 	var findings []string
@@ -251,7 +251,7 @@ func (i importLevelCheck) Findings() ([]string, error) {
 
 func (i importLevelCheck) forbiddenImportsIn(folder string, level int) ([]forbiddenImport, error) {
 	var forbidden []forbiddenImport
-	walkError := fs.WalkDir(i.internal, folder, func(file string, entry fs.DirEntry, entryError error) error {
+	err := fs.WalkDir(i.internal, folder, func(file string, entry fs.DirEntry, entryError error) error {
 		if entryError != nil || entry.IsDir() || path.Ext(file) != ".go" {
 			return entryError
 		}
@@ -285,5 +285,5 @@ func (i importLevelCheck) forbiddenImportsIn(folder string, level int) ([]forbid
 		return nil
 	})
 
-	return forbidden, walkError
+	return forbidden, err
 }

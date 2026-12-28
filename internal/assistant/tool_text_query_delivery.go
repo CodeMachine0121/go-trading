@@ -11,8 +11,8 @@ import (
 // decodedArguments reads what the assistant sent to a tool; a field the tool does not know is ignored.
 func decodedArguments[Arguments any](argumentText string) (Arguments, error) {
 	var arguments Arguments
-	if decodeError := json.Unmarshal([]byte(argumentText), &arguments); decodeError != nil {
-		return arguments, argumentsUnreadable(decodeError)
+	if err := json.Unmarshal([]byte(argumentText), &arguments); err != nil {
+		return arguments, argumentsUnreadable(err)
 	}
 
 	return arguments, nil
@@ -24,8 +24,8 @@ func strictlyDecodedArguments[Arguments any](argumentText string) (Arguments, er
 	var arguments Arguments
 	decoder := json.NewDecoder(strings.NewReader(argumentText))
 	decoder.DisallowUnknownFields()
-	if decodeError := decoder.Decode(&arguments); decodeError != nil {
-		return arguments, argumentsUnreadable(decodeError)
+	if err := decoder.Decode(&arguments); err != nil {
+		return arguments, argumentsUnreadable(err)
 	}
 	// Anything after the arguments would be shown to the owner yet never written, and would break reading them back.
 	if decoder.More() {
@@ -35,16 +35,16 @@ func strictlyDecodedArguments[Arguments any](argumentText string) (Arguments, er
 	return arguments, nil
 }
 
-func argumentsUnreadable(decodeError error) error {
+func argumentsUnreadable(err error) error {
 	return fmt.Errorf("%w: 參數不是合法的 JSON: %w", ErrAssistantQueryArgument,
-		wiretypename.Keep(decodeError, wiretypename.AssistantQueries))
+		wiretypename.Keep(err, wiretypename.AssistantQueries))
 }
 
 // renderedOutcome writes what a tool found as the text the assistant reads; subject names it in the error.
 func renderedOutcome[Outcome any](subject string, outcome Outcome) (string, error) {
-	payload, marshalError := json.Marshal(outcome)
-	if marshalError != nil {
-		return "", fmt.Errorf("render %s: %w", subject, marshalError)
+	payload, err := json.Marshal(outcome)
+	if err != nil {
+		return "", fmt.Errorf("render %s: %w", subject, err)
 	}
 
 	return string(payload), nil

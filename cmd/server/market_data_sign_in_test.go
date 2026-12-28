@@ -31,27 +31,27 @@ func newMountedEngine(t *testing.T) *gin.Engine {
 }
 
 func expiredAccessToken(t *testing.T) string {
-	accessToken, issueError := security.NewAccessTokenProxy(testSigningKey).
+	accessToken, err := security.NewAccessTokenProxy(testSigningKey).
 		Issue(user.AccessTokenClaimsVo{UserID: 1, ExpiresAt: time.Now().Add(-time.Minute)})
-	require.NoError(t, issueError)
+	require.NoError(t, err)
 
 	return "Bearer " + accessToken.AccessToken
 }
 
 func connectorAccessToken(t *testing.T) string {
-	accessToken, issueError := security.NewAccessTokenProxy(testSigningKey).Issue(user.AccessTokenClaimsVo{
+	accessToken, err := security.NewAccessTokenProxy(testSigningKey).Issue(user.AccessTokenClaimsVo{
 		UserID: 1, Audience: "https://mcp.example.com", ExpiresAt: time.Now().Add(time.Minute),
 	})
-	require.NoError(t, issueError)
+	require.NoError(t, err)
 
 	return "Bearer " + accessToken.AccessToken
 }
 
 func audiencelessConnectorAccessToken(t *testing.T) string {
-	accessToken, issueError := security.NewAccessTokenProxy(testSigningKey).Issue(user.AccessTokenClaimsVo{
+	accessToken, err := security.NewAccessTokenProxy(testSigningKey).Issue(user.AccessTokenClaimsVo{
 		UserID: 1, ConnectorClientIdentifier: "client-A", ExpiresAt: time.Now().Add(time.Minute),
 	})
-	require.NoError(t, issueError)
+	require.NoError(t, err)
 
 	return "Bearer " + accessToken.AccessToken
 }

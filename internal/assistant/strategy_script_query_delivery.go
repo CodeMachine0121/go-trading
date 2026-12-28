@@ -45,10 +45,10 @@ type strategyScriptDigest struct {
 func (s *StrategyScriptListAssistantQuery) Run(
 	ctx context.Context, origin AssistantQueryOriginVo, _ string,
 ) (string, error) {
-	availableStrategyScriptsDto, listError := s.strategyScriptUseCase.ListAvailable(
+	availableStrategyScriptsDto, err := s.strategyScriptUseCase.ListAvailable(
 		ctx, origin.ViewerID)
-	if listError != nil {
-		return "", listError
+	if err != nil {
+		return "", err
 	}
 
 	digests := make([]strategyScriptDigest, 0,
@@ -123,15 +123,15 @@ func (s *StrategyScriptGetAssistantQuery) ArgumentSchema() string {
 func (s *StrategyScriptGetAssistantQuery) Run(
 	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	getArguments, argumentsError := decodedArguments[strategyScriptGetAssistantArguments](arguments)
-	if argumentsError != nil {
-		return "", argumentsError
+	getArguments, err := decodedArguments[strategyScriptGetAssistantArguments](arguments)
+	if err != nil {
+		return "", err
 	}
 
-	strategyScriptDto, findError := s.strategyScriptAccessUseCase.Get(
+	strategyScriptDto, err := s.strategyScriptAccessUseCase.Get(
 		ctx, origin.ViewerID, getArguments.StrategyScriptID)
-	if findError != nil {
-		return "", findError
+	if err != nil {
+		return "", err
 	}
 
 	return renderedOutcome("strategy script", strategyScriptDto)

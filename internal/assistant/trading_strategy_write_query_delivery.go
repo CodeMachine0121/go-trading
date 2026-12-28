@@ -43,15 +43,15 @@ func (t *TradingStrategyCreateAssistantQuery) ArgumentSchema() string {
 func (t *TradingStrategyCreateAssistantQuery) Run(
 	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	writeArguments, argumentsError := decodedArguments[tradingStrategyWriteAssistantArguments](arguments)
-	if argumentsError != nil {
-		return "", argumentsError
+	writeArguments, err := decodedArguments[tradingStrategyWriteAssistantArguments](arguments)
+	if err != nil {
+		return "", err
 	}
 
-	tradingStrategyDto, createError := t.tradingStrategyUseCase.
+	tradingStrategyDto, err := t.tradingStrategyUseCase.
 		Create(ctx, origin.ViewerID, writeArguments.ToWriteDto(0))
-	if createError != nil {
-		return "", createError
+	if err != nil {
+		return "", err
 	}
 
 	t.assistantRevisionUseCase.RecordCreation(
@@ -120,9 +120,9 @@ func (t *TradingStrategyRevisionApplier) SubjectKind() AssistantRevisionSubjectK
 func (t *TradingStrategyRevisionApplier) Inspect(
 	ctx context.Context, viewerID uint, content string,
 ) (strategyscript.RewriteTargetDto, error) {
-	writeDto, readError := t.writeDtoOf(content)
-	if readError != nil {
-		return strategyscript.RewriteTargetDto{}, readError
+	writeDto, err := t.writeDtoOf(content)
+	if err != nil {
+		return strategyscript.RewriteTargetDto{}, err
 	}
 
 	return t.tradingStrategyUseCase.InspectRewrite(
@@ -132,15 +132,15 @@ func (t *TradingStrategyRevisionApplier) Inspect(
 func (t *TradingStrategyRevisionApplier) Apply(
 	ctx context.Context, viewerID uint, content string,
 ) (string, error) {
-	writeDto, readError := t.writeDtoOf(content)
-	if readError != nil {
-		return "", readError
+	writeDto, err := t.writeDtoOf(content)
+	if err != nil {
+		return "", err
 	}
 
-	tradingStrategyDto, updateError := t.tradingStrategyUseCase.
+	tradingStrategyDto, err := t.tradingStrategyUseCase.
 		Update(ctx, viewerID, writeDto)
-	if updateError != nil {
-		return "", updateError
+	if err != nil {
+		return "", err
 	}
 
 	return renderedOutcome("trading strategy", tradingStrategyDto)
@@ -149,9 +149,9 @@ func (t *TradingStrategyRevisionApplier) Apply(
 func (t *TradingStrategyRevisionApplier) writeDtoOf(
 	content string,
 ) (tradingstrategy.TradingStrategyWriteDto, error) {
-	writeArguments, argumentsError := strictlyDecodedArguments[tradingStrategyWriteAssistantArguments](content)
-	if argumentsError != nil {
-		return tradingstrategy.TradingStrategyWriteDto{}, argumentsError
+	writeArguments, err := strictlyDecodedArguments[tradingStrategyWriteAssistantArguments](content)
+	if err != nil {
+		return tradingstrategy.TradingStrategyWriteDto{}, err
 	}
 
 	return writeArguments.ToWriteDto(writeArguments.TradingStrategyID), nil

@@ -31,9 +31,9 @@ func TestSubmittedDecimalKeepsEveryAmountAMarketCouldUse(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			submittedDecimal, readError := NewSubmittedDecimalVo(testCase.text)
+			submittedDecimal, err := NewSubmittedDecimalVo(testCase.text)
 
-			require.NoError(t, readError)
+			require.NoError(t, err)
 			assert.Equal(t, decimal.RequireFromString(testCase.text), submittedDecimal.ToDecimal())
 		})
 	}
@@ -61,10 +61,10 @@ func TestSubmittedDecimalRefusesANumberTooBigToCalculateWith(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, readError := NewSubmittedDecimalVo(testCase.text)
+			_, err := NewSubmittedDecimalVo(testCase.text)
 
-			require.ErrorIs(t, readError, ErrSubmittedDecimalOutOfRange)
-			assert.Equal(t, "數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間", readError.Error())
+			require.ErrorIs(t, err, ErrSubmittedDecimalOutOfRange)
+			assert.Equal(t, "數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間", err.Error())
 		})
 	}
 }
@@ -83,11 +83,11 @@ func TestSubmittedDecimalSaysThatLongTextIsNoNumber(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, readError := NewSubmittedDecimalVo(testCase.text)
-			require.EqualError(t, readError, "can't convert "+testCase.text+" to decimal")
+			_, err := NewSubmittedDecimalVo(testCase.text)
+			require.EqualError(t, err, "can't convert "+testCase.text+" to decimal")
 
-			decodeError := json.Unmarshal([]byte(`"`+testCase.text+`"`), &SubmittedDecimalVo{})
-			require.EqualError(t, decodeError,
+			err = json.Unmarshal([]byte(`"`+testCase.text+`"`), &SubmittedDecimalVo{})
+			require.EqualError(t, err,
 				"error decoding string '"+testCase.text+"': can't convert "+testCase.text+" to decimal")
 		})
 	}
@@ -114,8 +114,8 @@ func TestSubmittedDecimalSaysWhyLongTextIsNoNumber(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, readError := NewSubmittedDecimalVo(testCase.text)
-			require.EqualError(t, readError, "can't convert "+testCase.text+" to decimal"+testCase.reason)
+			_, err := NewSubmittedDecimalVo(testCase.text)
+			require.EqualError(t, err, "can't convert "+testCase.text+" to decimal"+testCase.reason)
 
 			if testCase.short != "" {
 				_, shortError := NewSubmittedDecimalVo(testCase.short)

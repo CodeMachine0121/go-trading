@@ -15,9 +15,9 @@ func NewOwnedConversationUseCase(conversationRepository IConversationRepository)
 func (u *OwnedConversationUseCase) Get(
 	ctx context.Context, viewerID uint, id uint,
 ) (ConversationDomain, error) {
-	conversation, findError := u.conversationRepository.FindByID(ctx, id)
-	if findError != nil {
-		return ConversationDomain{}, findError
+	conversation, err := u.conversationRepository.FindByID(ctx, id)
+	if err != nil {
+		return ConversationDomain{}, err
 	}
 
 	conversationDomain := conversation.ToDomain()
@@ -34,9 +34,9 @@ func (u *OwnedConversationUseCase) Open(
 		return NewConversationDomain(viewerID), nil
 	}
 
-	conversationDomain, findError := u.Get(ctx, viewerID, id)
-	if findError != nil {
-		return ConversationDomain{}, findError
+	conversationDomain, err := u.Get(ctx, viewerID, id)
+	if err != nil {
+		return ConversationDomain{}, err
 	}
 	if conversationDomain.HasAnswerInFlight() {
 		return ConversationDomain{}, AssistantAnswerInProgress()
@@ -57,10 +57,10 @@ func (u *OwnedConversationUseCase) Reserve(
 		return conversationDomain.ID(), appendedTurn.ID, appendError
 	}
 
-	startedConversation, saveError := u.conversationRepository.Save(
+	startedConversation, err := u.conversationRepository.Save(
 		ctx, conversationDomain.StartedWith(turn))
-	if saveError != nil {
-		return 0, 0, saveError
+	if err != nil {
+		return 0, 0, err
 	}
 
 	return startedConversation.ID, startedConversation.Turns[0].ID, nil

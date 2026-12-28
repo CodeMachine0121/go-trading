@@ -110,9 +110,9 @@ func TestInterruptedWorkUseCaseAtStartupSparesOnlyOtherLiveReplicas(t *testing.T
 		Return([]string{"replica-other", thisSweepingReplica}, nil).Once()
 	underTest.expectSweptOutside([]string{"replica-other"})
 
-	interrupted, sweepError := underTest.interruptedWorkUseCase.FailWorkLeftByLastRun(t.Context())
+	interrupted, err := underTest.interruptedWorkUseCase.FailWorkLeftByLastRun(t.Context())
 
-	require.NoError(t, sweepError)
+	require.NoError(t, err)
 	assert.Equal(t, replica.InterruptedWorkDto{
 		Answers: 1, HistorySyncs: 2, ContractHistorySyncs: 3, BacktestRuns: 4, SymbolScreeningRuns: 5,
 	}, interrupted)
@@ -124,9 +124,9 @@ func TestInterruptedWorkUseCaseWhileServingSparesThisReplicaToo(t *testing.T) {
 		Return([]string{"replica-other"}, nil).Once()
 	underTest.expectSweptOutside([]string{"replica-other", thisSweepingReplica})
 
-	_, sweepError := underTest.interruptedWorkUseCase.FailWorkOfVanishedReplicas(t.Context())
+	_, err := underTest.interruptedWorkUseCase.FailWorkOfVanishedReplicas(t.Context())
 
-	require.NoError(t, sweepError)
+	require.NoError(t, err)
 }
 
 func TestInterruptedWorkUseCaseSweepsNothingWhenItCannotTellWhoIsAlive(t *testing.T) {
@@ -236,9 +236,9 @@ func TestInterruptedWorkUseCaseStopsAtTheFirstSweepThatFails(t *testing.T) {
 			underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, mock.Anything).Return(nil, nil).Once()
 			testCase.arrange(underTest)
 
-			interrupted, sweepError := underTest.interruptedWorkUseCase.FailWorkOfVanishedReplicas(t.Context())
+			interrupted, err := underTest.interruptedWorkUseCase.FailWorkOfVanishedReplicas(t.Context())
 
-			assert.Error(t, sweepError)
+			assert.Error(t, err)
 			assert.Equal(t, testCase.expected, interrupted)
 		})
 	}

@@ -61,12 +61,12 @@ func (t tradingStrategyBacktestAssistantArguments) ToRequestDto() (backtest.Trad
 			continue
 		}
 
-		submittedAmount, readError := submitteddecimal.NewSubmittedDecimalVo(amount.given)
-		if errors.Is(readError, submitteddecimal.ErrSubmittedDecimalOutOfRange) {
+		submittedAmount, err := submitteddecimal.NewSubmittedDecimalVo(amount.given)
+		if errors.Is(err, submitteddecimal.ErrSubmittedDecimalOutOfRange) {
 			return backtest.TradingStrategyBacktestRequestDto{}, fmt.Errorf(
-				"%w: %s %w", ErrAssistantQueryArgument, amount.argumentName, readError)
+				"%w: %s %w", ErrAssistantQueryArgument, amount.argumentName, err)
 		}
-		if readError != nil {
+		if err != nil {
 			return backtest.TradingStrategyBacktestRequestDto{}, fmt.Errorf(
 				"%w: %s 必須是數字（例如 0.05），收到的是「%s」",
 				ErrAssistantQueryArgument, amount.argumentName, amount.given)
@@ -181,21 +181,21 @@ func (t *TradingStrategyBacktestAssistantQuery) ArgumentSchema() string {
 func (t *TradingStrategyBacktestAssistantQuery) Run(
 	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	backtestArguments, argumentsError := decodedArguments[tradingStrategyBacktestAssistantArguments](arguments)
-	if argumentsError != nil {
-		return "", argumentsError
+	backtestArguments, err := decodedArguments[tradingStrategyBacktestAssistantArguments](arguments)
+	if err != nil {
+		return "", err
 	}
 
-	requestDto, amountError := backtestArguments.ToRequestDto()
-	if amountError != nil {
-		return "", amountError
+	requestDto, err := backtestArguments.ToRequestDto()
+	if err != nil {
+		return "", err
 	}
 
-	resultDto, replayError := t.tradingStrategyBacktestUseCase.
+	resultDto, err := t.tradingStrategyBacktestUseCase.
 		Run(
 			ctx, origin.ViewerID, backtestArguments.TradingStrategyID, requestDto)
-	if replayError != nil {
-		return "", replayError
+	if err != nil {
+		return "", err
 	}
 
 	closedTrades := newRecentClosedTrades(resultDto.ClosedTrades)

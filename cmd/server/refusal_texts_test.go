@@ -18,8 +18,8 @@ import (
 
 func marketDataKindOf(t *testing.T, kind market.MarketDataKindVo) market.MarketDataKindDomain {
 	t.Helper()
-	marketDataKind, declarationError := market.NewMarketDataKindDomain(string(kind))
-	require.NoError(t, declarationError)
+	marketDataKind, err := market.NewMarketDataKindDomain(string(kind))
+	require.NoError(t, err)
 
 	return marketDataKind
 }

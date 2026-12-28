@@ -49,13 +49,13 @@ func TestKeepShowsATypeOfOursInThePackageItStoodIn(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			decodeError := json.Unmarshal([]byte(tt.body), &orderRequest{})
-			require.Error(t, decodeError)
+			err := json.Unmarshal([]byte(tt.body), &orderRequest{})
+			require.Error(t, err)
 
-			kept := Keep(decodeError, Models)
+			kept := Keep(err, Models)
 
 			require.EqualError(t, kept, tt.expected)
-			require.ErrorIs(t, kept, decodeError)
+			require.ErrorIs(t, kept, err)
 			_, isTypeError := errors.AsType[*json.UnmarshalTypeError](kept)
 			assert.True(t, isTypeError)
 		})

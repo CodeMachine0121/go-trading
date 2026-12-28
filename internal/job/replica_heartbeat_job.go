@@ -17,8 +17,8 @@ func NewReplicaHeartbeatJob(
 ) *ReplicaHeartbeatJob {
 	return &ReplicaHeartbeatJob{repeatingRound: newRepeatingRound(interval,
 		func(ctx context.Context) {
-			if beatError := interruptedWorkUseCase.BeatHeartbeat(ctx); beatError != nil {
-				log.Printf("replica heartbeat could not be recorded: %v", beatError)
+			if err := interruptedWorkUseCase.BeatHeartbeat(ctx); err != nil {
+				log.Printf("replica heartbeat could not be recorded: %v", err)
 			}
 		})}
 }

@@ -673,8 +673,8 @@ func TestConversationDomainToDtoCarriesEachExchangesProposalsOnItsLastMessage(t 
 func TestConversationDomainToDtoCarriesNoProposalsWhenThereAreNone(t *testing.T) {
 	conversationDto := conversationOf(1).ToDomain().ToDto()
 
-	payload, marshalError := json.Marshal(conversationDto)
-	require.NoError(t, marshalError)
+	payload, err := json.Marshal(conversationDto)
+	require.NoError(t, err)
 
 	assert.NotContains(t, string(payload), "pendingRevisions")
 }

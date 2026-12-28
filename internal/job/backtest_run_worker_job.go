@@ -16,9 +16,9 @@ func NewBacktestRunWorkerJob(
 ) *BacktestRunWorkerJob {
 	return &BacktestRunWorkerJob{workerRound: newWorkerRound(newRepeatingRound(interval,
 		func(ctx context.Context) {
-			started, claimError := backtestRunUseCase.RunClaimedBacktests(ctx)
-			if claimError != nil {
-				log.Printf("backtest runs could not be claimed this round: %v", claimError)
+			started, err := backtestRunUseCase.RunClaimedBacktests(ctx)
+			if err != nil {
+				log.Printf("backtest runs could not be claimed this round: %v", err)
 			}
 			if started > 0 {
 				log.Printf("backtest run worker started %d run(s)", started)

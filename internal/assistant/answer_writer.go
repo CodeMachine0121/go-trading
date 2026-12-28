@@ -35,10 +35,10 @@ func (a assistantAnswerWriter) write() {
 
 	exchange := a.exchange
 	for {
-		reply, replyError := a.assistantProxy.Reply(ctx, exchange.Request())
-		if replyError != nil {
+		reply, err := a.assistantProxy.Reply(ctx, exchange.Request())
+		if err != nil {
 			a.recordEnding(ctx,
-				exchange.ToFailedTurn(a.origin.TurnID, AssistantUnavailable(replyError).Error()))
+				exchange.ToFailedTurn(a.origin.TurnID, AssistantUnavailable(err).Error()))
 
 			return
 		}

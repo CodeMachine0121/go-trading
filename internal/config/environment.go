@@ -10,8 +10,8 @@ import (
 
 // intWithDefault falls back to defaultValue for anything unreadable or below least.
 func intWithDefault(key string, least int, defaultValue int) int {
-	value, parseError := strconv.Atoi(os.Getenv(key))
-	if parseError != nil || value < least {
+	value, err := strconv.Atoi(os.Getenv(key))
+	if err != nil || value < least {
 		return defaultValue
 	}
 
@@ -30,8 +30,8 @@ func positiveDurationWithDefault(key string, defaultValue int, unit time.Duratio
 
 // jobIntervalWithDefault treats zero or less as switching the job off, not as a mistake.
 func jobIntervalWithDefault(key string, defaultValue int, unit time.Duration) time.Duration {
-	value, parseError := strconv.Atoi(os.Getenv(key))
-	if parseError != nil {
+	value, err := strconv.Atoi(os.Getenv(key))
+	if err != nil {
 		return time.Duration(defaultValue) * unit
 	}
 	if value <= 0 {
@@ -43,8 +43,8 @@ func jobIntervalWithDefault(key string, defaultValue int, unit time.Duration) ti
 
 // timeOfDayWithDefault parses HH:MM into an offset from midnight.
 func timeOfDayWithDefault(key string, defaultValue time.Duration) time.Duration {
-	timeOfDay, parseError := time.Parse("15:04", os.Getenv(key))
-	if parseError != nil {
+	timeOfDay, err := time.Parse("15:04", os.Getenv(key))
+	if err != nil {
 		return defaultValue
 	}
 

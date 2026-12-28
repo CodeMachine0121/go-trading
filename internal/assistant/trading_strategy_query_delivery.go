@@ -46,10 +46,10 @@ type tradingStrategyDigest struct {
 func (t *TradingStrategyListAssistantQuery) Run(
 	ctx context.Context, origin AssistantQueryOriginVo, _ string,
 ) (string, error) {
-	tradingStrategyDtos, listError := t.tradingStrategyUseCase.
+	tradingStrategyDtos, err := t.tradingStrategyUseCase.
 		List(ctx, origin.ViewerID)
-	if listError != nil {
-		return "", listError
+	if err != nil {
+		return "", err
 	}
 
 	digests := make([]tradingStrategyDigest, 0, len(tradingStrategyDtos))
@@ -108,15 +108,15 @@ func (t *TradingStrategyGetAssistantQuery) ArgumentSchema() string {
 func (t *TradingStrategyGetAssistantQuery) Run(
 	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	getArguments, argumentsError := decodedArguments[tradingStrategyGetAssistantArguments](arguments)
-	if argumentsError != nil {
-		return "", argumentsError
+	getArguments, err := decodedArguments[tradingStrategyGetAssistantArguments](arguments)
+	if err != nil {
+		return "", err
 	}
 
-	tradingStrategyDto, findError := t.tradingStrategyUseCase.
+	tradingStrategyDto, err := t.tradingStrategyUseCase.
 		Get(ctx, origin.ViewerID, getArguments.TradingStrategyID)
-	if findError != nil {
-		return "", findError
+	if err != nil {
+		return "", err
 	}
 
 	return renderedOutcome("trading strategy", tradingStrategyDto)

@@ -50,8 +50,8 @@ func (b backgroundWork) start() context.CancelFunc {
 	if b.jobLeadership != nil {
 		renewal, endRenewal := context.WithTimeout(context.Background(), leadershipCallTimeout)
 		defer endRenewal()
-		if _, renewError := b.jobLeadership.Renew(renewal); renewError != nil {
-			log.Printf("job leadership could not be taken at startup: %v", renewError)
+		if _, err := b.jobLeadership.Renew(renewal); err != nil {
+			log.Printf("job leadership could not be taken at startup: %v", err)
 		}
 	}
 
@@ -83,10 +83,10 @@ func (b backgroundWork) end(cutOffRounds context.CancelFunc) {
 	release, endRelease := context.WithTimeout(context.Background(), leadershipCallTimeout)
 	defer endRelease()
 
-	released, releaseError := b.jobLeadership.Release(release)
-	if releaseError != nil {
+	released, err := b.jobLeadership.Release(release)
+	if err != nil {
 		log.Printf("job leadership could not be given back; the next replica waits out the lease: %v",
-			releaseError)
+			err)
 
 		return
 	}
@@ -131,8 +131,8 @@ func (s servedProgram) serveUntil(shutdownSignalled context.Context) error {
 	drainRequests, stopDraining := context.WithTimeout(context.Background(), shutdownGrace)
 	defer stopDraining()
 
-	if shutdownError := s.server.Shutdown(drainRequests); shutdownError != nil {
-		return fmt.Errorf("shut down cleanly within %s: %w", shutdownGrace, shutdownError)
+	if err := s.server.Shutdown(drainRequests); err != nil {
+		return fmt.Errorf("shut down cleanly within %s: %w", shutdownGrace, err)
 	}
 
 	return nil

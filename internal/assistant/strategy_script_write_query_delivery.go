@@ -40,15 +40,15 @@ func (s *StrategyScriptCreateAssistantQuery) ArgumentSchema() string {
 func (s *StrategyScriptCreateAssistantQuery) Run(
 	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	writeArguments, argumentsError := decodedArguments[strategyScriptWriteAssistantArguments](arguments)
-	if argumentsError != nil {
-		return "", argumentsError
+	writeArguments, err := decodedArguments[strategyScriptWriteAssistantArguments](arguments)
+	if err != nil {
+		return "", err
 	}
 
-	strategyScriptDto, createError := s.strategyScriptUseCase.Create(
+	strategyScriptDto, err := s.strategyScriptUseCase.Create(
 		ctx, writeArguments.ToWriteDto(0, origin.ViewerID))
-	if createError != nil {
-		return "", createError
+	if err != nil {
+		return "", err
 	}
 
 	s.assistantRevisionUseCase.RecordCreation(
@@ -116,9 +116,9 @@ func (s *StrategyScriptRevisionApplier) SubjectKind() AssistantRevisionSubjectKi
 func (s *StrategyScriptRevisionApplier) Inspect(
 	ctx context.Context, viewerID uint, content string,
 ) (strategyscript.RewriteTargetDto, error) {
-	writeDto, readError := s.writeDtoOf(viewerID, content)
-	if readError != nil {
-		return strategyscript.RewriteTargetDto{}, readError
+	writeDto, err := s.writeDtoOf(viewerID, content)
+	if err != nil {
+		return strategyscript.RewriteTargetDto{}, err
 	}
 
 	return s.strategyScriptUseCase.InspectRewrite(
@@ -128,15 +128,15 @@ func (s *StrategyScriptRevisionApplier) Inspect(
 func (s *StrategyScriptRevisionApplier) Apply(
 	ctx context.Context, viewerID uint, content string,
 ) (string, error) {
-	writeDto, readError := s.writeDtoOf(viewerID, content)
-	if readError != nil {
-		return "", readError
+	writeDto, err := s.writeDtoOf(viewerID, content)
+	if err != nil {
+		return "", err
 	}
 
-	strategyScriptDto, updateError := s.strategyScriptUseCase.Update(
+	strategyScriptDto, err := s.strategyScriptUseCase.Update(
 		ctx, writeDto)
-	if updateError != nil {
-		return "", updateError
+	if err != nil {
+		return "", err
 	}
 
 	return renderedOutcome("strategy script", strategyScriptDto)
@@ -145,9 +145,9 @@ func (s *StrategyScriptRevisionApplier) Apply(
 func (s *StrategyScriptRevisionApplier) writeDtoOf(
 	viewerID uint, content string,
 ) (strategyscript.StrategyScriptWriteDto, error) {
-	writeArguments, argumentsError := strictlyDecodedArguments[strategyScriptWriteAssistantArguments](content)
-	if argumentsError != nil {
-		return strategyscript.StrategyScriptWriteDto{}, argumentsError
+	writeArguments, err := strictlyDecodedArguments[strategyScriptWriteAssistantArguments](content)
+	if err != nil {
+		return strategyscript.StrategyScriptWriteDto{}, err
 	}
 
 	return writeArguments.ToWriteDto(writeArguments.StrategyScriptID, viewerID), nil

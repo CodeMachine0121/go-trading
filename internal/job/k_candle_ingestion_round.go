@@ -38,24 +38,24 @@ func (k *kCandleIngestionRound) run(ctx context.Context) {
 	}
 
 	if k.needsBackfill {
-		backfillReport, backfillError := k.kCandleIngestionUseCase.RunBackfill(ctx)
-		k.report("backfill", backfillReport, backfillError)
+		backfillReport, err := k.kCandleIngestionUseCase.RunBackfill(ctx)
+		k.report("backfill", backfillReport, err)
 		// Kept when the backfill could not run, so the next round tries again instead of leaving the gap.
-		k.needsBackfill = backfillError != nil
+		k.needsBackfill = err != nil
 
 		return
 	}
 
-	roundReport, roundError := k.kCandleIngestionUseCase.RunScheduledRound(ctx)
-	k.report("scheduled round", roundReport, roundError)
+	roundReport, err := k.kCandleIngestionUseCase.RunScheduledRound(ctx)
+	k.report("scheduled round", roundReport, err)
 }
 
 // report logs only failures.
 func (k *kCandleIngestionRound) report(
-	stage string, ingestionReport kcandle.KCandleIngestionReportDto, runError error,
+	stage string, ingestionReport kcandle.KCandleIngestionReportDto, err error,
 ) {
-	if runError != nil {
-		log.Printf("%s %s did not run: %v", k.seriesName, stage, runError)
+	if err != nil {
+		log.Printf("%s %s did not run: %v", k.seriesName, stage, err)
 
 		return
 	}

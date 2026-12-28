@@ -67,9 +67,9 @@ type assistantDesk struct {
 }
 
 func (a *assistantDesk) keep(what string, kept any) {
-	written, marshalError := json.Marshal(kept)
-	if marshalError != nil {
-		panic(marshalError)
+	written, err := json.Marshal(kept)
+	if err != nil {
+		panic(err)
 	}
 	a.lines = append(a.lines, "  "+what+" "+string(written))
 }
@@ -594,8 +594,8 @@ func TestTheAssistantFeatureAsWrittenDown(t *testing.T) {
 		require.NoError(t, os.MkdirAll(filepath.Dir(goldenPath), 0o755))
 		require.NoError(t, os.WriteFile(goldenPath, []byte(recorded), 0o644))
 	}
-	golden, readError := os.ReadFile(goldenPath)
-	require.NoError(t, readError)
+	golden, err := os.ReadFile(goldenPath)
+	require.NoError(t, err)
 	assert.Equal(t, string(golden), recorded)
 }
 

@@ -48,10 +48,10 @@ func TestNewAssistantCandleLimitDomainHandsOverAtMostTheLimit(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			candleLimit, limitError := NewAssistantCandleLimitDomain(
+			candleLimit, err := NewAssistantCandleLimitDomain(
 				testCase.limit, testCase.requestedCount)
 
-			require.NoError(t, limitError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedCount, candleLimit.Count())
 			assert.Equal(t, testCase.expectedTruncated, candleLimit.IsTruncated())
 		})
@@ -59,8 +59,8 @@ func TestNewAssistantCandleLimitDomainHandsOverAtMostTheLimit(t *testing.T) {
 }
 
 func TestNewAssistantCandleLimitDomainRefusesACountBelowZero(t *testing.T) {
-	_, limitError := NewAssistantCandleLimitDomain(200, -1)
+	_, err := NewAssistantCandleLimitDomain(200, -1)
 
-	require.ErrorIs(t, limitError, ErrAssistantQueryArgument)
-	assert.Contains(t, limitError.Error(), "必須大於零")
+	require.ErrorIs(t, err, ErrAssistantQueryArgument)
+	assert.Contains(t, err.Error(), "必須大於零")
 }

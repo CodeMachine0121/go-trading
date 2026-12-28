@@ -62,8 +62,8 @@ func (s switchableDuty) set(t *testing.T, onDuty bool) {
 	t.Helper()
 
 	s.held.Store(onDuty)
-	_, renewError := s.application.Renew(t.Context())
-	require.NoError(t, renewError)
+	_, err := s.application.Renew(t.Context())
+	require.NoError(t, err)
 }
 
 // waitForChecks waits until the job has asked about its duty count more times from now on.

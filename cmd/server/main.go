@@ -23,13 +23,13 @@ func main() {
 		os.Exit(yaegi.NewIndicatorScriptWorker().Serve(os.Stdin, os.Stdout))
 	}
 
-	if loadError := godotenv.Load(); loadError != nil {
+	if err := godotenv.Load(); err != nil {
 		log.Println("no .env file loaded, falling back to process environment")
 	}
 
 	applicationConfig := config.Load()
 
-	database, databaseError := postgres.NewDatabaseWithPool(
+	database, err := postgres.NewDatabaseWithPool(
 		applicationConfig.Database.DataSourceName(),
 		postgres.DatabasePoolSettings{
 			MaxOpenConns:    applicationConfig.Database.MaxOpenConns,
@@ -38,8 +38,8 @@ func main() {
 			ConnMaxIdleTime: applicationConfig.Database.ConnMaxIdleTime,
 		},
 	)
-	if databaseError != nil {
-		log.Fatalf("failed to initialize database: %v", databaseError)
+	if err != nil {
+		log.Fatalf("failed to initialize database: %v", err)
 	}
 
 	engine := gin.Default()
@@ -53,9 +53,9 @@ func main() {
 	if beatError := features.interruptedWork.BeatHeartbeat(context.Background()); beatError != nil {
 		log.Printf("failed to record this replica's heartbeat at startup: %v", beatError)
 	}
-	interrupted, sweepError := features.interruptedWork.FailWorkLeftByLastRun(context.Background())
-	if sweepError != nil {
-		log.Printf("failed to clear work interrupted by a vanished replica: %v", sweepError)
+	interrupted, err := features.interruptedWork.FailWorkLeftByLastRun(context.Background())
+	if err != nil {
+		log.Printf("failed to clear work interrupted by a vanished replica: %v", err)
 	}
 	if interrupted != (replica.InterruptedWorkDto{}) {
 		log.Printf("cleared work interrupted by a vanished replica: %s", interrupted.Counts())
@@ -81,7 +81,7 @@ func main() {
 	server.RegisterOnShutdown(features.backtests.Runs.StopWaiting)
 	server.RegisterOnShutdown(features.screenings.Runs.StopWaiting)
 
-	serveError := servedProgram{
+	err = servedProgram{
 		server: server,
 		background: backgroundWork{
 			jobScheduler:  job.NewJobScheduler(features.backgroundJobs(applicationConfig)),
@@ -90,7 +90,7 @@ func main() {
 		stopLiveFollows: features.follows.Stop,
 	}.serveUntil(shutdownSignalled)
 	stopListeningForSignals()
-	if serveError != nil {
-		log.Fatalf("failed to serve: %v", serveError)
+	if err != nil {
+		log.Fatalf("failed to serve: %v", err)
 	}
 }

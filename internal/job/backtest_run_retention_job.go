@@ -21,9 +21,9 @@ func NewBacktestRunRetentionJob(
 ) *BacktestRunRetentionJob {
 	return &BacktestRunRetentionJob{repeatingRound: newRepeatingRoundOnDuty(jobLeadershipUseCase, interval,
 		func(ctx context.Context) {
-			deleted, deleteError := backtestRunUseCase.DeleteExpiredRuns(ctx)
-			if deleteError != nil {
-				log.Printf("expired backtest runs could not be cleared: %v", deleteError)
+			deleted, err := backtestRunUseCase.DeleteExpiredRuns(ctx)
+			if err != nil {
+				log.Printf("expired backtest runs could not be cleared: %v", err)
 
 				return
 			}

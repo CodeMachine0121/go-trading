@@ -49,26 +49,26 @@ func NewAssistantConversationUseCase(
 func (u *AssistantConversationUseCase) Ask(
 	ctx context.Context, askDto AssistantAskDto,
 ) (AssistantAnswerStartedDto, error) {
-	ask, askError := NewAssistantAskDomain(askDto.Question)
-	if askError != nil {
-		return AssistantAnswerStartedDto{}, askError
+	ask, err := NewAssistantAskDomain(askDto.Question)
+	if err != nil {
+		return AssistantAnswerStartedDto{}, err
 	}
 
 	now := u.now()
 	allowance := NewDailyUsageAllowanceDomain(u.dailyUsageAllowance, now)
-	usageToday, sumError := u.conversationRepository.SumUsageBetween(
+	usageToday, err := u.conversationRepository.SumUsageBetween(
 		ctx, allowance.StartOfDay(), allowance.ResetsAt())
-	if sumError != nil {
-		return AssistantAnswerStartedDto{}, sumError
+	if err != nil {
+		return AssistantAnswerStartedDto{}, err
 	}
 	if exhaustedError := allowance.CheckRemaining(usageToday); exhaustedError != nil {
 		return AssistantAnswerStartedDto{}, exhaustedError
 	}
 
-	conversation, openError := u.ownedConversations.Open(
+	conversation, err := u.ownedConversations.Open(
 		ctx, askDto.ViewerID, askDto.ConversationID)
-	if openError != nil {
-		return AssistantAnswerStartedDto{}, openError
+	if err != nil {
+		return AssistantAnswerStartedDto{}, err
 	}
 
 	exchange := NewAssistantExchangeDomain(
@@ -79,10 +79,10 @@ func (u *AssistantConversationUseCase) Ask(
 		u.answerLengthLimit,
 	)
 
-	conversationID, turnID, reserveError := u.ownedConversations.Reserve(
+	conversationID, turnID, err := u.ownedConversations.Reserve(
 		ctx, conversation, exchange.ToStartedTurn(now, u.replicaName))
-	if reserveError != nil {
-		return AssistantAnswerStartedDto{}, reserveError
+	if err != nil {
+		return AssistantAnswerStartedDto{}, err
 	}
 
 	go assistantAnswerWriter{
@@ -106,10 +106,10 @@ func (u *AssistantConversationUseCase) Ask(
 func (u *AssistantConversationUseCase) List(
 	ctx context.Context, viewerID uint,
 ) ([]ConversationSummaryDto, error) {
-	conversations, findError := u.conversationRepository.ListByOwner(
+	conversations, err := u.conversationRepository.ListByOwner(
 		ctx, viewerID)
-	if findError != nil {
-		return nil, findError
+	if err != nil {
+		return nil, err
 	}
 
 	summaryDtos := make([]ConversationSummaryDto, 0, len(conversations))
@@ -124,9 +124,9 @@ func (u *AssistantConversationUseCase) List(
 func (u *AssistantConversationUseCase) Get(
 	ctx context.Context, viewerID uint, id uint,
 ) (ConversationDto, error) {
-	conversation, findError := u.ownedConversations.Get(ctx, viewerID, id)
-	if findError != nil {
-		return ConversationDto{}, findError
+	conversation, err := u.ownedConversations.Get(ctx, viewerID, id)
+	if err != nil {
+		return ConversationDto{}, err
 	}
 
 	return conversation.ToDto(), nil

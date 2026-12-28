@@ -60,8 +60,8 @@ func CryptoMarket() market.MarketDomain {
 func MustParseTime(t *testing.T, value string) time.Time {
 	t.Helper()
 
-	parsedTime, parseError := time.Parse(time.RFC3339, value)
-	require.NoError(t, parseError)
+	parsedTime, err := time.Parse(time.RFC3339, value)
+	require.NoError(t, err)
 
 	return parsedTime
 }

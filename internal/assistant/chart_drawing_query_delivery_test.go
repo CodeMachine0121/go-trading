@@ -97,10 +97,10 @@ func TestChartDrawingCreateAssistantQuery(t *testing.T) {
 		fixture.boardOfTheViewerIs(1, assistantBoardDrawing(1, "manual"))
 		saved := fixture.savedBoard()
 
-		outcome, runError := fixture.createQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT","interval":"1h",
+		outcome, err := fixture.createQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT","interval":"1h",
 			"drawings":[{"kind":"horizontalLine","anchors":[{"openTime":"2026-10-19T08:00:00Z","snapTo":"low"}]}]}`)
 
-		require.NoError(t, runError)
+		require.NoError(t, err)
 		assert.JSONEq(t, `{"revision":2,"addedDrawings":[{"id":2,"kind":"horizontalLine",
 			"anchors":[{"openTime":"2026-10-19T08:00:00Z","price":"61200"}],"color":"blue","lineWidth":1,"lineStyle":"solid",
 			"locked":false,"visible":true,"source":"assistant","assistantConversationId":5,"assistantTurnId":50}]}`, outcome)
@@ -110,29 +110,29 @@ func TestChartDrawingCreateAssistantQuery(t *testing.T) {
 	t.Run("a refusal is a reason the assistant can act on", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 
-		_, runError := fixture.createQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT","interval":"1h",
+		_, err := fixture.createQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT","interval":"1h",
 			"drawings":[{"kind":"horizontalLine","anchors":[{"openTime":"2026-10-19T08:00:00Z","price":"1","snapTo":"low"}]}]}`)
 
-		assert.ErrorIs(t, runError, chartdrawing.ErrChartDrawingValidation)
-		assert.ErrorContains(t, runError, "價格（price）與吸附（snapTo）要恰好給一種")
+		assert.ErrorIs(t, err, chartdrawing.ErrChartDrawingValidation)
+		assert.ErrorContains(t, err, "價格（price）與吸附（snapTo）要恰好給一種")
 	})
 
 	t.Run("arguments that are not JSON are an argument error", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 
-		_, runError := fixture.createQuery.Run(t.Context(), assistantOrigin, `{`)
+		_, err := fixture.createQuery.Run(t.Context(), assistantOrigin, `{`)
 
-		assert.ErrorIs(t, runError, ErrAssistantQueryArgument)
+		assert.ErrorIs(t, err, ErrAssistantQueryArgument)
 	})
 
 	t.Run("a price too big to calculate with is refused before the board or the market is read", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 
-		_, runError := fixture.createQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT","interval":"1h",
+		_, err := fixture.createQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT","interval":"1h",
 			"drawings":[{"kind":"horizontalLine","anchors":[{"openTime":"2026-10-19T08:00:00Z","price":"1e100000000"}]}]}`)
 
-		require.ErrorIs(t, runError, ErrAssistantQueryArgument)
-		assert.ErrorContains(t, runError, "數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間")
+		require.ErrorIs(t, err, ErrAssistantQueryArgument)
+		assert.ErrorContains(t, err, "數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間")
 	})
 
 	t.Run("the description names the batch, board and anchor limits", func(t *testing.T) {
@@ -145,11 +145,11 @@ func TestChartDrawingCreateAssistantQuery(t *testing.T) {
 	t.Run("a brush stroke is refused before the board or the market is read", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 
-		_, runError := fixture.createQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT","interval":"1h",
+		_, err := fixture.createQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT","interval":"1h",
 			"drawings":[{"kind":"brush","anchors":[{"openTime":"2026-10-19T08:00:00Z","snapTo":"low"},{"openTime":"2026-10-19T09:00:00Z","snapTo":"high"}]}]}`)
 
-		assert.ErrorIs(t, runError, chartdrawing.ErrChartDrawingValidation)
-		assert.ErrorContains(t, runError, "第 1 個繪圖：奇異筆只能由使用者手畫，助手不能畫")
+		assert.ErrorIs(t, err, chartdrawing.ErrChartDrawingValidation)
+		assert.ErrorContains(t, err, "第 1 個繪圖：奇異筆只能由使用者手畫，助手不能畫")
 	})
 
 	t.Run("the brush is not offered and is named as hand drawn only", func(t *testing.T) {
@@ -180,9 +180,9 @@ func TestChartDrawingListAssistantQuery(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 		fixture.boardOfTheViewerIs(2, assistantBoardDrawing(1, "manual"), assistantBoardDrawing(2, "assistant"))
 
-		outcome, runError := fixture.listQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"btcusdt"}`)
+		outcome, err := fixture.listQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"btcusdt"}`)
 
-		require.NoError(t, runError)
+		require.NoError(t, err)
 		assert.Contains(t, outcome, `"revision":2`)
 		assert.Contains(t, outcome, `"id":1,"kind":"horizontalLine"`)
 		assert.Contains(t, outcome, `"source":"manual"`)
@@ -201,9 +201,9 @@ func TestChartDrawingListAssistantQuery(t *testing.T) {
 		fixture.boardOfTheViewerIs(1, chartdrawing.ChartDrawingDto{ID: 1, Kind: "brush", Anchors: strokeAnchors,
 			Color: "orange", LineWidth: 2, LineStyle: "solid", Visible: true, Source: "manual"})
 
-		outcome, runError := fixture.listQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT"}`)
+		outcome, err := fixture.listQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT"}`)
 
-		require.NoError(t, runError)
+		require.NoError(t, err)
 		board := chartdrawing.ChartDrawingBoardDto{}
 		require.NoError(t, json.Unmarshal([]byte(outcome), &board))
 		assert.Equal(t, "brush", board.Drawings[0].Kind)
@@ -215,17 +215,17 @@ func TestChartDrawingListAssistantQuery(t *testing.T) {
 	t.Run("an unknown market is a reason", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 
-		_, runError := fixture.listQuery.Run(t.Context(), assistantOrigin, `{"market":"futures","symbol":"BTCUSDT"}`)
+		_, err := fixture.listQuery.Run(t.Context(), assistantOrigin, `{"market":"futures","symbol":"BTCUSDT"}`)
 
-		assert.ErrorIs(t, runError, chartdrawing.ErrChartDrawingValidation)
+		assert.ErrorIs(t, err, chartdrawing.ErrChartDrawingValidation)
 	})
 
 	t.Run("arguments that are not JSON are an argument error", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 
-		_, runError := fixture.listQuery.Run(t.Context(), assistantOrigin, `[`)
+		_, err := fixture.listQuery.Run(t.Context(), assistantOrigin, `[`)
 
-		assert.ErrorIs(t, runError, ErrAssistantQueryArgument)
+		assert.ErrorIs(t, err, ErrAssistantQueryArgument)
 	})
 }
 
@@ -235,9 +235,9 @@ func TestChartDrawingRemoveAssistantQuery(t *testing.T) {
 		fixture.boardOfTheViewerIs(2, assistantBoardDrawing(1, "manual"), assistantBoardDrawing(2, "assistant"))
 		saved := fixture.savedBoard()
 
-		outcome, runError := fixture.removeQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT"}`)
+		outcome, err := fixture.removeQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT"}`)
 
-		require.NoError(t, runError)
+		require.NoError(t, err)
 		assert.JSONEq(t, `{"revision":3,"removedCount":1,"removedDrawingIds":[2]}`, outcome)
 		require.Len(t, saved.Drawings, 1)
 		assert.Equal(t, "manual", saved.Drawings[0].Source)
@@ -247,17 +247,17 @@ func TestChartDrawingRemoveAssistantQuery(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 		fixture.boardOfTheViewerIs(2, assistantBoardDrawing(1, "manual"), assistantBoardDrawing(2, "assistant"))
 
-		_, runError := fixture.removeQuery.Run(t.Context(), assistantOrigin,
+		_, err := fixture.removeQuery.Run(t.Context(), assistantOrigin,
 			`{"market":"spot","symbol":"BTCUSDT","drawingIds":[1]}`)
 
-		assert.ErrorIs(t, runError, chartdrawing.ErrChartDrawingHandDrawn)
+		assert.ErrorIs(t, err, chartdrawing.ErrChartDrawingHandDrawn)
 	})
 
 	t.Run("arguments that are not JSON are an argument error", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 
-		_, runError := fixture.removeQuery.Run(t.Context(), assistantOrigin, `{`)
+		_, err := fixture.removeQuery.Run(t.Context(), assistantOrigin, `{`)
 
-		assert.ErrorIs(t, runError, ErrAssistantQueryArgument)
+		assert.ErrorIs(t, err, ErrAssistantQueryArgument)
 	})
 }

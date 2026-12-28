@@ -125,10 +125,10 @@ func TestTradingStrategyCreateAssistantQueryStoresItForWhoeverAskedTheAssistant(
 			return stored, nil
 		}).Once()
 
-	outcome, runError := fixture.createAssistantQuery.Run(
+	outcome, err := fixture.createAssistantQuery.Run(
 		t.Context(), assistantOrigin, aWellFormedTradingStrategyArgument)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Contains(t, outcome, "動能追蹤")
 	assert.Contains(t, outcome, `"id":11`)
 }
@@ -149,34 +149,34 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenTheNameIsTake
 		Return(tradingstrategy.TradingStrategy{}, fmt.Errorf(
 			"%w: 交易策略名稱「動能追蹤」已被使用", tradingstrategy.ErrTradingStrategyNameConflict)).Once()
 
-	_, runError := fixture.createAssistantQuery.Run(
+	_, err := fixture.createAssistantQuery.Run(
 		t.Context(), assistantOrigin, aWellFormedTradingStrategyArgument)
 
-	require.ErrorIs(t, runError, tradingstrategy.ErrTradingStrategyNameConflict)
-	assert.Contains(t, runError.Error(), "動能追蹤")
+	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNameConflict)
+	assert.Contains(t, err.Error(), "動能追蹤")
 }
 
 func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenAConditionNamesAnUndeclaredLabel(t *testing.T) {
 	// An undeclared source is the most likely assistant mistake, and the error tells it what to declare.
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 
-	_, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, `{
+	_, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, `{
       "name": "動能追蹤",
       "signalSources": [{"label": "A", "strategyScriptId": 9, "aggregationInterval": "1h"}],
       "buyCondition": {"sourceLabel": "C", "signal": "buy"},
       "sellCondition": {"sourceLabel": "A", "signal": "sell"}
     }`)
 
-	require.Error(t, runError)
-	assert.Contains(t, runError.Error(), "C")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "C")
 }
 
 func TestTradingStrategyCreateAssistantQueryRefusesArgumentsThatAreNotJson(t *testing.T) {
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 
-	_, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, "not json")
+	_, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, "not json")
 
-	require.ErrorIs(t, runError, ErrAssistantQueryArgument)
+	require.ErrorIs(t, err, ErrAssistantQueryArgument)
 }
 
 func TestTradingStrategyUpdateAssistantQueryRewritesTheNamedOne(t *testing.T) {
@@ -197,7 +197,7 @@ func TestTradingStrategyUpdateAssistantQueryRewritesTheNamedOne(t *testing.T) {
 			return stored, nil
 		}).Once()
 
-	outcome, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, `{
+	outcome, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, `{
       "tradingStrategyId": 11,
       "name": "動能追蹤",
       "signalSources": [{"label": "A", "strategyScriptId": 9, "aggregationInterval": "1h",
@@ -206,7 +206,7 @@ func TestTradingStrategyUpdateAssistantQueryRewritesTheNamedOne(t *testing.T) {
       "sellCondition": {"sourceLabel": "A", "signal": "sell"}
     }`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Contains(t, outcome, "動能追蹤")
 }
 
@@ -229,7 +229,7 @@ func TestTradingStrategyUpdateAssistantQueryLeavesTheRewriteForTheOwnerOnceABotF
 			return proposed, nil
 		}).Once()
 
-	outcome, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, `{
+	outcome, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, `{
       "tradingStrategyId": 11,
       "name": "動能追蹤",
       "signalSources": [{"label": "A", "strategyScriptId": 9, "aggregationInterval": "1h"}],
@@ -237,7 +237,7 @@ func TestTradingStrategyUpdateAssistantQueryLeavesTheRewriteForTheOwnerOnceABotF
       "sellCondition": {"sourceLabel": "A", "signal": "sell"}
     }`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Contains(t, outcome, `"pendingRevisionId":70`)
 	assert.Contains(t, outcome, `"status":"pending"`)
 }
@@ -249,10 +249,10 @@ func TestTradingStrategyGetAssistantQueryReadsItInFull(t *testing.T) {
 		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).Once()
 
-	outcome, runError := fixture.getAssistantQuery.Run(
+	outcome, err := fixture.getAssistantQuery.Run(
 		t.Context(), assistantOrigin, `{"tradingStrategyId": 11}`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Contains(t, outcome, "動能追蹤")
 	assert.Contains(t, outcome, `"sourceLabel":"A"`)
 	assert.Contains(t, outcome, `"lookback"`)
@@ -264,10 +264,10 @@ func TestTradingStrategyGetAssistantQueryAnswersSomebodyElsesAsNotFound(t *testi
 		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aStoredTradingStrategy(assistantTradingStrategyID, "別人的", assistantViewerID+1), nil).Once()
 
-	_, runError := fixture.getAssistantQuery.Run(
+	_, err := fixture.getAssistantQuery.Run(
 		t.Context(), assistantOrigin, `{"tradingStrategyId": 11}`)
 
-	require.ErrorIs(t, runError, tradingstrategy.ErrTradingStrategyNotFound)
+	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
 func TestTradingStrategyListAssistantQueryNamesEachOneWithItsCoarseness(t *testing.T) {
@@ -280,9 +280,9 @@ func TestTradingStrategyListAssistantQueryNamesEachOneWithItsCoarseness(t *testi
 			aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID),
 		}, nil).Once()
 
-	outcome, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "")
+	outcome, err := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "")
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 
 	digests := struct {
 		TradingStrategies []struct {
@@ -306,9 +306,9 @@ func TestTradingStrategyListAssistantQueryAnswersHoldingNoneWithAnEmptyList(t *t
 		ListByOwner(mock.Anything, assistantViewerID).
 		Return([]tradingstrategy.TradingStrategy{}, nil).Once()
 
-	outcome, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "")
+	outcome, err := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "")
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.JSONEq(t, `{"tradingStrategies":[]}`, outcome)
 }
 
@@ -343,17 +343,17 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 		// Refused before anything is stored, so nothing is remembered as created.
 		newAssistantRevisionUnderTest(t, nil, nil).application)
 
-	_, runError := createAssistantQuery.Run(
+	_, err := createAssistantQuery.Run(
 		t.Context(), assistantOrigin, aWellFormedTradingStrategyArgument)
 
-	require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
 
 func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceSetsAKnobNobodyDeclared(t *testing.T) {
 	// An undeclared knob is refused at save time by name, rather than failing when the script runs.
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 
-	_, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, `{
+	_, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, `{
       "name": "動能追蹤",
       "signalSources": [{"label": "A", "strategyScriptId": 9, "aggregationInterval": "1h",
         "parameterValues": [{"name": "這支腳本沒宣告過的參數", "value": 3}]}],
@@ -361,8 +361,8 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceSetsAK
       "sellCondition": {"sourceLabel": "A", "signal": "sell"}
     }`)
 
-	require.Error(t, runError)
-	assert.Contains(t, runError.Error(), "這支腳本沒宣告過的參數")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "這支腳本沒宣告過的參數")
 }
 
 // The schema offers no trading mode, since any choice would be refused.
@@ -526,9 +526,9 @@ func (ts tradingStrategyBacktestAssistantQueryUnderTest) replay(
 ) (replayReport, string) {
 	t.Helper()
 
-	outcome, runError := ts.backtestAssistantQuery.Run(
+	outcome, err := ts.backtestAssistantQuery.Run(
 		t.Context(), assistantOrigin, arguments)
-	require.NoError(t, runError)
+	require.NoError(t, err)
 
 	report := replayReport{}
 	require.NoError(t, json.Unmarshal([]byte(outcome), &report))
@@ -607,11 +607,11 @@ func TestTradingStrategyBacktestAssistantQueryHandsBackTheUnknownIntervalRefusal
 		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h", "3h"), nil).Once()
 
-	_, runError := fixture.backtestAssistantQuery.Run(
+	_, err := fixture.backtestAssistantQuery.Run(
 		t.Context(), assistantOrigin, aReplayArgument)
 
-	require.Error(t, runError)
-	assert.Contains(t, runError.Error(), "1m、5m、15m、1h、4h、1d")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "1m、5m、15m、1h、4h、1d")
 }
 
 func TestTradingStrategyBacktestAssistantQueryIsCutOffByTheOnDemandAllowance(t *testing.T) {
@@ -631,9 +631,9 @@ func TestTradingStrategyBacktestAssistantQueryIsCutOffByTheOnDemandAllowance(t *
 			return nil, errors.New("算式已中止，因為發動它的請求已經結束")
 		}).Once()
 
-	_, runError := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, aReplayArgument)
+	_, err := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, aReplayArgument)
 
-	require.ErrorIs(t, runError, backtest.ErrBacktestTimeAllowanceSpent)
+	require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 }
 
 func TestTradingStrategyBacktestAssistantQueryAnswersSomebodyElsesAsNotFound(t *testing.T) {
@@ -644,18 +644,18 @@ func TestTradingStrategyBacktestAssistantQueryAnswersSomebodyElsesAsNotFound(t *
 		FindByID(mock.Anything, assistantTradingStrategyID).
 		Return(strangersTradingStrategy, nil).Once()
 
-	_, runError := fixture.backtestAssistantQuery.Run(
+	_, err := fixture.backtestAssistantQuery.Run(
 		t.Context(), assistantOrigin, aReplayArgument)
 
-	require.ErrorIs(t, runError, tradingstrategy.ErrTradingStrategyNotFound)
+	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
 func TestTradingStrategyBacktestAssistantQueryRefusesArgumentsThatAreNotJson(t *testing.T) {
 	fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
 
-	_, runError := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, "not json")
+	_, err := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, "not json")
 
-	require.ErrorIs(t, runError, ErrAssistantQueryArgument)
+	require.ErrorIs(t, err, ErrAssistantQueryArgument)
 }
 
 func TestTradingStrategyBacktestAssistantQueryIsNamedForWhatItReplays(t *testing.T) {
@@ -816,7 +816,7 @@ func TestTradingStrategyBacktestAssistantQueryChargesWhatTheAssistantSaysItCosts
 			FindByID(mock.Anything, assistantTradingStrategyID).
 			Return(aReplayableTradingStrategy("1h"), nil).Once()
 
-		outcome, runError := fixture.backtestAssistantQuery.Run(
+		outcome, err := fixture.backtestAssistantQuery.Run(
 			t.Context(), assistantOrigin, `{
   "tradingStrategyId": 11,
   "symbol": "BTCUSDT",
@@ -827,8 +827,8 @@ func TestTradingStrategyBacktestAssistantQueryChargesWhatTheAssistantSaysItCosts
   "entryCostPercentage": "-1"
 }`)
 
-		require.Error(t, runError)
-		assert.ErrorIs(t, runError, backtest.ErrBacktestValidation)
+		require.Error(t, err)
+		assert.ErrorIs(t, err, backtest.ErrBacktestValidation)
 		assert.Empty(t, outcome)
 	})
 }
@@ -998,14 +998,14 @@ func TestTradingStrategyBacktestAssistantQueryRefusesAnAmountItCannotRead(t *tes
 			arguments := map[string]json.RawMessage{}
 			require.NoError(t, json.Unmarshal([]byte(aReplayArgument), &arguments))
 			arguments[testCase.argumentName] = json.RawMessage(`"` + testCase.unreadable + `"`)
-			encodedArguments, encodeError := json.Marshal(arguments)
-			require.NoError(t, encodeError)
+			encodedArguments, err := json.Marshal(arguments)
+			require.NoError(t, err)
 
-			outcome, runError := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, string(encodedArguments))
+			outcome, err := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, string(encodedArguments))
 
-			require.ErrorIs(t, runError, ErrAssistantQueryArgument)
+			require.ErrorIs(t, err, ErrAssistantQueryArgument)
 			assert.Equal(t, "assistant query argument rejected: "+testCase.argumentName+
-				" 必須是數字（例如 0.05），收到的是「"+testCase.unreadable+"」", runError.Error())
+				" 必須是數字（例如 0.05），收到的是「"+testCase.unreadable+"」", err.Error())
 			assert.Empty(t, outcome)
 		})
 	}
@@ -1024,14 +1024,14 @@ func TestTradingStrategyBacktestAssistantQueryRefusesAnAmountTooBigToCalculateWi
 				arguments := map[string]json.RawMessage{}
 				require.NoError(t, json.Unmarshal([]byte(aReplayArgument), &arguments))
 				arguments[argumentName] = json.RawMessage(`"` + oversized + `"`)
-				encodedArguments, encodeError := json.Marshal(arguments)
-				require.NoError(t, encodeError)
+				encodedArguments, err := json.Marshal(arguments)
+				require.NoError(t, err)
 
-				outcome, runError := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, string(encodedArguments))
+				outcome, err := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, string(encodedArguments))
 
-				require.ErrorIs(t, runError, ErrAssistantQueryArgument)
+				require.ErrorIs(t, err, ErrAssistantQueryArgument)
 				assert.Equal(t, "assistant query argument rejected: "+argumentName+
-					" 數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間", runError.Error())
+					" 數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間", err.Error())
 				assert.Empty(t, outcome)
 			})
 		}

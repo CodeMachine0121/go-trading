@@ -51,14 +51,14 @@ type AssistantCandleStretchDomain struct {
 func NewAssistantCandleStretchDomain(
 	candleLimit AssistantCandleLimitDomain, startTime string, endTime string,
 ) (AssistantCandleStretchDomain, error) {
-	startsAt, startTimeError := assistantMomentOf(startTime, "startTime")
-	if startTimeError != nil {
-		return AssistantCandleStretchDomain{}, startTimeError
+	startsAt, err := assistantMomentOf(startTime, "startTime")
+	if err != nil {
+		return AssistantCandleStretchDomain{}, err
 	}
 
-	endsAt, endTimeError := assistantMomentOf(endTime, "endTime")
-	if endTimeError != nil {
-		return AssistantCandleStretchDomain{}, endTimeError
+	endsAt, err := assistantMomentOf(endTime, "endTime")
+	if err != nil {
+		return AssistantCandleStretchDomain{}, err
 	}
 
 	return AssistantCandleStretchDomain{candleLimit: candleLimit, startTime: startsAt, endTime: endsAt}, nil
@@ -93,8 +93,8 @@ func (a AssistantCandleStretchDomain) Shown(kCandleDtos []kcandle.KCandleDto) ([
 // assistantMomentOf parses an RFC3339 moment the assistant named, refusing it as an argument
 // error so the assistant can correct it.
 func assistantMomentOf(namedMoment string, argumentName string) (time.Time, error) {
-	moment, parseError := time.Parse(time.RFC3339, namedMoment)
-	if parseError != nil {
+	moment, err := time.Parse(time.RFC3339, namedMoment)
+	if err != nil {
 		return time.Time{}, fmt.Errorf(
 			"%w: %s 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「%s」",
 			ErrAssistantQueryArgument, argumentName, namedMoment)

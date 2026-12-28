@@ -42,10 +42,10 @@ func (u *InterruptedWorkUseCase) BeatHeartbeat(ctx context.Context) error {
 func (u *InterruptedWorkUseCase) FailWorkLeftByLastRun(
 	ctx context.Context,
 ) (InterruptedWorkDto, error) {
-	otherLiveReplicaNames, findError := u.replicaPresenceUseCase.
+	otherLiveReplicaNames, err := u.replicaPresenceUseCase.
 		OtherLiveReplicaNames(ctx)
-	if findError != nil {
-		return InterruptedWorkDto{}, findError
+	if err != nil {
+		return InterruptedWorkDto{}, err
 	}
 
 	return u.failWorkOutside(ctx, otherLiveReplicaNames)
@@ -55,10 +55,10 @@ func (u *InterruptedWorkUseCase) FailWorkLeftByLastRun(
 func (u *InterruptedWorkUseCase) FailWorkOfVanishedReplicas(
 	ctx context.Context,
 ) (InterruptedWorkDto, error) {
-	otherLiveReplicaNames, findError := u.replicaPresenceUseCase.
+	otherLiveReplicaNames, err := u.replicaPresenceUseCase.
 		OtherLiveReplicaNames(ctx)
-	if findError != nil {
-		return InterruptedWorkDto{}, findError
+	if err != nil {
+		return InterruptedWorkDto{}, err
 	}
 
 	return u.failWorkOutside(ctx,
@@ -80,9 +80,9 @@ func (u *InterruptedWorkUseCase) failWorkOutside(
 		{failer: u.backtestRuns, count: &interrupted.BacktestRuns},
 		{failer: u.symbolScreeningRuns, count: &interrupted.SymbolScreeningRuns},
 	} {
-		failedCount, failError := kind.failer.FailInterruptedWork(ctx, liveReplicaNames)
-		if failError != nil {
-			return interrupted, failError
+		failedCount, err := kind.failer.FailInterruptedWork(ctx, liveReplicaNames)
+		if err != nil {
+			return interrupted, err
 		}
 		*kind.count = failedCount
 	}

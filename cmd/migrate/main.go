@@ -18,14 +18,14 @@ import (
 
 // The migrate command syncs the schema and registers the built-in default markets.
 func main() {
-	if loadError := godotenv.Load(); loadError != nil {
+	if err := godotenv.Load(); err != nil {
 		log.Println("no .env file loaded, falling back to process environment")
 	}
 
 	applicationConfig := config.Load()
 	currentTime := func() time.Time { return time.Now().UTC() }
 
-	database, databaseError := postgres.NewDatabaseWithPool(
+	database, err := postgres.NewDatabaseWithPool(
 		applicationConfig.Database.DataSourceName(),
 		postgres.DatabasePoolSettings{
 			MaxOpenConns:    applicationConfig.Database.MaxOpenConns,
@@ -34,8 +34,8 @@ func main() {
 			ConnMaxIdleTime: applicationConfig.Database.ConnMaxIdleTime,
 		},
 	)
-	if databaseError != nil {
-		log.Fatalf("failed to connect to database: %v", databaseError)
+	if err != nil {
+		log.Fatalf("failed to connect to database: %v", err)
 	}
 
 	log.Printf("migrating database %q on %s:%s",

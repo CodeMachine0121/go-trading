@@ -32,7 +32,7 @@ const scanInterval = 20 * time.Millisecond
 
 // newStrategyBotScanJobUnderTest reports each scan as it reaches storage, the only outward sign of a scan.
 func newStrategyBotScanJobUnderTest(
-	t *testing.T, scans chan<- struct{}, findDueError error,
+	t *testing.T, scans chan<- struct{}, err error,
 ) *StrategyBotScanJob {
 	t.Helper()
 
@@ -42,7 +42,7 @@ func newStrategyBotScanJobUnderTest(
 		default:
 		}
 
-		return findDueError
+		return err
 	})
 }
 

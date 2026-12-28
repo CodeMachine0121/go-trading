@@ -84,9 +84,9 @@ func TestStrategyScriptListAssistantQueryNamesEachStrategyScriptWithoutSendingIt
 		ListByOwner(mock.Anything, assistantViewerID).
 		Return([]strategyscript.StrategyScript{aStoredStrategyScriptWithKnobs(1, "二十根均線")}, nil).Once()
 
-	outcome, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
+	outcome, err := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.JSONEq(t,
 		`{"strategyScripts":[{"id":1,"name":"二十根均線","resultType":"floatList","usage":"chart",`+
 			`"parameterNames":["lookback"],"mine":true}]}`,
@@ -99,9 +99,9 @@ func TestStrategyScriptListAssistantQueryAnswersHoldingNoneWithAnEmptyList(t *te
 	fixture.strategyScriptRepository.EXPECT().
 		ListByOwner(mock.Anything, assistantViewerID).Return([]strategyscript.StrategyScript{}, nil).Once()
 
-	outcome, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
+	outcome, err := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.JSONEq(t, `{"strategyScripts":[]}`, outcome)
 }
 
@@ -112,9 +112,9 @@ func TestStrategyScriptListAssistantQueryReportsAFailureToRead(t *testing.T) {
 		ListByOwner(mock.Anything, assistantViewerID).
 		Return(nil, errors.New("storage unavailable")).Once()
 
-	_, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
+	_, err := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
-	require.Error(t, runError)
+	require.Error(t, err)
 }
 
 func TestStrategyScriptGetAssistantQueryHandsOverTheAlgorithmToo(t *testing.T) {
@@ -123,9 +123,9 @@ func TestStrategyScriptGetAssistantQueryHandsOverTheAlgorithmToo(t *testing.T) {
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
 		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Once()
 
-	outcome, runError := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":1}`)
+	outcome, err := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":1}`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Contains(t, outcome, "func Calculate")
 	assert.Contains(t, outcome, "二十根均線")
 }
@@ -135,9 +135,9 @@ func TestStrategyScriptGetAssistantQueryRelaysTheSystemsOwnWordsForAStrategyScri
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99)).Once()
 
-	_, runError := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":99}`)
+	_, err := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":99}`)
 
-	require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
 
 func TestStrategyScriptCreateAssistantQuerySavesWhatTheAssistantDeclared(t *testing.T) {
@@ -152,11 +152,11 @@ func TestStrategyScriptCreateAssistantQuerySavesWhatTheAssistantDeclared(t *test
 			return strategyScript, nil
 		}).Once()
 
-	outcome, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin,
+	outcome, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"name":"五十根均線","script":"func Calculate() {}","resultType":"floatList",`+
 			`"parameters":[{"name":"lookback","kind":"lookbackCount","defaultValue":50}]}`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Equal(t, "五十根均線", savedStrategyScript.Name)
 	require.Len(t, savedStrategyScript.Parameters, 1)
 	assert.Equal(t, "lookback", savedStrategyScript.Parameters[0].Name)
@@ -203,10 +203,10 @@ func TestStrategyScriptCreateAssistantQueryIsBoundByEveryRuleAPersonsSaveIsBound
 					Return(strategyscript.StrategyScript{}, testCase.storageAnswer).Once()
 			}
 
-			_, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
+			_, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
 
-			require.Error(t, runError)
-			assert.Contains(t, runError.Error(), testCase.expectedMessage)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -226,11 +226,11 @@ func TestStrategyScriptUpdateAssistantQueryRewritesTheStrategyScriptItNames(t *t
 			return strategyScript, nil
 		}).Once()
 
-	outcome, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
+	outcome, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"strategyScriptId":1,"name":"三十根均線","script":"func Calculate() {}","resultType":"floatList",`+
 			`"parameters":[{"name":"lookback","kind":"lookbackCount","defaultValue":30}]}`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Equal(t, uint(1), updatedStrategyScript.ID)
 	assert.Equal(t, "三十根均線", updatedStrategyScript.Name)
 	require.Len(t, updatedStrategyScript.Parameters, 1)
@@ -243,10 +243,10 @@ func TestStrategyScriptUpdateAssistantQueryReportsAStrategyScriptThatIsNotThere(
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(99)).
 		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99)).Once()
 
-	_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
+	_, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"strategyScriptId":99,"name":"三十根均線","script":"func Calculate() {}"}`)
 
-	require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
 
 func TestStrategyScriptAssistantQueriesRefuseArgumentsTheyCannotRead(t *testing.T) {
@@ -266,10 +266,10 @@ func TestStrategyScriptAssistantQueriesRefuseArgumentsTheyCannotRead(t *testing.
 
 	for name, run := range assistantQueries {
 		t.Run(name, func(t *testing.T) {
-			_, runError := run(`not json at all`)
+			_, err := run(`not json at all`)
 
-			require.ErrorIs(t, runError, ErrAssistantQueryArgument)
-			assert.Contains(t, runError.Error(), "不是合法的 JSON")
+			require.ErrorIs(t, err, ErrAssistantQueryArgument)
+			assert.Contains(t, err.Error(), "不是合法的 JSON")
 		})
 	}
 }
@@ -283,12 +283,12 @@ func TestStrategyScriptAssistantQueriesRenderStrategyScriptsTheSameWayEveryTime(
 	fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).
 		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Once()
 
-	readOutcome, readError := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":1}`)
-	require.NoError(t, readError)
+	readOutcome, err := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":1}`)
+	require.NoError(t, err)
 
-	rewrittenOutcome, rewriteError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
+	rewrittenOutcome, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"strategyScriptId":1,"name":"二十根均線","script":"func Calculate() {}","resultType":"floatList"}`)
-	require.NoError(t, rewriteError)
+	require.NoError(t, err)
 
 	readShape := map[string]json.RawMessage{}
 	rewrittenShape := map[string]json.RawMessage{}
@@ -318,10 +318,10 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 				return strategyScript, nil
 			}).Once()
 
-		_, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin,
+		_, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin,
 			`{"name":"二十根均線","script":"func Calculate() {}"}`)
 
-		require.NoError(t, runError)
+		require.NoError(t, err)
 		assert.Equal(t, assistantViewerID, storedOwnerID)
 	})
 
@@ -331,9 +331,9 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 		strangersStrategyScript.OwnerID = assistantViewerID + 1
 		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(strangersStrategyScript, nil).Once()
 
-		_, runError := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":7}`)
+		_, err := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":7}`)
 
-		require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptNotFound)
+		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 	})
 
 	t.Run("it cannot rewrite somebody else's strategy script", func(t *testing.T) {
@@ -343,10 +343,10 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 		strangersStrategyScript.OwnerID = assistantViewerID + 1
 		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(strangersStrategyScript, nil).Once()
 
-		_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
+		_, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
 			`{"strategyScriptId":7,"name":"改過的","script":"func Calculate() {}"}`)
 
-		require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptNotFound)
+		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 	})
 
 	t.Run("its list says which ones the asker may rewrite", func(t *testing.T) {
@@ -357,9 +357,9 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 			ListByOwner(mock.Anything, assistantViewerID).
 			Return([]strategyscript.StrategyScript{aStoredStrategyScriptWithKnobs(1, "我的"), adopted}, nil).Once()
 
-		outcome, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
+		outcome, err := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
-		require.NoError(t, runError)
+		require.NoError(t, err)
 		assert.Contains(t, outcome, `"name":"我的","resultType":"floatList","usage":"chart","parameterNames":["lookback"],"mine":true`)
 		assert.Contains(t, outcome, `"name":"別人的","resultType":"floatList","usage":"chart","parameterNames":["lookback"],"mine":false`)
 		assert.NotContains(t, outcome, "func Calculate")
@@ -414,13 +414,13 @@ func TestStrategyScriptWritingAssistantQueriesKeepEveryParameterKeyTheyOffer(t *
 			parameter["name"] = json.RawMessage(`"lookback"`)
 			parameter["kind"] = json.RawMessage(`"lookbackCount"`)
 			parameter["defaultValue"] = json.RawMessage(`30`)
-			parameterArgument, encodeError := json.Marshal(parameter)
-			require.NoError(t, encodeError)
+			parameterArgument, err := json.Marshal(parameter)
+			require.NoError(t, err)
 
-			outcome, runError := assistantQuery.Run(
+			outcome, err := assistantQuery.Run(
 				t.Context(), assistantOrigin, testCase.arguments+string(parameterArgument)+`]}`)
 
-			require.NoError(t, runError)
+			require.NoError(t, err)
 			stored := struct {
 				Parameters []map[string]json.RawMessage `json:"parameters"`
 			}{}

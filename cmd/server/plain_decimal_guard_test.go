@@ -119,8 +119,8 @@ func newPlainDecimalSearch(t *testing.T, exports map[string]string, sources map[
 	positions := token.NewFileSet()
 	files := make([]*ast.File, 0, len(sources))
 	for path, source := range sources {
-		file, parseError := parser.ParseFile(positions, path, source, parser.SkipObjectResolution)
-		require.NoError(t, parseError)
+		file, err := parser.ParseFile(positions, path, source, parser.SkipObjectResolution)
+		require.NoError(t, err)
 		files = append(files, file)
 	}
 
@@ -128,8 +128,8 @@ func newPlainDecimalSearch(t *testing.T, exports map[string]string, sources map[
 	config := types.Config{Importer: importer.ForCompiler(positions, "gc", func(path string) (io.ReadCloser, error) {
 		return os.Open(exports[path])
 	})}
-	checked, checkError := config.Check("example", positions, files, info)
-	require.NoError(t, checkError)
+	checked, err := config.Check("example", positions, files, info)
+	require.NoError(t, err)
 
 	return plainDecimalSearch{files: files, info: info, scope: checked.Scope()}
 }
@@ -246,9 +246,9 @@ func (p plainDecimalSearch) plainDecimalsIn(holder types.Type, path string, visi
 func foldersDeclaringSubmittedTypes(t *testing.T) []string {
 	t.Helper()
 	folders := []string{}
-	require.NoError(t, filepath.WalkDir(sourceRoot, func(path string, entry fs.DirEntry, walkError error) error {
-		if walkError != nil {
-			return walkError
+	require.NoError(t, filepath.WalkDir(sourceRoot, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
 		}
 		// Out there a Request is what we send, not what somebody sends us.
 		if entry.IsDir() && entry.Name() == "infrastructure" {
@@ -257,9 +257,9 @@ func foldersDeclaringSubmittedTypes(t *testing.T) []string {
 		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		file, parseError := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
-		if parseError != nil {
-			return parseError
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return err
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
 			declared, isType := node.(*ast.TypeSpec)
@@ -277,8 +277,8 @@ func foldersDeclaringSubmittedTypes(t *testing.T) []string {
 
 func sourceFilesIn(t *testing.T, folder string) map[string]string {
 	t.Helper()
-	paths, globError := filepath.Glob(filepath.Join(folder, "*.go"))
-	require.NoError(t, globError)
+	paths, err := filepath.Glob(filepath.Join(folder, "*.go"))
+	require.NoError(t, err)
 	sources := map[string]string{}
 	for _, path := range paths {
 		if strings.HasSuffix(path, "_test.go") {
@@ -302,8 +302,8 @@ func exportDataOf(t *testing.T, folders []string) map[string]string {
 	command := exec.CommandContext(t.Context(), "go", arguments...)
 	var complaint bytes.Buffer
 	command.Stderr = &complaint
-	listed, listError := command.Output()
-	require.NoError(t, listError, complaint.String())
+	listed, err := command.Output()
+	require.NoError(t, err, complaint.String())
 
 	exports := map[string]string{}
 	for line := range strings.Lines(string(listed)) {

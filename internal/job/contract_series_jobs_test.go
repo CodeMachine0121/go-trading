@@ -29,7 +29,7 @@ type seriesJobUnderTest struct {
 }
 
 func watchlistSignalling(
-	t *testing.T, rounds chan string, watchlistError error,
+	t *testing.T, rounds chan string, err error,
 ) *tradingsymbol.MockContractTradingSymbolRepository {
 	t.Helper()
 
@@ -38,8 +38,8 @@ func watchlistSignalling(
 	symbolRepository.EXPECT().ListWatched(mock.Anything).RunAndReturn(
 		func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			rounds <- "round"
-			if watchlistError != nil {
-				return nil, watchlistError
+			if err != nil {
+				return nil, err
 			}
 
 			return watched, nil
@@ -47,8 +47,8 @@ func watchlistSignalling(
 	symbolRepository.EXPECT().List(mock.Anything).RunAndReturn(
 		func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			rounds <- "round"
-			if watchlistError != nil {
-				return nil, watchlistError
+			if err != nil {
+				return nil, err
 			}
 
 			return watched, nil
@@ -87,7 +87,7 @@ func newFundingRateJobUnderTest(
 }
 
 func newPositionStatisticJobUnderTest(
-	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, venueError error) seriesJobUnderTest {
+	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, err error) seriesJobUnderTest {
 	t.Helper()
 
 	rounds := make(chan string, 256)
@@ -97,7 +97,7 @@ func newPositionStatisticJobUnderTest(
 	statisticRepository.EXPECT().FindLatest(mock.Anything, mock.Anything).
 		Return(contractmarketdata.ContractPositionStatistic{}, false, nil).Maybe()
 	statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-		Return(nil, venueError).Maybe()
+		Return(nil, err).Maybe()
 	statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Maybe()
 
 	positionStatisticJob := NewContractPositionStatisticIngestionJob(
@@ -111,13 +111,13 @@ func newPositionStatisticJobUnderTest(
 }
 
 func newSpecificationRefreshJobUnderTest(
-	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, catalogueError error) seriesJobUnderTest {
+	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, err error) seriesJobUnderTest {
 	t.Helper()
 
 	rounds := make(chan string, 256)
 	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(t)
 	lookupProxy.EXPECT().FetchTradingSpecifications(mock.Anything).
-		Return([]tradingsymbol.ContractTradingSpecificationVo{}, catalogueError).Maybe()
+		Return([]tradingsymbol.ContractTradingSpecificationVo{}, err).Maybe()
 
 	refreshJob := NewContractTradingSpecificationRefreshJob(
 		tradingsymbol.NewContractTradingSymbolUseCase(
@@ -302,7 +302,7 @@ func TestASeriesJobStoppedDuringALongRoundRunsNoRoundAfterIt(t *testing.T) {
 }
 
 func newMarginTierRefreshJobUnderTest(
-	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, fetchError error, ladders []contractmarketdata.ContractMaintenanceMarginLadderVo) seriesJobUnderTest {
+	t *testing.T, jobLeadershipUseCase *replica.JobLeadershipUseCase, err error, ladders []contractmarketdata.ContractMaintenanceMarginLadderVo) seriesJobUnderTest {
 	t.Helper()
 
 	rounds := make(chan string, 256)
@@ -313,7 +313,7 @@ func newMarginTierRefreshJobUnderTest(
 		func(context.Context) ([]contractmarketdata.ContractMaintenanceMarginLadderVo, error) {
 			rounds <- "round"
 
-			return ladders, fetchError
+			return ladders, err
 		}).Maybe()
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	symbolRepository.EXPECT().List(mock.Anything).

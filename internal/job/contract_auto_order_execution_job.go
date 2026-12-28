@@ -16,9 +16,9 @@ func NewContractAutoOrderExecutionJob(
 ) *ContractAutoOrderExecutionJob {
 	return &ContractAutoOrderExecutionJob{repeatingRound: newRepeatingRound(interval,
 		func(ctx context.Context) {
-			if _, executeError := contractAutoOrderExecutor.ExecuteDue(
-				ctx); executeError != nil {
-				log.Printf("contract auto orders could not be carried out this round: %v", executeError)
+			if _, err := contractAutoOrderExecutor.ExecuteDue(
+				ctx); err != nil {
+				log.Printf("contract auto orders could not be carried out this round: %v", err)
 			}
 		})}
 }

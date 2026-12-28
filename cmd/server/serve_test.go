@@ -62,11 +62,11 @@ func TestServeReportsAnAddressItCannotListenOn(t *testing.T) {
 	backgroundJob.EXPECT().Start(mock.Anything).Once()
 	backgroundJob.EXPECT().Stop().Once()
 
-	takenListener, listenError := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, listenError)
+	takenListener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
 	t.Cleanup(func() { _ = takenListener.Close() })
 
-	serveError := servedProgram{
+	err = servedProgram{
 		server: &http.Server{
 			Addr:              takenListener.Addr().String(),
 			Handler:           http.NewServeMux(),
@@ -78,8 +78,8 @@ func TestServeReportsAnAddressItCannotListenOn(t *testing.T) {
 		stopLiveFollows: func() {},
 	}.serveUntil(t.Context())
 
-	require.Error(t, serveError)
-	assert.Contains(t, serveError.Error(), takenListener.Addr().String())
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), takenListener.Addr().String())
 }
 
 func TestServeWithNoBackgroundJobsStillShutsDown(t *testing.T) {
@@ -143,23 +143,23 @@ func TestServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody(t *testing.T)
 				outcomes <- "streamed past the read timeout"
 			})
 			handler.HandleFunc("/upload", func(writer http.ResponseWriter, request *http.Request) {
-				if _, readError := io.ReadAll(request.Body); readError != nil {
+				if _, err := io.ReadAll(request.Body); err != nil {
 					outcomes <- "gave up on the body"
 					return
 				}
 				outcomes <- "read the whole body"
 			})
-			listener, listenError := net.Listen("tcp", "127.0.0.1:0")
-			require.NoError(t, listenError)
+			listener, err := net.Listen("tcp", "127.0.0.1:0")
+			require.NoError(t, err)
 			server := newServer(config.Load(), handler)
 			go func() { _ = server.Serve(listener) }()
 			t.Cleanup(func() { _ = server.Close() })
 
-			connection, dialError := net.Dial("tcp", listener.Addr().String())
-			require.NoError(t, dialError)
+			connection, err := net.Dial("tcp", listener.Addr().String())
+			require.NoError(t, err)
 			t.Cleanup(func() { _ = connection.Close() })
-			_, writeError := connection.Write([]byte(testCase.request))
-			require.NoError(t, writeError)
+			_, err = connection.Write([]byte(testCase.request))
+			require.NoError(t, err)
 			go func() { _, _ = io.Copy(io.Discard, connection) }()
 
 			select {

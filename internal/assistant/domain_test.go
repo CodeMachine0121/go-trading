@@ -32,9 +32,9 @@ func TestNewAssistantAskDomainKeepsTheQuestionWithoutTheBlanksAroundIt(t *testin
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			assistantAskDomain, validationError := NewAssistantAskDomain(testCase.question)
+			assistantAskDomain, err := NewAssistantAskDomain(testCase.question)
 
-			require.NoError(t, validationError)
+			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedQuestion, assistantAskDomain.Question())
 		})
 	}
@@ -53,10 +53,10 @@ func TestNewAssistantAskDomainRefusesAQuestionThatSaidNothing(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, validationError := NewAssistantAskDomain(testCase.question)
+			_, err := NewAssistantAskDomain(testCase.question)
 
-			require.ErrorIs(t, validationError, ErrAssistantAskEmpty)
-			assert.Contains(t, validationError.Error(), "必須寫點什麼")
+			require.ErrorIs(t, err, ErrAssistantAskEmpty)
+			assert.Contains(t, err.Error(), "必須寫點什麼")
 		})
 	}
 }

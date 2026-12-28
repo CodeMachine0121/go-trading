@@ -210,13 +210,13 @@ func TestAMalformedBodyIsAnsweredWithTheSameTypeNames(t *testing.T) {
 // that is read from outside, and how many places read a body.
 func declaredRequests(t *testing.T) (names []string, bindCount int) {
 	t.Helper()
-	require.NoError(t, filepath.WalkDir(filepath.Join("..", "..", "internal"), func(path string, _ fs.DirEntry, walkError error) error {
-		if walkError != nil || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
-			return walkError
+	require.NoError(t, filepath.WalkDir(filepath.Join("..", "..", "internal"), func(path string, _ fs.DirEntry, err error) error {
+		if err != nil || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return err
 		}
-		source, parseError := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
-		if parseError != nil {
-			return parseError
+		source, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return err
 		}
 		ast.Inspect(source, func(node ast.Node) bool {
 			switch found := node.(type) {

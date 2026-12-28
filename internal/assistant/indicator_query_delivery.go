@@ -34,9 +34,9 @@ func (i indicatorCalculationAssistantArguments) ToRunSubjectDto() strategyscript
 
 // ToRequestDto leaves an end that was not named at zero, which the calculation reads as now.
 func (i indicatorCalculationAssistantArguments) ToRequestDto() (indicator.IndicatorCalculationRequestDto, error) {
-	startTime, startTimeError := assistantMomentOf(i.StartTime, "startTime")
-	if startTimeError != nil {
-		return indicator.IndicatorCalculationRequestDto{}, startTimeError
+	startTime, err := assistantMomentOf(i.StartTime, "startTime")
+	if err != nil {
+		return indicator.IndicatorCalculationRequestDto{}, err
 	}
 
 	endTime := time.Time{}
@@ -120,23 +120,23 @@ func (i *IndicatorCalculationAssistantQuery) ArgumentSchema() string {
 func (i *IndicatorCalculationAssistantQuery) Run(
 	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	calculationArguments, argumentsError := decodedArguments[indicatorCalculationAssistantArguments](arguments)
-	if argumentsError != nil {
-		return "", argumentsError
+	calculationArguments, err := decodedArguments[indicatorCalculationAssistantArguments](arguments)
+	if err != nil {
+		return "", err
 	}
 
-	requestDto, momentError := calculationArguments.ToRequestDto()
-	if momentError != nil {
-		return "", momentError
+	requestDto, err := calculationArguments.ToRequestDto()
+	if err != nil {
+		return "", err
 	}
 
 	// Naming a script and carrying an algorithm are told apart by the calculation, so the assistant cannot read "one or the
 	// other" differently from everybody else.
-	resultDto, calculateError := i.indicatorCalculationUseCase.Calculate(
+	resultDto, err := i.indicatorCalculationUseCase.Calculate(
 		ctx, origin.ViewerID,
 		calculationArguments.ToRunSubjectDto(), requestDto)
-	if calculateError != nil {
-		return "", calculateError
+	if err != nil {
+		return "", err
 	}
 
 	return renderedOutcome("indicator calculation", resultDto)

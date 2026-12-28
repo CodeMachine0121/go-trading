@@ -65,10 +65,10 @@ func TestAssistantRevisionUseCaseReviseReportsStorageFailures(t *testing.T) {
 		fixture.createdSubjectRepository.EXPECT().Exists(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Return(false, errRevisionStorageUnreachable).Once()
 
-		_, reviseError := fixture.assistantRevisionUseCase.Revise(
+		_, err := fixture.assistantRevisionUseCase.Revise(
 			t.Context(), AssistantQueryOriginVo{ViewerID: 1}, AssistantRevisionSubjectStrategyScript, `{}`)
 
-		require.ErrorIs(t, reviseError, errRevisionStorageUnreachable)
+		require.ErrorIs(t, err, errRevisionStorageUnreachable)
 	})
 
 	t.Run("storing the proposal", func(t *testing.T) {
@@ -79,10 +79,10 @@ func TestAssistantRevisionUseCaseReviseReportsStorageFailures(t *testing.T) {
 		fixture.pendingRevisionRepository.EXPECT().Save(mock.Anything, mock.Anything).
 			Return(AssistantPendingRevision{}, errRevisionStorageUnreachable).Once()
 
-		_, reviseError := fixture.assistantRevisionUseCase.Revise(
+		_, err := fixture.assistantRevisionUseCase.Revise(
 			t.Context(), AssistantQueryOriginVo{ViewerID: 1}, AssistantRevisionSubjectStrategyScript, `{}`)
 
-		require.ErrorIs(t, reviseError, errRevisionStorageUnreachable)
+		require.ErrorIs(t, err, errRevisionStorageUnreachable)
 	})
 }
 
@@ -96,9 +96,9 @@ func TestAssistantRevisionUseCaseReportsStorageFailuresWhileActingOnAProposal(t 
 			act: func(fixture assistantRevisionUseCaseUnderTest) error {
 				fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
 					Return(AssistantPendingRevision{}, errRevisionStorageUnreachable).Once()
-				_, confirmError := fixture.assistantRevisionUseCase.Confirm(t.Context(), 1, 70)
+				_, err := fixture.assistantRevisionUseCase.Confirm(t.Context(), 1, 70)
 
-				return confirmError
+				return err
 			},
 		},
 		{
@@ -109,9 +109,9 @@ func TestAssistantRevisionUseCaseReportsStorageFailuresWhileActingOnAProposal(t 
 				fixture.expectAnUnchangedSubject()
 				fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "pending", "confirmed").
 					Return(false, errRevisionStorageUnreachable).Once()
-				_, confirmError := fixture.assistantRevisionUseCase.Confirm(t.Context(), 1, 70)
+				_, err := fixture.assistantRevisionUseCase.Confirm(t.Context(), 1, 70)
 
-				return confirmError
+				return err
 			},
 		},
 		{
@@ -119,9 +119,9 @@ func TestAssistantRevisionUseCaseReportsStorageFailuresWhileActingOnAProposal(t 
 			act: func(fixture assistantRevisionUseCaseUnderTest) error {
 				fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).
 					Return(AssistantPendingRevision{}, errRevisionStorageUnreachable).Once()
-				_, rejectError := fixture.assistantRevisionUseCase.Reject(t.Context(), 1, 70)
+				_, err := fixture.assistantRevisionUseCase.Reject(t.Context(), 1, 70)
 
-				return rejectError
+				return err
 			},
 		},
 		{
@@ -158,10 +158,10 @@ func TestAssistantRevisionUseCaseConfirmReportsARefusedRewriteEvenWhenItCannotBe
 	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(mock.Anything, uint(70), "confirmed", "pending").
 		Return(false, errRevisionStorageUnreachable).Once()
 
-	_, confirmError := fixture.assistantRevisionUseCase.Confirm(t.Context(), 1, 70)
+	_, err := fixture.assistantRevisionUseCase.Confirm(t.Context(), 1, 70)
 
-	require.ErrorIs(t, confirmError, strategyscript.ErrStrategyScriptNameConflict)
-	require.ErrorIs(t, confirmError, errRevisionStorageUnreachable)
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNameConflict)
+	require.ErrorIs(t, err, errRevisionStorageUnreachable)
 }
 
 func TestAssistantRevisionUseCaseRefusesAProposalForAnAnonymousViewer(t *testing.T) {
@@ -169,9 +169,9 @@ func TestAssistantRevisionUseCaseRefusesAProposalForAnAnonymousViewer(t *testing
 	fixture := newAssistantRevisionUseCaseUnderTest(t)
 	fixture.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(70)).Return(aPendingRevisionOwnedBy(0), nil).Once()
 
-	_, confirmError := fixture.assistantRevisionUseCase.Confirm(t.Context(), 0, 70)
+	_, err := fixture.assistantRevisionUseCase.Confirm(t.Context(), 0, 70)
 
-	require.ErrorIs(t, confirmError, ErrAssistantPendingRevisionNotFound)
+	require.ErrorIs(t, err, ErrAssistantPendingRevisionNotFound)
 }
 
 const proposedPendingRevisionID = uint(70)
@@ -229,9 +229,9 @@ func TestStrategyScriptUpdateAssistantQueryOnlyProposesARewriteOfAScriptThePerso
 			return proposed, nil
 		}).Once()
 
-	outcome, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
+	outcome, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	report := map[string]any{}
 	require.NoError(t, json.Unmarshal([]byte(outcome), &report))
 	assert.Equal(t, float64(proposedPendingRevisionID), report["pendingRevisionId"])
@@ -246,11 +246,11 @@ func TestStrategyScriptUpdateAssistantQueryRefusesContentThatCouldNeverBeWritten
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
 
-	_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
+	_, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"strategyScriptId":1,"name":"","script":"func Calculate() {}","resultType":"floatList"}`)
 
-	require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptValidation)
-	assert.Contains(t, runError.Error(), "必須給策略腳本取一個名稱")
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
+	assert.Contains(t, err.Error(), "必須給策略腳本取一個名稱")
 }
 
 func TestStrategyScriptUpdateAssistantQueryProposesARewriteOfItsOwnScriptOnceABotUsesIt(t *testing.T) {
@@ -264,9 +264,9 @@ func TestStrategyScriptUpdateAssistantQueryProposesARewriteOfItsOwnScriptOnceABo
 	fixture.revision.pendingRevisionRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		Return(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending), nil).Once()
 
-	outcome, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
+	outcome, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Contains(t, outcome, `"status":"pending"`)
 }
 
@@ -275,10 +275,10 @@ func TestStrategyScriptCreateAssistantQueryRemembersWhatItCreatedInThisConversat
 	fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		Return(aStoredStrategyScriptWithKnobs(8, "二十根均線"), nil).Once()
 
-	_, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin,
+	_, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"name":"二十根均線","script":"func Calculate() {}","resultType":"floatList"}`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	require.Len(t, *fixture.revision.createdSubjects, 1)
 	createdSubject := (*fixture.revision.createdSubjects)[0]
 	assert.Equal(t, assistantOrigin.ConversationID, createdSubject.ConversationID)
@@ -299,10 +299,10 @@ func TestAssistantRevisionUseCaseConfirmWritesTheProposedRewrite(t *testing.T) {
 			return strategyScript, nil
 		}).Once()
 
-	confirmed, confirmError := fixture.revision.application.Confirm(
+	confirmed, err := fixture.revision.application.Confirm(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-	require.NoError(t, confirmError)
+	require.NoError(t, err)
 	assert.Equal(t, "confirmed", confirmed.Status)
 	assert.Equal(t, proposedPendingRevisionID, confirmed.ID)
 }
@@ -352,11 +352,11 @@ func TestAssistantRevisionUseCaseConfirmRefusesWithoutWriting(t *testing.T) {
 			fixture.expectTheStoredScript()
 			fixture.expectTheProposal(testCase.proposal)
 
-			_, confirmError := fixture.revision.application.Confirm(
+			_, err := fixture.revision.application.Confirm(
 				t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-			require.ErrorIs(t, confirmError, testCase.expectedError)
-			assert.Contains(t, confirmError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, testCase.expectedError)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -401,11 +401,11 @@ func TestAssistantRevisionUseCaseConfirmLeavesTheProposalPendingWhenTheRewriteIs
 					Return(strategyscript.StrategyScript{}, testCase.storageAnswer).Once()
 			}
 
-			_, confirmError := fixture.revision.application.Confirm(
+			_, err := fixture.revision.application.Confirm(
 				t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-			require.ErrorIs(t, confirmError, testCase.expectedError)
-			assert.Contains(t, confirmError.Error(), testCase.expectedMessage)
+			require.ErrorIs(t, err, testCase.expectedError)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
@@ -417,10 +417,10 @@ func TestAssistantRevisionUseCaseConfirmLosingARaceReadsAsAlreadyHandled(t *test
 	fixture.expectTheProposal(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending))
 	fixture.expectStatusMove("pending", "confirmed", false)
 
-	_, confirmError := fixture.revision.application.Confirm(
+	_, err := fixture.revision.application.Confirm(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-	require.ErrorIs(t, confirmError, ErrAssistantPendingRevisionResolved)
+	require.ErrorIs(t, err, ErrAssistantPendingRevisionResolved)
 }
 
 func TestAssistantRevisionUseCaseRejectWritesNothing(t *testing.T) {
@@ -429,10 +429,10 @@ func TestAssistantRevisionUseCaseRejectWritesNothing(t *testing.T) {
 	fixture.expectTheProposal(aProposedStrategyScriptRewrite(AssistantPendingRevisionPending))
 	fixture.expectStatusMove("pending", "rejected", true)
 
-	rejected, rejectError := fixture.revision.application.Reject(
+	rejected, err := fixture.revision.application.Reject(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-	require.NoError(t, rejectError)
+	require.NoError(t, err)
 	assert.Equal(t, "rejected", rejected.Status)
 }
 
@@ -462,10 +462,10 @@ func TestAssistantRevisionUseCaseRejectRefusesWhatItMayNotReject(t *testing.T) {
 			fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 			fixture.expectTheProposal(testCase.proposal)
 
-			_, rejectError := fixture.revision.application.Reject(
+			_, err := fixture.revision.application.Reject(
 				t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-			require.ErrorIs(t, rejectError, testCase.expectedError)
+			require.ErrorIs(t, err, testCase.expectedError)
 		})
 	}
 }
@@ -475,9 +475,9 @@ func TestAssistantRevisionUseCaseConfirmReportsAProposalThatIsNotThere(t *testin
 	fixture.revision.pendingRevisionRepository.EXPECT().FindByID(mock.Anything, uint(404)).
 		Return(AssistantPendingRevision{}, AssistantPendingRevisionNotFound(404)).Once()
 
-	_, confirmError := fixture.revision.application.Confirm(t.Context(), assistantViewerID, 404)
+	_, err := fixture.revision.application.Confirm(t.Context(), assistantViewerID, 404)
 
-	require.ErrorIs(t, confirmError, ErrAssistantPendingRevisionNotFound)
+	require.ErrorIs(t, err, ErrAssistantPendingRevisionNotFound)
 }
 
 func TestTradingStrategyUpdateAssistantQueryOnlyProposesARewriteOfAStrategyThePersonAlreadyHad(t *testing.T) {
@@ -498,9 +498,9 @@ func TestTradingStrategyUpdateAssistantQueryOnlyProposesARewriteOfAStrategyThePe
 			return proposed, nil
 		}).Once()
 
-	outcome, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aTradingStrategyRewrite)
+	outcome, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aTradingStrategyRewrite)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Contains(t, outcome, `"status":"pending"`)
 }
 
@@ -517,9 +517,9 @@ func TestTradingStrategyCreateAssistantQueryRemembersWhatItCreatedInThisConversa
 	fixture.tradingStrategyRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).Once()
 
-	_, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, aWellFormedTradingStrategyArgument)
+	_, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, aWellFormedTradingStrategyArgument)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	require.Len(t, *fixture.revision.createdSubjects, 1)
 	assert.Equal(t, string(AssistantRevisionSubjectTradingStrategy), (*fixture.revision.createdSubjects)[0].SubjectKind)
 	assert.Equal(t, assistantTradingStrategyID, (*fixture.revision.createdSubjects)[0].SubjectID)
@@ -532,10 +532,10 @@ func TestStrategyScriptCreateAssistantQueryStillReportsTheCreationWhenItCannotBe
 	fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		Return(aStoredStrategyScriptWithKnobs(8, "二十根均線"), nil).Once()
 
-	outcome, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin,
+	outcome, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"name":"二十根均線","script":"func Calculate() {}","resultType":"floatList"}`)
 
-	require.NoError(t, runError)
+	require.NoError(t, err)
 	assert.Contains(t, outcome, "二十根均線")
 }
 
@@ -546,9 +546,9 @@ func TestStrategyScriptUpdateAssistantQueryReportsAProposalThatCouldNotBeStored(
 	fixture.revision.pendingRevisionRepository.EXPECT().Save(mock.Anything, mock.Anything).
 		Return(AssistantPendingRevision{}, storageFailure).Once()
 
-	_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
+	_, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
 
-	require.ErrorIs(t, runError, storageFailure)
+	require.ErrorIs(t, err, storageFailure)
 }
 
 func TestAssistantRevisionUseCaseConfirmReportsASubjectThatIsGoneAndLeavesItPending(t *testing.T) {
@@ -558,10 +558,10 @@ func TestAssistantRevisionUseCaseConfirmReportsASubjectThatIsGoneAndLeavesItPend
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
 		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(1)).Once()
 
-	_, confirmError := fixture.revision.application.Confirm(
+	_, err := fixture.revision.application.Confirm(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-	require.ErrorIs(t, confirmError, strategyscript.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 }
 
 func TestAssistantRevisionUseCaseRefusesAKindNobodyCarriesOut(t *testing.T) {
@@ -572,19 +572,19 @@ func TestAssistantRevisionUseCaseRefusesAKindNobodyCarriesOut(t *testing.T) {
 		fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 		fixture.expectTheProposal(unknownKindProposal)
 
-		_, confirmError := fixture.revision.application.Confirm(
+		_, err := fixture.revision.application.Confirm(
 			t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-		assert.ErrorContains(t, confirmError, "strategyBot")
+		assert.ErrorContains(t, err, "strategyBot")
 	})
 
 	t.Run("when revising", func(t *testing.T) {
 		fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 
-		_, reviseError := fixture.revision.application.Revise(
+		_, err := fixture.revision.application.Revise(
 			t.Context(), assistantOrigin, "strategyBot", `{}`)
 
-		assert.ErrorContains(t, reviseError, "strategyBot")
+		assert.ErrorContains(t, err, "strategyBot")
 	})
 }
 
@@ -594,24 +594,24 @@ func TestAssistantRevisionAppliersRefuseContentTheyCannotRead(t *testing.T) {
 
 	testCases := map[string]func() error{
 		"a strategy script rewrite, when writing it": func() error {
-			_, applyError := strategyScriptFixture.revision.application.Revise(
+			_, err := strategyScriptFixture.revision.application.Revise(
 				t.Context(), assistantOrigin, AssistantRevisionSubjectStrategyScript, `not json`)
 
-			return applyError
+			return err
 		},
 		"a trading strategy rewrite, when checking it": func() error {
-			_, runError := tradingStrategyFixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, `not json`)
+			_, err := tradingStrategyFixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, `not json`)
 
-			return runError
+			return err
 		},
 	}
 
 	for name, act := range testCases {
 		t.Run(name, func(t *testing.T) {
-			runError := act()
+			err := act()
 
-			require.ErrorIs(t, runError, ErrAssistantQueryArgument)
-			assert.Contains(t, runError.Error(), "不是合法的 JSON")
+			require.ErrorIs(t, err, ErrAssistantQueryArgument)
+			assert.Contains(t, err.Error(), "不是合法的 JSON")
 		})
 	}
 }
@@ -644,11 +644,11 @@ func TestAssistantRevisionUseCaseConfirmOfATradingStrategyIsRefusedWhileABotRuns
 			TransitionStatus(mock.Anything, proposedPendingRevisionID, "confirmed", "pending").Return(true, nil).Once(),
 	)
 
-	_, confirmError := fixture.revision.application.Confirm(
+	_, err := fixture.revision.application.Confirm(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-	require.ErrorIs(t, confirmError, tradingstrategy.ErrTradingStrategyBotRunning)
-	assert.Contains(t, confirmError.Error(), "夜班")
+	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyBotRunning)
+	assert.Contains(t, err.Error(), "夜班")
 }
 
 func TestAssistantRevisionAppliersRefuseToWriteContentTheyCannotRead(t *testing.T) {
@@ -663,9 +663,9 @@ func TestAssistantRevisionAppliersRefuseToWriteContentTheyCannotRead(t *testing.
 
 	for name, apply := range testCases {
 		t.Run(name, func(t *testing.T) {
-			_, applyError := apply()
+			_, err := apply()
 
-			require.ErrorIs(t, applyError, ErrAssistantQueryArgument)
+			require.ErrorIs(t, err, ErrAssistantQueryArgument)
 		})
 	}
 }
@@ -721,10 +721,10 @@ func TestAssistantRevisionUseCaseConfirmHandsTheProposalBackEvenWhenThePressIsAb
 			return handedBack, handBackContext.Err()
 		}).Once()
 
-	_, confirmError := fixture.revision.application.Confirm(
+	_, err := fixture.revision.application.Confirm(
 		ctx, assistantViewerID, proposedPendingRevisionID)
 
-	require.ErrorIs(t, confirmError, context.Canceled)
+	require.ErrorIs(t, err, context.Canceled)
 	assert.True(t, handedBack, "the revision must be pending again so the owner can press once more")
 }
 
@@ -732,11 +732,11 @@ func TestAssistantRevisionAppliersRefuseFieldsTheirCapabilityDoesNotTake(t *test
 	// Proposed content is shown to the owner verbatim, so nothing in it may be silently dropped on writing.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 
-	_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
+	_, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"strategyScriptId":1,"name":"六十根均線","script":"x","resultType":"floatList","ownerId":2}`)
 
-	require.ErrorIs(t, runError, ErrAssistantQueryArgument)
-	assert.Contains(t, runError.Error(), "ownerId")
+	require.ErrorIs(t, err, ErrAssistantQueryArgument)
+	assert.Contains(t, err.Error(), "ownerId")
 }
 
 func TestAssistantRevisionAppliersRefuseAnythingAfterTheArguments(t *testing.T) {
@@ -746,25 +746,25 @@ func TestAssistantRevisionAppliersRefuseAnythingAfterTheArguments(t *testing.T) 
 
 	testCases := map[string]func() error{
 		"a strategy script rewrite": func() error {
-			_, runError := strategyScriptFixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
+			_, err := strategyScriptFixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
 				aStrategyScriptRewrite+` {"name":"另一個"}`)
 
-			return runError
+			return err
 		},
 		"a trading strategy rewrite": func() error {
-			_, runError := tradingStrategyFixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
+			_, err := tradingStrategyFixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
 				aTradingStrategyRewrite+` {"name":"另一個"}`)
 
-			return runError
+			return err
 		},
 	}
 
 	for name, act := range testCases {
 		t.Run(name, func(t *testing.T) {
-			runError := act()
+			err := act()
 
-			require.ErrorIs(t, runError, ErrAssistantQueryArgument)
-			assert.Contains(t, runError.Error(), "後面不得再有其他內容")
+			require.ErrorIs(t, err, ErrAssistantQueryArgument)
+			assert.Contains(t, err.Error(), "後面不得再有其他內容")
 		})
 	}
 }
@@ -776,10 +776,10 @@ func TestStrategyScriptUpdateAssistantQueryCannotProposeRewritingAMarketplaceCop
 	copied.IsAdoptedFromMarketplace = true
 	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).Return(copied, nil).Maybe()
 
-	_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
+	_, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
 
-	require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptFromMarketplace)
-	assert.Contains(t, runError.Error(), "從市集加入的策略腳本不能改寫")
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptFromMarketplace)
+	assert.Contains(t, err.Error(), "從市集加入的策略腳本不能改寫")
 }
 
 // The stored contents below are rows as they were written, every key given. A pending revision is read back days after
@@ -836,10 +836,10 @@ func TestAStoredStrategyScriptRevisionIsWrittenAsItWasProposed(t *testing.T) {
 			return strategyScript, nil
 		}).Once()
 
-	_, confirmError := fixture.revision.application.Confirm(
+	_, err := fixture.revision.application.Confirm(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-	require.NoError(t, confirmError)
+	require.NoError(t, err)
 	assert.Equal(t, strategyscript.StrategyScript{
 		ID: 1, OwnerID: assistantViewerID, Name: "六十根均線", Description: "收盤價的六十根均線",
 		Script: "func Calculate() {}", ResultType: "floatList", MarketDataKind: "kCandle", Usage: "chart",
@@ -872,10 +872,10 @@ func TestAStoredTradingStrategyRevisionIsWrittenAsItWasProposed(t *testing.T) {
 			return tradingStrategy, nil
 		}).Once()
 
-	_, confirmError := fixture.revision.application.Confirm(
+	_, err := fixture.revision.application.Confirm(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-	require.NoError(t, confirmError)
+	require.NoError(t, err)
 	noChildren := []tradingstrategy.TradingStrategyConditionNode{}
 	assert.Equal(t, tradingstrategy.TradingStrategy{
 		ID: assistantTradingStrategyID, OwnerID: assistantViewerID, Name: "動能追蹤二", MarketDataKind: "kCandle",

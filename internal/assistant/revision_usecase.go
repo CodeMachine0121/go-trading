@@ -39,20 +39,20 @@ func (u *AssistantRevisionUseCase) Revise(
 	subjectKind AssistantRevisionSubjectKindVo,
 	content string,
 ) (string, error) {
-	applier, applierError := u.applierFor(string(subjectKind))
-	if applierError != nil {
-		return "", applierError
+	applier, err := u.applierFor(string(subjectKind))
+	if err != nil {
+		return "", err
 	}
 
-	target, inspectError := applier.Inspect(ctx, origin.ViewerID, content)
-	if inspectError != nil {
-		return "", inspectError
+	target, err := applier.Inspect(ctx, origin.ViewerID, content)
+	if err != nil {
+		return "", err
 	}
 
-	createdInConversation, existsError := u.createdSubjectRepository.Exists(
+	createdInConversation, err := u.createdSubjectRepository.Exists(
 		ctx, origin.ConversationID, string(subjectKind), target.ID)
-	if existsError != nil {
-		return "", existsError
+	if err != nil {
+		return "", err
 	}
 
 	proposalDomain := NewAssistantRevisionProposalDomain(AssistantRevisionProposalDto{
@@ -67,10 +67,10 @@ func (u *AssistantRevisionUseCase) Revise(
 		return applier.Apply(ctx, origin.ViewerID, content)
 	}
 
-	savedRevision, saveError := u.pendingRevisionRepository.Save(
+	savedRevision, err := u.pendingRevisionRepository.Save(
 		ctx, proposalDomain.ToEntity())
-	if saveError != nil {
-		return "", saveError
+	if err != nil {
+		return "", err
 	}
 
 	return renderedOutcome("pending revision", AssistantPendingRevisionReportDto{
@@ -102,10 +102,10 @@ func (u *AssistantRevisionUseCase) RecordCreation(
 	subjectKind AssistantRevisionSubjectKindVo,
 	subjectID uint,
 ) {
-	if recordError := u.RecordCreatedSubject(
-		ctx, origin, subjectKind, subjectID); recordError != nil {
+	if err := u.RecordCreatedSubject(
+		ctx, origin, subjectKind, subjectID); err != nil {
 		log.Printf("remember %s %d created in conversation %d: %v",
-			subjectKind, subjectID, origin.ConversationID, recordError)
+			subjectKind, subjectID, origin.ConversationID, err)
 	}
 }
 
@@ -114,32 +114,32 @@ func (u *AssistantRevisionUseCase) RecordCreation(
 func (u *AssistantRevisionUseCase) Confirm(
 	ctx context.Context, viewerID uint, id uint,
 ) (AssistantPendingRevisionDto, error) {
-	revisionDomain, findError := u.findActionable(ctx, viewerID, id)
-	if findError != nil {
-		return AssistantPendingRevisionDto{}, findError
+	revisionDomain, err := u.findActionable(ctx, viewerID, id)
+	if err != nil {
+		return AssistantPendingRevisionDto{}, err
 	}
 
 	pendingRevision := revisionDomain.ToDto()
 	content := string(pendingRevision.Content)
 
-	applier, applierError := u.applierFor(pendingRevision.SubjectKind)
-	if applierError != nil {
-		return AssistantPendingRevisionDto{}, applierError
+	applier, err := u.applierFor(pendingRevision.SubjectKind)
+	if err != nil {
+		return AssistantPendingRevisionDto{}, err
 	}
 
-	target, inspectError := applier.Inspect(ctx, viewerID, content)
-	if inspectError != nil {
-		return AssistantPendingRevisionDto{}, inspectError
+	target, err := applier.Inspect(ctx, viewerID, content)
+	if err != nil {
+		return AssistantPendingRevisionDto{}, err
 	}
 
 	if staleError := revisionDomain.CheckUnchangedSince(target.UpdatedAt); staleError != nil {
 		return AssistantPendingRevisionDto{}, staleError
 	}
 
-	confirmedRevision, claimError := u.transition(
+	confirmedRevision, err := u.transition(
 		ctx, pendingRevision, AssistantPendingRevisionPending, AssistantPendingRevisionConfirmed)
-	if claimError != nil {
-		return AssistantPendingRevisionDto{}, claimError
+	if err != nil {
+		return AssistantPendingRevisionDto{}, err
 	}
 
 	if _, applyError := applier.Apply(ctx, viewerID, content); applyError != nil {
@@ -157,9 +157,9 @@ func (u *AssistantRevisionUseCase) Confirm(
 func (u *AssistantRevisionUseCase) Reject(
 	ctx context.Context, viewerID uint, id uint,
 ) (AssistantPendingRevisionDto, error) {
-	revisionDomain, findError := u.findActionable(ctx, viewerID, id)
-	if findError != nil {
-		return AssistantPendingRevisionDto{}, findError
+	revisionDomain, err := u.findActionable(ctx, viewerID, id)
+	if err != nil {
+		return AssistantPendingRevisionDto{}, err
 	}
 
 	return u.transition(
@@ -182,10 +182,10 @@ func (u *AssistantRevisionUseCase) applierFor(
 func (u *AssistantRevisionUseCase) findActionable(
 	ctx context.Context, viewerID uint, id uint,
 ) (AssistantPendingRevisionDomain, error) {
-	assistantPendingRevision, findError := u.pendingRevisionRepository.FindByID(
+	assistantPendingRevision, err := u.pendingRevisionRepository.FindByID(
 		ctx, id)
-	if findError != nil {
-		return AssistantPendingRevisionDomain{}, findError
+	if err != nil {
+		return AssistantPendingRevisionDomain{}, err
 	}
 
 	revisionDomain := assistantPendingRevision.ToDomain()
@@ -200,10 +200,10 @@ func (u *AssistantRevisionUseCase) transition(
 	from AssistantPendingRevisionStatusVo,
 	to AssistantPendingRevisionStatusVo,
 ) (AssistantPendingRevisionDto, error) {
-	transitioned, transitionError := u.pendingRevisionRepository.TransitionStatus(
+	transitioned, err := u.pendingRevisionRepository.TransitionStatus(
 		ctx, revision.ID, string(from), string(to))
-	if transitionError != nil {
-		return AssistantPendingRevisionDto{}, transitionError
+	if err != nil {
+		return AssistantPendingRevisionDto{}, err
 	}
 	if !transitioned {
 		return AssistantPendingRevisionDto{}, AssistantPendingRevisionResolved()

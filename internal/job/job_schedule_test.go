@@ -179,9 +179,9 @@ var scheduledJobs = []struct {
 	{"JobLeadershipLeaseJob", func(diary *jobDiary, t *testing.T) IBackgroundJob {
 		leadership := NewMockJobLeadershipRenewer(t)
 		leadership.EXPECT().Renew(mock.Anything).RunAndReturn(func(ctx context.Context) (replica.JobLeadershipChangeDto, error) {
-			renewError := diary.call(ctx, "renew")
+			err := diary.call(ctx, "renew")
 
-			return replica.JobLeadershipChangeDto{Gained: diary.callCount == 1, Lost: renewError != nil}, renewError
+			return replica.JobLeadershipChangeDto{Gained: diary.callCount == 1, Lost: err != nil}, err
 		}).Maybe()
 
 		return NewJobLeadershipLeaseJob(leadership, scheduledInterval)
@@ -330,7 +330,7 @@ func TestEveryJobKeepsItsSchedule(t *testing.T) {
 		require.NoError(t, os.MkdirAll(filepath.Dir(goldenPath), 0o755))
 		require.NoError(t, os.WriteFile(goldenPath, written.Bytes(), 0o644))
 	}
-	golden, readError := os.ReadFile(goldenPath)
-	require.NoError(t, readError)
+	golden, err := os.ReadFile(goldenPath)
+	require.NoError(t, err)
 	assert.Equal(t, string(golden), written.String())
 }

@@ -16,8 +16,8 @@ type ReplicaConfig struct {
 // newReplicaConfig names a replica without a name after its host (the pod name in Kubernetes) with a random tail, so two
 // processes on one host never share a name and never both believe they hold the duty.
 func newReplicaConfig() ReplicaConfig {
-	hostname, hostnameError := os.Hostname()
-	if hostnameError != nil || hostname == "" {
+	hostname, err := os.Hostname()
+	if err != nil || hostname == "" {
 		hostname = "replica"
 	}
 

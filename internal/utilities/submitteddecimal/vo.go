@@ -40,14 +40,14 @@ func NewSubmittedDecimalVo(text string) (SubmittedDecimalVo, error) {
 		mantissa, exponent = text[:exponentIndex], text[exponentIndex+1:]
 	}
 
-	_, exponentError := strconv.ParseInt(exponent, 10, 32)
+	_, err := strconv.ParseInt(exponent, 10, 32)
 
 	significantDigits := strings.TrimLeft(strings.TrimLeft(mantissa, "+-"), "0.")
 	if len(significantDigits)-strings.Count(significantDigits, ".") > submittedDecimalMaximumDigits {
 		// Only digits can be too many. The words are those a shorter text gets from the decimal library, which is not
 		// asked here because it would read all of a text that has no limit.
 		switch {
-		case errors.Is(exponentError, strconv.ErrSyntax):
+		case errors.Is(err, strconv.ErrSyntax):
 			return SubmittedDecimalVo{}, fmt.Errorf("can't convert %s to decimal: exponent is not numeric", text)
 		case strings.Count(mantissa, ".") > 1:
 			return SubmittedDecimalVo{}, fmt.Errorf("can't convert %s to decimal: too many .s", text)
@@ -57,13 +57,13 @@ func NewSubmittedDecimalVo(text string) (SubmittedDecimalVo, error) {
 
 		return SubmittedDecimalVo{}, ErrSubmittedDecimalOutOfRange
 	}
-	if errors.Is(exponentError, strconv.ErrRange) {
+	if errors.Is(err, strconv.ErrRange) {
 		return SubmittedDecimalVo{}, ErrSubmittedDecimalOutOfRange
 	}
 
-	value, parseError := decimal.NewFromString(text)
-	if parseError != nil {
-		return SubmittedDecimalVo{}, parseError
+	value, err := decimal.NewFromString(text)
+	if err != nil {
+		return SubmittedDecimalVo{}, err
 	}
 	if value.Exponent() > submittedDecimalMaximumExponent || value.Exponent() < -submittedDecimalMaximumExponent {
 		return SubmittedDecimalVo{}, ErrSubmittedDecimalOutOfRange
@@ -86,12 +86,12 @@ func (s *SubmittedDecimalVo) UnmarshalJSON(data []byte) error {
 		text = text[1 : len(text)-1]
 	}
 
-	readDecimalVo, readError := NewSubmittedDecimalVo(text)
-	if errors.Is(readError, ErrSubmittedDecimalOutOfRange) {
-		return readError
+	readDecimalVo, err := NewSubmittedDecimalVo(text)
+	if errors.Is(err, ErrSubmittedDecimalOutOfRange) {
+		return err
 	}
-	if readError != nil {
-		return fmt.Errorf("error decoding string '%s': %w", text, readError)
+	if err != nil {
+		return fmt.Errorf("error decoding string '%s': %w", text, err)
 	}
 	*s = readDecimalVo
 
@@ -120,8 +120,8 @@ func (o OptionalSubmittedDecimalVo) ToDecimalPointer() *decimal.Decimal {
 // UnmarshalJSON accepts what SubmittedDecimalVo accepts.
 func (o *OptionalSubmittedDecimalVo) UnmarshalJSON(data []byte) error {
 	readDecimalVo := OptionalSubmittedDecimalVo{isGiven: string(data) != "null"}
-	if readError := readDecimalVo.submitted.UnmarshalJSON(data); readError != nil {
-		return readError
+	if err := readDecimalVo.submitted.UnmarshalJSON(data); err != nil {
+		return err
 	}
 	*o = readDecimalVo
 

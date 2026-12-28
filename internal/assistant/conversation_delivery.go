@@ -34,8 +34,8 @@ func NewAssistantConversationHandler(
 func (h *AssistantConversationHandler) Ask(ginContext *gin.Context) {
 	var assistantAskRequest AssistantAskRequest
 
-	if bindError := ginContext.ShouldBindJSON(&assistantAskRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+	if err := ginContext.ShouldBindJSON(&assistantAskRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
 		return
 	}
 

@@ -56,15 +56,15 @@ func (c *ChartDrawingCreateAssistantQuery) ArgumentSchema() string {
 func (c *ChartDrawingCreateAssistantQuery) Run(
 	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	createArguments, argumentsError := decodedArguments[chartDrawingCreateAssistantArguments](arguments)
-	if argumentsError != nil {
-		return "", argumentsError
+	createArguments, err := decodedArguments[chartDrawingCreateAssistantArguments](arguments)
+	if err != nil {
+		return "", err
 	}
 
-	additionDto, addError := c.chartDrawingUseCase.AddAssistantDrawings(
+	additionDto, err := c.chartDrawingUseCase.AddAssistantDrawings(
 		ctx, createArguments.ToBatchDto(origin.ViewerID, origin.ConversationID, origin.TurnID))
-	if addError != nil {
-		return "", addError
+	if err != nil {
+		return "", err
 	}
 
 	return renderedOutcome("chart drawings", additionDto)
@@ -99,15 +99,15 @@ func (c *ChartDrawingListAssistantQuery) ArgumentSchema() string {
 func (c *ChartDrawingListAssistantQuery) Run(
 	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	placeArguments, argumentsError := decodedArguments[chartDrawingPlaceAssistantArguments](arguments)
-	if argumentsError != nil {
-		return "", argumentsError
+	placeArguments, err := decodedArguments[chartDrawingPlaceAssistantArguments](arguments)
+	if err != nil {
+		return "", err
 	}
 
-	boardDto, getError := c.chartDrawingUseCase.GetBoard(
+	boardDto, err := c.chartDrawingUseCase.GetBoard(
 		ctx, placeArguments.ToPlaceDto(origin.ViewerID))
-	if getError != nil {
-		return "", getError
+	if err != nil {
+		return "", err
 	}
 
 	return renderedOutcome("chart drawing board", boardDto)
@@ -142,18 +142,18 @@ func (c *ChartDrawingRemoveAssistantQuery) ArgumentSchema() string {
 func (c *ChartDrawingRemoveAssistantQuery) Run(
 	ctx context.Context, origin AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	removeArguments, argumentsError := decodedArguments[chartDrawingRemoveAssistantArguments](arguments)
-	if argumentsError != nil {
-		return "", argumentsError
+	removeArguments, err := decodedArguments[chartDrawingRemoveAssistantArguments](arguments)
+	if err != nil {
+		return "", err
 	}
 
-	resultDto, removeError := c.chartDrawingUseCase.RemoveAssistantDrawings(
+	resultDto, err := c.chartDrawingUseCase.RemoveAssistantDrawings(
 		ctx, chartdrawing.AssistantChartDrawingRemovalDto{
 			Place:      removeArguments.ToPlaceDto(origin.ViewerID),
 			DrawingIDs: removeArguments.DrawingIDs,
 		})
-	if removeError != nil {
-		return "", removeError
+	if err != nil {
+		return "", err
 	}
 
 	return renderedOutcome("removed chart drawings", resultDto)

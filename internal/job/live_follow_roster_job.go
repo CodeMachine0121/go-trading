@@ -36,15 +36,15 @@ func NewLiveFollowRosterJob(
 			followingRoster, followingAsRelay, lastRefreshedAt = true, asRelay, time.Now()
 
 			if asRelay {
-				if relayError := kCandleFollowUseCase.RefreshRelayedFollows(ctx); relayError != nil {
-					log.Printf("live follow roster could not be relayed: %v", relayError)
+				if err := kCandleFollowUseCase.RefreshRelayedFollows(ctx); err != nil {
+					log.Printf("live follow roster could not be relayed: %v", err)
 				}
 
 				return
 			}
 
-			if refreshError := kCandleFollowUseCase.RefreshFixedFollows(ctx); refreshError != nil {
-				log.Printf("live follow roster did not run: %v", refreshError)
+			if err := kCandleFollowUseCase.RefreshFixedFollows(ctx); err != nil {
+				log.Printf("live follow roster did not run: %v", err)
 			}
 		})}
 }

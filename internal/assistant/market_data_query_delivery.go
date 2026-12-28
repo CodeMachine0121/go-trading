@@ -37,10 +37,10 @@ func (t *TradingSymbolListAssistantQuery) ArgumentSchema() string {
 func (t *TradingSymbolListAssistantQuery) Run(
 	ctx context.Context, _ AssistantQueryOriginVo, _ string,
 ) (string, error) {
-	tradingSymbolDtos, listError := t.tradingSymbolUseCase.List(
+	tradingSymbolDtos, err := t.tradingSymbolUseCase.List(
 		ctx)
-	if listError != nil {
-		return "", listError
+	if err != nil {
+		return "", err
 	}
 
 	symbols := make([]string, 0, len(tradingSymbolDtos))
@@ -105,31 +105,31 @@ func (k *KCandleSeriesAssistantQuery) ArgumentSchema() string {
 func (k *KCandleSeriesAssistantQuery) Run(
 	ctx context.Context, _ AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	seriesArguments, argumentsError := decodedArguments[kCandleSeriesAssistantArguments](arguments)
-	if argumentsError != nil {
-		return "", argumentsError
+	seriesArguments, err := decodedArguments[kCandleSeriesAssistantArguments](arguments)
+	if err != nil {
+		return "", err
 	}
 
-	candleLimit, limitError := NewAssistantCandleLimitDomain(
+	candleLimit, err := NewAssistantCandleLimitDomain(
 		k.candleLimit, seriesArguments.CandleCount)
-	if limitError != nil {
-		return "", limitError
+	if err != nil {
+		return "", err
 	}
 
-	stretch, stretchError := NewAssistantCandleStretchDomain(candleLimit, seriesArguments.StartTime, seriesArguments.EndTime)
-	if stretchError != nil {
-		return "", stretchError
+	stretch, err := NewAssistantCandleStretchDomain(candleLimit, seriesArguments.StartTime, seriesArguments.EndTime)
+	if err != nil {
+		return "", err
 	}
 
-	seriesDto, seriesError := k.kCandleUseCase.GetSeries(
+	seriesDto, err := k.kCandleUseCase.GetSeries(
 		ctx, kcandle.KCandleSeriesQueryDto{
 			Symbol:    seriesArguments.Symbol,
 			StartTime: stretch.StartTime(),
 			EndTime:   stretch.EndTime(),
 			Interval:  seriesArguments.Interval,
 		})
-	if seriesError != nil {
-		return "", seriesError
+	if err != nil {
+		return "", err
 	}
 
 	shownCandles, note := stretch.Shown(seriesDto.KCandles)
@@ -195,30 +195,30 @@ func (k *KCandleRangeAssistantQuery) ArgumentSchema() string {
 func (k *KCandleRangeAssistantQuery) Run(
 	ctx context.Context, _ AssistantQueryOriginVo, arguments string,
 ) (string, error) {
-	rangeArguments, argumentsError := decodedArguments[kCandleRangeAssistantArguments](arguments)
-	if argumentsError != nil {
-		return "", argumentsError
+	rangeArguments, err := decodedArguments[kCandleRangeAssistantArguments](arguments)
+	if err != nil {
+		return "", err
 	}
 
-	candleLimit, limitError := NewAssistantCandleLimitDomain(
+	candleLimit, err := NewAssistantCandleLimitDomain(
 		k.candleLimit, rangeArguments.CandleCount)
-	if limitError != nil {
-		return "", limitError
+	if err != nil {
+		return "", err
 	}
 
-	stretch, stretchError := NewAssistantCandleStretchDomain(candleLimit, rangeArguments.StartTime, rangeArguments.EndTime)
-	if stretchError != nil {
-		return "", stretchError
+	stretch, err := NewAssistantCandleStretchDomain(candleLimit, rangeArguments.StartTime, rangeArguments.EndTime)
+	if err != nil {
+		return "", err
 	}
 
-	kCandleDtos, findError := k.kCandleUseCase.ListInRange(
+	kCandleDtos, err := k.kCandleUseCase.ListInRange(
 		ctx, kcandle.KCandleQueryDto{
 			Symbol:    rangeArguments.Symbol,
 			StartTime: stretch.StartTime(),
 			EndTime:   stretch.EndTime(),
 		})
-	if findError != nil {
-		return "", findError
+	if err != nil {
+		return "", err
 	}
 
 	shownCandles, note := stretch.Shown(kCandleDtos)

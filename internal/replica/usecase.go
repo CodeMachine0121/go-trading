@@ -43,10 +43,10 @@ func (u *ReplicaPresenceUseCase) OtherLiveReplicaNames(
 	seenSince := u.now().Add(
 		-replicaHeartbeatsBeforeVanished * u.beatInterval)
 
-	replicaNames, findError := u.replicaHeartbeatRepository.ListSeenSince(
+	replicaNames, err := u.replicaHeartbeatRepository.ListSeenSince(
 		ctx, seenSince)
-	if findError != nil {
-		return nil, findError
+	if err != nil {
+		return nil, err
 	}
 
 	return slices.DeleteFunc(replicaNames, func(replicaName string) bool {

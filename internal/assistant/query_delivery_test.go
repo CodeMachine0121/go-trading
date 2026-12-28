@@ -212,11 +212,11 @@ func TestAMalformedArgumentIsAnsweredWithTheSameTypeNames(t *testing.T) {
 			expected := "assistant query argument rejected: 參數不是合法的 JSON: json: " + malformed.expected
 			pinnedSentences += expected + "\n"
 			t.Run(reader.name+": "+malformed.arguments, func(t *testing.T) {
-				_, refusalError := reader.read(t.Context(), malformed.arguments)
+				_, err := reader.read(t.Context(), malformed.arguments)
 
-				require.ErrorIs(t, refusalError, ErrAssistantQueryArgument)
-				assert.Equal(t, expected, refusalError.Error())
-				assert.Equal(t, expected, AssistantReadableReason(refusalError))
+				require.ErrorIs(t, err, ErrAssistantQueryArgument)
+				assert.Equal(t, expected, err.Error())
+				assert.Equal(t, expected, AssistantReadableReason(err))
 			})
 		}
 	}
@@ -233,13 +233,13 @@ func declaredArgumentTypes(t *testing.T) []string {
 	t.Helper()
 	names := []string{}
 	internalFolder := filepath.Join("..", "..", "internal")
-	require.NoError(t, filepath.WalkDir(internalFolder, func(path string, _ fs.DirEntry, walkError error) error {
-		if walkError != nil || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
-			return walkError
+	require.NoError(t, filepath.WalkDir(internalFolder, func(path string, _ fs.DirEntry, err error) error {
+		if err != nil || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return err
 		}
-		source, parseError := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
-		if parseError != nil {
-			return parseError
+		source, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return err
 		}
 		ast.Inspect(source, func(node ast.Node) bool {
 			declared, isType := node.(*ast.TypeSpec)
@@ -292,11 +292,11 @@ func TestAssistantQueriesNameWhatIsWrongWithMalformedArguments(t *testing.T) {
 			{"cut short", `{"id":`, reader.cutShort},
 		} {
 			t.Run(reader.name+": "+malformed.name, func(t *testing.T) {
-				answer, refusalError := reader.read(t.Context(), malformed.arguments)
+				answer, err := reader.read(t.Context(), malformed.arguments)
 
-				require.ErrorIs(t, refusalError, ErrAssistantQueryArgument)
-				assert.Equal(t, refusal+malformed.expected, refusalError.Error())
-				assert.Equal(t, refusal+malformed.expected, AssistantReadableReason(refusalError))
+				require.ErrorIs(t, err, ErrAssistantQueryArgument)
+				assert.Equal(t, refusal+malformed.expected, err.Error())
+				assert.Equal(t, refusal+malformed.expected, AssistantReadableReason(err))
 				assert.Empty(t, answer)
 			})
 		}

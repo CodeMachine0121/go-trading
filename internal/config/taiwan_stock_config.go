@@ -40,11 +40,11 @@ const taiwanStockTimeZone = "Asia/Taipei"
 // newTaiwanStockConfig never leaves the time zone nil, because a nil zone means the market never closes and a typo would
 // silently make it so.
 func newTaiwanStockConfig() TaiwanStockConfig {
-	timeZone, loadError := time.LoadLocation(stringWithDefault("TAIWAN_STOCK_TIME_ZONE", taiwanStockTimeZone))
-	if loadError != nil {
-		timeZone, loadError = time.LoadLocation(taiwanStockTimeZone)
+	timeZone, err := time.LoadLocation(stringWithDefault("TAIWAN_STOCK_TIME_ZONE", taiwanStockTimeZone))
+	if err != nil {
+		timeZone, err = time.LoadLocation(taiwanStockTimeZone)
 	}
-	if loadError != nil {
+	if err != nil {
 		timeZone = time.UTC
 	}
 

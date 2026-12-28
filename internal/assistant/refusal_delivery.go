@@ -32,7 +32,7 @@ func (r refusalStatuses) respond(ginContext *gin.Context, err error) {
 
 // pathIDOf reads the identifier in the path; false means it is unreadable or zero, which names nothing.
 func pathIDOf(ginContext *gin.Context) (uint, bool) {
-	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
+	id, err := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
 
-	return uint(id), parseError == nil && id != 0 && id <= math.MaxInt64
+	return uint(id), err == nil && id != 0 && id <= math.MaxInt64
 }

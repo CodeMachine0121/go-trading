@@ -73,8 +73,8 @@ func TestServeStartsAndStopsEverythingInOrder(t *testing.T) {
 			backgroundJob.EXPECT().Stop().Run(func() { events <- "jobs stopped" }).Once()
 			backgroundJob.EXPECT().Finished().Return(roundEnded).Once()
 
-			listener, listenError := net.Listen("tcp", "127.0.0.1:0")
-			require.NoError(t, listenError)
+			listener, err := net.Listen("tcp", "127.0.0.1:0")
+			require.NoError(t, err)
 			if !testCase.addressTaken {
 				require.NoError(t, listener.Close())
 			}
