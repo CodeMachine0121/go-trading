@@ -147,7 +147,7 @@ func (t tokenReader) Specs(group *ast.GenDecl) []declarationVo {
 
 // Comment is the text of a comment, or nothing when there is none or comments do not count.
 func (t tokenReader) Comment(comment *ast.CommentGroup) string {
-	if comment == nil {
+	if comment == nil || t.spelling.ignoreComments {
 		return ""
 	}
 	return t.Text(comment) + " "
