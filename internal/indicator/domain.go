@@ -213,10 +213,6 @@ func NewIndicatorCalculationDomain(
 	}, nil
 }
 
-func (indicatorCalculationDomain IndicatorCalculationDomain) Symbol() string {
-	return indicatorCalculationDomain.symbol
-}
-
 // ResultType is the already-parsed declaration, so it is interpreted only once.
 func (indicatorCalculationDomain IndicatorCalculationDomain) ResultType() strategyscript.IndicatorResultTypeDomain {
 	return indicatorCalculationDomain.resultType

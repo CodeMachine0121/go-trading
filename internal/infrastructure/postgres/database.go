@@ -61,12 +61,8 @@ func (settings DatabasePoolSettings) Normalized() DatabasePoolSettings {
 	return settings
 }
 
-// NewDatabase opens the PostgreSQL connection with default pool limits without touching the schema, and keeps "record not found" out of the log because empty reads are expected answers here.
-func NewDatabase(dataSourceName string) (*gorm.DB, error) {
-	return NewDatabaseWithPool(dataSourceName, DefaultDatabasePoolSettings())
-}
-
-// NewDatabaseWithPool opens the PostgreSQL connection and applies the normalized connection pool limits on the underlying sql.DB.
+// NewDatabaseWithPool opens the PostgreSQL connection without touching the schema and applies the normalized connection pool limits on the
+// underlying sql.DB. It keeps "record not found" out of the log, because empty reads are expected answers here.
 func NewDatabaseWithPool(dataSourceName string, poolSettings DatabasePoolSettings) (*gorm.DB, error) {
 	database, openError := gorm.Open(postgres.Open(dataSourceName), &gorm.Config{
 		Logger: logger.New(

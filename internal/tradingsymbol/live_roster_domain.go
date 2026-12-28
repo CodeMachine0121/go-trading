@@ -70,10 +70,6 @@ func (liveFollowRosterDomain LiveFollowRosterDomain) Holds(symbol string) bool {
 	return holdsAPlace
 }
 
-func (liveFollowRosterDomain LiveFollowRosterDomain) MarketOf(symbol string) market.MarketVo {
-	return liveFollowRosterDomain.marketsBySymbol[symbol]
-}
-
 // Symbols is in no particular order.
 func (liveFollowRosterDomain LiveFollowRosterDomain) Symbols() []string {
 	symbols := make([]string, 0, len(liveFollowRosterDomain.marketsBySymbol))
