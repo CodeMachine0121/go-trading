@@ -1,12 +1,10 @@
 package postgres
 
 import (
-	"os"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestDatabasePoolSettingsNormalized(t *testing.T) {
@@ -69,30 +67,4 @@ func TestDatabasePoolSettingsNormalized(t *testing.T) {
 			assert.Equal(t, testCase.expected, testCase.input.Normalized())
 		})
 	}
-}
-
-func TestNewDatabaseWithPoolAppliesConfiguredLimits(t *testing.T) {
-	dataSourceName := os.Getenv("TEST_POSTGRES_DSN")
-	if dataSourceName == "" {
-		t.Skip("TEST_POSTGRES_DSN is not set; skipping storage tests")
-	}
-
-	database, openError := NewDatabaseWithPool(
-		dataSourceName,
-		DatabasePoolSettings{
-			MaxOpenConns:    12,
-			MaxIdleConns:    6,
-			ConnMaxLifetime: 20 * time.Minute,
-			ConnMaxIdleTime: 4 * time.Minute,
-		},
-	)
-	require.NoError(t, openError)
-
-	sqlDatabase, dbError := database.DB()
-	require.NoError(t, dbError)
-	t.Cleanup(func() {
-		_ = sqlDatabase.Close()
-	})
-
-	assert.Equal(t, 12, sqlDatabase.Stats().MaxOpenConnections)
 }

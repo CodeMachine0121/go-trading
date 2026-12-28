@@ -106,7 +106,7 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 			return unsettledAutoOrderSymbols[symbol], autoOrderReadFailure
 		}).Maybe()
 
-	// A rewrite is one transaction; the mock runs it inline, so the real rollback is a storage test.
+	// A rewrite is one transaction; the mock runs it inline, so no test proves the real rollback.
 	transactionRepository := strategybot.NewMockTransactionRepository(t)
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
 		RunAndReturn(func(executionContext context.Context, work func(context.Context) error) error {

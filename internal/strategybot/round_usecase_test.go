@@ -169,7 +169,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 
 			return nil
 		}).Maybe()
-	// Booking a round in is one transaction; the mock runs it inline, so the real rollback is a storage test.
+	// Booking a round in is one transaction; the mock runs it inline, so no test proves the real rollback.
 	transactionRepository := strategybot.NewMockTransactionRepository(t)
 	bookedOnACancelledContext := false
 	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).

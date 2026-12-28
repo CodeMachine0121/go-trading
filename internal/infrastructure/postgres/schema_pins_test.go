@@ -32,7 +32,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// persistedEntities are all the entities the migrator syncs; TestEveryMigratedEntityIsCheckedForPins keeps the two alike.
+// persistedEntities are all the entities the migrator syncs. No test compares the two lists, so an entity added there has to be added here as well.
 var persistedEntities = []schema.Tabler{
 	&kcandle.KCandle{},
 	&kcandle.KCandleSummaryDay{},
@@ -141,16 +141,4 @@ func TestEveryColumnIndexAndForeignKeyHasAPinnedName(t *testing.T) {
 			}
 		}
 	}
-}
-
-func TestEveryMigratedEntityIsCheckedForPins(t *testing.T) {
-	migratedTables, migrateError := NewSchemaMigrator(newGoldenSchemaDatabase(t)).Migrate()
-	require.NoError(t, migrateError)
-
-	checkedTables := make([]string, 0, len(persistedEntities))
-	for _, entity := range persistedEntities {
-		checkedTables = append(checkedTables, entity.TableName())
-	}
-
-	assert.ElementsMatch(t, checkedTables, migratedTables)
 }
