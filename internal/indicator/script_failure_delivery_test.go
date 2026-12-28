@@ -1,0 +1,65 @@
+package indicator_test
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/yaegi"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
+)
+
+// The failure is the real one of a compartment whose program is missing, so what it carries inside is real too.
+func TestIndicatorCalculationHandler_CalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testing.T) {
+	missingWorker := filepath.Join(t.TempDir(), "missing-worker")
+	askedAt := time.Date(2026, 8, 29, 9, 15, 0, 0, time.UTC)
+	price := decimal.RequireFromString("100")
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	kCandleRepository.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", askedAt, 3).Return([]kcandle.KCandle{
+		{Symbol: "BTCUSDT", OpenTime: askedAt.Add(-5 * time.Minute), Open: price, High: price, Low: price, Close: price},
+		{Symbol: "BTCUSDT", OpenTime: askedAt.Add(-10 * time.Minute), Open: price, High: price, Low: price, Close: price},
+	}, nil).Once()
+	tradingSymbolReader := indicator.NewMockTradingSymbolReader(t)
+	tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Once()
+	indicatorCalculationHandler := indicator.NewIndicatorCalculationHandler(
+		indicator.NewIndicatorCalculationUseCase(
+			strategyscript.NewStrategyScriptAccessUseCase(strategyscript.NewMockStrategyScriptRepository(t),
+				strategyscript.NewMockPublishedStrategyScriptRepository(t)),
+			indicator.NewSpotIndicatorCalculationUseCase(
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolReader,
+				yaegi.NewIndicatorScriptProxy(yaegi.IndicatorScriptIsolation{
+					WorkerCommand:    []string{missingWorker},
+					ExecutionTimeout: time.Second,
+					CompartmentSlots: yaegi.NewIndicatorScriptCompartmentSlots(1, 0),
+				}),
+				func() time.Time { return askedAt }, testsupport.CryptoOnlyMarketCatalog(), 1000, nil),
+			nil))
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.POST("/indicator-calculations",
+		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.Calculate)
+	request := httptest.NewRequest(http.MethodPost, "/indicator-calculations", strings.NewReader(
+		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","script":"the script","resultType":"float"}`))
+	request.Header.Set("Authorization", testsupport.SignedInProof)
+	recorder := httptest.NewRecorder()
+
+	engine.ServeHTTP(recorder, request)
+
+	assert.Equal(t, http.StatusUnprocessableEntity, recorder.Code)
+	assert.JSONEq(t, `{"message":"indicator script failed: 算式執行失敗：算式隔間無法啟動：fork/exec `+missingWorker+
+		`: no such file or directory"}`, recorder.Body.String())
+}

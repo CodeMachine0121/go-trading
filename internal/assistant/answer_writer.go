@@ -1,0 +1,69 @@
+package assistant
+
+import (
+	"context"
+	"log"
+	"runtime/debug"
+)
+
+// assistantAnswerWriter drives one answer to completion off the request, so a closed tab or refresh does not lose work
+// in progress.
+type assistantAnswerWriter struct {
+	conversationRepository IConversationRepository
+	assistantProxy         IAssistantProxy
+	capabilities           assistantCapabilities
+	origin                 AssistantQueryOriginVo
+	exchange               AssistantExchangeDomain
+}
+
+// write loops round trips until an answer, and records how the exchange ended. It deliberately ignores the caller's
+// context so a dropped connection cannot cancel the answer; per-round-trip timeouts bound it and the startup sweep
+// cleans up after shutdowns.
+func (a assistantAnswerWriter) write() {
+	ctx := context.Background()
+
+	// Off the request there is no HTTP recovery, so a panic here would crash the process; recover and close the
+	// exchange as failed.
+	defer func() {
+		panicValue := recover()
+		if panicValue == nil {
+			return
+		}
+
+		log.Printf("assistant answer %d panicked: %v\n%s", a.origin.TurnID, panicValue, debug.Stack())
+
+		a.recordEnding(ctx,
+			a.exchange.ToFailedTurn(a.origin.TurnID, AssistantBrokeDown().Error()))
+	}()
+
+	exchange := a.exchange
+	for {
+		reply, err := a.assistantProxy.Reply(ctx, exchange.Request())
+		if err != nil {
+			a.recordEnding(ctx,
+				exchange.ToFailedTurn(a.origin.TurnID, AssistantUnavailable(err).Error()))
+
+			return
+		}
+
+		exchange = exchange.RecordUsage(reply.Usage)
+
+		// Lookups come before text: the assistant often narrates alongside one, and "let me look" must not end the
+		// answer.
+		if allowedCalls := exchange.AllowedCalls(reply.QueryCalls); len(allowedCalls) > 0 {
+			exchange = exchange.RecordRound(
+				reply.Answer, a.capabilities.answer(ctx, a.origin, allowedCalls))
+
+			continue
+		}
+
+		a.recordEnding(ctx, exchange.ToEndedTurn(a.origin.TurnID, reply.Answer))
+
+		return
+	}
+}
+
+// recordEnding swallows write failures; the startup sweep reports an exchange left running as interrupted.
+func (a assistantAnswerWriter) recordEnding(ctx context.Context, turn AssistantTurn) {
+	_ = a.conversationRepository.CompleteTurn(ctx, turn)
+}

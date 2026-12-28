@@ -1,0 +1,87 @@
+package backtest
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+)
+
+// BacktestPortfolioUseCase replays one request over several symbols, one after another, and reports them as one.
+type BacktestPortfolioUseCase struct {
+	backtestUseCase     *BacktestUseCase
+	tradingSymbolReader ITradingSymbolReader
+	marketCatalogDomain market.MarketCatalogDomain
+}
+
+func NewBacktestPortfolioUseCase(
+	backtestUseCase *BacktestUseCase,
+	tradingSymbolReader ITradingSymbolReader,
+	marketCatalogDomain market.MarketCatalogDomain,
+) *BacktestPortfolioUseCase {
+	return &BacktestPortfolioUseCase{
+		backtestUseCase:     backtestUseCase,
+		tradingSymbolReader: tradingSymbolReader,
+		marketCatalogDomain: marketCatalogDomain,
+	}
+}
+
+// Validate judges every symbol's share exactly as a replay would before reading any candle, so nothing invalid is ever
+// queued.
+func (u *BacktestPortfolioUseCase) Validate(
+	ctx context.Context, request BacktestRunRequestDto,
+) error {
+	portfolio, err := NewBacktestPortfolioDomain(request)
+	if err != nil {
+		return err
+	}
+
+	markets := make([]market.MarketDomain, 0, len(portfolio.Symbols()))
+	for symbolIndex, symbol := range portfolio.Symbols() {
+		if validationError := u.backtestUseCase.ValidateSleeve(
+			portfolio.SleeveRequest(symbolIndex)); validationError != nil {
+			return validationError
+		}
+
+		registeredSymbol, _, findSymbolError := u.tradingSymbolReader.FindBySymbol(
+			ctx, symbol)
+		if findSymbolError != nil {
+			return findSymbolError
+		}
+		markets = append(markets, u.marketCatalogDomain.MarketOf(registeredSymbol.Market))
+	}
+
+	return portfolio.CheckOneMarket(markets)
+}
+
+// Run gives up on the first symbol that cannot be replayed, naming it, since a portfolio missing one is a different
+// portfolio.
+func (u *BacktestPortfolioUseCase) Run(
+	ctx context.Context,
+	requestDto BacktestPortfolioRequestDto,
+	progress indicator.IReplayProgressSink,
+) (BacktestResultDto, error) {
+	allowance := NewReplayAllowanceDomain(requestDto.TimeAllowance)
+	portfolioContext, stopReplaying := allowance.Bound(ctx)
+	defer stopReplaying()
+
+	portfolio, err := NewBacktestPortfolioDomain(requestDto.Request)
+	if err != nil {
+		return BacktestResultDto{}, err
+	}
+
+	symbols := portfolio.Symbols()
+	sleeves := make([]BacktestSleeveDomain, 0, len(symbols))
+	for symbolIndex, symbol := range symbols {
+		sleeve, sleeveError := u.backtestUseCase.RunSleeve(portfolioContext,
+			portfolio.SleeveRequest(symbolIndex), newSweepProgressSink(progress, symbolIndex, len(symbols)))
+		if sleeveError != nil {
+			return BacktestResultDto{}, allowance.RefusalFor(
+				portfolioContext, fmt.Errorf("投資組合裡的 %s 重演不了：%w", symbol, sleeveError))
+		}
+		sleeves = append(sleeves, sleeve)
+	}
+
+	return portfolio.Combined(sleeves), nil
+}

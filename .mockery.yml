@@ -1,0 +1,83 @@
+# `make mock` writes one repository_mock.go beside the repository.go of every package listed here.
+template: testify
+dir: "{{.InterfaceDir}}"
+filename: repository_mock.go
+pkgname: "{{.SrcPackageName}}"
+structname: 'Mock{{.InterfaceName | trimPrefix "I"}}'
+formatter: goimports
+packages:
+  github.com/CodeMachine0121/go-trading/internal/assistant:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/autoorder:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/backtest:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/binancetradingkey:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/chartdrawing:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/connectorauthorization:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/contractkcandle:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/contractmarketdata:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/contractorderflow:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/indicator:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/job:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/kcandle:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/kcandlesummary:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/livefollow:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/pendingmessage:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/replica:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/requestadmission:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/strategybot:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/strategyscript:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/symbolscreening:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/telegramdelivery:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/tradejournal:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/tradingstrategy:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/tradingsymbol:
+    config:
+      all: true
+  github.com/CodeMachine0121/go-trading/internal/user:
+    config:
+      all: true

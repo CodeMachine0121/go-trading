@@ -1,0 +1,49 @@
+package contractkcandle
+
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+)
+
+func TestContractKCandleHistorySyncRun_KeepsTheCandlesAndTheStatisticsApart(t *testing.T) {
+	runDto := ContractKCandleHistorySyncRun{
+		StoredCount: 1000, SkippedCount: 4, FetchFailureReason: "candles refused",
+		PositionStatisticTotalDays: 181, PositionStatisticCompletedDays: 181,
+		PositionStatisticStoredCount: 500, PositionStatisticSkippedCount: 2,
+		PositionStatisticFetchFailureReason: "archive refused",
+	}.ToDto()
+
+	assert.Equal(t, 1000, runDto.StoredCount)
+	assert.Equal(t, 4, runDto.SkippedCount)
+	assert.Equal(t, "candles refused", runDto.FetchFailureReason)
+	assert.Equal(t, contractmarketdata.ContractPositionStatisticSyncProgressDto{
+		TotalDays: 181, CompletedDays: 181, StoredCount: 500, SkippedCount: 2,
+		FetchFailureReason: "archive refused",
+	}, runDto.PositionStatistic)
+}
+
+func TestContractKCandleHistorySyncRun_FromBeforeTheStatisticsHasNoneOfThem(t *testing.T) {
+	runDto := ContractKCandleHistorySyncRun{StoredCount: 30, TotalChunks: 3}.ToDto()
+
+	assert.Equal(t, contractmarketdata.ContractPositionStatisticSyncProgressDto{}, runDto.PositionStatistic)
+	assert.Equal(t, 30, runDto.StoredCount)
+}
+
+func TestContractKCandleHistorySyncRun_LeavesTheCandleFiguresWhereCallersAlreadyReadThem(t *testing.T) {
+	encoded, err := json.Marshal(ContractKCandleHistorySyncRun{
+		ID: 7, StoredCount: 1000, PositionStatisticTotalDays: 181, PositionStatisticStoredCount: 500,
+	}.ToDto())
+	require.NoError(t, err)
+
+	decoded := map[string]json.RawMessage{}
+	require.NoError(t, json.Unmarshal(encoded, &decoded))
+	assert.JSONEq(t, `7`, string(decoded["id"]))
+	assert.JSONEq(t, `1000`, string(decoded["storedCount"]))
+	assert.JSONEq(t, `{"totalDays":181,"completedDays":0,"storedCount":500,"skippedCount":0,"fetchFailureReason":""}`,
+		string(decoded["positionStatistic"]))
+}

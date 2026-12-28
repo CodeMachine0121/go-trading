@@ -1,0 +1,333 @@
+package postgres
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/shopspring/decimal"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+)
+
+// preallocationCeiling caps upfront slice capacity, since aggregated read limits can reach hundreds of thousands even
+// over an empty table.
+const preallocationCeiling = 1000
+
+// figureColumns are named explicitly so zero figures are written rather than skipped.
+var figureColumns = []string{
+	"open", "high", "low", "close",
+	"volume", "quote_volume", "taker_buy_base_volume", "taker_buy_quote_volume",
+}
+
+type KCandleRepository struct {
+	database            *gorm.DB
+	summaryInvalidation kCandleSummaryInvalidation[kcandle.KCandleSummaryDay, kcandle.KCandleSummary]
+}
+
+func NewKCandleRepository(database *gorm.DB) *KCandleRepository {
+	return &KCandleRepository{database: database}
+}
+
+func (r *KCandleRepository) Save(
+	ctx context.Context, kCandle kcandle.KCandle,
+) (kcandle.KCandle, error) {
+	err := r.database.WithContext(ctx).Transaction(
+		func(transaction *gorm.DB) error {
+			result := transaction.
+				Clauses(clause.OnConflict{
+					Columns:   []clause.Column{{Name: "symbol"}, {Name: "open_time"}},
+					DoUpdates: clause.AssignmentColumns(figureColumns),
+				}).
+				Create(&kCandle)
+			if result.Error != nil {
+				return fmt.Errorf("save k candle: %w", result.Error)
+			}
+
+			return r.summaryInvalidation.invalidate(
+				transaction, kCandle.Symbol, []time.Time{kCandle.OpenTime})
+		})
+	if err != nil {
+		return kcandle.KCandle{}, err
+	}
+
+	return kCandle, nil
+}
+
+// SaveAllIfAbsent inserts new candles in one statement (per-row round trips dominate multi-year backfills) and returns
+// the count stored; an empty input skips the store because the driver rejects empty inserts.
+func (r *KCandleRepository) SaveAllIfAbsent(
+	ctx context.Context, kCandles []kcandle.KCandle,
+) (int, error) {
+	if len(kCandles) == 0 {
+		return 0, nil
+	}
+
+	storedCount := 0
+	err := r.database.WithContext(ctx).Transaction(
+		func(transaction *gorm.DB) error {
+			result := transaction.
+				Clauses(clause.OnConflict{
+					Columns:   []clause.Column{{Name: "symbol"}, {Name: "open_time"}},
+					DoNothing: true,
+				}).
+				Create(&kCandles)
+			if result.Error != nil {
+				return fmt.Errorf("save k candles if absent: %w", result.Error)
+			}
+			storedCount = int(result.RowsAffected)
+			if storedCount == 0 {
+				return nil
+			}
+
+			openTimesBySymbol := make(map[string][]time.Time, 1)
+			for _, stored := range kCandles {
+				openTimesBySymbol[stored.Symbol] = append(openTimesBySymbol[stored.Symbol], stored.OpenTime)
+			}
+			for symbol, openTimes := range openTimesBySymbol {
+				if invalidationError := r.summaryInvalidation.invalidate(
+					transaction, symbol, openTimes); invalidationError != nil {
+					return invalidationError
+				}
+			}
+
+			return nil
+		})
+	if err != nil {
+		return 0, err
+	}
+
+	return storedCount, nil
+}
+
+// CountInRange counts candles in the inclusive range.
+func (r *KCandleRepository) CountInRange(
+	ctx context.Context, symbol string, startTime time.Time, endTime time.Time,
+) (int, error) {
+	heldCount := int64(0)
+
+	result := r.database.WithContext(ctx).
+		Model(&kcandle.KCandle{}).
+		Where(clause.Eq{Column: "symbol", Value: symbol}).
+		Where(clause.Gte{Column: "open_time", Value: startTime.UTC()}).
+		Where(clause.Lte{Column: "open_time", Value: endTime.UTC()}).
+		Count(&heldCount)
+	if result.Error != nil {
+		return 0, fmt.Errorf("count k candles: %w", result.Error)
+	}
+
+	return int(heldCount), nil
+}
+
+func (r *KCandleRepository) Update(
+	ctx context.Context, kCandle kcandle.KCandle,
+) (kcandle.KCandle, error) {
+	err := r.database.WithContext(ctx).Transaction(
+		func(transaction *gorm.DB) error {
+			result := transaction.
+				Model(&kcandle.KCandle{}).
+				Where(&kcandle.KCandle{Symbol: kCandle.Symbol, OpenTime: kCandle.OpenTime}).
+				Select(figureColumns).
+				Updates(kCandle)
+			if result.Error != nil {
+				return fmt.Errorf("update k candle: %w", result.Error)
+			}
+			if result.RowsAffected == 0 {
+				return kcandle.ErrKCandleNotFound
+			}
+
+			return r.summaryInvalidation.invalidate(
+				transaction, kCandle.Symbol, []time.Time{kCandle.OpenTime})
+		})
+	if err != nil {
+		return kcandle.KCandle{}, err
+	}
+
+	return kCandle, nil
+}
+
+func (r *KCandleRepository) FindBySymbolAndOpenTime(
+	ctx context.Context, symbol string, openTime time.Time,
+) (kcandle.KCandle, error) {
+	var kCandle kcandle.KCandle
+
+	result := r.database.WithContext(ctx).
+		Where(&kcandle.KCandle{Symbol: symbol, OpenTime: openTime}).
+		First(&kCandle)
+	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+		return kcandle.KCandle{}, kcandle.ErrKCandleNotFound
+	}
+	if result.Error != nil {
+		return kcandle.KCandle{}, fmt.Errorf("find k candle: %w", result.Error)
+	}
+
+	return kCandle, nil
+}
+
+// ListInRange returns at most limit candles in the inclusive range, earliest first.
+func (r *KCandleRepository) ListInRange(
+	ctx context.Context, query kcandle.KCandleQueryDomain, limit int,
+) ([]kcandle.KCandle, error) {
+	kCandles := make([]kcandle.KCandle, 0, min(limit, preallocationCeiling))
+
+	result := r.database.WithContext(ctx).
+		Clauses(clause.Where{Exprs: []clause.Expression{
+			clause.Eq{Column: clause.Column{Name: "symbol"}, Value: query.Symbol()},
+			clause.Gte{Column: clause.Column{Name: "open_time"}, Value: query.StartTime()},
+			clause.Lte{Column: clause.Column{Name: "open_time"}, Value: query.EndTime()},
+		}}).
+		Order(clause.OrderByColumn{Column: clause.Column{Name: "open_time"}}).
+		Limit(limit).
+		Find(&kCandles)
+	if result.Error != nil {
+		return nil, fmt.Errorf("find k candles in range: %w", result.Error)
+	}
+
+	return kCandles, nil
+}
+
+// ListDistinctSymbols lets the database both de-duplicate and order.
+func (r *KCandleRepository) ListDistinctSymbols(ctx context.Context) ([]string, error) {
+	symbols := make([]string, 0)
+
+	result := r.database.WithContext(ctx).
+		Model(&kcandle.KCandle{}).
+		Distinct().
+		Order(clause.OrderByColumn{Column: clause.Column{Name: "symbol"}}).
+		Pluck("symbol", &symbols)
+	if result.Error != nil {
+		return nil, fmt.Errorf("find distinct k candle symbols: %w", result.Error)
+	}
+
+	return symbols, nil
+}
+
+// ListLatest returns at most limit candles, newest first; reversing is the caller's concern.
+func (r *KCandleRepository) ListLatest(
+	ctx context.Context, symbol string, limit int,
+) ([]kcandle.KCandle, error) {
+	kCandles := make([]kcandle.KCandle, 0, min(limit, preallocationCeiling))
+
+	result := r.database.WithContext(ctx).
+		Where(&kcandle.KCandle{Symbol: symbol}).
+		Order(clause.OrderByColumn{Column: clause.Column{Name: "open_time"}, Desc: true}).
+		Limit(limit).
+		Find(&kCandles)
+	if result.Error != nil {
+		return nil, fmt.Errorf("find latest k candles: %w", result.Error)
+	}
+
+	return kCandles, nil
+}
+
+// ListLatestBefore returns at most limit candles strictly before the cut-off, newest first, so a cut-off on a bucket
+// edge reads the bucket ending there.
+func (r *KCandleRepository) ListLatestBefore(
+	ctx context.Context, symbol string, cutoffTime time.Time, limit int,
+) ([]kcandle.KCandle, error) {
+	kCandles := make([]kcandle.KCandle, 0, min(limit, preallocationCeiling))
+
+	result := r.database.WithContext(ctx).
+		Clauses(clause.Where{Exprs: []clause.Expression{
+			clause.Eq{Column: clause.Column{Name: "symbol"}, Value: symbol},
+			clause.Lt{Column: clause.Column{Name: "open_time"}, Value: cutoffTime},
+		}}).
+		Order(clause.OrderByColumn{Column: clause.Column{Name: "open_time"}, Desc: true}).
+		Limit(limit).
+		Find(&kCandles)
+	if result.Error != nil {
+		return nil, fmt.Errorf("find latest k candles before cutoff: %w", result.Error)
+	}
+
+	return kCandles, nil
+}
+
+func (r *KCandleRepository) Delete(
+	ctx context.Context, symbol string, openTime time.Time,
+) error {
+	return r.database.WithContext(ctx).Transaction(
+		func(transaction *gorm.DB) error {
+			result := transaction.
+				Where(&kcandle.KCandle{Symbol: symbol, OpenTime: openTime}).
+				Delete(&kcandle.KCandle{})
+			if result.Error != nil {
+				return fmt.Errorf("delete k candle: %w", result.Error)
+			}
+			if result.RowsAffected == 0 {
+				return kcandle.ErrKCandleNotFound
+			}
+
+			return r.summaryInvalidation.invalidate(transaction, symbol, []time.Time{openTime})
+		})
+}
+
+// FindPriceExtremesInRange aggregates in the database because a week's holding is ten thousand one-minute candles, as
+// on the contract side.
+func (r *KCandleRepository) FindPriceExtremesInRange(
+	ctx context.Context, symbol string, startTime time.Time, endTime time.Time,
+) (kcandle.PriceExtremesVo, error) {
+	extremes := struct {
+		HighestPrice decimal.NullDecimal
+		LowestPrice  decimal.NullDecimal
+	}{}
+
+	result := r.database.WithContext(ctx).
+		Model(&kcandle.KCandle{}).
+		Select("MAX(high) AS highest_price, MIN(low) AS lowest_price").
+		Where(clause.Eq{Column: "symbol", Value: symbol}).
+		Where(clause.Gte{Column: "open_time", Value: startTime.UTC()}).
+		Where(clause.Lte{Column: "open_time", Value: endTime.UTC()}).
+		Scan(&extremes)
+	if result.Error != nil {
+		return kcandle.PriceExtremesVo{}, fmt.Errorf("find price extremes: %w", result.Error)
+	}
+	if !extremes.HighestPrice.Valid || !extremes.LowestPrice.Valid {
+		return kcandle.PriceExtremesVo{}, nil
+	}
+
+	return kcandle.PriceExtremesVo{
+		HighestPrice: extremes.HighestPrice.Decimal,
+		LowestPrice:  extremes.LowestPrice.Decimal,
+		HasPrices:    true,
+	}, nil
+}
+
+func (r *KCandleRepository) ListLatestBySymbols(
+	ctx context.Context, symbols []string,
+) ([]kcandle.KCandle, error) {
+	requestedSymbols := slices.Clone(symbols)
+	slices.Sort(requestedSymbols)
+	requestedSymbols = slices.Compact(requestedSymbols)
+
+	latestKCandles := []kcandle.KCandle{}
+	if len(requestedSymbols) == 0 {
+		return latestKCandles, nil
+	}
+
+	// GORM expands a Go slice into a parenthesised list, which cannot become one array parameter, so the symbols travel
+	// as one JSON array.
+	encodedSymbols, err := json.Marshal(requestedSymbols)
+	if err != nil {
+		return nil, fmt.Errorf("encode symbols: %w", err)
+	}
+
+	// Raw SQL because GORM cannot express a lateral join: DISTINCT ON or GROUP BY would read every candle of each
+	// symbol, as PostgreSQL has no index skip-scan, while one backward probe of the symbol/open-time index per symbol
+	// reads one row each.
+	result := r.database.WithContext(ctx).
+		Raw("SELECT latest.* FROM jsonb_array_elements_text(?::jsonb) AS requested(symbol) "+
+			"CROSS JOIN LATERAL (SELECT * FROM ? WHERE symbol = requested.symbol ORDER BY open_time DESC LIMIT 1) AS latest "+
+			"ORDER BY latest.symbol ASC",
+			string(encodedSymbols), clause.Table{Name: kcandle.KCandle{}.TableName()}).
+		Scan(&latestKCandles)
+	if result.Error != nil {
+		return nil, fmt.Errorf("find latest K candles of several symbols: %w", result.Error)
+	}
+
+	return latestKCandles, nil
+}

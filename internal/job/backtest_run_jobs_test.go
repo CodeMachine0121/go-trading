@@ -1,0 +1,190 @@
+package job
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+)
+
+type backtestRunJobsUnderTest struct {
+	backtestRunUseCase *backtest.BacktestRunUseCase
+	runRepository      *backtest.MockBacktestRunRepository
+	replaying          chan struct{}
+	endingsMutex       *sync.Mutex
+	endings            *[]backtest.BacktestRun
+}
+
+// newBacktestRunJobsUnderTest replays runs whose scripts run until their replay is cut off.
+func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
+	t.Helper()
+	now := func() time.Time { return currentTime }
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, kcandle.KCandleQueryDomain, int) ([]kcandle.KCandle, error) {
+			kCandles := []kcandle.KCandle{}
+			for hour := range 2 {
+				price := decimal.NewFromInt(100)
+				kCandles = append(kCandles, kcandle.KCandle{
+					Symbol: "BTCUSDT", OpenTime: currentTime.Add(time.Duration(hour-5) * time.Hour),
+					Open: price, High: price, Low: price, Close: price,
+				})
+			}
+			return kCandles, nil
+		}).Maybe()
+	replaying := make(chan struct{}, 8)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
+	indicatorScriptProxy.EXPECT().
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
+			ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
+			replaying <- struct{}{}
+			<-ctx.Done()
+			return nil, errors.New("cut off")
+		}).Maybe()
+	endingsMutex := &sync.Mutex{}
+	endings := &[]backtest.BacktestRun{}
+	runRepository := backtest.NewMockBacktestRunRepository(t)
+	runRepository.EXPECT().UpdateIfRunning(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, write backtest.BacktestRun) (bool, error) {
+			endingsMutex.Lock()
+			defer endingsMutex.Unlock()
+			*endings = append(*endings, write)
+			return true, nil
+		}).Maybe()
+	transactionRepository := backtest.NewMockTransactionRepository(t)
+	transactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
+		}).Maybe()
+
+	return backtestRunJobsUnderTest{
+		backtestRunUseCase: backtest.NewBacktestRunUseCase(
+			runRepository, backtest.NewMockBacktestRunResultRepository(t), transactionRepository, now, testsupport.NeverSleeps(t),
+			backtest.NewBacktestUseCase(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), nil, nil, nil, nil,
+			backtest.NewBacktestRunAdmissionDomain(3), backtest.BacktestRunSettingsDto{
+				ReplicaName: "replica-a", TimeAllowance: time.Minute, ProgressWriteEveryBars: 100,
+				StatusCheckInterval: time.Minute, WorkerCount: 2, Retention: 30 * 24 * time.Hour,
+			}),
+		runRepository: runRepository,
+		replaying:     replaying,
+		endingsMutex:  endingsMutex,
+		endings:       endings,
+	}
+}
+
+func (b backtestRunJobsUnderTest) queueHoldsOneRun() {
+	requestDto := backtest.BacktestRequestDto{
+		Symbol: "BTCUSDT", AggregationInterval: "1h",
+		StartTime: currentTime.Add(-5 * time.Hour), EndTime: currentTime.Add(-2 * time.Hour),
+		Script: "the script", InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
+	}
+	b.runRepository.EXPECT().LockOldestQueued(mock.Anything).
+		Return(backtest.BacktestRun{
+			ID: 27, Kind: string(backtest.BacktestRunSpotScript), Status: string(backtest.BacktestRunQueued),
+			Request: backtest.BacktestRunRequestDto{SpotScript: &requestDto},
+		}, true, nil).Once()
+	b.runRepository.EXPECT().LockOldestQueued(mock.Anything).
+		Return(backtest.BacktestRun{}, false, nil).Maybe()
+	b.runRepository.EXPECT().SaveClaim(mock.Anything, mock.Anything).Return(nil).Once()
+}
+
+func (b backtestRunJobsUnderTest) lastEnding(t *testing.T) backtest.BacktestRun {
+	t.Helper()
+	b.endingsMutex.Lock()
+	defer b.endingsMutex.Unlock()
+	require.NotEmpty(t, *b.endings)
+
+	return (*b.endings)[len(*b.endings)-1]
+}
+
+func waitForReplaying(t *testing.T, replaying chan struct{}) {
+	t.Helper()
+	select {
+	case <-replaying:
+	case <-time.After(2 * time.Second):
+		t.Fatal("no run was taken off the queue")
+	}
+}
+
+func waitForFinished(t *testing.T, finished <-chan struct{}) {
+	t.Helper()
+	select {
+	case <-finished:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the job did not finish")
+	}
+}
+
+func TestBacktestRunWorkerJob_LetsGoOfItsRunsWhenItStops(t *testing.T) {
+	testCases := []struct {
+		name string
+		stop func(workerJob *BacktestRunWorkerJob, cancel context.CancelFunc)
+	}{
+		{name: "a graceful stop", stop: func(workerJob *BacktestRunWorkerJob, _ context.CancelFunc) { workerJob.Stop() }},
+		{name: "the work being given up", stop: func(_ *BacktestRunWorkerJob, cancel context.CancelFunc) { cancel() }},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			underTest := newBacktestRunJobsUnderTest(t)
+			underTest.queueHoldsOneRun()
+			workerJob := NewBacktestRunWorkerJob(underTest.backtestRunUseCase, time.Hour)
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			workerJob.Start(ctx)
+			waitForReplaying(t, underTest.replaying)
+
+			testCase.stop(workerJob, cancel)
+
+			waitForFinished(t, workerJob.Finished())
+			ending := underTest.lastEnding(t)
+			assert.Equal(t, "failed", ending.Status)
+			assert.Equal(t, "被重新啟動打斷", ending.FailureReason)
+		})
+	}
+}
+
+func TestBacktestRunRetentionJob_ClearsOutOnlyOnDuty(t *testing.T) {
+	t.Run("on duty", func(t *testing.T) {
+		underTest := newBacktestRunJobsUnderTest(t)
+		deleted := make(chan string, 4)
+		underTest.runRepository.EXPECT().DeleteFinishedBefore(mock.Anything, currentTime.Add(-30*24*time.Hour)).
+			RunAndReturn(func(context.Context, time.Time) (int, error) {
+				deleted <- "deleted"
+				return 2, nil
+			}).Once()
+		retentionJob := NewBacktestRunRetentionJob(underTest.backtestRunUseCase, onDuty(t), time.Hour)
+		t.Cleanup(retentionJob.Stop)
+
+		retentionJob.Start(t.Context())
+
+		assert.Equal(t, "deleted", nextFrom(t, deleted))
+	})
+
+	t.Run("off duty", func(t *testing.T) {
+		underTest := newBacktestRunJobsUnderTest(t)
+		duty := newDuty(t, false)
+		retentionJob := NewBacktestRunRetentionJob(underTest.backtestRunUseCase, duty.application, time.Hour)
+
+		retentionJob.Start(t.Context())
+		retentionJob.Stop()
+
+		waitForFinished(t, retentionJob.Finished())
+	})
+}

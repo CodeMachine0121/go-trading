@@ -1,0 +1,209 @@
+package watchlist
+
+import (
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
+)
+
+// errWatchlistStorageUnreachable stands in for any downstream failure, which handlers must report as a bad gateway.
+var errWatchlistStorageUnreachable = errors.New("storage unreachable")
+
+type contractWatchlistRouterUnderTest struct {
+	engine           *gin.Engine
+	candleRepository *contractkcandle.MockContractKCandleRepository
+	symbolRepository *tradingsymbol.MockContractTradingSymbolRepository
+	marketDataProxy  *contractkcandle.MockContractMarketDataProxy
+	lookupProxy      *tradingsymbol.MockContractSymbolLookupProxy
+}
+
+func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUnderTest {
+	gin.SetMode(gin.TestMode)
+	candleRepository := contractkcandle.NewMockContractKCandleRepository(t)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(t)
+	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(t)
+	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	fundingRateProxy := contractmarketdata.NewMockContractFundingRateProxy(t)
+	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
+	statisticProxy := contractmarketdata.NewMockContractPositionStatisticProxy(t)
+	tierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(t)
+	now := func() time.Time { return time.Date(2026, 8, 29, 12, 0, 0, 0, time.UTC) }
+	positionStatisticUseCase := contractmarketdata.NewContractPositionStatisticUseCase(
+		statisticRepository, symbolRepository, statisticProxy,
+		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(t), now, 1000)
+	ingestionUseCase := contractkcandle.NewContractKCandleIngestionUseCase(
+		candleRepository, contractkcandle.NewMockContractKCandleHistorySyncRunRepository(t), symbolRepository,
+		marketDataProxy, now, testsupport.NeverSleeps(t),
+		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
+		5, 24*time.Hour, positionStatisticUseCase, 2, "replica-under-test")
+	symbolUseCase := tradingsymbol.NewContractTradingSymbolUseCase(symbolRepository, candleRepository, lookupProxy, now)
+	symbolHandler := tradingsymbol.NewContractTradingSymbolHandler(
+		symbolUseCase)
+	watchlistHandler := NewContractWatchlistHandler(
+		NewContractWatchlistUseCase(
+			symbolUseCase,
+			ingestionUseCase,
+			contractmarketdata.NewContractFundingRateUseCase(
+				settlementRepository, symbolRepository, fundingRateProxy, now, 1000),
+			positionStatisticUseCase,
+			contractmarketdata.NewContractMaintenanceMarginTierUseCase(
+				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t), symbolRepository,
+				tierProxy, now)))
+	tierProxy.EXPECT().FetchMaintenanceMarginLadders(mock.Anything).
+		Return(nil, contractmarketdata.ErrContractAccountCredentialsMissing).Maybe()
+	// Joining the watchlist also catches up funding rates and position statistics; these tests leave both empty.
+	settlementRepository.EXPECT().FindLatest(mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
+	fundingRateProxy.EXPECT().FetchFundingRateSettlements(mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
+	settlementRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Maybe()
+	statisticRepository.EXPECT().FindLatest(mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractPositionStatistic{}, false, nil).Maybe()
+	statisticProxy.EXPECT().FetchPositionStatistics(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(nil, nil).Maybe()
+	statisticRepository.EXPECT().SaveAllIfAbsent(mock.Anything, mock.Anything).Return(0, nil).Maybe()
+
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
+	engine := gin.New()
+	engine.GET("/contract-trading-symbols", symbolHandler.List)
+	engine.POST("/contract-watchlist", requiresSignIn, watchlistHandler.AddToWatchlist)
+	engine.DELETE("/contract-watchlist/:symbol", requiresSignIn, watchlistHandler.RemoveFromWatchlist)
+
+	return contractWatchlistRouterUnderTest{
+		engine:           engine,
+		candleRepository: candleRepository,
+		symbolRepository: symbolRepository,
+		marketDataProxy:  marketDataProxy,
+		lookupProxy:      lookupProxy,
+	}
+}
+
+func (c contractWatchlistRouterUnderTest) call(
+	method string, target string, body string,
+) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(method, target, strings.NewReader(body))
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Authorization", testsupport.SignedInProof)
+	recorder := httptest.NewRecorder()
+	c.engine.ServeHTTP(recorder, request)
+
+	return recorder
+}
+
+func TestContractWatchlistHandler_Responses(t *testing.T) {
+	t.Run("lists what the system knows about", func(t *testing.T) {
+		fixture := newContractWatchlistRouterUnderTest(t)
+		fixture.symbolRepository.EXPECT().List(mock.Anything).Return(
+			[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).Once()
+
+		recorder := fixture.call(http.MethodGet, "/contract-trading-symbols", "")
+
+		assert.Equal(t, http.StatusOK, recorder.Code)
+		assert.Contains(t, recorder.Body.String(), `"symbol":"BTCUSDT"`)
+		assert.Contains(t, recorder.Body.String(), `"isWatched":true`)
+	})
+
+	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
+		fixture := newContractWatchlistRouterUnderTest(t)
+		fixture.symbolRepository.EXPECT().List(mock.Anything).Return(nil, errWatchlistStorageUnreachable).Once()
+
+		recorder := fixture.call(http.MethodGet, "/contract-trading-symbols", "")
+
+		assert.Equal(t, http.StatusBadGateway, recorder.Code)
+	})
+
+	t.Run("adds a listed contract and catches it up", func(t *testing.T) {
+		fixture := newContractWatchlistRouterUnderTest(t)
+		fixture.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "BTCUSDT").
+			Return(tradingsymbol.ContractSymbolListingVo{IsListed: true}, nil).Once()
+		fixture.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
+		fixture.candleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
+			Return([]contractkcandle.ContractKCandle{}, nil).Once()
+		fixture.marketDataProxy.EXPECT().FetchKCandles(mock.Anything, mock.Anything).
+			Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Once()
+
+		recorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"BTCUSDT"}`)
+
+		assert.Equal(t, http.StatusNoContent, recorder.Code)
+	})
+
+	t.Run("tells the three ways adding can fail apart", func(t *testing.T) {
+		fixture := newContractWatchlistRouterUnderTest(t)
+		fixture.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "NOSUCHPAIR").
+			Return(tradingsymbol.ContractSymbolListingVo{}, nil).Once()
+		fixture.lookupProxy.EXPECT().LookUpSymbol(mock.Anything, "ETHUSDT").
+			Return(tradingsymbol.ContractSymbolListingVo{}, errWatchlistStorageUnreachable).Once()
+
+		unlistedRecorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"NOSUCHPAIR"}`)
+		unreachableRecorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"ETHUSDT"}`)
+		blankRecorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"  "}`)
+		unreadableRecorder := fixture.call(http.MethodPost, "/contract-watchlist", "not json")
+
+		assert.Equal(t, http.StatusBadRequest, unlistedRecorder.Code)
+		assert.Equal(t, http.StatusServiceUnavailable, unreachableRecorder.Code)
+		assert.Equal(t, http.StatusBadRequest, blankRecorder.Code)
+		assert.Equal(t, http.StatusBadRequest, unreadableRecorder.Code)
+	})
+
+	t.Run("stops following and answers the same when it already had", func(t *testing.T) {
+		fixture := newContractWatchlistRouterUnderTest(t)
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Once()
+		fixture.symbolRepository.EXPECT().Save(mock.Anything, mock.Anything).Return(nil).Once()
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "ETHUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{}, false, nil).Once()
+
+		watchedRecorder := fixture.call(http.MethodDelete, "/contract-watchlist/BTCUSDT", "")
+		unwatchedRecorder := fixture.call(http.MethodDelete, "/contract-watchlist/ETHUSDT", "")
+
+		assert.Equal(t, http.StatusNoContent, watchedRecorder.Code)
+		assert.Equal(t, http.StatusNoContent, unwatchedRecorder.Code)
+	})
+
+	t.Run("reports removal failing as a bad gateway", func(t *testing.T) {
+		fixture := newContractWatchlistRouterUnderTest(t)
+		fixture.symbolRepository.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").Return(
+			tradingsymbol.ContractTradingSymbol{}, false, errWatchlistStorageUnreachable).Once()
+
+		recorder := fixture.call(http.MethodDelete, "/contract-watchlist/BTCUSDT", "")
+
+		assert.Equal(t, http.StatusBadGateway, recorder.Code)
+	})
+}
+
+func TestContractWatchlistHandler_ChangingTheContractWatchlistRefusesAVisitor(t *testing.T) {
+	testCases := []struct {
+		method string
+		target string
+		body   string
+	}{
+		{method: http.MethodPost, target: "/contract-watchlist", body: `{"symbol":"BTCUSDT"}`},
+		{method: http.MethodDelete, target: "/contract-watchlist/BTCUSDT"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.method+" "+testCase.target, func(t *testing.T) {
+			fixture := newContractWatchlistRouterUnderTest(t)
+
+			recorder := testsupport.RequestWithoutProof(fixture.engine, testCase.method, testCase.target, testCase.body)
+
+			assert.Equal(t, http.StatusUnauthorized, recorder.Code)
+		})
+	}
+}

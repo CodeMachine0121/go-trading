@@ -1,0 +1,352 @@
+package backtest
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
+)
+
+const (
+	contractRouterScriptID        = uint(9)
+	contractRouterKCandleScriptID = uint(10)
+	contractRouterStrategyID      = uint(11)
+)
+
+const contractBacktestBody = `{
+	"symbol":"BTCUSDT",
+	"aggregationInterval":"1h",
+	"startTime":"2026-08-29T00:00:00Z",
+	"endTime":"2026-08-29T04:00:00Z",
+	"strategyScriptId":%d,
+	"initialCapital":"10000",
+	"leverage":"5"
+	%s
+}`
+
+type contractBacktestRouterUnderTest struct {
+	engine                      *gin.Engine
+	runs                        routerBacktestRuns
+	contractTradingSymbolReader *MockContractTradingSymbolReader
+	tradingStrategyRepository   *tradingstrategy.MockTradingStrategyRepository
+}
+
+func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnderTest {
+	gin.SetMode(gin.TestMode)
+	now := func() time.Time { return backtestRouterNow }
+
+	contractKCandleRepository := contractkcandle.NewMockContractKCandleRepository(t)
+	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	settlementRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Maybe()
+	settlementRepository.EXPECT().FindLatestBefore(mock.Anything, mock.Anything, mock.Anything).
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).Maybe()
+	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(t)
+	statisticRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]contractmarketdata.ContractPositionStatistic{}, nil).Maybe()
+	contractTradingSymbolReader := NewMockContractTradingSymbolReader(t)
+	tierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
+	tierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).
+		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).Maybe()
+	contractIndicatorScriptProxy := indicator.NewMockContractIndicatorScriptProxy(t)
+
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, contractRouterScriptID).
+		Return(strategyscript.StrategyScript{
+			ID: contractRouterScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
+			MarketDataKind: string(market.MarketDataKindContractKCandle),
+		}, nil).Maybe()
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, contractRouterKCandleScriptID).
+		Return(strategyscript.StrategyScript{
+			ID: contractRouterKCandleScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
+			MarketDataKind: string(market.MarketDataKindKCandle),
+		}, nil).Maybe()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
+
+	strategyScriptAccessUseCase := strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)
+	backtestUseCase := NewBacktestUseCase(
+		kcandle.NewMockKCandleRepository(t), indicator.NewMockIndicatorScriptProxy(t),
+		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestRouterQueryMaxResults, 0)
+	contractBacktestUseCase := NewContractBacktestUseCase(
+		contractKCandleRepository, settlementRepository, statisticRepository,
+		contractTradingSymbolReader, tierRepository, contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, backtestRouterQueryMaxResults, 0)
+
+	runs := newRouterBacktestRuns(t, now, testsupport.NeverSleeps(t), backtestUseCase, contractBacktestUseCase)
+
+	backtestHandler := NewBacktestHandler(NewBacktestSubmissionUseCase(strategyScriptAccessUseCase, runs.backtestRunUseCase))
+	tradingStrategyBacktestHandler := NewTradingStrategyBacktestHandler(
+		NewTradingStrategyBacktestUseCase(
+			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
+			NewBacktestSignalSourceUseCase(strategyScriptAccessUseCase), backtestUseCase, runs.backtestRunUseCase, time.Minute))
+
+	engine := gin.New()
+	engine.POST("/contract-backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestHandler.SubmitContract)
+	engine.POST("/trading-strategies/:id/contract-backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID),
+		tradingStrategyBacktestHandler.SubmitContract)
+
+	return contractBacktestRouterUnderTest{
+		engine:                      engine,
+		runs:                        runs,
+		contractTradingSymbolReader: contractTradingSymbolReader,
+		tradingStrategyRepository:   tradingStrategyRepository,
+	}
+}
+
+func (c contractBacktestRouterUnderTest) post(path string, body string) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Authorization", testsupport.SignedInProof)
+	recorder := httptest.NewRecorder()
+	c.engine.ServeHTTP(recorder, request)
+
+	return recorder
+}
+
+func (c contractBacktestRouterUnderTest) expectASpecifiedSymbol() {
+	confirmedAt := backtestRouterStart
+	fundingIntervalHours := 8
+	c.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{
+			Symbol:                 "BTCUSDT",
+			QuantityStep:           decimal.NewNullDecimal(decimal.RequireFromString("0.001")),
+			MaintenanceMarginRate:  decimal.NewNullDecimal(decimal.RequireFromString("0.005")),
+			FundingIntervalHours:   &fundingIntervalHours,
+			SpecificationUpdatedAt: &confirmedAt,
+		}, true, nil).Maybe()
+}
+
+// aContractRouterStrategy is the signed-in viewer's one-source contract strategy.
+func aContractRouterStrategy() tradingstrategy.TradingStrategy {
+	return tradingstrategy.TradingStrategy{
+		ID: contractRouterStrategyID, OwnerID: testsupport.SignedInViewerID, Name: "合約",
+		MarketDataKind: "contractKCandle",
+		SignalSources: []tradingstrategy.TradingStrategySignalSource{{
+			Label: "A", StrategyScriptID: contractRouterScriptID, AggregationInterval: "1h",
+		}},
+		ConditionNodes: []tradingstrategy.TradingStrategyConditionNode{
+			{ID: 1, Side: "buy", SourceLabel: "A", ExpectedSignal: "buy"},
+			{ID: 2, Side: "sell", SourceLabel: "A", ExpectedSignal: "sell"},
+		},
+	}
+}
+
+const contractTradingStrategyBacktestBody = `{
+	"symbol":"BTCUSDT",
+	"startTime":"2026-08-29T00:00:00Z",
+	"endTime":"2026-08-29T04:00:00Z",
+	"initialCapital":"10000",
+	"leverage":"5"
+	%s
+}`
+
+func TestBacktestHandler_SubmitContractBacktestEndpoint(t *testing.T) {
+	t.Run("a valid contract replay is queued with its leverage and trading mode", func(t *testing.T) {
+		fixture := newContractBacktestRouterUnderTest(t)
+		fixture.expectASpecifiedSymbol()
+		saved := fixture.runs.expectQueued()
+
+		response := fixture.post("/contract-backtests", fmt.Sprintf(contractBacktestBody, 9,
+			`,"tradingMode":"longOnly","fillTiming":"nextOpen","validationStartTime":"2026-08-29T01:00:00Z"`))
+
+		require.Equal(t, http.StatusAccepted, response.Code, response.Body.String())
+		body := map[string]any{}
+		require.NoError(t, json.Unmarshal(response.Body.Bytes(), &body))
+		assert.Equal(t, "contractScript", body["kind"])
+		assert.Equal(t, "queued", body["status"])
+		assert.Equal(t, "5", body["leverage"])
+		assert.Equal(t, "longOnly", body["tradingMode"])
+		assert.Equal(t, float64(contractRouterScriptID), body["strategyScriptId"])
+		assert.NotContains(t, body, "result")
+		require.NotNil(t, saved.Request.ContractScript)
+		assert.Equal(t, "nextOpen", saved.Request.ContractScript.FillTiming)
+		assert.True(t, backtestRouterStart.Add(time.Hour).Equal(saved.Request.ContractScript.ValidationStartTime))
+	})
+
+	t.Run("a written script is queued as written, knobs included", func(t *testing.T) {
+		fixture := newContractBacktestRouterUnderTest(t)
+		fixture.expectASpecifiedSymbol()
+		saved := fixture.runs.expectQueued()
+
+		response := fixture.post("/contract-backtests", `{
+			"symbol":"BTCUSDT",
+			"aggregationInterval":"1h",
+			"startTime":"2026-08-29T00:00:00Z",
+			"endTime":"2026-08-29T04:00:00Z",
+			"script":"written here",
+			"parameters":[{"name":"回看根數","kind":"lookbackCount","defaultValue":20}],
+			"parameterValues":[{"name":"回看根數","value":5}],
+			"initialCapital":"10000"
+		}`)
+
+		require.Equal(t, http.StatusAccepted, response.Code, response.Body.String())
+		assert.Equal(t, "written here", saved.Request.ContractScript.Script)
+		assert.Equal(t, 5.0, saved.Request.ContractScript.ParameterValues[0].Value)
+		assert.Nil(t, saved.StrategyScriptID)
+	})
+
+	t.Run("a contract trading strategy is queued under the trading mode it was sent and its name", func(t *testing.T) {
+		fixture := newContractBacktestRouterUnderTest(t)
+		fixture.expectASpecifiedSymbol()
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractRouterStrategyID).
+			Return(aContractRouterStrategy(), nil).Once()
+		fixture.runs.expectQueued()
+
+		response := fixture.post("/trading-strategies/11/contract-backtests",
+			fmt.Sprintf(contractTradingStrategyBacktestBody, `,"tradingMode":"longOnly"`))
+
+		require.Equal(t, http.StatusAccepted, response.Code, response.Body.String())
+		body := map[string]any{}
+		require.NoError(t, json.Unmarshal(response.Body.Bytes(), &body))
+		assert.Equal(t, "contractTradingStrategy", body["kind"])
+		assert.Equal(t, "longOnly", body["tradingMode"])
+		assert.Equal(t, float64(contractRouterStrategyID), body["tradingStrategyId"])
+		assert.Nil(t, body["strategyScriptId"])
+		assert.Equal(t, "合約", body["subjectName"])
+	})
+}
+
+func TestBacktestHandler_SubmitContractBacktestEndpointRefusesBeforeQueueing(t *testing.T) {
+	testCases := []struct {
+		name            string
+		path            string
+		body            string
+		expectedStatus  int
+		expectedField   string
+		expectedMessage string
+	}{
+		{
+			name: "a K candle strategy script is the caller's choice, not a script failure",
+			path: "/contract-backtests", body: fmt.Sprintf(contractBacktestBody, 10, ""),
+			expectedStatus: http.StatusBadRequest, expectedMessage: "吃的是 K 線",
+		},
+		{
+			name: "a refused figure names the field it came from",
+			path: "/contract-backtests", body: fmt.Sprintf(contractBacktestBody, 9, `,"slippagePercentage":"-1"`),
+			expectedStatus: http.StatusBadRequest, expectedField: "slippage",
+		},
+		{
+			name: "an unknown fill timing names its field",
+			path: "/contract-backtests", body: fmt.Sprintf(contractBacktestBody, 9, `,"fillTiming":"intraday"`),
+			expectedStatus: http.StatusBadRequest, expectedField: "fillTiming",
+		},
+		{
+			name:           "a trading mode no replay can face names the field",
+			path:           "/trading-strategies/11/contract-backtests",
+			body:           fmt.Sprintf(contractTradingStrategyBacktestBody, `,"tradingMode":"sideways"`),
+			expectedStatus: http.StatusBadRequest, expectedField: "tradingMode",
+		},
+		{name: "a contract replay body that is not JSON", path: "/contract-backtests", body: "not json",
+			expectedStatus: http.StatusBadRequest},
+		{
+			name: "a contract replay naming a script and carrying one", path: "/contract-backtests",
+			body:           `{"strategyScriptId":9,"script":"written here","symbol":"BTCUSDT"}`,
+			expectedStatus: http.StatusBadRequest,
+		},
+		{name: "a trading strategy replay body that is not JSON", path: "/trading-strategies/11/contract-backtests",
+			body: "not json", expectedStatus: http.StatusBadRequest},
+		{name: "a trading strategy identifier that is not a number", path: "/trading-strategies/abc/contract-backtests",
+			body: "{}", expectedStatus: http.StatusBadRequest},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newContractBacktestRouterUnderTest(t)
+			fixture.expectASpecifiedSymbol()
+			fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractRouterStrategyID).
+				Return(aContractRouterStrategy(), nil).Maybe()
+			fixture.runs.ownerHasActive(0)
+
+			response := fixture.post(testCase.path, testCase.body)
+
+			require.Equal(t, testCase.expectedStatus, response.Code, response.Body.String())
+			body := struct {
+				Message string `json:"message"`
+				Field   string `json:"field"`
+			}{}
+			require.NoError(t, json.Unmarshal(response.Body.Bytes(), &body))
+			assert.Equal(t, testCase.expectedField, body.Field)
+			assert.Contains(t, body.Message, testCase.expectedMessage)
+		})
+	}
+}
+
+func TestBacktestHandler_SubmitContractTradingStrategyBacktestEndpointForSomebodyElsesStrategy(t *testing.T) {
+	fixture := newContractBacktestRouterUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractRouterStrategyID).
+		Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(contractRouterStrategyID)).Once()
+
+	response := fixture.post("/trading-strategies/11/contract-backtests", fmt.Sprintf(contractTradingStrategyBacktestBody, ""))
+
+	assert.Equal(t, http.StatusNotFound, response.Code)
+}
+
+func TestBacktestHandler_SubmitContractBacktestEndpointsAtTheOwnerLimit(t *testing.T) {
+	for _, path := range []string{"/contract-backtests", "/trading-strategies/11/contract-backtests"} {
+		t.Run(path, func(t *testing.T) {
+			fixture := newContractBacktestRouterUnderTest(t)
+			fixture.expectASpecifiedSymbol()
+			fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, contractRouterStrategyID).
+				Return(aContractRouterStrategy(), nil).Maybe()
+			fixture.runs.ownerHasActive(routerBacktestRunOwnerActiveLimit)
+
+			body := fmt.Sprintf(contractBacktestBody, 9, "")
+			if path != "/contract-backtests" {
+				body = fmt.Sprintf(contractTradingStrategyBacktestBody, "")
+			}
+			response := fixture.post(path, body)
+
+			require.Equal(t, http.StatusTooManyRequests, response.Code)
+			assert.JSONEq(t, `{"message":"你同時最多 3 筆回測在排隊或進行中，等其中一筆結束再送","ownerActiveLimit":3}`,
+				response.Body.String())
+		})
+	}
+}
+
+func TestBacktestHandler_ContractBacktestEndpointsNeedASignedInCaller(t *testing.T) {
+	for _, path := range []string{"/contract-backtests", "/trading-strategies/11/contract-backtests"} {
+		t.Run(path, func(t *testing.T) {
+			fixture := newContractBacktestRouterUnderTest(t)
+
+			response := testsupport.RequestWithoutProof(fixture.engine, http.MethodPost, path, "{}")
+
+			assert.Equal(t, http.StatusUnauthorized, response.Code)
+		})
+	}
+}
+
+func TestBacktestHandler_ReplayingAContractWithoutATradingSpecificationIsRefusedInWords(t *testing.T) {
+	fixture := newContractBacktestRouterUnderTest(t)
+	fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{}, false, nil).Maybe()
+
+	response := fixture.post("/contract-backtests", fmt.Sprintf(contractBacktestBody, contractRouterScriptID, ""))
+
+	assert.Equal(t, http.StatusBadRequest, response.Code)
+	assert.JSONEq(t,
+		`{"message": "backtest validation failed: 這個合約標的還沒有交易規格，說不出它的倉位什麼時候撐不住——請先把它加入合約追蹤名單，等規格刷新之後再重演"}`,
+		response.Body.String())
+}

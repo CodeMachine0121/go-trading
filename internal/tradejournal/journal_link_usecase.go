@@ -1,0 +1,113 @@
+package tradejournal
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
+	"github.com/CodeMachine0121/go-trading/internal/user"
+)
+
+// TradeJournalLinkUseCase mints the link a bot message carries and reads its round back; both journals open links
+// through it.
+type TradeJournalLinkUseCase struct {
+	opaqueIdentifierProxy          user.IOpaqueIdentifierProxy
+	strategyBotRunRecordRepository strategybot.IStrategyBotRunRecordRepository
+	strategyBotRepository          strategybot.IStrategyBotRepository
+	frontendBaseUrl                string
+}
+
+func NewTradeJournalLinkUseCase(
+	opaqueIdentifierProxy user.IOpaqueIdentifierProxy,
+	strategyBotRunRecordRepository strategybot.IStrategyBotRunRecordRepository,
+	strategyBotRepository strategybot.IStrategyBotRepository,
+	frontendBaseUrl string,
+) *TradeJournalLinkUseCase {
+	return &TradeJournalLinkUseCase{
+		opaqueIdentifierProxy:          opaqueIdentifierProxy,
+		strategyBotRunRecordRepository: strategyBotRunRecordRepository,
+		strategyBotRepository:          strategyBotRepository,
+		frontendBaseUrl:                frontendBaseUrl,
+	}
+}
+
+// OfferJournalLink leaves the round unchanged when no identifier can be minted, since a missing link must never cost
+// the person the signal.
+func (u *TradeJournalLinkUseCase) OfferJournalLink(round strategybot.StrategyBotRoundDto) strategybot.StrategyBotRoundDto {
+	linkDomain := NewTradeJournalLinkDomain(round)
+	if !linkDomain.IsOffered() {
+		return round
+	}
+
+	identifier, err := u.opaqueIdentifierProxy.Mint()
+	if err != nil {
+		log.Printf("strategy bot round for %s: sent without a journal link: %v", round.Symbol, err)
+
+		return round
+	}
+
+	round.JournalLinkIdentifier = identifier.Value
+	round.JournalLinkUrl = linkDomain.UrlFor(u.frontendBaseUrl, identifier.Value)
+
+	return round
+}
+
+// GetOwnedRound answers the same not-found for a forgotten round and for somebody else's bot, so links cannot be
+// probed.
+func (u *TradeJournalLinkUseCase) GetOwnedRound(
+	ctx context.Context, viewerID uint, journalLinkIdentifier string,
+) (JournalLinkRoundDto, error) {
+	runRecord, isRemembered, err := u.strategyBotRunRecordRepository.FindByJournalLinkIdentifier(
+		ctx, journalLinkIdentifier)
+	if err != nil {
+		return JournalLinkRoundDto{}, err
+	}
+	if !isRemembered {
+		return JournalLinkRoundDto{}, fmt.Errorf("%w: 這一輪的建議已不在紀錄中", ErrJournalLinkNotFound)
+	}
+
+	strategyBot, err := u.strategyBotRepository.FindByID(ctx, runRecord.StrategyBotID)
+	if errors.Is(err, strategybot.ErrStrategyBotNotFound) || (err == nil && strategyBot.OwnerID != viewerID) {
+		return JournalLinkRoundDto{}, fmt.Errorf("%w: 找不到這一輪的建議", ErrJournalLinkNotFound)
+	}
+	if err != nil {
+		return JournalLinkRoundDto{}, err
+	}
+
+	return JournalLinkRoundDto{
+		StrategyBotID:            strategyBot.ID,
+		StrategyBotName:          strategyBot.Name,
+		Symbol:                   runRecord.Symbol,
+		MarketDataKind:           strategyBot.MarketDataKind,
+		TradingStrategyID:        strategyBot.TradingStrategyID,
+		RunNumber:                runRecord.RunNumber,
+		RanAt:                    runRecord.RanAt.UTC(),
+		Result:                   runRecord.Result,
+		ReferencePrice:           runRecord.ReferencePrice,
+		SuggestedStake:           runRecord.SuggestedStake,
+		SuggestedQuantity:        runRecord.SuggestedQuantity,
+		SuggestedDirection:       runRecord.SuggestedDirection,
+		SuggestedLeverage:        runRecord.SuggestedLeverage,
+		SuggestedStopLossPrice:   runRecord.SuggestedStopLossPrice,
+		SuggestedTakeProfitPrice: runRecord.SuggestedTakeProfitPrice,
+	}, nil
+}
+
+// GetOwnedRoundIfRemembered is nil for a blank identifier or a round that can no longer be read, so a trade can still
+// be recorded without its source.
+func (u *TradeJournalLinkUseCase) GetOwnedRoundIfRemembered(
+	ctx context.Context, viewerID uint, journalLinkIdentifier string,
+) *JournalLinkRoundDto {
+	if journalLinkIdentifier == "" {
+		return nil
+	}
+
+	linkRound, err := u.GetOwnedRound(ctx, viewerID, journalLinkIdentifier)
+	if err != nil {
+		return nil
+	}
+
+	return &linkRound
+}

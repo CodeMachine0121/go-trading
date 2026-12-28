@@ -1,0 +1,194 @@
+package tradejournal
+
+import (
+	"time"
+
+	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/user"
+)
+
+// SpotTradeRecord is one spot trade the person bought and sold by hand; it lives apart from contract trades even on the
+// same symbol.
+type SpotTradeRecord struct {
+	ID      uint   `gorm:"column:id;primaryKey;index:idx_spot_trade_records_owner_live_opened,priority:4,sort:desc;index:idx_spot_trade_records_owner_live_closed,priority:4"`
+	OwnerID uint   `gorm:"column:owner_id;not null;index:idx_spot_trade_records_owner_live_opened,priority:1;index:idx_spot_trade_records_owner_live_closed,priority:1;index:idx_spot_trade_records_owner_live_strategy,priority:1"`
+	Symbol  string `gorm:"column:symbol;size:64;not null"`
+	Market  string `gorm:"column:market;size:32;not null"`
+	Status  string `gorm:"column:status;size:16;not null"`
+
+	PlannedStopLossPrice   decimal.NullDecimal `gorm:"column:planned_stop_loss_price;type:numeric(38,18)"`
+	PlannedTakeProfitPrice decimal.NullDecimal `gorm:"column:planned_take_profit_price;type:numeric(38,18)"`
+	EntryReason            string              `gorm:"column:entry_reason;type:text;not null;default:''"`
+	Confidence             *int                `gorm:"column:confidence"`
+
+	// TradingStrategyID has no foreign key so deleting the strategy leaves the trade intact.
+	TradingStrategyID *uint `gorm:"column:trading_strategy_id;index:idx_spot_trade_records_owner_live_strategy,priority:3"`
+
+	SourceStrategyBotID            *uint               `gorm:"column:source_strategy_bot_id"`
+	SourceStrategyBotName          string              `gorm:"column:source_strategy_bot_name;size:128;not null;default:''"`
+	SourceRunNumber                *int                `gorm:"column:source_run_number"`
+	SourceReferencePrice           decimal.NullDecimal `gorm:"column:source_reference_price;type:numeric(38,18)"`
+	SourceSuggestedStopLossPrice   decimal.NullDecimal `gorm:"column:source_suggested_stop_loss_price;type:numeric(38,18)"`
+	SourceSuggestedTakeProfitPrice decimal.NullDecimal `gorm:"column:source_suggested_take_profit_price;type:numeric(38,18)"`
+
+	ReviewWentWell  string     `gorm:"column:review_went_well;type:text;not null;default:''"`
+	ReviewWentWrong string     `gorm:"column:review_went_wrong;type:text;not null;default:''"`
+	ReviewNextTime  string     `gorm:"column:review_next_time;type:text;not null;default:''"`
+	ExecutionScore  *int       `gorm:"column:execution_score"`
+	ReviewedAt      *time.Time `gorm:"column:reviewed_at;type:timestamptz"`
+
+	OpenedAt  time.Time  `gorm:"column:opened_at;type:timestamptz;not null;index:idx_spot_trade_records_owner_live_opened,priority:3,sort:desc"`
+	ClosedAt  *time.Time `gorm:"column:closed_at;type:timestamptz;index:idx_spot_trade_records_owner_live_closed,priority:3"`
+	CreatedAt time.Time  `gorm:"column:created_at;type:timestamptz;not null"`
+	UpdatedAt time.Time  `gorm:"column:updated_at;type:timestamptz;not null"`
+
+	// IsDeleted keeps a deleted trade on record instead of erasing it; every read skips it.
+	IsDeleted bool       `gorm:"column:is_deleted;not null;default:false;index:idx_spot_trade_records_owner_live_opened,priority:2;index:idx_spot_trade_records_owner_live_closed,priority:2;index:idx_spot_trade_records_owner_live_strategy,priority:2"`
+	DeletedAt *time.Time `gorm:"column:deleted_at;type:timestamptz"`
+
+	Owner user.User       `gorm:"foreignKey:OwnerID;constraint:fk_SpotTradeRecords_owner,OnDelete:CASCADE"`
+	Fills []SpotTradeFill `gorm:"foreignKey:SpotTradeRecordID;constraint:fk_SpotTradeRecords_fills,OnDelete:CASCADE"`
+	Notes []SpotTradeNote `gorm:"foreignKey:SpotTradeRecordID;constraint:fk_SpotTradeRecords_notes,OnDelete:CASCADE"`
+	// Tags' two join-table foreign keys are named after the Go types and no tag can pin them: before SpotTradeRecord or
+	// TradeTag is renamed, the join table needs an entity of its own.
+	Tags []TradeTag `gorm:"many2many:spot_trade_record_tags;joinForeignKey:spot_trade_record_id;joinReferences:trade_tag_id;constraint:OnDelete:CASCADE"`
+}
+
+func (s SpotTradeRecord) TableName() string {
+	return "SpotTradeRecords"
+}
+
+func (s SpotTradeRecord) ToDomain() SpotTradeRecordDomain {
+	return SpotTradeRecordDomain{record: s}
+}
+
+// ToDto leaves the currency and the figures worked out from fills and market data to the domain.
+func (s SpotTradeRecord) ToDto() SpotTradeRecordDto {
+	fillDtos := make([]SpotTradeFillDto, 0, len(s.Fills))
+	for _, fill := range s.Fills {
+		fillDtos = append(fillDtos, fill.ToDto())
+	}
+
+	noteDtos := make([]TradeNoteDto, 0, len(s.Notes))
+	for _, note := range s.Notes {
+		noteDtos = append(noteDtos, note.ToDto())
+	}
+
+	setupTagDtos, mistakeTagDtos := NewTradeTagsDomain(s.Tags).ToDtos()
+
+	recordDto := SpotTradeRecordDto{
+		ID:     s.ID,
+		Symbol: s.Symbol,
+		Market: s.Market,
+		Status: s.Status,
+		Plan: TradePlanDto{
+			PlannedStopLossPrice:   s.PlannedStopLossPrice,
+			PlannedTakeProfitPrice: s.PlannedTakeProfitPrice,
+			EntryReason:            s.EntryReason,
+			Confidence:             s.Confidence,
+			Locked:                 s.Status != string(TradeStatusOpen),
+		},
+		Fills:             fillDtos,
+		Notes:             noteDtos,
+		SetupTags:         setupTagDtos,
+		MistakeTags:       mistakeTagDtos,
+		TradingStrategyID: s.TradingStrategyID,
+		OpenedAt:          s.OpenedAt.UTC(),
+	}
+
+	if s.ClosedAt != nil {
+		closedAt := s.ClosedAt.UTC()
+		recordDto.ClosedAt = &closedAt
+	}
+
+	if s.SourceStrategyBotID != nil && s.SourceRunNumber != nil {
+		recordDto.Source = &TradeSourceDto{
+			StrategyBotID:            *s.SourceStrategyBotID,
+			StrategyBotName:          s.SourceStrategyBotName,
+			RunNumber:                *s.SourceRunNumber,
+			ReferencePrice:           s.SourceReferencePrice,
+			SuggestedStopLossPrice:   s.SourceSuggestedStopLossPrice,
+			SuggestedTakeProfitPrice: s.SourceSuggestedTakeProfitPrice,
+		}
+	}
+
+	if s.ReviewedAt != nil && s.ExecutionScore != nil {
+		recordDto.Review = &TradeReviewDto{
+			WentWell:       s.ReviewWentWell,
+			WentWrong:      s.ReviewWentWrong,
+			NextTime:       s.ReviewNextTime,
+			ExecutionScore: *s.ExecutionScore,
+			ReviewedAt:     s.ReviewedAt.UTC(),
+		}
+	}
+
+	return recordDto
+}
+
+// SpotTradeFill is one buy or sell as stored.
+type SpotTradeFill struct {
+	ID                uint            `gorm:"column:id;primaryKey"`
+	SpotTradeRecordID uint            `gorm:"column:spot_trade_record_id;not null;index:idx_SpotTradeFills_spot_trade_record_id"`
+	Kind              string          `gorm:"column:kind;size:8;not null"`
+	FilledAt          time.Time       `gorm:"column:filled_at;type:timestamptz;not null"`
+	Price             decimal.Decimal `gorm:"column:price;type:numeric(38,18);not null"`
+	Quantity          decimal.Decimal `gorm:"column:quantity;type:numeric(38,18);not null"`
+	Fee               decimal.Decimal `gorm:"column:fee;type:numeric(38,18);not null"`
+}
+
+func (s SpotTradeFill) TableName() string {
+	return "SpotTradeFills"
+}
+
+func (s SpotTradeFill) ToDto() SpotTradeFillDto {
+	return SpotTradeFillDto{
+		ID:       s.ID,
+		Kind:     s.Kind,
+		FilledAt: s.FilledAt.UTC(),
+		Price:    s.Price,
+		Quantity: s.Quantity,
+		Fee:      s.Fee,
+	}
+}
+
+// ToTradeLedgerFillVo reads a buy as the ledger's entry and a sell as its exit; any other kind, contract ones included,
+// becomes a kind the ledger refuses.
+func (s SpotTradeFill) ToTradeLedgerFillVo() TradeLedgerFillVo {
+	kind := ContractTradeFillKindVo("")
+	switch SpotTradeFillKindVo(s.Kind) {
+	case SpotTradeFillKindBuy:
+		kind = ContractTradeFillKindEntry
+	case SpotTradeFillKindSell:
+		kind = ContractTradeFillKindExit
+	}
+
+	return TradeLedgerFillVo{
+		ID:       s.ID,
+		Kind:     kind,
+		FilledAt: s.FilledAt,
+		Price:    s.Price,
+		Quantity: s.Quantity,
+		Fee:      s.Fee,
+	}
+}
+
+// SpotTradeNote is one remark as stored; it is never rewritten.
+type SpotTradeNote struct {
+	ID                uint      `gorm:"column:id;primaryKey"`
+	SpotTradeRecordID uint      `gorm:"column:spot_trade_record_id;not null;index:idx_SpotTradeNotes_spot_trade_record_id"`
+	Content           string    `gorm:"column:content;type:text;not null"`
+	CreatedAt         time.Time `gorm:"column:created_at;type:timestamptz;not null"`
+}
+
+func (s SpotTradeNote) TableName() string {
+	return "SpotTradeNotes"
+}
+
+func (s SpotTradeNote) ToDto() TradeNoteDto {
+	return TradeNoteDto{
+		ID:        s.ID,
+		Content:   s.Content,
+		CreatedAt: s.CreatedAt.UTC(),
+	}
+}

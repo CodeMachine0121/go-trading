@@ -4,8 +4,6 @@ import (
 	"context"
 	"log"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/application"
 )
 
 // BacktestRunRetentionInterval is hourly: runs are kept for days, so clearing them out is not urgent.
@@ -17,19 +15,15 @@ type BacktestRunRetentionJob struct {
 }
 
 func NewBacktestRunRetentionJob(
-	backtestRunApplication *application.BacktestRunApplication,
-	jobLeadershipApplication *application.JobLeadershipApplication,
+	backtestRunUseCase IExpiredBacktestRunDeleter,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *BacktestRunRetentionJob {
-	return &BacktestRunRetentionJob{repeatingRound: newRepeatingRound(interval,
-		func(executionContext context.Context) {
-			if !jobLeadershipApplication.IsLeader() {
-				return
-			}
-
-			deleted, deleteError := backtestRunApplication.DeleteExpiredRuns(executionContext)
-			if deleteError != nil {
-				log.Printf("expired backtest runs could not be cleared: %v", deleteError)
+	return &BacktestRunRetentionJob{repeatingRound: newRepeatingRoundOnDuty(jobLeadershipUseCase, interval,
+		func(ctx context.Context) {
+			deleted, err := backtestRunUseCase.DeleteExpiredRuns(ctx)
+			if err != nil {
+				log.Printf("expired backtest runs could not be cleared: %v", err)
 
 				return
 			}

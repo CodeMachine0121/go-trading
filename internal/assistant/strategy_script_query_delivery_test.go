@@ -1,0 +1,433 @@
+package assistant
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
+)
+
+type strategyScriptAssistantQueriesUnderTest struct {
+	listAssistantQuery       *StrategyScriptListAssistantQuery
+	getAssistantQuery        *StrategyScriptGetAssistantQuery
+	createAssistantQuery     *StrategyScriptCreateAssistantQuery
+	updateAssistantQuery     *StrategyScriptUpdateAssistantQuery
+	strategyScriptRepository *strategyscript.MockStrategyScriptRepository
+	// botsUsingScript is what every bot lookup answers; empty unless a test says otherwise.
+	botsUsingScript *[]strategybot.StrategyBot
+	revision        assistantRevisionUnderTest
+}
+
+// newStrategyScriptAssistantQueriesUnderTest mocks only storage, so the assistant is bound by every rule a person is.
+func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssistantQueriesUnderTest {
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
+	botsUsingScript := &[]strategybot.StrategyBot{}
+	strategyBotRepository.EXPECT().ListByStrategyScript(mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
+			return *botsUsingScript, nil
+		}).Maybe()
+	strategyScriptUseCase := strategyscript.NewStrategyScriptUseCase(
+		strategyScriptRepository,
+		strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, nil),
+		tradingstrategy.NewTradingStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(t), nil, nil),
+		strategyscript.NewMockSymbolScreeningProfileNameReader(t))
+
+	revision := newAssistantRevisionUnderTest(t, strategyScriptUseCase, nil)
+
+	return strategyScriptAssistantQueriesUnderTest{
+		listAssistantQuery: NewStrategyScriptListAssistantQuery(strategyScriptUseCase),
+		getAssistantQuery: NewStrategyScriptGetAssistantQuery(
+			strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
+		createAssistantQuery: NewStrategyScriptCreateAssistantQuery(
+			strategyScriptUseCase, revision.application),
+		updateAssistantQuery:     NewStrategyScriptUpdateAssistantQuery(revision.application),
+		strategyScriptRepository: strategyScriptRepository,
+		botsUsingScript:          botsUsingScript,
+		revision:                 revision,
+	}
+}
+
+// aStoredStrategyScriptWithKnobs includes knobs because these tests check what a list omits and a read includes.
+func aStoredStrategyScriptWithKnobs(id uint, name string) strategyscript.StrategyScript {
+	return strategyscript.StrategyScript{
+		ID:         id,
+		OwnerID:    assistantViewerID,
+		Name:       name,
+		Script:     "func Calculate(candles []vo.KCandleVo) map[string]float64 { return nil }",
+		ResultType: "floatList",
+		Usage:      "chart",
+		CreatedAt:  time.Date(2026, 9, 3, 8, 0, 0, 0, time.UTC),
+		UpdatedAt:  time.Date(2026, 9, 3, 8, 0, 0, 0, time.UTC),
+		Parameters: []strategyscript.StrategyScriptParameter{
+			{Name: "lookback", Kind: "lookbackCount", DefaultValue: 20},
+		},
+	}
+}
+
+func TestStrategyScriptListAssistantQuery_NamesEachStrategyScriptWithoutSendingItsAlgorithm(t *testing.T) {
+	// A list omits each script's source, the longest and costliest field.
+	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+	fixture.strategyScriptRepository.EXPECT().
+		ListByOwner(mock.Anything, assistantViewerID).
+		Return([]strategyscript.StrategyScript{aStoredStrategyScriptWithKnobs(1, "二十根均線")}, nil).Once()
+
+	outcome, err := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
+
+	require.NoError(t, err)
+	assert.JSONEq(t,
+		`{"strategyScripts":[{"id":1,"name":"二十根均線","resultType":"floatList","usage":"chart",`+
+			`"parameterNames":["lookback"],"mine":true}]}`,
+		outcome)
+	assert.NotContains(t, outcome, "func Calculate")
+}
+
+func TestStrategyScriptListAssistantQuery_AnswersHoldingNoneWithAnEmptyList(t *testing.T) {
+	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+	fixture.strategyScriptRepository.EXPECT().
+		ListByOwner(mock.Anything, assistantViewerID).Return([]strategyscript.StrategyScript{}, nil).Once()
+
+	outcome, err := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
+
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"strategyScripts":[]}`, outcome)
+}
+
+func TestStrategyScriptListAssistantQuery_ReportsAFailureToRead(t *testing.T) {
+	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+	// The caller's own scripts are read first, so a failure there ends before the marketplace is queried.
+	fixture.strategyScriptRepository.EXPECT().
+		ListByOwner(mock.Anything, assistantViewerID).
+		Return(nil, errors.New("storage unavailable")).Once()
+
+	_, err := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
+
+	require.Error(t, err)
+}
+
+func TestStrategyScriptGetAssistantQuery_HandsOverTheAlgorithmToo(t *testing.T) {
+	// A full read is needed because a rewrite replaces everything.
+	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
+		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Once()
+
+	outcome, err := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":1}`)
+
+	require.NoError(t, err)
+	assert.Contains(t, outcome, "func Calculate")
+	assert.Contains(t, outcome, "二十根均線")
+}
+
+func TestStrategyScriptGetAssistantQuery_RelaysTheSystemsOwnWordsForAStrategyScriptThatIsNotThere(t *testing.T) {
+	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(99)).
+		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99)).Once()
+
+	_, err := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":99}`)
+
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
+}
+
+func TestStrategyScriptCreateAssistantQuery_SavesWhatTheAssistantDeclared(t *testing.T) {
+	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+
+	savedStrategyScript := strategyscript.StrategyScript{}
+	fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
+			savedStrategyScript = strategyScript
+			strategyScript.ID = 5
+
+			return strategyScript, nil
+		}).Once()
+
+	outcome, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin,
+		`{"name":"五十根均線","script":"func Calculate() {}","resultType":"floatList",`+
+			`"parameters":[{"name":"lookback","kind":"lookbackCount","defaultValue":50}]}`)
+
+	require.NoError(t, err)
+	assert.Equal(t, "五十根均線", savedStrategyScript.Name)
+	require.Len(t, savedStrategyScript.Parameters, 1)
+	assert.Equal(t, "lookback", savedStrategyScript.Parameters[0].Name)
+	assert.Contains(t, outcome, `"id":5`)
+}
+
+func TestStrategyScriptCreateAssistantQuery_IsBoundByEveryRuleAPersonsSaveIsBoundBy(t *testing.T) {
+	testCases := []struct {
+		name            string
+		arguments       string
+		storageAnswer   error
+		expectsSave     bool
+		expectedMessage string
+	}{
+		{
+			name:            "a name nobody wrote",
+			arguments:       `{"name":"  ","script":"func Calculate() {}"}`,
+			expectedMessage: "必須給策略腳本取一個名稱",
+		},
+		{
+			name:            "no algorithm at all",
+			arguments:       `{"name":"五十根均線","script":"   "}`,
+			expectedMessage: "必須帶一段指標算式",
+		},
+		{
+			name:            "a value kind the system does not recognise",
+			arguments:       `{"name":"五十根均線","script":"func Calculate() {}","resultType":"decimal"}`,
+			expectedMessage: "指標值種類",
+		},
+		{
+			name:            "a name another strategy script already holds",
+			arguments:       `{"name":"二十根均線","script":"func Calculate() {}"}`,
+			storageAnswer:   strategyscript.ErrStrategyScriptNameConflict,
+			expectsSave:     true,
+			expectedMessage: "strategy script name already in use",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+			if testCase.expectsSave {
+				fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).
+					Return(strategyscript.StrategyScript{}, testCase.storageAnswer).Once()
+			}
+
+			_, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
+
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
+		})
+	}
+}
+
+func TestStrategyScriptUpdateAssistantQuery_RewritesTheStrategyScriptItNames(t *testing.T) {
+	// Created by the assistant in this conversation and used by no bot, so the rewrite needs no confirmation.
+	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+	*fixture.revision.createdInConversation = true
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
+		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Maybe()
+
+	updatedStrategyScript := strategyscript.StrategyScript{}
+	fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
+			updatedStrategyScript = strategyScript
+
+			return strategyScript, nil
+		}).Once()
+
+	outcome, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
+		`{"strategyScriptId":1,"name":"三十根均線","script":"func Calculate() {}","resultType":"floatList",`+
+			`"parameters":[{"name":"lookback","kind":"lookbackCount","defaultValue":30}]}`)
+
+	require.NoError(t, err)
+	assert.Equal(t, uint(1), updatedStrategyScript.ID)
+	assert.Equal(t, "三十根均線", updatedStrategyScript.Name)
+	require.Len(t, updatedStrategyScript.Parameters, 1)
+	assert.InDelta(t, 30.0, updatedStrategyScript.Parameters[0].DefaultValue, 0)
+	assert.Contains(t, outcome, "三十根均線")
+}
+
+func TestStrategyScriptUpdateAssistantQuery_ReportsAStrategyScriptThatIsNotThere(t *testing.T) {
+	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(99)).
+		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99)).Once()
+
+	_, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
+		`{"strategyScriptId":99,"name":"三十根均線","script":"func Calculate() {}"}`)
+
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
+}
+
+func TestAssistantRevisionUseCase_StrategyScriptAssistantQueriesRefuseArgumentsTheyCannotRead(t *testing.T) {
+	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+
+	assistantQueries := map[string]func(string) (string, error){
+		"get": func(arguments string) (string, error) {
+			return fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, arguments)
+		},
+		"create": func(arguments string) (string, error) {
+			return fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, arguments)
+		},
+		"update": func(arguments string) (string, error) {
+			return fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, arguments)
+		},
+	}
+
+	for name, run := range assistantQueries {
+		t.Run(name, func(t *testing.T) {
+			_, err := run(`not json at all`)
+
+			require.ErrorIs(t, err, ErrAssistantQueryArgument)
+			assert.Contains(t, err.Error(), "不是合法的 JSON")
+		})
+	}
+}
+
+func TestAssistantRevisionUseCase_StrategyScriptAssistantQueriesRenderStrategyScriptsTheSameWayEveryTime(t *testing.T) {
+	// Read, save and rewrite return the same shape.
+	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+	*fixture.revision.createdInConversation = true
+	fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
+		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Maybe()
+	fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).
+		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Once()
+
+	readOutcome, err := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":1}`)
+	require.NoError(t, err)
+
+	rewrittenOutcome, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
+		`{"strategyScriptId":1,"name":"二十根均線","script":"func Calculate() {}","resultType":"floatList"}`)
+	require.NoError(t, err)
+
+	readShape := map[string]json.RawMessage{}
+	rewrittenShape := map[string]json.RawMessage{}
+	require.NoError(t, json.Unmarshal([]byte(readOutcome), &readShape))
+	require.NoError(t, json.Unmarshal([]byte(rewrittenOutcome), &rewrittenShape))
+	assert.ElementsMatch(t, keysOf(readShape), keysOf(rewrittenShape))
+}
+
+func keysOf(shape map[string]json.RawMessage) []string {
+	keys := make([]string, 0, len(shape))
+	for key := range shape {
+		keys = append(keys, key)
+	}
+
+	return keys
+}
+
+func TestAssistantRevisionUseCase_StrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
+	// The assistant has no standing of its own: it saves and reads as the person who asked.
+	t.Run("a strategy script it saves belongs to the asker", func(t *testing.T) {
+		fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+		storedOwnerID := uint(0)
+		fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
+				storedOwnerID = strategyScript.OwnerID
+
+				return strategyScript, nil
+			}).Once()
+
+		_, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin,
+			`{"name":"二十根均線","script":"func Calculate() {}"}`)
+
+		require.NoError(t, err)
+		assert.Equal(t, assistantViewerID, storedOwnerID)
+	})
+
+	t.Run("it cannot read somebody else's strategy script", func(t *testing.T) {
+		fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+		strangersStrategyScript := aStoredStrategyScriptWithKnobs(7, "別人的")
+		strangersStrategyScript.OwnerID = assistantViewerID + 1
+		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(strangersStrategyScript, nil).Once()
+
+		_, err := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":7}`)
+
+		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
+	})
+
+	t.Run("it cannot rewrite somebody else's strategy script", func(t *testing.T) {
+		// Nothing is stubbed on the write side: the refusal must land before any write.
+		fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+		strangersStrategyScript := aStoredStrategyScriptWithKnobs(7, "別人的")
+		strangersStrategyScript.OwnerID = assistantViewerID + 1
+		fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(7)).Return(strangersStrategyScript, nil).Once()
+
+		_, err := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
+			`{"strategyScriptId":7,"name":"改過的","script":"func Calculate() {}"}`)
+
+		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
+	})
+
+	t.Run("its list says which ones the asker may rewrite", func(t *testing.T) {
+		fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+		adopted := aStoredStrategyScriptWithKnobs(2, "別人的")
+		adopted.IsAdoptedFromMarketplace = true
+		fixture.strategyScriptRepository.EXPECT().
+			ListByOwner(mock.Anything, assistantViewerID).
+			Return([]strategyscript.StrategyScript{aStoredStrategyScriptWithKnobs(1, "我的"), adopted}, nil).Once()
+
+		outcome, err := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
+
+		require.NoError(t, err)
+		assert.Contains(t, outcome, `"name":"我的","resultType":"floatList","usage":"chart","parameterNames":["lookback"],"mine":true`)
+		assert.Contains(t, outcome, `"name":"別人的","resultType":"floatList","usage":"chart","parameterNames":["lookback"],"mine":false`)
+		assert.NotContains(t, outcome, "func Calculate")
+	})
+}
+
+// A rewrite is refused over a key its reader does not know, so a parameter key the schema offers must be one that is
+// kept.
+func TestAssistantRevisionUseCase_StrategyScriptWritingAssistantQueriesKeepEveryParameterKeyTheyOffer(t *testing.T) {
+	const scriptArguments = `"name":"三十根均線","script":"func Calculate() {}","resultType":"floatList","parameters":[`
+	testCases := []struct {
+		name      string
+		queryOf   func(strategyScriptAssistantQueriesUnderTest) IAssistantQuery
+		arguments string
+	}{
+		{name: "create", arguments: `{` + scriptArguments,
+			queryOf: func(fixture strategyScriptAssistantQueriesUnderTest) IAssistantQuery {
+				return fixture.createAssistantQuery
+			}},
+		{name: "update", arguments: `{"strategyScriptId":1,` + scriptArguments,
+			queryOf: func(fixture strategyScriptAssistantQueriesUnderTest) IAssistantQuery {
+				return fixture.updateAssistantQuery
+			}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+			assistantQuery := testCase.queryOf(fixture)
+			*fixture.revision.createdInConversation = true
+			storedAsGiven := func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
+				return strategyScript, nil
+			}
+			fixture.strategyScriptRepository.EXPECT().FindByID(mock.Anything, uint(1)).
+				Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).Maybe()
+			fixture.strategyScriptRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(storedAsGiven).Maybe()
+			fixture.strategyScriptRepository.EXPECT().Update(mock.Anything, mock.Anything).RunAndReturn(storedAsGiven).Maybe()
+			schema := struct {
+				Properties struct {
+					Parameters struct {
+						Items struct {
+							Properties map[string]json.RawMessage `json:"properties"`
+						} `json:"items"`
+					} `json:"parameters"`
+				} `json:"properties"`
+			}{}
+			require.NoError(t, json.Unmarshal([]byte(assistantQuery.ArgumentSchema()), &schema))
+			offeredKeys := keysOf(schema.Properties.Parameters.Items.Properties)
+			parameter := map[string]json.RawMessage{}
+			for _, offeredKey := range offeredKeys {
+				parameter[offeredKey] = json.RawMessage(`"看過去幾根"`)
+			}
+			parameter["name"] = json.RawMessage(`"lookback"`)
+			parameter["kind"] = json.RawMessage(`"lookbackCount"`)
+			parameter["defaultValue"] = json.RawMessage(`30`)
+			parameterArgument, err := json.Marshal(parameter)
+			require.NoError(t, err)
+
+			outcome, err := assistantQuery.Run(
+				t.Context(), assistantOrigin, testCase.arguments+string(parameterArgument)+`]}`)
+
+			require.NoError(t, err)
+			stored := struct {
+				Parameters []map[string]json.RawMessage `json:"parameters"`
+			}{}
+			require.NoError(t, json.Unmarshal([]byte(outcome), &stored))
+			require.Len(t, stored.Parameters, 1)
+			assert.ElementsMatch(t, offeredKeys, keysOf(stored.Parameters[0]))
+		})
+	}
+}

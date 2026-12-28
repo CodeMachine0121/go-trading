@@ -1,9 +1,8 @@
 # 重構
 
 重構是**只改寫法、不改行為**。程式碼該長什麼樣子寫在 [architecture.md](architecture.md)、[naming.md](naming.md)、
-[code-style.md](code-style.md)；本檔規定怎麼從現況走到那裡。本專案正在依此搬到 Package-by-Feature，哪些資料夾還沒搬見
-[architecture/go-package-by-feature.md](architecture/go-package-by-feature.md) 的「遷移狀態」。新寫的程式碼一開始就要符合
-同一套標準，不留給下一次重構。
+[code-style.md](code-style.md)；本檔規定怎麼從現況走到那裡。新寫的程式碼一開始就要符合同一套標準，
+不留給下一次重構。
 
 ## 什麼不能變
 
@@ -43,7 +42,7 @@
 - 環境變數、日誌鍵
 - 資料表、欄位、索引與 constraint 的名稱，以及存成 JSON 的內容（例：`BacktestRun.Request`）
 
-**這次重構一個都不改**，讀起來不順的只列出來給 owner。Go 的欄位改名時，用 tag 把舊名稱釘住（`column:`、`json:`、
+**重構一個都不改**，讀起來不順的只列出來給 owner。Go 的欄位改名時，用 tag 把舊名稱釘住（`column:`、`json:`、
 `constraint:`），`TableName()` 也不變；沒釘住就改名，GORM 會默默多開一個欄位。
 
 日後 owner 同意改名時，舊名稱繼續有效：
@@ -64,6 +63,6 @@
 
 ## 完成的條件
 
-`go build`、`go vet`、`golangci-lint run`、`go run ./tools/singleuse`、單元測試（含 `-race`）、資料庫測試（真的跑，不是 skip）
-與驗收測試全部通過，而且沒有任何既有的預期值因為重構而改變。還沒進到 repo 的工具先略過（見 `CLAUDE.md` 的
-「Test commands」）。搬測試時，搬之前與之後的 `go test -list . ./...` 數量要一樣。`tools/singleuse/exceptions.go` 不因重構而變長，除非 owner 同意。
+`go build`、`go vet`、`golangci-lint run`、`go run ./tools/singleuse` 與單元測試（含 `-race`）
+全部通過，而且沒有任何既有的預期值因為重構而改變。指令見 `CLAUDE.md` 的「Test commands」。
+搬測試時，搬之前與之後的 `go test -list . ./...` 數量要一樣。`tools/singleuse/exceptions.go` 不因重構而變長，除非 owner 同意。

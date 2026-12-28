@@ -1,0 +1,45 @@
+package strategybot
+
+import (
+	"context"
+
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
+)
+
+// watchedSymbolRoundWriter keeps what one round leaves behind for one watched symbol. It is always called inside the
+// transaction that books the round.
+type watchedSymbolRoundWriter struct {
+	strategyBotRunRecordRepository IStrategyBotRunRecordRepository
+	pendingMessageRepository       pendingmessage.IPendingMessageRepository
+	// contractAutoOrderRepository queues the auto order in the round's own transaction.
+	contractAutoOrderRepository autoorder.IContractAutoOrderRepository
+}
+
+// write appends the history first, since its number is what the message and the auto order name.
+func (w watchedSymbolRoundWriter) write(
+	ctx context.Context, booking StrategyBotWatchedSymbolRoundBookingDomain,
+) error {
+	runNumber, err := w.strategyBotRunRecordRepository.Append(ctx, booking.RunRecord())
+	if err != nil {
+		return err
+	}
+
+	if roundMessage, speaks := booking.RoundMessage(runNumber); speaks {
+		if enqueueError := w.pendingMessageRepository.Enqueue(ctx, roundMessage); enqueueError != nil {
+			return enqueueError
+		}
+	}
+
+	if autoOrder, sendsAutoOrder := booking.AutoOrder(runNumber); sendsAutoOrder {
+		if enqueueError := w.contractAutoOrderRepository.Enqueue(ctx, autoOrder); enqueueError != nil {
+			return enqueueError
+		}
+	}
+
+	if haltedMessage, tellsHalt := booking.HaltedMessage(); tellsHalt {
+		return w.pendingMessageRepository.Enqueue(ctx, haltedMessage)
+	}
+
+	return nil
+}

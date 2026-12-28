@@ -1,0 +1,419 @@
+package strategyscript
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/CodeMachine0121/go-trading/internal/market"
+)
+
+// ErrStrategyScriptValidation wraps a message naming the broken rule.
+var ErrStrategyScriptValidation = errors.New("strategy script validation failed")
+
+// ErrStrategyScriptNameConflict is deliberately not a validation failure: the content is fine but the name is taken.
+var ErrStrategyScriptNameConflict = errors.New("strategy script name already in use")
+
+var ErrStrategyScriptNotFound = errors.New("strategy script not found")
+
+// ErrStrategyScriptFromMarketplace refuses changing a copy adopted from the marketplace, whose algorithm is its
+// author's.
+var ErrStrategyScriptFromMarketplace = errors.New("strategy script was adopted from the marketplace")
+
+// StrategyScriptFromMarketplaceNotRewritable words ErrStrategyScriptFromMarketplace for rewriting an adopted copy.
+func StrategyScriptFromMarketplaceNotRewritable() error {
+	return fmt.Errorf("%w: 從市集加入的策略腳本不能改寫", ErrStrategyScriptFromMarketplace)
+}
+
+// StrategyScriptFromMarketplaceNotRepublishable words ErrStrategyScriptFromMarketplace for publishing an adopted copy.
+func StrategyScriptFromMarketplaceNotRepublishable() error {
+	return fmt.Errorf("%w: 從市集加入的策略腳本不能再發佈", ErrStrategyScriptFromMarketplace)
+}
+
+// ErrStrategyScriptNotYours refuses building rules on someone else's script, so no author can change what another
+// person's bot runs.
+var ErrStrategyScriptNotYours = errors.New("strategy script is not yours")
+
+// StrategyScriptNotYours words ErrStrategyScriptNotYours and says how to make the script one's own.
+func StrategyScriptNotYours(id uint) error {
+	return fmt.Errorf("%w: 識別碼為 %d 的策略腳本不是你的，請先把它加入你的策略腳本", ErrStrategyScriptNotYours, id)
+}
+
+// ErrStrategyScriptBotRunning refuses a rewrite while the owner's running bots use the script, since a round must not
+// straddle two versions of it.
+var ErrStrategyScriptBotRunning = errors.New("strategy script is used by a running bot")
+
+// StrategyScriptBotRunning names the running bots that must be stopped first.
+func StrategyScriptBotRunning(runningBotNames []string) error {
+	return fmt.Errorf(
+		"%w: 這幾台機器人正在用它跑：%s，請先停止它們",
+		ErrStrategyScriptBotRunning, strings.Join(runningBotNames, "、"))
+}
+
+// StrategyScriptNotFound is the shared wording for both the store and the service so the refusal reads identically.
+func StrategyScriptNotFound(id uint) error {
+	return fmt.Errorf("%w: 找不到識別碼為 %d 的策略腳本", ErrStrategyScriptNotFound, id)
+}
+
+// ErrStrategyScriptNotPublished is internal only: callers convert it to not-found so a private script's existence isn't
+// revealed.
+var ErrStrategyScriptNotPublished = errors.New("strategy script not published")
+
+// ErrRunSubjectAmbiguous marks a run that both named a strategy script and supplied an algorithm, or neither.
+var ErrRunSubjectAmbiguous = errors.New("run subject ambiguous")
+
+// ErrStrategyScriptMarketDataKindMismatch marks a well-formed script written for the other market data kind.
+var ErrStrategyScriptMarketDataKindMismatch = errors.New("strategy script market data kind mismatch")
+
+// ErrIndicatorScriptFailed marks a well-formed request whose script could not compile, failed at runtime, or used
+// something forbidden.
+var ErrIndicatorScriptFailed = errors.New("indicator script failed")
+
+// ErrIndicatorParameterNotDeclared is separate from a script failure so a renamed-but-not-updated knob is reported as a
+// name mismatch, not a broken algorithm.
+var ErrIndicatorParameterNotDeclared = errors.New("indicator parameter not declared")
+
+// ErrForeignStrategyScriptFailed marks a script failure whose wording came out of someone else's script, so
+// only a person, never the assistant, may read it.
+var ErrForeignStrategyScriptFailed = errors.New("foreign strategy script failed")
+
+// foreignStrategyScriptFailureError reads exactly like its cause, so people see the same message as before.
+type foreignStrategyScriptFailureError struct {
+	cause error
+}
+
+func (f *foreignStrategyScriptFailureError) Error() string {
+	return f.cause.Error()
+}
+
+func (f *foreignStrategyScriptFailureError) Unwrap() []error {
+	return []error{f.cause, ErrForeignStrategyScriptFailed}
+}
+
+// ErrStrategyScriptUsageNotCalculation refuses a chart script where something has to be computed from it.
+var ErrStrategyScriptUsageNotCalculation = errors.New("strategy script is for the chart")
+
+// ErrStrategyScriptUsageNotRewritable refuses a usage carried by a rewrite; switching usage is its own action because
+// marketplace copies cannot be rewritten.
+var ErrStrategyScriptUsageNotRewritable = errors.New("strategy script usage is switched, not rewritten")
+
+// StrategyScriptUsageNotRewritable sends the caller to the switch, which is the only way to change a script's usage.
+func StrategyScriptUsageNotRewritable() error {
+	return fmt.Errorf("%w: 改寫策略腳本時不能一併改用途，請改用切換用途", ErrStrategyScriptUsageNotRewritable)
+}
+
+// ErrStrategyScriptUsageInUse refuses switching a script to the chart while trading strategies or screening profiles
+// compute with it.
+var ErrStrategyScriptUsageInUse = errors.New("strategy script usage is in use")
+
+// StrategyScriptUsageInUse names the trading strategies and screening profiles that calculate with the script.
+func StrategyScriptUsageInUse(tradingStrategyNames []string, screeningProfileNames []string) error {
+	users := make([]string, 0, len(tradingStrategyNames)+len(screeningProfileNames))
+	for _, tradingStrategyName := range tradingStrategyNames {
+		users = append(users, fmt.Sprintf("交易策略「%s」", tradingStrategyName))
+	}
+	for _, screeningProfileName := range screeningProfileNames {
+		users = append(users, fmt.Sprintf("篩選設定「%s」", screeningProfileName))
+	}
+
+	return fmt.Errorf("%w: %s 正在用這支策略腳本計算，不能切成圖表用",
+		ErrStrategyScriptUsageInUse, strings.Join(users, "、"))
+}
+
+// declarableIndicatorResultTypes is in the order offered back on an unrecognised declaration; adding a kind only
+// requires answering the predicates below.
+var declarableIndicatorResultTypes = []IndicatorResultTypeVo{
+	IndicatorResultTypeFloat,
+	IndicatorResultTypeFloatList,
+	IndicatorResultTypeBool,
+	IndicatorResultTypeBoolList,
+	IndicatorResultTypeSignal,
+}
+
+// IndicatorResultTypeDomain describes every kind via IsList, HoldsNumbers and IsSignal, so nothing downstream branches
+// per kind; its zero value is unusable.
+type IndicatorResultTypeDomain struct {
+	value IndicatorResultTypeVo
+}
+
+// NewIndicatorResultTypeDomain defaults a blank declaration to float for backward compatibility and matches
+// case-insensitively; the refusal carries no sentinel because the caller decides its category.
+func NewIndicatorResultTypeDomain(declared string) (IndicatorResultTypeDomain, error) {
+	normalizedDeclaration := strings.TrimSpace(declared)
+	if normalizedDeclaration == "" {
+		return IndicatorResultTypeDomain{value: IndicatorResultTypeFloat}, nil
+	}
+
+	for _, declarableResultType := range declarableIndicatorResultTypes {
+		if strings.EqualFold(string(declarableResultType), normalizedDeclaration) {
+			return IndicatorResultTypeDomain{value: declarableResultType}, nil
+		}
+	}
+
+	declarableSpellings := make([]string, 0, len(declarableIndicatorResultTypes))
+	for _, declarableResultType := range declarableIndicatorResultTypes {
+		declarableSpellings = append(declarableSpellings, string(declarableResultType))
+	}
+
+	return IndicatorResultTypeDomain{}, fmt.Errorf(
+		"指標值種類只能是 %s 其中之一", strings.Join(declarableSpellings, "、"))
+}
+
+// NewSignalIndicatorResultTypeDomain is the kind whose whole result is one trading signal.
+func NewSignalIndicatorResultTypeDomain() IndicatorResultTypeDomain {
+	return IndicatorResultTypeDomain{value: IndicatorResultTypeSignal}
+}
+
+func (i IndicatorResultTypeDomain) Value() IndicatorResultTypeVo {
+	return i.value
+}
+
+// IsList reports whether each indicator carries a series rather than a single value.
+func (i IndicatorResultTypeDomain) IsList() bool {
+	return i.value == IndicatorResultTypeFloatList ||
+		i.value == IndicatorResultTypeBoolList
+}
+
+// HoldsNumbers reports whether values are numbers rather than booleans.
+func (i IndicatorResultTypeDomain) HoldsNumbers() bool {
+	return i.value == IndicatorResultTypeFloat ||
+		i.value == IndicatorResultTypeFloatList
+}
+
+// IsSignal reports whether the whole result is one unnamed trading signal.
+func (i IndicatorResultTypeDomain) IsSignal() bool {
+	return i.value == IndicatorResultTypeSignal
+}
+
+// ScriptResultShape describes the expected Go result type, for mismatch error messages.
+func (i IndicatorResultTypeDomain) ScriptResultShape() string {
+	if i.IsSignal() {
+		return "indicator.Signal"
+	}
+
+	elementShape := "bool"
+	if i.HoldsNumbers() {
+		elementShape = "float64"
+	}
+
+	if i.IsList() {
+		elementShape = "[]" + elementShape
+	}
+
+	return "map[string]" + elementShape
+}
+
+// strategyScriptNameMaxLength is counted in runes after trimming.
+const strategyScriptNameMaxLength = 128
+
+// strategyScriptDescriptionMaxLength is generous because the description is all a marketplace reader sees (the script
+// is never shared).
+const strategyScriptDescriptionMaxLength = 512
+
+// StrategyScriptDomain is a validated strategy script: an algorithm with no feeding plan (interval, count and range are
+// the runner's), and the script body is only checked for presence so half-finished work can still be saved.
+type StrategyScriptDomain struct {
+	id          uint
+	ownerID     uint
+	name        string
+	description string
+	script      string
+	resultType  IndicatorResultTypeDomain
+	// marketDataKind arrives already reconciled on rewrite (see StrategyScriptMarketDataKindDomain.Retaining).
+	marketDataKind market.MarketDataKindDomain
+	usage          StrategyScriptUsageDomain
+	parameters     StrategyScriptParametersDomain
+}
+
+func NewStrategyScriptDomain(writeDto StrategyScriptWriteDto) (StrategyScriptDomain, error) {
+	if writeDto.OwnerID == 0 {
+		return StrategyScriptDomain{}, fmt.Errorf("%w: 策略腳本必須屬於一位使用者", ErrStrategyScriptValidation)
+	}
+
+	name := strings.TrimSpace(writeDto.Name)
+	if name == "" {
+		return StrategyScriptDomain{}, fmt.Errorf("%w: 必須給策略腳本取一個名稱", ErrStrategyScriptValidation)
+	}
+
+	if strings.ContainsRune(name, '\x00') {
+		return StrategyScriptDomain{}, fmt.Errorf(
+			"%w: 策略腳本名稱不得包含空字元（NUL）", ErrStrategyScriptValidation)
+	}
+
+	if len([]rune(name)) > strategyScriptNameMaxLength {
+		return StrategyScriptDomain{}, fmt.Errorf(
+			"%w: 策略腳本名稱長度上限為 %d 個字", ErrStrategyScriptValidation, strategyScriptNameMaxLength)
+	}
+
+	// Blank-only descriptions become empty so the marketplace shows no paragraph rather than an empty one.
+	description := strings.TrimSpace(writeDto.Description)
+	if len([]rune(description)) > strategyScriptDescriptionMaxLength {
+		return StrategyScriptDomain{}, fmt.Errorf(
+			"%w: 策略腳本說明長度上限為 %d 個字", ErrStrategyScriptValidation, strategyScriptDescriptionMaxLength)
+	}
+
+	if strings.ContainsRune(description, '\x00') {
+		return StrategyScriptDomain{}, fmt.Errorf(
+			"%w: 策略腳本說明不得包含空字元（NUL）", ErrStrategyScriptValidation)
+	}
+
+	if strings.TrimSpace(writeDto.Script) == "" {
+		return StrategyScriptDomain{}, fmt.Errorf("%w: 策略腳本必須帶一段指標算式", ErrStrategyScriptValidation)
+	}
+
+	if strings.ContainsRune(writeDto.Script, '\x00') {
+		return StrategyScriptDomain{}, fmt.Errorf(
+			"%w: 策略腳本算式不得包含空字元（NUL）", ErrStrategyScriptValidation)
+	}
+
+	resultType, err := NewIndicatorResultTypeDomain(writeDto.ResultType)
+	if err != nil {
+		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, err)
+	}
+
+	marketDataKind, err := market.NewMarketDataKindDomain(writeDto.MarketDataKind)
+	if err != nil {
+		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, err)
+	}
+
+	usage, err := NewStrategyScriptUsageDomain(writeDto.Usage)
+	if err != nil {
+		return StrategyScriptDomain{}, err
+	}
+
+	parameters, err := NewStrategyScriptParametersDomain(writeDto.Parameters)
+	if err != nil {
+		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, err)
+	}
+
+	if kindError := parameters.CheckMarketDataKind(marketDataKind); kindError != nil {
+		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, kindError)
+	}
+
+	return StrategyScriptDomain{
+		id:             writeDto.ID,
+		ownerID:        writeDto.OwnerID,
+		name:           name,
+		description:    description,
+		script:         writeDto.Script,
+		resultType:     resultType,
+		marketDataKind: marketDataKind,
+		usage:          usage,
+		parameters:     parameters,
+	}, nil
+}
+
+// ResultType is handed out as the parsed kind so the declaration is interpreted only once.
+func (s StrategyScriptDomain) ResultType() IndicatorResultTypeDomain {
+	return s.resultType
+}
+
+// ToEntity leaves timestamps to the store.
+func (s StrategyScriptDomain) ToEntity() StrategyScript {
+	return StrategyScript{
+		ID:             s.id,
+		OwnerID:        s.ownerID,
+		Name:           s.name,
+		Description:    s.description,
+		Script:         s.script,
+		ResultType:     string(s.resultType.Value()),
+		MarketDataKind: string(s.marketDataKind.Value()),
+		Usage:          string(s.usage.Value()),
+		Parameters:     s.parameters.ToEntities(),
+	}
+}
+
+// declarableStrategyScriptUsages is in the order offered back when a declaration is not recognised.
+var declarableStrategyScriptUsages = []StrategyScriptUsageVo{
+	StrategyScriptUsageChart,
+	StrategyScriptUsageCalculation,
+}
+
+// StrategyScriptUsageDomain is where a strategy script may be used; every consumer that computes asks CheckCalculation,
+// so the rule lives here alone.
+type StrategyScriptUsageDomain struct {
+	value StrategyScriptUsageVo
+}
+
+// NewStrategyScriptUsageDomain defaults a blank declaration to calculation, the usage every script had before the
+// choice existed, and matches case-insensitively.
+func NewStrategyScriptUsageDomain(declared string) (StrategyScriptUsageDomain, error) {
+	normalizedDeclaration := strings.TrimSpace(declared)
+	if normalizedDeclaration == "" {
+		return StrategyScriptUsageDomain{value: StrategyScriptUsageCalculation}, nil
+	}
+
+	for _, declarableUsage := range declarableStrategyScriptUsages {
+		if strings.EqualFold(string(declarableUsage), normalizedDeclaration) {
+			return StrategyScriptUsageDomain{value: declarableUsage}, nil
+		}
+	}
+
+	declarableSpellings := make([]string, 0, len(declarableStrategyScriptUsages))
+	for _, declarableUsage := range declarableStrategyScriptUsages {
+		declarableSpellings = append(declarableSpellings, string(declarableUsage))
+	}
+
+	return StrategyScriptUsageDomain{}, fmt.Errorf(
+		"%w: 策略腳本的用途只能是 %s 其中之一（圖表用、計算用）",
+		ErrStrategyScriptValidation, strings.Join(declarableSpellings, "、"))
+}
+
+func (s StrategyScriptUsageDomain) Value() StrategyScriptUsageVo {
+	return s.value
+}
+
+func (s StrategyScriptUsageDomain) IsChart() bool {
+	return s.value == StrategyScriptUsageChart
+}
+
+// CheckCalculation refuses a chart script for a consumer that computes; consumerPhrase finishes "不能…", e.g.
+// "當信號來源".
+func (s StrategyScriptUsageDomain) CheckCalculation(consumerPhrase string) error {
+	if s.IsChart() {
+		return fmt.Errorf("%w: 這支策略腳本是圖表用，不能%s——要用請先把它切換成計算用",
+			ErrStrategyScriptUsageNotCalculation, consumerPhrase)
+	}
+
+	return nil
+}
+
+// StrategyScriptMarketDataKindDomain is the kind of market data a stored strategy script reads, refusing in the
+// script's own words.
+type StrategyScriptMarketDataKindDomain struct {
+	marketDataKind market.MarketDataKindDomain
+}
+
+func NewStrategyScriptMarketDataKindDomain(marketDataKind market.MarketDataKindDomain) StrategyScriptMarketDataKindDomain {
+	return StrategyScriptMarketDataKindDomain{marketDataKind: marketDataKind}
+}
+
+// Retaining keeps the kind when a rewrite omits or restates it and refuses a switch.
+func (s StrategyScriptMarketDataKindDomain) Retaining(requested string) (market.MarketDataKindDomain, error) {
+	retained, refusal := s.marketDataKind.Retaining(requested, "這支策略腳本", "一支")
+	if refusal != nil {
+		return market.MarketDataKindDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, refusal)
+	}
+
+	return retained, nil
+}
+
+// CheckRunnableAs refuses a mismatched kind up front, rather than letting the script fail as if it were written wrong.
+func (s StrategyScriptMarketDataKindDomain) CheckRunnableAs(expected market.MarketDataKindVo) error {
+	if s.marketDataKind.Value() == expected {
+		return nil
+	}
+
+	return fmt.Errorf("%w: 這支策略腳本吃的是%s，不能拿來做這一種指標計算",
+		ErrStrategyScriptMarketDataKindMismatch, s.marketDataKind.Label())
+}
+
+// CheckReplayableAs is CheckRunnableAs worded for a replay.
+func (s StrategyScriptMarketDataKindDomain) CheckReplayableAs(expected market.MarketDataKindVo) error {
+	if s.marketDataKind.Value() == expected {
+		return nil
+	}
+
+	return fmt.Errorf("%w: 這支策略腳本吃的是%s，不能拿來做這一種重演",
+		ErrStrategyScriptMarketDataKindMismatch, s.marketDataKind.Label())
+}

@@ -1,0 +1,449 @@
+package tradejournal
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
+	"github.com/CodeMachine0121/go-trading/internal/user"
+)
+
+var tradeRouterNow = time.Date(2026, 9, 27, 10, 0, 0, 0, time.UTC)
+
+type contractTradeRouterUnderTest struct {
+	engine                         *gin.Engine
+	contractTradeRecordRepository  *MockContractTradeRecordRepository
+	tradeTagRepository             *MockTradeTagRepository
+	tradingStrategyRepository      *tradingstrategy.MockTradingStrategyRepository
+	strategyBotRunRecordRepository *strategybot.MockStrategyBotRunRecordRepository
+	tradeJournalSettingRepository  *MockTradeJournalSettingRepository
+	strategyBotRepository          *strategybot.MockStrategyBotRepository
+}
+
+func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest {
+	gin.SetMode(gin.TestMode)
+	now := func() time.Time { return tradeRouterNow }
+	fixture := contractTradeRouterUnderTest{
+		contractTradeRecordRepository:  NewMockContractTradeRecordRepository(t),
+		tradeTagRepository:             NewMockTradeTagRepository(t),
+		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(t),
+		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(t),
+		tradeJournalSettingRepository:  NewMockTradeJournalSettingRepository(t),
+		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(t),
+	}
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.ContractTradingSymbol{}, true, nil).Maybe()
+	contractTradingSymbolRepository.EXPECT().ListBySymbols(mock.Anything, mock.Anything).
+		Return([]tradingsymbol.ContractTradingSymbol{}, nil).Maybe()
+	maintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
+	maintenanceMarginTierRepository.EXPECT().ListBySymbol(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
+	fundingRateSettlementRepository.EXPECT().ListInSymbolWindows(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	contractKCandleRepository := contractkcandle.NewMockContractKCandleRepository(t)
+	contractKCandleRepository.EXPECT().ListLatestBySymbols(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+	contractKCandleRepository.EXPECT().FindPriceExtremesInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(kcandle.PriceExtremesVo{}, nil).Maybe()
+	fixture.tradeJournalSettingRepository.EXPECT().FindByUser(mock.Anything, mock.Anything).
+		Return(TradeJournalSetting{}, false, nil).Maybe()
+
+	journalUseCase := contractTradeJournalOver(Deps{
+		ContractTradeRecords:           fixture.contractTradeRecordRepository,
+		TradeTags:                      fixture.tradeTagRepository,
+		Settings:                       fixture.tradeJournalSettingRepository,
+		TradingStrategies:              fixture.tradingStrategyRepository,
+		ContractTradingSymbols:         contractTradingSymbolRepository,
+		ContractMaintenanceMarginTiers: maintenanceMarginTierRepository,
+		ContractFundingRateSettlements: fundingRateSettlementRepository,
+		ContractKCandles:               contractKCandleRepository,
+		Now:                            now,
+		JournalLinks: NewTradeJournalLinkUseCase(
+			user.NewMockOpaqueIdentifierProxy(t), fixture.strategyBotRunRecordRepository,
+			fixture.strategyBotRepository, "https://console.example"),
+	})
+	recordHandler := NewContractTradeRecordHandler(
+		journalUseCase,
+		NewContractTradeLiveComparisonUseCase(
+			journalUseCase, tradingstrategy.NewTradingStrategyUseCase(fixture.tradingStrategyRepository, nil, nil),
+			backtest.NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(
+				strategyscript.NewMockStrategyScriptRepository(t),
+				strategyscript.NewMockPublishedStrategyScriptRepository(t))),
+			backtest.NewContractBacktestUseCase(
+				contractKCandleRepository, fundingRateSettlementRepository,
+				contractmarketdata.NewMockContractPositionStatisticRepository(t), contractTradingSymbolRepository,
+				maintenanceMarginTierRepository, indicator.NewMockContractIndicatorScriptProxy(t), contractorderflowtest.NoOrderFlow(t),
+				now, 1000, 0), time.Minute),
+	)
+
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
+	engine := gin.New()
+	engine.POST("/contract-trade-records", requiresSignIn, recordHandler.RecordTrade)
+	engine.GET("/contract-trade-records", requiresSignIn, recordHandler.ListTrades)
+	engine.GET("/contract-trade-records/statistics", requiresSignIn, recordHandler.GetStatistics)
+	engine.GET("/contract-trade-records/journal-links/:identifier", requiresSignIn, recordHandler.PrepareJournalLink)
+	engine.GET("/contract-trade-records/:id", requiresSignIn, recordHandler.GetTrade)
+	engine.DELETE("/contract-trade-records/:id", requiresSignIn, recordHandler.DeleteTrade)
+	engine.POST("/contract-trade-records/:id/fills", requiresSignIn, recordHandler.AddFill)
+	engine.POST("/contract-trade-records/:id/fills/batch", requiresSignIn, recordHandler.AddFills)
+	engine.PUT("/contract-trade-records/:id/fills/:fillId", requiresSignIn, recordHandler.AmendFill)
+	engine.DELETE("/contract-trade-records/:id/fills/:fillId", requiresSignIn, recordHandler.RemoveFill)
+	engine.PUT("/contract-trade-records/:id/plan", requiresSignIn, recordHandler.AmendPlan)
+	engine.POST("/contract-trade-records/:id/notes", requiresSignIn, recordHandler.AddNote)
+	engine.PUT("/contract-trade-records/:id/review", requiresSignIn, recordHandler.WriteReview)
+	engine.PUT("/contract-trade-records/:id/setup-tags", requiresSignIn, recordHandler.AssignSetupTags)
+	engine.GET("/trading-strategies/:id/contract-trade-comparison", requiresSignIn, recordHandler.CompareWithBacktest)
+	fixture.engine = engine
+
+	return fixture
+}
+
+func (c contractTradeRouterUnderTest) send(method string, path string, body string) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(method, path, strings.NewReader(body))
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Authorization", testsupport.SignedInProof)
+	response := httptest.NewRecorder()
+	c.engine.ServeHTTP(response, request)
+
+	return response
+}
+
+func anOpenTradeOf(ownerID uint) ContractTradeRecord {
+	openedAt := tradeRouterNow.Add(-time.Hour)
+
+	return ContractTradeRecord{
+		ID: 27, OwnerID: ownerID, Symbol: "BTCUSDT", Direction: "long", Leverage: decimal.NewFromInt(10),
+		Status: "open", OpenedAt: openedAt,
+		Fills: []ContractTradeFill{{
+			ID: 1, Kind: "entry", FilledAt: openedAt, Price: decimal.RequireFromString("97905"),
+			Quantity: decimal.RequireFromString("0.03"), Liquidity: "taker",
+		}},
+	}
+}
+
+func echoingSave(_ context.Context, record ContractTradeRecord) (ContractTradeRecord, error) {
+	return record, nil
+}
+
+func TestContractTradeRecordHandler_ContractTradeRouterRecordTrade(t *testing.T) {
+	t.Run("a trade is recorded and answered with the json field names", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(ContractTradeRecord{}, false, nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().Create(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, record ContractTradeRecord) (ContractTradeRecord, error) {
+				record.ID = 31
+				return record, nil
+			}).Once()
+
+		response := fixture.send(http.MethodPost, "/contract-trade-records", `{
+			"symbol": "BTCUSDT", "direction": "long", "leverage": "10",
+			"firstEntryFill": {"kind": "entry", "filledAt": "2026-09-27T09:00:00Z", "price": "97905", "quantity": "0.03"},
+			"plan": {"plannedStopLossPrice": "96380", "confidence": 3}
+		}`)
+
+		require.Equal(t, http.StatusCreated, response.Code)
+		body := response.Body.String()
+		assert.Contains(t, body, `"id":31`)
+		assert.Contains(t, body, `"status":"open"`)
+		assert.Contains(t, body, `"plannedStopLossPrice":"96380"`)
+		assert.Contains(t, body, `"rMultipleUnavailableReason":""`)
+		assert.Contains(t, body, `"feeRateMissing":true`)
+	})
+
+	t.Run("a body that is not json, a rule break and a second open trade answer 400, 400 and 409", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Times(2)
+		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(anOpenTradeOf(testsupport.SignedInViewerID), true, nil).Once()
+
+		notJson := fixture.send(http.MethodPost, "/contract-trade-records", `{`)
+		ruleBreak := fixture.send(http.MethodPost, "/contract-trade-records",
+			`{"symbol":"BTCUSDT","direction":"平多","firstEntryFill":{"kind":"entry","price":"1","quantity":"1"}}`)
+		second := fixture.send(http.MethodPost, "/contract-trade-records",
+			`{"symbol":"BTCUSDT","direction":"long","firstEntryFill":{"kind":"entry","price":"1","quantity":"1"}}`)
+
+		assert.Equal(t, http.StatusBadRequest, notJson.Code)
+		assert.Equal(t, http.StatusBadRequest, ruleBreak.Code)
+		assert.Contains(t, ruleBreak.Body.String(), "方向只有做多")
+		assert.Equal(t, http.StatusConflict, second.Code)
+		assert.Contains(t, second.Body.String(), "#27")
+		assert.Contains(t, second.Body.String(), `"openTradeId":27`)
+	})
+}
+
+func TestContractTradeRecordHandler_ContractTradeRouterReportsARacingSecondTradeWithoutAnIdentifier(t *testing.T) {
+	fixture := newContractTradeRouterUnderTest(t)
+	fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Once()
+	fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(ContractTradeRecord{}, false, nil).Once()
+	fixture.contractTradeRecordRepository.EXPECT().Create(mock.Anything, mock.Anything).
+		Return(ContractTradeRecord{}, ContractTradeOpenPositionExists("BTCUSDT", "做多", 0)).Once()
+
+	response := fixture.send(http.MethodPost, "/contract-trade-records",
+		`{"symbol":"BTCUSDT","direction":"long","firstEntryFill":{"kind":"entry","price":"1","quantity":"1"}}`)
+
+	assert.Equal(t, http.StatusConflict, response.Code)
+	assert.NotContains(t, response.Body.String(), "openTradeId")
+}
+
+func TestContractTradeRecordHandler_ContractTradeRouterReads(t *testing.T) {
+	t.Run("the list narrows by the query and falls back on an unreadable limit", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.contractTradeRecordRepository.EXPECT().ListPageByOwner(mock.Anything, testsupport.SignedInViewerID, TradeListFilterVo{
+			Status: "closed", Symbol: "ETHUSDT", Limit: 20,
+		}).Return([]ContractTradeRecord{}, int64(0), nil).Once()
+
+		response := fixture.send(http.MethodGet, "/contract-trade-records?status=closed&symbol=ethusdt&limit=many", "")
+
+		require.Equal(t, http.StatusOK, response.Code)
+		assert.JSONEq(t, `{"trades":[],"totalCount":0}`, response.Body.String())
+	})
+
+	t.Run("an unknown status or period answers 400", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+
+		status := fixture.send(http.MethodGet, "/contract-trade-records?status=planned", "")
+		period := fixture.send(http.MethodGet, "/contract-trade-records/statistics?period=1y", "")
+
+		assert.Equal(t, http.StatusBadRequest, status.Code)
+		assert.Equal(t, http.StatusBadRequest, period.Code)
+	})
+
+	t.Run("statistics answer for the period asked", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.contractTradeRecordRepository.EXPECT().ListClosedByOwner(mock.Anything, testsupport.SignedInViewerID, (*time.Time)(nil)).Return(nil, nil).Once()
+
+		response := fixture.send(http.MethodGet, "/contract-trade-records/statistics?period=all", "")
+
+		require.Equal(t, http.StatusOK, response.Code)
+		assert.Contains(t, response.Body.String(), `"period":"all"`)
+		assert.Contains(t, response.Body.String(), `"winRate":null`)
+	})
+
+	t.Run("a journal link answers what it fills in", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "k3y").
+			Return(strategybot.StrategyBotRunRecord{StrategyBotID: 3, Symbol: "BTCUSDT", RunNumber: 412, SuggestedDirection: "long"}, true, nil).Once()
+		fixture.strategyBotRepository.EXPECT().FindByID(mock.Anything, uint(3)).
+			Return(strategybot.StrategyBot{ID: 3, OwnerID: testsupport.SignedInViewerID, WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}},
+				MarketDataKind: string(market.MarketDataKindContractKCandle)}, nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(ContractTradeRecord{}, false, nil).Once()
+
+		response := fixture.send(http.MethodGet, "/contract-trade-records/journal-links/k3y", "")
+
+		require.Equal(t, http.StatusOK, response.Code)
+		assert.Contains(t, response.Body.String(), `"mode":"newTrade"`)
+		assert.Contains(t, response.Body.String(), `"runNumber":412`)
+	})
+
+	t.Run("a forgotten journal link answers 404", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(mock.Anything, "gone").
+			Return(strategybot.StrategyBotRunRecord{}, false, nil).Once()
+
+		response := fixture.send(http.MethodGet, "/contract-trade-records/journal-links/gone", "")
+
+		assert.Equal(t, http.StatusNotFound, response.Code)
+		assert.Contains(t, response.Body.String(), "這一輪的建議已不在紀錄中")
+	})
+
+	t.Run("a trade answers 200, somebody else's 404, a failed read 502 and a bad identifier 400", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(anOpenTradeOf(testsupport.SignedInViewerID), nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(28)).Return(anOpenTradeOf(99), nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(29)).Return(ContractTradeRecord{}, context.DeadlineExceeded).Once()
+
+		found := fixture.send(http.MethodGet, "/contract-trade-records/27", "")
+		strangers := fixture.send(http.MethodGet, "/contract-trade-records/28", "")
+		failed := fixture.send(http.MethodGet, "/contract-trade-records/29", "")
+		unreadable := fixture.send(http.MethodGet, "/contract-trade-records/abc", "")
+
+		assert.Equal(t, http.StatusOK, found.Code)
+		assert.Contains(t, found.Body.String(), `"symbol":"BTCUSDT"`)
+		assert.Equal(t, http.StatusNotFound, strangers.Code)
+		assert.Equal(t, http.StatusBadGateway, failed.Code)
+		assert.Equal(t, http.StatusBadRequest, unreadable.Code)
+	})
+
+	t.Run("a comparison for a strategy that is not the person's answers 404", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.contractTradeRecordRepository.EXPECT().ListClosedByOwnerAndTradingStrategy(mock.Anything, testsupport.SignedInViewerID, uint(12)).Return(nil, nil).Once()
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(12)).Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(12)).Once()
+
+		response := fixture.send(http.MethodGet, "/trading-strategies/12/contract-trade-comparison", "")
+		unreadable := fixture.send(http.MethodGet, "/trading-strategies/zero/contract-trade-comparison", "")
+
+		assert.Equal(t, http.StatusNotFound, response.Code)
+		assert.Equal(t, http.StatusBadRequest, unreadable.Code)
+	})
+
+	t.Run("a comparison with nothing closed answers 200", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.contractTradeRecordRepository.EXPECT().ListClosedByOwnerAndTradingStrategy(mock.Anything, testsupport.SignedInViewerID, uint(12)).Return(nil, nil).Once()
+		fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(12)).
+			Return(tradingstrategy.TradingStrategy{ID: 12, OwnerID: testsupport.SignedInViewerID, Name: "BTC 趨勢跟隨", MarketDataKind: "contractKCandle"}, nil).Once()
+
+		response := fixture.send(http.MethodGet, "/trading-strategies/12/contract-trade-comparison", "")
+
+		require.Equal(t, http.StatusOK, response.Code)
+		assert.Contains(t, response.Body.String(), `"noClosedTrades":true`)
+	})
+}
+
+func TestContractTradeRecordHandler_ContractTradeRouterChanges(t *testing.T) {
+	t.Run("each change answers the trade as it now stands", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		stored := anOpenTradeOf(testsupport.SignedInViewerID)
+		stored.Fills = append(stored.Fills, ContractTradeFill{
+			ID: 2, Kind: "entry", FilledAt: stored.OpenedAt.Add(time.Minute), Price: decimal.RequireFromString("97960"),
+			Quantity: decimal.RequireFromString("0.021"), Liquidity: "taker",
+		})
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(stored, nil).Maybe()
+		fixture.contractTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(echoingSave).Maybe()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+
+		requests := []struct {
+			method string
+			path   string
+			body   string
+		}{
+			{http.MethodPost, "/contract-trade-records/27/fills", `{"kind":"entry","price":"97000","quantity":"0.01"}`},
+			{http.MethodPut, "/contract-trade-records/27/fills/1", `{"kind":"entry","filledAt":"2026-09-27T09:00:00Z","price":"97900","quantity":"0.03"}`},
+			{http.MethodDelete, "/contract-trade-records/27/fills/2", ``},
+			{http.MethodPut, "/contract-trade-records/27/plan", `{"plannedStopLossPrice":"96380","entryReason":"突破"}`},
+			{http.MethodPost, "/contract-trade-records/27/notes", `{"content":"加碼太急"}`},
+			{http.MethodPut, "/contract-trade-records/27/setup-tags", `{"setupTagIds":[]}`},
+		}
+
+		for _, request := range requests {
+			response := fixture.send(request.method, request.path, request.body)
+
+			assert.Equal(t, http.StatusOK, response.Code, request.path)
+			assert.Contains(t, response.Body.String(), `"id":27`, request.path)
+		}
+	})
+
+	t.Run("reviewing an open trade answers 400, and a bad body or identifier answers 400", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(anOpenTradeOf(testsupport.SignedInViewerID), nil).Maybe()
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+
+		cases := []struct {
+			method string
+			path   string
+			body   string
+		}{
+			{http.MethodPut, "/contract-trade-records/27/review", `{"executionScore":4}`},
+			{http.MethodPut, "/contract-trade-records/27/review", `{`},
+			{http.MethodPost, "/contract-trade-records/27/fills", `{`},
+			{http.MethodPut, "/contract-trade-records/27/fills/1", `{`},
+			{http.MethodPut, "/contract-trade-records/27/plan", `{`},
+			{http.MethodPost, "/contract-trade-records/27/notes", `{`},
+			{http.MethodPut, "/contract-trade-records/27/setup-tags", `{`},
+			{http.MethodPut, "/contract-trade-records/27/fills/0", `{}`},
+			{http.MethodDelete, "/contract-trade-records/27/fills/x", ``},
+			{http.MethodPost, "/contract-trade-records/0/fills", `{}`},
+			{http.MethodPut, "/contract-trade-records/x/fills/1", `{}`},
+			{http.MethodDelete, "/contract-trade-records/x/fills/1", ``},
+			{http.MethodPut, "/contract-trade-records/x/plan", `{}`},
+			{http.MethodPost, "/contract-trade-records/x/notes", `{}`},
+			{http.MethodPut, "/contract-trade-records/x/review", `{}`},
+			{http.MethodPut, "/contract-trade-records/x/setup-tags", `{}`},
+			{http.MethodDelete, "/contract-trade-records/x", ``},
+		}
+
+		for _, testCase := range cases {
+			response := fixture.send(testCase.method, testCase.path, testCase.body)
+
+			assert.Equal(t, http.StatusBadRequest, response.Code, testCase.method+" "+testCase.path+" "+testCase.body)
+		}
+	})
+
+	t.Run("a closed trade's plan answers 400 and deleting answers 204", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		closed := anOpenTradeOf(testsupport.SignedInViewerID)
+		closedAt := tradeRouterNow
+		closed.Status = "closed"
+		closed.ClosedAt = &closedAt
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(closed, nil).Times(3)
+		fixture.contractTradeRecordRepository.EXPECT().MarkDeleted(mock.Anything, uint(27), mock.Anything).Return(nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().MarkDeleted(mock.Anything, uint(27), mock.Anything).Return(context.DeadlineExceeded).Once()
+
+		locked := fixture.send(http.MethodPut, "/contract-trade-records/27/plan", `{"plannedStopLossPrice":"96380"}`)
+		deleted := fixture.send(http.MethodDelete, "/contract-trade-records/27", ``)
+		failed := fixture.send(http.MethodDelete, "/contract-trade-records/27", ``)
+
+		assert.Equal(t, http.StatusBadRequest, locked.Code)
+		assert.Contains(t, locked.Body.String(), "平倉後計畫已鎖定")
+		assert.Equal(t, http.StatusNoContent, deleted.Code)
+		assert.Equal(t, http.StatusBadGateway, failed.Code)
+	})
+}
+
+func TestContractTradeRecordHandler_ContractTradeRouterTakesSeveralFillsAtOnce(t *testing.T) {
+	t.Run("a batch answers the trade as it now stands, and a bad batch, body or trade is refused", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(27)).Return(anOpenTradeOf(testsupport.SignedInViewerID), nil).Maybe()
+		fixture.contractTradeRecordRepository.EXPECT().FindByID(mock.Anything, uint(99)).Return(anOpenTradeOf(testsupport.SignedInViewerID+1), nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().Save(mock.Anything, mock.Anything).RunAndReturn(echoingSave).Once()
+
+		cases := []struct {
+			name         string
+			path         string
+			body         string
+			expectedCode int
+		}{
+			{"two fills", "/contract-trade-records/27/fills/batch", `{"fills":[{"kind":"entry","price":"97960","quantity":"0.01"},{"kind":"exit","price":"98000","quantity":"0.04"}]}`, http.StatusOK},
+			{"no fills", "/contract-trade-records/27/fills/batch", `{"fills":[]}`, http.StatusBadRequest},
+			{"not json", "/contract-trade-records/27/fills/batch", `{`, http.StatusBadRequest},
+			{"an unreadable identifier", "/contract-trade-records/x/fills/batch", `{"fills":[{"kind":"entry","price":"97960","quantity":"0.01"}]}`, http.StatusBadRequest},
+			{"somebody else's trade", "/contract-trade-records/99/fills/batch", `{"fills":[{"kind":"entry","price":"97960","quantity":"0.01"}]}`, http.StatusNotFound},
+		}
+
+		for _, testCase := range cases {
+			response := fixture.send(http.MethodPost, testCase.path, testCase.body)
+
+			assert.Equal(t, testCase.expectedCode, response.Code, testCase.name)
+		}
+	})
+
+	t.Run("a new trade may carry further fills, stored with it", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.tradeTagRepository.EXPECT().ListByIDs(mock.Anything, mock.Anything).Return(nil, nil).Maybe()
+		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(ContractTradeRecord{}, false, nil).Once()
+		fixture.contractTradeRecordRepository.EXPECT().Create(mock.Anything, mock.Anything).
+			RunAndReturn(func(_ context.Context, record ContractTradeRecord) (ContractTradeRecord, error) {
+				record.ID = 31
+				return record, nil
+			}).Once()
+
+		response := fixture.send(http.MethodPost, "/contract-trade-records", `{"symbol":"BTCUSDT","direction":"long","firstEntryFill":{"kind":"entry","price":"97905","quantity":"0.03"},"additionalFills":[{"kind":"entry","price":"97960","quantity":"0.01"}]}`)
+
+		require.Equal(t, http.StatusCreated, response.Code)
+		assert.Contains(t, response.Body.String(), `"position":"0.04"`)
+	})
+}

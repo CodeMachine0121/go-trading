@@ -1,0 +1,128 @@
+package binance
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/url"
+	"strconv"
+	"time"
+
+	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
+)
+
+const fundingRatePageLimit = 1000
+
+// earliestFundingRateSettlement stands in for "from the start" because the venue treats a zero start time as absent and
+// returns the latest page.
+var earliestFundingRateSettlement = time.Date(2019, 1, 1, 0, 0, 0, 0, time.UTC)
+
+// binanceFundingRateSettlement's mark price is empty on the oldest settlements.
+type binanceFundingRateSettlement struct {
+	Symbol      string `json:"symbol"`
+	FundingTime int64  `json:"fundingTime"`
+	FundingRate string `json:"fundingRate"`
+	MarkPrice   string `json:"markPrice"`
+}
+
+// BinanceContractFundingRateProxy fetches funding rate settlements; it shares the contract K candles' pacer because the
+// venue counts both against one budget.
+type BinanceContractFundingRateProxy struct {
+	fundingRateUrl string
+	source         binancePublicSource
+}
+
+func NewBinanceContractFundingRateProxy(
+	fundingRateUrl string, requestTimeout time.Duration, pacer venuehttp.RequestPacer,
+) *BinanceContractFundingRateProxy {
+	return &BinanceContractFundingRateProxy{
+		fundingRateUrl: fundingRateUrl,
+		source: binancePublicSource{
+			name: "contract funding rate source", httpClient: venuehttp.NewHttpClient(requestTimeout), pacer: pacer,
+		},
+	}
+}
+
+// FetchFundingRateSettlements returns every settlement strictly after the given moment, oldest first, across as many
+// pages as needed.
+func (p *BinanceContractFundingRateProxy) FetchFundingRateSettlements(
+	ctx context.Context, symbol string, after time.Time,
+) ([]contractmarketdata.ContractFundingRateSettlementVo, error) {
+	nextStartTime := earliestFundingRateSettlement
+	if !after.IsZero() {
+		// The venue's start is inclusive and the caller already has the settlement at `after`.
+		nextStartTime = after.Add(time.Millisecond)
+	}
+
+	settlements := make([]contractmarketdata.ContractFundingRateSettlementVo, 0)
+	for {
+		queryValues := url.Values{}
+		queryValues.Set("symbol", symbol)
+		queryValues.Set("startTime", strconv.FormatInt(nextStartTime.UnixMilli(), 10))
+		queryValues.Set("limit", strconv.Itoa(fundingRatePageLimit))
+		response, err := p.source.open(
+			ctx, p.fundingRateUrl+"?"+queryValues.Encode(), symbol)
+		if err != nil {
+			return nil, err
+		}
+
+		var page []binanceFundingRateSettlement
+		err = json.NewDecoder(response.Body).Decode(&page)
+		// Closed here rather than deferred, so no page stays open while the next is fetched.
+		_ = response.Body.Close()
+		if err != nil {
+			return nil, fmt.Errorf("read contract funding rate answer for %s: %w", symbol,
+				wiretypename.Keep(err, wiretypename.MarketData))
+		}
+
+		for _, reportedSettlement := range page {
+			settlement, convertError := reportedSettlement.toContractFundingRateSettlementVo(symbol)
+			if convertError != nil {
+				return nil, convertError
+			}
+			settlements = append(settlements, settlement)
+		}
+
+		// A short page is the last; a page that does not advance past the start also stops the loop.
+		if len(page) < fundingRatePageLimit {
+			return settlements, nil
+		}
+
+		lastSettlementTime := time.UnixMilli(page[len(page)-1].FundingTime).UTC()
+		if !lastSettlementTime.After(nextStartTime) {
+			return settlements, nil
+		}
+		nextStartTime = lastSettlementTime.Add(time.Millisecond)
+	}
+}
+
+func (b binanceFundingRateSettlement) toContractFundingRateSettlementVo(
+	symbol string,
+) (contractmarketdata.ContractFundingRateSettlementVo, error) {
+	fundingRate, err := decimal.NewFromString(b.FundingRate)
+	if err != nil {
+		return contractmarketdata.ContractFundingRateSettlementVo{}, fmt.Errorf(
+			"read funding rate for %s: %w", symbol, err)
+	}
+
+	markPrice := decimal.NullDecimal{}
+	if b.MarkPrice != "" {
+		parsedMarkPrice, markPriceError := decimal.NewFromString(b.MarkPrice)
+		if markPriceError != nil {
+			return contractmarketdata.ContractFundingRateSettlementVo{}, fmt.Errorf(
+				"read settlement mark price for %s: %w", symbol, markPriceError)
+		}
+		markPrice = decimal.NewNullDecimal(parsedMarkPrice)
+	}
+
+	return contractmarketdata.ContractFundingRateSettlementVo{
+		Symbol:         symbol,
+		SettlementTime: time.UnixMilli(b.FundingTime).UTC(),
+		FundingRate:    fundingRate,
+		MarkPrice:      markPrice,
+	}, nil
+}

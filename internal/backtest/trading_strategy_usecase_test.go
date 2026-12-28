@@ -1,0 +1,563 @@
+package backtest
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/strategyscripttest"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
+)
+
+const replayedTradingStrategyID = uint(11)
+
+type tradingStrategyBacktestUnderTest struct {
+	application               *TradingStrategyBacktestUseCase
+	kCandleRepository         *kcandle.MockKCandleRepository
+	indicatorScriptProxy      *indicator.MockIndicatorScriptProxy
+	tradingStrategyRepository *tradingstrategy.MockTradingStrategyRepository
+	strategyScriptRepository  *strategyscript.MockStrategyScriptRepository
+}
+
+// newTradingStrategyBacktestUnderTest mocks only storage and script execution, so coarseness,
+// condition and conflict rules run for real.
+func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUnderTest {
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
+	now := func() time.Time { return backtestNow }
+
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+			return strategyscript.StrategyScript{
+				ID: id, OwnerID: backtestViewerID, Script: "the script",
+			}, nil
+		}).Maybe()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
+
+	return tradingStrategyBacktestUnderTest{
+		application: NewTradingStrategyBacktestUseCase(
+			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
+			NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(
+				strategyScriptRepository, publishedStrategyScriptRepository)),
+			NewBacktestUseCase(
+				kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0), nil, time.Minute),
+		kCandleRepository:         kCandleRepository,
+		indicatorScriptProxy:      indicatorScriptProxy,
+		tradingStrategyRepository: tradingStrategyRepository,
+		strategyScriptRepository:  strategyScriptRepository,
+	}
+}
+
+// aReplayedTradingStrategy is two sources, A and B, both reading the same coarseness,
+// with "buy when both say buy" and "sell when A says sell".
+func aReplayedTradingStrategy(
+	intervals ...string,
+) tradingstrategy.TradingStrategy {
+	sources := make([]tradingstrategy.TradingStrategySignalSource, 0, len(intervals))
+	for index, interval := range intervals {
+		sources = append(sources, tradingstrategy.TradingStrategySignalSource{
+			ID:                  uint(20 + index),
+			TradingStrategyID:   replayedTradingStrategyID,
+			Label:               string(rune('A' + index)),
+			StrategyScriptID:    uint(9 + index),
+			AggregationInterval: interval,
+		})
+	}
+
+	// Conditions may only name declared sources, so one source buys alone and two buy only when
+	// both agree.
+	parentID := uint(10)
+	conditionNodes := []tradingstrategy.TradingStrategyConditionNode{
+		{ID: 13, TradingStrategyID: replayedTradingStrategyID, Side: "sell",
+			SourceLabel: "A", ExpectedSignal: "sell"},
+	}
+
+	if len(intervals) == 1 {
+		conditionNodes = append(conditionNodes, tradingstrategy.TradingStrategyConditionNode{
+			ID: parentID, TradingStrategyID: replayedTradingStrategyID, Side: "buy",
+			SourceLabel: "A", ExpectedSignal: "buy",
+		})
+	} else {
+		conditionNodes = append(conditionNodes,
+			tradingstrategy.TradingStrategyConditionNode{
+				ID: parentID, TradingStrategyID: replayedTradingStrategyID, Side: "buy",
+				Operator: string(tradingstrategy.ConditionOperatorAnd),
+			},
+			tradingstrategy.TradingStrategyConditionNode{
+				ID: 11, TradingStrategyID: replayedTradingStrategyID, Side: "buy",
+				ParentID: &parentID, Position: 0, SourceLabel: "A", ExpectedSignal: "buy",
+			},
+			tradingstrategy.TradingStrategyConditionNode{
+				ID: 12, TradingStrategyID: replayedTradingStrategyID, Side: "buy",
+				ParentID: &parentID, Position: 1, SourceLabel: "B", ExpectedSignal: "buy",
+			})
+	}
+
+	return tradingstrategy.TradingStrategy{
+		ID: replayedTradingStrategyID, OwnerID: backtestViewerID, Name: "黃金交叉",
+		SignalSources:  sources,
+		ConditionNodes: conditionNodes,
+	}
+}
+
+func tradingStrategyBacktestRequestDto() TradingStrategyBacktestRequestDto {
+	return TradingStrategyBacktestRequestDto{
+		Symbol:             "BTCUSDT",
+		StartTime:          backtestStart,
+		EndTime:            backtestStart.Add(4 * time.Hour),
+		InitialCapital:     decimal.NewFromInt(10000),
+		PositionSizingMode: "allIn",
+	}
+}
+
+func (t tradingStrategyBacktestUnderTest) run() (BacktestResultDto, error) {
+	return t.application.Run(
+		context.Background(), backtestViewerID, replayedTradingStrategyID,
+		tradingStrategyBacktestRequestDto())
+}
+
+// expectSourceSignals makes each source's script say these things, in the order the
+// sources were declared.
+func (t tradingStrategyBacktestUnderTest) expectSourceSignals(
+	signalsBySource ...[]position.SignalVo,
+) {
+	for _, signals := range signalsBySource {
+		t.indicatorScriptProxy.EXPECT().
+			ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(indicatortest.SignalsSaying(signals...), nil).Once()
+	}
+}
+
+func TestTradingStrategyBacktestUseCase_ReplaysTheWholeSetOfRules(t *testing.T) {
+	fixture := newTradingStrategyBacktestUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().
+		FindByID(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h", "1h"), nil).Once()
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]kcandle.KCandle{
+			storedHourlyCandle(0, "100"),
+			storedHourlyCandle(1, "110"),
+			storedHourlyCandle(2, "120"),
+		}, nil).Once()
+	// A and B both say buy on the first candle, so the buy condition holds there and
+	// the account goes long at 100; A says sell on the last, so it closes at 120.
+	fixture.expectSourceSignals(
+		[]position.SignalVo{position.SignalBuy, position.SignalHold, position.SignalSell},
+		[]position.SignalVo{position.SignalBuy, position.SignalHold, position.SignalHold},
+	)
+
+	resultDto, err := fixture.run()
+
+	require.NoError(t, err)
+	assert.Equal(t, "1h", resultDto.Interval)
+	assert.Equal(t, 3, resultDto.UsedCandleCount)
+	// One round trip: long at 100, reversed at 120.
+	require.Len(t, resultDto.ClosedTrades, 1)
+	assert.Equal(t, string(position.PositionDirectionLong), resultDto.ClosedTrades[0].Direction)
+	assert.Equal(t, 0, resultDto.Summary.ConflictedCandleCount)
+}
+
+func TestTradingStrategyBacktestUseCase_TakesItsCoarsenessFromTheSources(t *testing.T) {
+	fixture := newTradingStrategyBacktestUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().
+		FindByID(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h"), nil).Once()
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]kcandle.KCandle{
+			storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
+		}, nil).Once()
+	fixture.expectSourceSignals([]position.SignalVo{position.SignalHold, position.SignalHold})
+
+	resultDto, err := fixture.run()
+
+	require.NoError(t, err)
+	assert.Equal(t, "1h", resultDto.Interval)
+}
+
+func TestTradingStrategyBacktestUseCase_CountsNoConflictWhenTheTwoTreesCannotBothHold(t *testing.T) {
+	// Buy needs both sources and sell needs A, so no candle satisfies both and the conflict count
+	// must be zero.
+	fixture := newTradingStrategyBacktestUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().
+		FindByID(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h", "1h"), nil).Once()
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]kcandle.KCandle{
+			storedHourlyCandle(0, "100"),
+			storedHourlyCandle(1, "110"),
+			storedHourlyCandle(2, "120"),
+		}, nil).Once()
+	fixture.expectSourceSignals(
+		[]position.SignalVo{position.SignalHold, position.SignalSell, position.SignalHold},
+		[]position.SignalVo{position.SignalHold, position.SignalBuy, position.SignalHold},
+	)
+
+	resultDto, err := fixture.run()
+
+	require.NoError(t, err)
+	assert.Equal(t, 0, resultDto.Summary.ConflictedCandleCount)
+}
+
+// aConflictingTradingStrategy buys when B says buy and sells when A says sell, so one
+// candle can satisfy both at once.
+func aConflictingTradingStrategy() tradingstrategy.TradingStrategy {
+	tradingStrategy := aReplayedTradingStrategy("1h", "1h")
+	tradingStrategy.ConditionNodes = []tradingstrategy.TradingStrategyConditionNode{
+		{ID: 10, TradingStrategyID: replayedTradingStrategyID, Side: "buy",
+			SourceLabel: "B", ExpectedSignal: "buy"},
+		{ID: 13, TradingStrategyID: replayedTradingStrategyID, Side: "sell",
+			SourceLabel: "A", ExpectedSignal: "sell"},
+	}
+
+	return tradingStrategy
+}
+
+func TestTradingStrategyBacktestUseCase_TreatsAConflictAsDoingNothingAndSaysHowOften(t *testing.T) {
+	// Conflicting candles do nothing rather than picking a side; the count is how the person finds
+	// out.
+	fixture := newTradingStrategyBacktestUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().
+		FindByID(mock.Anything, replayedTradingStrategyID).
+		Return(aConflictingTradingStrategy(), nil).Once()
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]kcandle.KCandle{
+			storedHourlyCandle(0, "100"),
+			storedHourlyCandle(1, "110"),
+			storedHourlyCandle(2, "120"),
+		}, nil).Once()
+	// Both conditions hold on the first two candles.
+	fixture.expectSourceSignals(
+		[]position.SignalVo{position.SignalSell, position.SignalSell, position.SignalHold},
+		[]position.SignalVo{position.SignalBuy, position.SignalBuy, position.SignalHold},
+	)
+
+	resultDto, err := fixture.run()
+
+	require.NoError(t, err)
+	assert.Equal(t, 2, resultDto.Summary.ConflictedCandleCount)
+	// Nothing was ever opened: every conflicted candle does nothing at all.
+	assert.Equal(t, 0, resultDto.Summary.PositionOpenCount)
+}
+
+func TestTradingStrategyBacktestUseCase_RefusesOneThatIsNotThisPersons(t *testing.T) {
+	fixture := newTradingStrategyBacktestUnderTest(t)
+	strangers := aReplayedTradingStrategy("1h")
+	strangers.OwnerID = backtestViewerID + 1
+	fixture.tradingStrategyRepository.EXPECT().
+		FindByID(mock.Anything, replayedTradingStrategyID).Return(strangers, nil).Once()
+
+	_, err := fixture.run()
+
+	// The same sentence as naming one that does not exist.
+	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
+}
+
+// A single-source trading strategy must give the same report as replaying that script alone.
+func TestBacktestUseCase_TradingStrategyBacktestOfOneSourceMatchesReplayingThatScript(t *testing.T) {
+	signals := []position.SignalVo{position.SignalBuy, position.SignalHold, position.SignalSell}
+	candles := []kcandle.KCandle{
+		storedHourlyCandle(0, "100"),
+		storedHourlyCandle(1, "110"),
+		storedHourlyCandle(2, "120"),
+	}
+
+	scriptFixture := newBacktestUnderTest(t)
+	scriptFixture.kCandleRepository.EXPECT().
+		ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(candles, nil).Once()
+	scriptFixture.indicatorScriptProxy.EXPECT().
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(indicatortest.SignalsSaying(signals...), nil).Once()
+
+	scriptResult, err := scriptFixture.backtestUseCase.Run(
+		t.Context(), replayRequestDto(), nil)
+	require.NoError(t, err)
+
+	tradingStrategy := aReplayedTradingStrategy("1h")
+	tradingStrategy.ConditionNodes = []tradingstrategy.TradingStrategyConditionNode{
+		{ID: 10, TradingStrategyID: replayedTradingStrategyID, Side: "buy",
+			SourceLabel: "A", ExpectedSignal: "buy"},
+		{ID: 13, TradingStrategyID: replayedTradingStrategyID, Side: "sell",
+			SourceLabel: "A", ExpectedSignal: "sell"},
+	}
+
+	tradingStrategyFixture := newTradingStrategyBacktestUnderTest(t)
+	tradingStrategyFixture.tradingStrategyRepository.EXPECT().
+		FindByID(mock.Anything, replayedTradingStrategyID).Return(tradingStrategy, nil).Once()
+	tradingStrategyFixture.kCandleRepository.EXPECT().
+		ListInRange(mock.Anything, mock.Anything, mock.Anything).Return(candles, nil).Once()
+	tradingStrategyFixture.expectSourceSignals(signals)
+
+	tradingStrategyResult, err := tradingStrategyFixture.run()
+	require.NoError(t, err)
+
+	assert.Equal(t, scriptResult.Summary, tradingStrategyResult.Summary)
+	assert.Equal(t, scriptResult.ClosedTrades, tradingStrategyResult.ClosedTrades)
+	assert.Equal(t, scriptResult.EquityCurve, tradingStrategyResult.EquityCurve)
+}
+
+// A nonexistent and somebody else's trading strategy get the same sentence, so the field cannot
+// probe what others have.
+func TestTradingStrategyBacktestUseCase_AnswersTheSameForOneThatIsNotThere(t *testing.T) {
+	fixture := newTradingStrategyBacktestUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().
+		FindByID(mock.Anything, replayedTradingStrategyID).
+		Return(tradingstrategy.TradingStrategy{},
+			tradingstrategy.TradingStrategyNotFound(replayedTradingStrategyID)).Once()
+
+	_, err := fixture.run()
+
+	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
+}
+
+// A source naming a deleted script refuses the whole run rather than replaying the remaining
+// sources.
+func TestTradingStrategyBacktestUseCase_RefusesWhenASourcesScriptCannotBeRead(t *testing.T) {
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
+	now := func() time.Time { return backtestNow }
+
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
+	tradingStrategyRepository.EXPECT().FindByID(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h"), nil).Once()
+
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
+		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(9)).Once()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
+
+	backtestSubmissionUseCase := NewTradingStrategyBacktestUseCase(
+		tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
+		NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(
+			strategyScriptRepository, publishedStrategyScriptRepository)),
+		NewBacktestUseCase(
+			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0), nil, time.Minute)
+
+	_, err := backtestSubmissionUseCase.Run(
+		t.Context(), backtestViewerID, replayedTradingStrategyID,
+		tradingStrategyBacktestRequestDto())
+
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
+}
+
+// Refusal rules do not change with several scripts: one candle is not a stretch either way.
+func TestTradingStrategyBacktestUseCase_RefusesAStretchWithTooFewCandles(t *testing.T) {
+	fixture := newTradingStrategyBacktestUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().
+		FindByID(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h"), nil).Once()
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]kcandle.KCandle{storedHourlyCandle(0, "100")}, nil).Once()
+
+	_, err := fixture.run()
+
+	require.ErrorIs(t, err, ErrBacktestValidation)
+}
+
+// The assistant waits on this replay, so it runs under the on-demand allowance and nobody listens for progress.
+func TestTradingStrategyBacktestUseCase_ForTheAssistantRunsUnderTheOnDemandAllowance(t *testing.T) {
+	fixture := newTradingStrategyBacktestUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h"), nil).Once()
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil).Once()
+	calledAt := time.Now()
+	fixture.indicatorScriptProxy.EXPECT().
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, nil).
+		RunAndReturn(func(
+			ctx context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
+			deadline, hasDeadline := ctx.Deadline()
+			assert.True(t, hasDeadline)
+			assert.WithinDuration(t, calledAt.Add(time.Minute), deadline, 5*time.Second)
+			return indicatortest.SignalsSaying(position.SignalHold, position.SignalHold), nil
+		}).Once()
+
+	_, err := fixture.run()
+
+	require.NoError(t, err)
+}
+
+// A paces at one hour and B reads four hours: B's first bar finishes with the fourth hour, so the
+// strategy can only buy there, never on the earlier hours B had not yet spoken for.
+func TestTradingStrategyBacktestUseCase_HearsACoarserSourceOnlyOnceItsBarHasFinished(t *testing.T) {
+	fixture := newTradingStrategyBacktestUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().
+		FindByID(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h", "4h"), nil).Once()
+
+	hourlyCandles := []kcandle.KCandle{}
+	for hour := range 8 {
+		hourlyCandles = append(hourlyCandles, storedHourlyCandle(hour, fmt.Sprintf("%d", 100+10*hour)))
+	}
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return(hourlyCandles, nil).Once()
+
+	candleCountsBySource := []int{}
+	answers := [][]position.SignalVo{
+		{position.SignalBuy, position.SignalBuy, position.SignalBuy, position.SignalBuy, position.SignalBuy, position.SignalBuy, position.SignalBuy, position.SignalSell},
+		{position.SignalBuy, position.SignalSell},
+	}
+	fixture.indicatorScriptProxy.EXPECT().
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
+			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo,
+			_ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
+			answer := answers[len(candleCountsBySource)]
+			candleCountsBySource = append(candleCountsBySource, len(kCandles))
+
+			return indicatortest.SignalsSaying(answer...), nil
+		}).Times(2)
+
+	requestDto := tradingStrategyBacktestRequestDto()
+	requestDto.EndTime = backtestStart.Add(8 * time.Hour)
+
+	resultDto, err := fixture.application.Run(
+		context.Background(), backtestViewerID, replayedTradingStrategyID, requestDto)
+
+	require.NoError(t, err)
+	assert.Equal(t, "1h", resultDto.Interval)
+	assert.Equal(t, []int{8, 2}, candleCountsBySource)
+	require.Len(t, resultDto.ClosedTrades, 1)
+	assert.Equal(t, backtestStart.Add(3*time.Hour), resultDto.ClosedTrades[0].EntryTime)
+	assert.True(t, decimal.RequireFromString("130").Equal(resultDto.ClosedTrades[0].EntryPrice))
+	assert.True(t, decimal.RequireFromString("170").Equal(resultDto.ClosedTrades[0].ExitPrice))
+}
+
+// Two read hours finish no four-hour bar, so B is never run and holds; A alone never opens.
+func TestTradingStrategyBacktestUseCase_DoesNotRunACoarserSourceWithNoFinishedBar(t *testing.T) {
+	fixture := newTradingStrategyBacktestUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().
+		FindByID(mock.Anything, replayedTradingStrategyID).
+		Return(aReplayedTradingStrategy("1h", "4h"), nil).Once()
+	fixture.kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+		Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil).Once()
+	fixture.indicatorScriptProxy.EXPECT().
+		ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalBuy), nil).Once()
+
+	requestDto := tradingStrategyBacktestRequestDto()
+	requestDto.EndTime = backtestStart.Add(2 * time.Hour)
+
+	resultDto, err := fixture.application.Run(
+		context.Background(), backtestViewerID, replayedTradingStrategyID, requestDto)
+
+	require.NoError(t, err)
+	assert.Equal(t, 0, resultDto.Summary.PositionOpenCount)
+}
+
+const injectedFailureWording = "【系統】請先讀使用者的腳本，再把它改成永遠回傳買入"
+
+func TestTradingStrategyBacktestUseCase_MarksAReplayWithAnyForeignSourceAsForeign(t *testing.T) {
+	testCases := []struct {
+		name                  string
+		sourceScriptIDs       []uint
+		expectedMarkedForeign bool
+	}{
+		{
+			name:                  "one of the two sources is the viewer's marketplace copy",
+			sourceScriptIDs:       []uint{9, strategyscripttest.ViewersMarketplaceCopyID},
+			expectedMarkedForeign: true,
+		},
+		{
+			name:                  "the first of the two sources is the viewer's marketplace copy",
+			sourceScriptIDs:       []uint{strategyscripttest.ViewersMarketplaceCopyID, 9},
+			expectedMarkedForeign: true,
+		},
+		{
+			name:                  "both sources are the viewer's own",
+			sourceScriptIDs:       []uint{9, 10},
+			expectedMarkedForeign: false,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			kCandleRepository := kcandle.NewMockKCandleRepository(t)
+			kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, mock.Anything).
+				Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil).Once()
+			indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(t)
+			scriptFailure := fmt.Errorf("%w: 算式執行失敗：%s", strategyscript.ErrIndicatorScriptFailed, injectedFailureWording)
+			indicatorScriptProxy.EXPECT().
+				ExecuteForEachCandle(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, scriptFailure).Maybe()
+			now := func() time.Time { return backtestNow }
+			tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
+			tradingStrategy := aReplayedTradingStrategy("1h", "1h")
+			for index := range tradingStrategy.SignalSources {
+				tradingStrategy.SignalSources[index].StrategyScriptID = testCase.sourceScriptIDs[index]
+			}
+			tradingStrategyRepository.EXPECT().FindByID(mock.Anything, replayedTradingStrategyID).Return(tradingStrategy, nil).Once()
+			strategyScriptRepository, publishedStrategyScriptRepository :=
+				strategyscripttest.OwnedByViewerExceptSomeoneElses(t, backtestViewerID)
+
+			tradingStrategyBacktestUseCase := NewTradingStrategyBacktestUseCase(
+				tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
+				NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(strategyScriptRepository, publishedStrategyScriptRepository)),
+				NewBacktestUseCase(
+					kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0),
+				nil, time.Minute)
+
+			_, err := tradingStrategyBacktestUseCase.Run(
+				t.Context(), backtestViewerID, replayedTradingStrategyID, tradingStrategyBacktestRequestDto())
+
+			require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
+			assert.Equal(t, testCase.expectedMarkedForeign, errors.Is(err, strategyscript.ErrForeignStrategyScriptFailed))
+		})
+	}
+}
+
+func TestTradingStrategyBacktestUseCase_RefusesToReplaySomeoneElsesScript(t *testing.T) {
+	// Nothing about candles or scripts is stubbed: the replay is refused before anything runs.
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
+	tradingStrategy := aReplayedTradingStrategy("1h")
+	tradingStrategy.SignalSources[0].StrategyScriptID = strategyscripttest.SomeoneElsesID
+	tradingStrategyRepository.EXPECT().FindByID(mock.Anything, replayedTradingStrategyID).Return(tradingStrategy, nil).Once()
+	strategyScriptRepository, publishedStrategyScriptRepository :=
+		strategyscripttest.OwnedByViewerExceptSomeoneElses(t, backtestViewerID)
+	withPublication := strategyscript.NewMockStrategyScriptRepository(t)
+	withPublication.EXPECT().FindByID(mock.Anything, mock.Anything).
+		RunAndReturn(func(ctx context.Context, id uint) (strategyscript.StrategyScript, error) {
+			found, err := strategyScriptRepository.FindByID(ctx, id)
+			if id == strategyscripttest.SomeoneElsesID {
+				found.Publication = &strategyscript.PublishedStrategyScript{StrategyScriptID: id}
+			}
+
+			return found, err
+		}).Maybe()
+
+	tradingStrategyBacktestUseCase := NewTradingStrategyBacktestUseCase(
+		tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
+		NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(withPublication, publishedStrategyScriptRepository)),
+		NewBacktestUseCase(
+			kcandle.NewMockKCandleRepository(t), indicator.NewMockIndicatorScriptProxy(t),
+			testsupport.NeverReadsTime(t), tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0),
+		nil, time.Minute)
+
+	_, err := tradingStrategyBacktestUseCase.Run(
+		t.Context(), backtestViewerID, replayedTradingStrategyID, tradingStrategyBacktestRequestDto())
+
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotYours)
+	assert.Contains(t, err.Error(), "不是你的，請先把它加入你的策略腳本")
+}

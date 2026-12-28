@@ -1,0 +1,277 @@
+package strategyscript
+
+import (
+	"errors"
+	"math"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/CodeMachine0121/go-trading/internal/user"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
+)
+
+// Deps is what the strategy script feature needs of the rest of the program.
+type Deps struct {
+	// Access is the one way every script run resolves its identifier.
+	Access           *StrategyScriptAccessUseCase
+	StoredScripts    IStrategyScriptRepository
+	PublishedScripts IPublishedStrategyScriptRepository
+
+	// These say what still uses a script.
+	StrategyBots      IStrategyBotReferenceReader
+	TradingStrategies ITradingStrategyNameReader
+	ScreeningProfiles ISymbolScreeningProfileNameReader
+
+	Now            func() time.Time
+	RequiresSignIn gin.HandlerFunc
+}
+
+// Feature is what the strategy script feature offers to the others.
+type Feature struct {
+	UseCase *StrategyScriptUseCase
+	Access  *StrategyScriptAccessUseCase
+}
+
+// Register builds the feature once and registers its routes.
+func Register(router gin.IRouter, deps Deps) Feature {
+	feature := Feature{
+		UseCase: NewStrategyScriptUseCase(
+			deps.StoredScripts, deps.StrategyBots, deps.TradingStrategies, deps.ScreeningProfiles),
+		Access: deps.Access,
+	}
+
+	strategyScriptHandler := NewStrategyScriptHandler(feature.UseCase, feature.Access)
+	router.POST("/strategy-scripts", deps.RequiresSignIn, strategyScriptHandler.Create)
+	router.GET("/strategy-scripts", deps.RequiresSignIn, strategyScriptHandler.ListAvailable)
+	router.GET("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.Get)
+	router.PUT("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.Update)
+	router.PUT("/strategy-scripts/:id/usage", deps.RequiresSignIn, strategyScriptHandler.SwitchUsage)
+	router.DELETE("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.Delete)
+
+	strategyScriptMarketplaceHandler := NewStrategyScriptMarketplaceHandler(
+		NewStrategyScriptMarketplaceUseCase(deps.StoredScripts, deps.PublishedScripts, deps.Now))
+	router.POST("/strategy-scripts/:id/publication", deps.RequiresSignIn,
+		strategyScriptMarketplaceHandler.Publish)
+	router.DELETE("/strategy-scripts/:id/publication", deps.RequiresSignIn,
+		strategyScriptMarketplaceHandler.Withdraw)
+	router.GET("/marketplace/strategy-scripts", deps.RequiresSignIn, strategyScriptMarketplaceHandler.Browse)
+	router.POST("/marketplace/strategy-scripts/:id/adoption", deps.RequiresSignIn,
+		strategyScriptMarketplaceHandler.Adopt)
+
+	return feature
+}
+
+// StrategyScriptRequest serves both save and full rewrite; the ID comes from the path, and candle interval and count
+// belong to a calculation, not the script.
+type StrategyScriptRequest struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Script      string `json:"script"`
+	ResultType  string `json:"resultType"`
+	// MarketDataKind is kCandle (default on create) or contractKCandle; omitted on rewrite keeps the existing kind.
+	MarketDataKind string `json:"marketDataKind"`
+	// Usage is chart or calculation (default on create); a rewrite must leave it out, since usage is switched on its
+	// own.
+	Usage      string                           `json:"usage"`
+	Parameters []StrategyScriptParameterRequest `json:"parameters"`
+}
+
+// ToWriteDto takes the ID (zero means new) and the owner from the arguments, since the owner must come from the token,
+// never the body.
+func (s StrategyScriptRequest) ToWriteDto(id uint, ownerID uint) StrategyScriptWriteDto {
+	// A list even when no parameter is declared.
+	parameterWriteDtos := make([]StrategyScriptParameterWriteDto, 0, len(s.Parameters))
+	for _, parameterRequest := range s.Parameters {
+		parameterWriteDtos = append(parameterWriteDtos, parameterRequest.ToWriteDto())
+	}
+
+	return StrategyScriptWriteDto{
+		ID:             id,
+		OwnerID:        ownerID,
+		Name:           s.Name,
+		Description:    s.Description,
+		Script:         s.Script,
+		ResultType:     s.ResultType,
+		MarketDataKind: s.MarketDataKind,
+		Usage:          s.Usage,
+		Parameters:     parameterWriteDtos,
+	}
+}
+
+// StrategyScriptUsageRequest is the body of a usage switch; the script comes from the path.
+type StrategyScriptUsageRequest struct {
+	Usage string `json:"usage"`
+}
+
+// StrategyScriptHandler serves /strategy-scripts: a person's own scripts and the copies they adopted.
+type StrategyScriptHandler struct {
+	strategyScriptUseCase       *StrategyScriptUseCase
+	strategyScriptAccessUseCase *StrategyScriptAccessUseCase
+}
+
+func NewStrategyScriptHandler(
+	strategyScriptUseCase *StrategyScriptUseCase, strategyScriptAccessUseCase *StrategyScriptAccessUseCase,
+) *StrategyScriptHandler {
+	return &StrategyScriptHandler{
+		strategyScriptUseCase:       strategyScriptUseCase,
+		strategyScriptAccessUseCase: strategyScriptAccessUseCase,
+	}
+}
+
+// Create handles POST /strategy-scripts.
+func (h *StrategyScriptHandler) Create(ginContext *gin.Context) {
+	var strategyScriptRequest StrategyScriptRequest
+
+	if err := ginContext.ShouldBindJSON(&strategyScriptRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
+		return
+	}
+
+	strategyScriptDto, err := h.strategyScriptUseCase.Create(ginContext.Request.Context(),
+		strategyScriptRequest.ToWriteDto(0, user.CurrentUserID(ginContext)))
+	if err != nil {
+		h.respondWithError(ginContext, err)
+		return
+	}
+
+	ginContext.JSON(http.StatusCreated, strategyScriptDto)
+}
+
+// ListAvailable handles GET /strategy-scripts, returning owned and adopted scripts as two lists since adopted ones
+// carry no script.
+func (h *StrategyScriptHandler) ListAvailable(ginContext *gin.Context) {
+	availableStrategyScriptsDto, err := h.strategyScriptUseCase.ListAvailable(
+		ginContext.Request.Context(), user.CurrentUserID(ginContext))
+	if err != nil {
+		h.respondWithError(ginContext, err)
+		return
+	}
+
+	ginContext.JSON(http.StatusOK, availableStrategyScriptsDto)
+}
+
+// Get handles GET /strategy-scripts/:id for owners only; others read published scripts via the marketplace, without the
+// script.
+func (h *StrategyScriptHandler) Get(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
+	if !idIsReadable {
+		return
+	}
+
+	strategyScriptDto, err := h.strategyScriptAccessUseCase.Get(
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
+	if err != nil {
+		h.respondWithError(ginContext, err)
+		return
+	}
+
+	ginContext.JSON(http.StatusOK, strategyScriptDto)
+}
+
+// Update handles PUT /strategy-scripts/:id.
+func (h *StrategyScriptHandler) Update(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
+	if !idIsReadable {
+		return
+	}
+
+	var strategyScriptRequest StrategyScriptRequest
+
+	if err := ginContext.ShouldBindJSON(&strategyScriptRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
+		return
+	}
+
+	strategyScriptDto, err := h.strategyScriptUseCase.Update(ginContext.Request.Context(),
+		strategyScriptRequest.ToWriteDto(id, user.CurrentUserID(ginContext)))
+	if err != nil {
+		h.respondWithError(ginContext, err)
+		return
+	}
+
+	ginContext.JSON(http.StatusOK, strategyScriptDto)
+}
+
+// SwitchUsage handles PUT /strategy-scripts/:id/usage; marketplace copies may switch too.
+func (h *StrategyScriptHandler) SwitchUsage(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
+	if !idIsReadable {
+		return
+	}
+
+	var usageRequest StrategyScriptUsageRequest
+
+	if err := ginContext.ShouldBindJSON(&usageRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
+		return
+	}
+
+	strategyScriptDto, err := h.strategyScriptUseCase.SwitchUsage(
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, usageRequest.Usage)
+	if err != nil {
+		h.respondWithError(ginContext, err)
+		return
+	}
+
+	ginContext.JSON(http.StatusOK, strategyScriptDto)
+}
+
+// Delete handles DELETE /strategy-scripts/:id.
+func (h *StrategyScriptHandler) Delete(ginContext *gin.Context) {
+	id, idIsReadable := h.readID(ginContext)
+	if !idIsReadable {
+		return
+	}
+
+	if err := h.strategyScriptUseCase.Delete(
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
+		h.respondWithError(ginContext, err)
+		return
+	}
+
+	ginContext.Status(http.StatusNoContent)
+}
+
+// readID answers a bad request itself for zero or IDs wider than the column (a wider read would wrap onto another
+// script, an unchecked one would surface as a storage failure); false means the response was already sent.
+func (h *StrategyScriptHandler) readID(ginContext *gin.Context) (uint, bool) {
+	id, err := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
+	if err != nil || id == 0 || id > math.MaxInt64 {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "策略腳本識別碼必須是正整數"})
+		return 0, false
+	}
+
+	return uint(id), true
+}
+
+// respondWithError maps only the strategy script's own errors.
+func (h *StrategyScriptHandler) respondWithError(ginContext *gin.Context, err error) {
+	if errors.Is(err, ErrStrategyScriptValidation) {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
+	}
+	// A named reason, so a screen or plugin can point at switching usage instead of rewriting.
+	if errors.Is(err, ErrStrategyScriptUsageNotRewritable) {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error(), "reason": "strategyScriptUsageNotRewritable"})
+		return
+	}
+	if errors.Is(err, ErrStrategyScriptUsageInUse) {
+		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error(), "reason": "strategyScriptUsageInUse"})
+		return
+	}
+	if errors.Is(err, ErrStrategyScriptNotFound) {
+		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
+		return
+	}
+	if errors.Is(err, ErrStrategyScriptNameConflict) ||
+		errors.Is(err, ErrStrategyScriptBotRunning) ||
+		errors.Is(err, ErrStrategyScriptFromMarketplace) {
+		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
+		return
+	}
+
+	ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
+}

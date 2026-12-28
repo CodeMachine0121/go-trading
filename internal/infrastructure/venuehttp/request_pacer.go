@@ -1,0 +1,35 @@
+package venuehttp
+
+import (
+	"context"
+	"time"
+
+	"golang.org/x/time/rate"
+)
+
+// RequestPacer spaces requests to a venue's per-minute allowance with no burst, since exceeding it can get the address
+// banned; build one per venue in the composition root and share it across that venue's proxies.
+type RequestPacer struct {
+	limiter *rate.Limiter
+}
+
+// NewRequestPacer with a zero rate does not pace at all.
+func NewRequestPacer(requestsPerMinute int) RequestPacer {
+	if requestsPerMinute <= 0 {
+		return RequestPacer{limiter: rate.NewLimiter(rate.Inf, 1)}
+	}
+
+	return RequestPacer{
+		limiter: rate.NewLimiter(rate.Every(time.Minute/time.Duration(requestsPerMinute)), 1),
+	}
+}
+
+// Limiter is exposed so tests can verify two venues do not share one pacer, which comparing rates cannot detect.
+func (r RequestPacer) Limiter() *rate.Limiter {
+	return r.limiter
+}
+
+// WaitForTurn blocks until the request may be sent, returning an error if the context is done first.
+func (r RequestPacer) WaitForTurn(ctx context.Context) error {
+	return r.limiter.Wait(ctx)
+}

@@ -1,0 +1,316 @@
+package symbolscreening
+
+import (
+	"fmt"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+)
+
+const (
+	symbolScreeningProfileNameMaximumLength = 128
+	symbolScreeningMaximumBaselineSymbols   = 10
+)
+
+var symbolScreeningIntervalSteps = map[string]time.Duration{
+	string(market.AggregationIntervalFourHours): 4 * time.Hour,
+	string(market.AggregationIntervalOneDay):    24 * time.Hour,
+}
+
+// SymbolScreeningProfileDomain fills unset figures with the defaults and keeps every figure inside the range screening
+// can judge.
+type SymbolScreeningProfileDomain struct {
+	profile SymbolScreeningProfile
+}
+
+func NewSymbolScreeningProfileDomain(
+	ownerID uint, writeDto SymbolScreeningProfileWriteDto,
+) (SymbolScreeningProfileDomain, error) {
+	name := strings.TrimSpace(writeDto.Name)
+	if name == "" || utf8.RuneCountInString(name) > symbolScreeningProfileNameMaximumLength {
+		return SymbolScreeningProfileDomain{}, fmt.Errorf(
+			"%w: 名稱要有 1 到 %d 個字", ErrSymbolScreeningValidation, symbolScreeningProfileNameMaximumLength)
+	}
+	if writeDto.StrategyScriptID == 0 {
+		return SymbolScreeningProfileDomain{}, fmt.Errorf("%w: 請指定策略腳本", ErrSymbolScreeningValidation)
+	}
+	if _, isScreenable := symbolScreeningIntervalSteps[writeDto.AggregationInterval]; !isScreenable {
+		return SymbolScreeningProfileDomain{}, fmt.Errorf(
+			"%w: 看盤間隔只能是每 4 小時或每天", ErrSymbolScreeningValidation)
+	}
+
+	tradingModeDeclaration := writeDto.TradingMode
+	if strings.TrimSpace(tradingModeDeclaration) == "" {
+		tradingModeDeclaration = string(position.ContractTradingModeLongOnly)
+	}
+	tradingMode, err := position.NewContractTradingModeDomain(tradingModeDeclaration)
+	if err != nil {
+		return SymbolScreeningProfileDomain{}, fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, err)
+	}
+
+	figures, err := NewSymbolScreeningFiguresDomain(writeDto)
+	if err != nil {
+		return SymbolScreeningProfileDomain{}, err
+	}
+
+	baselineSymbols, err := NewSymbolScreeningSymbolListDomain(
+		strings.Join(writeDto.BaselineSymbols, ","), symbolScreeningMaximumBaselineSymbols, true)
+	if err != nil {
+		return SymbolScreeningProfileDomain{}, err
+	}
+
+	parameterValues := writeDto.ParameterValues
+	if parameterValues == nil {
+		parameterValues = []strategyscript.StrategyScriptParameterValueDto{}
+	}
+
+	return SymbolScreeningProfileDomain{profile: SymbolScreeningProfile{
+		OwnerID:                        ownerID,
+		Name:                           name,
+		StrategyScriptID:               writeDto.StrategyScriptID,
+		ParameterValues:                parameterValues,
+		AggregationInterval:            writeDto.AggregationInterval,
+		TradingMode:                    string(tradingMode.Value()),
+		Leverage:                       figures.leverage,
+		EntryCostPercentage:            figures.entryCostPercentage,
+		SlippagePercentage:             figures.slippagePercentage,
+		HistoryDays:                    figures.historyDays,
+		SegmentCount:                   figures.segmentCount,
+		MinimumTradeCount:              figures.minimumTradeCount,
+		MinimumAverageDailyQuoteVolume: figures.minimumAverageDailyQuoteVolume,
+		BaselineSymbols:                baselineSymbols.Symbols(),
+	}}, nil
+}
+
+// AcceptScript refuses a script screening cannot replay: spot, non-signal, order-flow, or one whose declared knobs
+// reject the profile's values.
+func (s SymbolScreeningProfileDomain) AcceptScript(runnableScript strategyscript.RunnableStrategyScriptDto) error {
+	if runnableScript.MarketDataKind != string(market.MarketDataKindContractKCandle) {
+		return fmt.Errorf("%w: 策略腳本必須吃合約行情", ErrSymbolScreeningValidation)
+	}
+	if runnableScript.ResultType != string(strategyscript.IndicatorResultTypeSignal) {
+		return fmt.Errorf("%w: 策略腳本必須產出買賣信號", ErrSymbolScreeningValidation)
+	}
+	usage, err := strategyscript.NewStrategyScriptUsageDomain(runnableScript.Usage)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, err)
+	}
+	if calculationError := usage.CheckCalculation("用於篩選"); calculationError != nil {
+		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, calculationError)
+	}
+	parameters, err := strategyscript.NewStrategyScriptParametersDomain(runnableScript.Parameters)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, err)
+	}
+	if _, declaresOrderFlow := parameters.OrderFlowPriceStep(); declaresOrderFlow {
+		return fmt.Errorf("%w: 篩選用行情沒有逐筆成交明細，不能用需要訂單流的策略腳本", ErrSymbolScreeningValidation)
+	}
+	if _, applyError := parameters.Applying(s.profile.ParameterValues); applyError != nil {
+		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, applyError)
+	}
+
+	return nil
+}
+
+// Replacing keeps the stored identity, so an update rewrites the figures of the same profile.
+func (s SymbolScreeningProfileDomain) Replacing(
+	stored SymbolScreeningProfile,
+) SymbolScreeningProfileDomain {
+	s.profile.ID = stored.ID
+	s.profile.CreatedAt = stored.CreatedAt
+
+	return s
+}
+
+func (s SymbolScreeningProfileDomain) ToEntity() SymbolScreeningProfile {
+	return s.profile
+}
+
+func (s SymbolScreeningProfileDomain) ToSnapshot(
+	runnableScript strategyscript.RunnableStrategyScriptDto,
+) SymbolScreeningSnapshotDto {
+	profile := s.profile
+
+	return SymbolScreeningSnapshotDto{
+		ProfileName:                    profile.Name,
+		StrategyScriptID:               profile.StrategyScriptID,
+		Script:                         runnableScript.Script,
+		ResultType:                     runnableScript.ResultType,
+		Parameters:                     runnableScript.Parameters,
+		ParameterValues:                profile.ParameterValues,
+		AggregationInterval:            profile.AggregationInterval,
+		TradingMode:                    profile.TradingMode,
+		Leverage:                       profile.Leverage,
+		EntryCostPercentage:            profile.EntryCostPercentage,
+		SlippagePercentage:             profile.SlippagePercentage,
+		HistoryDays:                    profile.HistoryDays,
+		SegmentCount:                   profile.SegmentCount,
+		MinimumTradeCount:              profile.MinimumTradeCount,
+		MinimumAverageDailyQuoteVolume: profile.MinimumAverageDailyQuoteVolume,
+		BaselineSymbols:                profile.BaselineSymbols,
+	}
+}
+
+// SymbolScreeningBasicConditionDomain rules out what no replay can rescue, in order: not on the venue, not trading, too
+// little history, too little turnover.
+type SymbolScreeningBasicConditionDomain struct {
+	marketData                     SymbolScreeningMarketDataDomain
+	period                         SymbolScreeningPeriodDomain
+	minimumAverageDailyQuoteVolume decimal.Decimal
+}
+
+func NewSymbolScreeningBasicConditionDomain(
+	marketData SymbolScreeningMarketDataDomain,
+	period SymbolScreeningPeriodDomain,
+	minimumAverageDailyQuoteVolume decimal.Decimal,
+) SymbolScreeningBasicConditionDomain {
+	return SymbolScreeningBasicConditionDomain{
+		marketData:                     marketData,
+		period:                         period,
+		minimumAverageDailyQuoteVolume: minimumAverageDailyQuoteVolume,
+	}
+}
+
+// Judge answers whether the candidate may go on to the replay; a refusal carries the reason in the words the
+// administrator reads.
+func (s SymbolScreeningBasicConditionDomain) Judge() (bool, string, SymbolScreeningFindingsDto) {
+	marketData := s.marketData
+	findings := SymbolScreeningFindingsDto{}
+	if !marketData.IsKnownContract() {
+		return false, "幣安沒有這個 USDT 永續合約", findings
+	}
+	if !marketData.IsTrading() {
+		return false, ErrSymbolScreeningSymbolNotTrading.Error(), findings
+	}
+
+	period := s.period
+	requiredDays := int(period.EndTime().Sub(period.StartTime()) / symbolScreeningDay)
+	historyDays := marketData.HistoryDaysUntil(period.EndTime())
+	findings.HistoryDays = &historyDays
+	if historyDays < requiredDays {
+		return false, fmt.Sprintf("歷史只有 %d 天，需要 %d 天", historyDays, requiredDays), findings
+	}
+
+	averageDailyQuoteVolume := marketData.AverageDailyQuoteVolumeUntil(period.EndTime())
+	findings.AverageDailyQuoteVolume = &averageDailyQuoteVolume
+	if averageDailyQuoteVolume.LessThan(s.minimumAverageDailyQuoteVolume) {
+		return false, fmt.Sprintf("最近 %d 天日均成交額 %s USDT，低於門檻 %s USDT", symbolScreeningRecentDays,
+			averageDailyQuoteVolume.Round(0).String(), s.minimumAverageDailyQuoteVolume.String()), findings
+	}
+
+	return true, "", findings
+}
+
+// SymbolScreeningPortabilityDomain judges the unchanged strategy on every segment, in order: enough trades, most
+// segments winning, still winning without the best one.
+type SymbolScreeningPortabilityDomain struct {
+	segments          []SymbolScreeningSegmentVo
+	results           []backtest.ContractBacktestResultDto
+	minimumTradeCount int
+}
+
+func NewSymbolScreeningPortabilityDomain(
+	segments []SymbolScreeningSegmentVo, results []backtest.ContractBacktestResultDto, minimumTradeCount int,
+) SymbolScreeningPortabilityDomain {
+	return SymbolScreeningPortabilityDomain{segments: segments, results: results, minimumTradeCount: minimumTradeCount}
+}
+
+// Judge adds the segment figures to the findings whatever the verdict, so a rejection can be checked by eye.
+func (s SymbolScreeningPortabilityDomain) Judge(
+	findings SymbolScreeningFindingsDto,
+) (bool, string, SymbolScreeningFindingsDto) {
+	closedTradeCount := 0
+	winningSegmentCount := 0
+	bestIndex := 0
+	segmentFindings := make([]SymbolScreeningSegmentFindingDto, 0, len(s.results))
+	for index, result := range s.results {
+		segment := s.segments[index]
+		returnRate := result.Summary.TotalReturnRate
+		segmentFindings = append(segmentFindings, SymbolScreeningSegmentFindingDto{
+			StartTime:        segment.StartTime,
+			EndTime:          segment.EndTime,
+			ReturnRate:       returnRate,
+			MaximumDrawdown:  result.Summary.MaximumDrawdown,
+			ClosedTradeCount: len(result.ClosedTrades),
+			LiquidationCount: result.Summary.LiquidationExitCount,
+		})
+		closedTradeCount += len(result.ClosedTrades)
+		if returnRate > 0 {
+			winningSegmentCount++
+		}
+		if returnRate > s.results[bestIndex].Summary.TotalReturnRate {
+			bestIndex = index
+		}
+	}
+
+	compounded := 1.0
+	for index, result := range s.results {
+		if index != bestIndex {
+			compounded *= 1 + result.Summary.TotalReturnRate
+		}
+	}
+	returnWithoutBestSegment := compounded - 1
+	findings.Segments = segmentFindings
+	findings.ReturnWithoutBestSegment = &returnWithoutBestSegment
+
+	switch {
+	case closedTradeCount < s.minimumTradeCount:
+		return false, fmt.Sprintf("交易太少，無法判斷（共 %d 筆，至少要 %d 筆）",
+			closedTradeCount, s.minimumTradeCount), findings
+	case winningSegmentCount*2 <= len(s.results):
+		return false, fmt.Sprintf("多數區段虧損（%d 段裡只有 %d 段賺錢）",
+			len(s.results), winningSegmentCount), findings
+	case returnWithoutBestSegment <= 0:
+		return false, fmt.Sprintf("去掉最好的一段就虧損（%.2f%%）", returnWithoutBestSegment*100), findings
+	}
+
+	return true, "", findings
+}
+
+// SymbolScreeningSymbolListDomain tidies a pasted list: full-width commas count, case and blanks do not, and the first
+// of any repeat wins.
+type SymbolScreeningSymbolListDomain struct {
+	symbols []string
+}
+
+func NewSymbolScreeningSymbolListDomain(
+	pasted string, maximumCount int, allowsEmpty bool,
+) (SymbolScreeningSymbolListDomain, error) {
+	symbols := []string{}
+	seen := map[string]bool{}
+	for _, piece := range strings.Split(strings.ReplaceAll(pasted, "，", ","), ",") {
+		symbol := strings.ToUpper(strings.TrimSpace(piece))
+		if symbol == "" || seen[symbol] {
+			continue
+		}
+		for _, character := range symbol {
+			if (character < 'A' || character > 'Z') && (character < '0' || character > '9') {
+				return SymbolScreeningSymbolListDomain{}, fmt.Errorf(
+					"%w: %s 只能有英文字母與數字", ErrSymbolScreeningValidation, symbol)
+			}
+		}
+		seen[symbol] = true
+		symbols = append(symbols, symbol)
+	}
+
+	if len(symbols) == 0 && !allowsEmpty {
+		return SymbolScreeningSymbolListDomain{}, fmt.Errorf("%w: 沒有任何標的", ErrSymbolScreeningValidation)
+	}
+	if len(symbols) > maximumCount {
+		return SymbolScreeningSymbolListDomain{}, fmt.Errorf(
+			"%w: 一次最多 %d 個標的", ErrSymbolScreeningValidation, maximumCount)
+	}
+
+	return SymbolScreeningSymbolListDomain{symbols: symbols}, nil
+}
+
+func (s SymbolScreeningSymbolListDomain) Symbols() []string {
+	return s.symbols
+}

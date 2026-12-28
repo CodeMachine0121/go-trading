@@ -1,0 +1,245 @@
+package tradingsymbol
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/market"
+)
+
+// defaultTradingSymbols are registered at schema build so the console has something to offer before any ingestion.
+var defaultTradingSymbols = []string{"BTCUSDT", "ETHUSDT"}
+
+// TradingSymbolUseCase registers spot symbols and lists them.
+type TradingSymbolUseCase struct {
+	tradingSymbolRepository ITradingSymbolRepository
+	kCandleSymbolLister     IKCandleSymbolLister
+	symbolLookupProxy       ISymbolLookupProxy
+	now                     func() time.Time
+	marketCatalogDomain     market.MarketCatalogDomain
+}
+
+func NewTradingSymbolUseCase(
+	tradingSymbolRepository ITradingSymbolRepository,
+	kCandleSymbolLister IKCandleSymbolLister,
+	symbolLookupProxy ISymbolLookupProxy,
+	now func() time.Time,
+	marketCatalogDomain market.MarketCatalogDomain,
+) *TradingSymbolUseCase {
+	return &TradingSymbolUseCase{
+		tradingSymbolRepository: tradingSymbolRepository,
+		kCandleSymbolLister:     kCandleSymbolLister,
+		symbolLookupProxy:       symbolLookupProxy,
+		now:                     now,
+		marketCatalogDomain:     marketCatalogDomain,
+	}
+}
+
+// List returns registered symbols sorted by name, computing the live-follow roster from the same snapshot to avoid
+// redundant storage scans.
+func (u *TradingSymbolUseCase) List(
+	ctx context.Context,
+) ([]TradingSymbolDto, error) {
+	registeredSymbols, err := u.tradingSymbolRepository.List(
+		ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	registrationsByName := make(map[string]TradingSymbol, len(registeredSymbols))
+	watchedSymbols := make([]TradingSymbol, 0, len(registeredSymbols))
+	for _, registeredSymbol := range registeredSymbols {
+		registrationsByName[registeredSymbol.Symbol] = registeredSymbol
+		if registeredSymbol.IsWatched {
+			watchedSymbols = append(watchedSymbols, registeredSymbol)
+		}
+	}
+	// Match ListWatched's ordering (RegisteredAt ASC, Symbol ASC) so live-follow allocation stays identical.
+	slices.SortFunc(watchedSymbols, func(left TradingSymbol, right TradingSymbol) int {
+		if timeOrder := left.RegisteredAt.Compare(right.RegisteredAt); timeOrder != 0 {
+			return timeOrder
+		}
+		return cmp.Compare(left.Symbol, right.Symbol)
+	})
+
+	currentTime := u.now()
+	// Same roster the follows are handed out from, so this list cannot drift from what the system does.
+	rosterDomain := NewLiveFollowRosterDomain(
+		watchedSymbols, u.marketCatalogDomain, currentTime)
+
+	names := slices.Sorted(maps.Keys(registrationsByName))
+
+	tradingSymbolDtos := make([]TradingSymbolDto, 0, len(names))
+	for _, name := range names {
+		registration := registrationsByName[name]
+		marketDomain := u.marketCatalogDomain.MarketOf(registration.Market)
+
+		tradingSymbolDtos = append(tradingSymbolDtos, TradingSymbolDto{
+			Symbol:                 name,
+			Market:                 string(marketDomain.Value()),
+			IsWatched:              registration.IsWatched,
+			DisplayName:            registration.DisplayName,
+			IsWithinTradingSession: marketDomain.IsOpen(currentTime),
+			HasTradingSession:      !marketDomain.NeverCloses(),
+			HasLiveUpdates:         rosterDomain.HasLiveUpdates(name, marketDomain),
+		})
+	}
+
+	return tradingSymbolDtos, nil
+}
+
+// RegisterHeld backfills any unregistered symbols that already hold candles as unwatched so list reads need not scan
+// the candle table.
+func (u *TradingSymbolUseCase) RegisterHeld(
+	ctx context.Context,
+) ([]string, error) {
+	registeredSymbols, err := u.tradingSymbolRepository.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	heldSymbols, err := u.kCandleSymbolLister.ListDistinctSymbols(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	alreadyRegistered := u.namesOf(registeredSymbols)
+	newcomers := make([]TradingSymbol, 0)
+	newcomerNames := make([]string, 0)
+	for _, heldSymbol := range heldSymbols {
+		if alreadyRegistered[heldSymbol] {
+			continue
+		}
+		alreadyRegistered[heldSymbol] = true
+		newcomers = append(newcomers, TradingSymbol{
+			Symbol:    heldSymbol,
+			IsWatched: false,
+		})
+		newcomerNames = append(newcomerNames, heldSymbol)
+	}
+
+	if len(newcomers) == 0 {
+		return newcomerNames, nil
+	}
+
+	if registerError := u.tradingSymbolRepository.RegisterAll(
+		ctx, newcomers); registerError != nil {
+		return nil, registerError
+	}
+
+	slices.Sort(newcomerNames)
+	return newcomerNames, nil
+}
+
+// RegisterDefaults registers any missing default symbols as watched and returns the new ones, so reruns do nothing.
+// They start watched so fresh installs and upgrades from settings-based watchlists keep fetching them.
+func (u *TradingSymbolUseCase) RegisterDefaults(
+	ctx context.Context,
+) ([]string, error) {
+	registeredSymbols, err := u.tradingSymbolRepository.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	alreadyRegistered := u.namesOf(registeredSymbols)
+	registeredAt := u.now().UTC()
+
+	newcomers := make([]TradingSymbol, 0, len(defaultTradingSymbols))
+	newcomerNames := make([]string, 0, len(defaultTradingSymbols))
+	for _, defaultSymbol := range defaultTradingSymbols {
+		if !alreadyRegistered[defaultSymbol] {
+			newcomers = append(newcomers, TradingSymbol{
+				Symbol:       defaultSymbol,
+				Market:       string(market.MarketCrypto),
+				IsWatched:    true,
+				RegisteredAt: registeredAt,
+			})
+			newcomerNames = append(newcomerNames, defaultSymbol)
+		}
+	}
+
+	if registerError := u.tradingSymbolRepository.RegisterAll(
+		ctx, newcomers); registerError != nil {
+		return nil, registerError
+	}
+
+	return newcomerNames, nil
+}
+
+// AddToWatchlist verifies the code with the market before saving, so a typo is caught now instead of failing every
+// round; re-adding is idempotent.
+func (u *TradingSymbolUseCase) AddToWatchlist(
+	ctx context.Context, entryDto WatchlistEntryDto,
+) error {
+	watchlistEntryDomain, err := NewWatchlistEntryDomain(
+		entryDto, u.marketCatalogDomain)
+	if err != nil {
+		return err
+	}
+
+	listing, err := u.symbolLookupProxy.LookUpSymbol(
+		ctx, watchlistEntryDomain.Market(), watchlistEntryDomain.Symbol())
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrMarketDataSourceUnavailable, err)
+	}
+
+	if !listing.IsListed {
+		return fmt.Errorf("%w: %s 在 %s 找不到這個代號",
+			ErrTradingSymbolNotInMarket,
+			watchlistEntryDomain.Symbol(), watchlistEntryDomain.Market())
+	}
+
+	previouslyRegistered, _, err := u.tradingSymbolRepository.FindBySymbol(
+		ctx, watchlistEntryDomain.Symbol())
+	if err != nil {
+		return err
+	}
+
+	// The display name is rewritten every time, so re-adding picks up a company rename.
+	return u.tradingSymbolRepository.Save(
+		ctx,
+		watchlistEntryDomain.ToEntity(
+			listing, previouslyRegistered.RegisteredAt, u.now()))
+}
+
+// RemoveFromWatchlist only stops fetching; the registration and all stored candles are kept, and removing an unwatched
+// symbol is not a failure.
+func (u *TradingSymbolUseCase) RemoveFromWatchlist(
+	ctx context.Context, symbol string,
+) error {
+	tradingSymbolDomain, err := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, err)
+	}
+
+	registeredSymbol, isRegistered, err := u.tradingSymbolRepository.
+		FindBySymbol(ctx, tradingSymbolDomain.Value())
+	if err != nil {
+		return err
+	}
+
+	if !isRegistered || !registeredSymbol.IsWatched {
+		return nil
+	}
+
+	registeredSymbol.IsWatched = false
+
+	return u.tradingSymbolRepository.Save(ctx, registeredSymbol)
+}
+
+// namesOf is the set of registered names.
+func (u *TradingSymbolUseCase) namesOf(
+	registeredSymbols []TradingSymbol,
+) map[string]bool {
+	names := make(map[string]bool, len(registeredSymbols))
+	for _, registeredSymbol := range registeredSymbols {
+		names[registeredSymbol.Symbol] = true
+	}
+
+	return names
+}

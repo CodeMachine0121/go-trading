@@ -1,0 +1,614 @@
+package contractkcandle
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
+)
+
+type summarizedContractSeriesUnderTest struct {
+	useCase              *ContractKCandleUseCase
+	kCandleRepository    *MockContractKCandleRepository
+	summaryDayRepository *MockContractKCandleSummaryDayRepository
+}
+
+func newSummarizedContractSeriesUnderTest(t *testing.T) summarizedContractSeriesUnderTest {
+	t.Helper()
+
+	kCandleRepository := NewMockContractKCandleRepository(t)
+	summaryDayRepository := NewMockContractKCandleSummaryDayRepository(t)
+	now := func() time.Time { return summarizedSeriesNow }
+
+	return summarizedContractSeriesUnderTest{
+		useCase: NewContractKCandleUseCase(kCandleRepository, summaryDayRepository,
+			tradingsymbol.NewMockContractTradingSymbolRepository(t), now,
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, nil),
+		kCandleRepository:    kCandleRepository,
+		summaryDayRepository: summaryDayRepository,
+	}
+}
+
+func (s summarizedContractSeriesUnderTest) series(
+	t *testing.T, interval string, startTime time.Time, endTime time.Time,
+) (ContractKCandleSeriesDto, error) {
+	return s.useCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+		Symbol: "BTCUSDT", StartTime: startTime, EndTime: endTime, Interval: interval,
+	})
+}
+
+// expectMinutes answers one minute read of exactly this stretch with these minutes.
+func (s summarizedContractSeriesUnderTest) expectMinutes(
+	startTime time.Time, endTime time.Time, expectedLimit int, minutes []ContractKCandle, err error,
+) *mock.Call {
+	return s.kCandleRepository.EXPECT().
+		ListInRange(mock.Anything, stretchOf(startTime, endTime), expectedLimit).
+		Return(minutes, err).Once()
+}
+
+// expectProbe answers the one-row look for any stored minute from the first missing day to the summarized end.
+func (s summarizedContractSeriesUnderTest) expectProbe(firstMissingDay time.Time, summarizedEnd time.Time) *mock.Call {
+	return s.expectMinutes(firstMissingDay, summarizedEnd.Add(-time.Microsecond), 1,
+		[]ContractKCandle{contractMinuteAt(firstMissingDay, "100", "1")}, nil)
+}
+
+func contractSummaryAt(interval market.AggregationIntervalVo, openTime time.Time, openPrice string, closePrice string, volume string) ContractKCandleSummary {
+	return ContractKCandleSummary{
+		Symbol: "BTCUSDT", Interval: string(interval), OpenTime: openTime,
+		Open: decimal.RequireFromString(openPrice), High: decimal.RequireFromString("200"),
+		Low: decimal.RequireFromString("50"), Close: decimal.RequireFromString(closePrice),
+		Volume: decimal.RequireFromString(volume), TradeCount: 1,
+		MarkClose: decimal.RequireFromString(closePrice),
+	}
+}
+
+func summarizedContractDay(day time.Time, summaries ...ContractKCandleSummary) ContractKCandleSummaryDay {
+	return ContractKCandleSummaryDay{
+		Symbol: "BTCUSDT", Day: day, Revision: 1, Summarized: true, Summaries: summaries,
+	}
+}
+
+func TestContractKCandleUseCase_DailySeriesOfSummarizedDaysIsTakenFromTheSummaries(t *testing.T) {
+	underTest := newSummarizedContractSeriesUnderTest(t)
+	underTest.summaryDayRepository.EXPECT().
+		ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(10), octoberDay(13)).
+		Return([]ContractKCandleSummaryDay{
+			summarizedContractDay(octoberDay(10), contractSummaryAt(market.AggregationIntervalOneDay, octoberDay(10), "100", "101", "10")),
+			summarizedContractDay(octoberDay(11), contractSummaryAt(market.AggregationIntervalOneDay, octoberDay(11), "101", "102", "11")),
+			summarizedContractDay(octoberDay(12), contractSummaryAt(market.AggregationIntervalOneDay, octoberDay(12), "102", "103", "12")),
+		}, nil).Once()
+	underTest.expectMinutes(octoberDay(13), octoberDay(13), 1, nil, nil)
+
+	series, err := underTest.series(t, "1d", octoberDay(10), octoberDay(13))
+	require.NoError(t, err)
+
+	require.Len(t, series.KCandles, 3)
+	for index, expectedClose := range []string{"101", "102", "103"} {
+		assert.Equal(t, octoberDay(10+index), series.KCandles[index].OpenTime)
+		assert.True(t, series.KCandles[index].Close.Equal(decimal.RequireFromString(expectedClose)))
+	}
+	assert.True(t, series.KCandles[2].Volume.Equal(decimal.RequireFromString("12")))
+}
+
+func TestContractKCandleUseCase_FourHourSeriesIsMergedFromHourlySummaries(t *testing.T) {
+	underTest := newSummarizedContractSeriesUnderTest(t)
+	hourlySummaries := make([]ContractKCandleSummary, 0, 24)
+	for hour := range 24 {
+		price := decimal.NewFromInt(int64(100 + hour)).String()
+		hourlySummaries = append(hourlySummaries, contractSummaryAt(market.AggregationIntervalOneHour,
+			octoberDay(10).Add(time.Duration(hour)*time.Hour), price, price, decimal.NewFromInt(int64(hour+1)).String()))
+	}
+	underTest.summaryDayRepository.EXPECT().
+		ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneHour, octoberDay(10), octoberDay(11)).
+		Return([]ContractKCandleSummaryDay{summarizedContractDay(octoberDay(10), hourlySummaries...)}, nil).Once()
+	underTest.expectMinutes(octoberDay(11), octoberDay(11), 1, nil, nil)
+
+	series, err := underTest.series(t, "4h", octoberDay(10), octoberDay(11))
+	require.NoError(t, err)
+
+	require.Len(t, series.KCandles, 6)
+	assert.True(t, series.KCandles[0].Open.Equal(decimal.RequireFromString("100")))
+	assert.True(t, series.KCandles[0].Close.Equal(decimal.RequireFromString("103")))
+	assert.True(t, series.KCandles[0].Volume.Equal(decimal.RequireFromString("10")))
+	assert.Equal(t, int64(4), series.KCandles[0].TradeCount)
+	assert.Equal(t, octoberDay(10).Add(20*time.Hour), series.KCandles[5].OpenTime)
+}
+
+func TestContractKCandleUseCase_TodaysDailyCandleIsMergedFromTodaysMinutes(t *testing.T) {
+	underTest := newSummarizedContractSeriesUnderTest(t)
+	underTest.summaryDayRepository.EXPECT().
+		ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(17), octoberDay(18)).
+		Return([]ContractKCandleSummaryDay{
+			summarizedContractDay(octoberDay(17), contractSummaryAt(market.AggregationIntervalOneDay, octoberDay(17), "100", "101", "10")),
+		}, nil).Once()
+	underTest.expectMinutes(octoberDay(18), summarizedSeriesNow, 621, []ContractKCandle{
+		contractMinuteAt(octoberDay(18).Add(10*time.Hour+19*time.Minute), "108", "2"),
+		contractMinuteAt(octoberDay(18).Add(time.Minute), "104", "1"),
+	}, nil)
+
+	series, err := underTest.series(t, "1d", octoberDay(17), summarizedSeriesNow)
+	require.NoError(t, err)
+
+	require.Len(t, series.KCandles, 2)
+	assert.True(t, series.KCandles[0].Close.Equal(decimal.RequireFromString("101")))
+	assert.Equal(t, octoberDay(18), series.KCandles[1].OpenTime)
+	assert.True(t, series.KCandles[1].Open.Equal(decimal.RequireFromString("104")))
+	assert.True(t, series.KCandles[1].Close.Equal(decimal.RequireFromString("108")))
+	assert.True(t, series.KCandles[1].Volume.Equal(decimal.RequireFromString("3")))
+}
+
+func TestContractKCandleUseCase_TodaysHourlyCandlesAreMergedFromTodaysMinutes(t *testing.T) {
+	underTest := newSummarizedContractSeriesUnderTest(t)
+	underTest.summaryDayRepository.EXPECT().
+		ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneHour, octoberDay(17), octoberDay(18)).
+		Return([]ContractKCandleSummaryDay{summarizedContractDay(octoberDay(17),
+			contractSummaryAt(market.AggregationIntervalOneHour, octoberDay(17).Add(23*time.Hour), "100", "101", "10"))}, nil).Once()
+	underTest.expectMinutes(octoberDay(18), summarizedSeriesNow, 621, []ContractKCandle{
+		contractMinuteAt(octoberDay(18), "104", "1"),
+		contractMinuteAt(octoberDay(18).Add(10*time.Hour+5*time.Minute), "108", "2"),
+	}, nil)
+
+	series, err := underTest.series(t, "1h", octoberDay(17), summarizedSeriesNow)
+	require.NoError(t, err)
+
+	require.Len(t, series.KCandles, 3)
+	assert.Equal(t, octoberDay(17).Add(23*time.Hour), series.KCandles[0].OpenTime)
+	assert.Equal(t, octoberDay(18), series.KCandles[1].OpenTime)
+	assert.Equal(t, octoberDay(18).Add(10*time.Hour), series.KCandles[2].OpenTime)
+	assert.True(t, series.KCandles[2].Close.Equal(decimal.RequireFromString("108")))
+}
+
+func TestContractKCandleUseCase_FineSeriesStillMergesEveryMinute(t *testing.T) {
+	underTest := newSummarizedContractSeriesUnderTest(t)
+	// The unchanged source limit: four round-the-clock buckets plus the spare one, fifteen minutes each.
+	underTest.expectMinutes(octoberDay(13), octoberDay(13).Add(time.Hour), 75, []ContractKCandle{
+		contractMinuteAt(octoberDay(13).Add(time.Minute), "104", "1"),
+	}, nil)
+
+	series, err := underTest.series(t, "15m", octoberDay(13), octoberDay(13).Add(time.Hour))
+	require.NoError(t, err)
+
+	require.Len(t, series.KCandles, 1)
+	assert.True(t, series.KCandles[0].Close.Equal(decimal.RequireFromString("104")))
+}
+
+func TestContractKCandleUseCase_MissingDaysAreMergedFromTheirMinutesAndStored(t *testing.T) {
+	testCases := []struct {
+		name             string
+		missingDayState  []ContractKCandleSummaryDay
+		expectedRevision int64
+		isStored         bool
+	}{
+		{"a day never summarized", nil, 0, true},
+		{"a day voided since it was summarized", []ContractKCandleSummaryDay{
+			{Symbol: "BTCUSDT", Day: octoberDay(11), Revision: 3},
+		}, 3, true},
+		{"a day changed while it was merged is still answered", nil, 0, false},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			underTest := newSummarizedContractSeriesUnderTest(t)
+			underTest.summaryDayRepository.EXPECT().
+				ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(10), octoberDay(12)).
+				Return(append([]ContractKCandleSummaryDay{
+					summarizedContractDay(octoberDay(10), contractSummaryAt(market.AggregationIntervalOneDay, octoberDay(10), "100", "101", "10")),
+				}, testCase.missingDayState...), nil).Once()
+			underTest.expectProbe(octoberDay(11), octoberDay(12))
+			underTest.expectMinutes(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay), minutesInADay,
+				[]ContractKCandle{
+					contractMinuteAt(octoberDay(11).Add(9*time.Hour), "105", "2"),
+					contractMinuteAt(octoberDay(11).Add(9*time.Hour+30*time.Minute), "107", "3"),
+				}, nil)
+			underTest.summaryDayRepository.EXPECT().
+				SaveSummarized(mock.Anything, mock.MatchedBy(func(summaryDay ContractKCandleSummaryDay) bool {
+					return summaryDay.Day.Equal(octoberDay(11)) && summaryDay.Revision == testCase.expectedRevision &&
+						summaryDay.Summarized && len(summaryDay.Summaries) == 2
+				})).
+				Return(testCase.isStored, nil).Once()
+			underTest.expectMinutes(octoberDay(12), octoberDay(12), 1, nil, nil)
+
+			series, err := underTest.series(t, "1d", octoberDay(10), octoberDay(12))
+			require.NoError(t, err)
+
+			require.Len(t, series.KCandles, 2)
+			assert.True(t, series.KCandles[0].Close.Equal(decimal.RequireFromString("101")))
+			assert.Equal(t, octoberDay(11), series.KCandles[1].OpenTime)
+			assert.True(t, series.KCandles[1].Open.Equal(decimal.RequireFromString("105")))
+			assert.True(t, series.KCandles[1].Close.Equal(decimal.RequireFromString("107")))
+			assert.True(t, series.KCandles[1].Volume.Equal(decimal.RequireFromString("5")))
+		})
+	}
+}
+
+func TestContractKCandleUseCase_DayWithoutMinutesIsStoredAsEmptyAndHasNoCandle(t *testing.T) {
+	underTest := newSummarizedContractSeriesUnderTest(t)
+	underTest.summaryDayRepository.EXPECT().
+		ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(13)).
+		Return(nil, nil).Once()
+	underTest.expectProbe(octoberDay(11), octoberDay(13))
+	underTest.expectMinutes(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay), minutesInADay, nil, nil)
+	underTest.expectMinutes(octoberDay(12), octoberDay(12).Add(lastMicrosecondOfADay), minutesInADay,
+		[]ContractKCandle{contractMinuteAt(octoberDay(12).Add(time.Hour), "100", "1")}, nil)
+	underTest.summaryDayRepository.EXPECT().
+		SaveSummarized(mock.Anything, mock.MatchedBy(func(summaryDay ContractKCandleSummaryDay) bool {
+			return summaryDay.Day.Equal(octoberDay(11)) && summaryDay.Summarized && len(summaryDay.Summaries) == 0
+		})).
+		Return(true, nil).Once()
+	underTest.summaryDayRepository.EXPECT().
+		SaveSummarized(mock.Anything, mock.MatchedBy(func(summaryDay ContractKCandleSummaryDay) bool {
+			return summaryDay.Day.Equal(octoberDay(12))
+		})).
+		Return(true, nil).Once()
+	underTest.expectMinutes(octoberDay(13), octoberDay(13), 1, nil, nil)
+
+	series, err := underTest.series(t, "1d", octoberDay(11), octoberDay(13))
+	require.NoError(t, err)
+
+	require.Len(t, series.KCandles, 1)
+	assert.Equal(t, octoberDay(12), series.KCandles[0].OpenTime)
+}
+
+func TestContractKCandleUseCase_StretchWithNoMinutesAtAllIsNeitherMergedNorStored(t *testing.T) {
+	underTest := newSummarizedContractSeriesUnderTest(t)
+	underTest.summaryDayRepository.EXPECT().
+		ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(1), octoberDay(13)).
+		Return(nil, nil).Once()
+	underTest.expectMinutes(octoberDay(1), octoberDay(13).Add(-time.Microsecond), 1, nil, nil)
+	underTest.expectMinutes(octoberDay(13), octoberDay(13), 1, nil, nil)
+
+	series, err := underTest.series(t, "1d", octoberDay(1), octoberDay(13))
+	require.NoError(t, err)
+
+	assert.Empty(t, series.KCandles)
+}
+
+func TestContractKCandleUseCase_FillingStopsAtTheFirstDayThatCannotBeReadKeepingTheDaysBefore(t *testing.T) {
+	underTest := newSummarizedContractSeriesUnderTest(t)
+	readFailure := errors.New("database unreachable")
+	underTest.summaryDayRepository.EXPECT().
+		ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(10), octoberDay(13)).
+		Return(nil, nil).Once()
+	mock.InOrder(
+		underTest.expectProbe(octoberDay(10), octoberDay(13)),
+		underTest.expectMinutes(octoberDay(10), octoberDay(10).Add(lastMicrosecondOfADay), minutesInADay, nil, nil),
+		underTest.summaryDayRepository.EXPECT().SaveSummarized(mock.Anything,
+			mock.MatchedBy(func(summaryDay ContractKCandleSummaryDay) bool {
+				return summaryDay.Day.Equal(octoberDay(10))
+			})).Return(true, nil).Once(),
+		underTest.expectMinutes(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay), minutesInADay, nil, readFailure),
+	)
+
+	_, err := underTest.series(t, "1d", octoberDay(10), octoberDay(13))
+
+	assert.ErrorIs(t, err, readFailure)
+}
+
+func TestContractKCandleUseCase_CoarseSeriesReportsWhicheverReadFails(t *testing.T) {
+	failure := errors.New("storage unreachable")
+	testCases := []struct {
+		name    string
+		arrange func(underTest summarizedContractSeriesUnderTest)
+	}{
+		{"reading the day states", func(underTest summarizedContractSeriesUnderTest) {
+			underTest.summaryDayRepository.EXPECT().ListDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, failure).Once()
+		}},
+		{"probing for any stored minute", func(underTest summarizedContractSeriesUnderTest) {
+			underTest.summaryDayRepository.EXPECT().ListDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, nil).Once()
+			underTest.expectMinutes(octoberDay(11), octoberDay(12).Add(-time.Microsecond), 1, nil, failure)
+		}},
+		{"storing a merged day", func(underTest summarizedContractSeriesUnderTest) {
+			underTest.summaryDayRepository.EXPECT().ListDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(nil, nil).Once()
+			underTest.expectProbe(octoberDay(11), octoberDay(12))
+			underTest.expectMinutes(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay), minutesInADay, nil, nil)
+			underTest.summaryDayRepository.EXPECT().SaveSummarized(mock.Anything, mock.Anything).Return(false, failure).Once()
+		}},
+		{"reading the partial end", func(underTest summarizedContractSeriesUnderTest) {
+			underTest.summaryDayRepository.EXPECT().ListDaysInRange(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return([]ContractKCandleSummaryDay{{Day: octoberDay(11), Summarized: true}}, nil).Once()
+			underTest.expectMinutes(octoberDay(12), octoberDay(12), 1, nil, failure)
+		}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			underTest := newSummarizedContractSeriesUnderTest(t)
+			testCase.arrange(underTest)
+
+			_, err := underTest.series(t, "1d", octoberDay(11), octoberDay(12))
+
+			assert.ErrorIs(t, err, failure)
+		})
+	}
+}
+
+func TestContractKCandle_NineHundredSummarizedDaysAnswerEveryFigureOfEachDaysSummary(t *testing.T) {
+	underTest := newSummarizedContractSeriesUnderTest(t)
+	firstDay := time.Date(2024, 4, 1, 0, 0, 0, 0, time.UTC)
+	lastDayEnd := firstDay.Add(900 * kcandle.KCandleSummaryDayLength)
+	summaryDays := make([]ContractKCandleSummaryDay, 0, 900)
+	for dayIndex := range 900 {
+		day := firstDay.Add(time.Duration(dayIndex) * kcandle.KCandleSummaryDayLength)
+		summary := ContractKCandleSummary{
+			Symbol: "BTCUSDT", Interval: string(market.AggregationIntervalOneDay), OpenTime: day,
+			Open: decimal.NewFromInt(int64(1000 + dayIndex)), High: decimal.NewFromInt(int64(2000 + dayIndex)),
+			Low: decimal.NewFromInt(int64(500 + dayIndex)), Close: decimal.NewFromInt(int64(1001 + dayIndex)),
+			Volume: decimal.NewFromInt(int64(dayIndex + 1)), QuoteVolume: decimal.NewFromInt(int64(dayIndex + 2)),
+			TakerBuyBaseVolume: decimal.NewFromInt(int64(dayIndex + 3)), TakerBuyQuoteVolume: decimal.NewFromInt(int64(dayIndex + 4)),
+			TradeCount: int64(dayIndex + 5),
+			MarkOpen:   decimal.NewFromInt(int64(1100 + dayIndex)), MarkHigh: decimal.NewFromInt(int64(2100 + dayIndex)),
+			MarkLow: decimal.NewFromInt(int64(600 + dayIndex)), MarkClose: decimal.NewFromInt(int64(1101 + dayIndex)),
+			IndexOpen:         decimal.NewNullDecimal(decimal.NewFromInt(int64(1200 + dayIndex))),
+			IndexHigh:         decimal.NewNullDecimal(decimal.NewFromInt(int64(2200 + dayIndex))),
+			IndexLow:          decimal.NewNullDecimal(decimal.NewFromInt(int64(700 + dayIndex))),
+			IndexClose:        decimal.NewNullDecimal(decimal.NewFromInt(int64(1201 + dayIndex))),
+			PremiumIndexOpen:  decimal.NewNullDecimal(decimal.RequireFromString("0.1")),
+			PremiumIndexHigh:  decimal.NewNullDecimal(decimal.RequireFromString("0.3")),
+			PremiumIndexLow:   decimal.NewNullDecimal(decimal.RequireFromString("-0.1")),
+			PremiumIndexClose: decimal.NewNullDecimal(decimal.RequireFromString("0.2")),
+		}
+		summaryDays = append(summaryDays, summarizedContractDay(day, summary))
+	}
+	underTest.summaryDayRepository.EXPECT().
+		ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, firstDay, lastDayEnd).
+		Return(summaryDays, nil).Once()
+	underTest.expectMinutes(lastDayEnd, lastDayEnd, 1, nil, nil)
+
+	series, err := underTest.series(t, "1d", firstDay, lastDayEnd)
+	require.NoError(t, err)
+
+	require.Len(t, series.KCandles, 900)
+	for dayIndex, summaryDay := range summaryDays {
+		// A day merged from its own single summary must read exactly as that summary.
+		assert.Equal(t, summaryDay.Summaries[0].ToContractKCandle().ToDto(), series.KCandles[dayIndex])
+	}
+}
+
+func TestContractKCandleUseCase_FourHourBucketWithOneHourMissingThePremiumHasNoPremium(t *testing.T) {
+	underTest := newSummarizedContractSeriesUnderTest(t)
+	hourlySummaries := make([]ContractKCandleSummary, 0, 24)
+	for hour := range 24 {
+		price := decimal.NewFromInt(int64(100 + hour)).String()
+		summary := contractSummaryAt(market.AggregationIntervalOneHour,
+			octoberDay(10).Add(time.Duration(hour)*time.Hour), price, price, "1")
+		if hour != 1 {
+			summary.PremiumIndexOpen = decimal.NewNullDecimal(decimal.RequireFromString("0.1"))
+			summary.PremiumIndexHigh = decimal.NewNullDecimal(decimal.RequireFromString("0.2"))
+			summary.PremiumIndexLow = decimal.NewNullDecimal(decimal.RequireFromString("0.0"))
+			summary.PremiumIndexClose = decimal.NewNullDecimal(decimal.RequireFromString("0.1"))
+		}
+		hourlySummaries = append(hourlySummaries, summary)
+	}
+	underTest.summaryDayRepository.EXPECT().
+		ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneHour, octoberDay(10), octoberDay(11)).
+		Return([]ContractKCandleSummaryDay{summarizedContractDay(octoberDay(10), hourlySummaries...)}, nil).Once()
+	underTest.expectMinutes(octoberDay(11), octoberDay(11), 1, nil, nil)
+
+	series, err := underTest.series(t, "4h", octoberDay(10), octoberDay(11))
+	require.NoError(t, err)
+
+	require.Len(t, series.KCandles, 6)
+	assert.False(t, series.KCandles[0].PremiumIndexOpen.Valid, "the 01:00 hour has no premium index")
+	assert.True(t, series.KCandles[0].MarkClose.Equal(decimal.RequireFromString("103")))
+	assert.True(t, series.KCandles[0].Volume.Equal(decimal.RequireFromString("4")))
+	assert.True(t, series.KCandles[1].PremiumIndexClose.Valid, "04:00–08:00 has every hour's premium index")
+}
+
+func TestContractKCandleUseCase_WeekWithTwoDaysWithoutMinutesHasFiveDailyCandles(t *testing.T) {
+	underTest := newSummarizedContractSeriesUnderTest(t)
+	underTest.summaryDayRepository.EXPECT().
+		ListDaysInRange(mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(10), octoberDay(17)).
+		Return(nil, nil).Once()
+	underTest.expectProbe(octoberDay(10), octoberDay(17))
+	for day := 10; day < 17; day++ {
+		minutes := []ContractKCandle{contractMinuteAt(octoberDay(day).Add(time.Hour), "100", "1")}
+		if day == 11 || day == 12 {
+			minutes = nil
+		}
+		underTest.expectMinutes(octoberDay(day), octoberDay(day).Add(lastMicrosecondOfADay), minutesInADay, minutes, nil)
+	}
+	storedEmptyDays := 0
+	underTest.summaryDayRepository.EXPECT().SaveSummarized(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, summaryDay ContractKCandleSummaryDay) (bool, error) {
+			if len(summaryDay.Summaries) == 0 {
+				storedEmptyDays++
+			}
+
+			return true, nil
+		}).Times(7)
+	underTest.expectMinutes(octoberDay(17), octoberDay(17), 1, nil, nil)
+
+	series, err := underTest.series(t, "1d", octoberDay(10), octoberDay(17))
+	require.NoError(t, err)
+
+	require.Len(t, series.KCandles, 5)
+	for _, kCandle := range series.KCandles {
+		assert.NotEqual(t, octoberDay(11), kCandle.OpenTime)
+		assert.NotEqual(t, octoberDay(12), kCandle.OpenTime)
+	}
+	assert.Equal(t, 2, storedEmptyDays, "the two empty days hold no summary candle")
+}
+
+func TestContractKCandleUseCase_ContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
+	kCandleRepository := NewMockContractKCandleRepository(t)
+	summaryDayRepository := NewMockContractKCandleSummaryDayRepository(t)
+	now := func() time.Time { return summarizedSeriesNow }
+
+	contractFlight := kcandle.NewKCandleSummaryFlight[ContractKCandleSummaryDay]()
+	contractUseCase := NewContractKCandleUseCase(
+		kCandleRepository, summaryDayRepository, tradingsymbol.NewMockContractTradingSymbolRepository(t),
+		now, market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, contractFlight)
+
+	dayMinutes := []ContractKCandle{
+		contractMinuteAt(octoberDay(11).Add(time.Hour), "100", "1"),
+		contractMinuteAt(octoberDay(11).Add(5*time.Hour), "110", "2"),
+	}
+
+	summaryDayRepository.EXPECT().
+		ListDaysInRange(mock.Anything, "BTCUSDT", mock.Anything, octoberDay(11), octoberDay(12)).
+		Return(nil, nil).Times(2)
+
+	probeCount := atomic.Int32{}
+	secondProbed := make(chan struct{})
+	kCandleRepository.EXPECT().
+		ListInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
+		RunAndReturn(func(_ context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]ContractKCandle, error) {
+			if probeCount.Add(1) == 2 {
+				close(secondProbed)
+			}
+			return []ContractKCandle{dayMinutes[0]}, nil
+		}).Times(2)
+
+	inFlightEntered := make(chan struct{})
+	releaseFlight := make(chan struct{})
+	kCandleRepository.EXPECT().
+		ListInRange(mock.Anything, stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
+		RunAndReturn(func(_ context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]ContractKCandle, error) {
+			close(inFlightEntered)
+			<-releaseFlight
+			return dayMinutes, nil
+		}).Once()
+	summaryDayRepository.EXPECT().
+		SaveSummarized(mock.Anything, mock.Anything).Return(true, nil).Once()
+	kCandleRepository.EXPECT().
+		ListInRange(mock.Anything, stretchOf(octoberDay(12), octoberDay(12)), 1).
+		Return(nil, nil).Times(2)
+
+	var dailySeries, fourHourSeries ContractKCandleSeriesDto
+	var dailyErr, fourHourErr error
+	var waitGroup sync.WaitGroup
+	waitGroup.Add(2)
+
+	go func() {
+		defer waitGroup.Done()
+		dailySeries, dailyErr = contractUseCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
+		})
+	}()
+
+	<-inFlightEntered
+
+	go func() {
+		defer waitGroup.Done()
+		fourHourSeries, fourHourErr = contractUseCase.GetSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "4h",
+		})
+	}()
+
+	<-secondProbed
+	time.Sleep(30 * time.Millisecond)
+	close(releaseFlight)
+	waitGroup.Wait()
+
+	require.NoError(t, dailyErr)
+	require.NoError(t, fourHourErr)
+	require.Len(t, dailySeries.KCandles, 1)
+	require.Len(t, fourHourSeries.KCandles, 2)
+}
+
+// latestBuckets reaches for the last two finished buckets before the running one, 2026-10-18.
+func latestBuckets(t *testing.T, interval string) kcandle.IndicatorSourceReachDomain {
+	t.Helper()
+
+	intervalDomain, err := market.NewAggregationIntervalDomain(interval)
+	require.NoError(t, err)
+
+	return kcandle.NewIndicatorSourceReachDomain("BTCUSDT", intervalDomain, 2, octoberDay(18))
+}
+
+func bucketOpenTimes(candles []ContractKCandle) []time.Time {
+	openTimes := make([]time.Time, 0, len(candles))
+	for _, candle := range candles {
+		openTimes = append(openTimes, candle.OpenTime)
+	}
+
+	return openTimes
+}
+
+func TestContractKCandleSummarizedSeriesReader_ContractLatestBucketsAreReadStretchByStretch(t *testing.T) {
+	failure := errors.New("storage unreachable")
+	dailySummaryOf := func(day int) ContractKCandleSummaryDay {
+		return ContractKCandleSummaryDay{Symbol: "BTCUSDT", Day: octoberDay(day), Revision: 1, Summarized: true,
+			Summaries: []ContractKCandleSummary{{Symbol: "BTCUSDT", Interval: "1d", OpenTime: octoberDay(day)}}}
+	}
+	emptyDay := func(day int) ContractKCandleSummaryDay {
+		return ContractKCandleSummaryDay{Symbol: "BTCUSDT", Day: octoberDay(day), Revision: 1, Summarized: true}
+	}
+	daysBetween := func(
+		days *MockContractKCandleSummaryDayRepository, firstDay int, endDay int, summaryDays []ContractKCandleSummaryDay, err error,
+	) *mock.Call {
+		return days.EXPECT().ListDaysInRange(
+			mock.Anything, "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(firstDay), octoberDay(endDay)).
+			Return(summaryDays, err).Once()
+	}
+	testCases := []struct {
+		name     string
+		interval string
+		arrange  func(candles *MockContractKCandleRepository, days *MockContractKCandleSummaryDayRepository)
+		expected []time.Time
+		failure  error
+	}{
+		{"an interval without summaries counts back over the stored minutes", "15m",
+			func(candles *MockContractKCandleRepository, _ *MockContractKCandleSummaryDayRepository) {
+				candles.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", octoberDay(18), 45).
+					Return([]ContractKCandle{{OpenTime: octoberDay(17)}}, nil).Once()
+			}, []time.Time{octoberDay(17)}, nil},
+		{"one stretch is enough when every bucket holds candles", "1d",
+			func(_ *MockContractKCandleRepository, days *MockContractKCandleSummaryDayRepository) {
+				daysBetween(days, 16, 18, []ContractKCandleSummaryDay{dailySummaryOf(16), dailySummaryOf(17)}, nil)
+			}, []time.Time{octoberDay(16), octoberDay(17)}, nil},
+		{"an empty stretch is jumped over to the candle before it", "1d",
+			func(candles *MockContractKCandleRepository, days *MockContractKCandleSummaryDayRepository) {
+				mock.InOrder(
+					daysBetween(days, 16, 18, []ContractKCandleSummaryDay{emptyDay(16), dailySummaryOf(17)}, nil),
+					candles.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", octoberDay(16), 1).
+						Return([]ContractKCandle{{OpenTime: octoberDay(12).Add(5 * time.Hour)}}, nil).Once(),
+					daysBetween(days, 11, 13, []ContractKCandleSummaryDay{emptyDay(11), dailySummaryOf(12)}, nil),
+				)
+			}, []time.Time{octoberDay(17), octoberDay(12)}, nil},
+		{"history running out ends it with what was found", "1d",
+			func(candles *MockContractKCandleRepository, days *MockContractKCandleSummaryDayRepository) {
+				mock.InOrder(
+					daysBetween(days, 16, 18, []ContractKCandleSummaryDay{emptyDay(16), dailySummaryOf(17)}, nil),
+					candles.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", octoberDay(16), 1).Return(nil, nil).Once(),
+				)
+			}, []time.Time{octoberDay(17)}, nil},
+		{"a stretch that cannot be read is reported", "1d",
+			func(_ *MockContractKCandleRepository, days *MockContractKCandleSummaryDayRepository) {
+				daysBetween(days, 16, 18, nil, failure)
+			}, []time.Time{}, failure},
+		{"an earlier candle that cannot be looked for is reported", "1d",
+			func(candles *MockContractKCandleRepository, days *MockContractKCandleSummaryDayRepository) {
+				daysBetween(days, 16, 18, []ContractKCandleSummaryDay{emptyDay(16), dailySummaryOf(17)}, nil)
+				candles.EXPECT().ListLatestBefore(mock.Anything, "BTCUSDT", octoberDay(16), 1).Return(nil, failure).Once()
+			}, []time.Time{}, failure},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			candles := NewMockContractKCandleRepository(t)
+			days := NewMockContractKCandleSummaryDayRepository(t)
+			testCase.arrange(candles, days)
+
+			found, err := NewContractKCandleSummarizedSeriesReader(candles, days, nil).
+				ReadLatestBuckets(t.Context(), latestBuckets(t, testCase.interval), summarizedSeriesNow)
+
+			assert.ErrorIs(t, err, testCase.failure)
+			assert.Equal(t, testCase.expected, bucketOpenTimes(found))
+		})
+	}
+}

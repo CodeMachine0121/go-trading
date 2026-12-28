@@ -1,0 +1,137 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
+)
+
+const TradeTagOwnerKindNameIndex = "idx_trade_tags_owner_kind_name"
+
+type TradeTagRepository struct {
+	database *gorm.DB
+}
+
+func NewTradeTagRepository(database *gorm.DB) *TradeTagRepository {
+	return &TradeTagRepository{database: database}
+}
+
+func (r *TradeTagRepository) ListByOwner(
+	ctx context.Context, ownerID uint,
+) ([]tradejournal.TradeTag, error) {
+	tags := []tradejournal.TradeTag{}
+
+	result := r.database.WithContext(ctx).
+		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
+		Order("kind ASC").Order("name ASC").
+		Find(&tags)
+	if result.Error != nil {
+		return nil, fmt.Errorf("list trade tags: %w", result.Error)
+	}
+
+	return tags, nil
+}
+
+func (r *TradeTagRepository) FindByID(
+	ctx context.Context, id uint,
+) (tradejournal.TradeTag, error) {
+	tag := tradejournal.TradeTag{}
+
+	result := r.database.WithContext(ctx).
+		Where(clause.Eq{Column: "id", Value: id}).
+		First(&tag)
+	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+		return tradejournal.TradeTag{}, tradejournal.TradeTagNotFound(id)
+	}
+	if result.Error != nil {
+		return tradejournal.TradeTag{}, fmt.Errorf("find trade tag: %w", result.Error)
+	}
+
+	return tag, nil
+}
+
+func (r *TradeTagRepository) ListByIDs(
+	ctx context.Context, ids []uint,
+) ([]tradejournal.TradeTag, error) {
+	tags := []tradejournal.TradeTag{}
+	if len(ids) == 0 {
+		return tags, nil
+	}
+
+	result := r.database.WithContext(ctx).Find(&tags, ids)
+	if result.Error != nil {
+		return nil, fmt.Errorf("find trade tags: %w", result.Error)
+	}
+
+	return tags, nil
+}
+
+func (r *TradeTagRepository) Create(
+	ctx context.Context, tag tradejournal.TradeTag,
+) (tradejournal.TradeTag, error) {
+	tag.ID = 0
+
+	if createError := r.database.WithContext(ctx).
+		Omit(clause.Associations).Create(&tag).Error; createError != nil {
+		return tradejournal.TradeTag{}, r.writeFailureOf(createError, tag.Name)
+	}
+
+	return tag, nil
+}
+
+func (r *TradeTagRepository) CreateIfAbsent(
+	ctx context.Context, tags []tradejournal.TradeTag,
+) error {
+	if len(tags) == 0 {
+		return nil
+	}
+
+	result := r.database.WithContext(ctx).
+		Omit(clause.Associations).
+		Clauses(clause.OnConflict{DoNothing: true}).
+		Create(&tags)
+	if result.Error != nil {
+		return fmt.Errorf("seed trade tags: %w", result.Error)
+	}
+
+	return nil
+}
+
+func (r *TradeTagRepository) Rename(
+	ctx context.Context, id uint, name string,
+) (tradejournal.TradeTag, error) {
+	result := r.database.WithContext(ctx).
+		Model(&tradejournal.TradeTag{}).
+		Where(clause.Eq{Column: "id", Value: id}).
+		Update("name", name)
+	if result.Error != nil {
+		return tradejournal.TradeTag{}, r.writeFailureOf(result.Error, name)
+	}
+
+	return r.FindByID(ctx, id)
+}
+
+func (r *TradeTagRepository) Delete(ctx context.Context, id uint) error {
+	result := r.database.WithContext(ctx).
+		Where(clause.Eq{Column: "id", Value: id}).
+		Delete(&tradejournal.TradeTag{})
+	if result.Error != nil {
+		return fmt.Errorf("delete trade tag: %w", result.Error)
+	}
+
+	return nil
+}
+
+// writeFailureOf maps a broken name index to a name conflict; anything else stays a fault.
+func (r *TradeTagRepository) writeFailureOf(err error, name string) error {
+	if violatesUniqueIndex(err, TradeTagOwnerKindNameIndex) {
+		return fmt.Errorf("%w: 已有同名的標籤「%s」", tradejournal.ErrTradeTagNameConflict, name)
+	}
+
+	return fmt.Errorf("save trade tag: %w", err)
+}

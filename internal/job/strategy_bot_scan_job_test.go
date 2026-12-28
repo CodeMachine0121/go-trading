@@ -1,0 +1,240 @@
+package job
+
+import (
+	"context"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
+	"github.com/CodeMachine0121/go-trading/internal/user"
+)
+
+// scanInterval is short so a test sees several turns quickly.
+var scanNow = time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC)
+
+const scanInterval = 20 * time.Millisecond
+
+// newStrategyBotScanJobUnderTest reports each scan as it reaches storage, the only outward sign of a scan.
+func newStrategyBotScanJobUnderTest(
+	t *testing.T, scans chan<- struct{}, err error,
+) *StrategyBotScanJob {
+	t.Helper()
+
+	return newStrategyBotScanJobScanning(t, func() error {
+		select {
+		case scans <- struct{}{}:
+		default:
+		}
+
+		return err
+	})
+}
+
+// newStrategyBotScanJobScanning calls scan each time a scan reaches storage; what it returns is how the scan ended.
+func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBotScanJob {
+	t.Helper()
+
+	now := func() time.Time { return scanNow }
+
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
+	// Every round writes its history, but whether that works is not what these tests are about.
+	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(t)
+	strategyBotRunRecordRepository.EXPECT().Append(mock.Anything, mock.Anything).Return(1, nil).Maybe()
+	strategyBotRepository.EXPECT().ClaimDue(mock.Anything, scanNow, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(
+			_ context.Context, _ time.Time, _ int, _ string, _ time.Time,
+		) ([]strategybot.StrategyBot, error) {
+			return []strategybot.StrategyBot{}, scan()
+		}).Maybe()
+
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
+
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
+	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
+
+	kCandleRepository := kcandle.NewMockKCandleRepository(t)
+
+	return NewStrategyBotScanJob(
+		strategybot.NewStrategyBotRoundUseCase(
+			strategybot.NewStrategyBotAccessUseCase(strategyBotRepository, nil),
+			strategybot.NewStrategyBotRoundBookingUseCase(
+				strategyBotRepository, strategyBotRunRecordRepository, nil, autoordertest.NotInvolved(t), nil, now),
+			tradingstrategy.NewTradingStrategyUseCase(tradingstrategy.NewMockTradingStrategyRepository(t), nil, nil),
+			strategyscript.NewStrategyScriptAccessUseCase(
+				strategyscript.NewMockStrategyScriptRepository(t), publishedStrategyScriptRepository),
+			indicator.NewSpotIndicatorCalculationUseCase(
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolRepository,
+				indicator.NewMockIndicatorScriptProxy(t), now,
+				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
+				1000, nil),
+			indicator.NewContractIndicatorCalculationUseCase(
+				contractkcandle.NewMockContractKCandleRepository(t), contractkcandle.NewMockContractKCandleSummaryDayRepository(t),
+				contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
+				contractmarketdata.NewMockContractPositionStatisticRepository(t),
+				indicator.NewMockContractIndicatorScriptProxy(t), contractorderflowtest.NoOrderFlow(t), now,
+				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
+				1000, nil),
+			kcandle.NewKCandleUseCase(
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(t), tradingSymbolRepository, tradingSymbolRepository, now,
+				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
+				1000, nil),
+			contractkcandle.NewContractKCandleUseCase(
+				contractkcandle.NewMockContractKCandleRepository(t), contractkcandle.NewMockContractKCandleSummaryDayRepository(t),
+				tradingsymbol.NewMockContractTradingSymbolRepository(t), now,
+				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
+				1000, nil),
+			tradingsymbol.NewMockContractTradingSymbolRepository(t),
+			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t),
+			contractmarketdata.NewMockContractFundingRateSettlementRepository(t),
+			tradejournal.NewTradeJournalLinkUseCase(
+				user.NewMockOpaqueIdentifierProxy(t), nil, nil, "https://app.example.com"),
+			now,
+			"replica-under-test",
+			4,
+			time.Minute,
+			0),
+		scanInterval)
+}
+
+func TestStrategyBotScanJob_ScansImmediatelyAndThenKeepsScanning(t *testing.T) {
+	scans := make(chan struct{}, 8)
+	scanJob := newStrategyBotScanJobUnderTest(t, scans, nil)
+
+	scanJob.Start(t.Context())
+	t.Cleanup(scanJob.Stop)
+
+	requireScanWithin(t, scans, "the first scan")
+	requireScanWithin(t, scans, "the scan after the first interval")
+}
+
+func TestStrategyBotScanJob_KeepsGoingAfterAScanThatFailed(t *testing.T) {
+	scans := make(chan struct{}, 8)
+	scanJob := newStrategyBotScanJobUnderTest(t, scans, assert.AnError)
+
+	scanJob.Start(t.Context())
+	t.Cleanup(scanJob.Stop)
+
+	requireScanWithin(t, scans, "the first scan")
+	// One unreachable database must not switch off every bot.
+	requireScanWithin(t, scans, "the scan after the failure")
+}
+
+func TestStrategyBotScanJob_StopsScanningWhenStopped(t *testing.T) {
+	scans := make(chan struct{}, 8)
+	scanJob := newStrategyBotScanJobUnderTest(t, scans, nil)
+
+	scanJob.Start(t.Context())
+	requireScanWithin(t, scans, "the first scan")
+
+	scanJob.Stop()
+	// Stop must be idempotent, since a second channel close would panic.
+	scanJob.Stop()
+
+	drainScans(scans)
+	assert.Never(t, func() bool { return len(scans) > 0 }, 80*time.Millisecond, 10*time.Millisecond)
+}
+
+func TestStrategyBotScanJob_StopsScanningWhenTheContextIsDone(t *testing.T) {
+	scans := make(chan struct{}, 8)
+	scanJob := newStrategyBotScanJobUnderTest(t, scans, nil)
+
+	ctx, endExecution := context.WithCancel(t.Context())
+	scanJob.Start(ctx)
+	requireScanWithin(t, scans, "the first scan")
+
+	endExecution()
+	t.Cleanup(scanJob.Stop)
+
+	drainScans(scans)
+	assert.Never(t, func() bool { return len(scans) > 0 }, 80*time.Millisecond, 10*time.Millisecond)
+}
+
+func requireScanWithin(t *testing.T, scans <-chan struct{}, what string) {
+	t.Helper()
+
+	select {
+	case <-scans:
+	case <-time.After(time.Second):
+		require.Fail(t, "timed out waiting for "+what)
+	}
+}
+
+func drainScans(scans chan struct{}) {
+	for {
+		select {
+		case <-scans:
+		default:
+			return
+		}
+	}
+}
+
+func TestStrategyBotScanJob_ScansWhenThereAreBotsToRun(t *testing.T) {
+	scans := make(chan struct{}, 8)
+	scanJob := newStrategyBotScanJobUnderTest(t, scans, nil)
+
+	scanJob.Start(t.Context())
+	t.Cleanup(scanJob.Stop)
+
+	requireScanWithin(t, scans, "the first scan")
+	requireScanWithin(t, scans, "the second scan")
+	requireScanWithin(t, scans, "the third scan")
+}
+
+// Whether a waiting turn or the stop is seen first is chance, so each case is played many times.
+func TestStrategyBotScanJob_DropsTheTurnThatCameDueBeforeTheStop(t *testing.T) {
+	testCases := []struct {
+		name string
+		stop func(scanJob *StrategyBotScanJob, endExecution context.CancelFunc)
+	}{
+		{name: "stopped", stop: func(scanJob *StrategyBotScanJob, _ context.CancelFunc) { scanJob.Stop() }},
+		{name: "its context ended", stop: func(_ *StrategyBotScanJob, endExecution context.CancelFunc) { endExecution() }},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			for range 30 {
+				synctest.Test(t, func(t *testing.T) {
+					scanCount := 0
+					finishScan := make(chan struct{})
+					scanJob := newStrategyBotScanJobScanning(t, func() error {
+						scanCount++
+						<-finishScan
+
+						return nil
+					})
+					ctx, endExecution := context.WithCancel(t.Context())
+					defer endExecution()
+
+					scanJob.Start(ctx)
+					// The next turn comes due while the first scan is still running.
+					time.Sleep(2 * scanInterval)
+					testCase.stop(scanJob, endExecution)
+					close(finishScan)
+					<-scanJob.Finished()
+
+					assert.Equal(t, 1, scanCount)
+				})
+			}
+		})
+	}
+}

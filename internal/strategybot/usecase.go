@@ -1,0 +1,449 @@
+package strategybot
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"strings"
+	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
+)
+
+// StrategyBotUseCase is what an owner does with their own bots: keep them, start and stop them, let them use real
+// money, and look back at their rounds.
+type StrategyBotUseCase struct {
+	accessUseCase                           *StrategyBotAccessUseCase
+	strategyBotRepository                   IStrategyBotRepository
+	strategyBotRunRecordRepository          IStrategyBotRunRecordRepository
+	contractTradingSymbolReader             IContractTradingSymbolReader
+	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
+	// contractAutoOrderRepository tells what a bot's auto orders have not finished, and what each round's order came
+	// to.
+	contractAutoOrderRepository autoorder.IContractAutoOrderRepository
+	transactionRepository       ITransactionRepository
+	tradingStrategyUseCase      *tradingstrategy.TradingStrategyUseCase
+	telegramDeliveryUseCase     *telegramdelivery.TelegramDeliveryUseCase
+	binanceTradingKeyUseCase    *binancetradingkey.BinanceTradingKeyUseCase
+	pendingMessageUseCase       *pendingmessage.PendingMessageUseCase
+	now                         func() time.Time
+}
+
+func NewStrategyBotUseCase(
+	accessUseCase *StrategyBotAccessUseCase,
+	strategyBotRepository IStrategyBotRepository,
+	strategyBotRunRecordRepository IStrategyBotRunRecordRepository,
+	contractTradingSymbolReader IContractTradingSymbolReader,
+	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
+	contractAutoOrderRepository autoorder.IContractAutoOrderRepository,
+	transactionRepository ITransactionRepository,
+	tradingStrategyUseCase *tradingstrategy.TradingStrategyUseCase,
+	telegramDeliveryUseCase *telegramdelivery.TelegramDeliveryUseCase,
+	binanceTradingKeyUseCase *binancetradingkey.BinanceTradingKeyUseCase,
+	pendingMessageUseCase *pendingmessage.PendingMessageUseCase,
+	now func() time.Time,
+) *StrategyBotUseCase {
+	return &StrategyBotUseCase{
+		accessUseCase:                           accessUseCase,
+		strategyBotRepository:                   strategyBotRepository,
+		strategyBotRunRecordRepository:          strategyBotRunRecordRepository,
+		contractTradingSymbolReader:             contractTradingSymbolReader,
+		contractMaintenanceMarginTierRepository: contractMaintenanceMarginTierRepository,
+		contractAutoOrderRepository:             contractAutoOrderRepository,
+		transactionRepository:                   transactionRepository,
+		tradingStrategyUseCase:                  tradingStrategyUseCase,
+		telegramDeliveryUseCase:                 telegramDeliveryUseCase,
+		binanceTradingKeyUseCase:                binanceTradingKeyUseCase,
+		pendingMessageUseCase:                   pendingMessageUseCase,
+		now:                                     now,
+	}
+}
+
+// Create saves a new, stopped bot of the viewer's.
+func (u *StrategyBotUseCase) Create(
+	ctx context.Context, viewerID uint, writeDto StrategyBotWriteDto,
+) (StrategyBotDto, error) {
+	followedTradingStrategy, err := u.readFollowedTradingStrategy(
+		ctx, viewerID, writeDto.TradingStrategyID)
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	// Clearing the ID stops a create from overwriting an existing (possibly foreign) bot.
+	writeDto.ID, writeDto.OwnerID = 0, viewerID
+
+	strategyBotDomain, err := u.settle(ctx, writeDto, followedTradingStrategy)
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	savedBot, err := u.strategyBotRepository.Save(ctx, strategyBotDomain.ToEntity())
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	return savedBot.ToDto(), nil
+}
+
+// List returns the owner's bots, optionally narrowed to one market kind; an unknown kind is refused so it cannot read
+// as "you have none".
+func (u *StrategyBotUseCase) List(
+	ctx context.Context, ownerID uint, marketDataKind string,
+) ([]StrategyBotDto, error) {
+	narrowsToKind := strings.TrimSpace(marketDataKind) != ""
+
+	wantedKind, err := market.NewMarketDataKindDomain(marketDataKind)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrStrategyBotValidation, err)
+	}
+
+	bots, err := u.strategyBotRepository.ListByOwner(
+		ctx, ownerID)
+	if err != nil {
+		return nil, err
+	}
+
+	botDtos := make([]StrategyBotDto, 0, len(bots))
+	for _, bot := range bots {
+		botDto := bot.ToDto()
+		if narrowsToKind && botDto.MarketDataKind != string(wantedKind.Value()) {
+			continue
+		}
+
+		botDtos = append(botDtos, botDto)
+	}
+
+	return botDtos, nil
+}
+
+func (u *StrategyBotUseCase) Get(
+	ctx context.Context, viewerID uint, id uint,
+) (StrategyBotDto, error) {
+	return u.accessUseCase.Get(ctx, viewerID, id)
+}
+
+// Update rewrites a stopped bot under the same rules as creation, keeping the market kind it was created with.
+func (u *StrategyBotUseCase) Update(
+	ctx context.Context, viewerID uint, writeDto StrategyBotWriteDto,
+) (StrategyBotDto, error) {
+	followedTradingStrategy, err := u.readFollowedTradingStrategy(
+		ctx, viewerID, writeDto.TradingStrategyID)
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	storedBot, err := u.accessUseCase.findOwnedBot(ctx, viewerID, writeDto.ID)
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	retainingWriteDto, err := NewStrategyBotRewriteDomain(storedBot).Retaining(writeDto)
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	strategyBotDomain, err := u.settle(ctx, retainingWriteDto, followedTradingStrategy)
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	savedBot := StrategyBot{}
+	// Locked, so the bot and the symbols checked are the ones the save replaces: a start, an auto order or a position
+	// may have come meanwhile.
+	err = u.transactionRepository.Atomically(ctx,
+		func(transactionContext context.Context) error {
+			lockedBot, lockError := u.strategyBotRepository.FindByIDLocked(transactionContext, storedBot.ID)
+			if lockError != nil {
+				return lockError
+			}
+
+			rewrite := NewStrategyBotRewriteDomain(lockedBot)
+			if refusal := rewrite.CheckAllowing(strategyBotDomain); refusal != nil {
+				return refusal
+			}
+
+			for _, watchedSymbolRewrite := range rewrite.WatchedSymbolRewrites(strategyBotDomain) {
+				hasUnsettledAutoOrder, unsettledError := u.contractAutoOrderRepository.ExistsUnsettled(
+					transactionContext, lockedBot.ID, watchedSymbolRewrite.Symbol())
+				if unsettledError != nil {
+					return unsettledError
+				}
+				if refusal := watchedSymbolRewrite.CheckAllowed(hasUnsettledAutoOrder); refusal != nil {
+					return refusal
+				}
+			}
+
+			saved, saveError := u.strategyBotRepository.Save(transactionContext, strategyBotDomain.ToEntity())
+			savedBot = saved
+
+			return saveError
+		})
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	return savedBot.ToDto(), nil
+}
+
+// Delete removes the viewer's bot even while running, since a deleted bot is never picked up again; an entry order
+// still resting at the venue keeps it, since nothing would look after that order once the bot is gone.
+func (u *StrategyBotUseCase) Delete(
+	ctx context.Context, viewerID uint, id uint,
+) error {
+	if _, err := u.accessUseCase.findOwnedBot(ctx, viewerID, id); err != nil {
+		return err
+	}
+
+	hasOutstandingEntry, err := u.contractAutoOrderRepository.ExistsOutstandingEntry(
+		ctx, id)
+	if err != nil {
+		return err
+	}
+	if hasOutstandingEntry {
+		return StrategyBotAutoOrderEntryOutstanding()
+	}
+
+	return u.strategyBotRepository.Delete(ctx, id)
+}
+
+// Start starts the bot, due immediately; starting a running bot is a no-op that keeps its sent-signal memory and
+// announces nothing.
+func (u *StrategyBotUseCase) Start(
+	ctx context.Context, viewerID uint, id uint,
+) (StrategyBotDto, error) {
+	deliverySetting, err := u.telegramDeliveryUseCase.GetSetting(ctx, viewerID)
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	storedBot, err := u.accessUseCase.findOwnedBot(ctx, viewerID, id)
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	runState := NewStrategyBotRunStateDomain(storedBot)
+	if runState.IsRunning() {
+		return storedBot.ToDto(), nil
+	}
+
+	runningBotCount, err := u.strategyBotRepository.CountRunningByOwner(ctx, storedBot.OwnerID)
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	if startableError := runState.CheckStartable(deliverySetting.Configured, runningBotCount); startableError != nil {
+		return StrategyBotDto{}, startableError
+	}
+
+	startedBot := runState.Start(u.now())
+	if updateError := u.strategyBotRepository.UpdateRunState(ctx, startedBot); updateError != nil {
+		return StrategyBotDto{}, updateError
+	}
+
+	startedBotDto := startedBot.ToDto()
+	u.announce(ctx, startedBotDto, NewStrategyBotLifecycleMessageDomain(
+		startedBotDto.Name, startedBotDto.MarketDataKind, startedBotDto.Symbols(), StrategyBotHaltNone).StartedText())
+
+	return startedBotDto, nil
+}
+
+// Stop stops the bot; stopping a stopped bot is not a failure, clears why it halted and announces nothing.
+func (u *StrategyBotUseCase) Stop(
+	ctx context.Context, viewerID uint, id uint,
+) (StrategyBotDto, error) {
+	storedBot, err := u.accessUseCase.findOwnedBot(ctx, viewerID, id)
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	runState := NewStrategyBotRunStateDomain(storedBot)
+	stoppedBot := runState.Stop()
+	if updateError := u.strategyBotRepository.UpdateRunState(ctx, stoppedBot); updateError != nil {
+		return StrategyBotDto{}, updateError
+	}
+
+	stoppedBotDto := stoppedBot.ToDto()
+	if runState.IsRunning() {
+		u.announce(ctx, stoppedBotDto, NewStrategyBotLifecycleMessageDomain(
+			stoppedBotDto.Name, stoppedBotDto.MarketDataKind, stoppedBotDto.Symbols(), StrategyBotHaltNone).StoppedText())
+	}
+
+	return stoppedBotDto, nil
+}
+
+// EnableAutoOrder switches the viewer's bot's auto order on when the viewer's trading key covers its kind; already on
+// is not a failure, and running or stopped makes no difference.
+func (u *StrategyBotUseCase) EnableAutoOrder(
+	ctx context.Context, viewerID uint, id uint,
+) (StrategyBotDto, error) {
+	binanceTradingKeyStatus, err := u.binanceTradingKeyUseCase.GetStatus(ctx, viewerID)
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	storedBot, err := u.accessUseCase.findOwnedBot(ctx, viewerID, id)
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	autoOrder := NewStrategyBotAutoOrderDomain(storedBot)
+	if enableableError := autoOrder.CheckEnableable(binanceTradingKeyStatus); enableableError != nil {
+		return StrategyBotDto{}, enableableError
+	}
+	if autoOrder.IsEnabled() {
+		return storedBot.ToDto(), nil
+	}
+
+	if enableError := u.strategyBotRepository.EnableAutoOrder(
+		ctx, id, storedBot.OwnerID, binanceTradingKeyStatus.ConfiguredAt); enableError != nil {
+		return StrategyBotDto{}, enableError
+	}
+
+	storedBot.AutoOrderEnabled = true
+
+	return storedBot.ToDto(), nil
+}
+
+// DisableAutoOrder is the emergency brake, so nothing but ownership is ever checked.
+func (u *StrategyBotUseCase) DisableAutoOrder(
+	ctx context.Context, viewerID uint, id uint,
+) (StrategyBotDto, error) {
+	storedBot, err := u.accessUseCase.findOwnedBot(ctx, viewerID, id)
+	if err != nil {
+		return StrategyBotDto{}, err
+	}
+
+	if disableError := u.strategyBotRepository.DisableAutoOrder(
+		ctx, id); disableError != nil {
+		return StrategyBotDto{}, disableError
+	}
+
+	storedBot.AutoOrderEnabled = false
+
+	return storedBot.ToDto(), nil
+}
+
+// ListRunRecords returns the bot's remembered rounds, newest first, to its owner only; a symbol narrows them to that
+// symbol's, read the way symbols are stored.
+func (u *StrategyBotUseCase) ListRunRecords(
+	ctx context.Context, viewerID uint, id uint, symbol string,
+) ([]StrategyBotRunRecordDto, error) {
+	if _, err := u.accessUseCase.findOwnedBot(ctx, viewerID, id); err != nil {
+		return nil, err
+	}
+
+	narrowedSymbol := ""
+	if strings.TrimSpace(symbol) != "" {
+		tradingSymbol, err := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrStrategyBotValidation, err)
+		}
+		narrowedSymbol = tradingSymbol.Value()
+	}
+
+	runRecords, err := u.strategyBotRunRecordRepository.ListLatestByBot(
+		ctx, id, narrowedSymbol)
+	if err != nil {
+		return nil, err
+	}
+
+	runNumbers := make([]int, 0, len(runRecords))
+	for _, runRecord := range runRecords {
+		runNumbers = append(runNumbers, runRecord.RunNumber)
+	}
+
+	contractAutoOrders, err := u.contractAutoOrderRepository.ListByBotRunNumbers(
+		ctx, id, runNumbers)
+	if err != nil {
+		return nil, err
+	}
+
+	autoOrderResults := map[int]autoorder.ContractAutoOrderResultDto{}
+	for _, contractAutoOrder := range contractAutoOrders {
+		autoOrderResults[contractAutoOrder.RunNumber] = autoorder.NewContractAutoOrderDomain(contractAutoOrder).ToResultDto()
+	}
+
+	runRecordDtos := make([]StrategyBotRunRecordDto, 0, len(runRecords))
+	for _, runRecord := range runRecords {
+		runRecordDto := runRecord.ToDto()
+		if autoOrderResult, hasAutoOrder := autoOrderResults[runRecord.RunNumber]; hasAutoOrder {
+			runRecordDto.AutoOrder = &autoOrderResult
+		}
+		runRecordDtos = append(runRecordDtos, runRecordDto)
+	}
+
+	return runRecordDtos, nil
+}
+
+// announce queues a bot notification and only logs a failure, since the action it reports has already happened.
+func (u *StrategyBotUseCase) announce(ctx context.Context, botDto StrategyBotDto, text string) {
+	if err := u.pendingMessageUseCase.EnqueueLifecycleMessage(
+		ctx, pendingmessage.LifecycleMessageDto{
+			StrategyBotID: botDto.ID, RecipientUserID: botDto.OwnerID, Text: text,
+		}); err != nil {
+		log.Printf("strategy bot %d: could not queue its notification: %v", botDto.ID, err)
+	}
+}
+
+// readFollowedTradingStrategy fails for someone else's strategy with the same error as a missing one, so the field
+// can't probe other users' strategies; naming nothing passes here.
+func (u *StrategyBotUseCase) readFollowedTradingStrategy(
+	ctx context.Context, viewerID uint, tradingStrategyID uint,
+) (tradingstrategy.TradingStrategyDto, error) {
+	if tradingStrategyID == 0 {
+		return tradingstrategy.TradingStrategyDto{}, nil
+	}
+
+	return u.tradingStrategyUseCase.Get(
+		ctx, viewerID, tradingStrategyID)
+}
+
+// settle applies every save rule for both create and update, so a bot cannot be rewritten into something that could
+// never have been created.
+func (u *StrategyBotUseCase) settle(
+	ctx context.Context, writeDto StrategyBotWriteDto,
+	followedTradingStrategy tradingstrategy.TradingStrategyDto,
+) (StrategyBotDomain, error) {
+	strategyBotDomain, err := NewStrategyBotDomain(writeDto)
+	if err != nil {
+		return StrategyBotDomain{}, err
+	}
+
+	if followError := strategyBotDomain.CheckFollowing(
+		followedTradingStrategy.MarketDataKind); followError != nil {
+		return StrategyBotDomain{}, followError
+	}
+
+	if !strategyBotDomain.WatchesContracts() {
+		return strategyBotDomain, nil
+	}
+
+	// Every symbol must pass, since each one trades with the bot's whole plan.
+	for _, symbol := range strategyBotDomain.Symbols() {
+		contractTradingSymbol, isRegistered, findSymbolError := u.
+			contractTradingSymbolReader.FindBySymbol(ctx, symbol)
+		if findSymbolError != nil {
+			return StrategyBotDomain{}, findSymbolError
+		}
+
+		maintenanceMarginTiers, findTiersError := u.
+			contractMaintenanceMarginTierRepository.ListBySymbol(ctx, symbol)
+		if findTiersError != nil {
+			return StrategyBotDomain{}, findTiersError
+		}
+
+		if admitError := NewContractStrategyBotMarketDomain(
+			symbol, contractTradingSymbol, isRegistered, maintenanceMarginTiers,
+		).CheckLeverage(strategyBotDomain.Leverage()); admitError != nil {
+			return StrategyBotDomain{}, admitError
+		}
+	}
+
+	return strategyBotDomain, nil
+}

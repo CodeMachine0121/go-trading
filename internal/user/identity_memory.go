@@ -1,0 +1,93 @@
+package user
+
+import (
+	"context"
+	"time"
+)
+
+const (
+	defaultUserIdentityCacheCapacity = 10000
+	userLookupTimeout                = 5 * time.Second
+)
+
+// UserIdentityMemory keeps recently verified, activated users' non-sensitive identity fields in this process for a
+// short TTL and coalesces concurrent misses per user ID. Pending accounts (IsEnabled == false), missing accounts, and
+// errors are never remembered so operator activation takes effect immediately.
+type UserIdentityMemory struct {
+	now        func() time.Time
+	ttl        time.Duration
+	identities *userIdentities
+}
+
+// NewUserIdentityMemory constructs a bounded identity cache; ttl <= 0 disables caching and maxEntries <= 0 defaults to
+// 10000.
+func NewUserIdentityMemory(
+	now func() time.Time, ttl time.Duration, maxEntries int,
+) *UserIdentityMemory {
+	if maxEntries <= 0 {
+		maxEntries = defaultUserIdentityCacheCapacity
+	}
+
+	return &UserIdentityMemory{
+		now: now,
+		ttl: ttl,
+		identities: &userIdentities{
+			now:        now,
+			ttl:        ttl,
+			maxEntries: maxEntries,
+			entries:    make(map[uint]rememberedUserIdentity),
+			flights:    make(map[uint]*userLookupFlight),
+		},
+	}
+}
+
+// RecallOrFetch returns a remembered activated identity when fresh, or coalesces concurrent misses onto a single
+// detached lookup bounded by userLookupTimeout while still honoring each caller's own context cancellation.
+func (u *UserIdentityMemory) RecallOrFetch(
+	ctx context.Context,
+	userID uint,
+	fetch func(context.Context) (User, error),
+) (User, error) {
+	if u == nil || u.ttl <= 0 {
+		return fetch(ctx)
+	}
+	if err := ctx.Err(); err != nil {
+		return User{}, err
+	}
+
+	rememberedUser, flight, isLeader := u.identities.recallOrJoin(userID, u.now())
+	if flight == nil {
+		return rememberedUser, nil
+	}
+
+	if isLeader {
+		fetchContext, releaseFetch := context.WithTimeout(
+			context.WithoutCancel(ctx), userLookupTimeout)
+		go func() {
+			defer releaseFetch()
+			flight.lookUp(fetchContext, fetch)
+			u.identities.land(flight)
+		}()
+	}
+
+	select {
+	case <-flight.done:
+		if flight.panicMessage != "" {
+			panic(flight.panicMessage)
+		}
+
+		return flight.user, flight.err
+	case <-ctx.Done():
+		return User{}, ctx.Err()
+	}
+}
+
+// Forget removes any cached identity for userID and marks an in-flight lookup stale so pre-invalidation data is not
+// written back.
+func (u *UserIdentityMemory) Forget(userID uint) {
+	if u == nil {
+		return
+	}
+
+	u.identities.forget(userID)
+}

@@ -1,0 +1,211 @@
+package contractmarketdata
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
+)
+
+// ContractPositionStatisticUseCase records every watched contract's five-minute position statistics, since the venue
+// keeps only thirty days; every trigger fetches from an hour before the last held statistic.
+type ContractPositionStatisticUseCase struct {
+	statisticRepository    IContractPositionStatisticRepository
+	seriesRounds           contractSeriesRounds
+	positionStatisticProxy IContractPositionStatisticProxy
+	// positionStatisticArchiveProxy reads the venue's multi-year archive; only contract history syncs use it.
+	positionStatisticArchiveProxy IContractPositionStatisticArchiveProxy
+	now                           func() time.Time
+	queryMaxResults               int
+}
+
+func NewContractPositionStatisticUseCase(
+	statisticRepository IContractPositionStatisticRepository,
+	contractTradingSymbolRepository IContractTradingSymbolReader,
+	positionStatisticProxy IContractPositionStatisticProxy,
+	positionStatisticArchiveProxy IContractPositionStatisticArchiveProxy,
+	now func() time.Time,
+	queryMaxResults int,
+) *ContractPositionStatisticUseCase {
+	return &ContractPositionStatisticUseCase{
+		statisticRepository:           statisticRepository,
+		seriesRounds:                  contractSeriesRounds{contractTradingSymbols: contractTradingSymbolRepository, now: now},
+		positionStatisticProxy:        positionStatisticProxy,
+		positionStatisticArchiveProxy: positionStatisticArchiveProxy,
+		now:                           now,
+		queryMaxResults:               queryMaxResults,
+	}
+}
+
+// RunRound records new statistics for every watched contract, reporting per-contract failures instead of returning an
+// error.
+func (u *ContractPositionStatisticUseCase) RunRound(
+	ctx context.Context,
+) (ContractSeriesIngestionReportDto, error) {
+	return u.seriesRounds.runForWatched(ctx, u.recordSymbol)
+}
+
+// RunRoundFor records new statistics for one contract, e.g. one that just joined the watchlist.
+func (u *ContractPositionStatisticUseCase) RunRoundFor(
+	ctx context.Context, symbol string,
+) (ContractSeriesSymbolReportDto, error) {
+	return u.seriesRounds.runForOne(
+		ctx, symbol, u.recordSymbol)
+}
+
+// ListInRange returns one contract's statistics in range, earliest first; a range over the maximum is refused rather
+// than truncated.
+func (u *ContractPositionStatisticUseCase) ListInRange(
+	ctx context.Context, queryDto kcandle.KCandleQueryDto,
+) ([]ContractPositionStatisticDto, error) {
+	queryDomain, err := kcandle.NewKCandleQueryDomain(queryDto)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrContractPositionStatisticValidation, err)
+	}
+
+	statistics, err := u.statisticRepository.ListInRange(
+		ctx, queryDomain, u.queryMaxResults+1)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(statistics) > u.queryMaxResults {
+		return nil, fmt.Errorf("%w: 時間區間過大，請縮小區間（單次最多 %d 筆）",
+			ErrContractPositionStatisticValidation, u.queryMaxResults)
+	}
+
+	statisticDtos := make([]ContractPositionStatisticDto, 0, len(statistics))
+	for _, statistic := range statistics {
+		statisticDtos = append(statisticDtos, statistic.ToDto())
+	}
+
+	return statisticDtos, nil
+}
+
+// SyncHistory is the statistics half of a contract history sync: it walks the archive day by day, skipping complete
+// days and missing files; an archive refusal is recorded rather than returned, and only internal failures are errors.
+func (u *ContractPositionStatisticUseCase) SyncHistory(
+	ctx context.Context,
+	symbol string,
+	historyDomain ContractPositionStatisticHistoryDomain,
+	recordProgress func(progress ContractPositionStatisticSyncProgressDto),
+) error {
+	currentTime := u.now()
+	days := historyDomain.Days()
+	symbolReport := NewContractSeriesSymbolReportDomain(symbol)
+	progressAt := func(completedDays int) ContractPositionStatisticSyncProgressDto {
+		report := symbolReport.ToDto()
+
+		return ContractPositionStatisticSyncProgressDto{
+			TotalDays:          len(days),
+			CompletedDays:      completedDays,
+			StoredCount:        report.StoredCount,
+			SkippedCount:       report.SkippedCount,
+			FetchFailureReason: report.FetchFailureReason,
+		}
+	}
+
+	for dayIndex, day := range days {
+		recordProgress(progressAt(dayIndex))
+
+		heldCount, err := u.statisticRepository.CountInRange(
+			ctx, symbol, day.FirstStatisticTime, day.LastStatisticTime)
+		if err != nil {
+			return err
+		}
+		if historyDomain.IsDayComplete(heldCount) {
+			continue
+		}
+
+		archivedStatistics, found, err := u.
+			positionStatisticArchiveProxy.FetchDailyPositionStatistics(ctx, symbol, day.Day)
+		if err != nil {
+			// Abandon the remaining days: an archive that refused one will refuse the rest.
+			symbolReport.NoteFetchFailure(err.Error())
+			recordProgress(progressAt(dayIndex))
+
+			return nil
+		}
+		if !found {
+			continue
+		}
+
+		judgedStatistics := make([]ContractPositionStatistic, 0, len(archivedStatistics))
+		for _, archivedStatistic := range archivedStatistics {
+			archiveDomain, validationError := NewContractPositionStatisticArchiveDomain(
+				archivedStatistic, currentTime)
+			if validationError != nil {
+				symbolReport.NoteSkipped(archivedStatistic.StatisticTime, validationError.Error())
+				continue
+			}
+			judgedStatistics = append(judgedStatistics, archiveDomain.ToEntity())
+		}
+
+		storedCount, err := u.statisticRepository.SaveAllIfAbsent(
+			ctx, judgedStatistics)
+		if err != nil {
+			return err
+		}
+		symbolReport.NoteStored(storedCount)
+	}
+
+	recordProgress(progressAt(len(days)))
+
+	return nil
+}
+
+// recordSymbol brings one contract up to date; venue or storage errors end its turn, while a rule-breaking statistic
+// only skips itself and is retried by the next round's one-hour overlap.
+func (u *ContractPositionStatisticUseCase) recordSymbol(
+	ctx context.Context,
+	contractSymbol tradingsymbol.ContractTradingSymbol,
+	currentTime time.Time,
+) ContractSeriesSymbolReportDto {
+	symbolReport := NewContractSeriesSymbolReportDomain(contractSymbol.Symbol)
+
+	latestStatistic, hasLatest, err := u.statisticRepository.
+		FindLatest(ctx, contractSymbol.Symbol)
+	if err != nil {
+		symbolReport.NoteFetchFailure(err.Error())
+
+		return symbolReport.ToDto()
+	}
+
+	window := NewContractPositionStatisticWindowDomain(
+		currentTime, latestStatistic.StatisticTime, hasLatest)
+	if window.IsEmpty() {
+		return symbolReport.ToDto()
+	}
+
+	reportedStatistics, err := u.positionStatisticProxy.
+		FetchPositionStatistics(ctx, contractSymbol.Symbol, window.StartTime(), window.EndTime())
+	if err != nil {
+		symbolReport.NoteFetchFailure(err.Error())
+
+		return symbolReport.ToDto()
+	}
+
+	judgedStatistics := make([]ContractPositionStatistic, 0, len(reportedStatistics))
+	for _, reportedStatistic := range reportedStatistics {
+		statisticDomain, validationError := NewContractPositionStatisticDomain(
+			reportedStatistic, currentTime)
+		if validationError != nil {
+			symbolReport.NoteSkipped(reportedStatistic.StatisticTime, validationError.Error())
+			continue
+		}
+		judgedStatistics = append(judgedStatistics, statisticDomain.ToEntity())
+	}
+
+	storedCount, err := u.statisticRepository.SaveAllIfAbsent(
+		ctx, judgedStatistics)
+	if err != nil {
+		symbolReport.NoteFetchFailure(err.Error())
+
+		return symbolReport.ToDto()
+	}
+	symbolReport.NoteStored(storedCount)
+
+	return symbolReport.ToDto()
+}

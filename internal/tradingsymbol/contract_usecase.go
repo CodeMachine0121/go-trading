@@ -1,0 +1,216 @@
+package tradingsymbol
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/market"
+)
+
+// ContractTradingSymbolUseCase lists and follows the perpetual contracts; it is independent of the spot list, as the
+// same code names a different instrument per venue.
+type ContractTradingSymbolUseCase struct {
+	contractTradingSymbolRepository IContractTradingSymbolRepository
+	contractKCandleSymbolLister     IContractKCandleSymbolLister
+	contractSymbolLookupProxy       IContractSymbolLookupProxy
+	now                             func() time.Time
+}
+
+func NewContractTradingSymbolUseCase(
+	contractTradingSymbolRepository IContractTradingSymbolRepository,
+	contractKCandleSymbolLister IContractKCandleSymbolLister,
+	contractSymbolLookupProxy IContractSymbolLookupProxy,
+	now func() time.Time,
+) *ContractTradingSymbolUseCase {
+	return &ContractTradingSymbolUseCase{
+		contractTradingSymbolRepository: contractTradingSymbolRepository,
+		contractKCandleSymbolLister:     contractKCandleSymbolLister,
+		contractSymbolLookupProxy:       contractSymbolLookupProxy,
+		now:                             now,
+	}
+}
+
+// List returns registered contracts once each, ordered by name.
+func (u *ContractTradingSymbolUseCase) List(
+	ctx context.Context,
+) ([]ContractTradingSymbolDto, error) {
+	registeredSymbols, err := u.
+		contractTradingSymbolRepository.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	dtoBySymbol := make(map[string]ContractTradingSymbolDto, len(registeredSymbols))
+	for _, registeredSymbol := range registeredSymbols {
+		dtoBySymbol[registeredSymbol.Symbol] = registeredSymbol.ToDto()
+	}
+
+	contractTradingSymbolDtos := make([]ContractTradingSymbolDto, 0, len(dtoBySymbol))
+	for _, symbolName := range slices.Sorted(maps.Keys(dtoBySymbol)) {
+		contractTradingSymbolDtos = append(contractTradingSymbolDtos, dtoBySymbol[symbolName])
+	}
+
+	return contractTradingSymbolDtos, nil
+}
+
+// RegisterHeld backfills any unregistered contracts that already hold candles as unwatched so list reads need not scan
+// the candle table.
+func (u *ContractTradingSymbolUseCase) RegisterHeld(
+	ctx context.Context,
+) ([]string, error) {
+	registeredSymbols, err := u.
+		contractTradingSymbolRepository.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	heldSymbols, err := u.
+		contractKCandleSymbolLister.ListDistinctSymbols(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	alreadyRegistered := make(map[string]bool, len(registeredSymbols))
+	for _, registeredSymbol := range registeredSymbols {
+		alreadyRegistered[registeredSymbol.Symbol] = true
+	}
+
+	newcomers := make([]ContractTradingSymbol, 0)
+	newcomerNames := make([]string, 0)
+	for _, heldSymbol := range heldSymbols {
+		if alreadyRegistered[heldSymbol] {
+			continue
+		}
+		alreadyRegistered[heldSymbol] = true
+		newcomers = append(newcomers, ContractTradingSymbol{
+			Symbol:    heldSymbol,
+			IsWatched: false,
+		})
+		newcomerNames = append(newcomerNames, heldSymbol)
+	}
+
+	if len(newcomers) == 0 {
+		return newcomerNames, nil
+	}
+
+	if registerError := u.contractTradingSymbolRepository.RegisterAll(
+		ctx, newcomers); registerError != nil {
+		return nil, registerError
+	}
+
+	slices.Sort(newcomerNames)
+	return newcomerNames, nil
+}
+
+// AddToWatchlist verifies the contract with the venue before writing, so a typo never becomes a permanently failing
+// entry; an unreachable venue changes nothing, and re-adding is idempotent.
+func (u *ContractTradingSymbolUseCase) AddToWatchlist(
+	ctx context.Context, symbol string,
+) error {
+	contractSymbol, err := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, err)
+	}
+
+	listing, err := u.contractSymbolLookupProxy.LookUpSymbol(
+		ctx, contractSymbol.Value())
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrMarketDataSourceUnavailable, err)
+	}
+
+	if !listing.IsListed {
+		return fmt.Errorf("%w: 永續合約找不到 %s 這個代號",
+			ErrTradingSymbolNotInMarket, contractSymbol.Value())
+	}
+
+	watchedSymbol := ContractTradingSymbol{Symbol: contractSymbol.Value(), IsWatched: true}
+
+	// Record the specification from the same answer; an unparsable one does not block following and is fixed by the
+	// daily refresh.
+	specificationDomain, err := NewContractTradingSpecificationDomain(
+		listing.Specification)
+	if err == nil {
+		watchedSymbol = specificationDomain.ApplyTo(watchedSymbol, u.now())
+	}
+
+	return u.contractTradingSymbolRepository.Save(ctx, watchedSymbol)
+}
+
+// RefreshTradingSpecifications updates every registered contract (watched or not) and returns how many changed;
+// unlisted contracts keep their last confirmed specification.
+func (u *ContractTradingSymbolUseCase) RefreshTradingSpecifications(
+	ctx context.Context,
+) (int, error) {
+	registeredSymbols, err := u.contractTradingSymbolRepository.
+		List(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	reportedSpecifications, err := u.contractSymbolLookupProxy.
+		FetchTradingSpecifications(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("%w: %w", ErrMarketDataSourceUnavailable, err)
+	}
+
+	specificationsBySymbol := make(map[string]ContractTradingSpecificationDomain, len(reportedSpecifications))
+	for _, reportedSpecification := range reportedSpecifications {
+		specificationDomain, specificationError := NewContractTradingSpecificationDomain(
+			reportedSpecification)
+		if specificationError != nil {
+			continue
+		}
+		specificationsBySymbol[reportedSpecification.Symbol] = specificationDomain
+	}
+
+	confirmedAt := u.now()
+	refreshedSymbols := make([]ContractTradingSymbol, 0, len(registeredSymbols))
+	for _, registeredSymbol := range registeredSymbols {
+		specificationDomain, isListed := specificationsBySymbol[registeredSymbol.Symbol]
+		if !isListed {
+			continue
+		}
+		refreshedSymbols = append(refreshedSymbols, specificationDomain.ApplyTo(registeredSymbol, confirmedAt))
+	}
+
+	if len(refreshedSymbols) == 0 {
+		return 0, nil
+	}
+
+	if saveError := u.contractTradingSymbolRepository.SaveTradingSpecifications(
+		ctx, refreshedSymbols); saveError != nil {
+		return 0, saveError
+	}
+
+	return len(refreshedSymbols), nil
+}
+
+// RemoveFromWatchlist stops following a contract but keeps its registration and candles; removing an unwatched one is
+// not an error.
+func (u *ContractTradingSymbolUseCase) RemoveFromWatchlist(
+	ctx context.Context, symbol string,
+) error {
+	contractSymbol, err := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, err)
+	}
+
+	registeredSymbol, isRegistered, err := u.
+		contractTradingSymbolRepository.FindBySymbol(ctx, contractSymbol.Value())
+	if err != nil {
+		return err
+	}
+
+	if !isRegistered || !registeredSymbol.IsWatched {
+		return nil
+	}
+
+	registeredSymbol.IsWatched = false
+
+	return u.contractTradingSymbolRepository.Save(
+		ctx, registeredSymbol)
+}

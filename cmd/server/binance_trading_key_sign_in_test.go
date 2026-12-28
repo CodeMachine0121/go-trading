@@ -7,8 +7,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// A trading key must never pass through an AI conversation, so a connector's sign-in counts for nothing on these routes.
-func TestBinanceTradingKeyWritesAndKeyTailRefuseConnectors(t *testing.T) {
+// A trading key must never pass through an AI conversation, so a connector's sign-in counts for nothing on these
+// routes.
+func TestRegisteredFeatures_BinanceTradingKeyWritesAndKeyTailRefuseConnectors(t *testing.T) {
 	engine := newMountedEngine(t)
 	connectorProof := connectorAccessToken(t)
 	audiencelessConnectorProof := audiencelessConnectorAccessToken(t)
@@ -38,7 +39,7 @@ func TestBinanceTradingKeyWritesAndKeyTailRefuseConnectors(t *testing.T) {
 	}
 }
 
-func TestBinanceTradingKeyStatusIsReadableByConnectors(t *testing.T) {
+func TestRegisteredFeatures_BinanceTradingKeyStatusIsReadableByConnectors(t *testing.T) {
 	engine := newMountedEngine(t)
 
 	assert.Equal(t, http.StatusUnauthorized,

@@ -6,23 +6,30 @@ import (
 	"time"
 )
 
-// repeatingRound runs one round on start and then every interval; the first round runs before the ticker exists so a long catch-up is never overlapped by a scheduled round.
+// repeatingRound runs one round on start and then every interval, on a goroutine of its own; two rounds never overlap.
 type repeatingRound struct {
-	interval time.Duration
-	runRound func(executionContext context.Context)
+	// openWith runs the first round and hands back the ticker of the ones after it.
+	openWith func(firstRound func()) *time.Ticker
+	runRound func(ctx context.Context)
 	done     chan struct{}
 	// finished closes when the job's goroutine has returned, in-flight round included.
 	finished chan struct{}
 	stopOnce func()
 }
 
+// newRepeatingRound counts the first interval from the end of the first round, so a long catch-up is never followed at
+// once by a scheduled round.
 func newRepeatingRound(
-	interval time.Duration, runRound func(executionContext context.Context),
+	interval time.Duration, runRound func(ctx context.Context),
 ) *repeatingRound {
 	done := make(chan struct{})
 
 	return &repeatingRound{
-		interval: interval,
+		openWith: func(firstRound func()) *time.Ticker {
+			firstRound()
+
+			return time.NewTicker(interval)
+		},
 		runRound: runRound,
 		done:     done,
 		finished: make(chan struct{}),
@@ -30,45 +37,69 @@ func newRepeatingRound(
 	}
 }
 
-func (repeatingRound *repeatingRound) Start(executionContext context.Context) {
-	go repeatingRound.run(executionContext)
+// newRepeatingRoundFromStart counts the first interval from the start instead, so a first round that outlasts it is
+// followed by the next one at once.
+func newRepeatingRoundFromStart(
+	interval time.Duration, runRound func(ctx context.Context),
+) *repeatingRound {
+	round := newRepeatingRound(interval, runRound)
+	round.openWith = func(firstRound func()) *time.Ticker {
+		ticker := time.NewTicker(interval)
+		firstRound()
+
+		return ticker
+	}
+
+	return round
 }
 
-// Stop lets a running round finish and is idempotent.
-func (repeatingRound *repeatingRound) Stop() {
-	repeatingRound.stopOnce()
+// newRepeatingRoundOnDuty runs a round only while this replica is on duty; the interval goes on either way.
+func newRepeatingRoundOnDuty(
+	jobLeadershipUseCase IJobLeadershipReader, interval time.Duration, runRound func(ctx context.Context),
+) *repeatingRound {
+	return newRepeatingRound(interval, func(ctx context.Context) {
+		if !jobLeadershipUseCase.IsLeader() {
+			return
+		}
+
+		runRound(ctx)
+	})
 }
 
-func (repeatingRound *repeatingRound) run(executionContext context.Context) {
-	defer close(repeatingRound.finished)
+func (r *repeatingRound) Start(ctx context.Context) {
+	go func() {
+		defer close(r.finished)
 
-	repeatingRound.runRound(executionContext)
+		ticker := r.openWith(func() { r.runRound(ctx) })
+		defer ticker.Stop()
 
-	ticker := time.NewTicker(repeatingRound.interval)
-	defer ticker.Stop()
-
-	for {
-		select {
-		case <-repeatingRound.done:
-			return
-		case <-executionContext.Done():
-			return
-		case <-ticker.C:
-			// Re-check stop because select picks randomly when a tick is already pending.
+		for {
 			select {
-			case <-repeatingRound.done:
+			case <-r.done:
+			case <-ctx.Done():
+			case <-ticker.C:
+			}
+
+			// Asked again, because select picks randomly when a tick is already pending.
+			select {
+			case <-r.done:
 				return
-			case <-executionContext.Done():
+			case <-ctx.Done():
 				return
 			default:
 			}
 
-			repeatingRound.runRound(executionContext)
+			r.runRound(ctx)
 		}
-	}
+	}()
+}
+
+// Stop lets a running round finish and is idempotent.
+func (r *repeatingRound) Stop() {
+	r.stopOnce()
 }
 
 // Finished closes once the job has stopped and its in-flight round has ended.
-func (repeatingRound *repeatingRound) Finished() <-chan struct{} {
-	return repeatingRound.finished
+func (r *repeatingRound) Finished() <-chan struct{} {
+	return r.finished
 }

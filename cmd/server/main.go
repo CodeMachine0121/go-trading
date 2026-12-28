@@ -11,56 +11,55 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/postgres"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/yaegi"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 func main() {
 	// Checked first: a script compartment serves one request and reads no settings or database.
-	if len(os.Args) > 1 && os.Args[1] == script.IndicatorScriptWorkerCommand {
-		os.Exit(script.NewIndicatorScriptWorker().Serve(os.Stdin, os.Stdout))
+	if len(os.Args) > 1 && os.Args[1] == yaegi.IndicatorScriptWorkerCommand {
+		os.Exit(yaegi.NewIndicatorScriptWorker().Serve(os.Stdin, os.Stdout))
 	}
 
-	if loadError := godotenv.Load(); loadError != nil {
+	if err := godotenv.Load(); err != nil {
 		log.Println("no .env file loaded, falling back to process environment")
 	}
 
 	applicationConfig := config.Load()
 
-	database, databaseError := persistence.NewDatabaseWithPool(
+	database, err := postgres.NewDatabaseWithPool(
 		applicationConfig.Database.DataSourceName(),
-		persistence.DatabasePoolSettings{
+		postgres.DatabasePoolSettings{
 			MaxOpenConns:    applicationConfig.Database.MaxOpenConns,
 			MaxIdleConns:    applicationConfig.Database.MaxIdleConns,
 			ConnMaxLifetime: applicationConfig.Database.ConnMaxLifetime,
 			ConnMaxIdleTime: applicationConfig.Database.ConnMaxIdleTime,
 		},
 	)
-	if databaseError != nil {
-		log.Fatalf("failed to initialize database: %v", databaseError)
+	if err != nil {
+		log.Fatalf("failed to initialize database: %v", err)
 	}
 
 	engine := gin.Default()
-	liveFollows, kCandleIngestionApplication, kCandleContractIngestionApplication, kCandleSummaryApplication,
-		strategyBotJobs, interruptedWorkApplication,
-		contractSeries, backgroundRuns := registerRoutes(engine, database, applicationConfig)
+	features, refusal := registerFeatures(engine, database, applicationConfig)
+	if refusal != nil {
+		log.Fatal(refusal)
+	}
 
 	// Said alive before sweeping, then whatever is still running without a live replica behind it is marked failed:
-	// a crash never reaches a shutdown hook, and other replicas' work in flight is left alone. A failure is logged, not fatal.
-	if beatError := interruptedWorkApplication.BeatHeartbeat(context.Background()); beatError != nil {
+	// a crash never reaches a shutdown hook, and other replicas' work in flight is left alone. A failure is logged, not
+	// fatal.
+	if beatError := features.interruptedWork.BeatHeartbeat(context.Background()); beatError != nil {
 		log.Printf("failed to record this replica's heartbeat at startup: %v", beatError)
 	}
-	interrupted, sweepError := interruptedWorkApplication.FailWorkLeftByLastRun(context.Background())
-	if sweepError != nil {
-		log.Printf("failed to clear work interrupted by a vanished replica: %v", sweepError)
+	interrupted, err := features.interruptedWork.FailWorkLeftByLastRun(context.Background())
+	if err != nil {
+		log.Printf("failed to clear work interrupted by a vanished replica: %v", err)
 	}
-	if interrupted != (dto.InterruptedWorkDto{}) {
-		log.Printf("cleared work interrupted by a vanished replica: %d answer(s), %d history sync(s), "+
-			"%d contract history sync(s), %d backtest run(s), %d symbol screening run(s)", interrupted.Answers,
-			interrupted.HistorySyncs, interrupted.ContractHistorySyncs, interrupted.BacktestRuns,
-			interrupted.SymbolScreeningRuns)
+	if interrupted != (replica.InterruptedWorkDto{}) {
+		log.Printf("cleared work interrupted by a vanished replica: %s", interrupted.Counts())
 	}
 
 	// Listened for before anything starts, so an interrupt during the startup backfill takes the
@@ -69,8 +68,7 @@ func main() {
 		context.Background(), os.Interrupt, syscall.SIGTERM)
 
 	// Only a replica that runs background jobs may hold the duty, or it would hold it while doing nothing.
-	jobLeadershipApplication := jobLeadershipApplicationFor(database, applicationConfig)
-	dutyHolder := jobLeadershipApplication
+	dutyHolder := features.jobLeadership
 	if !applicationConfig.BackgroundJobsEnabled {
 		dutyHolder = nil
 		// Bot messages and backtest runs are queued by any replica but handled only by one running background jobs.
@@ -81,29 +79,19 @@ func main() {
 	}
 
 	server := newServer(applicationConfig, engine)
-	server.RegisterOnShutdown(backgroundRuns.backtest.StopWaiting)
-	server.RegisterOnShutdown(backgroundRuns.symbolScreening.StopWaiting)
+	server.RegisterOnShutdown(features.backtests.Runs.StopWaiting)
+	server.RegisterOnShutdown(features.screenings.Runs.StopWaiting)
 
-	serveError := serve(
-		shutdownSignalled,
-		server,
-		job.NewBackgroundJobManager(
-			backgroundJobsFor(
-				applicationConfig,
-				jobLeadershipApplication,
-				interruptedWorkApplication,
-				liveFollows.spot,
-				kCandleIngestionApplication,
-				kCandleContractIngestionApplication,
-				kCandleSummaryApplication,
-				strategyBotJobs,
-				contractSeries,
-				backgroundRuns)),
-		liveFollows.Stop,
-		dutyHolder,
-	)
+	err = servedProgram{
+		server: server,
+		background: backgroundWork{
+			jobScheduler:  job.NewJobScheduler(features.backgroundJobs(applicationConfig)),
+			jobLeadership: dutyHolder,
+		},
+		stopLiveFollows: features.follows.Stop,
+	}.serveUntil(shutdownSignalled)
 	stopListeningForSignals()
-	if serveError != nil {
-		log.Fatalf("failed to serve: %v", serveError)
+	if err != nil {
+		log.Fatalf("failed to serve: %v", err)
 	}
 }

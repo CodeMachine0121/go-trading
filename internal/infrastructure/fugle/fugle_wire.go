@@ -1,0 +1,66 @@
+package fugle
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
+)
+
+type fugleCandlesAnswer struct {
+	Symbol string        `json:"symbol"`
+	Data   []fugleCandle `json:"data"`
+}
+
+// fugleCandle reads numbers as json.Number text so exact decimals survive.
+type fugleCandle struct {
+	Date   string          `json:"date"`
+	Open   decimal.Decimal `json:"open"`
+	High   decimal.Decimal `json:"high"`
+	Low    decimal.Decimal `json:"low"`
+	Close  decimal.Decimal `json:"close"`
+	Volume decimal.Decimal `json:"volume"`
+}
+
+// toMarketKCandleVo leaves the three figures this venue does not publish absent rather than zero, and keeps volume in
+// shares as reported.
+func (f fugleCandle) toMarketKCandleVo(symbol string) (kcandle.MarketKCandleVo, error) {
+	openTime, err := time.Parse(time.RFC3339, f.Date)
+	if err != nil {
+		return kcandle.MarketKCandleVo{}, fmt.Errorf(
+			"read open time from market source for %s: %w", symbol, err)
+	}
+
+	return kcandle.MarketKCandleVo{
+		Symbol:   symbol,
+		OpenTime: openTime.UTC(),
+		Open:     f.Open,
+		High:     f.High,
+		Low:      f.Low,
+		Close:    f.Close,
+		Volume:   f.Volume,
+	}, nil
+}
+
+// toLiveKCandleVo does not decide finality (the live proxy does) and converts nothing, so live and stored candles match
+// exactly.
+func (f fugleCandle) toLiveKCandleVo(symbol string) (livefollow.LiveKCandleVo, error) {
+	openTime, err := time.Parse(time.RFC3339, f.Date)
+	if err != nil {
+		return livefollow.LiveKCandleVo{}, fmt.Errorf(
+			"read open time from market source for %s: %w", symbol, err)
+	}
+
+	return livefollow.LiveKCandleVo{
+		Symbol:   symbol,
+		OpenTime: openTime.UTC(),
+		Open:     f.Open,
+		High:     f.High,
+		Low:      f.Low,
+		Close:    f.Close,
+		Volume:   f.Volume,
+	}, nil
+}

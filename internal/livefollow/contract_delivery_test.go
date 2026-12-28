@@ -1,0 +1,165 @@
+package livefollow
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
+)
+
+// contractFollowRouterUnderTest mounts the contract live route: BTCUSDT is watched, DOGEUSDT is known but unwatched,
+// anything else is unknown. The spot route is mounted too and must never be reached.
+type contractFollowRouterUnderTest struct {
+	engine       *gin.Engine
+	liveKCandles chan LiveKCandleVo
+	stop         func()
+}
+
+func newContractFollowRouterUnderTest(t *testing.T, err error) contractFollowRouterUnderTest {
+	gin.SetMode(gin.TestMode)
+
+	var readings atomic.Int64
+	now := func() time.Time {
+		return followingOpenTime.Add(time.Duration(readings.Add(1)) * time.Minute)
+	}
+
+	liveKCandles := make(chan LiveKCandleVo, 4)
+	contractLiveMarketDataProxy := NewMockLiveMarketDataProxy(t)
+	contractLiveMarketDataProxy.EXPECT().FollowKCandles(mock.Anything, mock.Anything).
+		Return(liveKCandles, nil).Maybe()
+
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
+	contractTradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).RunAndReturn(
+		func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
+			if err != nil {
+				return tradingsymbol.ContractTradingSymbol{}, false, err
+			}
+
+			switch symbol {
+			case "BTCUSDT":
+				return tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true}, true, nil
+			case "DOGEUSDT":
+				return tradingsymbol.ContractTradingSymbol{Symbol: symbol}, true, nil
+			}
+
+			return tradingsymbol.ContractTradingSymbol{}, false, nil
+		}).Maybe()
+
+	contractFollowUseCase := NewContractKCandleFollowUseCase(
+		contractLiveMarketDataProxy, contractTradingSymbolRepository, now,
+		time.Nanosecond, time.Hour, 10*time.Millisecond)
+	t.Cleanup(contractFollowUseCase.Stop)
+
+	// The spot follow's mocks have no expectations, so reaching them fails the test.
+	spotFollowUseCase := NewKCandleFollowUseCase(
+		NewMockLiveMarketDataProxy(t), kcandle.NewMockKCandleRepository(t),
+		tradingsymbol.NewMockTradingSymbolRepository(t), now,
+		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second)
+	t.Cleanup(spotFollowUseCase.Stop)
+
+	followHandler := NewKCandleFollowHandler(
+		spotFollowUseCase,
+		contractFollowUseCase)
+	engine := gin.New()
+	engine.GET("/k-candles/live", followHandler.WatchKCandles)
+	engine.GET("/contract-k-candles/live", followHandler.WatchContractKCandles)
+
+	return contractFollowRouterUnderTest{
+		engine: engine, liveKCandles: liveKCandles, stop: contractFollowUseCase.Stop,
+	}
+}
+
+func TestKCandleFollowHandler_WatchingAContractIsRefusedWithTheStatusItsReasonCallsFor(t *testing.T) {
+	testCases := []struct {
+		name             string
+		target           string
+		repositoryError  error
+		stopFirst        bool
+		expectedCode     int
+		expectedFragment string
+	}{
+		{name: "no contract named", target: "/contract-k-candles/live",
+			expectedCode: http.StatusBadRequest, expectedFragment: "請指定合約標的"},
+		{name: "a contract the system has never heard of", target: "/contract-k-candles/live?symbol=NOPEUSDT",
+			expectedCode: http.StatusNotFound, expectedFragment: "找不到這個合約標的 NOPEUSDT"},
+		{name: "a known contract that is not followed", target: "/contract-k-candles/live?symbol=DOGEUSDT",
+			expectedCode: http.StatusConflict, expectedFragment: "請先把它加進合約追蹤名單"},
+		{name: "a contract code that cannot be one", target: "/contract-k-candles/live?symbol=%20",
+			expectedCode: http.StatusBadRequest},
+		{name: "the contract's entry cannot be read", target: "/contract-k-candles/live?symbol=BTCUSDT",
+			repositoryError: errors.New("the database went away"), expectedCode: http.StatusServiceUnavailable},
+		{name: "arriving after shutdown", target: "/contract-k-candles/live?symbol=BTCUSDT",
+			stopFirst: true, expectedCode: http.StatusServiceUnavailable},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			router := newContractFollowRouterUnderTest(t, testCase.repositoryError)
+			if testCase.stopFirst {
+				router.stop()
+			}
+
+			recorder := httptest.NewRecorder()
+			router.engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, testCase.target, nil))
+
+			assert.Equal(t, testCase.expectedCode, recorder.Code)
+			assert.Contains(t, recorder.Body.String(), testCase.expectedFragment)
+		})
+	}
+}
+
+// Contract updates use the same event shape as spot ones.
+func TestKCandleFollowHandler_AContractUpdateIsWrittenAsOneEvent(t *testing.T) {
+	router := newContractFollowRouterUnderTest(t, nil)
+
+	ctx, endTheRequest := context.WithCancel(context.Background())
+	request := httptest.NewRequest(http.MethodGet, "/contract-k-candles/live?symbol=BTCUSDT", nil).
+		WithContext(ctx)
+	recorder := newStreamRecorder()
+
+	router.liveKCandles <- LiveKCandleVo{
+		Symbol: "BTCUSDT", OpenTime: followingOpenTime,
+		Close: decimal.RequireFromString("64000.5"), Closed: true,
+	}
+
+	served := make(chan struct{})
+	go func() {
+		router.engine.ServeHTTP(recorder, request)
+		close(served)
+	}()
+
+	require.Eventually(t, func() bool { return strings.Contains(recorder.written(), "data:") },
+		2*time.Second, 10*time.Millisecond)
+	endTheRequest()
+
+	select {
+	case <-served:
+	case <-time.After(2 * time.Second):
+		t.Fatal("請求結束了，串流卻沒有跟著收掉")
+	}
+
+	body := recorder.written()
+	assert.Equal(t, "text/event-stream", recorder.Header().Get("Content-Type"))
+	assert.Contains(t, body, `"status":"closed"`)
+	assert.Contains(t, body, `"symbol":"BTCUSDT"`)
+	assert.Contains(t, body, `"close":"64000.5"`)
+	assert.True(t, strings.HasSuffix(body, "\n\n"), "每一則更新自成一個事件")
+	// Only the last price travels live: no mark, index or premium figures.
+	for _, absent := range []string{"mark", "index", "premium"} {
+		assert.NotContains(t, strings.ToLower(body), absent)
+	}
+}

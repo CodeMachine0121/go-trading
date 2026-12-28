@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestNewOutboundHttpTransportTunesConnectionPoolAndReusesConnections(t *testing.T) {
+func TestNewOutboundHttpTransport_TunesConnectionPoolAndReusesConnections(t *testing.T) {
 	transport := newOutboundHttpTransport()
 	t.Cleanup(transport.CloseIdleConnections)
 
@@ -43,18 +43,18 @@ func TestNewOutboundHttpTransportTunesConnectionPoolAndReusesConnections(t *test
 				}
 			},
 		}
-		request, requestError := http.NewRequestWithContext(
+		request, err := http.NewRequestWithContext(
 			httptrace.WithClientTrace(t.Context(), trace),
 			http.MethodGet,
 			server.URL,
 			nil,
 		)
-		require.NoError(t, requestError)
+		require.NoError(t, err)
 
-		response, responseError := client.Do(request)
-		require.NoError(t, responseError)
-		_, readError := io.Copy(io.Discard, response.Body)
-		require.NoError(t, readError)
+		response, err := client.Do(request)
+		require.NoError(t, err)
+		_, err = io.Copy(io.Discard, response.Body)
+		require.NoError(t, err)
 		require.NoError(t, response.Body.Close())
 	}
 

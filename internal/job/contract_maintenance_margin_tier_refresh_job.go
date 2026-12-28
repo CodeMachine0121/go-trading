@@ -4,30 +4,24 @@ import (
 	"context"
 	"log"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/application"
 )
 
-// ContractMaintenanceMarginTierRefreshJob refreshes maintenance margin tiers on start and every interval; it is only assembled when an account is configured.
-// It works only while this replica is on duty.
+// ContractMaintenanceMarginTierRefreshJob refreshes maintenance margin tiers on start and every interval; it is only
+// assembled when an account is configured. It works only while this replica is on duty.
 type ContractMaintenanceMarginTierRefreshJob struct {
 	*repeatingRound
 }
 
 func NewContractMaintenanceMarginTierRefreshJob(
-	tierApplication *application.ContractMaintenanceMarginTierApplication,
-	jobLeadershipApplication *application.JobLeadershipApplication,
+	tierApplication IContractMaintenanceMarginTierRefresher,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *ContractMaintenanceMarginTierRefreshJob {
-	return &ContractMaintenanceMarginTierRefreshJob{repeatingRound: newRepeatingRound(interval,
-		func(executionContext context.Context) {
-			if !jobLeadershipApplication.IsLeader() {
-				return
-			}
-
-			refreshReport, refreshError := tierApplication.RefreshLadders(executionContext)
-			if refreshError != nil {
-				log.Printf("contract maintenance margin refresh did not run: %v", refreshError)
+	return &ContractMaintenanceMarginTierRefreshJob{repeatingRound: newRepeatingRoundOnDuty(jobLeadershipUseCase, interval,
+		func(ctx context.Context) {
+			refreshReport, err := tierApplication.RefreshLadders(ctx)
+			if err != nil {
+				log.Printf("contract maintenance margin refresh did not run: %v", err)
 
 				return
 			}

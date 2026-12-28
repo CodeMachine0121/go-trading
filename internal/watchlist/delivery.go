@@ -1,0 +1,113 @@
+package watchlist
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
+)
+
+// Deps is what the watchlist feature needs of the rest of the program: the use cases that follow a symbol and those
+// that catch it up.
+type Deps struct {
+	TradingSymbols     *tradingsymbol.TradingSymbolUseCase
+	KCandleIngestion   *kcandle.KCandleIngestionUseCase
+	ContractSymbols    *tradingsymbol.ContractTradingSymbolUseCase
+	ContractIngestion  *contractkcandle.ContractKCandleIngestionUseCase
+	FundingRates       *contractmarketdata.ContractFundingRateUseCase
+	PositionStatistics *contractmarketdata.ContractPositionStatisticUseCase
+	MarginTiers        *contractmarketdata.ContractMaintenanceMarginTierUseCase
+
+	RequiresSignIn gin.HandlerFunc
+}
+
+// Register registers the routes of the feature. It offers nothing to the others.
+func Register(router gin.IRouter, deps Deps) {
+	watchlistHandler := NewWatchlistHandler(NewWatchlistUseCase(deps.TradingSymbols, deps.KCandleIngestion))
+	router.POST("/watchlist", deps.RequiresSignIn, watchlistHandler.AddToWatchlist)
+	router.DELETE("/watchlist/:symbol", deps.RequiresSignIn, watchlistHandler.RemoveFromWatchlist)
+
+	contractWatchlistHandler := NewContractWatchlistHandler(NewContractWatchlistUseCase(deps.ContractSymbols,
+		deps.ContractIngestion, deps.FundingRates, deps.PositionStatistics, deps.MarginTiers))
+	router.POST("/contract-watchlist", deps.RequiresSignIn, contractWatchlistHandler.AddToWatchlist)
+	router.DELETE("/contract-watchlist/:symbol", deps.RequiresSignIn, contractWatchlistHandler.RemoveFromWatchlist)
+}
+
+// WatchlistHandler serves /watchlist.
+type WatchlistHandler struct {
+	watchlistUseCase *WatchlistUseCase
+}
+
+func NewWatchlistHandler(
+	watchlistUseCase *WatchlistUseCase,
+) *WatchlistHandler {
+	return &WatchlistHandler{watchlistUseCase: watchlistUseCase}
+}
+
+// AddToWatchlist handles POST /watchlist; invalid names and unknown codes are the caller's to fix, while an unreachable
+// market means retry later.
+func (h *WatchlistHandler) AddToWatchlist(ginContext *gin.Context) {
+	var watchlistEntryRequest WatchlistEntryRequest
+	if err := ginContext.ShouldBindJSON(&watchlistEntryRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
+
+		return
+	}
+
+	err := h.watchlistUseCase.AddToWatchlist(
+		ginContext.Request.Context(), watchlistEntryRequest.ToDto())
+	if err != nil {
+		h.reportWatchlistFailure(ginContext, err)
+
+		return
+	}
+
+	ginContext.Status(http.StatusNoContent)
+}
+
+// RemoveFromWatchlist handles DELETE /watchlist/:symbol.
+// Removing a symbol that was not watched succeeds, since the requested state holds either way.
+func (h *WatchlistHandler) RemoveFromWatchlist(ginContext *gin.Context) {
+	err := h.watchlistUseCase.RemoveFromWatchlist(
+		ginContext.Request.Context(), ginContext.Param("symbol"))
+	if err != nil {
+		h.reportWatchlistFailure(ginContext, err)
+
+		return
+	}
+
+	ginContext.Status(http.StatusNoContent)
+}
+
+func (h *WatchlistHandler) reportWatchlistFailure(
+	ginContext *gin.Context, err error,
+) {
+	isCallersFault := errors.Is(err, tradingsymbol.ErrWatchlistEntryValidation) ||
+		errors.Is(err, tradingsymbol.ErrTradingSymbolNotInMarket)
+	if isCallersFault {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+
+		return
+	}
+
+	ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
+}
+
+// WatchlistEntryRequest names a symbol to watch and the market it trades on.
+type WatchlistEntryRequest struct {
+	Symbol string `json:"symbol"`
+	Market string `json:"market"`
+}
+
+func (w WatchlistEntryRequest) ToDto() tradingsymbol.WatchlistEntryDto {
+	return tradingsymbol.WatchlistEntryDto{
+		Symbol: w.Symbol,
+		Market: w.Market,
+	}
+}

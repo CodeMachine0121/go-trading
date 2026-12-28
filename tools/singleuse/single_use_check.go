@@ -15,12 +15,12 @@ type singleUseCheck struct {
 
 // Run writes what breaks the rule and returns the exit code: 0 when the rule is kept, 1 when it is broken, 2 when the
 // code could not be read.
-func (c singleUseCheck) Run(stdout, stderr io.Writer) int {
+func (s singleUseCheck) Run(stdout, stderr io.Writer) int {
 	refuse := func(err error) int {
 		_, _ = fmt.Fprintf(stderr, "singleuse: %v\n", err)
 		return 2
 	}
-	root, err := filepath.Abs(c.directory)
+	root, err := filepath.Abs(s.directory)
 	if err != nil {
 		return refuse(err)
 	}
@@ -30,10 +30,10 @@ func (c singleUseCheck) Run(stdout, stderr io.Writer) int {
 		return refuse(err)
 	}
 	functions := privateFunctions{}
-	// Some files are built for one system only, so the uses on every system the service is built for are put together. That also
-	// gives the same answer wherever the check runs.
+	// Some files are built for one system only, so the uses on every system the service is built for are put together.
+	// That also gives the same answer wherever the check runs.
 	for _, target := range []targetVo{{system: "darwin", architecture: "arm64"}, {system: "linux", architecture: "amd64"}} {
-		packages, err := newSourceLoader(root, target).Load(c.patterns)
+		packages, err := newSourceLoader(root, target).Load(s.patterns)
 		if err != nil {
 			return refuse(fmt.Errorf("%s: %w", target.system, err))
 		}
@@ -41,7 +41,7 @@ func (c singleUseCheck) Run(stdout, stderr io.Writer) int {
 			functions.Add(loaded)
 		}
 	}
-	problems := functions.Problems(c.exceptions)
+	problems := functions.Problems(s.exceptions)
 	for _, problem := range problems {
 		_, _ = fmt.Fprintln(stdout, problem)
 	}

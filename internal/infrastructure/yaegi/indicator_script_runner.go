@@ -1,0 +1,255 @@
+package yaegi
+
+import (
+	"context"
+	"encoding/gob"
+	"errors"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io"
+	"reflect"
+	"time"
+
+	"github.com/traefik/yaegi/interp"
+	"github.com/traefik/yaegi/stdlib"
+
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+)
+
+// errScriptAllowanceSpent is the deadline cause, distinguishing a timed-out script from a caller that went away.
+var errScriptAllowanceSpent = errors.New("indicator script allowance spent")
+
+const scriptEntryPoint = "main.Calculate"
+
+// scriptCall runs the entry point through the interpreter so a script that never finishes can be stopped.
+const scriptCall = "main.Calculate(indicator.Data())"
+
+const scriptDataPackage = "indicator/indicator"
+
+// allowedPackages is the only set of imports a script may use: no files, network, clock or randomness.
+var allowedPackages = interp.Exports{
+	"math/math": stdlib.Symbols["math/math"],
+	"sort/sort": stdlib.Symbols["sort/sort"],
+}
+
+// indicatorScriptRunner runs a script over one input element type (spot K candles or contract bars) inside a
+// compartment, sharing the sandbox, allowance and failure reporting across markets.
+type indicatorScriptRunner[Input any] struct {
+	executionTimeout time.Duration
+	input            indicatorScriptInput
+}
+
+// newPreparedScript builds the interpreter, evaluates the source and checks the entry-point signature, so broken
+// scripts fail before any data is read.
+func newPreparedScript[Input any](
+	input indicatorScriptInput,
+	executionTimeout time.Duration,
+	script string,
+	resultType strategyscript.IndicatorResultTypeDomain,
+	parameters strategyscript.StrategyScriptParametersDomain,
+) (*preparedScript[Input], error) {
+	// The reader records the first undeclared parameter so the report does not depend on the interpreter's panic
+	// wording.
+	preparedScript := &preparedScript[Input]{
+		// Script output is discarded because the compartment's stdout is the response channel.
+		interpreter: interp.New(interp.Options{Stdout: io.Discard, Stderr: io.Discard}),
+		shape: indicatorScriptShape{
+			resultType:     resultType,
+			inputSliceType: reflect.TypeOf([]Input(nil)),
+		},
+		parameterReader:  &strategyScriptParameterReader{parameters: parameters},
+		executionTimeout: executionTimeout,
+	}
+
+	dataSymbols := map[string]reflect.Value{
+		// A function rather than the field, since the compiled call would otherwise keep the input it saw when
+		// compiled.
+		"Data":          reflect.ValueOf(func() []Input { return preparedScript.visibleInput }),
+		"LookbackCount": reflect.ValueOf(preparedScript.parameterReader.lookbackCount),
+		"Number":        reflect.ValueOf(preparedScript.parameterReader.number),
+		"Boolean":       reflect.ValueOf(preparedScript.parameterReader.boolean),
+		// Signal has no constructor, so a signal-kind script can only return one of these three values.
+		"Signal": reflect.ValueOf((*position.SignalVo)(nil)),
+		"Buy":    reflect.ValueOf(position.SignalBuy),
+		"Sell":   reflect.ValueOf(position.SignalSell),
+		"Hold":   reflect.ValueOf(position.SignalHold),
+	}
+	for typeName, typeSymbol := range input.types {
+		dataSymbols[typeName] = typeSymbol
+	}
+
+	scriptSymbols := interp.Exports{scriptDataPackage: dataSymbols}
+	for packagePath, packageSymbols := range allowedPackages {
+		scriptSymbols[packagePath] = packageSymbols
+	}
+
+	// The symbol table is built from constants and cannot fail; a malformed one would surface as an unreadable script
+	// anyway.
+	_ = preparedScript.interpreter.Use(scriptSymbols)
+
+	// Goroutines and channels are rejected because they can outlive the allowance or crash the server with an
+	// uncatchable panic; the check fails closed, retrying scripts without a package clause as package main.
+	parsedScript, err := parser.ParseFile(token.NewFileSet(), "", script, 0)
+	if err != nil {
+		parsedAsMain, parseAsMainError := parser.ParseFile(
+			token.NewFileSet(), "", "package main\n"+script, 0)
+		if parseAsMainError != nil {
+			return nil, fmt.Errorf(
+				"%w: 算式無法解讀：%w", strategyscript.ErrIndicatorScriptFailed, err)
+		}
+		parsedScript = parsedAsMain
+	}
+
+	reachesForConcurrency := false
+	ast.Inspect(parsedScript, func(node ast.Node) bool {
+		switch node.(type) {
+		case *ast.GoStmt, *ast.ChanType:
+			reachesForConcurrency = true
+		}
+		return !reachesForConcurrency
+	})
+	if reachesForConcurrency {
+		return nil, fmt.Errorf(
+			"%w: 算式不得使用 goroutine（go 敘述）或 channel", strategyscript.ErrIndicatorScriptFailed)
+	}
+
+	if _, evalError := preparedScript.interpreter.Eval(script); evalError != nil {
+		return nil, fmt.Errorf(
+			"%w: 算式無法解讀：%w", strategyscript.ErrIndicatorScriptFailed, evalError)
+	}
+
+	entryPoint, err := preparedScript.interpreter.Eval(scriptEntryPoint)
+	if err != nil {
+		return nil, fmt.Errorf(
+			"%w: 算式必須提供 Calculate 進入點：%w", strategyscript.ErrIndicatorScriptFailed, err)
+	}
+
+	if entryPoint.Type() != preparedScript.shape.entryPointType() {
+		return nil, fmt.Errorf(
+			"%w: 宣告的指標值種類是 %s，Calculate 的形式必須是 func Calculate(data []indicator.%s) %s",
+			strategyscript.ErrIndicatorScriptFailed, resultType.Value(), input.typeName,
+			resultType.ScriptResultShape())
+	}
+
+	// Compiled once: evaluating the call anew every run grows the interpreter's state, so a long replay slows
+	// quadratically and runs out of memory.
+	call, err := preparedScript.interpreter.Compile(scriptCall)
+	if err != nil {
+		return nil, fmt.Errorf(
+			"%w: 算式必須提供 Calculate 進入點：%w", strategyscript.ErrIndicatorScriptFailed, err)
+	}
+	preparedScript.call = call
+
+	return preparedScript, nil
+}
+
+// preparedScript keeps the interpreter open between runs and swaps the input via a field.
+type preparedScript[Input any] struct {
+	interpreter      *interp.Interpreter
+	call             *interp.Program
+	shape            indicatorScriptShape
+	visibleInput     []Input
+	parameterReader  *strategyScriptParameterReader
+	executionTimeout time.Duration
+}
+
+// runOver runs the prepared script through the interpreter, which turns every failure, including panics, into an error.
+func (p *preparedScript[Input]) runOver(
+	ctx context.Context, input []Input,
+) (map[string]indicator.IndicatorValueVo, error) {
+	p.visibleInput = input
+
+	// Derived from the caller's context so a departed caller stops the script too.
+	allowanceContext, stopWaiting := context.WithTimeoutCause(
+		ctx, p.executionTimeout, errScriptAllowanceSpent)
+	defer stopWaiting()
+
+	calculated, err := p.interpreter.ExecuteWithContext(allowanceContext, p.call)
+
+	// Checked first so an undeclared parameter is reported as such rather than as whatever error it caused.
+	if missingName, isMissing := p.parameterReader.missingName(); isMissing {
+		return nil, indicator.UndeclaredParameter(missingName)
+	}
+
+	if errors.Is(context.Cause(allowanceContext), errScriptAllowanceSpent) {
+		return nil, fmt.Errorf(
+			"%w: 算式在 %s 內未能算完，已中止",
+			strategyscript.ErrIndicatorScriptFailed, p.executionTimeout)
+	}
+	if allowanceContext.Err() != nil {
+		return nil, fmt.Errorf(
+			"%w: 算式已中止，因為發動它的請求已經結束", strategyscript.ErrIndicatorScriptFailed)
+	}
+	if err != nil {
+		return nil, fmt.Errorf(
+			"%w: 算式執行失敗：%w", strategyscript.ErrIndicatorScriptFailed, err)
+	}
+
+	return p.shape.readValues(calculated)
+}
+
+// answer runs the compartment's single request and always returns a response, since only a response can cross back.
+func (i indicatorScriptRunner[Input]) answer(
+	decoder *gob.Decoder, emitElement func(indicatorScriptResponse) error,
+) indicatorScriptResponse {
+	var request indicatorScriptRequest[Input]
+	if err := decoder.Decode(&request); err != nil {
+		return newFailedIndicatorScriptResponse(fmt.Errorf(
+			"%w: 算式執行失敗：算式隔間讀不到要算的內容：%w", strategyscript.ErrIndicatorScriptFailed, err))
+	}
+
+	resultType, err := strategyscript.NewIndicatorResultTypeDomain(request.ResultType)
+	if err != nil {
+		return newFailedIndicatorScriptResponse(err)
+	}
+
+	parameterWrites := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(request.Parameters))
+	for _, parameter := range request.Parameters {
+		parameterWrites = append(parameterWrites, parameter.ToWriteDto())
+	}
+	parameters, err := strategyscript.NewStrategyScriptParametersDomain(parameterWrites)
+	if err != nil {
+		return newFailedIndicatorScriptResponse(err)
+	}
+
+	preparedScript, err := newPreparedScript[Input](
+		i.input, i.executionTimeout, request.Script, resultType, parameters)
+	if err != nil {
+		return newFailedIndicatorScriptResponse(err)
+	}
+
+	// A copy of exact length, so the script can neither mutate the request's input nor read past it.
+	isolatedInput := make([]Input, len(request.Input))
+	copy(isolatedInput, request.Input)
+
+	// The caller cannot cancel from inside the compartment; the service kills the whole process instead.
+	ctx := context.Background()
+	if request.ForEachElement {
+		// The script runs once per element over the elements up to it, no more than the declared look-back, each run
+		// with its own allowance; the first failure aborts the rest.
+		for elementCount := 1; elementCount <= len(isolatedInput); elementCount++ {
+			// Capped to its length, so the script cannot re-slice to read or rewrite future candles.
+			indicatorValues, executionError := preparedScript.runOver(ctx,
+				isolatedInput[parameters.ReplayWindowStart(elementCount):elementCount:elementCount])
+			if executionError != nil {
+				return newFailedIndicatorScriptResponse(executionError)
+			}
+			if emitError := emitElement(newElementIndicatorScriptResponse(indicatorValues)); emitError != nil {
+				return newFailedIndicatorScriptResponse(emitError)
+			}
+		}
+
+		return indicatorScriptResponse{}
+	}
+
+	indicatorValues, err := preparedScript.runOver(ctx, isolatedInput)
+	if err != nil {
+		return newFailedIndicatorScriptResponse(err)
+	}
+
+	return indicatorScriptResponse{Values: newIndicatorValuesWire(indicatorValues)}
+}

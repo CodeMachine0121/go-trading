@@ -1,0 +1,55 @@
+package security
+
+import (
+	"cmp"
+	"crypto/rand"
+	"fmt"
+
+	"golang.org/x/crypto/bcrypt"
+)
+
+// passwordProofCost 12 keeps one derivation in the low hundreds of milliseconds, targeting sign-in under a second;
+// raise it as hardware gets faster.
+const passwordProofCost = 12
+
+// fallbackDecoyProof is a proof of a discarded random password, used only if randomness is unavailable at startup.
+const fallbackDecoyProof = "$2a$12$XnhfeGHwjLbM/cah350NkOeZnpiIZUnm8UF4w3HoxjbuZbxdkrzl6"
+
+// PasswordProofProxy proves passwords with bcrypt.
+type PasswordProofProxy struct {
+	decoyProof string
+}
+
+// NewPasswordProofProxy derives the decoy proof once at startup rather than per failed sign-in.
+func NewPasswordProofProxy() *PasswordProofProxy {
+	return &PasswordProofProxy{decoyProof: newDecoyProof()}
+}
+
+// Prove rejects passwords over bcrypt's 72-byte limit instead of silently proving only a prefix.
+func (p *PasswordProofProxy) Prove(password string) (string, error) {
+	passwordProof, err := bcrypt.GenerateFromPassword([]byte(password), passwordProofCost)
+	if err != nil {
+		return "", fmt.Errorf("derive password proof: %w", err)
+	}
+
+	return string(passwordProof), nil
+}
+
+// Matches returns false for an unreadable proof, and checks an empty proof against the decoy so a missing account costs
+// the same time as a wrong password.
+func (p *PasswordProofProxy) Matches(
+	password string, passwordProof string,
+) bool {
+	return bcrypt.CompareHashAndPassword(
+		[]byte(cmp.Or(passwordProof, p.decoyProof)),
+		[]byte(password),
+	) == nil
+}
+
+// newDecoyProof ignores the bcrypt error because its inputs are constants that cannot fail, but falls back to
+// fallbackDecoyProof if the result is empty.
+func newDecoyProof() string {
+	decoyProof, _ := bcrypt.GenerateFromPassword([]byte(rand.Text()), passwordProofCost)
+
+	return cmp.Or(string(decoyProof), fallbackDecoyProof)
+}

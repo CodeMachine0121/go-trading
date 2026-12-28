@@ -1,0 +1,37 @@
+package telegramdelivery
+
+import "context"
+
+// ITelegramDeliveryRepository keys every method by user, enforcing at most one setting per person.
+type ITelegramDeliveryRepository interface {
+	// FindByUser returns ErrTelegramDeliveryNotConfigured when none is set.
+	FindByUser(ctx context.Context, userID uint) (TelegramDelivery, error)
+	// Upsert replaces any existing setting atomically so concurrent writes rely on the unique index rather than a
+	// read-then-write.
+	Upsert(
+		ctx context.Context, delivery TelegramDelivery,
+	) (TelegramDelivery, error)
+	// DeleteByUser is a no-op when nothing is set.
+	DeleteByUser(ctx context.Context, userID uint) error
+}
+
+// ISecretSealProxy keeps the bot token of a delivery setting unreadable while it is stored.
+// Without a key both methods return ErrSecretSealUnavailable; there is deliberately no fallback that stores a token
+// unencrypted.
+type ISecretSealProxy interface {
+	// Seal is randomized, so the same token yields different results.
+	Seal(plaintext string) (string, error)
+	// Unseal errors on unreadable input rather than returning an empty token that would be sent as if real.
+	Unseal(sealed string) (string, error)
+}
+
+// IMessageDeliveryProxy sends one message a person can read; Telegram is currently the only implementation.
+type IMessageDeliveryProxy interface {
+	// Deliver returns a destination's refusal as a reason with a nil error, with how long the destination asked to wait
+	// when it said; only local failures (unbuildable request, unreadable answer) are errors.
+	Deliver(
+		ctx context.Context,
+		credential MessageDeliveryCredentialVo,
+		message string,
+	) (DeliveryResultVo, error)
+}

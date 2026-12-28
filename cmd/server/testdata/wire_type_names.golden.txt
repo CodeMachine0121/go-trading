@@ -1,0 +1,278 @@
+POST /backtests | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.BacktestRequest"}
+POST /backtests | {"strategyScriptId":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field BacktestRequest.strategyScriptId of type uint"}
+POST /backtests | {"parameters":1} | 400 {"message":"json: cannot unmarshal number into Go struct field BacktestRequest.parameters of type []models.StrategyScriptParameterRequest"}
+POST /backtests | {"parameters":[1]} | 400 {"message":"json: cannot unmarshal number into BacktestRequest.parameters.0 of type models.StrategyScriptParameterRequest"}
+POST /backtests | {"parameters":[{"name":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field BacktestRequest.parameters.0.name of type string"}
+POST /backtests | {"parameterValues":1} | 400 {"message":"json: cannot unmarshal number into Go struct field BacktestRequest.parameterValues of type []models.StrategyScriptParameterValueRequest"}
+POST /backtests | {"parameterValues":[1]} | 400 {"message":"json: cannot unmarshal number into BacktestRequest.parameterValues.0 of type models.StrategyScriptParameterValueRequest"}
+POST /backtests | {"parameterValues":[{"name":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field BacktestRequest.parameterValues.0.name of type string"}
+POST /backtests | {"parameterSweep":1} | 400 {"message":"json: cannot unmarshal number into Go struct field BacktestRequest.parameterSweep of type models.ParameterSweepRequest"}
+POST /backtests | {"parameterSweep":{"axes":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field BacktestRequest.parameterSweep.axes of type []models.ParameterSweepAxisRequest"}
+POST /backtests | {"parameterSweep":{"axes":[1]}} | 400 {"message":"json: cannot unmarshal number into BacktestRequest.parameterSweep.axes.0 of type models.ParameterSweepAxisRequest"}
+POST /backtests | {"parameterSweep":{"axes":[{"field":{}}]}} | 400 {"message":"json: cannot unmarshal object into Go struct field BacktestRequest.parameterSweep.axes.0.field of type string"}
+POST /backtests | {"parameterSweep":{"axes":[{"values":1}]}} | 400 {"message":"json: cannot unmarshal number into Go struct field BacktestRequest.parameterSweep.axes.0.values of type vo.SubmittedDecimalsVo"}
+POST /backtests | {"walkForwardValidation":1} | 400 {"message":"json: cannot unmarshal number into Go struct field BacktestRequest.walkForwardValidation of type models.WalkForwardValidationRequest"}
+POST /backtests | {"walkForwardValidation":{"tuningStretchDays":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field BacktestRequest.walkForwardValidation.tuningStretchDays of type int"}
+POST /backtests | {"executionMode":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field BacktestRequest.executionMode of type string"}
+POST /backtests | {"recurringDeposit":1} | 400 {"message":"json: cannot unmarshal number into Go struct field BacktestRequest.recurringDeposit of type models.RecurringDepositRequest"}
+POST /backtests | {"recurringDeposit":{"interval":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field BacktestRequest.recurringDeposit.interval of type string"}
+POST /backtests | {"orderSizing":1} | 400 {"message":"json: cannot unmarshal number into Go struct field BacktestRequest.orderSizing of type models.OrderSizingRequest"}
+POST /backtests | {"orderSizing":{"mode":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field BacktestRequest.orderSizing.mode of type string"}
+POST /backtests | {"portfolio":1} | 400 {"message":"json: cannot unmarshal number into Go struct field BacktestRequest.portfolio of type models.BacktestPortfolioRequest"}
+POST /backtests | {"portfolio":{"weights":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field BacktestRequest.portfolio.weights of type vo.SubmittedDecimalsVo"}
+POST /chat | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.AssistantAskRequest"}
+POST /chat | {"conversationId":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field AssistantAskRequest.conversationId of type uint"}
+POST /contract-backtests | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.ContractBacktestRequest"}
+POST /contract-backtests | {"strategyScriptId":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractBacktestRequest.strategyScriptId of type uint"}
+POST /contract-backtests | {"parameters":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractBacktestRequest.parameters of type []models.StrategyScriptParameterRequest"}
+POST /contract-backtests | {"parameters":[1]} | 400 {"message":"json: cannot unmarshal number into ContractBacktestRequest.parameters.0 of type models.StrategyScriptParameterRequest"}
+POST /contract-backtests | {"parameters":[{"name":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractBacktestRequest.parameters.0.name of type string"}
+POST /contract-backtests | {"parameterValues":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractBacktestRequest.parameterValues of type []models.StrategyScriptParameterValueRequest"}
+POST /contract-backtests | {"parameterValues":[1]} | 400 {"message":"json: cannot unmarshal number into ContractBacktestRequest.parameterValues.0 of type models.StrategyScriptParameterValueRequest"}
+POST /contract-backtests | {"parameterValues":[{"name":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractBacktestRequest.parameterValues.0.name of type string"}
+POST /contract-backtests | {"parameterSweep":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractBacktestRequest.parameterSweep of type models.ParameterSweepRequest"}
+POST /contract-backtests | {"parameterSweep":{"axes":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractBacktestRequest.parameterSweep.axes of type []models.ParameterSweepAxisRequest"}
+POST /contract-backtests | {"parameterSweep":{"axes":[1]}} | 400 {"message":"json: cannot unmarshal number into ContractBacktestRequest.parameterSweep.axes.0 of type models.ParameterSweepAxisRequest"}
+POST /contract-backtests | {"parameterSweep":{"axes":[{"field":{}}]}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractBacktestRequest.parameterSweep.axes.0.field of type string"}
+POST /contract-backtests | {"parameterSweep":{"axes":[{"values":1}]}} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractBacktestRequest.parameterSweep.axes.0.values of type vo.SubmittedDecimalsVo"}
+POST /contract-backtests | {"walkForwardValidation":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractBacktestRequest.walkForwardValidation of type models.WalkForwardValidationRequest"}
+POST /contract-backtests | {"walkForwardValidation":{"tuningStretchDays":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractBacktestRequest.walkForwardValidation.tuningStretchDays of type int"}
+POST /contract-backtests | {"executionMode":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractBacktestRequest.executionMode of type string"}
+POST /contract-backtests | {"recurringDeposit":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractBacktestRequest.recurringDeposit of type models.RecurringDepositRequest"}
+POST /contract-backtests | {"recurringDeposit":{"interval":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractBacktestRequest.recurringDeposit.interval of type string"}
+POST /contract-backtests | {"orderSizing":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractBacktestRequest.orderSizing of type models.OrderSizingRequest"}
+POST /contract-backtests | {"orderSizing":{"mode":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractBacktestRequest.orderSizing.mode of type string"}
+POST /contract-backtests | {"portfolio":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractBacktestRequest.portfolio of type models.BacktestPortfolioRequest"}
+POST /contract-backtests | {"portfolio":{"weights":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractBacktestRequest.portfolio.weights of type vo.SubmittedDecimalsVo"}
+POST /contract-indicator-calculations | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.IndicatorCalculationRequest"}
+POST /contract-indicator-calculations | {"strategyScriptId":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field IndicatorCalculationRequest.strategyScriptId of type uint"}
+POST /contract-indicator-calculations | {"parameters":1} | 400 {"message":"json: cannot unmarshal number into Go struct field IndicatorCalculationRequest.parameters of type []models.StrategyScriptParameterRequest"}
+POST /contract-indicator-calculations | {"parameters":[1]} | 400 {"message":"json: cannot unmarshal number into IndicatorCalculationRequest.parameters.0 of type models.StrategyScriptParameterRequest"}
+POST /contract-indicator-calculations | {"parameters":[{"name":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field IndicatorCalculationRequest.parameters.0.name of type string"}
+POST /contract-indicator-calculations | {"parameterValues":1} | 400 {"message":"json: cannot unmarshal number into Go struct field IndicatorCalculationRequest.parameterValues of type []models.StrategyScriptParameterValueRequest"}
+POST /contract-indicator-calculations | {"parameterValues":[1]} | 400 {"message":"json: cannot unmarshal number into IndicatorCalculationRequest.parameterValues.0 of type models.StrategyScriptParameterValueRequest"}
+POST /contract-indicator-calculations | {"parameterValues":[{"name":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field IndicatorCalculationRequest.parameterValues.0.name of type string"}
+POST /contract-k-candles | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.KCandleContractRequest"}
+POST /contract-k-candles | {"symbol":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field KCandleContractRequest.symbol of type string"}
+PUT /contract-k-candles/:symbol/:openTime | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.KCandleContractRequest"}
+PUT /contract-k-candles/:symbol/:openTime | {"symbol":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field KCandleContractRequest.symbol of type string"}
+POST /contract-k-candles/backfill | [] | 400 {"message":"請指定交易標的"}
+POST /contract-k-candles/backfill | {"symbol":{}} | 400 {"message":"請指定交易標的"}
+POST /contract-k-candles/history | [] | 400 {"message":"請指定交易標的與回溯天數"}
+POST /contract-k-candles/history | {"symbol":{}} | 400 {"message":"請指定交易標的與回溯天數"}
+POST /contract-trade-records | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.ContractTradeRecordRequest"}
+POST /contract-trade-records | {"symbol":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradeRecordRequest.symbol of type string"}
+POST /contract-trade-records | {"firstEntryFill":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractTradeRecordRequest.firstEntryFill of type models.ContractTradeFillRequest"}
+POST /contract-trade-records | {"firstEntryFill":{"kind":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradeRecordRequest.firstEntryFill.kind of type string"}
+POST /contract-trade-records | {"plan":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractTradeRecordRequest.plan of type models.ContractTradePlanRequest"}
+POST /contract-trade-records | {"plan":{"entryReason":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradeRecordRequest.plan.entryReason of type string"}
+POST /contract-trade-records | {"additionalFills":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractTradeRecordRequest.additionalFills of type []models.ContractTradeFillRequest"}
+POST /contract-trade-records | {"additionalFills":[1]} | 400 {"message":"json: cannot unmarshal number into ContractTradeRecordRequest.additionalFills.0 of type models.ContractTradeFillRequest"}
+POST /contract-trade-records | {"additionalFills":[{"kind":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradeRecordRequest.additionalFills.0.kind of type string"}
+POST /contract-trade-records/:id/fills | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.ContractTradeFillRequest"}
+POST /contract-trade-records/:id/fills | {"kind":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradeFillRequest.kind of type string"}
+PUT /contract-trade-records/:id/fills/:fillId | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.ContractTradeFillRequest"}
+PUT /contract-trade-records/:id/fills/:fillId | {"kind":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradeFillRequest.kind of type string"}
+POST /contract-trade-records/:id/fills/batch | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.ContractTradeFillBatchRequest"}
+POST /contract-trade-records/:id/fills/batch | {"fills":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractTradeFillBatchRequest.fills of type []models.ContractTradeFillRequest"}
+POST /contract-trade-records/:id/fills/batch | {"fills":[1]} | 400 {"message":"json: cannot unmarshal number into ContractTradeFillBatchRequest.fills.0 of type models.ContractTradeFillRequest"}
+POST /contract-trade-records/:id/fills/batch | {"fills":[{"kind":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradeFillBatchRequest.fills.0.kind of type string"}
+POST /contract-trade-records/:id/notes | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.ContractTradeNoteRequest"}
+POST /contract-trade-records/:id/notes | {"content":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradeNoteRequest.content of type string"}
+PUT /contract-trade-records/:id/plan | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.ContractTradePlanRequest"}
+PUT /contract-trade-records/:id/plan | {"entryReason":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradePlanRequest.entryReason of type string"}
+PUT /contract-trade-records/:id/review | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.ContractTradeReviewRequest"}
+PUT /contract-trade-records/:id/review | {"wentWell":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradeReviewRequest.wentWell of type string"}
+PUT /contract-trade-records/:id/setup-tags | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.ContractTradeSetupTagsRequest"}
+POST /contract-watchlist | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.ContractWatchlistEntryRequest"}
+POST /contract-watchlist | {"symbol":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractWatchlistEntryRequest.symbol of type string"}
+POST /indicator-calculations | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.IndicatorCalculationRequest"}
+POST /indicator-calculations | {"strategyScriptId":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field IndicatorCalculationRequest.strategyScriptId of type uint"}
+POST /indicator-calculations | {"parameters":1} | 400 {"message":"json: cannot unmarshal number into Go struct field IndicatorCalculationRequest.parameters of type []models.StrategyScriptParameterRequest"}
+POST /indicator-calculations | {"parameters":[1]} | 400 {"message":"json: cannot unmarshal number into IndicatorCalculationRequest.parameters.0 of type models.StrategyScriptParameterRequest"}
+POST /indicator-calculations | {"parameters":[{"name":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field IndicatorCalculationRequest.parameters.0.name of type string"}
+POST /indicator-calculations | {"parameterValues":1} | 400 {"message":"json: cannot unmarshal number into Go struct field IndicatorCalculationRequest.parameterValues of type []models.StrategyScriptParameterValueRequest"}
+POST /indicator-calculations | {"parameterValues":[1]} | 400 {"message":"json: cannot unmarshal number into IndicatorCalculationRequest.parameterValues.0 of type models.StrategyScriptParameterValueRequest"}
+POST /indicator-calculations | {"parameterValues":[{"name":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field IndicatorCalculationRequest.parameterValues.0.name of type string"}
+POST /k-candles | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.KCandleRequest"}
+POST /k-candles | {"symbol":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field KCandleRequest.symbol of type string"}
+PUT /k-candles/:symbol/:openTime | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.KCandleRequest"}
+PUT /k-candles/:symbol/:openTime | {"symbol":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field KCandleRequest.symbol of type string"}
+POST /k-candles/backfill | [] | 400 {"message":"請指定交易標的"}
+POST /k-candles/backfill | {"symbol":{}} | 400 {"message":"請指定交易標的"}
+POST /k-candles/history | [] | 400 {"message":"請指定交易標的與回溯天數"}
+POST /k-candles/history | {"symbol":{}} | 400 {"message":"請指定交易標的與回溯天數"}
+POST /oauth/introspection | [] | 400 {"error":"invalid_request","error_description":"換授權的請求缺少必要資料或格式不合格"}
+POST /oauth/introspection | {"Token":{}} | 400 {"error":"invalid_request","error_description":"換授權的請求缺少必要資料或格式不合格"}
+POST /oauth/register | [] | 400 {"error":"invalid_client_metadata","error_description":"外掛登記內容不合格"}
+POST /oauth/register | {"client_name":{}} | 400 {"error":"invalid_client_metadata","error_description":"外掛登記內容不合格"}
+POST /oauth/token | [] | 400 {"error":"invalid_request","error_description":"換授權的請求缺少必要資料或格式不合格"}
+POST /oauth/token | {"GrantType":{}} | 400 {"error":"invalid_request","error_description":"換授權的請求缺少必要資料或格式不合格"}
+POST /sessions | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.SignInRequest"}
+POST /sessions | {"email":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field SignInRequest.email of type string"}
+POST /sessions/renewal | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.SessionRenewalRequest"}
+POST /sessions/renewal | {"refreshToken":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field SessionRenewalRequest.refreshToken of type string"}
+POST /sessions/revocation | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.SessionRenewalRequest"}
+POST /sessions/revocation | {"refreshToken":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field SessionRenewalRequest.refreshToken of type string"}
+POST /spot-trade-records | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.SpotTradeRecordRequest"}
+POST /spot-trade-records | {"symbol":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field SpotTradeRecordRequest.symbol of type string"}
+POST /spot-trade-records | {"firstBuyFill":1} | 400 {"message":"json: cannot unmarshal number into Go struct field SpotTradeRecordRequest.firstBuyFill of type models.SpotTradeFillRequest"}
+POST /spot-trade-records | {"firstBuyFill":{"kind":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field SpotTradeRecordRequest.firstBuyFill.kind of type string"}
+POST /spot-trade-records | {"plan":1} | 400 {"message":"json: cannot unmarshal number into Go struct field SpotTradeRecordRequest.plan of type models.SpotTradePlanRequest"}
+POST /spot-trade-records | {"plan":{"entryReason":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field SpotTradeRecordRequest.plan.entryReason of type string"}
+POST /spot-trade-records | {"additionalFills":1} | 400 {"message":"json: cannot unmarshal number into Go struct field SpotTradeRecordRequest.additionalFills of type []models.SpotTradeFillRequest"}
+POST /spot-trade-records | {"additionalFills":[1]} | 400 {"message":"json: cannot unmarshal number into SpotTradeRecordRequest.additionalFills.0 of type models.SpotTradeFillRequest"}
+POST /spot-trade-records | {"additionalFills":[{"kind":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field SpotTradeRecordRequest.additionalFills.0.kind of type string"}
+POST /spot-trade-records/:id/fills | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.SpotTradeFillRequest"}
+POST /spot-trade-records/:id/fills | {"kind":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field SpotTradeFillRequest.kind of type string"}
+PUT /spot-trade-records/:id/fills/:fillId | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.SpotTradeFillRequest"}
+PUT /spot-trade-records/:id/fills/:fillId | {"kind":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field SpotTradeFillRequest.kind of type string"}
+POST /spot-trade-records/:id/fills/batch | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.SpotTradeFillBatchRequest"}
+POST /spot-trade-records/:id/fills/batch | {"fills":1} | 400 {"message":"json: cannot unmarshal number into Go struct field SpotTradeFillBatchRequest.fills of type []models.SpotTradeFillRequest"}
+POST /spot-trade-records/:id/fills/batch | {"fills":[1]} | 400 {"message":"json: cannot unmarshal number into SpotTradeFillBatchRequest.fills.0 of type models.SpotTradeFillRequest"}
+POST /spot-trade-records/:id/fills/batch | {"fills":[{"kind":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field SpotTradeFillBatchRequest.fills.0.kind of type string"}
+POST /spot-trade-records/:id/notes | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.SpotTradeNoteRequest"}
+POST /spot-trade-records/:id/notes | {"content":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field SpotTradeNoteRequest.content of type string"}
+PUT /spot-trade-records/:id/plan | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.SpotTradePlanRequest"}
+PUT /spot-trade-records/:id/plan | {"entryReason":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field SpotTradePlanRequest.entryReason of type string"}
+PUT /spot-trade-records/:id/review | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.SpotTradeReviewRequest"}
+PUT /spot-trade-records/:id/review | {"wentWell":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field SpotTradeReviewRequest.wentWell of type string"}
+PUT /spot-trade-records/:id/setup-tags | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.SpotTradeSetupTagsRequest"}
+POST /strategy-bots | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.StrategyBotRequest"}
+POST /strategy-bots | {"name":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field StrategyBotRequest.name of type string"}
+POST /strategy-bots | {"positionPlan":1} | 400 {"message":"json: cannot unmarshal number into Go struct field StrategyBotRequest.positionPlan of type models.PositionPlanRequest"}
+POST /strategy-bots | {"positionPlan":{"sizingMode":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field StrategyBotRequest.positionPlan.sizingMode of type string"}
+POST /strategy-bots | {"positionPlan":{"capitalAllocations":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field StrategyBotRequest.positionPlan.capitalAllocations of type []models.CapitalAllocationRequest"}
+POST /strategy-bots | {"positionPlan":{"capitalAllocations":[1]}} | 400 {"message":"json: cannot unmarshal number into StrategyBotRequest.positionPlan.capitalAllocations.0 of type models.CapitalAllocationRequest"}
+POST /strategy-bots | {"positionPlan":{"capitalAllocations":[{"symbol":{}}]}} | 400 {"message":"json: cannot unmarshal object into Go struct field StrategyBotRequest.positionPlan.capitalAllocations.0.symbol of type string"}
+POST /strategy-bots | {"notifications":1} | 400 {"message":"json: cannot unmarshal number into Go struct field StrategyBotRequest.notifications of type models.StrategyBotNotificationsRequest"}
+POST /strategy-bots | {"notifications":{"buy":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field StrategyBotRequest.notifications.buy of type bool"}
+PUT /strategy-bots/:id | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.StrategyBotRequest"}
+PUT /strategy-bots/:id | {"name":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field StrategyBotRequest.name of type string"}
+PUT /strategy-bots/:id | {"positionPlan":1} | 400 {"message":"json: cannot unmarshal number into Go struct field StrategyBotRequest.positionPlan of type models.PositionPlanRequest"}
+PUT /strategy-bots/:id | {"positionPlan":{"sizingMode":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field StrategyBotRequest.positionPlan.sizingMode of type string"}
+PUT /strategy-bots/:id | {"positionPlan":{"capitalAllocations":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field StrategyBotRequest.positionPlan.capitalAllocations of type []models.CapitalAllocationRequest"}
+PUT /strategy-bots/:id | {"positionPlan":{"capitalAllocations":[1]}} | 400 {"message":"json: cannot unmarshal number into StrategyBotRequest.positionPlan.capitalAllocations.0 of type models.CapitalAllocationRequest"}
+PUT /strategy-bots/:id | {"positionPlan":{"capitalAllocations":[{"symbol":{}}]}} | 400 {"message":"json: cannot unmarshal object into Go struct field StrategyBotRequest.positionPlan.capitalAllocations.0.symbol of type string"}
+PUT /strategy-bots/:id | {"notifications":1} | 400 {"message":"json: cannot unmarshal number into Go struct field StrategyBotRequest.notifications of type models.StrategyBotNotificationsRequest"}
+PUT /strategy-bots/:id | {"notifications":{"buy":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field StrategyBotRequest.notifications.buy of type bool"}
+POST /strategy-scripts | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.StrategyScriptRequest"}
+POST /strategy-scripts | {"name":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field StrategyScriptRequest.name of type string"}
+POST /strategy-scripts | {"parameters":1} | 400 {"message":"json: cannot unmarshal number into Go struct field StrategyScriptRequest.parameters of type []models.StrategyScriptParameterRequest"}
+POST /strategy-scripts | {"parameters":[1]} | 400 {"message":"json: cannot unmarshal number into StrategyScriptRequest.parameters.0 of type models.StrategyScriptParameterRequest"}
+POST /strategy-scripts | {"parameters":[{"name":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field StrategyScriptRequest.parameters.0.name of type string"}
+PUT /strategy-scripts/:id | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.StrategyScriptRequest"}
+PUT /strategy-scripts/:id | {"name":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field StrategyScriptRequest.name of type string"}
+PUT /strategy-scripts/:id | {"parameters":1} | 400 {"message":"json: cannot unmarshal number into Go struct field StrategyScriptRequest.parameters of type []models.StrategyScriptParameterRequest"}
+PUT /strategy-scripts/:id | {"parameters":[1]} | 400 {"message":"json: cannot unmarshal number into StrategyScriptRequest.parameters.0 of type models.StrategyScriptParameterRequest"}
+PUT /strategy-scripts/:id | {"parameters":[{"name":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field StrategyScriptRequest.parameters.0.name of type string"}
+PUT /strategy-scripts/:id/usage | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.StrategyScriptUsageRequest"}
+PUT /strategy-scripts/:id/usage | {"usage":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field StrategyScriptUsageRequest.usage of type string"}
+POST /symbol-screening-profiles | [] | 400 {"message":"篩選設定的格式不正確"}
+POST /symbol-screening-profiles | {"name":{}} | 400 {"message":"篩選設定的格式不正確"}
+POST /symbol-screening-profiles | {"parameterValues":1} | 400 {"message":"篩選設定的格式不正確"}
+POST /symbol-screening-profiles | {"parameterValues":[1]} | 400 {"message":"篩選設定的格式不正確"}
+POST /symbol-screening-profiles | {"parameterValues":[{"name":{}}]} | 400 {"message":"篩選設定的格式不正確"}
+PUT /symbol-screening-profiles/:id | [] | 400 {"message":"篩選設定的格式不正確"}
+PUT /symbol-screening-profiles/:id | {"name":{}} | 400 {"message":"篩選設定的格式不正確"}
+PUT /symbol-screening-profiles/:id | {"parameterValues":1} | 400 {"message":"篩選設定的格式不正確"}
+PUT /symbol-screening-profiles/:id | {"parameterValues":[1]} | 400 {"message":"篩選設定的格式不正確"}
+PUT /symbol-screening-profiles/:id | {"parameterValues":[{"name":{}}]} | 400 {"message":"篩選設定的格式不正確"}
+POST /symbol-screening-runs | [] | 400 {"message":"篩選要求的格式不正確"}
+POST /symbol-screening-runs | {"profileId":{}} | 400 {"message":"篩選要求的格式不正確"}
+POST /trading-strategies | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.TradingStrategyRequest"}
+POST /trading-strategies | {"name":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyRequest.name of type string"}
+POST /trading-strategies | {"signalSources":1} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyRequest.signalSources of type []models.TradingStrategySignalSourceRequest"}
+POST /trading-strategies | {"signalSources":[1]} | 400 {"message":"json: cannot unmarshal number into TradingStrategyRequest.signalSources.0 of type models.TradingStrategySignalSourceRequest"}
+POST /trading-strategies | {"signalSources":[{"label":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyRequest.signalSources.0.label of type string"}
+POST /trading-strategies | {"signalSources":[{"parameterValues":1}]} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyRequest.signalSources.0.parameterValues of type []models.StrategyBotParameterValueRequest"}
+POST /trading-strategies | {"signalSources":[{"parameterValues":[1]}]} | 400 {"message":"json: cannot unmarshal number into TradingStrategyRequest.signalSources.0.parameterValues.0 of type models.StrategyBotParameterValueRequest"}
+POST /trading-strategies | {"signalSources":[{"parameterValues":[{"name":{}}]}]} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyRequest.signalSources.0.parameterValues.0.name of type string"}
+POST /trading-strategies | {"buyCondition":1} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyRequest.buyCondition of type models.TradingStrategyConditionRequest"}
+POST /trading-strategies | {"buyCondition":{"operator":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyRequest.buyCondition.operator of type string"}
+POST /trading-strategies | {"buyCondition":{"conditions":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyRequest.buyCondition.conditions of type []models.TradingStrategyConditionRequest"}
+POST /trading-strategies | {"buyCondition":{"conditions":[1]}} | 400 {"message":"json: cannot unmarshal number into TradingStrategyRequest.buyCondition.conditions.0 of type models.TradingStrategyConditionRequest"}
+POST /trading-strategies | {"sellCondition":1} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyRequest.sellCondition of type models.TradingStrategyConditionRequest"}
+POST /trading-strategies | {"sellCondition":{"operator":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyRequest.sellCondition.operator of type string"}
+POST /trading-strategies | {"sellCondition":{"conditions":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyRequest.sellCondition.conditions of type []models.TradingStrategyConditionRequest"}
+POST /trading-strategies | {"sellCondition":{"conditions":[1]}} | 400 {"message":"json: cannot unmarshal number into TradingStrategyRequest.sellCondition.conditions.0 of type models.TradingStrategyConditionRequest"}
+PUT /trading-strategies/:id | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.TradingStrategyRequest"}
+PUT /trading-strategies/:id | {"name":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyRequest.name of type string"}
+PUT /trading-strategies/:id | {"signalSources":1} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyRequest.signalSources of type []models.TradingStrategySignalSourceRequest"}
+PUT /trading-strategies/:id | {"signalSources":[1]} | 400 {"message":"json: cannot unmarshal number into TradingStrategyRequest.signalSources.0 of type models.TradingStrategySignalSourceRequest"}
+PUT /trading-strategies/:id | {"signalSources":[{"label":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyRequest.signalSources.0.label of type string"}
+PUT /trading-strategies/:id | {"signalSources":[{"parameterValues":1}]} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyRequest.signalSources.0.parameterValues of type []models.StrategyBotParameterValueRequest"}
+PUT /trading-strategies/:id | {"signalSources":[{"parameterValues":[1]}]} | 400 {"message":"json: cannot unmarshal number into TradingStrategyRequest.signalSources.0.parameterValues.0 of type models.StrategyBotParameterValueRequest"}
+PUT /trading-strategies/:id | {"signalSources":[{"parameterValues":[{"name":{}}]}]} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyRequest.signalSources.0.parameterValues.0.name of type string"}
+PUT /trading-strategies/:id | {"buyCondition":1} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyRequest.buyCondition of type models.TradingStrategyConditionRequest"}
+PUT /trading-strategies/:id | {"buyCondition":{"operator":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyRequest.buyCondition.operator of type string"}
+PUT /trading-strategies/:id | {"buyCondition":{"conditions":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyRequest.buyCondition.conditions of type []models.TradingStrategyConditionRequest"}
+PUT /trading-strategies/:id | {"buyCondition":{"conditions":[1]}} | 400 {"message":"json: cannot unmarshal number into TradingStrategyRequest.buyCondition.conditions.0 of type models.TradingStrategyConditionRequest"}
+PUT /trading-strategies/:id | {"sellCondition":1} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyRequest.sellCondition of type models.TradingStrategyConditionRequest"}
+PUT /trading-strategies/:id | {"sellCondition":{"operator":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyRequest.sellCondition.operator of type string"}
+PUT /trading-strategies/:id | {"sellCondition":{"conditions":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyRequest.sellCondition.conditions of type []models.TradingStrategyConditionRequest"}
+PUT /trading-strategies/:id | {"sellCondition":{"conditions":[1]}} | 400 {"message":"json: cannot unmarshal number into TradingStrategyRequest.sellCondition.conditions.0 of type models.TradingStrategyConditionRequest"}
+POST /trading-strategies/:id/backtests | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.TradingStrategyBacktestRequest"}
+POST /trading-strategies/:id/backtests | {"symbol":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyBacktestRequest.symbol of type string"}
+POST /trading-strategies/:id/backtests | {"parameterSweep":1} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyBacktestRequest.parameterSweep of type models.ParameterSweepRequest"}
+POST /trading-strategies/:id/backtests | {"parameterSweep":{"axes":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyBacktestRequest.parameterSweep.axes of type []models.ParameterSweepAxisRequest"}
+POST /trading-strategies/:id/backtests | {"parameterSweep":{"axes":[1]}} | 400 {"message":"json: cannot unmarshal number into TradingStrategyBacktestRequest.parameterSweep.axes.0 of type models.ParameterSweepAxisRequest"}
+POST /trading-strategies/:id/backtests | {"parameterSweep":{"axes":[{"field":{}}]}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyBacktestRequest.parameterSweep.axes.0.field of type string"}
+POST /trading-strategies/:id/backtests | {"parameterSweep":{"axes":[{"values":1}]}} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyBacktestRequest.parameterSweep.axes.0.values of type vo.SubmittedDecimalsVo"}
+POST /trading-strategies/:id/backtests | {"walkForwardValidation":1} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyBacktestRequest.walkForwardValidation of type models.WalkForwardValidationRequest"}
+POST /trading-strategies/:id/backtests | {"walkForwardValidation":{"tuningStretchDays":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyBacktestRequest.walkForwardValidation.tuningStretchDays of type int"}
+POST /trading-strategies/:id/backtests | {"executionMode":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyBacktestRequest.executionMode of type string"}
+POST /trading-strategies/:id/backtests | {"recurringDeposit":1} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyBacktestRequest.recurringDeposit of type models.RecurringDepositRequest"}
+POST /trading-strategies/:id/backtests | {"recurringDeposit":{"interval":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyBacktestRequest.recurringDeposit.interval of type string"}
+POST /trading-strategies/:id/backtests | {"orderSizing":1} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyBacktestRequest.orderSizing of type models.OrderSizingRequest"}
+POST /trading-strategies/:id/backtests | {"orderSizing":{"mode":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradingStrategyBacktestRequest.orderSizing.mode of type string"}
+POST /trading-strategies/:id/backtests | {"portfolio":1} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyBacktestRequest.portfolio of type models.BacktestPortfolioRequest"}
+POST /trading-strategies/:id/backtests | {"portfolio":{"weights":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field TradingStrategyBacktestRequest.portfolio.weights of type vo.SubmittedDecimalsVo"}
+POST /trading-strategies/:id/contract-backtests | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.ContractTradingStrategyBacktestRequest"}
+POST /trading-strategies/:id/contract-backtests | {"symbol":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradingStrategyBacktestRequest.symbol of type string"}
+POST /trading-strategies/:id/contract-backtests | {"parameterSweep":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractTradingStrategyBacktestRequest.parameterSweep of type models.ParameterSweepRequest"}
+POST /trading-strategies/:id/contract-backtests | {"parameterSweep":{"axes":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractTradingStrategyBacktestRequest.parameterSweep.axes of type []models.ParameterSweepAxisRequest"}
+POST /trading-strategies/:id/contract-backtests | {"parameterSweep":{"axes":[1]}} | 400 {"message":"json: cannot unmarshal number into ContractTradingStrategyBacktestRequest.parameterSweep.axes.0 of type models.ParameterSweepAxisRequest"}
+POST /trading-strategies/:id/contract-backtests | {"parameterSweep":{"axes":[{"field":{}}]}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradingStrategyBacktestRequest.parameterSweep.axes.0.field of type string"}
+POST /trading-strategies/:id/contract-backtests | {"parameterSweep":{"axes":[{"values":1}]}} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractTradingStrategyBacktestRequest.parameterSweep.axes.0.values of type vo.SubmittedDecimalsVo"}
+POST /trading-strategies/:id/contract-backtests | {"walkForwardValidation":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractTradingStrategyBacktestRequest.walkForwardValidation of type models.WalkForwardValidationRequest"}
+POST /trading-strategies/:id/contract-backtests | {"walkForwardValidation":{"tuningStretchDays":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradingStrategyBacktestRequest.walkForwardValidation.tuningStretchDays of type int"}
+POST /trading-strategies/:id/contract-backtests | {"executionMode":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradingStrategyBacktestRequest.executionMode of type string"}
+POST /trading-strategies/:id/contract-backtests | {"recurringDeposit":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractTradingStrategyBacktestRequest.recurringDeposit of type models.RecurringDepositRequest"}
+POST /trading-strategies/:id/contract-backtests | {"recurringDeposit":{"interval":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradingStrategyBacktestRequest.recurringDeposit.interval of type string"}
+POST /trading-strategies/:id/contract-backtests | {"orderSizing":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractTradingStrategyBacktestRequest.orderSizing of type models.OrderSizingRequest"}
+POST /trading-strategies/:id/contract-backtests | {"orderSizing":{"mode":{}}} | 400 {"message":"json: cannot unmarshal object into Go struct field ContractTradingStrategyBacktestRequest.orderSizing.mode of type string"}
+POST /trading-strategies/:id/contract-backtests | {"portfolio":1} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractTradingStrategyBacktestRequest.portfolio of type models.BacktestPortfolioRequest"}
+POST /trading-strategies/:id/contract-backtests | {"portfolio":{"weights":1}} | 400 {"message":"json: cannot unmarshal number into Go struct field ContractTradingStrategyBacktestRequest.portfolio.weights of type vo.SubmittedDecimalsVo"}
+POST /users | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.UserRegistrationRequest"}
+POST /users | {"email":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field UserRegistrationRequest.email of type string"}
+PUT /users/me/binance-trading-key | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.BinanceTradingKeyRequest"}
+PUT /users/me/binance-trading-key | {"apiKey":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field BinanceTradingKeyRequest.apiKey of type string"}
+PUT /users/me/chart-drawings/:market/:symbol | [] | 400 {"message":"要整份交回繪圖板，並以 revision 說出是根據第幾版改的（從沒存過給 0）：json: cannot unmarshal array into Go value of type models.ChartDrawingBoardRequest"}
+PUT /users/me/chart-drawings/:market/:symbol | {"revision":{}} | 400 {"message":"要整份交回繪圖板，並以 revision 說出是根據第幾版改的（從沒存過給 0）：json: cannot unmarshal object into Go struct field ChartDrawingBoardRequest.revision of type int64"}
+PUT /users/me/chart-drawings/:market/:symbol | {"drawings":1} | 400 {"message":"要整份交回繪圖板，並以 revision 說出是根據第幾版改的（從沒存過給 0）：json: cannot unmarshal number into Go struct field ChartDrawingBoardRequest.drawings of type []models.ChartDrawingRequest"}
+PUT /users/me/chart-drawings/:market/:symbol | {"drawings":[1]} | 400 {"message":"要整份交回繪圖板，並以 revision 說出是根據第幾版改的（從沒存過給 0）：json: cannot unmarshal number into ChartDrawingBoardRequest.drawings.0 of type models.ChartDrawingRequest"}
+PUT /users/me/chart-drawings/:market/:symbol | {"drawings":[{"id":{}}]} | 400 {"message":"要整份交回繪圖板，並以 revision 說出是根據第幾版改的（從沒存過給 0）：json: cannot unmarshal object into Go struct field ChartDrawingBoardRequest.drawings.0.id of type uint"}
+PUT /users/me/chart-drawings/:market/:symbol | {"drawings":[{"anchors":1}]} | 400 {"message":"要整份交回繪圖板，並以 revision 說出是根據第幾版改的（從沒存過給 0）：json: cannot unmarshal number into Go struct field ChartDrawingBoardRequest.drawings.0.anchors of type []models.ChartDrawingAnchorRequest"}
+PUT /users/me/chart-drawings/:market/:symbol | {"drawings":[{"anchors":[1]}]} | 400 {"message":"要整份交回繪圖板，並以 revision 說出是根據第幾版改的（從沒存過給 0）：json: cannot unmarshal number into ChartDrawingBoardRequest.drawings.0.anchors.0 of type models.ChartDrawingAnchorRequest"}
+POST /users/me/chart-drawings/:market/:symbol/assistant-drawings | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.AssistantChartDrawingBatchRequest"}
+POST /users/me/chart-drawings/:market/:symbol/assistant-drawings | {"interval":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field AssistantChartDrawingBatchRequest.interval of type string"}
+POST /users/me/chart-drawings/:market/:symbol/assistant-drawings | {"drawings":1} | 400 {"message":"json: cannot unmarshal number into Go struct field AssistantChartDrawingBatchRequest.drawings of type []models.AssistantChartDrawingRequest"}
+POST /users/me/chart-drawings/:market/:symbol/assistant-drawings | {"drawings":[1]} | 400 {"message":"json: cannot unmarshal number into AssistantChartDrawingBatchRequest.drawings.0 of type models.AssistantChartDrawingRequest"}
+POST /users/me/chart-drawings/:market/:symbol/assistant-drawings | {"drawings":[{"kind":{}}]} | 400 {"message":"json: cannot unmarshal object into Go struct field AssistantChartDrawingBatchRequest.drawings.0.kind of type string"}
+POST /users/me/chart-drawings/:market/:symbol/assistant-drawings | {"drawings":[{"anchors":1}]} | 400 {"message":"json: cannot unmarshal number into Go struct field AssistantChartDrawingBatchRequest.drawings.0.anchors of type []models.AssistantChartDrawingAnchorRequest"}
+POST /users/me/chart-drawings/:market/:symbol/assistant-drawings | {"drawings":[{"anchors":[1]}]} | 400 {"message":"json: cannot unmarshal number into AssistantChartDrawingBatchRequest.drawings.0.anchors.0 of type models.AssistantChartDrawingAnchorRequest"}
+POST /users/me/chart-drawings/:market/:symbol/assistant-drawings | {"drawings":[{"anchors":[{"snapTo":{}}]}]} | 400 {"message":"json: cannot unmarshal object into Go struct field AssistantChartDrawingBatchRequest.drawings.0.anchors.0.snapTo of type string"}
+POST /users/me/password | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.PasswordChangeRequest"}
+POST /users/me/password | {"currentPassword":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field PasswordChangeRequest.currentPassword of type string"}
+PUT /users/me/telegram-delivery | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.TelegramDeliveryRequest"}
+PUT /users/me/telegram-delivery | {"botToken":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field TelegramDeliveryRequest.botToken of type string"}
+POST /users/me/telegram-delivery/test-message | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.TestMessageRequest"}
+POST /users/me/telegram-delivery/test-message | {"message":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field TestMessageRequest.message of type string"}
+PUT /users/me/trade-journal-settings | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.TradeJournalSettingRequest"}
+POST /users/me/trade-tags | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.TradeTagRequest"}
+POST /users/me/trade-tags | {"kind":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradeTagRequest.kind of type string"}
+PUT /users/me/trade-tags/:id | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.TradeTagRenameRequest"}
+PUT /users/me/trade-tags/:id | {"name":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field TradeTagRenameRequest.name of type string"}
+POST /watchlist | [] | 400 {"message":"json: cannot unmarshal array into Go value of type models.WatchlistEntryRequest"}
+POST /watchlist | {"symbol":{}} | 400 {"message":"json: cannot unmarshal object into Go struct field WatchlistEntryRequest.symbol of type string"}

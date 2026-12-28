@@ -1,0 +1,119 @@
+package tradejournal
+
+import (
+	"context"
+	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
+)
+
+// ContractTradeFiguresUseCase puts what the market said beside contract trades and works out what each came to.
+type ContractTradeFiguresUseCase struct {
+	contractTradingSymbolReader             IContractTradingSymbolReader
+	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
+	contractKCandleRepository               contractkcandle.IContractKCandleRepository
+	marketFactsUseCase                      *ContractTradeMarketFactsUseCase
+	followedStrategyUseCase                 *FollowedStrategyUseCase
+	now                                     func() time.Time
+}
+
+func NewContractTradeFiguresUseCase(
+	contractTradingSymbolReader IContractTradingSymbolReader,
+	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
+	contractKCandleRepository contractkcandle.IContractKCandleRepository,
+	marketFactsUseCase *ContractTradeMarketFactsUseCase,
+	followedStrategyUseCase *FollowedStrategyUseCase,
+	now func() time.Time,
+) *ContractTradeFiguresUseCase {
+	return &ContractTradeFiguresUseCase{
+		contractTradingSymbolReader:             contractTradingSymbolReader,
+		contractMaintenanceMarginTierRepository: contractMaintenanceMarginTierRepository,
+		contractKCandleRepository:               contractKCandleRepository,
+		marketFactsUseCase:                      marketFactsUseCase,
+		followedStrategyUseCase:                 followedStrategyUseCase,
+		now:                                     now,
+	}
+}
+
+// DetailOf reads everything one trade's outcome can use; a failed read only leaves its own figure unavailable.
+func (u *ContractTradeFiguresUseCase) DetailOf(
+	ctx context.Context, record ContractTradeRecord,
+) ContractTradeRecordDto {
+	recordDomain := record.ToDomain()
+	contractSymbols, symbolsError := u.contractSymbolsOf(ctx, []string{record.Symbol})
+	facts := u.marketFactsUseCase.FactsOf(
+		ctx, NewContractTradeHoldingsDomain([]ContractTradeRecord{record}), contractSymbols)[record.ID]
+
+	holdingEnd := recordDomain.HoldingEnd(u.now)
+	extremes, extremesError := u.contractKCandleRepository.FindPriceExtremesInRange(
+		ctx, record.Symbol, recordDomain.Ledger().FirstEntryAt().Truncate(time.Minute), holdingEnd)
+	facts.ExtremesRequested = true
+	if extremesError == nil {
+		facts.PriceExtremes = extremes
+	}
+
+	outcomeDomain := NewContractTradeOutcomeDomain(recordDomain, facts)
+	if recordDomain.IsOpen() {
+		// The contract already read for the market facts is reused; an unreadable contract or tier list leaves the
+		// rules unavailable.
+		maintenanceMarginTiers, tierError := u.contractMaintenanceMarginTierRepository.ListBySymbol(
+			ctx, record.Symbol)
+		contractTradingSymbol, isRegistered := contractSymbols[record.Symbol]
+		tradingRules, rulesError := position.NewContractTradingRulesDomain(
+			contractTradingSymbol, isRegistered, maintenanceMarginTiers)
+		outcomeDomain = outcomeDomain.WithTradingRules(
+			tradingRules, symbolsError == nil && tierError == nil && rulesError == nil)
+	}
+
+	recordDto := recordDomain.ToDto()
+	recordDto.Outcome = outcomeDomain.Outcome()
+
+	recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = u.followedStrategyUseCase.NamesOf(
+		ctx, record.OwnerID, []*uint{record.TradingStrategyID}).Describe(record.TradingStrategyID)
+
+	return recordDto
+}
+
+// SummariesOf leaves out the excursion and the liquidation price, which only the detail reads.
+func (u *ContractTradeFiguresUseCase) SummariesOf(
+	ctx context.Context, records []ContractTradeRecord, tradingStrategyNames tradingstrategy.TradingStrategyNamesDomain,
+) []ContractTradeRecordDto {
+	holdings := NewContractTradeHoldingsDomain(records)
+	// An unreadable contract list only leaves each funding schedule unknown, as the market facts already allow.
+	contractSymbols, _ := u.contractSymbolsOf(ctx, holdings.Symbols())
+	factsByRecord := u.marketFactsUseCase.FactsOf(ctx, holdings, contractSymbols)
+
+	summaries := make([]ContractTradeRecordDto, 0, len(records))
+	for _, record := range records {
+		recordDomain := record.ToDomain()
+		recordDto := recordDomain.ToDto()
+		recordDto.Outcome = NewContractTradeOutcomeDomain(recordDomain, factsByRecord[record.ID]).Outcome()
+
+		recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = tradingStrategyNames.Describe(record.TradingStrategyID)
+
+		summaries = append(summaries, recordDto)
+	}
+
+	return summaries
+}
+
+// contractSymbolsOf reads every named contract in one call, keyed by symbol; an unregistered symbol is simply absent.
+func (u *ContractTradeFiguresUseCase) contractSymbolsOf(
+	ctx context.Context, symbols []string,
+) (map[string]tradingsymbol.ContractTradingSymbol, error) {
+	contractTradingSymbols, err := u.contractTradingSymbolReader.ListBySymbols(ctx, symbols)
+	if err != nil {
+		return map[string]tradingsymbol.ContractTradingSymbol{}, err
+	}
+
+	contractSymbols := make(map[string]tradingsymbol.ContractTradingSymbol, len(contractTradingSymbols))
+	for _, contractTradingSymbol := range contractTradingSymbols {
+		contractSymbols[contractTradingSymbol.Symbol] = contractTradingSymbol
+	}
+
+	return contractSymbols, nil
+}

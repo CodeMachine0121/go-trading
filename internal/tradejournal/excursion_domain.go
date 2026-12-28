@@ -1,0 +1,57 @@
+package tradejournal
+
+import (
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
+)
+
+const (
+	excursionUnavailableNoMarketData = "noMarketData"
+	excursionUnavailableNotComputed  = "notComputed"
+)
+
+// TradeExcursionDomain measures how far the market ran against and for the trade while it was held, on the whole
+// entered quantity.
+type TradeExcursionDomain struct {
+	ledger      TradeLedgerDomain
+	direction   position.PositionDirectionVo
+	plannedRisk PlannedRiskDomain
+}
+
+func NewTradeExcursionDomain(
+	ledger TradeLedgerDomain, direction position.PositionDirectionVo, plannedRisk PlannedRiskDomain,
+) TradeExcursionDomain {
+	return TradeExcursionDomain{ledger: ledger, direction: direction, plannedRisk: plannedRisk}
+}
+
+// ExcursionFor is not computed where only a summary was asked for, and unavailable when the market left no candles for
+// the holding.
+func (t TradeExcursionDomain) ExcursionFor(
+	extremesRequested bool, priceExtremes kcandle.PriceExtremesVo,
+) TradeExcursionDto {
+	if !extremesRequested {
+		return TradeExcursionDto{UnavailableReason: excursionUnavailableNotComputed}
+	}
+	if !priceExtremes.HasPrices {
+		return TradeExcursionDto{UnavailableReason: excursionUnavailableNoMarketData}
+	}
+
+	adversePrice := priceExtremes.LowestPrice
+	favorablePrice := priceExtremes.HighestPrice
+	if t.direction == position.PositionDirectionShort {
+		adversePrice, favorablePrice = favorablePrice, adversePrice
+	}
+
+	adverseProfit := t.ledger.ProfitAt(t.direction, adversePrice)
+	favorableProfit := t.ledger.ProfitAt(t.direction, favorablePrice)
+
+	return TradeExcursionDto{
+		Available:          true,
+		AdversePrice:       adversePrice,
+		FavorablePrice:     favorablePrice,
+		AdverseProfit:      adverseProfit,
+		FavorableProfit:    favorableProfit,
+		AdverseRMultiple:   t.plannedRisk.RMultipleOf(adverseProfit),
+		FavorableRMultiple: t.plannedRisk.RMultipleOf(favorableProfit),
+	}
+}

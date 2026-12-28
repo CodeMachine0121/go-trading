@@ -1,0 +1,146 @@
+package binance
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"sync"
+
+	"github.com/coder/websocket"
+
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
+)
+
+// binanceLiveStreamSocket is one physical websocket behind a logical connection; rotation swaps it, so frames it reads
+// are tagged with its generation.
+type binanceLiveStreamSocket struct {
+	connection *websocket.Conn
+	generation int64
+	pacer      venuehttp.RequestPacer
+
+	// socketContext is the socket's own, never a follow's: the websocket library closes the connection when a Read
+	// context is cancelled.
+	socketContext context.Context
+	cancel        context.CancelFunc
+	closeOnce     sync.Once
+
+	// The outbox keeps control requests in the order the registry changed, so an UNSUBSCRIBE can never overtake the
+	// SUBSCRIBE after it.
+	outboxMutex  sync.Mutex
+	outbox       []binanceStreamControlRequest
+	outboxSignal chan struct{}
+
+	// ended closes when the reader stops, whatever the reason.
+	ended chan struct{}
+}
+
+// send queues a control request and returns at once, so it is safe to call while the connection's mutex is held.
+func (b *binanceLiveStreamSocket) send(request binanceStreamControlRequest) {
+	b.outboxMutex.Lock()
+	b.outbox = append(b.outbox, request)
+	b.outboxMutex.Unlock()
+
+	select {
+	case b.outboxSignal <- struct{}{}:
+	default:
+	}
+}
+
+// write drains the outbox in order, paced under the venue's per-connection message limit; a failed write ends the
+// socket.
+func (b *binanceLiveStreamSocket) write() {
+	for {
+		select {
+		case <-b.socketContext.Done():
+			return
+		case <-b.outboxSignal:
+		}
+
+		b.outboxMutex.Lock()
+		requests := b.outbox
+		b.outbox = nil
+		b.outboxMutex.Unlock()
+
+		for _, request := range requests {
+			if err := b.pacer.WaitForTurn(b.socketContext); err != nil {
+				return
+			}
+
+			body, err := json.Marshal(request)
+			if err != nil {
+				log.Printf("live market data: cannot encode %s request: %v", request.Method, err)
+				b.close()
+
+				return
+			}
+
+			if writeError := b.connection.Write(
+				b.socketContext, websocket.MessageText, body,
+			); writeError != nil {
+				if b.socketContext.Err() == nil {
+					log.Printf("live market data: cannot send %s request: %v", request.Method, writeError)
+				}
+				b.close()
+
+				return
+			}
+		}
+	}
+}
+
+// read hands every frame to its connection until the socket fails or a frame cannot be understood; one bad frame ends
+// the socket rather than passing on half a candle.
+func (b *binanceLiveStreamSocket) read(owner *binanceLiveStreamConnection) {
+	defer owner.reportSocketEnded(b)
+	defer close(b.ended)
+	defer b.close()
+
+	for {
+		_, body, err := b.connection.Read(b.socketContext)
+		if err != nil {
+			// Do not log an intentional shutdown.
+			if b.socketContext.Err() == nil {
+				log.Printf("live market data: the feed from %s ended: %v", owner.baseUrl, err)
+			}
+
+			return
+		}
+
+		var message binanceLiveStreamMessage
+		if decodeError := json.Unmarshal(body, &message); decodeError != nil {
+			log.Printf("live market data: unreadable message from %s: %v",
+				owner.baseUrl, wiretypename.Keep(decodeError, wiretypename.MarketData))
+
+			return
+		}
+
+		if message.Id != nil {
+			owner.reportReply(message)
+
+			continue
+		}
+
+		if message.EventType != "kline" {
+			continue
+		}
+
+		liveKCandle, err := message.KLine.toLiveKCandleVo()
+		if err != nil {
+			log.Printf("live market data: %s: %v", owner.baseUrl, err)
+
+			return
+		}
+
+		owner.reportKLine(liveKCandle, message.streamName(), b.generation)
+	}
+}
+
+// close is safe to call from any goroutine, any number of times; the close error is ignored since the peer is usually
+// already gone.
+func (b *binanceLiveStreamSocket) close() {
+	b.closeOnce.Do(func() {
+		b.cancel()
+		_ = b.connection.CloseNow()
+	})
+}

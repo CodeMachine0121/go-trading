@@ -11,9 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 const testSigningKey = "market-data-sign-in-test-key"
@@ -26,33 +25,33 @@ func newMountedEngine(t *testing.T) *gin.Engine {
 	engine := gin.New()
 	engine.Use(gin.Recovery())
 
-	registerRoutes(engine, nil, config.Load())
+	mountProgram(t, engine)
 
 	return engine
 }
 
 func expiredAccessToken(t *testing.T) string {
-	accessToken, issueError := security.NewJwtAccessTokenProxy(testSigningKey).
-		Issue(vo.AccessTokenClaimsVo{UserID: 1, ExpiresAt: time.Now().Add(-time.Minute)})
-	require.NoError(t, issueError)
+	accessToken, err := security.NewAccessTokenProxy(testSigningKey).
+		Issue(user.AccessTokenClaimsVo{UserID: 1, ExpiresAt: time.Now().Add(-time.Minute)})
+	require.NoError(t, err)
 
 	return "Bearer " + accessToken.AccessToken
 }
 
 func connectorAccessToken(t *testing.T) string {
-	accessToken, issueError := security.NewJwtAccessTokenProxy(testSigningKey).Issue(vo.AccessTokenClaimsVo{
+	accessToken, err := security.NewAccessTokenProxy(testSigningKey).Issue(user.AccessTokenClaimsVo{
 		UserID: 1, Audience: "https://mcp.example.com", ExpiresAt: time.Now().Add(time.Minute),
 	})
-	require.NoError(t, issueError)
+	require.NoError(t, err)
 
 	return "Bearer " + accessToken.AccessToken
 }
 
 func audiencelessConnectorAccessToken(t *testing.T) string {
-	accessToken, issueError := security.NewJwtAccessTokenProxy(testSigningKey).Issue(vo.AccessTokenClaimsVo{
+	accessToken, err := security.NewAccessTokenProxy(testSigningKey).Issue(user.AccessTokenClaimsVo{
 		UserID: 1, ConnectorClientIdentifier: "client-A", ExpiresAt: time.Now().Add(time.Minute),
 	})
-	require.NoError(t, issueError)
+	require.NoError(t, err)
 
 	return "Bearer " + accessToken.AccessToken
 }
@@ -68,7 +67,7 @@ func requestMounted(engine *gin.Engine, method string, target string, authorizat
 	return recorder.Code
 }
 
-func TestChangingMarketDataRequiresSignIn(t *testing.T) {
+func TestRegisteredFeatures_ChangingMarketDataRequiresSignIn(t *testing.T) {
 	engine := newMountedEngine(t)
 	expiredProof := expiredAccessToken(t)
 
@@ -104,7 +103,7 @@ func TestChangingMarketDataRequiresSignIn(t *testing.T) {
 	}
 }
 
-func TestApprovingAConnectorRequiresSignInButDenyingDoesNot(t *testing.T) {
+func TestRegisteredFeatures_ApprovingAConnectorRequiresSignInButDenyingDoesNot(t *testing.T) {
 	engine := newMountedEngine(t)
 
 	assert.Equal(t, http.StatusUnauthorized, requestMounted(engine, http.MethodPost,
@@ -117,7 +116,7 @@ func TestApprovingAConnectorRequiresSignInButDenyingDoesNot(t *testing.T) {
 		"/oauth/authorization-requests/request-1/denial", ""))
 }
 
-func TestReadingMarketDataRequiresSignIn(t *testing.T) {
+func TestRegisteredFeatures_ReadingMarketDataRequiresSignIn(t *testing.T) {
 	engine := newMountedEngine(t)
 	expiredProof := expiredAccessToken(t)
 
@@ -148,7 +147,7 @@ func TestReadingMarketDataRequiresSignIn(t *testing.T) {
 }
 
 // A route added later without the sign-in gate fails here unless it is named as deliberately open.
-func TestEveryRouteButTheDeliberatelyOpenOnesRequiresSignIn(t *testing.T) {
+func TestRegisteredFeatures_EveryRouteButTheDeliberatelyOpenOnesRequiresSignIn(t *testing.T) {
 	t.Setenv("RATE_LIMIT_BURST", "10000")
 	engine := newMountedEngine(t)
 

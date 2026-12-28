@@ -5,37 +5,37 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"time"
 
 	"github.com/joho/godotenv"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketrouting"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/postgres"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // The migrate command syncs the schema and registers the built-in default markets.
 func main() {
-	if loadError := godotenv.Load(); loadError != nil {
+	if err := godotenv.Load(); err != nil {
 		log.Println("no .env file loaded, falling back to process environment")
 	}
 
 	applicationConfig := config.Load()
+	currentTime := func() time.Time { return time.Now().UTC() }
 
-	database, databaseError := persistence.NewDatabaseWithPool(
+	database, err := postgres.NewDatabaseWithPool(
 		applicationConfig.Database.DataSourceName(),
-		persistence.DatabasePoolSettings{
+		postgres.DatabasePoolSettings{
 			MaxOpenConns:    applicationConfig.Database.MaxOpenConns,
 			MaxIdleConns:    applicationConfig.Database.MaxIdleConns,
 			ConnMaxLifetime: applicationConfig.Database.ConnMaxLifetime,
 			ConnMaxIdleTime: applicationConfig.Database.ConnMaxIdleTime,
 		},
 	)
-	if databaseError != nil {
-		log.Fatalf("failed to connect to database: %v", databaseError)
+	if err != nil {
+		log.Fatalf("failed to connect to database: %v", err)
 	}
 
 	log.Printf("migrating database %q on %s:%s",
@@ -44,8 +44,9 @@ func main() {
 		applicationConfig.Database.Port,
 	)
 
-	// Several replicas start together, each with its own migrate step, so they take turns rather than race on the same tables.
-	schemaMigrator := persistence.NewSchemaMigrator(database)
+	// Several replicas start together, each with its own migrate step, so they take turns rather than race on the same
+	// tables.
+	schemaMigrator := postgres.NewSchemaMigrator(database)
 	if migrationError := schemaMigrator.Exclusively(context.Background(), func() error {
 		migratedTables, migrateError := schemaMigrator.Migrate()
 		if migrateError != nil {
@@ -57,78 +58,56 @@ func main() {
 			strings.Join(migratedTables, ", "),
 		)
 
-		// 建好結構之後才登錄：登錄是業務動作，走 domain，不塞進只管結構的 migrator。
-		tradingSymbolApplication := application.NewTradingSymbolApplication(
+		// Registered once the schema stands, by the use case a person goes through: the migrator only knows structure.
+		tradingSymbolUseCase := tradingsymbol.NewTradingSymbolUseCase(
+			postgres.NewTradingSymbolRepository(database),
+			postgres.NewKCandleRepository(database),
 			// Default markets need no venue confirmation, so an empty router makes any lookup fail loudly.
-			service.NewTradingSymbolService(
-				persistence.NewTradingSymbolRepository(database),
-				persistence.NewKCandleRepository(database),
-				marketdata.NewMarketRoutedSymbolLookupProxy(nil),
-				clock.NewSystemClockProxy(),
-				domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
-			),
-			// No ingestion: registering defaults never touches the watchlist, and nil fails loudly if it does.
-			nil,
+			marketrouting.NewMarketRoutedSymbolLookupProxy(nil),
+			currentTime,
+			market.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		)
 
 		// Deliberately not interruptible: it is short and idempotent, and a half-applied run is worse.
-		registeredSymbols, registerError := tradingSymbolApplication.RegisterDefaultTradingSymbols(
+		registeredSymbols, registerError := tradingSymbolUseCase.RegisterDefaults(
 			context.Background())
 		if registerError != nil {
 			return fmt.Errorf("registering the default trading symbols failed: %w", registerError)
 		}
+		logRegistered("default trading symbols", registeredSymbols, "nothing to add")
 
-		if len(registeredSymbols) == 0 {
-			log.Print("default trading symbols: already registered, nothing to add")
-		} else {
-			log.Printf("default trading symbols: registered %d new (%s)",
-				len(registeredSymbols),
-				strings.Join(registeredSymbols, ", "),
-			)
-		}
-
-		backfilledSymbols, backfillError := tradingSymbolApplication.RegisterHeldTradingSymbols(
+		backfilledSymbols, backfillError := tradingSymbolUseCase.RegisterHeld(
 			context.Background())
 		if backfillError != nil {
 			return fmt.Errorf("backfilling held trading symbols failed: %w", backfillError)
 		}
-		if len(backfilledSymbols) == 0 {
-			log.Print("held trading symbols: already registered, nothing to backfill")
-		} else {
-			log.Printf("held trading symbols: registered %d new (%s)",
-				len(backfilledSymbols),
-				strings.Join(backfilledSymbols, ", "),
-			)
-		}
+		logRegistered("held trading symbols", backfilledSymbols, "nothing to backfill")
 
-		contractTradingSymbolApplication := application.NewContractTradingSymbolApplication(
-			service.NewContractTradingSymbolService(
-				persistence.NewContractTradingSymbolRepository(database),
-				persistence.NewKCandleContractRepository(database),
-				nil,
-				clock.NewSystemClockProxy(),
-			),
+		contractTradingSymbolUseCase := tradingsymbol.NewContractTradingSymbolUseCase(
+			postgres.NewContractTradingSymbolRepository(database),
+			postgres.NewContractKCandleRepository(database),
 			nil,
-			nil,
-			nil,
-			nil,
+			currentTime,
 		)
-		backfilledContracts, contractBackfillError := contractTradingSymbolApplication.
-			RegisterHeldContractTradingSymbols(context.Background())
+		backfilledContracts, contractBackfillError := contractTradingSymbolUseCase.
+			RegisterHeld(context.Background())
 		if contractBackfillError != nil {
 			return fmt.Errorf("backfilling held contract trading symbols failed: %w", contractBackfillError)
 		}
-		if len(backfilledContracts) == 0 {
-			log.Print("held contract trading symbols: already registered, nothing to backfill")
-		} else {
-			log.Printf("held contract trading symbols: registered %d new (%s)",
-				len(backfilledContracts),
-				strings.Join(backfilledContracts, ", "),
-			)
-		}
+		logRegistered("held contract trading symbols", backfilledContracts, "nothing to backfill")
 
 		return nil
 	}); migrationError != nil {
 		log.Fatalf("%v", migrationError)
 	}
+}
+
+// logRegistered says which symbols were registered, or the given words when all of them already were.
+func logRegistered(subject string, symbols []string, nothingToDo string) {
+	if len(symbols) == 0 {
+		log.Printf("%s: already registered, %s", subject, nothingToDo)
+		return
+	}
+
+	log.Printf("%s: registered %d new (%s)", subject, len(symbols), strings.Join(symbols, ", "))
 }

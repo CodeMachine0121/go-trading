@@ -1,0 +1,39 @@
+package binancetradingkey
+
+import "context"
+
+// IBinanceTradingKeyRepository keys every method by user; both writes also switch auto order off in the same
+// transaction, so no bot is ever left on without a key covering it.
+type IBinanceTradingKeyRepository interface {
+	// FindByUser returns ErrBinanceTradingKeyNotConfigured when none is stored.
+	FindByUser(ctx context.Context, userID uint) (BinanceTradingKey, error)
+	// Replace upserts the key on the unique user index and switches auto order off on the owner's bots of the given
+	// kinds.
+	Replace(
+		ctx context.Context,
+		binanceTradingKey BinanceTradingKey,
+		uncoveredBotMarketDataKinds []string,
+	) (BinanceTradingKey, error)
+	// DeleteByUser switches auto order off on every bot of the user and is a no-op for the key when none is stored.
+	DeleteByUser(ctx context.Context, userID uint) error
+}
+
+// ISecretSealProxy reversibly encrypts the trading key, unlike the one-way hashing of a password.
+// Without a key both methods return ErrSecretSealUnavailable; there is deliberately no fallback that stores a secret
+// unencrypted.
+type ISecretSealProxy interface {
+	// Seal is randomized, so the same secret yields different results.
+	Seal(plaintext string) (string, error)
+	// Unseal errors on unreadable input rather than returning an empty key that would be used as if real.
+	Unseal(sealed string) (string, error)
+}
+
+// ITradingKeyVerificationProxy asks an exchange whether a trading key is accepted and what it may trade; Binance is
+// currently the only implementation.
+type ITradingKeyVerificationProxy interface {
+	// VerifyTradingKey returns the exchange's refusal as a reason with a nil error; only local failures are errors, and
+	// none may carry either key string.
+	VerifyTradingKey(
+		ctx context.Context, credential TradingKeyCredentialVo,
+	) (TradingKeyVerificationVo, error)
+}

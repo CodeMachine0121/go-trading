@@ -1,0 +1,105 @@
+package backtest
+
+import (
+	"context"
+	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+)
+
+// BacktestWalkForwardValidationUseCase rolls a sweep through windows: each window sweeps its tuning stretch, chooses a
+// cell, and replays only that cell over its validation stretch. Every replay goes through the sweep; this service only
+// cuts, chooses and adds up.
+type BacktestWalkForwardValidationUseCase struct {
+	parameterSweepUseCase *BacktestParameterSweepUseCase
+	now                   func() time.Time
+	// maximumTrialCount is the sweep's own cell cap, so a walk-forward validation is never heavier than one full sweep.
+	maximumTrialCount int
+}
+
+func NewBacktestWalkForwardValidationUseCase(
+	parameterSweepUseCase *BacktestParameterSweepUseCase,
+	now func() time.Time,
+	maximumTrialCount int,
+) *BacktestWalkForwardValidationUseCase {
+	return &BacktestWalkForwardValidationUseCase{
+		parameterSweepUseCase: parameterSweepUseCase,
+		now:                   now,
+		maximumTrialCount:     maximumTrialCount,
+	}
+}
+
+// Validate judges the walk-forward validation the request carries, after its sweep has been judged: the two lengths,
+// the selection metric, no validation start, at least one window, the window cap and the trial cap.
+func (u *BacktestWalkForwardValidationUseCase) Validate(
+	kind string, request BacktestRunRequestDto,
+) error {
+	runKind := NewBacktestRunKindVo(kind)
+	cellCount := 0
+	if request.ParameterSweep != nil {
+		sweepDomain, err := NewParameterSweepDomain(runKind, request, *request.ParameterSweep, 0)
+		if err != nil {
+			return err
+		}
+		cellCount = sweepDomain.CellCount()
+	}
+	_, err := NewWalkForwardValidationDomain(
+		runKind, request, cellCount, u.maximumTrialCount, u.now())
+
+	return err
+}
+
+// Run runs the windows one after another and reports one step of progress per finished window. A window whose tuning
+// stretch has nothing to choose skips its validation stretch; a failing validation replay is recorded on its window. A
+// cancel or the allowance running out ends it with no result.
+func (u *BacktestWalkForwardValidationUseCase) Run(
+	ctx context.Context,
+	requestDto WalkForwardValidationRequestDto,
+	progress indicator.IReplayProgressSink,
+) (WalkForwardValidationResultDto, error) {
+	allowance := NewReplayAllowanceDomain(requestDto.TimeAllowance)
+	walkForwardContext, stopValidating := allowance.Bound(ctx)
+	defer stopValidating()
+
+	runKind := NewBacktestRunKindVo(requestDto.Kind)
+	// Judged against the caps when submitted, so the trial count is not read again: one already queued runs even if a
+	// cap is lowered meanwhile. The walk-forward validation is judged first, since it refuses a request without a
+	// sweep.
+	walkForwardDomain, err := NewWalkForwardValidationDomain(
+		runKind, requestDto.Request, 0, 0, requestDto.SubmittedAt)
+	if err != nil {
+		return WalkForwardValidationResultDto{}, err
+	}
+	sweepDomain, err := NewParameterSweepDomain(runKind, requestDto.Request, *requestDto.Request.ParameterSweep, 0)
+	if err != nil {
+		return WalkForwardValidationResultDto{}, err
+	}
+
+	windows := walkForwardDomain.Windows()
+	windowDtos := make([]WalkForwardWindowDto, 0, len(windows))
+	for windowIndex, window := range windows {
+		tuningResult, tuningError := u.parameterSweepUseCase.Run(
+			walkForwardContext, walkForwardDomain.TuningSweepRequest(window), nil)
+		if tuningError != nil {
+			return WalkForwardValidationResultDto{}, allowance.RefusalFor(walkForwardContext, tuningError)
+		}
+
+		tuningDomain := NewWalkForwardTuningDomain(tuningResult, walkForwardDomain.SelectionMetric())
+		validationCell := ParameterSweepCellDto{}
+		if chosenCell, isChosen := tuningDomain.ChosenCell(); isChosen {
+			validationResult, validationError := u.parameterSweepUseCase.Run(
+				walkForwardContext, walkForwardDomain.ValidationSweepRequest(window, chosenCell.Values), nil)
+			if validationError != nil {
+				return WalkForwardValidationResultDto{}, allowance.RefusalFor(walkForwardContext, validationError)
+			}
+			validationCell = validationResult.Cells[0]
+		}
+		windowDtos = append(windowDtos, tuningDomain.ToWindowDto(window, validationCell))
+
+		if progress != nil {
+			progress.ReplayAdvanced(windowIndex+1, len(windows))
+		}
+	}
+
+	return walkForwardDomain.ToResultDto(sweepDomain.ToDescriptionDto().Axes, windowDtos), nil
+}

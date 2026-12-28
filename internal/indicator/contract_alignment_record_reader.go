@@ -1,0 +1,74 @@
+package indicator
+
+import (
+	"context"
+
+	"golang.org/x/sync/errgroup"
+
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+)
+
+// contractAlignmentRecordReader reads the stored records contract bars are lined up with, several at once.
+type contractAlignmentRecordReader struct {
+	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
+	contractPositionStatisticRepository     contractmarketdata.IContractPositionStatisticRepository
+}
+
+func newContractAlignmentRecordReader(
+	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
+	contractPositionStatisticRepository contractmarketdata.IContractPositionStatisticRepository,
+) contractAlignmentRecordReader {
+	return contractAlignmentRecordReader{
+		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
+		contractPositionStatisticRepository:     contractPositionStatisticRepository,
+	}
+}
+
+// read hands back the settlements the bars span, followed by the one in force at their start when there is one, and
+// only the statistics a bar takes its figures from. The first read that fails stops the others.
+func (c contractAlignmentRecordReader) read(
+	ctx context.Context, alignmentDomain ContractKCandleAlignmentDomain,
+) ([]contractmarketdata.ContractFundingRateSettlement, []contractmarketdata.ContractPositionStatistic, error) {
+	settlements := make([]contractmarketdata.ContractFundingRateSettlement, 0)
+	leadInSettlement := contractmarketdata.ContractFundingRateSettlement{}
+	hasLeadIn := false
+	statistics := make([]contractmarketdata.ContractPositionStatistic, 0)
+	symbol := alignmentDomain.StatisticQuery().Symbol()
+
+	reading, readingContext := errgroup.WithContext(ctx)
+	reading.Go(func() error {
+		foundSettlements, err := c.contractFundingRateSettlementRepository.
+			ListInRange(readingContext, alignmentDomain.SettlementQuery(), alignmentDomain.SettlementReadLimit())
+		settlements = foundSettlements
+
+		return err
+	})
+	reading.Go(func() error {
+		foundLeadIn, foundHasLeadIn, err := c.contractFundingRateSettlementRepository.
+			FindLatestBefore(readingContext, symbol, alignmentDomain.SettlementLeadInCutoff())
+		leadInSettlement, hasLeadIn = foundLeadIn, foundHasLeadIn
+
+		return err
+	})
+	reading.Go(func() error {
+		statisticTimes, err := c.contractPositionStatisticRepository.
+			ListStatisticTimesInRange(readingContext, alignmentDomain.StatisticQuery(), alignmentDomain.StatisticReadLimit())
+		if err != nil {
+			return err
+		}
+
+		foundStatistics, err := c.contractPositionStatisticRepository.
+			ListAtTimes(readingContext, symbol, alignmentDomain.StatisticTimesInUse(statisticTimes))
+		statistics = foundStatistics
+
+		return err
+	})
+	if err := reading.Wait(); err != nil {
+		return nil, nil, err
+	}
+	if hasLeadIn {
+		settlements = append(settlements, leadInSettlement)
+	}
+
+	return settlements, statistics, nil
+}

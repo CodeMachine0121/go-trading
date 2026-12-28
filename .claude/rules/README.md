@@ -24,7 +24,5 @@
 | Go Package-by-Feature（本專案採用） | [architecture/go-package-by-feature.md](architecture/go-package-by-feature.md) | [testing/go-package-by-feature.md](testing/go-package-by-feature.md) |
 
 > 其他架構（layered、go-library、frontend）未納入本專案。
->
-> **程式碼還沒搬到這個架構**：未搬的資料夾適用哪些規則，見架構檔的「遷移狀態」。
 
 架構檔與共用規則衝突時，**以架構檔的「與共用規則的差異」表為準**。

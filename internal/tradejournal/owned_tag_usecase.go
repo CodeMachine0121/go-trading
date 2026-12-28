@@ -1,0 +1,24 @@
+package tradejournal
+
+import "context"
+
+// OwnedTradeTagUseCase finds the tags a person put on a trade; both journals share a person's tags.
+type OwnedTradeTagUseCase struct {
+	tradeTagRepository ITradeTagRepository
+}
+
+func NewOwnedTradeTagUseCase(tradeTagRepository ITradeTagRepository) *OwnedTradeTagUseCase {
+	return &OwnedTradeTagUseCase{tradeTagRepository: tradeTagRepository}
+}
+
+// ListByIDs answers not found for any tag that is missing or somebody else's.
+func (u *OwnedTradeTagUseCase) ListByIDs(
+	ctx context.Context, viewerID uint, tagIDs []uint,
+) ([]TradeTag, error) {
+	foundTags, err := u.tradeTagRepository.ListByIDs(ctx, tagIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	return NewTradeTagSelectionDomain(foundTags, viewerID).Select(tagIDs)
+}

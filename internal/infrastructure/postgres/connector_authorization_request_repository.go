@@ -1,0 +1,98 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
+)
+
+type ConnectorAuthorizationRequestRepository struct {
+	database *gorm.DB
+}
+
+func NewConnectorAuthorizationRequestRepository(database *gorm.DB) *ConnectorAuthorizationRequestRepository {
+	return &ConnectorAuthorizationRequestRepository{database: database}
+}
+
+func (r *ConnectorAuthorizationRequestRepository) Save(
+	ctx context.Context, authorizationRequest connectorauthorization.ConnectorAuthorizationRequest,
+) (connectorauthorization.ConnectorAuthorizationRequest, error) {
+	result := r.database.WithContext(ctx).
+		Create(&authorizationRequest)
+	if result.Error != nil {
+		return connectorauthorization.ConnectorAuthorizationRequest{}, fmt.Errorf(
+			"save connector authorization request: %w", result.Error)
+	}
+
+	return authorizationRequest, nil
+}
+
+func (r *ConnectorAuthorizationRequestRepository) FindByRequestIdentifier(
+	ctx context.Context, requestIdentifier string,
+) (connectorauthorization.ConnectorAuthorizationRequest, error) {
+	authorizationRequest := connectorauthorization.ConnectorAuthorizationRequest{}
+
+	result := r.database.WithContext(ctx).
+		Where(clause.Eq{Column: "request_identifier", Value: requestIdentifier}).
+		First(&authorizationRequest)
+	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+		return connectorauthorization.ConnectorAuthorizationRequest{}, connectorauthorization.ErrConnectorAuthorizationRequestNotFound
+	}
+	if result.Error != nil {
+		return connectorauthorization.ConnectorAuthorizationRequest{}, fmt.Errorf(
+			"find connector authorization request: %w", result.Error)
+	}
+
+	return authorizationRequest, nil
+}
+
+func (r *ConnectorAuthorizationRequestRepository) Approve(
+	ctx context.Context, requestID uint, decidedAt time.Time,
+	authorizationCode connectorauthorization.ConnectorAuthorizationCode,
+) error {
+	return r.database.WithContext(ctx).Transaction(
+		func(transaction *gorm.DB) error {
+			if err := r.decide(
+				transaction, requestID, decidedAt); err != nil {
+				return err
+			}
+
+			if created := transaction.Create(&authorizationCode); created.Error != nil {
+				return fmt.Errorf("save connector authorization code: %w", created.Error)
+			}
+
+			return nil
+		})
+}
+
+func (r *ConnectorAuthorizationRequestRepository) Deny(
+	ctx context.Context, requestID uint, decidedAt time.Time,
+) error {
+	return r.decide(
+		r.database.WithContext(ctx), requestID, decidedAt)
+}
+
+// decide puts the not-yet-decided condition on the update itself, so a concurrent decision makes it touch zero rows.
+func (r *ConnectorAuthorizationRequestRepository) decide(
+	database *gorm.DB, requestID uint, decidedAt time.Time,
+) error {
+	decided := database.
+		Model(&connectorauthorization.ConnectorAuthorizationRequest{}).
+		Where(clause.Eq{Column: "id", Value: requestID}).
+		Where(clause.Eq{Column: "decided_at", Value: nil}).
+		Update("decided_at", decidedAt.UTC())
+	if decided.Error != nil {
+		return fmt.Errorf("decide connector authorization request: %w", decided.Error)
+	}
+	if decided.RowsAffected == 0 {
+		return connectorauthorization.ErrConnectorAuthorizationRequestNotFound
+	}
+
+	return nil
+}

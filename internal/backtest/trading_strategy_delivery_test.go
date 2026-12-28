@@ -1,0 +1,293 @@
+package backtest
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
+)
+
+const tradingStrategyBacktestBody = `{
+	"symbol":"BTCUSDT",
+	"startTime":"2026-08-29T00:00:00Z",
+	"endTime":"2026-08-29T04:00:00Z",
+	"initialCapital":"10000",
+	"positionSizingMode":"allIn"
+}`
+
+type tradingStrategyBacktestRouterUnderTest struct {
+	engine                    *gin.Engine
+	tradingStrategyRepository *tradingstrategy.MockTradingStrategyRepository
+	runs                      routerBacktestRuns
+}
+
+func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBacktestRouterUnderTest {
+	gin.SetMode(gin.TestMode)
+
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
+
+	now := func() time.Time { return backtestRouterNow }
+
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(t)
+	strategyScriptRepository.EXPECT().FindByID(mock.Anything, mock.Anything).
+		Return(strategyscript.StrategyScript{
+			ID: 9, OwnerID: testsupport.SignedInViewerID, Script: "the script",
+		}, nil).Maybe()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(t)
+	publishedStrategyScriptRepository.EXPECT().FindByStrategyScript(mock.Anything, mock.Anything).
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).Maybe()
+
+	backtestUseCase := NewBacktestUseCase(
+		kcandle.NewMockKCandleRepository(t), indicator.NewMockIndicatorScriptProxy(t),
+		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
+	runs := newRouterBacktestRuns(t, now, testsupport.NeverSleeps(t), backtestUseCase, nil)
+	tradingStrategyBacktestHandler := NewTradingStrategyBacktestHandler(
+		NewTradingStrategyBacktestUseCase(
+			tradingstrategy.NewTradingStrategyUseCase(tradingStrategyRepository, nil, nil),
+			NewBacktestSignalSourceUseCase(strategyscript.NewStrategyScriptAccessUseCase(
+				strategyScriptRepository, publishedStrategyScriptRepository)),
+			backtestUseCase, runs.backtestRunUseCase, time.Minute))
+
+	engine := gin.New()
+	engine.POST("/trading-strategies/:id/backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID),
+		tradingStrategyBacktestHandler.Submit)
+
+	return tradingStrategyBacktestRouterUnderTest{
+		engine:                    engine,
+		tradingStrategyRepository: tradingStrategyRepository,
+		runs:                      runs,
+	}
+}
+
+func (t tradingStrategyBacktestRouterUnderTest) send(
+	target string, body string,
+) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(http.MethodPost, target, strings.NewReader(body))
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Authorization", testsupport.SignedInProof)
+	recorder := httptest.NewRecorder()
+	t.engine.ServeHTTP(recorder, request)
+
+	return recorder
+}
+
+// aRoutedTradingStrategy reads one source at the given interval, buying on its buy and selling on its sell.
+func aRoutedTradingStrategy(interval string) tradingstrategy.TradingStrategy {
+	return tradingstrategy.TradingStrategy{
+		ID: 11, OwnerID: testsupport.SignedInViewerID, Name: "黃金交叉",
+		SignalSources: []tradingstrategy.TradingStrategySignalSource{
+			{ID: 20, TradingStrategyID: 11, Label: "A",
+				StrategyScriptID: 9, AggregationInterval: interval},
+		},
+		ConditionNodes: []tradingstrategy.TradingStrategyConditionNode{
+			{ID: 10, TradingStrategyID: 11, Side: "buy", SourceLabel: "A", ExpectedSignal: "buy"},
+			{ID: 13, TradingStrategyID: 11, Side: "sell", SourceLabel: "A", ExpectedSignal: "sell"},
+		},
+	}
+}
+
+func TestTradingStrategyBacktestHandler_QueuesTheStrategyAndAnswersWithTheRun(t *testing.T) {
+	fixture := newTradingStrategyBacktestRouterUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
+		Return(aRoutedTradingStrategy("1h"), nil).Once()
+	saved := fixture.runs.expectQueued()
+
+	response := fixture.send("/trading-strategies/11/backtests", tradingStrategyBacktestBody)
+
+	require.Equal(t, http.StatusAccepted, response.Code, response.Body.String())
+	answer := map[string]any{}
+	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &answer))
+	assert.Equal(t, "spotTradingStrategy", answer["kind"])
+	assert.Equal(t, "queued", answer["status"])
+	// The interval is returned even though none was sent, since it comes from the trading strategy.
+	assert.Equal(t, "1h", answer["interval"])
+	assert.Equal(t, float64(11), answer["tradingStrategyId"])
+	assert.Equal(t, "黃金交叉", answer["subjectName"])
+	assert.Nil(t, answer["leverage"])
+	assert.NotContains(t, answer, "summary")
+	require.NotNil(t, saved.Request.SpotTradingStrategy)
+	require.Len(t, saved.Request.SpotTradingStrategy.SignalSources, 1)
+	assert.Equal(t, "the script", saved.Request.SpotTradingStrategy.SignalSources[0].Script)
+}
+
+func TestTradingStrategyBacktestHandler_MapsEachRefusalOntoItsOwnStatus(t *testing.T) {
+	testCases := []struct {
+		name           string
+		arrange        func(fixture tradingStrategyBacktestRouterUnderTest)
+		target         string
+		body           string
+		expectedStatus int
+	}{
+		{
+			name:           "an unreadable identifier is the caller's mistake",
+			arrange:        func(fixture tradingStrategyBacktestRouterUnderTest) {},
+			target:         "/trading-strategies/abc/backtests",
+			body:           tradingStrategyBacktestBody,
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			name:           "an unreadable body is too",
+			arrange:        func(fixture tradingStrategyBacktestRouterUnderTest) {},
+			target:         "/trading-strategies/11/backtests",
+			body:           `{"symbol":`,
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			name: "somebody else's trading strategy is not there",
+			arrange: func(fixture tradingStrategyBacktestRouterUnderTest) {
+				strangers := aRoutedTradingStrategy("1h")
+				strangers.OwnerID = testsupport.SignedInViewerID + 1
+				fixture.tradingStrategyRepository.EXPECT().
+					FindByID(mock.Anything, uint(11)).Return(strangers, nil).Once()
+			},
+			target:         "/trading-strategies/11/backtests",
+			body:           tradingStrategyBacktestBody,
+			expectedStatus: http.StatusNotFound,
+		},
+		{
+			name: "a source reading an interval outside the six names the input at fault",
+			arrange: func(fixture tradingStrategyBacktestRouterUnderTest) {
+				disagreeing := aRoutedTradingStrategy("1h")
+				disagreeing.SignalSources = append(disagreeing.SignalSources,
+					tradingstrategy.TradingStrategySignalSource{
+						ID: 21, TradingStrategyID: 11, Label: "B",
+						StrategyScriptID: 9, AggregationInterval: "3h",
+					})
+				fixture.tradingStrategyRepository.EXPECT().
+					FindByID(mock.Anything, uint(11)).Return(disagreeing, nil).Once()
+			},
+			target:         "/trading-strategies/11/backtests",
+			body:           tradingStrategyBacktestBody,
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			name: "a capital of nothing is the caller's mistake",
+			arrange: func(fixture tradingStrategyBacktestRouterUnderTest) {
+				fixture.tradingStrategyRepository.EXPECT().
+					FindByID(mock.Anything, uint(11)).Return(aRoutedTradingStrategy("1h"), nil).Once()
+			},
+			target: "/trading-strategies/11/backtests",
+			body: `{"symbol":"BTCUSDT","startTime":"2026-08-29T00:00:00Z",` +
+				`"endTime":"2026-08-29T04:00:00Z","initialCapital":"0",` +
+				`"positionSizingMode":"allIn"}`,
+			expectedStatus: http.StatusBadRequest,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newTradingStrategyBacktestRouterUnderTest(t)
+			testCase.arrange(fixture)
+			// The request's own fault is reported even at the owner limit.
+			fixture.runs.ownerHasActive(routerBacktestRunOwnerActiveLimit)
+
+			response := fixture.send(testCase.target, testCase.body)
+
+			assert.Equal(t, testCase.expectedStatus, response.Code)
+		})
+	}
+}
+
+// The field is named so the message can be shown beside that input.
+func TestTradingStrategyBacktestHandler_NamesTheInputAtFault(t *testing.T) {
+	fixture := newTradingStrategyBacktestRouterUnderTest(t)
+	disagreeing := aRoutedTradingStrategy("1h")
+	disagreeing.SignalSources = append(disagreeing.SignalSources,
+		tradingstrategy.TradingStrategySignalSource{
+			ID: 21, TradingStrategyID: 11, Label: "B",
+			StrategyScriptID: 9, AggregationInterval: "3h",
+		})
+	fixture.tradingStrategyRepository.EXPECT().
+		FindByID(mock.Anything, uint(11)).Return(disagreeing, nil).Once()
+
+	response := fixture.send("/trading-strategies/11/backtests", tradingStrategyBacktestBody)
+
+	answer := map[string]any{}
+	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &answer))
+	assert.Equal(t, "signalSources", answer["field"])
+	assert.Contains(t, answer["message"], `信號來源 "B" 的彙總刻度不對`)
+	assert.Contains(t, answer["message"], "1m、5m、15m、1h、4h、1d")
+}
+
+func TestTradingStrategyBacktestHandler_AtTheOwnerLimit(t *testing.T) {
+	fixture := newTradingStrategyBacktestRouterUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
+		Return(aRoutedTradingStrategy("1h"), nil).Once()
+	fixture.runs.ownerHasActive(routerBacktestRunOwnerActiveLimit)
+
+	response := fixture.send("/trading-strategies/11/backtests", tradingStrategyBacktestBody)
+
+	require.Equal(t, http.StatusTooManyRequests, response.Code)
+	assert.JSONEq(t, `{"message":"你同時最多 3 筆回測在排隊或進行中，等其中一筆結束再送","ownerActiveLimit":3}`,
+		response.Body.String())
+}
+
+// What belongs to a contract is refused by name, since an undeclared field would otherwise be silently dropped and a
+// spot result returned. A script replay goes through the same gate and answers with the same words.
+func TestTradingStrategyBacktestHandler_RefusesWhatOnlyAContractHas(t *testing.T) {
+	testCases := []struct {
+		name          string
+		contractField string
+		wantMessage   string
+	}{
+		{name: "another set of rules", contractField: `"tradingMode":"longShort"`, wantMessage: "只重演現貨"},
+		{name: "borrowing", contractField: `"leverage":"5"`, wantMessage: "沒有人借錢給你"},
+		{name: "a maintenance margin rate", contractField: `"maintenanceMarginRate":"0.5"`, wantMessage: "沒有維持保證金率"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newTradingStrategyBacktestRouterUnderTest(t)
+			fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
+				Return(aRoutedTradingStrategy("1h"), nil).Once()
+
+			response := fixture.send("/trading-strategies/11/backtests", `{
+		"symbol":"BTCUSDT",
+		"startTime":"2026-08-29T00:00:00Z",
+		"endTime":"2026-08-29T04:00:00Z",
+		"initialCapital":"10000",
+		"positionSizingMode":"allIn",
+		`+testCase.contractField+`
+	}`)
+
+			require.Equal(t, http.StatusBadRequest, response.Code)
+			assert.Contains(t, response.Body.String(), testCase.wantMessage)
+		})
+	}
+}
+
+// Slippage is refused on its own box, the same one a script replay names.
+func TestTradingStrategyBacktestHandler_RefusesASlippageAboveAHundred(t *testing.T) {
+	fixture := newTradingStrategyBacktestRouterUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
+		Return(aRoutedTradingStrategy("1h"), nil).Once()
+
+	response := fixture.send("/trading-strategies/11/backtests", `{
+		"symbol":"BTCUSDT",
+		"startTime":"2026-08-29T00:00:00Z",
+		"endTime":"2026-08-29T04:00:00Z",
+		"initialCapital":"10000",
+		"positionSizingMode":"allIn",
+		"slippagePercentage":"101"
+	}`)
+
+	require.Equal(t, http.StatusBadRequest, response.Code)
+	answer := map[string]any{}
+	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &answer))
+	assert.Equal(t, "slippage", answer["field"])
+	assert.Contains(t, answer["message"], "滑點不得超過 100%")
+}

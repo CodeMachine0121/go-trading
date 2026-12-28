@@ -1,0 +1,252 @@
+package replica_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
+)
+
+const thisSweepingReplica = "replica-this"
+
+var sweptAt = time.Date(2026, 10, 3, 8, 0, 0, 0, time.UTC)
+
+type interruptedWorkUnderTest struct {
+	interruptedWorkUseCase        *replica.InterruptedWorkUseCase
+	replicaHeartbeatRepository    *replica.MockReplicaHeartbeatRepository
+	conversationRepository        *assistant.MockConversationRepository
+	historySyncRunRepository      *kcandle.MockKCandleHistorySyncRunRepository
+	contractHistorySyncRepository *contractkcandle.MockContractKCandleHistorySyncRunRepository
+	backtestRunRepository         *backtest.MockBacktestRunRepository
+	screeningRunRepository        *symbolscreening.MockSymbolScreeningRunRepository
+	screeningCandidateRepository  *symbolscreening.MockSymbolScreeningCandidateRepository
+}
+
+func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
+	replicaHeartbeatRepository := replica.NewMockReplicaHeartbeatRepository(t)
+	conversationRepository := assistant.NewMockConversationRepository(t)
+	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(t)
+	contractHistorySyncRepository := contractkcandle.NewMockContractKCandleHistorySyncRunRepository(t)
+	backtestRunRepository := backtest.NewMockBacktestRunRepository(t)
+	screeningRunRepository := symbolscreening.NewMockSymbolScreeningRunRepository(t)
+	screeningCandidateRepository := symbolscreening.NewMockSymbolScreeningCandidateRepository(t)
+	screeningTransactionRepository := symbolscreening.NewMockTransactionRepository(t)
+	screeningTransactionRepository.EXPECT().Atomically(mock.Anything, mock.Anything).
+		RunAndReturn(func(ctx context.Context, work func(context.Context) error) error {
+			return work(ctx)
+		}).Maybe()
+	now := func() time.Time { return sweptAt }
+	catalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
+
+	return interruptedWorkUnderTest{
+		interruptedWorkUseCase: replica.NewInterruptedWorkUseCase(
+			replica.NewReplicaPresenceUseCase(replicaHeartbeatRepository, now, thisSweepingReplica, 10*time.Second),
+			assistant.NewAssistantConversationUseCase(conversationRepository, assistant.NewMockAssistantProxy(t),
+				[]assistant.IAssistantQuery{}, now, 20, 8, 300000, 2000, thisSweepingReplica),
+			kcandle.NewKCandleIngestionUseCase(kcandle.NewMockKCandleRepository(t), historySyncRunRepository,
+				tradingsymbol.NewMockTradingSymbolRepository(t), kcandle.NewMockMarketDataProxy(t), now, testsupport.NeverSleeps(t),
+				catalog, 5, 24*time.Hour, 2, thisSweepingReplica),
+			contractkcandle.NewContractKCandleIngestionUseCase(contractkcandle.NewMockContractKCandleRepository(t),
+				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(t),
+				contractkcandle.NewMockContractMarketDataProxy(t), now, testsupport.NeverSleeps(t), catalog, 5, 24*time.Hour, nil, 2,
+				thisSweepingReplica),
+			backtest.NewBacktestRunUseCase(
+				backtestRunRepository, backtest.NewMockBacktestRunResultRepository(t), backtest.NewMockTransactionRepository(t), now, testsupport.NeverSleeps(t),
+				nil, nil, nil, nil, nil,
+				backtest.NewBacktestRunAdmissionDomain(3), backtest.BacktestRunSettingsDto{
+					ReplicaName: thisSweepingReplica, TimeAllowance: 30 * time.Minute, ProgressWriteEveryBars: 100,
+					StatusCheckInterval: time.Minute,
+				}),
+			symbolscreening.NewSymbolScreeningRunUseCase(screeningRunRepository, screeningCandidateRepository,
+				screeningTransactionRepository, now, testsupport.NeverSleeps(t), nil, nil, nil,
+				symbolscreening.SymbolScreeningRunSettingsDto{
+					ReplicaName: thisSweepingReplica, MaximumCandidateCount: 20, TimeAllowance: 2 * time.Hour,
+					DefaultWarmupBarCount: 200,
+				})),
+		replicaHeartbeatRepository:    replicaHeartbeatRepository,
+		conversationRepository:        conversationRepository,
+		historySyncRunRepository:      historySyncRunRepository,
+		contractHistorySyncRepository: contractHistorySyncRepository,
+		backtestRunRepository:         backtestRunRepository,
+		screeningRunRepository:        screeningRunRepository,
+		screeningCandidateRepository:  screeningCandidateRepository,
+	}
+}
+
+// expectSweptOutside expects every kind of work swept, sparing exactly liveReplicaNames.
+func (i interruptedWorkUnderTest) expectSweptOutside(liveReplicaNames []string) {
+	i.conversationRepository.EXPECT().
+		FailRunningTurnsOutside(mock.Anything, liveReplicaNames, mock.Anything).Return(1, nil).Once()
+	i.historySyncRunRepository.EXPECT().
+		FailRunningOutside(mock.Anything, liveReplicaNames, mock.Anything, sweptAt).Return(2, nil).Once()
+	i.contractHistorySyncRepository.EXPECT().
+		FailRunningOutside(mock.Anything, liveReplicaNames, mock.Anything, sweptAt).Return(3, nil).Once()
+	i.backtestRunRepository.EXPECT().
+		FailRunningOutside(mock.Anything, liveReplicaNames, "被重新啟動打斷", sweptAt).Return(4, nil).Once()
+	i.screeningRunRepository.EXPECT().
+		FailRunningOutside(mock.Anything, liveReplicaNames, "被重新啟動打斷", sweptAt).Return([]uint{11, 12, 13, 14, 15}, nil).Once()
+	i.screeningCandidateRepository.EXPECT().
+		CancelUnfinishedOfRuns(mock.Anything, []uint{11, 12, 13, 14, 15}).Return(nil).Once()
+}
+
+func TestInterruptedWorkUseCase_AtStartupSparesOnlyOtherLiveReplicas(t *testing.T) {
+	underTest := newInterruptedWorkUnderTest(t)
+	// Three missed beats of ten seconds make a replica gone; this one is left out of the spared list.
+	underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, sweptAt.Add(-30*time.Second)).
+		Return([]string{"replica-other", thisSweepingReplica}, nil).Once()
+	underTest.expectSweptOutside([]string{"replica-other"})
+
+	interrupted, err := underTest.interruptedWorkUseCase.FailWorkLeftByLastRun(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, replica.InterruptedWorkDto{
+		Answers: 1, HistorySyncs: 2, ContractHistorySyncs: 3, BacktestRuns: 4, SymbolScreeningRuns: 5,
+	}, interrupted)
+}
+
+func TestInterruptedWorkUseCase_WhileServingSparesThisReplicaToo(t *testing.T) {
+	underTest := newInterruptedWorkUnderTest(t)
+	underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, mock.Anything).
+		Return([]string{"replica-other"}, nil).Once()
+	underTest.expectSweptOutside([]string{"replica-other", thisSweepingReplica})
+
+	_, err := underTest.interruptedWorkUseCase.FailWorkOfVanishedReplicas(t.Context())
+
+	require.NoError(t, err)
+}
+
+func TestInterruptedWorkUseCase_SweepsNothingWhenItCannotTellWhoIsAlive(t *testing.T) {
+	underTest := newInterruptedWorkUnderTest(t)
+	underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, mock.Anything).
+		Return(nil, errors.New("storage unavailable")).Once()
+	// No sweep expectations: not knowing who is alive must never fail someone's work in flight.
+
+	_, startupError := underTest.interruptedWorkUseCase.FailWorkLeftByLastRun(t.Context())
+	underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, mock.Anything).
+		Return(nil, errors.New("storage unavailable")).Once()
+	_, servingError := underTest.interruptedWorkUseCase.FailWorkOfVanishedReplicas(t.Context())
+
+	assert.Error(t, startupError)
+	assert.Error(t, servingError)
+}
+
+func TestInterruptedWorkUseCase_StopsAtTheFirstSweepThatFails(t *testing.T) {
+	testCases := []struct {
+		name     string
+		arrange  func(underTest interruptedWorkUnderTest)
+		expected replica.InterruptedWorkDto
+	}{
+		{
+			name: "answers could not be swept",
+			arrange: func(underTest interruptedWorkUnderTest) {
+				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
+					Return(0, errors.New("storage unavailable")).Once()
+			},
+			expected: replica.InterruptedWorkDto{},
+		},
+		{
+			name: "history syncs could not be swept",
+			arrange: func(underTest interruptedWorkUnderTest) {
+				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
+					Return(1, nil).Once()
+				underTest.historySyncRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(0, errors.New("storage unavailable")).Once()
+			},
+			expected: replica.InterruptedWorkDto{Answers: 1},
+		},
+		{
+			name: "contract history syncs could not be swept",
+			arrange: func(underTest interruptedWorkUnderTest) {
+				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
+					Return(1, nil).Once()
+				underTest.historySyncRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(2, nil).Once()
+				underTest.contractHistorySyncRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(0, errors.New("storage unavailable")).Once()
+			},
+			expected: replica.InterruptedWorkDto{Answers: 1, HistorySyncs: 2},
+		},
+		{
+			name: "backtest runs could not be swept",
+			arrange: func(underTest interruptedWorkUnderTest) {
+				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
+					Return(1, nil).Once()
+				underTest.historySyncRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(2, nil).Once()
+				underTest.contractHistorySyncRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(3, nil).Once()
+				underTest.backtestRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(0, errors.New("storage unavailable")).Once()
+			},
+			expected: replica.InterruptedWorkDto{Answers: 1, HistorySyncs: 2, ContractHistorySyncs: 3},
+		},
+		{
+			name: "symbol screening runs could not be swept",
+			arrange: func(underTest interruptedWorkUnderTest) {
+				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
+					Return(1, nil).Once()
+				underTest.historySyncRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(2, nil).Once()
+				underTest.contractHistorySyncRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(3, nil).Once()
+				underTest.backtestRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(4, nil).Once()
+				underTest.screeningRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(nil, errors.New("storage unavailable")).Once()
+			},
+			expected: replica.InterruptedWorkDto{Answers: 1, HistorySyncs: 2, ContractHistorySyncs: 3, BacktestRuns: 4},
+		},
+		{
+			name: "the unfinished candidates of swept symbol screening runs could not be cancelled",
+			arrange: func(underTest interruptedWorkUnderTest) {
+				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(mock.Anything, mock.Anything, mock.Anything).
+					Return(1, nil).Once()
+				underTest.historySyncRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(2, nil).Once()
+				underTest.contractHistorySyncRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(3, nil).Once()
+				underTest.backtestRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return(4, nil).Once()
+				underTest.screeningRunRepository.EXPECT().FailRunningOutside(mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+					Return([]uint{11}, nil).Once()
+				underTest.screeningCandidateRepository.EXPECT().CancelUnfinishedOfRuns(mock.Anything, []uint{11}).
+					Return(errors.New("storage unavailable")).Once()
+			},
+			expected: replica.InterruptedWorkDto{Answers: 1, HistorySyncs: 2, ContractHistorySyncs: 3, BacktestRuns: 4},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			underTest := newInterruptedWorkUnderTest(t)
+			underTest.replicaHeartbeatRepository.EXPECT().ListSeenSince(mock.Anything, mock.Anything).Return(nil, nil).Once()
+			testCase.arrange(underTest)
+
+			interrupted, err := underTest.interruptedWorkUseCase.FailWorkOfVanishedReplicas(t.Context())
+
+			assert.Error(t, err)
+			assert.Equal(t, testCase.expected, interrupted)
+		})
+	}
+}
+
+func TestInterruptedWorkUseCase_BeatsUnderThisReplicasName(t *testing.T) {
+	underTest := newInterruptedWorkUnderTest(t)
+	underTest.replicaHeartbeatRepository.EXPECT().Beat(mock.Anything, thisSweepingReplica, sweptAt).Return(nil).Once()
+
+	require.NoError(t, underTest.interruptedWorkUseCase.BeatHeartbeat(t.Context()))
+}

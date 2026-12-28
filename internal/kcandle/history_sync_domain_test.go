@@ -1,0 +1,58 @@
+package kcandle
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestKCandleHistorySyncCapacityDomain_AdmitsWhileAPlaceIsFree(t *testing.T) {
+	testCases := []struct {
+		name                   string
+		maximumConcurrentSyncs int
+		runningCount           int
+	}{
+		{name: "nothing running", maximumConcurrentSyncs: 2, runningCount: 0},
+		{name: "the last place", maximumConcurrentSyncs: 2, runningCount: 1},
+		{name: "a limit of one with nothing running", maximumConcurrentSyncs: 1, runningCount: 0},
+		{name: "a limit of zero still holds one", maximumConcurrentSyncs: 0, runningCount: 0},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			capacity := NewKCandleHistorySyncCapacityDomain(testCase.maximumConcurrentSyncs)
+
+			assert.NoError(t, capacity.CheckRunningCount(testCase.runningCount))
+		})
+	}
+}
+
+func TestKCandleHistorySyncCapacityDomain_RefusesOnceEveryPlaceIsTaken(t *testing.T) {
+	testCases := []struct {
+		name                   string
+		maximumConcurrentSyncs int
+		runningCount           int
+		expectedMessage        string
+	}{
+		{name: "exactly full", maximumConcurrentSyncs: 2, runningCount: 2,
+			expectedMessage: "同時最多 2 趟歷史同步，等其中一趟結束再開"},
+		{name: "above a limit lowered since", maximumConcurrentSyncs: 2, runningCount: 3,
+			expectedMessage: "同時最多 2 趟"},
+		{name: "a limit of one", maximumConcurrentSyncs: 1, runningCount: 1,
+			expectedMessage: "同時最多 1 趟"},
+		{name: "a negative limit is one", maximumConcurrentSyncs: -1, runningCount: 1,
+			expectedMessage: "同時最多 1 趟"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			capacity := NewKCandleHistorySyncCapacityDomain(testCase.maximumConcurrentSyncs)
+
+			err := capacity.CheckRunningCount(testCase.runningCount)
+
+			require.ErrorIs(t, err, ErrKCandleHistorySyncCapacityReached)
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
+		})
+	}
+}

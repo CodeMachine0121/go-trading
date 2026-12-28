@@ -1,0 +1,100 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+)
+
+type KCandleHistorySyncRunRepository struct {
+	database *gorm.DB
+}
+
+func NewKCandleHistorySyncRunRepository(database *gorm.DB) *KCandleHistorySyncRunRepository {
+	return &KCandleHistorySyncRunRepository{database: database}
+}
+
+// Save writes the whole row; a run has a single writer goroutine, and a column list would go stale when fields are
+// added.
+func (r *KCandleHistorySyncRunRepository) Save(
+	ctx context.Context, syncRun kcandle.KCandleHistorySyncRun,
+) (kcandle.KCandleHistorySyncRun, error) {
+	// Counts are named explicitly so zero values are written rather than skipped.
+	saved := r.database.WithContext(ctx).
+		Select("*").Omit("ID").Save(&syncRun)
+	if violatesUniqueIndex(saved.Error, KCandleHistorySyncOneRunningPerSymbolIndex) {
+		return kcandle.KCandleHistorySyncRun{}, kcandle.KCandleHistorySyncInProgress(syncRun.Symbol)
+	}
+	if saved.Error != nil {
+		return kcandle.KCandleHistorySyncRun{}, fmt.Errorf("save k candle history sync run: %w", saved.Error)
+	}
+
+	return syncRun, nil
+}
+
+func (r *KCandleHistorySyncRunRepository) FindByID(
+	ctx context.Context, id uint,
+) (kcandle.KCandleHistorySyncRun, bool, error) {
+	syncRun := kcandle.KCandleHistorySyncRun{}
+	found := r.database.WithContext(ctx).
+		Where(clause.Eq{Column: "id", Value: id}).
+		First(&syncRun)
+	if errors.Is(found.Error, gorm.ErrRecordNotFound) {
+		return kcandle.KCandleHistorySyncRun{}, false, nil
+	}
+	if found.Error != nil {
+		return kcandle.KCandleHistorySyncRun{}, false,
+			fmt.Errorf("find k candle history sync run: %w", found.Error)
+	}
+
+	return syncRun, true, nil
+}
+
+func (r *KCandleHistorySyncRunRepository) CountRunning(
+	ctx context.Context,
+) (int, error) {
+	runningCount := int64(0)
+	counted := r.database.WithContext(ctx).
+		Model(&kcandle.KCandleHistorySyncRun{}).
+		Where(clause.Eq{Column: "status", Value: string(kcandle.KCandleHistorySyncRunning)}).
+		Count(&runningCount)
+	if counted.Error != nil {
+		return 0, fmt.Errorf("count running k candle history sync runs: %w", counted.Error)
+	}
+
+	return int(runningCount), nil
+}
+
+// FailRunningOutside fails, in one statement, every running run left by a replica no longer alive.
+func (r *KCandleHistorySyncRunRepository) FailRunningOutside(
+	ctx context.Context, liveReplicaNames []string, reason string, finishedAt time.Time,
+) (int, error) {
+	// A replica still alive is still writing its own; GORM's IN clause takes its values loosely typed.
+	liveReplicaValues := make([]any, 0, len(liveReplicaNames))
+	for _, liveReplicaName := range liveReplicaNames {
+		liveReplicaValues = append(liveReplicaValues, liveReplicaName)
+	}
+
+	// The finish time is set too, so a swept run does not look still in flight.
+	swept := r.database.WithContext(ctx).
+		Model(&kcandle.KCandleHistorySyncRun{}).
+		Where(clause.Eq{Column: "status", Value: string(kcandle.KCandleHistorySyncRunning)}).
+		Where(clause.Not(clause.IN{Column: "replica_name", Values: liveReplicaValues})).
+		Select("status", "failure_reason", "finished_at").
+		Updates(kcandle.KCandleHistorySyncRun{
+			Status:        string(kcandle.KCandleHistorySyncFailed),
+			FailureReason: reason,
+			FinishedAt:    &finishedAt,
+		})
+	if swept.Error != nil {
+		return 0, fmt.Errorf("fail running k candle history sync runs: %w", swept.Error)
+	}
+
+	return int(swept.RowsAffected), nil
+}

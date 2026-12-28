@@ -1,0 +1,188 @@
+POST /bot123456:AAHqwertyuiop1234/sendMessage HTTP/1.1
+Host: telegram
+Accept-Encoding: gzip
+Content-Length: 85
+Content-Type: application/json
+User-Agent: Go-http-client/1.1
+
+{"chat_id":"987654","text":"哈囉 \u003cb\u003e\u0026\u003c/b\u003e\n\"第二行\""}
+200 {"ok":true}
+    -> {FailureReason: RetryAfter:0s} | <nil>
+200 {"ok":false,"description":"Something new"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+200 {"ok":false,"description":"Bad Request: CHAT not found","parameters":{"retry_after":7}}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+200 {"ok":true,"error_code":"x","description":"chat not found"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+200 {"ok":true,"description":"chat not found","parameters":{"retry_after":"7"}}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+200 {"ok":true} trailing
+    -> {FailureReason: RetryAfter:0s} | <nil>
+200 {"ok":true
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+200 <html>chat not found</html>
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+200 
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+201 {"ok":true}
+    -> {FailureReason: RetryAfter:0s} | <nil>
+201 {"ok":false,"description":"Something new"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+201 {"ok":false,"description":"Bad Request: CHAT not found","parameters":{"retry_after":7}}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+201 {"ok":true,"error_code":"x","description":"chat not found"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+201 {"ok":true,"description":"chat not found","parameters":{"retry_after":"7"}}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+201 {"ok":true} trailing
+    -> {FailureReason: RetryAfter:0s} | <nil>
+201 {"ok":true
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+201 <html>chat not found</html>
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+201 
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+400 {"ok":true}
+    -> {FailureReason: RetryAfter:0s} | <nil>
+400 {"ok":false,"description":"Something new"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+400 {"ok":false,"description":"Bad Request: CHAT not found","parameters":{"retry_after":7}}
+    -> {FailureReason:destinationNotFound RetryAfter:0s} | <nil>
+400 {"ok":true,"error_code":"x","description":"chat not found"}
+    -> {FailureReason:destinationNotFound RetryAfter:0s} | <nil>
+400 {"ok":true,"description":"chat not found","parameters":{"retry_after":"7"}}
+    -> {FailureReason:destinationNotFound RetryAfter:0s} | <nil>
+400 {"ok":true} trailing
+    -> {FailureReason: RetryAfter:0s} | <nil>
+400 {"ok":true
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+400 <html>chat not found</html>
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+400 
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+401 {"ok":true}
+    -> {FailureReason: RetryAfter:0s} | <nil>
+401 {"ok":false,"description":"Something new"}
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+401 {"ok":false,"description":"Bad Request: CHAT not found","parameters":{"retry_after":7}}
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+401 {"ok":true,"error_code":"x","description":"chat not found"}
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+401 {"ok":true,"description":"chat not found","parameters":{"retry_after":"7"}}
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+401 {"ok":true} trailing
+    -> {FailureReason: RetryAfter:0s} | <nil>
+401 {"ok":true
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+401 <html>chat not found</html>
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+401 
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+403 {"ok":true}
+    -> {FailureReason: RetryAfter:0s} | <nil>
+403 {"ok":false,"description":"Something new"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+403 {"ok":false,"description":"Bad Request: CHAT not found","parameters":{"retry_after":7}}
+    -> {FailureReason:destinationNotFound RetryAfter:0s} | <nil>
+403 {"ok":true,"error_code":"x","description":"chat not found"}
+    -> {FailureReason:destinationNotFound RetryAfter:0s} | <nil>
+403 {"ok":true,"description":"chat not found","parameters":{"retry_after":"7"}}
+    -> {FailureReason:destinationNotFound RetryAfter:0s} | <nil>
+403 {"ok":true} trailing
+    -> {FailureReason: RetryAfter:0s} | <nil>
+403 {"ok":true
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+403 <html>chat not found</html>
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+403 
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+404 {"ok":true}
+    -> {FailureReason: RetryAfter:0s} | <nil>
+404 {"ok":false,"description":"Something new"}
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+404 {"ok":false,"description":"Bad Request: CHAT not found","parameters":{"retry_after":7}}
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+404 {"ok":true,"error_code":"x","description":"chat not found"}
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+404 {"ok":true,"description":"chat not found","parameters":{"retry_after":"7"}}
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+404 {"ok":true} trailing
+    -> {FailureReason: RetryAfter:0s} | <nil>
+404 {"ok":true
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+404 <html>chat not found</html>
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+404 
+    -> {FailureReason:credentialRejected RetryAfter:0s} | <nil>
+409 {"ok":true}
+    -> {FailureReason: RetryAfter:0s} | <nil>
+409 {"ok":false,"description":"Something new"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+409 {"ok":false,"description":"Bad Request: CHAT not found","parameters":{"retry_after":7}}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+409 {"ok":true,"error_code":"x","description":"chat not found"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+409 {"ok":true,"description":"chat not found","parameters":{"retry_after":"7"}}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+409 {"ok":true} trailing
+    -> {FailureReason: RetryAfter:0s} | <nil>
+409 {"ok":true
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+409 <html>chat not found</html>
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+409 
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+429 {"ok":true}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+429 {"ok":false,"description":"Something new"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+429 {"ok":false,"description":"Bad Request: CHAT not found","parameters":{"retry_after":7}}
+    -> {FailureReason:unreachable RetryAfter:7s} | <nil>
+429 {"ok":true,"error_code":"x","description":"chat not found"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+429 {"ok":true,"description":"chat not found","parameters":{"retry_after":"7"}}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+429 {"ok":true} trailing
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+429 {"ok":true
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+429 <html>chat not found</html>
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+429 
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+500 {"ok":true}
+    -> {FailureReason: RetryAfter:0s} | <nil>
+500 {"ok":false,"description":"Something new"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+500 {"ok":false,"description":"Bad Request: CHAT not found","parameters":{"retry_after":7}}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+500 {"ok":true,"error_code":"x","description":"chat not found"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+500 {"ok":true,"description":"chat not found","parameters":{"retry_after":"7"}}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+500 {"ok":true} trailing
+    -> {FailureReason: RetryAfter:0s} | <nil>
+500 {"ok":true
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+500 <html>chat not found</html>
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+500 
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+502 {"ok":true}
+    -> {FailureReason: RetryAfter:0s} | <nil>
+502 {"ok":false,"description":"Something new"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+502 {"ok":false,"description":"Bad Request: CHAT not found","parameters":{"retry_after":7}}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+502 {"ok":true,"error_code":"x","description":"chat not found"}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+502 {"ok":true,"description":"chat not found","parameters":{"retry_after":"7"}}
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+502 {"ok":true} trailing
+    -> {FailureReason: RetryAfter:0s} | <nil>
+502 {"ok":true
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+502 <html>chat not found</html>
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>
+502 
+    -> {FailureReason:unreachable RetryAfter:0s} | <nil>

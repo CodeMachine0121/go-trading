@@ -13,23 +13,21 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 // guardLabels names every middleware by what it guards. Moving or renaming a middleware changes only this table;
 // the recorded guards of the routes stay as they are.
 var guardLabels = map[string]string{
-	"middlewares.(*CorsMiddleware).Handle":                                  "cors",
-	"middlewares.(*RequestBodyLimitMiddleware).Handle":                      "body-limit",
-	"middlewares.(*RequestRateLimitMiddleware).Handle":                      "request-rate",
-	"middlewares.(*RequestRateLimitMiddleware).HandleCredentialRequest":     "credential-rate",
-	"middlewares.(*RequestRateLimitMiddleware).HandleConnectorTokenRequest": "token-rate",
-	"middlewares.(*RequestRateLimitMiddleware).HandleIntrospectionRequest":  "introspection-rate",
-	"middlewares.(*LiveStreamLimitMiddleware).Handle":                       "live-stream",
-	"middlewares.(*AuthenticationMiddleware).Handle":                        "sign-in",
-	"middlewares.(*AuthenticationMiddleware).HandleWebSignIn":               "web-sign-in",
-	"middlewares.(*AuthenticationMiddleware).HandleAdministrator":           "administrator",
+	"server.(*CorsMiddleware).Handle":                                            "cors",
+	"requestadmission.(*RequestBodyLimitMiddleware).Handle":                      "body-limit",
+	"requestadmission.(*RequestRateLimitMiddleware).Handle":                      "request-rate",
+	"requestadmission.(*RequestRateLimitMiddleware).HandleCredentialRequest":     "credential-rate",
+	"requestadmission.(*RequestRateLimitMiddleware).HandleConnectorTokenRequest": "token-rate",
+	"requestadmission.(*RequestRateLimitMiddleware).HandleIntrospectionRequest":  "introspection-rate",
+	"requestadmission.(*LiveStreamLimitMiddleware).Handle":                       "live-stream",
+	"user.(*AuthenticationMiddleware).Handle":                                    "sign-in",
+	"user.(*AuthenticationMiddleware).HandleWebSignIn":                           "web-sign-in",
+	"user.(*AuthenticationMiddleware).HandleAdministrator":                       "administrator",
 }
 
 const unknownPath = "/a-path-nobody-mounted"
@@ -48,12 +46,12 @@ func functionName(handlerName string) string {
 }
 
 // guards turns the middleware names into labels; an unknown middleware fails the test instead of being skipped.
-func (route mountedRoute) guards(t *testing.T, middlewareNames []string) []string {
+func (m mountedRoute) guards(t *testing.T, middlewareNames []string) []string {
 	t.Helper()
 	labels := make([]string, 0, len(middlewareNames))
 	for _, middlewareName := range middlewareNames {
 		label, isKnown := guardLabels[functionName(middlewareName)]
-		require.True(t, isKnown, "unknown middleware %s on %s %s", middlewareName, route.method, route.path)
+		require.True(t, isKnown, "unknown middleware %s on %s %s", middlewareName, m.method, m.path)
 		labels = append(labels, label)
 	}
 
@@ -71,7 +69,7 @@ func walkMountedRoutes(t *testing.T) (routes []mountedRoute, unknown mountedRout
 		observed = mountedRoute{matchedPath: context.FullPath(), handlerNames: context.HandlerNames()[1:]}
 		context.Abort()
 	})
-	registerRoutes(engine, nil, config.Load())
+	mountProgram(t, engine)
 
 	walk := func(method string, path string) mountedRoute {
 		observed = mountedRoute{}
@@ -92,7 +90,8 @@ func walkMountedRoutes(t *testing.T) (routes []mountedRoute, unknown mountedRout
 	return routes, walk(http.MethodGet, unknownPath)
 }
 
-// assertGolden compares with the recorded file; UPDATE_GOLDEN rewrites it, except in CI, which must not approve its own change.
+// assertGolden compares with the recorded file; UPDATE_GOLDEN rewrites it, except in CI, which must not approve its own
+// change.
 func assertGolden(t *testing.T, fileName string, lines []string) {
 	t.Helper()
 	goldenPath := filepath.Join("testdata", fileName)
@@ -103,13 +102,13 @@ func assertGolden(t *testing.T, fileName string, lines []string) {
 		require.NoError(t, os.WriteFile(goldenPath, []byte(actual), 0o600))
 	}
 
-	expected, readError := os.ReadFile(goldenPath)
-	require.NoError(t, readError)
+	expected, err := os.ReadFile(goldenPath)
+	require.NoError(t, err)
 	assert.Equal(t, string(expected), actual)
 }
 
 // The recorded guards are frozen: a refactor that has to edit them has changed who may reach a route.
-func TestEveryRouteKeepsItsGuardsInOrder(t *testing.T) {
+func TestRegisteredFeatures_EveryRouteKeepsItsGuardsInOrder(t *testing.T) {
 	routes, unknown := walkMountedRoutes(t)
 
 	lines := []string{}
@@ -124,7 +123,7 @@ func TestEveryRouteKeepsItsGuardsInOrder(t *testing.T) {
 }
 
 // The recorded handlers may be edited by a commit that renames one; the reviewer reads the pairs.
-func TestEveryRouteReachesItsOwnHandler(t *testing.T) {
+func TestRegisteredFeatures_EveryRouteReachesItsOwnHandler(t *testing.T) {
 	routes, _ := walkMountedRoutes(t)
 
 	lines := []string{}
@@ -139,7 +138,7 @@ func TestEveryRouteReachesItsOwnHandler(t *testing.T) {
 
 // A label alone does not prove that the guard refuses, so every route that needs a sign-in is asked without one. Each
 // request comes from an address of its own, or the rate limit would answer in place of the guard.
-func TestEveryGuardedRouteRefusesAMissingSignIn(t *testing.T) {
+func TestRegisteredFeatures_EveryGuardedRouteRefusesAMissingSignIn(t *testing.T) {
 	routes, _ := walkMountedRoutes(t)
 	engine := newMountedEngine(t)
 

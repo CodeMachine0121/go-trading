@@ -10,16 +10,12 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 func listeningOnAnyFreePort() *http.Server {
@@ -30,11 +26,10 @@ func listeningOnAnyFreePort() *http.Server {
 	}
 }
 
-func TestServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
-	mockController := gomock.NewController(t)
-	backgroundJob := mocks.NewMockIBackgroundJob(mockController)
-	backgroundJob.EXPECT().Start(gomock.Any()).Times(1)
-	backgroundJob.EXPECT().Stop().Times(1)
+func TestServedProgram_ServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
+	backgroundJob := job.NewMockBackgroundJob(t)
+	backgroundJob.EXPECT().Start(mock.Anything).Once()
+	backgroundJob.EXPECT().Stop().Once()
 
 	// Follows hold requests open, so they must end before draining or shutdown waits out the grace period.
 	liveFollowsStopped := make(chan struct{}, 1)
@@ -42,13 +37,13 @@ func TestServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
 	go func() {
-		serveFinished <- serve(
-			shutdownSignalled,
-			listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{backgroundJob}),
-			func() { liveFollowsStopped <- struct{}{} },
-			nil,
-		)
+		serveFinished <- servedProgram{
+			server: listeningOnAnyFreePort(),
+			background: backgroundWork{
+				jobScheduler: job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}),
+			},
+			stopLiveFollows: func() { liveFollowsStopped <- struct{}{} },
+		}.serveUntil(shutdownSignalled)
 	}()
 
 	signalShutdown()
@@ -62,37 +57,42 @@ func TestServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
 	}
 }
 
-func TestServeReportsAnAddressItCannotListenOn(t *testing.T) {
-	mockController := gomock.NewController(t)
-	backgroundJob := mocks.NewMockIBackgroundJob(mockController)
-	backgroundJob.EXPECT().Start(gomock.Any()).Times(1)
-	backgroundJob.EXPECT().Stop().Times(1)
+func TestServedProgram_ServeReportsAnAddressItCannotListenOn(t *testing.T) {
+	backgroundJob := job.NewMockBackgroundJob(t)
+	backgroundJob.EXPECT().Start(mock.Anything).Once()
+	backgroundJob.EXPECT().Stop().Once()
 
-	takenListener, listenError := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, listenError)
+	takenListener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
 	t.Cleanup(func() { _ = takenListener.Close() })
 
-	serveError := serve(t.Context(), &http.Server{
-		Addr:              takenListener.Addr().String(),
-		Handler:           http.NewServeMux(),
-		ReadHeaderTimeout: readHeaderTimeout,
-	}, job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{backgroundJob}), func() {}, nil)
+	err = servedProgram{
+		server: &http.Server{
+			Addr:              takenListener.Addr().String(),
+			Handler:           http.NewServeMux(),
+			ReadHeaderTimeout: readHeaderTimeout,
+		},
+		background: backgroundWork{
+			jobScheduler: job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}),
+		},
+		stopLiveFollows: func() {},
+	}.serveUntil(t.Context())
 
-	require.Error(t, serveError)
-	assert.Contains(t, serveError.Error(), takenListener.Addr().String())
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), takenListener.Addr().String())
 }
 
-func TestServeWithNoBackgroundJobsStillShutsDown(t *testing.T) {
+func TestServedProgram_ServeWithNoBackgroundJobsStillShutsDown(t *testing.T) {
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
 	go func() {
-		serveFinished <- serve(
-			shutdownSignalled,
-			listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{}),
-			func() {},
-			nil,
-		)
+		serveFinished <- servedProgram{
+			server: listeningOnAnyFreePort(),
+			background: backgroundWork{
+				jobScheduler: job.NewJobScheduler([]job.IBackgroundJob{}),
+			},
+			stopLiveFollows: func() {},
+		}.serveUntil(shutdownSignalled)
 	}()
 
 	signalShutdown()
@@ -105,7 +105,7 @@ func TestServeWithNoBackgroundJobsStillShutsDown(t *testing.T) {
 	}
 }
 
-func TestServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody(t *testing.T) {
+func TestNewServer_ServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody(t *testing.T) {
 	testCases := []struct {
 		name            string
 		request         string
@@ -143,23 +143,23 @@ func TestServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody(t *testing.T)
 				outcomes <- "streamed past the read timeout"
 			})
 			handler.HandleFunc("/upload", func(writer http.ResponseWriter, request *http.Request) {
-				if _, readError := io.ReadAll(request.Body); readError != nil {
+				if _, err := io.ReadAll(request.Body); err != nil {
 					outcomes <- "gave up on the body"
 					return
 				}
 				outcomes <- "read the whole body"
 			})
-			listener, listenError := net.Listen("tcp", "127.0.0.1:0")
-			require.NoError(t, listenError)
+			listener, err := net.Listen("tcp", "127.0.0.1:0")
+			require.NoError(t, err)
 			server := newServer(config.Load(), handler)
 			go func() { _ = server.Serve(listener) }()
 			t.Cleanup(func() { _ = server.Close() })
 
-			connection, dialError := net.Dial("tcp", listener.Addr().String())
-			require.NoError(t, dialError)
+			connection, err := net.Dial("tcp", listener.Addr().String())
+			require.NoError(t, err)
 			t.Cleanup(func() { _ = connection.Close() })
-			_, writeError := connection.Write([]byte(testCase.request))
-			require.NoError(t, writeError)
+			_, err = connection.Write([]byte(testCase.request))
+			require.NoError(t, err)
 			go func() { _, _ = io.Copy(io.Discard, connection) }()
 
 			select {
@@ -172,44 +172,48 @@ func TestServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody(t *testing.T)
 	}
 }
 
-func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *testing.T) {
-	mockController := gomock.NewController(t)
+func TestServedProgram_ServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *testing.T) {
 	events := make(chan string, 8)
-	leaseRepository := mocks.NewMockIJobLeadershipLeaseRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)).AnyTimes()
-	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), "replica-a", gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
+	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
+	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, "replica-a", mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
 			events <- "acquired"
 			return true, nil
-		})
-	leaseRepository.EXPECT().Release(gomock.Any(), gomock.Any(), "replica-a").
-		DoAndReturn(func(context.Context, string, string) error {
+		}).Once()
+	leaseRepository.EXPECT().Release(mock.Anything, mock.Anything, "replica-a").
+		RunAndReturn(func(context.Context, string, string) error {
 			events <- "released"
 			return nil
-		})
-	backgroundJob := mocks.NewMockIBackgroundJob(mockController)
+		}).Once()
+	backgroundJob := job.NewMockBackgroundJob(t)
 	roundEnded := make(chan struct{})
-	backgroundJob.EXPECT().Start(gomock.Any()).Do(func(executionContext context.Context) {
+	backgroundJob.EXPECT().Start(mock.Anything).Run(func(ctx context.Context) {
 		events <- "started"
 		go func() {
-			<-executionContext.Done()
+			<-ctx.Done()
 			// The round notices the cut-off a moment later; the duty must not be given back before it has.
 			time.Sleep(50 * time.Millisecond)
 			events <- "round ended"
 			close(roundEnded)
 		}()
-	})
-	backgroundJob.EXPECT().Stop()
-	backgroundJob.EXPECT().Finished().Return(roundEnded)
-	jobLeadership := application.NewJobLeadershipApplication(service.NewJobLeadershipService(
-		leaseRepository, clockProxy, domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+	}).Once()
+	backgroundJob.EXPECT().Stop().Once()
+	backgroundJob.EXPECT().Finished().Return(roundEnded).Once()
+	jobLeadership := replica.NewJobLeadershipUseCase(
+		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
 
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
 	go func() {
-		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{backgroundJob}), func() {}, jobLeadership)
+		serveFinished <- servedProgram{
+			server: listeningOnAnyFreePort(),
+			background: backgroundWork{
+				jobScheduler:  job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}),
+				jobLeadership: jobLeadership,
+			},
+			stopLiveFollows: func() {},
+		}.serveUntil(shutdownSignalled)
 	}()
 	assert.Equal(t, "acquired", nextEvent(t, events))
 	assert.Equal(t, "started", nextEvent(t, events))
@@ -239,23 +243,27 @@ func nextEvent(t *testing.T, events <-chan string) string {
 	}
 }
 
-func TestServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.T) {
-	mockController := gomock.NewController(t)
-	leaseRepository := mocks.NewMockIJobLeadershipLeaseRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)).AnyTimes()
+func TestServedProgram_ServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.T) {
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
+	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
 	// Taken once so there is a duty to give back, then the storage fails both ways.
-	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(true, nil)
-	leaseRepository.EXPECT().Release(gomock.Any(), gomock.Any(), gomock.Any()).Return(errors.New("storage unavailable"))
-	jobLeadership := application.NewJobLeadershipApplication(service.NewJobLeadershipService(
-		leaseRepository, clockProxy, domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(true, nil).Once()
+	leaseRepository.EXPECT().Release(mock.Anything, mock.Anything, mock.Anything).Return(errors.New("storage unavailable")).Once()
+	jobLeadership := replica.NewJobLeadershipUseCase(
+		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
 
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
 	go func() {
-		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{}), func() {}, jobLeadership)
+		serveFinished <- servedProgram{
+			server: listeningOnAnyFreePort(),
+			background: backgroundWork{
+				jobScheduler:  job.NewJobScheduler([]job.IBackgroundJob{}),
+				jobLeadership: jobLeadership,
+			},
+			stopLiveFollows: func() {},
+		}.serveUntil(shutdownSignalled)
 	}()
 	signalShutdown()
 
@@ -267,22 +275,26 @@ func TestServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.
 	}
 }
 
-func TestServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
-	mockController := gomock.NewController(t)
-	leaseRepository := mocks.NewMockIJobLeadershipLeaseRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)).AnyTimes()
-	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(false, errors.New("storage unavailable"))
+func TestServedProgram_ServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
+	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
+	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(false, errors.New("storage unavailable")).Once()
 	// No Release expectation: a replica that never held the duty has nothing to give back.
-	jobLeadership := application.NewJobLeadershipApplication(service.NewJobLeadershipService(
-		leaseRepository, clockProxy, domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+	jobLeadership := replica.NewJobLeadershipUseCase(
+		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
 
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
 	go func() {
-		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{}), func() {}, jobLeadership)
+		serveFinished <- servedProgram{
+			server: listeningOnAnyFreePort(),
+			background: backgroundWork{
+				jobScheduler:  job.NewJobScheduler([]job.IBackgroundJob{}),
+				jobLeadership: jobLeadership,
+			},
+			stopLiveFollows: func() {},
+		}.serveUntil(shutdownSignalled)
 	}()
 	signalShutdown()
 
@@ -294,26 +306,30 @@ func TestServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
 	}
 }
 
-func TestServeKeepsTheDutyWhenARoundWillNotEnd(t *testing.T) {
-	mockController := gomock.NewController(t)
-	leaseRepository := mocks.NewMockIJobLeadershipLeaseRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)).AnyTimes()
-	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(true, nil)
+func TestServedProgram_ServeKeepsTheDutyWhenARoundWillNotEnd(t *testing.T) {
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
+	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
+	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(true, nil).Once()
 	// No Release expectation: a round still running keeps the duty until the lease runs out.
-	backgroundJob := mocks.NewMockIBackgroundJob(mockController)
-	backgroundJob.EXPECT().Start(gomock.Any())
-	backgroundJob.EXPECT().Stop()
-	backgroundJob.EXPECT().Finished().Return(make(chan struct{}))
-	jobLeadership := application.NewJobLeadershipApplication(service.NewJobLeadershipService(
-		leaseRepository, clockProxy, domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+	backgroundJob := job.NewMockBackgroundJob(t)
+	backgroundJob.EXPECT().Start(mock.Anything).Once()
+	backgroundJob.EXPECT().Stop().Once()
+	backgroundJob.EXPECT().Finished().Return(make(chan struct{})).Once()
+	jobLeadership := replica.NewJobLeadershipUseCase(
+		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")
 
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
 	go func() {
-		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{backgroundJob}), func() {}, jobLeadership)
+		serveFinished <- servedProgram{
+			server: listeningOnAnyFreePort(),
+			background: backgroundWork{
+				jobScheduler:  job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}),
+				jobLeadership: jobLeadership,
+			},
+			stopLiveFollows: func() {},
+		}.serveUntil(shutdownSignalled)
 	}()
 	signalShutdown()
 

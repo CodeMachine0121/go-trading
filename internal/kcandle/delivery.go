@@ -1,0 +1,298 @@
+package kcandle
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
+)
+
+// Deps is what the K-candle feature needs of the rest of the program.
+type Deps struct {
+	KCandles               IKCandleRepository
+	SummaryDays            IKCandleSummaryDayRepository
+	HistorySyncRuns        IKCandleHistorySyncRunRepository
+	MarketData             IMarketDataProxy
+	TradingSymbols         ITradingSymbolReader
+	TradingSymbolRegistrar ITradingSymbolRegistrar
+
+	Now     func() time.Time
+	Sleep   func(time.Duration)
+	Markets market.MarketCatalogDomain
+	// ReplicaName marks the history syncs this replica runs.
+	ReplicaName string
+
+	QueryMaxResults               int
+	RoundCandleCount              int
+	BackfillLookback              time.Duration
+	HistorySyncMaxLookbackDays    int
+	HistorySyncMaxConcurrentSyncs int
+
+	RequiresSignIn gin.HandlerFunc
+}
+
+// Feature is what the K-candle feature offers to the others.
+type Feature struct {
+	UseCase *KCandleUseCase
+	// Ingestion is the one the routes use: a market presumed closed today has to be so for the background round too.
+	Ingestion *KCandleIngestionUseCase
+	// SummaryFlight is shared by the chart series, the indicators and the summary round, so that concurrent reads of a
+	// day not merged yet merge it once.
+	SummaryFlight *KCandleSummaryFlight[KCandleSummaryDay]
+}
+
+// Register builds the feature once and registers its routes.
+func Register(router gin.IRouter, deps Deps) Feature {
+	summaryFlight := NewKCandleSummaryFlight[KCandleSummaryDay]()
+	feature := Feature{
+		UseCase: NewKCandleUseCase(deps.KCandles, deps.SummaryDays, deps.TradingSymbols,
+			deps.TradingSymbolRegistrar, deps.Now, deps.Markets, deps.QueryMaxResults, summaryFlight),
+		Ingestion: NewKCandleIngestionUseCase(deps.KCandles, deps.HistorySyncRuns, deps.TradingSymbols,
+			deps.MarketData, deps.Now, deps.Sleep, deps.Markets, deps.RoundCandleCount, deps.BackfillLookback,
+			deps.HistorySyncMaxConcurrentSyncs, deps.ReplicaName),
+		SummaryFlight: summaryFlight,
+	}
+
+	kCandleHandler := NewKCandleHandler(feature.UseCase)
+	router.POST("/k-candles", deps.RequiresSignIn, kCandleHandler.Create)
+	router.GET("/k-candles", deps.RequiresSignIn, kCandleHandler.ListInRange)
+	router.GET("/k-candles/series", deps.RequiresSignIn, kCandleHandler.GetSeries)
+	router.GET("/k-candles/:symbol/:openTime", deps.RequiresSignIn, kCandleHandler.Get)
+	router.PUT("/k-candles/:symbol/:openTime", deps.RequiresSignIn, kCandleHandler.Update)
+	router.DELETE("/k-candles/:symbol/:openTime", deps.RequiresSignIn, kCandleHandler.Delete)
+
+	router.POST("/k-candles/backfill", deps.RequiresSignIn,
+		NewKCandleBackfillHandler(feature.Ingestion).CatchUpSymbol)
+
+	// A history sync answers 202 with its run at once, for a long stretch takes thousands of requests; the second route
+	// tells how far it got.
+	historySyncHandler := NewKCandleHistorySyncHandler(feature.Ingestion, deps.HistorySyncMaxLookbackDays)
+	router.POST("/k-candles/history", deps.RequiresSignIn, historySyncHandler.StartSymbolHistorySync)
+	router.GET("/k-candles/history/:id", deps.RequiresSignIn, historySyncHandler.GetSymbolHistorySync)
+
+	return feature
+}
+
+// KCandleRequest's body symbol and open time must match the path on update.
+type KCandleRequest struct {
+	Symbol              string                                      `json:"symbol"`
+	OpenTime            time.Time                                   `json:"openTime"`
+	Open                submitteddecimal.SubmittedDecimalVo         `json:"open"`
+	High                submitteddecimal.SubmittedDecimalVo         `json:"high"`
+	Low                 submitteddecimal.SubmittedDecimalVo         `json:"low"`
+	Close               submitteddecimal.SubmittedDecimalVo         `json:"close"`
+	Volume              submitteddecimal.SubmittedDecimalVo         `json:"volume"`
+	QuoteVolume         submitteddecimal.OptionalSubmittedDecimalVo `json:"quoteVolume"`
+	TakerBuyBaseVolume  submitteddecimal.OptionalSubmittedDecimalVo `json:"takerBuyBaseVolume"`
+	TakerBuyQuoteVolume submitteddecimal.OptionalSubmittedDecimalVo `json:"takerBuyQuoteVolume"`
+}
+
+// ToWriteDto takes the candle identity from the arguments rather than the body.
+func (k KCandleRequest) ToWriteDto(symbol string, openTime time.Time) KCandleWriteDto {
+	return KCandleWriteDto{
+		Symbol:              symbol,
+		OpenTime:            openTime,
+		Open:                k.Open.ToDecimal(),
+		High:                k.High.ToDecimal(),
+		Low:                 k.Low.ToDecimal(),
+		Close:               k.Close.ToDecimal(),
+		Volume:              k.Volume.ToDecimal(),
+		QuoteVolume:         k.QuoteVolume.ToNullDecimal(),
+		TakerBuyBaseVolume:  k.TakerBuyBaseVolume.ToNullDecimal(),
+		TakerBuyQuoteVolume: k.TakerBuyQuoteVolume.ToNullDecimal(),
+	}
+}
+
+// KCandleHandler serves /k-candles.
+type KCandleHandler struct {
+	kCandleUseCase *KCandleUseCase
+}
+
+func NewKCandleHandler(kCandleUseCase *KCandleUseCase) *KCandleHandler {
+	return &KCandleHandler{kCandleUseCase: kCandleUseCase}
+}
+
+// Create handles POST /k-candles.
+func (h *KCandleHandler) Create(ginContext *gin.Context) {
+	var kCandleRequest KCandleRequest
+
+	if err := ginContext.ShouldBindJSON(&kCandleRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
+		return
+	}
+
+	kCandleDto, err := h.kCandleUseCase.Save(ginContext.Request.Context(),
+		kCandleRequest.ToWriteDto(kCandleRequest.Symbol, kCandleRequest.OpenTime))
+	if err != nil {
+		h.respondWithError(ginContext, err)
+		return
+	}
+
+	ginContext.JSON(http.StatusOK, kCandleDto)
+}
+
+// ListInRange handles GET /k-candles.
+func (h *KCandleHandler) ListInRange(ginContext *gin.Context) {
+	startTime, startTimeIsReadable := h.readTime(
+		ginContext, "startTime", ginContext.Query("startTime"))
+	if !startTimeIsReadable {
+		return
+	}
+
+	endTime, endTimeIsReadable := h.readTime(ginContext, "endTime", ginContext.Query("endTime"))
+	if !endTimeIsReadable {
+		return
+	}
+
+	kCandleDtos, err := h.kCandleUseCase.ListInRange(ginContext.Request.Context(), KCandleQueryDto{
+		Symbol:    ginContext.Query("symbol"),
+		StartTime: startTime,
+		EndTime:   endTime,
+	})
+	if err != nil {
+		h.respondWithError(ginContext, err)
+		return
+	}
+
+	ginContext.JSON(http.StatusOK, kCandleDtos)
+}
+
+// GetSeries handles GET /k-candles/series.
+func (h *KCandleHandler) GetSeries(ginContext *gin.Context) {
+	startTime, startTimeIsReadable := h.readTime(
+		ginContext, "startTime", ginContext.Query("startTime"))
+	if !startTimeIsReadable {
+		return
+	}
+
+	endTime, endTimeIsReadable := h.readTime(ginContext, "endTime", ginContext.Query("endTime"))
+	if !endTimeIsReadable {
+		return
+	}
+
+	seriesQueryDto := KCandleSeriesQueryDto{
+		Symbol:    ginContext.Query("symbol"),
+		StartTime: startTime,
+		EndTime:   endTime,
+		Interval:  ginContext.Query("interval"),
+	}
+	// Only a non-integer is refused here; a zero or negative number is left for the query's own validation.
+	if declaredCount := ginContext.Query("displayableCandleCount"); declaredCount != "" {
+		displayableCandleCount, err := strconv.Atoi(declaredCount)
+		if err != nil {
+			ginContext.JSON(http.StatusBadRequest, gin.H{
+				"message": "displayableCandleCount 必須是整數",
+				"field":   "displayableCandleCount",
+			})
+			return
+		}
+		seriesQueryDto.DisplayableCandleCount = &displayableCandleCount
+	}
+
+	kCandleSeriesDto, err := h.kCandleUseCase.GetSeries(ginContext.Request.Context(), seriesQueryDto)
+	if err != nil {
+		h.respondWithError(ginContext, err)
+		return
+	}
+
+	ginContext.JSON(http.StatusOK, kCandleSeriesDto)
+}
+
+// Get handles GET /k-candles/:symbol/:openTime.
+func (h *KCandleHandler) Get(ginContext *gin.Context) {
+	openTime, openTimeIsReadable := h.readTime(
+		ginContext, "openTime", ginContext.Param("openTime"))
+	if !openTimeIsReadable {
+		return
+	}
+
+	kCandleDto, err := h.kCandleUseCase.Get(ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
+	if err != nil {
+		h.respondWithError(ginContext, err)
+		return
+	}
+
+	ginContext.JSON(http.StatusOK, kCandleDto)
+}
+
+// Update handles PUT /k-candles/:symbol/:openTime.
+func (h *KCandleHandler) Update(ginContext *gin.Context) {
+	symbol := ginContext.Param("symbol")
+
+	openTime, openTimeIsReadable := h.readTime(
+		ginContext, "openTime", ginContext.Param("openTime"))
+	if !openTimeIsReadable {
+		return
+	}
+
+	var kCandleRequest KCandleRequest
+
+	if err := ginContext.ShouldBindJSON(&kCandleRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
+		return
+	}
+
+	movesSymbol := kCandleRequest.Symbol != "" && kCandleRequest.Symbol != symbol
+	movesOpenTime := !kCandleRequest.OpenTime.IsZero() && !kCandleRequest.OpenTime.Equal(openTime)
+	if movesSymbol || movesOpenTime {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "不得更換交易標的與起始時間"})
+		return
+	}
+
+	kCandleDto, err := h.kCandleUseCase.Update(ginContext.Request.Context(),
+		kCandleRequest.ToWriteDto(symbol, openTime))
+	if err != nil {
+		h.respondWithError(ginContext, err)
+		return
+	}
+
+	ginContext.JSON(http.StatusOK, kCandleDto)
+}
+
+// Delete handles DELETE /k-candles/:symbol/:openTime.
+func (h *KCandleHandler) Delete(ginContext *gin.Context) {
+	openTime, openTimeIsReadable := h.readTime(
+		ginContext, "openTime", ginContext.Param("openTime"))
+	if !openTimeIsReadable {
+		return
+	}
+
+	if err := h.kCandleUseCase.Delete(ginContext.Request.Context(), ginContext.Param("symbol"), openTime); err != nil {
+		h.respondWithError(ginContext, err)
+		return
+	}
+
+	ginContext.Status(http.StatusNoContent)
+}
+
+// readTime answers a bad request itself when the RFC3339 time is unreadable; false means the response was already sent.
+func (h *KCandleHandler) readTime(
+	ginContext *gin.Context, name string, value string,
+) (time.Time, bool) {
+	parsedTime, err := time.Parse(time.RFC3339, value)
+	if err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": name + " 必須為 RFC3339 格式的時間"})
+		return time.Time{}, false
+	}
+
+	return parsedTime, true
+}
+
+func (h *KCandleHandler) respondWithError(ginContext *gin.Context, err error) {
+	if errors.Is(err, ErrKCandleValidation) {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
+	}
+	if errors.Is(err, ErrKCandleNotFound) {
+		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
+		return
+	}
+
+	ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
+}

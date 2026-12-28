@@ -1,0 +1,27 @@
+package postgres
+
+import (
+	"context"
+
+	"gorm.io/gorm"
+)
+
+// transactionContextKey carries the transaction a TransactionRepository opened down to the repositories that take part
+// in it.
+type transactionContextKey struct{}
+
+// ambientTransactionDatabase lets a repository join whatever transaction its caller opened, and work on its own
+// otherwise. A repository that should take part in ITransactionRepository.Atomically must read its database through
+// this.
+type ambientTransactionDatabase struct {
+	root *gorm.DB
+}
+
+func (a ambientTransactionDatabase) within(ctx context.Context) *gorm.DB {
+	transaction, isInsideTransaction := ctx.Value(transactionContextKey{}).(*gorm.DB)
+	if isInsideTransaction {
+		return transaction.WithContext(ctx)
+	}
+
+	return a.root.WithContext(ctx)
+}

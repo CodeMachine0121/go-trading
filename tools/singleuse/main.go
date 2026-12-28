@@ -1,5 +1,6 @@
 // Command singleuse fails when an unexported function or method is used in one place only. The rule it keeps is in
-// .claude/rules/architecture.md: such a function belongs inside its only caller, or to the object whose data it works on.
+// .claude/rules/architecture.md: such a function belongs inside its only caller, or to the object whose data it works
+// on.
 //
 // Run it from the root of the repository: go run ./tools/singleuse
 //

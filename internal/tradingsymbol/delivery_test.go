@@ -1,0 +1,106 @@
+package tradingsymbol
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+
+	"github.com/CodeMachine0121/go-trading/internal/market"
+)
+
+type tradingSymbolRouterUnderTest struct {
+	engine                  *gin.Engine
+	tradingSymbolRepository *MockTradingSymbolRepository
+}
+
+func newTradingSymbolRouterUnderTest(t *testing.T) tradingSymbolRouterUnderTest {
+	gin.SetMode(gin.TestMode)
+	tradingSymbolRepository := NewMockTradingSymbolRepository(t)
+
+	tradingSymbolHandler := NewTradingSymbolHandler(
+		NewTradingSymbolUseCase(
+			tradingSymbolRepository, NewMockKCandleSymbolLister(t),
+			NewMockSymbolLookupProxy(t), listingNow,
+			cryptoOnlyMarketCatalog()))
+
+	engine := gin.New()
+	engine.GET("/trading-symbols", tradingSymbolHandler.List)
+
+	return tradingSymbolRouterUnderTest{engine: engine, tradingSymbolRepository: tradingSymbolRepository}
+}
+
+func (t tradingSymbolRouterUnderTest) get() *httptest.ResponseRecorder {
+	request := httptest.NewRequest(http.MethodGet, "/trading-symbols", nil)
+	recorder := httptest.NewRecorder()
+	t.engine.ServeHTTP(recorder, request)
+
+	return recorder
+}
+
+func TestTradingSymbolHandler_ListTradingSymbolsResponses(t *testing.T) {
+	t.Run("returns the registered markets sorted by name", func(t *testing.T) {
+		fixture := newTradingSymbolRouterUnderTest(t)
+		fixture.tradingSymbolRepository.EXPECT().
+			List(mock.Anything).Return([]TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}, {Symbol: "XRPUSDT"}}, nil).Once()
+
+		recorder := fixture.get()
+
+		assert.Equal(t, http.StatusOK, recorder.Code)
+		assert.Equal(t,
+			`[{"symbol":"BTCUSDT","displayName":"","market":"crypto","isWatched":false,"isWithinTradingSession":true,"hasTradingSession":false,"hasLiveUpdates":true},{"symbol":"ETHUSDT","displayName":"","market":"crypto","isWatched":false,"isWithinTradingSession":true,"hasTradingSession":false,"hasLiveUpdates":true},{"symbol":"XRPUSDT","displayName":"","market":"crypto","isWatched":false,"isWithinTradingSession":true,"hasTradingSession":false,"hasLiveUpdates":true}]`,
+			recorder.Body.String())
+	})
+
+	t.Run("returns an empty list when the system knows of no market at all", func(t *testing.T) {
+		fixture := newTradingSymbolRouterUnderTest(t)
+		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return([]TradingSymbol{}, nil).Once()
+
+		recorder := fixture.get()
+
+		assert.Equal(t, http.StatusOK, recorder.Code)
+		assert.Equal(t, "[]", recorder.Body.String())
+	})
+
+	t.Run("reports a storage failure as a bad gateway", func(t *testing.T) {
+		fixture := newTradingSymbolRouterUnderTest(t)
+		fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).Return(nil, errors.New("storage unreachable")).Once()
+
+		recorder := fixture.get()
+
+		assert.Equal(t, http.StatusBadGateway, recorder.Code)
+	})
+}
+
+// Only a context cancelled at the request can prove the handler passes the request's own context through.
+func TestTradingSymbolHandler_TheRequestsOwnContextReachesStorage(t *testing.T) {
+	fixture := newTradingSymbolRouterUnderTest(t)
+	fixture.tradingSymbolRepository.EXPECT().List(mock.Anything).
+		RunAndReturn(func(ctx context.Context) ([]TradingSymbol, error) {
+			assert.ErrorIs(t, ctx.Err(), context.Canceled)
+			return []TradingSymbol{}, nil
+		}).Once()
+
+	callerWentAway, abandonTheRequest := context.WithCancel(t.Context())
+	abandonTheRequest()
+	request := httptest.NewRequest(http.MethodGet, "/trading-symbols", nil).WithContext(callerWentAway)
+
+	fixture.engine.ServeHTTP(httptest.NewRecorder(), request)
+}
+
+// listingNow is a fixed moment, so the session of a market is stated rather than read from the wall clock.
+func listingNow() time.Time {
+	return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
+}
+
+func cryptoOnlyMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {},
+	})
+}

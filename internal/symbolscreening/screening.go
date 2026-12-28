@@ -1,0 +1,114 @@
+package symbolscreening
+
+import (
+	"context"
+	"errors"
+
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/position"
+)
+
+// symbolScreening replays one run's script over symbols, all over the same period and with the same margin ladders.
+// Every error it answers means the run itself stopped; what goes wrong with one symbol is told in that symbol's
+// outcome.
+type symbolScreening struct {
+	marketDataUseCase       *SymbolScreeningMarketDataUseCase
+	contractBacktestUseCase *backtest.ContractBacktestUseCase
+	snapshot                SymbolScreeningSnapshotDto
+	period                  SymbolScreeningPeriodDomain
+	marginTiersBySymbol     map[string][]contractmarketdata.ContractMaintenanceMarginTierVo
+}
+
+// judge takes a candidate through the gates in order, and hands back the trades of one that was replayed.
+func (s symbolScreening) judge(
+	ctx context.Context, candidate SymbolScreeningCandidateDomain,
+) (SymbolScreeningCandidateDomain, []position.ContractClosedTradeDto, error) {
+	symbol := candidate.Symbol()
+	marketData, err := s.marketDataUseCase.Prepare(
+		ctx, symbol, s.period, s.marginTiersBySymbol[symbol])
+	if stopped := s.stopCause(ctx); stopped != nil {
+		return candidate, nil, stopped
+	}
+	if err != nil {
+		return candidate.Unfinished(err.Error(), SymbolScreeningFindingsDto{}), nil, nil
+	}
+
+	passed, reason, findings := NewSymbolScreeningBasicConditionDomain(
+		marketData, s.period, s.snapshot.MinimumAverageDailyQuoteVolume).Judge()
+	if !passed {
+		return candidate.Rejected(SymbolScreeningStageBasicCondition, reason, findings), nil, nil
+	}
+
+	results, err := s.replay(ctx, marketData)
+	if stopped := s.stopCause(ctx); stopped != nil {
+		return candidate, nil, stopped
+	}
+	if err != nil {
+		return candidate.Unfinished(err.Error(), findings), nil, nil
+	}
+
+	closedTrades := s.period.ClosedTradesOf(results)
+	passed, reason, findings = NewSymbolScreeningPortabilityDomain(
+		s.period.Segments(), results, s.snapshot.MinimumTradeCount).Judge(findings)
+	if !passed {
+		return candidate.Rejected(SymbolScreeningStagePortability, reason, findings), closedTrades, nil
+	}
+
+	return candidate.Passed(findings), closedTrades, nil
+}
+
+// baseline replays the symbols passed candidates are compared with, up to the first one that cannot be replayed.
+func (s symbolScreening) baseline(ctx context.Context) (SymbolScreeningBaselineDomain, error) {
+	baseline := NewSymbolScreeningBaselineDomain(s.period)
+	for _, symbol := range s.snapshot.BaselineSymbols {
+		marketData, err := s.marketDataUseCase.Prepare(
+			ctx, symbol, s.period, s.marginTiersBySymbol[symbol])
+		results := []backtest.ContractBacktestResultDto{}
+		switch {
+		case err != nil:
+		case !marketData.IsTrading():
+			err = ErrSymbolScreeningSymbolNotTrading
+		default:
+			results, err = s.replay(ctx, marketData)
+		}
+		if stopped := s.stopCause(ctx); stopped != nil {
+			return baseline, stopped
+		}
+		if err != nil {
+			return baseline.Unavailable(symbol, err), nil
+		}
+		baseline = baseline.Including(results)
+	}
+
+	return baseline, nil
+}
+
+// replay runs every segment of the period, and answers nothing when one of them fails.
+func (s symbolScreening) replay(
+	ctx context.Context, marketData SymbolScreeningMarketDataDomain,
+) ([]backtest.ContractBacktestResultDto, error) {
+	results := []backtest.ContractBacktestResultDto{}
+	for _, request := range s.period.ReplayRequests(marketData.Symbol()) {
+		result, err := s.contractBacktestUseCase.RunOn(
+			ctx, request, marketData.ReplayInput(), nil)
+		if err != nil {
+			return nil, err
+		}
+		results = append(results, result)
+	}
+
+	return results, nil
+}
+
+// stopCause is nil while the run may go on. Whatever failed once it is not, failed because of the stop.
+func (s symbolScreening) stopCause(ctx context.Context) error {
+	if ctx.Err() == nil {
+		return nil
+	}
+	if cause := context.Cause(ctx); errors.Is(cause, backtest.ErrBacktestTimeAllowanceSpent) {
+		return cause
+	}
+
+	return errSymbolScreeningRunEndedElsewhere
+}

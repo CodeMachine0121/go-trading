@@ -4,8 +4,6 @@ import (
 	"context"
 	"log"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/application"
 )
 
 // ContractTradingSpecificationRefreshJob refreshes trading specifications on start and every interval.
@@ -15,20 +13,16 @@ type ContractTradingSpecificationRefreshJob struct {
 }
 
 func NewContractTradingSpecificationRefreshJob(
-	contractTradingSymbolApplication *application.ContractTradingSymbolApplication,
-	jobLeadershipApplication *application.JobLeadershipApplication,
+	contractTradingSymbolUseCase IContractTradingSpecificationRefresher,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *ContractTradingSpecificationRefreshJob {
-	return &ContractTradingSpecificationRefreshJob{repeatingRound: newRepeatingRound(interval,
-		func(executionContext context.Context) {
-			if !jobLeadershipApplication.IsLeader() {
-				return
-			}
-
-			refreshedCount, refreshError := contractTradingSymbolApplication.
-				RefreshTradingSpecifications(executionContext)
-			if refreshError != nil {
-				log.Printf("contract trading specification refresh did not run: %v", refreshError)
+	return &ContractTradingSpecificationRefreshJob{repeatingRound: newRepeatingRoundOnDuty(jobLeadershipUseCase, interval,
+		func(ctx context.Context) {
+			refreshedCount, err := contractTradingSymbolUseCase.
+				RefreshTradingSpecifications(ctx)
+			if err != nil {
+				log.Printf("contract trading specification refresh did not run: %v", err)
 
 				return
 			}

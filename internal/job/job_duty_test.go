@@ -1,0 +1,90 @@
+package job
+
+import (
+	"context"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/replica"
+)
+
+// switchableDuty is a real leadership application over a mocked lease, so a test can put this replica on or off duty.
+type switchableDuty struct {
+	application *replica.JobLeadershipUseCase
+	held        *atomic.Bool
+	// clockReads ticks on every clock read, which every duty question makes, so a test can wait for real checks instead
+	// of sleeping.
+	clockReads chan struct{}
+}
+
+func newDuty(t *testing.T, onDuty bool) switchableDuty {
+	t.Helper()
+
+	held := &atomic.Bool{}
+	held.Store(onDuty)
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(t)
+	leaseRepository.EXPECT().Acquire(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		RunAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
+			return held.Load(), nil
+		}).Maybe()
+	clockReads := make(chan struct{}, 1024)
+	now := func() time.Time {
+		select {
+		case clockReads <- struct{}{}:
+		default:
+		}
+
+		return currentTime
+	}
+
+	duty := switchableDuty{
+		clockReads: clockReads,
+		application: replica.NewJobLeadershipUseCase(
+			leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second),
+			"replica-under-test"),
+		held: held,
+	}
+	duty.set(t, onDuty)
+
+	return duty
+}
+
+func onDuty(t *testing.T) *replica.JobLeadershipUseCase {
+	t.Helper()
+
+	return newDuty(t, true).application
+}
+
+func (s switchableDuty) set(t *testing.T, onDuty bool) {
+	t.Helper()
+
+	s.held.Store(onDuty)
+	_, err := s.application.Renew(t.Context())
+	require.NoError(t, err)
+}
+
+// waitForChecks waits until the job has asked about its duty count more times from now on.
+func (s switchableDuty) waitForChecks(t *testing.T, count int) {
+	t.Helper()
+
+	for {
+		select {
+		case <-s.clockReads:
+			continue
+		default:
+		}
+
+		break
+	}
+	for range count {
+		select {
+		case <-s.clockReads:
+		case <-time.After(2 * time.Second):
+			t.Fatal("the job stopped asking about its duty")
+		}
+	}
+}

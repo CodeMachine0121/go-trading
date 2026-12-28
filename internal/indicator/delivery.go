@@ -1,0 +1,213 @@
+package indicator
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/user"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
+)
+
+// Deps is what the indicator feature needs of the rest of the program.
+type Deps struct {
+	// Scripts resolves the identifier of every script run.
+	Scripts        *strategyscript.StrategyScriptAccessUseCase
+	TradingSymbols ITradingSymbolReader
+
+	KCandles             kcandle.IKCandleRepository
+	KCandleSummaryDays   kcandle.IKCandleSummaryDayRepository
+	KCandleSummaryFlight *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay]
+
+	ContractKCandles               contractkcandle.IContractKCandleRepository
+	ContractKCandleSummaryDays     contractkcandle.IContractKCandleSummaryDayRepository
+	ContractKCandleSummaryFlight   *kcandle.KCandleSummaryFlight[contractkcandle.ContractKCandleSummaryDay]
+	ContractFundingRateSettlements contractmarketdata.IContractFundingRateSettlementRepository
+	ContractPositionStatistics     contractmarketdata.IContractPositionStatisticRepository
+	ContractOrderFlow              *contractorderflow.ContractOrderFlowUseCase
+
+	// SpotScripts and ContractScripts run what a person waits for, in compartments kept apart from background work.
+	SpotScripts     IIndicatorScriptProxy
+	ContractScripts IContractIndicatorScriptProxy
+
+	Now            func() time.Time
+	Markets        market.MarketCatalogDomain
+	MaxCandleCount int
+	RequiresSignIn gin.HandlerFunc
+}
+
+// Feature is what the indicator feature offers to the others: the assistant calculates through it.
+type Feature struct {
+	UseCase *IndicatorCalculationUseCase
+}
+
+// Register builds the feature once and registers its routes.
+func Register(router gin.IRouter, deps Deps) Feature {
+	feature := Feature{UseCase: NewIndicatorCalculationUseCase(
+		deps.Scripts,
+		NewSpotIndicatorCalculationUseCase(deps.KCandles, deps.KCandleSummaryDays, deps.TradingSymbols, deps.SpotScripts,
+			deps.Now, deps.Markets, deps.MaxCandleCount, deps.KCandleSummaryFlight),
+		NewContractIndicatorCalculationUseCase(deps.ContractKCandles, deps.ContractKCandleSummaryDays,
+			deps.ContractFundingRateSettlements, deps.ContractPositionStatistics, deps.ContractScripts,
+			deps.ContractOrderFlow, deps.Now, deps.Markets, deps.MaxCandleCount, deps.ContractKCandleSummaryFlight),
+	)}
+
+	indicatorCalculationHandler := NewIndicatorCalculationHandler(feature.UseCase)
+	router.POST("/indicator-calculations", deps.RequiresSignIn, indicatorCalculationHandler.Calculate)
+	router.POST("/contract-indicator-calculations", deps.RequiresSignIn,
+		indicatorCalculationHandler.CalculateContract)
+
+	return feature
+}
+
+// IndicatorCalculationRequest either names a strategy script (whose declared result type and parameters win) or carries
+// an unsaved one, never both; EndTime defaults to now and AggregationInterval to one minute.
+type IndicatorCalculationRequest struct {
+	StrategyScriptID    uint      `json:"strategyScriptId"`
+	Symbol              string    `json:"symbol"`
+	AggregationInterval string    `json:"aggregationInterval"`
+	StartTime           time.Time `json:"startTime"`
+	EndTime             time.Time `json:"endTime"`
+	// Read only when no strategy script is named.
+	Script     string                                          `json:"script"`
+	ResultType string                                          `json:"resultType"`
+	Parameters []strategyscript.StrategyScriptParameterRequest `json:"parameters"`
+	// Used for this run only and never written back to the script.
+	ParameterValues []strategyscript.StrategyScriptParameterValueRequest `json:"parameterValues"`
+}
+
+func (i IndicatorCalculationRequest) ToRunSubjectDto() strategyscript.RunSubjectDto {
+	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(i.Parameters))
+	for _, parameterRequest := range i.Parameters {
+		parameterWriteDtos = append(parameterWriteDtos, parameterRequest.ToWriteDto())
+	}
+
+	return strategyscript.RunSubjectDto{
+		StrategyScriptID: i.StrategyScriptID,
+		Script:           i.Script,
+		ResultType:       i.ResultType,
+		Parameters:       parameterWriteDtos,
+	}
+}
+
+func (i IndicatorCalculationRequest) ToRequestDto() IndicatorCalculationRequestDto {
+	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(i.ParameterValues))
+	for _, valueRequest := range i.ParameterValues {
+		parameterValueDtos = append(parameterValueDtos, valueRequest.ToValueDto())
+	}
+
+	return IndicatorCalculationRequestDto{
+		Symbol:              i.Symbol,
+		AggregationInterval: i.AggregationInterval,
+		StartTime:           i.StartTime,
+		EndTime:             i.EndTime,
+		ParameterValues:     parameterValueDtos,
+	}
+}
+
+// IndicatorCalculationHandler serves /indicator-calculations and /contract-indicator-calculations; nothing calculated
+// is stored.
+type IndicatorCalculationHandler struct {
+	indicatorCalculationUseCase *IndicatorCalculationUseCase
+}
+
+func NewIndicatorCalculationHandler(
+	indicatorCalculationUseCase *IndicatorCalculationUseCase,
+) *IndicatorCalculationHandler {
+	return &IndicatorCalculationHandler{
+		indicatorCalculationUseCase: indicatorCalculationUseCase,
+	}
+}
+
+// Calculate handles POST /indicator-calculations.
+func (h *IndicatorCalculationHandler) Calculate(
+	ginContext *gin.Context,
+) {
+	h.calculate(ginContext, h.indicatorCalculationUseCase.Calculate)
+}
+
+// CalculateContract handles POST /contract-indicator-calculations with the same body and answers as the spot route,
+// over contract bars.
+func (h *IndicatorCalculationHandler) CalculateContract(
+	ginContext *gin.Context,
+) {
+	h.calculate(
+		ginContext, h.indicatorCalculationUseCase.CalculateContract)
+}
+
+func (h *IndicatorCalculationHandler) calculate(
+	ginContext *gin.Context,
+	runCalculation func(
+		ctx context.Context,
+		viewerID uint,
+		runSubjectDto strategyscript.RunSubjectDto,
+		requestDto IndicatorCalculationRequestDto,
+	) (IndicatorCalculationResultDto, error),
+) {
+	var indicatorCalculationRequest IndicatorCalculationRequest
+
+	if err := ginContext.ShouldBindJSON(&indicatorCalculationRequest); err != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(err, wiretypename.Models).Error()})
+		return
+	}
+
+	resultDto, err := runCalculation(
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), indicatorCalculationRequest.ToRunSubjectDto(),
+		indicatorCalculationRequest.ToRequestDto())
+	if err == nil {
+		ginContext.JSON(http.StatusOK, resultDto)
+		return
+	}
+
+	refusal := gin.H{"message": err.Error()}
+	availableCandleCount, minimumCandleCount, isTooThin := CandleCoverageShortfall(err)
+	parameterName, isUndeclared := UndeclaredParameterName(err)
+	// Each specific failure is asked before the general validation one, since they all wrap it and would otherwise lose
+	// the value the caller can act on.
+	switch {
+	// Missing, foreign and unpublished scripts all answer 404 so callers cannot probe which identifiers exist.
+	case errors.Is(err, strategyscript.ErrStrategyScriptNotFound):
+		ginContext.JSON(http.StatusNotFound, refusal)
+	case errors.Is(err, strategyscript.ErrRunSubjectAmbiguous),
+		errors.Is(err, strategyscript.ErrStrategyScriptMarketDataKindMismatch):
+		ginContext.JSON(http.StatusBadRequest, refusal)
+	// The stretch is blamed because shortening it (or a coarser interval) is the way out.
+	case errors.Is(err, ErrIndicatorCalculationCandleCountExceeded):
+		refusal["field"] = "startTime"
+		ginContext.JSON(http.StatusBadRequest, refusal)
+	// No finer or coarser interval puts trading into a closed market, so this is flagged as a value to send the person
+	// to pick an open time.
+	case errors.Is(err, ErrObservationWindowHoldsNoTrading):
+		refusal["observationWindowHoldsNoTrading"] = true
+		ginContext.JSON(http.StatusBadRequest, refusal)
+	// The opposite remedy from the above (finer interval or more history); both counts travel as values so callers can
+	// act on them.
+	case isTooThin:
+		refusal["availableCandleCount"] = availableCandleCount
+		refusal["minimumCandleCount"] = minimumCandleCount
+		ginContext.JSON(http.StatusBadRequest, refusal)
+	// Asking for too much order flow is the caller's to fix (a shorter stretch, a wider price step), not the venue's.
+	case errors.Is(err, contractorderflow.ErrContractOrderFlowRefused), errors.Is(err, ErrIndicatorCalculationValidation):
+		ginContext.JSON(http.StatusBadRequest, refusal)
+	// An undeclared parameter is the caller's mistake; falling through would misreport it as a gateway failure.
+	case isUndeclared:
+		refusal["parameterName"] = parameterName
+		ginContext.JSON(http.StatusBadRequest, refusal)
+	case errors.Is(err, ErrIndicatorScriptCompartmentsBusy):
+		refusal["compartmentsBusy"] = true
+		ginContext.JSON(http.StatusServiceUnavailable, refusal)
+	case errors.Is(err, strategyscript.ErrIndicatorScriptFailed):
+		ginContext.JSON(http.StatusUnprocessableEntity, refusal)
+	default:
+		ginContext.JSON(http.StatusBadGateway, refusal)
+	}
+}

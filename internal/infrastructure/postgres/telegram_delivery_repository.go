@@ -1,0 +1,72 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+)
+
+type TelegramDeliveryRepository struct {
+	database *gorm.DB
+}
+
+func NewTelegramDeliveryRepository(database *gorm.DB) *TelegramDeliveryRepository {
+	return &TelegramDeliveryRepository{database: database}
+}
+
+func (r *TelegramDeliveryRepository) FindByUser(
+	ctx context.Context, userID uint,
+) (telegramdelivery.TelegramDelivery, error) {
+	delivery := telegramdelivery.TelegramDelivery{}
+
+	// A string condition is used because GORM drops zero-valued struct fields, which would match any row.
+	result := r.database.WithContext(ctx).
+		Where(clause.Eq{Column: "user_id", Value: userID}).
+		First(&delivery)
+	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+		return telegramdelivery.TelegramDelivery{}, telegramdelivery.ErrTelegramDeliveryNotConfigured
+	}
+	if result.Error != nil {
+		return telegramdelivery.TelegramDelivery{}, fmt.Errorf("find telegram delivery: %w", result.Error)
+	}
+
+	return delivery, nil
+}
+
+// Upsert relies on the unique user index (named in the conflict clause) so concurrent writes cannot create two rows and
+// other constraint violations still surface.
+func (r *TelegramDeliveryRepository) Upsert(
+	ctx context.Context, delivery telegramdelivery.TelegramDelivery,
+) (telegramdelivery.TelegramDelivery, error) {
+	result := r.database.WithContext(ctx).
+		Clauses(clause.OnConflict{
+			Columns: []clause.Column{{Name: "user_id"}},
+			DoUpdates: clause.AssignmentColumns(
+				[]string{"sealed_bot_token", "bot_token_tail", "chat_id", "updated_at"}),
+		}).
+		Create(&delivery)
+	if result.Error != nil {
+		return telegramdelivery.TelegramDelivery{}, fmt.Errorf("save telegram delivery: %w", result.Error)
+	}
+
+	return delivery, nil
+}
+
+// DeleteByUser treats deleting nothing as success.
+func (r *TelegramDeliveryRepository) DeleteByUser(
+	ctx context.Context, userID uint,
+) error {
+	result := r.database.WithContext(ctx).
+		Where(clause.Eq{Column: "user_id", Value: userID}).
+		Delete(&telegramdelivery.TelegramDelivery{})
+	if result.Error != nil {
+		return fmt.Errorf("delete telegram delivery: %w", result.Error)
+	}
+
+	return nil
+}

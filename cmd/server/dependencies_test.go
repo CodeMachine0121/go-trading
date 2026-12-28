@@ -3,12 +3,14 @@ package main
 import (
 	"testing"
 
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
-func TestBackgroundJobsForRespectsTheSwitch(t *testing.T) {
+func TestRegisteredFeatures_BackgroundJobsRespectsTheSwitch(t *testing.T) {
 	testCases := []struct {
 		name             string
 		switchValue      string
@@ -25,15 +27,14 @@ func TestBackgroundJobsForRespectsTheSwitch(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("BACKGROUND_JOBS_ENABLED", testCase.switchValue)
 
-			backgroundJobs := backgroundJobsFor(
-				config.Load(), nil, nil, nil, nil, nil, nil, strategyBotJobApplications{}, contractSeriesApplications{}, backgroundRunApplications{})
+			backgroundJobs := registeredFeatures{}.backgroundJobs(config.Load())
 
 			assert.Len(t, backgroundJobs, testCase.expectedJobCount)
 		})
 	}
 }
 
-func TestBackgroundJobsForLeavesOutARoundSwitchedOff(t *testing.T) {
+func TestRegisteredFeatures_BackgroundJobsLeavesOutARoundSwitchedOff(t *testing.T) {
 	testCases := []struct {
 		name             string
 		switchedOff      string
@@ -50,15 +51,14 @@ func TestBackgroundJobsForLeavesOutARoundSwitchedOff(t *testing.T) {
 			t.Setenv("BACKGROUND_JOBS_ENABLED", "true")
 			t.Setenv(testCase.switchedOff, "0")
 
-			backgroundJobs := backgroundJobsFor(
-				config.Load(), nil, nil, nil, nil, nil, nil, strategyBotJobApplications{}, contractSeriesApplications{}, backgroundRunApplications{})
+			backgroundJobs := registeredFeatures{}.backgroundJobs(config.Load())
 
 			assert.Len(t, backgroundJobs, testCase.expectedJobCount)
 		})
 	}
 }
 
-func TestBackgroundJobsForRefreshesTheMaintenanceMarginLadderOnlyWithAnAccount(t *testing.T) {
+func TestRegisteredFeatures_BackgroundJobsRefreshesTheMaintenanceMarginLadderOnlyWithAnAccount(t *testing.T) {
 	testCases := []struct {
 		name             string
 		apiKey           string
@@ -79,16 +79,16 @@ func TestBackgroundJobsForRefreshesTheMaintenanceMarginLadderOnlyWithAnAccount(t
 			t.Setenv("CONTRACT_ACCOUNT_API_SECRET", testCase.apiSecret)
 			t.Setenv("CONTRACT_MAINTENANCE_MARGIN_TIER_REFRESH_INTERVAL_HOURS", testCase.interval)
 
-			backgroundJobs := backgroundJobsFor(
-				config.Load(), nil, nil, nil, nil, nil, nil, strategyBotJobApplications{}, contractSeriesApplications{}, backgroundRunApplications{})
+			backgroundJobs := registeredFeatures{}.backgroundJobs(config.Load())
 
 			assert.Len(t, backgroundJobs, testCase.expectedJobCount)
 		})
 	}
 }
 
-func TestJobLeadershipApplicationForStartsOffDuty(t *testing.T) {
-	jobLeadership := jobLeadershipApplicationFor(nil, config.Load())
+func TestRegisterFeatures_JobLeadershipStartsOffDuty(t *testing.T) {
+	features, refusal := registerFeatures(gin.New(), nil, config.Load())
+	require.NoError(t, refusal)
 
-	assert.False(t, jobLeadership.IsLeader(), "a replica is on duty only once it has taken the lease")
+	assert.False(t, features.jobLeadership.IsLeader(), "a replica is on duty only once it has taken the lease")
 }

@@ -1,0 +1,87 @@
+package market
+
+import (
+	"fmt"
+	"strings"
+)
+
+// declarableMarketDataKinds is in the order offered back when a declaration is not recognised.
+var declarableMarketDataKinds = []MarketDataKindVo{
+	MarketDataKindKCandle,
+	MarketDataKindContractKCandle,
+}
+
+// MarketDataKindDomain is the market shape a strategy script's entry point takes, fixed at creation because a script
+// switched to the other kind no longer fits its own entry point; its zero value is unusable.
+type MarketDataKindDomain struct {
+	value MarketDataKindVo
+}
+
+// NewMarketDataKindDomain defaults a blank declaration to spot K candles for backward compatibility and matches
+// case-insensitively; the refusal carries no sentinel because the caller decides its category.
+func NewMarketDataKindDomain(declared string) (MarketDataKindDomain, error) {
+	normalizedDeclaration := strings.TrimSpace(declared)
+	if normalizedDeclaration == "" {
+		return MarketDataKindDomain{value: MarketDataKindKCandle}, nil
+	}
+
+	for _, declarableMarketDataKind := range declarableMarketDataKinds {
+		if strings.EqualFold(string(declarableMarketDataKind), normalizedDeclaration) {
+			return MarketDataKindDomain{value: declarableMarketDataKind}, nil
+		}
+	}
+
+	declarableSpellings := make([]string, 0, len(declarableMarketDataKinds))
+	for _, declarableMarketDataKind := range declarableMarketDataKinds {
+		declarableSpellings = append(declarableSpellings, string(declarableMarketDataKind))
+	}
+
+	return MarketDataKindDomain{}, fmt.Errorf(
+		"行情種類只能是 %s 其中之一", strings.Join(declarableSpellings, "、"))
+}
+
+// NewSpotMarketDataKindDomain is the spot K candle, for callers that read nothing else.
+func NewSpotMarketDataKindDomain() MarketDataKindDomain {
+	return MarketDataKindDomain{value: MarketDataKindKCandle}
+}
+
+func (m MarketDataKindDomain) Value() MarketDataKindVo {
+	return m.value
+}
+
+// Retaining keeps the kind when a rewrite omits or restates it and refuses a switch. The refusal carries no sentinel;
+// subject and anotherOne word it, e.g. "這支策略腳本" and "一支".
+func (m MarketDataKindDomain) Retaining(
+	requested string, subject string, anotherOne string,
+) (MarketDataKindDomain, error) {
+	if strings.TrimSpace(requested) == "" {
+		return m, nil
+	}
+
+	requestedKind, err := NewMarketDataKindDomain(requested)
+	if err != nil {
+		return MarketDataKindDomain{}, err
+	}
+
+	if requestedKind.value != m.value {
+		return MarketDataKindDomain{}, fmt.Errorf(
+			"行情種類建立後不得更換——%s吃的是%s；要吃%s請另建%s",
+			subject, m.Label(), requestedKind.Label(), anotherOne)
+	}
+
+	return m, nil
+}
+
+// IsContract reports whether this is the perpetual contract bar rather than the spot K candle.
+func (m MarketDataKindDomain) IsContract() bool {
+	return m.value == MarketDataKindContractKCandle
+}
+
+// Label is the kind's user-facing wording, shared by every refusal.
+func (m MarketDataKindDomain) Label() string {
+	if m.value == MarketDataKindContractKCandle {
+		return "合約行情"
+	}
+
+	return " K 線"
+}

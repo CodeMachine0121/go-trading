@@ -1,0 +1,139 @@
+package binance
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
+)
+
+// binanceLeverageBracket keeps numbers as json.Number text so they never pass through float64.
+type binanceLeverageBracket struct {
+	Symbol   string `json:"symbol"`
+	Brackets []struct {
+		Bracket          int         `json:"bracket"`
+		InitialLeverage  int         `json:"initialLeverage"`
+		NotionalCap      json.Number `json:"notionalCap"`
+		NotionalFloor    json.Number `json:"notionalFloor"`
+		MaintMarginRatio json.Number `json:"maintMarginRatio"`
+		Cum              json.Number `json:"cum"`
+	} `json:"brackets"`
+}
+
+// BinanceContractMaintenanceMarginTierProxy fetches every contract's maintenance margin ladder with a signed request;
+// the key and secret are never written into errors.
+type BinanceContractMaintenanceMarginTierProxy struct {
+	leverageBracketUrl string
+	apiKey             string
+	apiSecret          string
+	httpClient         *http.Client
+	pacer              venuehttp.RequestPacer
+	now                func() time.Time
+}
+
+func NewBinanceContractMaintenanceMarginTierProxy(
+	leverageBracketUrl string,
+	apiKey string,
+	apiSecret string,
+	requestTimeout time.Duration,
+	pacer venuehttp.RequestPacer,
+	now func() time.Time,
+) *BinanceContractMaintenanceMarginTierProxy {
+	return &BinanceContractMaintenanceMarginTierProxy{
+		leverageBracketUrl: leverageBracketUrl,
+		apiKey:             apiKey,
+		apiSecret:          apiSecret,
+		httpClient:         venuehttp.NewHttpClient(requestTimeout),
+		pacer:              pacer,
+		now:                now,
+	}
+}
+
+func (p *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarginLadders(
+	ctx context.Context,
+) ([]contractmarketdata.ContractMaintenanceMarginLadderVo, error) {
+	if p.apiKey == "" || p.apiSecret == "" {
+		return nil, contractmarketdata.ErrContractAccountCredentialsMissing
+	}
+
+	if err := p.pacer.WaitForTurn(ctx); err != nil {
+		return nil, err
+	}
+
+	response, err := binanceSignedRequest{
+		method:     http.MethodGet,
+		address:    p.leverageBracketUrl,
+		credential: binancetradingkey.TradingKeyCredentialVo{ApiKey: p.apiKey, SecretKey: p.apiSecret},
+	}.sendThrough(ctx, p.httpClient, p.now())
+	if err != nil {
+		return nil, fmt.Errorf("reach contract account source: %w", err)
+	}
+	defer func() { _ = response.Body.Close() }()
+
+	if response.StatusCode == http.StatusUnauthorized || response.StatusCode == http.StatusForbidden {
+		return nil, fmt.Errorf("%w: contract account source answered %d",
+			contractmarketdata.ErrContractAccountCredentialsRefused, response.StatusCode)
+	}
+	if response.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("contract account source answered %d", response.StatusCode)
+	}
+
+	var reportedBrackets []binanceLeverageBracket
+	if decodeError := json.NewDecoder(response.Body).Decode(&reportedBrackets); decodeError != nil {
+		return nil, fmt.Errorf("read contract account source answer: %w",
+			wiretypename.Keep(decodeError, wiretypename.MarketData))
+	}
+
+	ladders := make([]contractmarketdata.ContractMaintenanceMarginLadderVo, 0, len(reportedBrackets))
+	for _, reportedBracket := range reportedBrackets {
+		ladder, convertError := reportedBracket.toContractMaintenanceMarginLadderVo()
+		if convertError != nil {
+			return nil, convertError
+		}
+		ladders = append(ladders, ladder)
+	}
+
+	return ladders, nil
+}
+
+// toContractMaintenanceMarginLadderVo maps the venue's "cum" to the tier's fixed deduction and "initialLeverage" to its
+// maximum leverage.
+func (b binanceLeverageBracket) toContractMaintenanceMarginLadderVo() (
+	contractmarketdata.ContractMaintenanceMarginLadderVo, error,
+) {
+	tiers := make([]contractmarketdata.ContractMaintenanceMarginTierVo, 0, len(b.Brackets))
+	for _, bracket := range b.Brackets {
+		tier := contractmarketdata.ContractMaintenanceMarginTierVo{
+			Tier: bracket.Bracket, MaximumLeverage: bracket.InitialLeverage,
+		}
+		for _, figure := range []struct {
+			name   string
+			number json.Number
+			target *decimal.Decimal
+		}{
+			{"notionalFloor", bracket.NotionalFloor, &tier.NotionalFloor},
+			{"notionalCap", bracket.NotionalCap, &tier.NotionalCap},
+			{"maintMarginRatio", bracket.MaintMarginRatio, &tier.MaintenanceMarginRate},
+			{"cum", bracket.Cum, &tier.MaintenanceAmount},
+		} {
+			value, err := decimal.NewFromString(figure.number.String())
+			if err != nil {
+				return contractmarketdata.ContractMaintenanceMarginLadderVo{}, fmt.Errorf(
+					"read %s of %s from contract account source: %w",
+					figure.name, b.Symbol, err)
+			}
+			*figure.target = value
+		}
+		tiers = append(tiers, tier)
+	}
+
+	return contractmarketdata.ContractMaintenanceMarginLadderVo{Symbol: b.Symbol, Tiers: tiers}, nil
+}

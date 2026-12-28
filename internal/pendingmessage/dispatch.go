@@ -1,0 +1,103 @@
+package pendingmessage
+
+import (
+	"context"
+	"log"
+	"time"
+)
+
+// pendingMessageDispatch is one replica's hold on one queued message while it sends it or gives it up. It holds no
+// business rule; those stay on PendingMessageDomain.
+type pendingMessageDispatch struct {
+	useCase *PendingMessageUseCase
+	message PendingMessageDomain
+}
+
+// claim takes the message at the moment its turn comes, which it hands back; false means another replica has it or the
+// queue could not say.
+func (p pendingMessageDispatch) claim(ctx context.Context) (time.Time, bool) {
+	claimedAt := p.useCase.now()
+
+	claimed, err := p.useCase.pendingMessageRepository.Claim(
+		ctx, p.message.ID(), p.useCase.replicaName, claimedAt,
+		claimedAt.Add(p.useCase.sendTimeout))
+	if err != nil {
+		log.Printf("pending message %d could not be taken: %v", p.message.ID(), err)
+
+		return claimedAt, false
+	}
+	if claimed && p.message.IsBeingSentAgain() {
+		log.Printf("pending message %d is being sent again: the replica sending it never said how it went", p.message.ID())
+	}
+
+	return claimedAt, claimed
+}
+
+// giveUpExpired never sends the message. The signal is forgotten before giving up, so a crash between the two can only
+// cause a resend, never a lost signal.
+func (p pendingMessageDispatch) giveUpExpired(ctx context.Context, claimedAt time.Time) {
+	if roundDueAt, speaksForARound := p.message.RoundDueAt(); speaksForARound && p.message.ForgetsSignalWhenAbandoned() {
+		if err := p.useCase.sentSignalForgetter.ForgetSentSignal(
+			ctx, p.message.StrategyBotID(), p.message.Symbol(), roundDueAt); err != nil {
+			log.Printf("pending message %d expired but its bot could not forget the signal: %v", p.message.ID(), err)
+
+			return
+		}
+	}
+
+	if p.abandon(ctx, PendingMessageAbandonedExpired, claimedAt) {
+		log.Printf("pending message %d given up: not sent before it stopped mattering", p.message.ID())
+	}
+}
+
+// send makes one attempt, settles the message by what came of it, and reports whether it arrived.
+func (p pendingMessageDispatch) send(ctx context.Context) bool {
+	deliveryResult, err := p.useCase.telegramDeliveryUseCase.DeliverPendingMessage(
+		ctx, p.message.RecipientUserID(), p.message.Text())
+	settledAt := p.useCase.now()
+	outcome := p.message.AfterAttempt(deliveryResult, err, settledAt)
+
+	switch outcome.Kind {
+	case PendingMessageAttemptSent:
+		if markError := p.useCase.pendingMessageRepository.MarkSent(
+			ctx, p.message.ID(), p.useCase.replicaName, settledAt); markError != nil {
+			// Left sending, so it is sent again once the claim runs out: a repeat beats a silent loss.
+			log.Printf("pending message %d was sent but could not be marked so: %v", p.message.ID(), markError)
+		}
+
+		return true
+	case PendingMessageAttemptRefused:
+		if haltError := p.useCase.strategyBotHalter.HaltForRefusedMessage(
+			ctx, p.message.StrategyBotID(), outcome.AbandonReason, settledAt); haltError != nil {
+			log.Printf("pending message %d was refused but its bot could not be halted: %v", p.message.ID(), haltError)
+
+			return false
+		}
+
+		if p.abandon(ctx, outcome.AbandonReason, settledAt) {
+			log.Printf("pending message %d given up and its bot halted: %s", p.message.ID(), outcome.AbandonReason)
+		}
+	default:
+		if rescheduleError := p.useCase.pendingMessageRepository.Reschedule(
+			ctx, p.message.ID(), p.useCase.replicaName, outcome.AttemptCount,
+			outcome.NextAttemptAt); rescheduleError != nil {
+			log.Printf("pending message %d could not be put back to wait: %v", p.message.ID(), rescheduleError)
+		}
+	}
+
+	return false
+}
+
+// abandon settles the message as never to be sent and reports whether that was written.
+func (p pendingMessageDispatch) abandon(
+	ctx context.Context, reason PendingMessageAbandonReasonVo, settledAt time.Time,
+) bool {
+	if err := p.useCase.pendingMessageRepository.Abandon(
+		ctx, p.message.ID(), p.useCase.replicaName, reason, settledAt); err != nil {
+		log.Printf("pending message %d could not be given up: %v", p.message.ID(), err)
+
+		return false
+	}
+
+	return true
+}

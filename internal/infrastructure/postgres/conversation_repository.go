@@ -1,0 +1,233 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
+)
+
+// The association names are kept in one place so every read preloads exchanges the same way.
+const (
+	conversationTurnsAssociation         = "Turns"
+	conversationTurnQueriesAssociation   = "Turns.Queries"
+	conversationTurnRevisionsAssociation = "Turns.PendingRevisions"
+)
+
+type ConversationRepository struct {
+	database *gorm.DB
+}
+
+func NewConversationRepository(database *gorm.DB) *ConversationRepository {
+	return &ConversationRepository{database: database}
+}
+
+func (r *ConversationRepository) Save(
+	ctx context.Context, conversation assistant.Conversation,
+) (assistant.Conversation, error) {
+	result := r.database.WithContext(ctx).Create(&conversation)
+	if result.Error != nil {
+		return assistant.Conversation{}, fmt.Errorf("save conversation: %w", result.Error)
+	}
+
+	return conversation, nil
+}
+
+// AppendTurn bumps the conversation's last-active time first, treating zero affected rows as not found to avoid a race
+// with deletion, and returns the created row by its own ID rather than re-reading the last turn.
+func (r *ConversationRepository) AppendTurn(
+	ctx context.Context, conversationId uint, turn assistant.AssistantTurn,
+) (assistant.AssistantTurn, error) {
+	appendedTurn := assistant.AssistantTurn{}
+
+	err := r.database.WithContext(ctx).Transaction(
+		func(transaction *gorm.DB) error {
+			moved := transaction.
+				Model(&assistant.Conversation{ID: conversationId}).
+				Update("last_active_at", turn.CreatedAt)
+			if moved.Error != nil {
+				return moved.Error
+			}
+			if moved.RowsAffected == 0 {
+				return assistant.ConversationNotFound(conversationId)
+			}
+
+			turn.ConversationID = conversationId
+			created := transaction.Create(&turn)
+			if violatesUniqueIndex(created.Error, AssistantTurnOneRunningPerConversationIndex) {
+				return assistant.AssistantAnswerInProgress()
+			}
+			if created.Error != nil {
+				return created.Error
+			}
+
+			appendedTurn = turn
+
+			return nil
+		})
+
+	// Wrapped here rather than per statement because the transaction itself can fail before any statement runs.
+	if err != nil {
+		if errors.Is(err, assistant.ErrConversationNotFound) ||
+			errors.Is(err, assistant.ErrAssistantAnswerInProgress) {
+			return assistant.AssistantTurn{}, err
+		}
+
+		return assistant.AssistantTurn{}, fmt.Errorf("append conversation turn: %w", err)
+	}
+
+	return appendedTurn, nil
+}
+
+// CompleteTurn updates only the settling columns, so the question and its timestamp are not blanked, and creates the
+// query records in the same transaction.
+func (r *ConversationRepository) CompleteTurn(
+	ctx context.Context, turn assistant.AssistantTurn,
+) error {
+	err := r.database.WithContext(ctx).Transaction(
+		func(transaction *gorm.DB) error {
+			completed := transaction.
+				Model(&assistant.AssistantTurn{ID: turn.ID}).
+				Select(
+					"answer", "status", "failure_reason",
+					"usage", "query_count", "stopped_at_query_limit",
+				).
+				Updates(assistant.AssistantTurn{
+					Answer:              turn.Answer,
+					Status:              turn.Status,
+					FailureReason:       turn.FailureReason,
+					Usage:               turn.Usage,
+					QueryCount:          turn.QueryCount,
+					StoppedAtQueryLimit: turn.StoppedAtQueryLimit,
+				})
+			if completed.Error != nil {
+				return completed.Error
+			}
+			// Name the turn, not the conversation, since a completion carries no conversation ID.
+			if completed.RowsAffected == 0 {
+				return assistant.AssistantTurnNotFound(turn.ID)
+			}
+
+			if len(turn.Queries) == 0 {
+				return nil
+			}
+
+			queries := make([]assistant.AssistantQueryRecord, 0, len(turn.Queries))
+			for _, query := range turn.Queries {
+				query.AssistantTurnID = turn.ID
+				queries = append(queries, query)
+			}
+
+			return transaction.Create(&queries).Error
+		})
+
+	if err != nil {
+		if errors.Is(err, assistant.ErrConversationNotFound) {
+			return err
+		}
+
+		return fmt.Errorf("complete conversation turn: %w", err)
+	}
+
+	return nil
+}
+
+// FailRunningTurnsOutside fails, in one statement, every running turn left by a replica no longer alive.
+func (r *ConversationRepository) FailRunningTurnsOutside(
+	ctx context.Context, liveReplicaNames []string, reason string,
+) (int, error) {
+	// A replica still alive is still writing its own; GORM's IN clause takes its values loosely typed.
+	liveReplicaValues := make([]any, 0, len(liveReplicaNames))
+	for _, liveReplicaName := range liveReplicaNames {
+		liveReplicaValues = append(liveReplicaValues, liveReplicaName)
+	}
+
+	swept := r.database.WithContext(ctx).
+		Model(&assistant.AssistantTurn{}).
+		Where(clause.Eq{Column: "status", Value: string(assistant.AssistantTurnRunning)}).
+		Where(clause.Not(clause.IN{Column: "replica_name", Values: liveReplicaValues})).
+		Select("status", "failure_reason").
+		Updates(assistant.AssistantTurn{
+			Status:        string(assistant.AssistantTurnFailed),
+			FailureReason: reason,
+		})
+	if swept.Error != nil {
+		return 0, fmt.Errorf("fail running conversation turns: %w", swept.Error)
+	}
+
+	return int(swept.RowsAffected), nil
+}
+
+func (r *ConversationRepository) FindByID(
+	ctx context.Context, id uint,
+) (assistant.Conversation, error) {
+	conversation := assistant.Conversation{}
+
+	result := r.database.WithContext(ctx).
+		Preload(conversationTurnsAssociation, orderedByIdentifier).
+		Preload(conversationTurnQueriesAssociation, func(queryRecords *gorm.DB) *gorm.DB {
+			return queryRecords.Order(clause.OrderByColumn{Column: clause.Column{Name: "sequence"}})
+		}).
+		Preload(conversationTurnRevisionsAssociation, orderedByIdentifier).
+		First(&conversation, id)
+	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+		return assistant.Conversation{}, assistant.ConversationNotFound(id)
+	}
+	if result.Error != nil {
+		return assistant.Conversation{}, fmt.Errorf("find conversation: %w", result.Error)
+	}
+
+	return conversation, nil
+}
+
+// ListByOwner returns conversations most recently active first, preloading turns for message counts but not their
+// queries.
+func (r *ConversationRepository) ListByOwner(
+	ctx context.Context, ownerID uint,
+) ([]assistant.Conversation, error) {
+	conversations := make([]assistant.Conversation, 0)
+
+	result := r.database.WithContext(ctx).
+		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
+		Preload(conversationTurnsAssociation, orderedByIdentifier).
+		Order(clause.OrderByColumn{Column: clause.Column{Name: "last_active_at"}, Desc: true}).
+		Find(&conversations)
+	if result.Error != nil {
+		return nil, fmt.Errorf("find conversations: %w", result.Error)
+	}
+
+	return conversations, nil
+}
+
+// SumUsageBetween sums usage in [start, end) in code rather than SQL, which keeps to the typed API and is bounded by
+// the daily allowance.
+func (r *ConversationRepository) SumUsageBetween(
+	ctx context.Context, from time.Time, to time.Time,
+) (int, error) {
+	usages := make([]int, 0)
+
+	result := r.database.WithContext(ctx).
+		Model(&assistant.AssistantTurn{}).
+		Where(clause.Gte{Column: "created_at", Value: from}).
+		Where(clause.Lt{Column: "created_at", Value: to}).
+		Pluck("usage", &usages)
+	if result.Error != nil {
+		return 0, fmt.Errorf("sum assistant usage: %w", result.Error)
+	}
+
+	total := 0
+	for _, usage := range usages {
+		total += usage
+	}
+
+	return total, nil
+}
+
+func orderedByIdentifier(database *gorm.DB) *gorm.DB {
+	return database.Order(clause.OrderByColumn{Column: clause.Column{Name: "id"}})
+}

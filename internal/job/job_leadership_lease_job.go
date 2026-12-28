@@ -4,8 +4,6 @@ import (
 	"context"
 	"log"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/application"
 )
 
 // JobLeadershipLeaseJob keeps this replica's claim on duty fresh; it never gives the duty back on Stop,
@@ -15,13 +13,13 @@ type JobLeadershipLeaseJob struct {
 }
 
 func NewJobLeadershipLeaseJob(
-	jobLeadershipApplication *application.JobLeadershipApplication, interval time.Duration,
+	jobLeadershipUseCase IJobLeadershipRenewer, interval time.Duration,
 ) *JobLeadershipLeaseJob {
 	return &JobLeadershipLeaseJob{repeatingRound: newRepeatingRound(interval,
-		func(executionContext context.Context) {
-			change, renewError := jobLeadershipApplication.RenewLeadership(executionContext)
-			if renewError != nil {
-				log.Printf("job leadership could not be renewed: %v", renewError)
+		func(ctx context.Context) {
+			change, err := jobLeadershipUseCase.Renew(ctx)
+			if err != nil {
+				log.Printf("job leadership could not be renewed: %v", err)
 			}
 			if change.Gained {
 				log.Printf("job leadership gained: this replica now runs the once-per-system jobs")

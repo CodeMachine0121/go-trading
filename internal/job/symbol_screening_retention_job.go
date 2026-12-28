@@ -4,8 +4,6 @@ import (
 	"context"
 	"log"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/application"
 )
 
 // SymbolScreeningRetentionInterval is hourly: runs are kept for months and data for weeks.
@@ -17,18 +15,15 @@ type SymbolScreeningRetentionJob struct {
 }
 
 func NewSymbolScreeningRetentionJob(
-	screeningApplication *application.SymbolScreeningApplication,
-	jobLeadershipApplication *application.JobLeadershipApplication,
+	screeningRuns IExpiredSymbolScreeningDeleter,
+	jobLeadershipUseCase IJobLeadershipReader,
 	interval time.Duration,
 ) *SymbolScreeningRetentionJob {
-	return &SymbolScreeningRetentionJob{repeatingRound: newRepeatingRound(interval,
-		func(executionContext context.Context) {
-			if !jobLeadershipApplication.IsLeader() {
-				return
-			}
-			deletedRuns, deletedMarketData, deleteError := screeningApplication.DeleteExpired(executionContext)
-			if deleteError != nil {
-				log.Printf("expired symbol screening data could not be cleared: %v", deleteError)
+	return &SymbolScreeningRetentionJob{repeatingRound: newRepeatingRoundOnDuty(jobLeadershipUseCase, interval,
+		func(ctx context.Context) {
+			deletedRuns, deletedMarketData, err := screeningRuns.DeleteExpired(ctx)
+			if err != nil {
+				log.Printf("expired symbol screening data could not be cleared: %v", err)
 				return
 			}
 			if deletedRuns > 0 || deletedMarketData > 0 {

@@ -1,0 +1,78 @@
+package tradingsymbol
+
+import (
+	"context"
+
+	"github.com/CodeMachine0121/go-trading/internal/market"
+)
+
+// ITradingSymbolRepository stores and retrieves the markets the system knows about.
+type ITradingSymbolRepository interface {
+	// List is ordered by name.
+	List(ctx context.Context) ([]TradingSymbol, error)
+	// ListWatched is ordered by registration time (how follow-limited markets allocate places), ties broken by name.
+	ListWatched(ctx context.Context) ([]TradingSymbol, error)
+	// FindBySymbol returns false when nobody registered the symbol.
+	FindBySymbol(ctx context.Context, symbol string) (TradingSymbol, bool, error)
+	// Save replaces any symbol with the same name, making re-adding a no-op.
+	Save(ctx context.Context, tradingSymbol TradingSymbol) error
+	// RegisterAll ignores already-registered symbols so concurrent migrations do not fail.
+	RegisterAll(ctx context.Context, tradingSymbols []TradingSymbol) error
+}
+
+// IContractTradingSymbolRepository is separate from ITradingSymbolRepository because the same name (e.g. BTCUSDT) is a
+// different instrument on each venue.
+type IContractTradingSymbolRepository interface {
+	List(ctx context.Context) ([]ContractTradingSymbol, error)
+	// ListWatched is re-read every round so watch changes take effect without a restart.
+	ListWatched(ctx context.Context) ([]ContractTradingSymbol, error)
+	// FindBySymbol returns false when nobody registered the contract.
+	FindBySymbol(
+		ctx context.Context, symbol string,
+	) (ContractTradingSymbol, bool, error)
+	// Save leaves the stored trading specification unchanged when the contract carries none.
+	Save(ctx context.Context, contractTradingSymbol ContractTradingSymbol) error
+	// SaveTradingSpecifications writes only specifications, leaving watch state alone, and never creates unregistered
+	// contracts.
+	SaveTradingSpecifications(
+		ctx context.Context, contractTradingSymbols []ContractTradingSymbol,
+	) error
+	// RegisterAll inserts unregistered contracts and skips existing rows without altering watch state or
+	// specifications.
+	RegisterAll(
+		ctx context.Context, contractTradingSymbols []ContractTradingSymbol,
+	) error
+	// ListBySymbols reads several contracts in one call; unregistered symbols are simply absent and an empty list reads
+	// nothing.
+	ListBySymbols(
+		ctx context.Context, symbols []string,
+	) ([]ContractTradingSymbol, error)
+}
+
+// ISymbolLookupProxy validates a symbol against the market so typos are refused up front, returning the venue's listing
+// (including its display name). An unknown symbol is an unlisted result, not an error; an error means the market could
+// not be reached.
+type ISymbolLookupProxy interface {
+	LookUpSymbol(
+		ctx context.Context, market market.MarketVo, symbol string,
+	) (SymbolListingVo, error)
+}
+
+// IContractSymbolLookupProxy takes no market because it serves exactly one venue.
+type IContractSymbolLookupProxy interface {
+	LookUpSymbol(ctx context.Context, symbol string) (ContractSymbolListingVo, error)
+	// FetchTradingSpecifications omits contracts the venue no longer lists as followable.
+	FetchTradingSpecifications(ctx context.Context) ([]ContractTradingSpecificationVo, error)
+}
+
+// IKCandleSymbolLister names the symbols the system holds spot K candles of.
+type IKCandleSymbolLister interface {
+	// ListDistinctSymbols returns each symbol with stored candles once, ordered by name.
+	ListDistinctSymbols(ctx context.Context) ([]string, error)
+}
+
+// IContractKCandleSymbolLister names the symbols the system holds contract K candles of.
+type IContractKCandleSymbolLister interface {
+	// ListDistinctSymbols returns each symbol with stored candles once, ordered by name.
+	ListDistinctSymbols(ctx context.Context) ([]string, error)
+}

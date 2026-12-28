@@ -1,0 +1,24 @@
+package backtest
+
+import (
+	"fmt"
+)
+
+// ParameterSweepTrialDomain is one cell that will run, judged before the sweep is accepted.
+type ParameterSweepTrialDomain struct {
+	request BacktestRunRequestDto
+	// description says which value or combination is refused when the cell is.
+	description string
+}
+
+func NewParameterSweepTrialDomain(request BacktestRunRequestDto, description string) ParameterSweepTrialDomain {
+	return ParameterSweepTrialDomain{request: request, description: description}
+}
+
+func (p ParameterSweepTrialDomain) Request() BacktestRunRequestDto {
+	return p.request
+}
+
+func (p ParameterSweepTrialDomain) RefusedFor(refusal error) error {
+	return fmt.Errorf("%w: %s——%w", ErrParameterSweepInvalid, p.description, refusal)
+}

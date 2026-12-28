@@ -1,0 +1,70 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
+	"github.com/CodeMachine0121/go-trading/internal/user"
+)
+
+type ConnectorAuthorizationCodeRepository struct {
+	database *gorm.DB
+}
+
+func NewConnectorAuthorizationCodeRepository(database *gorm.DB) *ConnectorAuthorizationCodeRepository {
+	return &ConnectorAuthorizationCodeRepository{database: database}
+}
+
+func (r *ConnectorAuthorizationCodeRepository) FindByDigest(
+	ctx context.Context, codeDigest string,
+) (connectorauthorization.ConnectorAuthorizationCode, error) {
+	authorizationCode := connectorauthorization.ConnectorAuthorizationCode{}
+
+	result := r.database.WithContext(ctx).
+		Where(clause.Eq{Column: "code_digest", Value: codeDigest}).
+		First(&authorizationCode)
+	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+		return connectorauthorization.ConnectorAuthorizationCode{}, connectorauthorization.ErrConnectorAuthorizationCodeNotFound
+	}
+	if result.Error != nil {
+		return connectorauthorization.ConnectorAuthorizationCode{}, fmt.Errorf(
+			"find connector authorization code: %w", result.Error)
+	}
+
+	return authorizationCode, nil
+}
+
+func (r *ConnectorAuthorizationCodeRepository) Redeem(
+	ctx context.Context, codeID uint, session user.Session,
+) (user.Session, error) {
+	err := r.database.WithContext(ctx).Transaction(
+		func(transaction *gorm.DB) error {
+			redeemed := transaction.
+				Model(&connectorauthorization.ConnectorAuthorizationCode{}).
+				Where(clause.Eq{Column: "id", Value: codeID}).
+				Where(clause.Eq{Column: "session_chain_id", Value: ""}).
+				Update("session_chain_id", session.ChainID)
+			if redeemed.Error != nil {
+				return fmt.Errorf("redeem connector authorization code: %w", redeemed.Error)
+			}
+			if redeemed.RowsAffected == 0 {
+				return connectorauthorization.ErrConnectorAuthorizationCodeAlreadyRedeemed
+			}
+
+			if created := transaction.Create(&session); created.Error != nil {
+				return fmt.Errorf("save connector session: %w", created.Error)
+			}
+
+			return nil
+		})
+	if err != nil {
+		return user.Session{}, err
+	}
+
+	return session, nil
+}
