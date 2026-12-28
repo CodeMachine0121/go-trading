@@ -448,15 +448,37 @@ func TestNewPasswordChangeDomainRefusesANewPasswordThatBreaksARule(t *testing.T)
 	}
 }
 
-// Reusing the same password would leave the user believing it changed.
-func TestNewPasswordChangeDomainRefusesANewPasswordIdenticalToTheCurrentOne(t *testing.T) {
-	_, err := NewPasswordChangeDomain(PasswordChangeDto{
-		CurrentPassword: "correct horse",
-		NewPassword:     "correct horse",
-	})
+func TestPasswordChangeDomain_RefusesARepeatedPassword(t *testing.T) {
+	testCases := []struct {
+		name             string
+		repeatedPassword string
+		wantMessage      string
+	}{
+		{
+			// Reusing the same password would leave the user believing it changed.
+			name:             "an acceptable password is refused as a repeat",
+			repeatedPassword: "correct horse",
+			wantMessage:      "新密碼不得與目前的密碼相同",
+		},
+		{
+			// The unacceptable-password refusal wins over the repeat, since it must be fixed either way.
+			name:             "an unacceptable password is refused as unacceptable first",
+			repeatedPassword: "short",
+			wantMessage:      "密碼至少要 8 個字元",
+		},
+	}
 
-	require.ErrorIs(t, err, ErrUserValidation)
-	assert.Contains(t, err.Error(), "新密碼不得與目前的密碼相同")
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := NewPasswordChangeDomain(PasswordChangeDto{
+				CurrentPassword: testCase.repeatedPassword,
+				NewPassword:     testCase.repeatedPassword,
+			})
+
+			require.ErrorIs(t, err, ErrUserValidation)
+			assert.Contains(t, err.Error(), testCase.wantMessage)
+		})
+	}
 }
 
 // Passwords are compared exactly, so a case-only difference is a real change.
@@ -468,17 +490,6 @@ func TestNewPasswordChangeDomainTreatsADifferenceInCaseAsADifferentPassword(t *t
 
 	require.NoError(t, err)
 	assert.Equal(t, "Correct horse", passwordChange.NewPassword())
-}
-
-// The unacceptable-password refusal wins over the repeat, since it must be fixed either way.
-func TestNewPasswordChangeDomainReportsAnUnacceptableNewPasswordBeforeItReportsARepeat(t *testing.T) {
-	_, err := NewPasswordChangeDomain(PasswordChangeDto{
-		CurrentPassword: "short",
-		NewPassword:     "short",
-	})
-
-	require.ErrorIs(t, err, ErrUserValidation)
-	assert.Contains(t, err.Error(), "密碼至少要 8 個字元")
 }
 
 // The current password isn't judged by today's rules, which would lock out users whose password predates a rule change.

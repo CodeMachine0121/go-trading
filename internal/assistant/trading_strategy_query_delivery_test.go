@@ -156,19 +156,47 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenTheNameIsTake
 	assert.Contains(t, err.Error(), "動能追蹤")
 }
 
-func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenAConditionNamesAnUndeclaredLabel(t *testing.T) {
-	// An undeclared source is the most likely assistant mistake, and the error tells it what to declare.
-	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
-
-	_, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, `{
+func TestTradingStrategyCreateAssistantQuery_NamesWhatWasNotDeclaredWhenItRefuses(t *testing.T) {
+	testCases := []struct {
+		name      string
+		arguments string
+		wantName  string
+	}{
+		{
+			// An undeclared source is the most likely assistant mistake, and the error tells it what to declare.
+			name: "a condition names an undeclared label",
+			arguments: `{
       "name": "動能追蹤",
       "signalSources": [{"label": "A", "strategyScriptId": 9, "aggregationInterval": "1h"}],
       "buyCondition": {"sourceLabel": "C", "signal": "buy"},
       "sellCondition": {"sourceLabel": "A", "signal": "sell"}
-    }`)
+    }`,
+			wantName: "C",
+		},
+		{
+			// An undeclared knob is refused at save time by name, rather than failing when the script runs.
+			name: "a source sets a knob nobody declared",
+			arguments: `{
+      "name": "動能追蹤",
+      "signalSources": [{"label": "A", "strategyScriptId": 9, "aggregationInterval": "1h",
+        "parameterValues": [{"name": "這支腳本沒宣告過的參數", "value": 3}]}],
+      "buyCondition": {"sourceLabel": "A", "signal": "buy"},
+      "sellCondition": {"sourceLabel": "A", "signal": "sell"}
+    }`,
+			wantName: "這支腳本沒宣告過的參數",
+		},
+	}
 
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "C")
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newTradingStrategyAssistantQueriesUnderTest(t)
+
+			_, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
+
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.wantName)
+		})
+	}
 }
 
 func TestTradingStrategyCreateAssistantQueryRefusesArgumentsThatAreNotJson(t *testing.T) {
@@ -349,22 +377,6 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 		t.Context(), assistantOrigin, aWellFormedTradingStrategyArgument)
 
 	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
-}
-
-func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceSetsAKnobNobodyDeclared(t *testing.T) {
-	// An undeclared knob is refused at save time by name, rather than failing when the script runs.
-	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
-
-	_, err := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, `{
-      "name": "動能追蹤",
-      "signalSources": [{"label": "A", "strategyScriptId": 9, "aggregationInterval": "1h",
-        "parameterValues": [{"name": "這支腳本沒宣告過的參數", "value": 3}]}],
-      "buyCondition": {"sourceLabel": "A", "signal": "buy"},
-      "sellCondition": {"sourceLabel": "A", "signal": "sell"}
-    }`)
-
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "這支腳本沒宣告過的參數")
 }
 
 // The schema offers no trading mode, since any choice would be refused.

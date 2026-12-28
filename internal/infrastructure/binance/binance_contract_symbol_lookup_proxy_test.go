@@ -35,24 +35,28 @@ func noFundingIntervals(t *testing.T) string {
 	return servedBy(t, "[]")
 }
 
-func TestContractSymbolLookupFindsAListedContract(t *testing.T) {
-	lookupProxy := NewBinanceContractSymbolLookupProxy(
-		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
+func TestBinanceContractSymbolLookupProxy_FindsAContractAnyoneCanFollow(t *testing.T) {
+	testCases := []struct {
+		name   string
+		symbol string
+	}{
+		{name: "a listed contract", symbol: "BTCUSDT"},
+		{name: "a contract that only this venue has", symbol: "1000PEPEUSDT"},
+		// Gold, silver and share perpetuals carry the same no-delivery date as crypto ones and are followable.
+		{name: "a perpetual on a traditional finance underlying", symbol: "XAUUSDT"},
+	}
 
-	listing, err := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			lookupProxy := NewBinanceContractSymbolLookupProxy(
+				servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-	require.NoError(t, err)
-	assert.True(t, listing.IsListed)
-}
+			listing, err := lookupProxy.LookUpSymbol(t.Context(), testCase.symbol)
 
-func TestContractSymbolLookupFindsAContractThatOnlyThisVenueHas(t *testing.T) {
-	lookupProxy := NewBinanceContractSymbolLookupProxy(
-		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
-
-	listing, err := lookupProxy.LookUpSymbol(t.Context(), "1000PEPEUSDT")
-
-	require.NoError(t, err)
-	assert.True(t, listing.IsListed)
+			require.NoError(t, err)
+			assert.True(t, listing.IsListed)
+		})
+	}
 }
 
 func TestContractSymbolLookupRejectsAnUnlistedContractDespiteASuccessfulAnswer(t *testing.T) {
@@ -65,15 +69,35 @@ func TestContractSymbolLookupRejectsAnUnlistedContractDespiteASuccessfulAnswer(t
 	assert.False(t, listing.IsListed)
 }
 
-func TestContractSymbolLookupDoesNotTreatALookAlikeNameAsAMatch(t *testing.T) {
-	lookupProxy := NewBinanceContractSymbolLookupProxy(
-		servedBy(t, `{"symbols":[{"symbol":"1000SHIBUSDT","status":"TRADING","contractType":"PERPETUAL"}]}`),
-		noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
+func TestBinanceContractSymbolLookupProxy_DoesNotListWhatTheOnlyContractIsNot(t *testing.T) {
+	testCases := []struct {
+		name      string
+		catalogue string
+		symbol    string
+	}{
+		{
+			name:      "a look-alike name",
+			catalogue: `{"symbols":[{"symbol":"1000SHIBUSDT","status":"TRADING","contractType":"PERPETUAL"}]}`,
+			symbol:    "SHIBUSDT",
+		},
+		{
+			name:      "a kind it does not recognise",
+			catalogue: `{"symbols":[{"symbol":"NEWUSDT","status":"TRADING","contractType":"SOMETHING_NEW"}]}`,
+			symbol:    "NEWUSDT",
+		},
+	}
 
-	listing, err := lookupProxy.LookUpSymbol(t.Context(), "SHIBUSDT")
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			lookupProxy := NewBinanceContractSymbolLookupProxy(
+				servedBy(t, testCase.catalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
-	require.NoError(t, err)
-	assert.False(t, listing.IsListed)
+			listing, err := lookupProxy.LookUpSymbol(t.Context(), testCase.symbol)
+
+			require.NoError(t, err)
+			assert.False(t, listing.IsListed)
+		})
+	}
 }
 
 func TestContractSymbolLookupSaysSoWhenTheSourceRefuses(t *testing.T) {
@@ -128,17 +152,6 @@ func TestContractSymbolLookupSaysSoWhenTheAddressCannotBeTurnedIntoARequest(t *t
 	assert.ErrorContains(t, err, "reach contract market source")
 }
 
-func TestContractSymbolLookupAcceptsAPerpetualOnATraditionalFinanceUnderlying(t *testing.T) {
-	// Gold, silver and share perpetuals carry the same no-delivery date as crypto ones and are followable.
-	lookupProxy := NewBinanceContractSymbolLookupProxy(
-		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
-
-	listing, err := lookupProxy.LookUpSymbol(t.Context(), "XAUUSDT")
-
-	require.NoError(t, err)
-	assert.True(t, listing.IsListed)
-}
-
 func TestContractSymbolLookupRefusesAContractNobodyCouldFollow(t *testing.T) {
 	testCases := []struct {
 		name   string
@@ -159,17 +172,6 @@ func TestContractSymbolLookupRefusesAContractNobodyCouldFollow(t *testing.T) {
 			assert.False(t, listing.IsListed)
 		})
 	}
-}
-
-func TestContractSymbolLookupRefusesAKindItDoesNotRecognise(t *testing.T) {
-	lookupProxy := NewBinanceContractSymbolLookupProxy(
-		servedBy(t, `{"symbols":[{"symbol":"NEWUSDT","status":"TRADING","contractType":"SOMETHING_NEW"}]}`),
-		noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
-
-	listing, err := lookupProxy.LookUpSymbol(t.Context(), "NEWUSDT")
-
-	require.NoError(t, err)
-	assert.False(t, listing.IsListed)
 }
 
 // catalogueWithSpecifications has filters of several kinds and the maintenance margin as a percentage.

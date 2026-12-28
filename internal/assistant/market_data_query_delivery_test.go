@@ -452,24 +452,31 @@ func TestIndicatorCalculationAssistantQueryRunsTheStrategyScriptItNames(t *testi
 	assert.Contains(t, outcome, `"resultType":"floatList"`)
 }
 
-func TestIndicatorCalculationAssistantQueryRefusesNamingAStrategyScriptAndSendingAnAlgorithm(t *testing.T) {
-	// Sending both a named script and an algorithm is refused rather than silently picking one; the refusal lands
-	// before anything is read.
-	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
+func TestIndicatorCalculationAssistantQuery_RefusesAnythingButOneScriptOrOneAlgorithm(t *testing.T) {
+	testCases := []struct {
+		name      string
+		arguments string
+	}{
+		{
+			// Sending both is refused rather than silently picking one; the refusal lands before anything is read.
+			name:      "both a strategy script and an algorithm",
+			arguments: `{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","strategyScriptId":1,"script":"func Other() {}"}`,
+		},
+		{
+			name:      "neither a strategy script nor an algorithm",
+			arguments: `{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z"}`,
+		},
+	}
 
-	_, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
-		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","strategyScriptId":1,"script":"func Other() {}"}`)
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
 
-	require.ErrorIs(t, err, strategyscript.ErrRunSubjectAmbiguous)
-}
+			_, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
 
-func TestIndicatorCalculationAssistantQueryRefusesNeitherAStrategyScriptNorAnAlgorithm(t *testing.T) {
-	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
-
-	_, err := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
-		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z"}`)
-
-	require.ErrorIs(t, err, strategyscript.ErrRunSubjectAmbiguous)
+			require.ErrorIs(t, err, strategyscript.ErrRunSubjectAmbiguous)
+		})
+	}
 }
 
 func TestIndicatorCalculationAssistantQueryReadsUpToTheMomentItWasGiven(t *testing.T) {

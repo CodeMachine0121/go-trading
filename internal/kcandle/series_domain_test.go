@@ -149,16 +149,43 @@ func TestNewKCandleSeriesQueryDomainAcceptsARangeThatFitsTheLimit(t *testing.T) 
 	}
 }
 
-func TestNewKCandleSeriesQueryDomainRefusesARangeCutIntoTooManyBuckets(t *testing.T) {
-	_, err := NewKCandleSeriesQueryDomain(KCandleSeriesQueryDto{
-		Symbol:    "BTCUSDT",
-		StartTime: testsupport.MustParseTime(t, "2026-09-02T00:00:00Z"),
-		EndTime:   testsupport.MustParseTime(t, "2026-09-05T11:25:00Z"),
-		Interval:  "5m",
-	}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
+func TestKCandleSeriesQueryDomain_RefusesAnIntervalThatCannotCutTheRange(t *testing.T) {
+	testCases := []struct {
+		name        string
+		startTime   string
+		endTime     string
+		interval    string
+		wantMessage string
+	}{
+		{
+			name:        "too many buckets",
+			startTime:   "2026-09-02T00:00:00Z",
+			endTime:     "2026-09-05T11:25:00Z",
+			interval:    "5m",
+			wantMessage: "時間區間過大，請縮小區間；若指定了彙總刻度，也可以改用更長的一種（單次最多 1000 根）",
+		},
+		{
+			name:        "an interval nobody offers",
+			startTime:   "2026-09-02T10:00:00Z",
+			endTime:     "2026-09-02T11:00:00Z",
+			interval:    "7m",
+			wantMessage: "彙總刻度只能是",
+		},
+	}
 
-	require.ErrorIs(t, err, ErrKCandleValidation)
-	assert.Contains(t, err.Error(), "時間區間過大，請縮小區間；若指定了彙總刻度，也可以改用更長的一種（單次最多 1000 根）")
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := NewKCandleSeriesQueryDomain(KCandleSeriesQueryDto{
+				Symbol:    "BTCUSDT",
+				StartTime: testsupport.MustParseTime(t, testCase.startTime),
+				EndTime:   testsupport.MustParseTime(t, testCase.endTime),
+				Interval:  testCase.interval,
+			}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
+
+			require.ErrorIs(t, err, ErrKCandleValidation)
+			assert.Contains(t, err.Error(), testCase.wantMessage)
+		})
+	}
 }
 
 func TestNewKCandleSeriesQueryDomainRefusesWhatTheRangeQueryAlreadyRefuses(t *testing.T) {
@@ -194,18 +221,6 @@ func TestNewKCandleSeriesQueryDomainRefusesWhatTheRangeQueryAlreadyRefuses(t *te
 			assert.Contains(t, err.Error(), testCase.expectedMessageFragment)
 		})
 	}
-}
-
-func TestNewKCandleSeriesQueryDomainRefusesAnIntervalNobodyOffers(t *testing.T) {
-	_, err := NewKCandleSeriesQueryDomain(KCandleSeriesQueryDto{
-		Symbol:    "BTCUSDT",
-		StartTime: testsupport.MustParseTime(t, "2026-09-02T10:00:00Z"),
-		EndTime:   testsupport.MustParseTime(t, "2026-09-02T11:00:00Z"),
-		Interval:  "7m",
-	}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
-
-	require.ErrorIs(t, err, ErrKCandleValidation)
-	assert.Contains(t, err.Error(), "彙總刻度只能是")
 }
 
 func TestNewKCandleSeriesQueryDomainDeclaringNoIntervalMeansOneMinute(t *testing.T) {

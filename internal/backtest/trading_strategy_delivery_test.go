@@ -236,63 +236,38 @@ func TestTradingStrategyBacktestRouterAtTheOwnerLimit(t *testing.T) {
 		response.Body.String())
 }
 
-// Another mode is refused here too, since an undeclared field would otherwise be silently dropped and a spot result
-// returned.
-func TestTradingStrategyBacktestRouterRefusesAnotherSetOfRules(t *testing.T) {
-	fixture := newTradingStrategyBacktestRouterUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
-		Return(aRoutedTradingStrategy("1h"), nil).Once()
+// What belongs to a contract is refused by name, since an undeclared field would otherwise be silently dropped and a
+// spot result returned. A script replay goes through the same gate and answers with the same words.
+func TestTradingStrategyBacktestHandler_RefusesWhatOnlyAContractHas(t *testing.T) {
+	testCases := []struct {
+		name          string
+		contractField string
+		wantMessage   string
+	}{
+		{name: "another set of rules", contractField: `"tradingMode":"longShort"`, wantMessage: "只重演現貨"},
+		{name: "borrowing", contractField: `"leverage":"5"`, wantMessage: "沒有人借錢給你"},
+		{name: "a maintenance margin rate", contractField: `"maintenanceMarginRate":"0.5"`, wantMessage: "沒有維持保證金率"},
+	}
 
-	response := fixture.send("/trading-strategies/11/backtests", `{
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newTradingStrategyBacktestRouterUnderTest(t)
+			fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
+				Return(aRoutedTradingStrategy("1h"), nil).Once()
+
+			response := fixture.send("/trading-strategies/11/backtests", `{
 		"symbol":"BTCUSDT",
 		"startTime":"2026-08-29T00:00:00Z",
 		"endTime":"2026-08-29T04:00:00Z",
 		"initialCapital":"10000",
 		"positionSizingMode":"allIn",
-		"tradingMode":"longShort"
+		`+testCase.contractField+`
 	}`)
 
-	require.Equal(t, http.StatusBadRequest, response.Code)
-	assert.Contains(t, response.Body.String(), "只重演現貨")
-}
-
-// Borrowing is refused with the same message as a script replay, because both use the same gate.
-func TestTradingStrategyBacktestRouterRefusesBorrowing(t *testing.T) {
-	fixture := newTradingStrategyBacktestRouterUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
-		Return(aRoutedTradingStrategy("1h"), nil).Once()
-
-	response := fixture.send("/trading-strategies/11/backtests", `{
-		"symbol":"BTCUSDT",
-		"startTime":"2026-08-29T00:00:00Z",
-		"endTime":"2026-08-29T04:00:00Z",
-		"initialCapital":"10000",
-		"positionSizingMode":"allIn",
-		"leverage":"5"
-	}`)
-
-	require.Equal(t, http.StatusBadRequest, response.Code)
-	assert.Contains(t, response.Body.String(), "沒有人借錢給你")
-}
-
-// A maintenance margin rate is refused because an undeclared field would be silently dropped and a spot result
-// returned.
-func TestTradingStrategyBacktestRouterRefusesAMaintenanceMarginRate(t *testing.T) {
-	fixture := newTradingStrategyBacktestRouterUnderTest(t)
-	fixture.tradingStrategyRepository.EXPECT().FindByID(mock.Anything, uint(11)).
-		Return(aRoutedTradingStrategy("1h"), nil).Once()
-
-	response := fixture.send("/trading-strategies/11/backtests", `{
-		"symbol":"BTCUSDT",
-		"startTime":"2026-08-29T00:00:00Z",
-		"endTime":"2026-08-29T04:00:00Z",
-		"initialCapital":"10000",
-		"positionSizingMode":"allIn",
-		"maintenanceMarginRate":"0.5"
-	}`)
-
-	require.Equal(t, http.StatusBadRequest, response.Code)
-	assert.Contains(t, response.Body.String(), "沒有維持保證金率")
+			require.Equal(t, http.StatusBadRequest, response.Code)
+			assert.Contains(t, response.Body.String(), testCase.wantMessage)
+		})
+	}
 }
 
 // Slippage is refused on its own box, the same one a script replay names.
