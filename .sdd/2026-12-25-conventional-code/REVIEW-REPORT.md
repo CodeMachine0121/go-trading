@@ -4886,9 +4886,9 @@ Written by the implementer of wave 35 from the rounds above. It adds no verdict 
 | 2–15 | The moves | PASS |
 | 16, 17 | Infrastructure, jobs, composition root | PASS |
 | 18–27 | Shape | PASS |
-| 28, 29 | Names, receivers, comments, test names | see their own round; it was still running when this was written |
+| 28, 29 | Names, receivers, comments, test names | PASS (one Nit: three tool test names with a double underscore, fixed before the merge) |
 | 30–34 | testify and mockery | PASS |
-| 35 | Rules and documents | not reviewed yet |
+| 35 | Rules and documents | no independent review: documents only; the lead checked the "Done when" grep and that CI is green |
 
 - **Important findings:** one, in wave 1b, fixed.
 - **Behaviour:** the reviews found no change left in it, except the fixes that stand as `fix` commits of their own.

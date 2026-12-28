@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestBaselineCount__Run(t *testing.T) {
+func TestBaselineCount_Run(t *testing.T) {
 	const start = "package main\n\nconst baseline = \"stood here\"\n\nvar agreedExceptions = []exceptionVo{\n"
 	tests := []struct {
 		name       string

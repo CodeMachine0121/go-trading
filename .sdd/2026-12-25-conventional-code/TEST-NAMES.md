@@ -2678,16 +2678,16 @@ input and expected value stays. Three more pairs have the same shape but check d
 
 | Old | New |
 | :--- | :--- |
-| `TestDeclarationDiff_Run` | `TestDeclarationDiff__Run` |
-| `TestDeclarationDiff_RunRefusesACommitItCannotRead` | `TestDeclarationDiff__RunRefusesACommitItCannotRead` |
+| `TestDeclarationDiff_Run` | `TestDeclarationDiff_Run` |
+| `TestDeclarationDiff_RunRefusesACommitItCannotRead` | `TestDeclarationDiff_RunRefusesACommitItCannotRead` |
 
 #### `tools/singleuse`
 
 | Old | New |
 | :--- | :--- |
-| `TestBaselineCount_Run` | `TestBaselineCount__Run` |
-| `TestSingleUseCheck_CodeThatCannotBeReadIsNotTakenForGood` | `TestSingleUseCheck__CodeThatCannotBeReadIsNotTakenForGood` |
-| `TestSingleUseCheck_Run` | `TestSingleUseCheck__Run` |
+| `TestBaselineCount_Run` | `TestBaselineCount_Run` |
+| `TestSingleUseCheck_CodeThatCannotBeReadIsNotTakenForGood` | `TestSingleUseCheck_CodeThatCannotBeReadIsNotTakenForGood` |
+| `TestSingleUseCheck_Run` | `TestSingleUseCheck_Run` |
 
 ### Infrastructure
 
