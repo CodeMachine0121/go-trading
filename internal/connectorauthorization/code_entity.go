@@ -23,10 +23,10 @@ type ConnectorAuthorizationCode struct {
 	Owner user.User `gorm:"foreignKey:UserID;constraint:fk_Users_connector_authorization_codes,OnDelete:CASCADE"`
 }
 
-func (connectorAuthorizationCode ConnectorAuthorizationCode) TableName() string {
+func (c ConnectorAuthorizationCode) TableName() string {
 	return "ConnectorAuthorizationCodes"
 }
 
-func (connectorAuthorizationCode ConnectorAuthorizationCode) ToDomain() ConnectorAuthorizationCodeDomain {
-	return ConnectorAuthorizationCodeDomain{authorizationCode: connectorAuthorizationCode}
+func (c ConnectorAuthorizationCode) ToDomain() ConnectorAuthorizationCodeDomain {
+	return ConnectorAuthorizationCodeDomain{authorizationCode: c}
 }

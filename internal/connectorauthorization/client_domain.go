@@ -19,17 +19,17 @@ func NewConnectorClientDomain(
 }
 
 // RegisteredRedirectUri returns the address as sent, once it is known to belong to this connector.
-func (connectorClientDomain ConnectorClientDomain) RegisteredRedirectUri(
+func (c ConnectorClientDomain) RegisteredRedirectUri(
 	rawAddress string,
 ) (ConnectorRedirectUriDomain, error) {
-	requested, requestedError := NewConnectorRedirectUriDomain(rawAddress, connectorClientDomain.trustedRedirectUris)
+	requested, requestedError := NewConnectorRedirectUriDomain(rawAddress, c.trustedRedirectUris)
 	if requestedError != nil {
 		return ConnectorRedirectUriDomain{}, ErrConnectorRedirectUriNotRegistered
 	}
 
-	for _, registeredAddress := range connectorClientDomain.connectorClient.RedirectUris {
+	for _, registeredAddress := range c.connectorClient.RedirectUris {
 		registered, registeredError := NewConnectorRedirectUriDomain(
-			registeredAddress, connectorClientDomain.trustedRedirectUris)
+			registeredAddress, c.trustedRedirectUris)
 		if registeredError == nil && registered.Matches(requested) {
 			return requested, nil
 		}
@@ -96,13 +96,13 @@ func NewConnectorClientRegistrationDomain(
 	}, nil
 }
 
-func (connectorClientRegistrationDomain ConnectorClientRegistrationDomain) ToEntity(
+func (c ConnectorClientRegistrationDomain) ToEntity(
 	clientIdentifier string, now time.Time,
 ) ConnectorClient {
 	return ConnectorClient{
 		ClientIdentifier: clientIdentifier,
-		ClientName:       connectorClientRegistrationDomain.clientName,
-		RedirectUris:     connectorClientRegistrationDomain.redirectUris,
+		ClientName:       c.clientName,
+		RedirectUris:     c.redirectUris,
 		CreatedAt:        now.UTC(),
 	}
 }

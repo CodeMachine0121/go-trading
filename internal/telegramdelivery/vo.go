@@ -25,10 +25,10 @@ const (
 )
 
 // ToDto derives success from the reason so the two can never disagree.
-func (deliveryFailureReasonVo DeliveryFailureReasonVo) ToDto() TestMessageResultDto {
+func (d DeliveryFailureReasonVo) ToDto() TestMessageResultDto {
 	return TestMessageResultDto{
-		Delivered:     deliveryFailureReasonVo == DeliveryFailureNone,
-		FailureReason: string(deliveryFailureReasonVo),
+		Delivered:     d == DeliveryFailureNone,
+		FailureReason: string(d),
 	}
 }
 

@@ -40,22 +40,22 @@ func newBinanceTradingKeyUseCaseUnderTest(t *testing.T) binanceTradingKeyUseCase
 }
 
 // expectSealing seals each string into a recognisable stand-in, so the stored row can be checked for plain text.
-func (fixture binanceTradingKeyUseCaseUnderTest) expectSealing() {
-	fixture.secretSealProxy.EXPECT().Seal(mock.Anything).
+func (b binanceTradingKeyUseCaseUnderTest) expectSealing() {
+	b.secretSealProxy.EXPECT().Seal(mock.Anything).
 		RunAndReturn(func(plaintext string) (string, error) { return "sealed(" + plaintext + ")", nil }).Times(2)
 }
 
-func (fixture binanceTradingKeyUseCaseUnderTest) expectBinanceAnswers(verification TradingKeyVerificationVo) {
-	fixture.tradingKeyVerificationProxy.EXPECT().
+func (b binanceTradingKeyUseCaseUnderTest) expectBinanceAnswers(verification TradingKeyVerificationVo) {
+	b.tradingKeyVerificationProxy.EXPECT().
 		VerifyTradingKey(mock.Anything, mock.Anything).
 		Return(verification, nil).Once()
 }
 
 // expectReplaceHandingBackWhatWasStored records what was stored and which bot kinds were switched off.
-func (fixture binanceTradingKeyUseCaseUnderTest) expectReplaceHandingBackWhatWasStored(
+func (b binanceTradingKeyUseCaseUnderTest) expectReplaceHandingBackWhatWasStored(
 	stored *BinanceTradingKey, switchedOffKinds *[]string,
 ) {
-	fixture.binanceTradingKeyRepository.EXPECT().
+	b.binanceTradingKeyRepository.EXPECT().
 		Replace(mock.Anything, mock.Anything, mock.Anything).
 		RunAndReturn(func(
 			_ context.Context, binanceTradingKey BinanceTradingKey, uncoveredBotMarketDataKinds []string,

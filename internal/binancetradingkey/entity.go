@@ -25,34 +25,34 @@ type BinanceTradingKey struct {
 	Owner user.User `gorm:"foreignKey:UserID;constraint:fk_Users_binance_trading_key,OnDelete:CASCADE"`
 }
 
-func (binanceTradingKey BinanceTradingKey) TableName() string {
+func (b BinanceTradingKey) TableName() string {
 	return "BinanceTradingKeys"
 }
 
-func (binanceTradingKey BinanceTradingKey) ToDto() BinanceTradingKeyDto {
+func (b BinanceTradingKey) ToDto() BinanceTradingKeyDto {
 	return BinanceTradingKeyDto{
 		Configured:      true,
-		ApiKeyTail:      binanceTradingKey.ApiKeyTail,
-		TradableMarkets: binanceTradingKey.tradableMarkets(),
-		ConfiguredAt:    binanceTradingKey.UpdatedAt.UTC(),
+		ApiKeyTail:      b.ApiKeyTail,
+		TradableMarkets: b.tradableMarkets(),
+		ConfiguredAt:    b.UpdatedAt.UTC(),
 	}
 }
 
-func (binanceTradingKey BinanceTradingKey) ToStatusDto() BinanceTradingKeyStatusDto {
+func (b BinanceTradingKey) ToStatusDto() BinanceTradingKeyStatusDto {
 	return BinanceTradingKeyStatusDto{
 		Configured:      true,
-		TradableMarkets: binanceTradingKey.tradableMarkets(),
-		ConfiguredAt:    binanceTradingKey.UpdatedAt.UTC(),
+		TradableMarkets: b.tradableMarkets(),
+		ConfiguredAt:    b.UpdatedAt.UTC(),
 	}
 }
 
 // tradableMarkets lists spot before contract so every reader sees one order.
-func (binanceTradingKey BinanceTradingKey) tradableMarkets() []string {
+func (b BinanceTradingKey) tradableMarkets() []string {
 	tradableMarkets := make([]string, 0, 2)
-	if binanceTradingKey.SpotTradingEnabled {
+	if b.SpotTradingEnabled {
 		tradableMarkets = append(tradableMarkets, string(market.TradableMarketSpot))
 	}
-	if binanceTradingKey.ContractTradingEnabled {
+	if b.ContractTradingEnabled {
 		tradableMarkets = append(tradableMarkets, string(market.TradableMarketContract))
 	}
 

@@ -77,8 +77,8 @@ func NewEmailDomain(email string) (EmailDomain, error) {
 }
 
 // Value is trimmed and lowercased.
-func (emailDomain EmailDomain) Value() string {
-	return emailDomain.value
+func (e EmailDomain) Value() string {
+	return e.value
 }
 
 // UserRegistrationDomain reuses the email and password models and adds only their order and
@@ -104,15 +104,15 @@ func NewUserRegistrationDomain(registrationDto UserRegistrationDto) (UserRegistr
 	return UserRegistrationDomain{email: email, password: password}, nil
 }
 
-func (userRegistrationDomain UserRegistrationDomain) Password() string {
-	return userRegistrationDomain.password.Value()
+func (u UserRegistrationDomain) Password() string {
+	return u.password.Value()
 }
 
 // ToEntity takes the password hash as an argument because hashing is infrastructure;
 // timestamps are set by the store.
-func (userRegistrationDomain UserRegistrationDomain) ToEntity(passwordProof string) User {
+func (u UserRegistrationDomain) ToEntity(passwordProof string) User {
 	return User{
-		Email:         userRegistrationDomain.email.Value(),
+		Email:         u.email.Value(),
 		PasswordProof: passwordProof,
 	}
 }

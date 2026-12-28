@@ -15,8 +15,8 @@ type ConnectorAuthorizationPolicyVo struct {
 	TrustedRedirectUris []string
 }
 
-func (connectorAuthorizationPolicyVo ConnectorAuthorizationPolicyVo) ToServerMetadataDto() ConnectorAuthorizationServerMetadataDto {
-	base := connectorAuthorizationPolicyVo.PublicBaseUrl
+func (c ConnectorAuthorizationPolicyVo) ToServerMetadataDto() ConnectorAuthorizationServerMetadataDto {
+	base := c.PublicBaseUrl
 
 	return ConnectorAuthorizationServerMetadataDto{
 		Issuer:                            base,
@@ -32,11 +32,11 @@ func (connectorAuthorizationPolicyVo ConnectorAuthorizationPolicyVo) ToServerMet
 }
 
 // ConsentRedirect is the front end page where the user decides on the request.
-func (connectorAuthorizationPolicyVo ConnectorAuthorizationPolicyVo) ConsentRedirect(
+func (c ConnectorAuthorizationPolicyVo) ConsentRedirect(
 	requestIdentifier string,
 ) ConnectorAuthorizationRedirectDto {
 	return ConnectorAuthorizationRedirectDto{
-		RedirectTo: connectorAuthorizationPolicyVo.FrontendBaseUrl +
+		RedirectTo: c.FrontendBaseUrl +
 			"/connector-authorization?" + url.Values{"request": {requestIdentifier}}.Encode(),
 	}
 }

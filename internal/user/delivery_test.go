@@ -69,17 +69,17 @@ func newUserRouterUnderTest(t *testing.T) userRouterUnderTest {
 }
 
 // expectSessionOpened stubs everything opening a session touches, for tests about the response.
-func (fixture userRouterUnderTest) expectSessionOpened() {
-	fixture.refreshTokenProxy.EXPECT().
+func (u userRouterUnderTest) expectSessionOpened() {
+	u.refreshTokenProxy.EXPECT().
 		Mint().
 		Return(RefreshTokenVo{Value: "a-refresh-token", Digest: "a-digest"}, nil).Once()
-	fixture.accessTokenProxy.EXPECT().
+	u.accessTokenProxy.EXPECT().
 		Issue(mock.Anything).
 		Return(AccessTokenVo{
 			AccessToken: "a-signed-token",
 			ExpiresAt:   time.Date(2026, 9, 5, 8, 15, 0, 0, time.UTC),
 		}, nil).Once()
-	fixture.sessionRepository.EXPECT().
+	u.sessionRepository.EXPECT().
 		Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, session Session) (Session, error) {
 			session.ID = 11
@@ -89,7 +89,7 @@ func (fixture userRouterUnderTest) expectSessionOpened() {
 		}).Once()
 }
 
-func (fixture userRouterUnderTest) send(
+func (u userRouterUnderTest) send(
 	method string, target string, body string, authorization string,
 ) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
@@ -98,7 +98,7 @@ func (fixture userRouterUnderTest) send(
 		request.Header.Set("Authorization", authorization)
 	}
 	recorder := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(recorder, request)
+	u.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }
@@ -653,12 +653,12 @@ func TestUserRouterChangePassword(t *testing.T) {
 	})
 }
 
-func (fixture userRouterUnderTest) changePassword(body string) *httptest.ResponseRecorder {
+func (u userRouterUnderTest) changePassword(body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, "/users/me/password", strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", signedInProof)
 	response := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(response, request)
+	u.engine.ServeHTTP(response, request)
 
 	return response
 }

@@ -51,7 +51,7 @@ func newBinanceTradingKeyRouterUnderTest(t *testing.T) binanceTradingKeyRouterUn
 	}
 }
 
-func (fixture binanceTradingKeyRouterUnderTest) send(
+func (b binanceTradingKeyRouterUnderTest) send(
 	method string, path string, body string, signedIn bool,
 ) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -60,13 +60,13 @@ func (fixture binanceTradingKeyRouterUnderTest) send(
 		request.Header.Set("Authorization", testsupport.SignedInProof)
 	}
 	response := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(response, request)
+	b.engine.ServeHTTP(response, request)
 
 	return response
 }
 
-func (fixture binanceTradingKeyRouterUnderTest) expectSealing() {
-	fixture.secretSealProxy.EXPECT().Seal(mock.Anything).
+func (b binanceTradingKeyRouterUnderTest) expectSealing() {
+	b.secretSealProxy.EXPECT().Seal(mock.Anything).
 		RunAndReturn(func(plaintext string) (string, error) { return "sealed-" + plaintext, nil }).Maybe()
 }
 

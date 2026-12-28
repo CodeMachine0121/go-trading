@@ -35,25 +35,25 @@ func NewTelegramDeliveryDomain(
 }
 
 // BotToken is exposed only so it can be sealed on the way in.
-func (telegramDeliveryDomain TelegramDeliveryDomain) BotToken() string {
-	return telegramDeliveryDomain.botToken
+func (t TelegramDeliveryDomain) BotToken() string {
+	return t.botToken
 }
 
 // ToEntity takes the already-sealed token because sealing is crypto the domain must not know; the row has no field for the plain token.
-func (telegramDeliveryDomain TelegramDeliveryDomain) ToEntity(
+func (t TelegramDeliveryDomain) ToEntity(
 	userID uint, sealedBotToken string,
 ) TelegramDelivery {
 	// Nothing is shown of a token no longer than the tail, so the mask can't leak the whole token.
 	botTokenTail := ""
-	if tailStart := len(telegramDeliveryDomain.botToken) - botTokenTailLength; tailStart > 0 {
-		botTokenTail = telegramDeliveryDomain.botToken[tailStart:]
+	if tailStart := len(t.botToken) - botTokenTailLength; tailStart > 0 {
+		botTokenTail = t.botToken[tailStart:]
 	}
 
 	return TelegramDelivery{
 		UserID:         userID,
 		SealedBotToken: sealedBotToken,
 		BotTokenTail:   botTokenTail,
-		ChatID:         telegramDeliveryDomain.chatID,
+		ChatID:         t.chatID,
 	}
 }
 

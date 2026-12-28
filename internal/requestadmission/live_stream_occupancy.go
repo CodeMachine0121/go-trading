@@ -24,33 +24,33 @@ func NewLiveStreamOccupancy(capacity LiveStreamCapacityVo) *LiveStreamOccupancy 
 }
 
 // Occupy takes a place, or refuses without taking one when either cap is already reached.
-func (occupancy *LiveStreamOccupancy) Occupy(requesterKey string) error {
-	occupancy.mutex.Lock()
-	defer occupancy.mutex.Unlock()
+func (l *LiveStreamOccupancy) Occupy(requesterKey string) error {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
 
-	if occupancy.occupiedTotal >= occupancy.capacity.Total ||
-		occupancy.occupiedByRequester[requesterKey] >= occupancy.capacity.PerRequester {
+	if l.occupiedTotal >= l.capacity.Total ||
+		l.occupiedByRequester[requesterKey] >= l.capacity.PerRequester {
 		return ErrLiveStreamCapacityReached
 	}
 
-	occupancy.occupiedByRequester[requesterKey]++
-	occupancy.occupiedTotal++
+	l.occupiedByRequester[requesterKey]++
+	l.occupiedTotal++
 
 	return nil
 }
 
 // Vacate ignores a requester holding nothing, so a doubled release cannot free someone else's place.
-func (occupancy *LiveStreamOccupancy) Vacate(requesterKey string) {
-	occupancy.mutex.Lock()
-	defer occupancy.mutex.Unlock()
+func (l *LiveStreamOccupancy) Vacate(requesterKey string) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
 
-	if occupancy.occupiedByRequester[requesterKey] <= 0 {
+	if l.occupiedByRequester[requesterKey] <= 0 {
 		return
 	}
 
-	occupancy.occupiedByRequester[requesterKey]--
-	if occupancy.occupiedByRequester[requesterKey] == 0 {
-		delete(occupancy.occupiedByRequester, requesterKey)
+	l.occupiedByRequester[requesterKey]--
+	if l.occupiedByRequester[requesterKey] == 0 {
+		delete(l.occupiedByRequester, requesterKey)
 	}
-	occupancy.occupiedTotal--
+	l.occupiedTotal--
 }

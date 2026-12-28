@@ -34,56 +34,56 @@ func NewRequestAdmissionUseCase(
 	}
 }
 
-func (requestAdmissionUseCase *RequestAdmissionUseCase) AdmitRequest(requesterDto RequesterDto) error {
-	return requestAdmissionUseCase.requestAllowances.Admit(
-		requestAdmissionUseCase.requesterOf(requesterDto).Key(), requestAdmissionUseCase.now())
+func (u *RequestAdmissionUseCase) AdmitRequest(requesterDto RequesterDto) error {
+	return u.requestAllowances.Admit(
+		u.requesterOf(requesterDto).Key(), u.now())
 }
 
 // AdmitCredentialRequest ignores the access token, otherwise registering accounts would buy fresh allowances.
-func (requestAdmissionUseCase *RequestAdmissionUseCase) AdmitCredentialRequest(requesterDto RequesterDto) error {
-	return requestAdmissionUseCase.credentialRequestAllowances.Admit(
-		NewRequesterDomain(0, requesterDto.ClientAddress).Key(), requestAdmissionUseCase.now())
+func (u *RequestAdmissionUseCase) AdmitCredentialRequest(requesterDto RequesterDto) error {
+	return u.credentialRequestAllowances.Admit(
+		NewRequesterDomain(0, requesterDto.ClientAddress).Key(), u.now())
 }
 
 // AdmitConnectorTokenRequest keys OAuth token exchanges and renewals strictly by client address on a ledger separate from password endpoints.
-func (requestAdmissionUseCase *RequestAdmissionUseCase) AdmitConnectorTokenRequest(
+func (u *RequestAdmissionUseCase) AdmitConnectorTokenRequest(
 	requesterDto RequesterDto,
 ) error {
-	return requestAdmissionUseCase.connectorTokenAllowances.Admit(
-		NewRequesterDomain(0, requesterDto.ClientAddress).Key(), requestAdmissionUseCase.now())
+	return u.connectorTokenAllowances.Admit(
+		NewRequesterDomain(0, requesterDto.ClientAddress).Key(), u.now())
 }
 
 // AdmitIntrospectionRequest keys verified tokens by their user ID on an isolated ledger, while invalid or missing tokens fall back to the caller address without touching valid users or general routes.
-func (requestAdmissionUseCase *RequestAdmissionUseCase) AdmitIntrospectionRequest(
+func (u *RequestAdmissionUseCase) AdmitIntrospectionRequest(
 	requesterDto RequesterDto,
 ) error {
-	return requestAdmissionUseCase.introspectionAllowances.Admit(
-		requestAdmissionUseCase.requesterOf(requesterDto).Key(), requestAdmissionUseCase.now())
+	return u.introspectionAllowances.Admit(
+		u.requesterOf(requesterDto).Key(), u.now())
 }
 
-func (requestAdmissionUseCase *RequestAdmissionUseCase) OpenLiveStream(
+func (u *RequestAdmissionUseCase) OpenLiveStream(
 	requesterDto RequesterDto,
 ) (LiveStreamSlotDto, error) {
-	requesterKey := requestAdmissionUseCase.requesterOf(requesterDto).Key()
-	if occupyError := requestAdmissionUseCase.liveStreamOccupancy.Occupy(requesterKey); occupyError != nil {
+	requesterKey := u.requesterOf(requesterDto).Key()
+	if occupyError := u.liveStreamOccupancy.Occupy(requesterKey); occupyError != nil {
 		return LiveStreamSlotDto{}, occupyError
 	}
 
 	return LiveStreamSlotDto{RequesterKey: requesterKey}, nil
 }
 
-func (requestAdmissionUseCase *RequestAdmissionUseCase) CloseLiveStream(liveStreamSlotDto LiveStreamSlotDto) {
-	requestAdmissionUseCase.liveStreamOccupancy.Vacate(liveStreamSlotDto.RequesterKey)
+func (u *RequestAdmissionUseCase) CloseLiveStream(liveStreamSlotDto LiveStreamSlotDto) {
+	u.liveStreamOccupancy.Vacate(liveStreamSlotDto.RequesterKey)
 }
 
 // requesterOf checks only the token's signature and expiry, since every request pays for it; a token that
 // fails falls back to the address, so nobody can spend another user's allowance.
-func (requestAdmissionUseCase *RequestAdmissionUseCase) requesterOf(requesterDto RequesterDto) RequesterDomain {
+func (u *RequestAdmissionUseCase) requesterOf(requesterDto RequesterDto) RequesterDomain {
 	if requesterDto.AccessToken == "" {
 		return NewRequesterDomain(0, requesterDto.ClientAddress)
 	}
 
-	userID, identifyError := requestAdmissionUseCase.accessTokenReader.UserIdentifiedBy(requesterDto.AccessToken)
+	userID, identifyError := u.accessTokenReader.UserIdentifiedBy(requesterDto.AccessToken)
 	if identifyError != nil {
 		return NewRequesterDomain(0, requesterDto.ClientAddress)
 	}

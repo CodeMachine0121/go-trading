@@ -94,42 +94,42 @@ func NewConnectorAuthorizationHandler(
 	}
 }
 
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) DescribeAuthorizationServer(
+func (h *ConnectorAuthorizationHandler) DescribeAuthorizationServer(
 	ginContext *gin.Context,
 ) {
 	ginContext.JSON(http.StatusOK,
-		connectorAuthorizationHandler.connectorAuthorizationUseCase.DescribeAuthorizationServer())
+		h.connectorAuthorizationUseCase.DescribeAuthorizationServer())
 }
 
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) RegisterConnectorClient(
+func (h *ConnectorAuthorizationHandler) RegisterConnectorClient(
 	ginContext *gin.Context,
 ) {
 	var registrationRequest ConnectorClientRegistrationRequest
 
 	if bindError := ginContext.ShouldBindJSON(&registrationRequest); bindError != nil {
-		connectorAuthorizationHandler.respondWithProtocolError(
+		h.respondWithProtocolError(
 			ginContext, ErrConnectorClientMetadataInvalid)
 		return
 	}
 
-	connectorClientDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
+	connectorClientDto, err := h.connectorAuthorizationUseCase.
 		RegisterConnectorClient(ginContext.Request.Context(), registrationRequest.ToRegistrationDto())
 	if err != nil {
 		// Hosted connectors only show an opaque reference on refusal, so the submitted metadata is the one clue.
 		log.Printf("connector registration refused: %v (client_name=%q redirect_uris=%q token_endpoint_auth_method=%q grant_types=%q response_types=%q)",
 			err, registrationRequest.ClientName, registrationRequest.RedirectUris,
 			registrationRequest.TokenEndpointAuthMethod, registrationRequest.GrantTypes, registrationRequest.ResponseTypes)
-		connectorAuthorizationHandler.respondWithProtocolError(ginContext, err)
+		h.respondWithProtocolError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusCreated, connectorClientDto)
 }
 
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) Start(
+func (h *ConnectorAuthorizationHandler) Start(
 	ginContext *gin.Context,
 ) {
-	redirectDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
+	redirectDto, err := h.connectorAuthorizationUseCase.
 		Start(ginContext.Request.Context(), ConnectorAuthorizationStartDto{
 			ResponseType:        ginContext.Query("response_type"),
 			ClientIdentifier:    ginContext.Query("client_id"),
@@ -140,34 +140,34 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) Start(
 			Resource:            ginContext.Query("resource"),
 		})
 	if err != nil {
-		connectorAuthorizationHandler.respondWithProtocolError(ginContext, err)
+		h.respondWithProtocolError(ginContext, err)
 		return
 	}
 
 	ginContext.Redirect(http.StatusFound, redirectDto.RedirectTo)
 }
 
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) GetRequest(
+func (h *ConnectorAuthorizationHandler) GetRequest(
 	ginContext *gin.Context,
 ) {
-	authorizationRequestDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
+	authorizationRequestDto, err := h.connectorAuthorizationUseCase.
 		GetRequest(ginContext.Request.Context(), ginContext.Param("requestId"))
 	if err != nil {
-		connectorAuthorizationHandler.respondWithDecisionError(ginContext, err)
+		h.respondWithDecisionError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, authorizationRequestDto)
 }
 
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) Approve(
+func (h *ConnectorAuthorizationHandler) Approve(
 	ginContext *gin.Context,
 ) {
-	redirectDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
+	redirectDto, err := h.connectorAuthorizationUseCase.
 		Approve(ginContext.Request.Context(), ginContext.Param("requestId"),
 			user.CurrentUserID(ginContext))
 	if err != nil {
-		connectorAuthorizationHandler.respondWithDecisionError(ginContext, err)
+		h.respondWithDecisionError(ginContext, err)
 		return
 	}
 
@@ -175,13 +175,13 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) Approve(
 }
 
 // Deny needs no sign-in, since denying grants nothing.
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) Deny(
+func (h *ConnectorAuthorizationHandler) Deny(
 	ginContext *gin.Context,
 ) {
-	redirectDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
+	redirectDto, err := h.connectorAuthorizationUseCase.
 		Deny(ginContext.Request.Context(), ginContext.Param("requestId"))
 	if err != nil {
-		connectorAuthorizationHandler.respondWithDecisionError(ginContext, err)
+		h.respondWithDecisionError(ginContext, err)
 		return
 	}
 
@@ -189,7 +189,7 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) Deny(
 }
 
 // IssueConnectorTokens lets no answer be cached, successful or not.
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) IssueConnectorTokens(
+func (h *ConnectorAuthorizationHandler) IssueConnectorTokens(
 	ginContext *gin.Context,
 ) {
 	ginContext.Header("Cache-Control", "no-store")
@@ -197,41 +197,41 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) IssueConnect
 	var tokenRequest ConnectorTokenRequest
 
 	if bindError := ginContext.ShouldBind(&tokenRequest); bindError != nil {
-		connectorAuthorizationHandler.respondWithProtocolError(ginContext, ErrConnectorTokenRequestInvalid)
+		h.respondWithProtocolError(ginContext, ErrConnectorTokenRequestInvalid)
 		return
 	}
 
-	tokensDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
+	tokensDto, err := h.connectorAuthorizationUseCase.
 		IssueConnectorTokens(ginContext.Request.Context(), tokenRequest.ToGrantDto())
 	if err != nil {
-		connectorAuthorizationHandler.respondWithProtocolError(ginContext, err)
+		h.respondWithProtocolError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, tokensDto)
 }
 
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) IntrospectAccessToken(
+func (h *ConnectorAuthorizationHandler) IntrospectAccessToken(
 	ginContext *gin.Context,
 ) {
 	var introspectionRequest AccessTokenIntrospectionRequest
 
 	if bindError := ginContext.ShouldBind(&introspectionRequest); bindError != nil {
-		connectorAuthorizationHandler.respondWithProtocolError(ginContext, ErrConnectorTokenRequestInvalid)
+		h.respondWithProtocolError(ginContext, ErrConnectorTokenRequestInvalid)
 		return
 	}
 
-	introspectionDto, err := connectorAuthorizationHandler.connectorAuthorizationUseCase.
+	introspectionDto, err := h.connectorAuthorizationUseCase.
 		IntrospectAccessToken(ginContext.Request.Context(), introspectionRequest.Token)
 	if err != nil {
-		connectorAuthorizationHandler.respondWithProtocolError(ginContext, err)
+		h.respondWithProtocolError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, introspectionDto)
 }
 
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) respondWithProtocolError(
+func (h *ConnectorAuthorizationHandler) respondWithProtocolError(
 	ginContext *gin.Context, err error,
 ) {
 	status, code := http.StatusBadRequest, ""
@@ -264,7 +264,7 @@ func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) respondWithP
 	ginContext.JSON(status, gin.H{"error": code, "error_description": err.Error()})
 }
 
-func (connectorAuthorizationHandler *ConnectorAuthorizationHandler) respondWithDecisionError(
+func (h *ConnectorAuthorizationHandler) respondWithDecisionError(
 	ginContext *gin.Context, err error,
 ) {
 	if errors.Is(err, ErrConnectorAuthorizationRequestNotFound) {

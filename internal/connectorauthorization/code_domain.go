@@ -14,19 +14,19 @@ type ConnectorAuthorizationCodeDomain struct {
 	authorizationCode ConnectorAuthorizationCode
 }
 
-func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) ID() uint {
-	return connectorAuthorizationCodeDomain.authorizationCode.ID
+func (c ConnectorAuthorizationCodeDomain) ID() uint {
+	return c.authorizationCode.ID
 }
 
-func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) UserID() uint {
-	return connectorAuthorizationCodeDomain.authorizationCode.UserID
+func (c ConnectorAuthorizationCodeDomain) UserID() uint {
+	return c.authorizationCode.UserID
 }
 
 // ToAccessTokenClaims marks the token with both the audience and the connector, so it can never pass for a web sign-in.
-func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) ToAccessTokenClaims(
+func (c ConnectorAuthorizationCodeDomain) ToAccessTokenClaims(
 	expiresAt time.Time,
 ) user.AccessTokenClaimsVo {
-	authorizationCode := connectorAuthorizationCodeDomain.authorizationCode
+	authorizationCode := c.authorizationCode
 
 	return user.AccessTokenClaimsVo{
 		UserID:                    authorizationCode.UserID,
@@ -36,23 +36,23 @@ func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) ToAcces
 	}
 }
 
-func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) IsRedeemed() bool {
-	return connectorAuthorizationCodeDomain.authorizationCode.SessionChainID != ""
+func (c ConnectorAuthorizationCodeDomain) IsRedeemed() bool {
+	return c.authorizationCode.SessionChainID != ""
 }
 
-func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) SessionChainID() string {
-	return connectorAuthorizationCodeDomain.authorizationCode.SessionChainID
+func (c ConnectorAuthorizationCodeDomain) SessionChainID() string {
+	return c.authorizationCode.SessionChainID
 }
 
-func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) IsExpired(now time.Time) bool {
-	return !now.Before(connectorAuthorizationCodeDomain.authorizationCode.ExpiresAt)
+func (c ConnectorAuthorizationCodeDomain) IsExpired(now time.Time) bool {
+	return !now.Before(c.authorizationCode.ExpiresAt)
 }
 
 // CanBeExchangedBy compares the redirect address exactly (no port leniency here) and proves possession via S256; a code bound to no resource predates the requirement and is refused.
-func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) CanBeExchangedBy(
+func (c ConnectorAuthorizationCodeDomain) CanBeExchangedBy(
 	exchange ConnectorAuthorizationCodeExchangeDomain,
 ) bool {
-	authorizationCode := connectorAuthorizationCodeDomain.authorizationCode
+	authorizationCode := c.authorizationCode
 	verifierDigest := sha256.Sum256([]byte(exchange.CodeVerifier()))
 	derivedChallenge := base64.RawURLEncoding.EncodeToString(verifierDigest[:])
 
@@ -63,10 +63,10 @@ func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) CanBeEx
 }
 
 // ToSession opens a new chain identified by the renewal-token digest, remembering the connector and audience.
-func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) ToSession(
+func (c ConnectorAuthorizationCodeDomain) ToSession(
 	refreshTokenDigest string, now time.Time, lifetime time.Duration,
 ) user.Session {
-	authorizationCode := connectorAuthorizationCodeDomain.authorizationCode
+	authorizationCode := c.authorizationCode
 
 	return user.Session{
 		UserID:                    authorizationCode.UserID,
@@ -96,18 +96,18 @@ func NewConnectorAuthorizationCodeExchangeDomain(
 	return ConnectorAuthorizationCodeExchangeDomain{exchangeDto: exchangeDto}, nil
 }
 
-func (connectorAuthorizationCodeExchangeDomain ConnectorAuthorizationCodeExchangeDomain) Code() string {
-	return connectorAuthorizationCodeExchangeDomain.exchangeDto.Code
+func (c ConnectorAuthorizationCodeExchangeDomain) Code() string {
+	return c.exchangeDto.Code
 }
 
-func (connectorAuthorizationCodeExchangeDomain ConnectorAuthorizationCodeExchangeDomain) ClientIdentifier() string {
-	return connectorAuthorizationCodeExchangeDomain.exchangeDto.ClientIdentifier
+func (c ConnectorAuthorizationCodeExchangeDomain) ClientIdentifier() string {
+	return c.exchangeDto.ClientIdentifier
 }
 
-func (connectorAuthorizationCodeExchangeDomain ConnectorAuthorizationCodeExchangeDomain) RedirectUri() string {
-	return connectorAuthorizationCodeExchangeDomain.exchangeDto.RedirectUri
+func (c ConnectorAuthorizationCodeExchangeDomain) RedirectUri() string {
+	return c.exchangeDto.RedirectUri
 }
 
-func (connectorAuthorizationCodeExchangeDomain ConnectorAuthorizationCodeExchangeDomain) CodeVerifier() string {
-	return connectorAuthorizationCodeExchangeDomain.exchangeDto.CodeVerifier
+func (c ConnectorAuthorizationCodeExchangeDomain) CodeVerifier() string {
+	return c.exchangeDto.CodeVerifier
 }

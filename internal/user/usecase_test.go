@@ -54,11 +54,11 @@ type signInOutcomeRecorder struct {
 	staleWrites int
 }
 
-func (recorder *signInOutcomeRecorder) only(t *testing.T) SignInLockoutStateVo {
+func (s *signInOutcomeRecorder) only(t *testing.T) SignInLockoutStateVo {
 	t.Helper()
-	require.Len(t, recorder.states, 1, "一次登入只該寫回一次狀態")
+	require.Len(t, s.states, 1, "一次登入只該寫回一次狀態")
 
-	return recorder.states[0]
+	return s.states[0]
 }
 
 type userUseCaseUnderTest struct {
@@ -127,12 +127,12 @@ func aMintedRefreshToken() RefreshTokenVo {
 	return RefreshTokenVo{Value: "a-refresh-token", Digest: "a-refresh-token-digest"}
 }
 
-func (fixture userUseCaseUnderTest) expectSessionOpened() {
-	fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil).Once()
-	fixture.accessTokenProxy.EXPECT().
+func (u userUseCaseUnderTest) expectSessionOpened() {
+	u.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil).Once()
+	u.accessTokenProxy.EXPECT().
 		Issue(mock.Anything).
 		Return(AccessTokenVo{AccessToken: "a-signed-token", ExpiresAt: accessTokenExpiry}, nil).Once()
-	fixture.sessionRepository.EXPECT().
+	u.sessionRepository.EXPECT().
 		Save(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, session Session) (Session, error) {
 			session.ID = 11
@@ -543,8 +543,8 @@ func aRenewal() SessionRenewalDto {
 	return SessionRenewalDto{RefreshToken: "a-refresh-token"}
 }
 
-func (fixture userUseCaseUnderTest) expectDigestLookup() {
-	fixture.refreshTokenProxy.EXPECT().
+func (u userUseCaseUnderTest) expectDigestLookup() {
+	u.refreshTokenProxy.EXPECT().
 		DigestOf("a-refresh-token").
 		Return("a-refresh-token-digest").Once()
 }

@@ -77,42 +77,42 @@ func NewRequestRateLimitMiddleware(
 }
 
 // Handle spends the general allowance and runs for every route except the dedicated introspection route, which is metered by HandleIntrospectionRequest.
-func (requestRateLimitMiddleware *RequestRateLimitMiddleware) Handle(ginContext *gin.Context) {
-	if requestRateLimitMiddleware.introspectionPath != "" &&
+func (r *RequestRateLimitMiddleware) Handle(ginContext *gin.Context) {
+	if r.introspectionPath != "" &&
 		ginContext.Request.Method == http.MethodPost &&
-		ginContext.FullPath() == requestRateLimitMiddleware.introspectionPath {
+		ginContext.FullPath() == r.introspectionPath {
 		ginContext.Next()
 		return
 	}
 
-	requestRateLimitMiddleware.admitOrRefuse(ginContext,
-		requestRateLimitMiddleware.requestAdmissionUseCase.AdmitRequest(requesterOf(ginContext)))
+	r.admitOrRefuse(ginContext,
+		r.requestAdmissionUseCase.AdmitRequest(requesterOf(ginContext)))
 }
 
 // HandleCredentialRequest spends the stricter allowance and is mounted only on the routes that check a password or session.
-func (requestRateLimitMiddleware *RequestRateLimitMiddleware) HandleCredentialRequest(ginContext *gin.Context) {
-	requestRateLimitMiddleware.admitOrRefuse(ginContext,
-		requestRateLimitMiddleware.requestAdmissionUseCase.AdmitCredentialRequest(requesterOf(ginContext)))
+func (r *RequestRateLimitMiddleware) HandleCredentialRequest(ginContext *gin.Context) {
+	r.admitOrRefuse(ginContext,
+		r.requestAdmissionUseCase.AdmitCredentialRequest(requesterOf(ginContext)))
 }
 
 // HandleConnectorTokenRequest spends the dedicated OAuth token allowance, isolated from password brute-force limits.
-func (requestRateLimitMiddleware *RequestRateLimitMiddleware) HandleConnectorTokenRequest(ginContext *gin.Context) {
-	requestRateLimitMiddleware.admitOrRefuse(ginContext,
-		requestRateLimitMiddleware.requestAdmissionUseCase.AdmitConnectorTokenRequest(requesterOf(ginContext)))
+func (r *RequestRateLimitMiddleware) HandleConnectorTokenRequest(ginContext *gin.Context) {
+	r.admitOrRefuse(ginContext,
+		r.requestAdmissionUseCase.AdmitConnectorTokenRequest(requesterOf(ginContext)))
 }
 
 // HandleIntrospectionRequest spends the isolated introspection allowance, reading the inspected token from Authorization Bearer or a form-encoded "token" field.
-func (requestRateLimitMiddleware *RequestRateLimitMiddleware) HandleIntrospectionRequest(ginContext *gin.Context) {
+func (r *RequestRateLimitMiddleware) HandleIntrospectionRequest(ginContext *gin.Context) {
 	requester := requesterOf(ginContext)
 	if requester.AccessToken == "" && ginContext.ContentType() == "application/x-www-form-urlencoded" {
 		requester.AccessToken = ginContext.PostForm("token")
 	}
 
-	requestRateLimitMiddleware.admitOrRefuse(ginContext,
-		requestRateLimitMiddleware.requestAdmissionUseCase.AdmitIntrospectionRequest(requester))
+	r.admitOrRefuse(ginContext,
+		r.requestAdmissionUseCase.AdmitIntrospectionRequest(requester))
 }
 
-func (requestRateLimitMiddleware *RequestRateLimitMiddleware) admitOrRefuse(
+func (r *RequestRateLimitMiddleware) admitOrRefuse(
 	ginContext *gin.Context, admissionError error,
 ) {
 	var rateExceeded RequestRateExceededError
@@ -142,15 +142,15 @@ func NewRequestBodyLimitMiddleware(maximumBytes int64) *RequestBodyLimitMiddlewa
 	return &RequestBodyLimitMiddleware{maximumBytes: maximumBytes}
 }
 
-func (requestBodyLimitMiddleware *RequestBodyLimitMiddleware) Handle(ginContext *gin.Context) {
-	if ginContext.Request.ContentLength > requestBodyLimitMiddleware.maximumBytes {
+func (r *RequestBodyLimitMiddleware) Handle(ginContext *gin.Context) {
+	if ginContext.Request.ContentLength > r.maximumBytes {
 		ginContext.AbortWithStatusJSON(http.StatusRequestEntityTooLarge, gin.H{
-			"message": fmt.Sprintf("送入的內容太大，上限為 %d KB", requestBodyLimitMiddleware.maximumBytes>>10),
+			"message": fmt.Sprintf("送入的內容太大，上限為 %d KB", r.maximumBytes>>10),
 		})
 		return
 	}
 
 	ginContext.Request.Body = http.MaxBytesReader(
-		ginContext.Writer, ginContext.Request.Body, requestBodyLimitMiddleware.maximumBytes)
+		ginContext.Writer, ginContext.Request.Body, r.maximumBytes)
 	ginContext.Next()
 }

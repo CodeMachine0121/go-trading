@@ -29,6 +29,6 @@ func NewTradingSymbolDomain(symbol string) (TradingSymbolDomain, error) {
 	return TradingSymbolDomain{value: strings.ToUpper(symbol)}, nil
 }
 
-func (tradingSymbolDomain TradingSymbolDomain) Value() string {
-	return tradingSymbolDomain.value
+func (t TradingSymbolDomain) Value() string {
+	return t.value
 }

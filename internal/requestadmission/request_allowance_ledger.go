@@ -56,7 +56,7 @@ func NewRequestAllowanceLedger(budget RequestBudgetVo) *RequestAllowanceLedger {
 }
 
 // Admit spends one allowance, or refuses with the wait until the next one without spending anything.
-func (ledger *RequestAllowanceLedger) Admit(requesterKey string, now time.Time) error {
+func (r *RequestAllowanceLedger) Admit(requesterKey string, now time.Time) error {
 	// FNV-1a 64-bit hash inline to avoid heap allocations on the hot request path.
 	hash := uint64(14695981039346656037)
 	for index := range len(requesterKey) {
@@ -65,52 +65,52 @@ func (ledger *RequestAllowanceLedger) Admit(requesterKey string, now time.Time) 
 	}
 	shardIndex := uint32(hash & (allowanceShardCount - 1))
 
-	admitError := ledger.shards[shardIndex].admit(requesterKey, now, ledger.refillRate, ledger.burst)
+	admitError := r.shards[shardIndex].admit(requesterKey, now, r.refillRate, r.burst)
 
 	// Opportunistically sweep one peer shard after releasing the target shard lock so two shard locks are never held together.
-	peerIndex := (ledger.sweepCursor.Add(1) - 1) & (allowanceShardCount - 1)
+	peerIndex := (r.sweepCursor.Add(1) - 1) & (allowanceShardCount - 1)
 	if peerIndex == shardIndex {
 		peerIndex = (peerIndex + 1) & (allowanceShardCount - 1)
 	}
-	ledger.shards[peerIndex].trySweep(now, float64(ledger.burst))
+	r.shards[peerIndex].trySweep(now, float64(r.burst))
 
 	return admitError
 }
 
-func (ledger *RequestAllowanceLedger) TrackedRequesterCount() int {
+func (r *RequestAllowanceLedger) TrackedRequesterCount() int {
 	total := 0
-	for index := range ledger.shards {
-		total += ledger.shards[index].count()
+	for index := range r.shards {
+		total += r.shards[index].count()
 	}
 
 	return total
 }
 
 // admit scopes the target shard mutex to updating the entry, reserving a token, and sweeping refilled peers before unlocking via defer.
-func (shard *allowanceShard) admit(
+func (a *allowanceShard) admit(
 	requesterKey string, now time.Time, refillRate rate.Limit, burst int,
 ) error {
-	shard.mutex.Lock()
-	defer shard.mutex.Unlock()
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
 
-	entry, isKnown := shard.entries[requesterKey]
+	entry, isKnown := a.entries[requesterKey]
 	if isKnown {
-		shard.unlink(entry)
+		a.unlink(entry)
 	} else {
 		entry = &allowanceEntry{
 			key:     requesterKey,
 			limiter: rate.NewLimiter(refillRate, burst),
 		}
-		shard.entries[requesterKey] = entry
+		a.entries[requesterKey] = entry
 	}
-	entry.older = shard.newest
+	entry.older = a.newest
 	entry.newer = nil
-	if shard.newest != nil {
-		shard.newest.newer = entry
+	if a.newest != nil {
+		a.newest.newer = entry
 	} else {
-		shard.oldest = entry
+		a.oldest = entry
 	}
-	shard.newest = entry
+	a.newest = entry
 
 	reservation := entry.limiter.ReserveN(now, 1)
 	admitError := error(nil)
@@ -119,63 +119,63 @@ func (shard *allowanceShard) admit(
 		admitError = RequestRateExceededError{RetryAfter: delay}
 	}
 
-	shard.sweepRefilled(now, float64(burst), entry)
+	a.sweepRefilled(now, float64(burst), entry)
 
 	return admitError
 }
 
 // trySweep scopes the non-blocking TryLock to opportunistic peer cleanup so busy shards are never stalled and locks always release via defer.
-func (shard *allowanceShard) trySweep(now time.Time, burst float64) {
-	if !shard.mutex.TryLock() {
+func (a *allowanceShard) trySweep(now time.Time, burst float64) {
+	if !a.mutex.TryLock() {
 		return
 	}
-	defer shard.mutex.Unlock()
+	defer a.mutex.Unlock()
 
-	shard.sweepRefilled(now, burst, nil)
+	a.sweepRefilled(now, burst, nil)
 }
 
 // count scopes the shard mutex to reading its tracked count so TrackedRequesterCount never holds more than one shard lock at once.
-func (shard *allowanceShard) count() int {
-	shard.mutex.Lock()
-	defer shard.mutex.Unlock()
+func (a *allowanceShard) count() int {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
 
-	return len(shard.entries)
+	return len(a.entries)
 }
 
-func (shard *allowanceShard) sweepRefilled(now time.Time, burst float64, skip *allowanceEntry) {
-	inspectBudget := min(len(shard.entries), maxEvictionsPerAdmit)
+func (a *allowanceShard) sweepRefilled(now time.Time, burst float64, skip *allowanceEntry) {
+	inspectBudget := min(len(a.entries), maxEvictionsPerAdmit)
 	for range inspectBudget {
-		cursor := shard.sweepCursor
+		cursor := a.sweepCursor
 		if cursor == nil {
-			cursor = shard.oldest
+			cursor = a.oldest
 		}
 		if cursor == nil {
 			return
 		}
 		next := cursor.newer
 		if cursor != skip && cursor.limiter.TokensAt(now) >= burst {
-			shard.unlink(cursor)
-			delete(shard.entries, cursor.key)
-			shard.sweepCursor = next
+			a.unlink(cursor)
+			delete(a.entries, cursor.key)
+			a.sweepCursor = next
 			continue
 		}
-		shard.sweepCursor = next
+		a.sweepCursor = next
 	}
 }
 
-func (shard *allowanceShard) unlink(entry *allowanceEntry) {
-	if shard.sweepCursor == entry {
-		shard.sweepCursor = entry.newer
+func (a *allowanceShard) unlink(entry *allowanceEntry) {
+	if a.sweepCursor == entry {
+		a.sweepCursor = entry.newer
 	}
 	if entry.older != nil {
 		entry.older.newer = entry.newer
 	} else {
-		shard.oldest = entry.newer
+		a.oldest = entry.newer
 	}
 	if entry.newer != nil {
 		entry.newer.older = entry.older
 	} else {
-		shard.newest = entry.older
+		a.newest = entry.older
 	}
 	entry.older = nil
 	entry.newer = nil

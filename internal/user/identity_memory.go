@@ -40,19 +40,19 @@ func NewUserIdentityMemory(
 }
 
 // RecallOrFetch returns a remembered activated identity when fresh, or coalesces concurrent misses onto a single detached lookup bounded by userLookupTimeout while still honoring each caller's own context cancellation.
-func (memory *UserIdentityMemory) RecallOrFetch(
+func (u *UserIdentityMemory) RecallOrFetch(
 	executionContext context.Context,
 	userID uint,
 	fetch func(context.Context) (User, error),
 ) (User, error) {
-	if memory == nil || memory.ttl <= 0 {
+	if u == nil || u.ttl <= 0 {
 		return fetch(executionContext)
 	}
 	if contextError := executionContext.Err(); contextError != nil {
 		return User{}, contextError
 	}
 
-	rememberedUser, flight, isLeader := memory.identities.recallOrJoin(userID, memory.now())
+	rememberedUser, flight, isLeader := u.identities.recallOrJoin(userID, u.now())
 	if flight == nil {
 		return rememberedUser, nil
 	}
@@ -63,7 +63,7 @@ func (memory *UserIdentityMemory) RecallOrFetch(
 		go func() {
 			defer releaseFetch()
 			flight.lookUp(fetchContext, fetch)
-			memory.identities.land(flight)
+			u.identities.land(flight)
 		}()
 	}
 
@@ -80,10 +80,10 @@ func (memory *UserIdentityMemory) RecallOrFetch(
 }
 
 // Forget removes any cached identity for userID and marks an in-flight lookup stale so pre-invalidation data is not written back.
-func (memory *UserIdentityMemory) Forget(userID uint) {
-	if memory == nil {
+func (u *UserIdentityMemory) Forget(userID uint) {
+	if u == nil {
 		return
 	}
 
-	memory.identities.forget(userID)
+	u.identities.forget(userID)
 }

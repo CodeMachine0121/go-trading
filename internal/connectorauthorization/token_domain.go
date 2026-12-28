@@ -16,11 +16,11 @@ func NewConnectorTokensDomain(sessionTokens user.SessionTokensVo, issuedAt time.
 	return ConnectorTokensDomain{sessionTokens: sessionTokens, issuedAt: issuedAt}
 }
 
-func (tokensDomain ConnectorTokensDomain) ToDto() ConnectorTokensDto {
+func (c ConnectorTokensDomain) ToDto() ConnectorTokensDto {
 	return ConnectorTokensDto{
-		AccessToken:      tokensDomain.sessionTokens.AccessToken.AccessToken,
+		AccessToken:      c.sessionTokens.AccessToken.AccessToken,
 		TokenType:        "Bearer",
-		ExpiresInSeconds: int64(tokensDomain.sessionTokens.AccessToken.ExpiresAt.Sub(tokensDomain.issuedAt).Seconds()),
-		RefreshToken:     tokensDomain.sessionTokens.RefreshToken.Value,
+		ExpiresInSeconds: int64(c.sessionTokens.AccessToken.ExpiresAt.Sub(c.issuedAt).Seconds()),
+		RefreshToken:     c.sessionTokens.RefreshToken.Value,
 	}
 }

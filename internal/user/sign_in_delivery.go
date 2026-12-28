@@ -6,8 +6,8 @@ type SignInRequest struct {
 	Password string `json:"password"`
 }
 
-func (signInRequest SignInRequest) ToSignInDto() SignInDto {
-	return SignInDto(signInRequest)
+func (s SignInRequest) ToSignInDto() SignInDto {
+	return SignInDto(s)
 }
 
 // PasswordChangeRequest carries no user ID (the account comes from the token), and neither field is binding-required so the domain can word each refusal.
@@ -16,6 +16,6 @@ type PasswordChangeRequest struct {
 	NewPassword     string `json:"newPassword"`
 }
 
-func (passwordChangeRequest PasswordChangeRequest) ToPasswordChangeDto() PasswordChangeDto {
-	return PasswordChangeDto(passwordChangeRequest)
+func (p PasswordChangeRequest) ToPasswordChangeDto() PasswordChangeDto {
+	return PasswordChangeDto(p)
 }

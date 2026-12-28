@@ -29,6 +29,6 @@ const (
 )
 
 // WantsPosition answers for the spot account only; contract accounts check direction instead (see ContractBacktestAccountDomain.Apply).
-func (targetPositionVo TargetPositionVo) WantsPosition() bool {
-	return targetPositionVo == TargetPositionLong
+func (t TargetPositionVo) WantsPosition() bool {
+	return t == TargetPositionLong
 }

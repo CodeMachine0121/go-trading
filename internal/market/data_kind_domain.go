@@ -43,16 +43,16 @@ func NewSpotMarketDataKindDomain() MarketDataKindDomain {
 	return MarketDataKindDomain{value: MarketDataKindKCandle}
 }
 
-func (marketDataKindDomain MarketDataKindDomain) Value() MarketDataKindVo {
-	return marketDataKindDomain.value
+func (m MarketDataKindDomain) Value() MarketDataKindVo {
+	return m.value
 }
 
 // Retaining keeps the kind when a rewrite omits or restates it and refuses a switch. The refusal carries no sentinel; subject and anotherOne word it, e.g. "這支策略腳本" and "一支".
-func (marketDataKindDomain MarketDataKindDomain) Retaining(
+func (m MarketDataKindDomain) Retaining(
 	requested string, subject string, anotherOne string,
 ) (MarketDataKindDomain, error) {
 	if strings.TrimSpace(requested) == "" {
-		return marketDataKindDomain, nil
+		return m, nil
 	}
 
 	requestedKind, declarationError := NewMarketDataKindDomain(requested)
@@ -60,23 +60,23 @@ func (marketDataKindDomain MarketDataKindDomain) Retaining(
 		return MarketDataKindDomain{}, declarationError
 	}
 
-	if requestedKind.value != marketDataKindDomain.value {
+	if requestedKind.value != m.value {
 		return MarketDataKindDomain{}, fmt.Errorf(
 			"行情種類建立後不得更換——%s吃的是%s；要吃%s請另建%s",
-			subject, marketDataKindDomain.Label(), requestedKind.Label(), anotherOne)
+			subject, m.Label(), requestedKind.Label(), anotherOne)
 	}
 
-	return marketDataKindDomain, nil
+	return m, nil
 }
 
 // IsContract reports whether this is the perpetual contract bar rather than the spot K candle.
-func (marketDataKindDomain MarketDataKindDomain) IsContract() bool {
-	return marketDataKindDomain.value == MarketDataKindContractKCandle
+func (m MarketDataKindDomain) IsContract() bool {
+	return m.value == MarketDataKindContractKCandle
 }
 
 // Label is the kind's user-facing wording, shared by every refusal.
-func (marketDataKindDomain MarketDataKindDomain) Label() string {
-	if marketDataKindDomain.value == MarketDataKindContractKCandle {
+func (m MarketDataKindDomain) Label() string {
+	if m.value == MarketDataKindContractKCandle {
 		return "合約行情"
 	}
 

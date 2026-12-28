@@ -14,8 +14,8 @@ type positionSizingFailure struct {
 	aboutFigure bool
 }
 
-func (failure *positionSizingFailure) Error() string {
-	return failure.reason
+func (p *positionSizingFailure) Error() string {
+	return p.reason
 }
 
 func positionSizingFigureFailure(reason string) error {
@@ -91,43 +91,43 @@ func newPositionSizingDomain(
 	return PositionSizingDomain{mode: mode, value: value}, nil
 }
 
-func (positionSizingDomain PositionSizingDomain) Mode() PositionSizingModeVo {
-	return positionSizingDomain.mode
+func (p PositionSizingDomain) Mode() PositionSizingModeVo {
+	return p.mode
 }
 
 // Value is the declared figure (zero for all-in), kept so storage reads it back as it arrived rather than deriving it from StakeFor.
-func (positionSizingDomain PositionSizingDomain) Value() decimal.Decimal {
-	return positionSizingDomain.value
+func (p PositionSizingDomain) Value() decimal.Decimal {
+	return p.value
 }
 
 // NeverStakesUnder reports a percentage larger than the share the costs leave affordable, which could never stake anything at any balance; other modes cannot be judged in advance.
-func (positionSizingDomain PositionSizingDomain) NeverStakesUnder(
+func (p PositionSizingDomain) NeverStakesUnder(
 	transactionCosts TransactionCostsDomain,
 ) bool {
-	if positionSizingDomain.mode != PositionSizingModePercentage {
+	if p.mode != PositionSizingModePercentage {
 		return false
 	}
 
-	return positionSizingDomain.value.GreaterThan(
+	return p.value.GreaterThan(
 		transactionCosts.MaximumStakeFrom(oneHundredPercent))
 }
 
 // StakeFor returns the stake and whether stake plus entry charge fit the cash; unaffordable just skips this opening.
 // All-in shrinks to fit the costs, while typed figures are honoured or skipped, never shrunk.
-func (positionSizingDomain PositionSizingDomain) StakeFor(
+func (p PositionSizingDomain) StakeFor(
 	availableCash decimal.Decimal,
 	transactionCosts TransactionCostsDomain,
 ) (decimal.Decimal, bool) {
 	maximumStake := transactionCosts.MaximumStakeFrom(availableCash)
 
-	if positionSizingDomain.mode == PositionSizingModeFixedAmount {
-		return positionSizingDomain.value,
-			positionSizingDomain.value.LessThanOrEqual(maximumStake)
+	if p.mode == PositionSizingModeFixedAmount {
+		return p.value,
+			p.value.LessThanOrEqual(maximumStake)
 	}
 
 	stake := maximumStake
-	if positionSizingDomain.mode == PositionSizingModePercentage {
-		stake = availableCash.Mul(positionSizingDomain.value).Div(oneHundredPercent)
+	if p.mode == PositionSizingModePercentage {
+		stake = availableCash.Mul(p.value).Div(oneHundredPercent)
 	}
 
 	return stake, stake.IsPositive() && stake.LessThanOrEqual(maximumStake)

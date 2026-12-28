@@ -10,8 +10,8 @@ type ConnectorTokenRequest struct {
 	RefreshToken     string `form:"refresh_token"`
 }
 
-func (connectorTokenRequest ConnectorTokenRequest) ToGrantDto() ConnectorTokenGrantDto {
-	return ConnectorTokenGrantDto(connectorTokenRequest)
+func (c ConnectorTokenRequest) ToGrantDto() ConnectorTokenGrantDto {
+	return ConnectorTokenGrantDto(c)
 }
 
 // AccessTokenIntrospectionRequest is the RFC 7662 form body.

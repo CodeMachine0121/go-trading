@@ -49,11 +49,11 @@ func NewBinanceTradingKeyHandler(
 }
 
 // Get handles GET /users/me/binance-trading-key; no key answers 200 saying so, since that is the resource's ordinary state.
-func (binanceTradingKeyHandler *BinanceTradingKeyHandler) Get(ginContext *gin.Context) {
-	binanceTradingKeyDto, err := binanceTradingKeyHandler.binanceTradingKeyUseCase.Get(
+func (h *BinanceTradingKeyHandler) Get(ginContext *gin.Context) {
+	binanceTradingKeyDto, err := h.binanceTradingKeyUseCase.Get(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
-		binanceTradingKeyHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -61,11 +61,11 @@ func (binanceTradingKeyHandler *BinanceTradingKeyHandler) Get(ginContext *gin.Co
 }
 
 // GetStatus handles GET /users/me/binance-trading-key/status, the one view a connector may read.
-func (binanceTradingKeyHandler *BinanceTradingKeyHandler) GetStatus(ginContext *gin.Context) {
-	statusDto, err := binanceTradingKeyHandler.binanceTradingKeyUseCase.GetStatus(
+func (h *BinanceTradingKeyHandler) GetStatus(ginContext *gin.Context) {
+	statusDto, err := h.binanceTradingKeyUseCase.GetStatus(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
-		binanceTradingKeyHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -73,7 +73,7 @@ func (binanceTradingKeyHandler *BinanceTradingKeyHandler) GetStatus(ginContext *
 }
 
 // Save handles PUT /users/me/binance-trading-key; PUT because each person has at most one key.
-func (binanceTradingKeyHandler *BinanceTradingKeyHandler) Save(ginContext *gin.Context) {
+func (h *BinanceTradingKeyHandler) Save(ginContext *gin.Context) {
 	var binanceTradingKeyRequest BinanceTradingKeyRequest
 
 	if bindError := ginContext.ShouldBindJSON(&binanceTradingKeyRequest); bindError != nil {
@@ -81,12 +81,12 @@ func (binanceTradingKeyHandler *BinanceTradingKeyHandler) Save(ginContext *gin.C
 		return
 	}
 
-	binanceTradingKeyDto, err := binanceTradingKeyHandler.binanceTradingKeyUseCase.Save(
+	binanceTradingKeyDto, err := h.binanceTradingKeyUseCase.Save(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		binanceTradingKeyRequest.ToBinanceTradingKeyWriteDto())
 	if err != nil {
-		binanceTradingKeyHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -94,10 +94,10 @@ func (binanceTradingKeyHandler *BinanceTradingKeyHandler) Save(ginContext *gin.C
 }
 
 // Remove handles DELETE /users/me/binance-trading-key; 204 whether or not a key existed, since the requested state holds either way.
-func (binanceTradingKeyHandler *BinanceTradingKeyHandler) Remove(ginContext *gin.Context) {
-	if err := binanceTradingKeyHandler.binanceTradingKeyUseCase.Remove(
+func (h *BinanceTradingKeyHandler) Remove(ginContext *gin.Context) {
+	if err := h.binanceTradingKeyUseCase.Remove(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext)); err != nil {
-		binanceTradingKeyHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -105,7 +105,7 @@ func (binanceTradingKeyHandler *BinanceTradingKeyHandler) Remove(ginContext *gin
 }
 
 // respondWithError names Binance's refusal in failureReason so callers branch on a value, not on wording.
-func (binanceTradingKeyHandler *BinanceTradingKeyHandler) respondWithError(
+func (h *BinanceTradingKeyHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	if errors.Is(err, ErrBinanceTradingKeyValidation) {
@@ -143,6 +143,6 @@ type BinanceTradingKeyRequest struct {
 	SecretKey string `json:"secretKey"`
 }
 
-func (binanceTradingKeyRequest BinanceTradingKeyRequest) ToBinanceTradingKeyWriteDto() BinanceTradingKeyWriteDto {
-	return BinanceTradingKeyWriteDto(binanceTradingKeyRequest)
+func (b BinanceTradingKeyRequest) ToBinanceTradingKeyWriteDto() BinanceTradingKeyWriteDto {
+	return BinanceTradingKeyWriteDto(b)
 }

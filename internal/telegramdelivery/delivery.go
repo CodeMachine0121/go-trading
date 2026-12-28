@@ -51,13 +51,13 @@ func NewTelegramDeliveryHandler(
 
 // GetSetting handles GET /users/me/telegram-delivery.
 // No setting answers 200 with a setting saying so, since that is the resource's ordinary state rather than a 404.
-func (telegramDeliveryHandler *TelegramDeliveryHandler) GetSetting(
+func (h *TelegramDeliveryHandler) GetSetting(
 	ginContext *gin.Context,
 ) {
-	telegramDeliveryDto, err := telegramDeliveryHandler.telegramDeliveryUseCase.
+	telegramDeliveryDto, err := h.telegramDeliveryUseCase.
 		GetSetting(ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
-		telegramDeliveryHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -66,7 +66,7 @@ func (telegramDeliveryHandler *TelegramDeliveryHandler) GetSetting(
 
 // SaveSetting handles PUT /users/me/telegram-delivery.
 // PUT because each person has at most one setting and resending leaves the same one.
-func (telegramDeliveryHandler *TelegramDeliveryHandler) SaveSetting(
+func (h *TelegramDeliveryHandler) SaveSetting(
 	ginContext *gin.Context,
 ) {
 	var telegramDeliveryRequest TelegramDeliveryRequest
@@ -76,14 +76,14 @@ func (telegramDeliveryHandler *TelegramDeliveryHandler) SaveSetting(
 		return
 	}
 
-	telegramDeliveryDto, err := telegramDeliveryHandler.telegramDeliveryUseCase.
+	telegramDeliveryDto, err := h.telegramDeliveryUseCase.
 		SaveSetting(
 			ginContext.Request.Context(),
 			user.CurrentUserID(ginContext),
 			telegramDeliveryRequest.ToTelegramDeliveryWriteDto(),
 		)
 	if err != nil {
-		telegramDeliveryHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -92,12 +92,12 @@ func (telegramDeliveryHandler *TelegramDeliveryHandler) SaveSetting(
 
 // RemoveSetting handles DELETE /users/me/telegram-delivery.
 // Answers 204 whether or not anything was removed, since the requested state holds either way.
-func (telegramDeliveryHandler *TelegramDeliveryHandler) RemoveSetting(
+func (h *TelegramDeliveryHandler) RemoveSetting(
 	ginContext *gin.Context,
 ) {
-	if err := telegramDeliveryHandler.telegramDeliveryUseCase.RemoveSetting(
+	if err := h.telegramDeliveryUseCase.RemoveSetting(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext)); err != nil {
-		telegramDeliveryHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -106,7 +106,7 @@ func (telegramDeliveryHandler *TelegramDeliveryHandler) RemoveSetting(
 
 // SendTestMessage handles POST /users/me/telegram-delivery/test-message.
 // A message Telegram rejects still answers 200 with the named reason in the body, since the send was attempted; only a send that never happened fails.
-func (telegramDeliveryHandler *TelegramDeliveryHandler) SendTestMessage(
+func (h *TelegramDeliveryHandler) SendTestMessage(
 	ginContext *gin.Context,
 ) {
 	var testMessageRequest TestMessageRequest
@@ -116,14 +116,14 @@ func (telegramDeliveryHandler *TelegramDeliveryHandler) SendTestMessage(
 		return
 	}
 
-	testMessageResultDto, err := telegramDeliveryHandler.telegramDeliveryUseCase.
+	testMessageResultDto, err := h.telegramDeliveryUseCase.
 		SendTestMessage(
 			ginContext.Request.Context(),
 			user.CurrentUserID(ginContext),
 			testMessageRequest.ToTestMessageDto(),
 		)
 	if err != nil {
-		telegramDeliveryHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -131,7 +131,7 @@ func (telegramDeliveryHandler *TelegramDeliveryHandler) SendTestMessage(
 }
 
 // respondWithError maps only this feature's own errors.
-func (telegramDeliveryHandler *TelegramDeliveryHandler) respondWithError(
+func (h *TelegramDeliveryHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	if errors.Is(err, ErrTelegramDeliveryValidation) {
@@ -158,6 +158,6 @@ type TelegramDeliveryRequest struct {
 	ChatID   string `json:"chatId"`
 }
 
-func (telegramDeliveryRequest TelegramDeliveryRequest) ToTelegramDeliveryWriteDto() TelegramDeliveryWriteDto {
-	return TelegramDeliveryWriteDto(telegramDeliveryRequest)
+func (t TelegramDeliveryRequest) ToTelegramDeliveryWriteDto() TelegramDeliveryWriteDto {
+	return TelegramDeliveryWriteDto(t)
 }

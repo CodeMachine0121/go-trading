@@ -26,52 +26,52 @@ type BacktestPositionDomain struct {
 	entryCost decimal.Decimal
 }
 
-func (backtestPositionDomain BacktestPositionDomain) Stake() decimal.Decimal {
-	return backtestPositionDomain.stake
+func (b BacktestPositionDomain) Stake() decimal.Decimal {
+	return b.stake
 }
 
-func (backtestPositionDomain BacktestPositionDomain) EntryCost() decimal.Decimal {
-	return backtestPositionDomain.entryCost
+func (b BacktestPositionDomain) EntryCost() decimal.Decimal {
+	return b.entryCost
 }
 
-func (backtestPositionDomain BacktestPositionDomain) ProfitAt(
+func (b BacktestPositionDomain) ProfitAt(
 	price decimal.Decimal,
 ) decimal.Decimal {
-	return backtestPositionDomain.unitCount.Mul(
-		price.Sub(backtestPositionDomain.entryPrice))
+	return b.unitCount.Mul(
+		price.Sub(b.entryPrice))
 }
 
 // ValueAt is the stake plus profit at price, deliberately gross of exit cost, which is only deducted when the position is actually closed.
 // A replay ending with an open position therefore reports final equity one exit charge too high.
-func (backtestPositionDomain BacktestPositionDomain) ValueAt(
+func (b BacktestPositionDomain) ValueAt(
 	price decimal.Decimal,
 ) decimal.Decimal {
-	return backtestPositionDomain.stake.Add(backtestPositionDomain.ProfitAt(price))
+	return b.stake.Add(b.ProfitAt(price))
 }
 
 // ExitOn checks the candle's low and high (not its close) against the exit prices, testing the stop first so bars touching both never flatter the strategy.
 // A stop gapped through at the open fills at the open; a gapped take profit still fills at its own price, which can only understate it.
 // Touches are judged on the unslipped levels; only the fill itself is moved down by slippage.
-func (backtestPositionDomain BacktestPositionDomain) ExitOn(
+func (b BacktestPositionDomain) ExitOn(
 	kCandle kcandle.KCandleVo, exitTime time.Time,
 ) (ClosedTradeVo, bool) {
 	candleHigh := decimal.NewFromFloat(kCandle.High)
 	candleLow := decimal.NewFromFloat(kCandle.Low)
 
-	if backtestPositionDomain.exitPrices.HasStopLoss &&
-		candleLow.LessThanOrEqual(backtestPositionDomain.exitPrices.StopLossPrice) {
-		return backtestPositionDomain.ClosedAt(
-			exitTime, backtestPositionDomain.slippage.SellingAt(
+	if b.exitPrices.HasStopLoss &&
+		candleLow.LessThanOrEqual(b.exitPrices.StopLossPrice) {
+		return b.ClosedAt(
+			exitTime, b.slippage.SellingAt(
 				decimal.Min(decimal.NewFromFloat(kCandle.Open),
-					backtestPositionDomain.exitPrices.StopLossPrice)),
+					b.exitPrices.StopLossPrice)),
 			TradeExitReasonStopLoss), true
 	}
 
-	if backtestPositionDomain.exitPrices.HasTakeProfit &&
-		candleHigh.GreaterThanOrEqual(backtestPositionDomain.exitPrices.TakeProfitPrice) {
-		return backtestPositionDomain.ClosedAt(
-			exitTime, backtestPositionDomain.slippage.SellingAt(
-				backtestPositionDomain.exitPrices.TakeProfitPrice),
+	if b.exitPrices.HasTakeProfit &&
+		candleHigh.GreaterThanOrEqual(b.exitPrices.TakeProfitPrice) {
+		return b.ClosedAt(
+			exitTime, b.slippage.SellingAt(
+				b.exitPrices.TakeProfitPrice),
 			TradeExitReasonTakeProfit), true
 	}
 
@@ -79,40 +79,40 @@ func (backtestPositionDomain BacktestPositionDomain) ExitOn(
 }
 
 // ClosedBySignalAt sells at the fill price moved down by slippage.
-func (backtestPositionDomain BacktestPositionDomain) ClosedBySignalAt(
+func (b BacktestPositionDomain) ClosedBySignalAt(
 	exitTime time.Time, fillPrice decimal.Decimal,
 ) ClosedTradeVo {
-	return backtestPositionDomain.ClosedAt(
-		exitTime, backtestPositionDomain.slippage.SellingAt(fillPrice), TradeExitReasonSignal)
+	return b.ClosedAt(
+		exitTime, b.slippage.SellingAt(fillPrice), TradeExitReasonSignal)
 }
 
 // ClosedAt records the exit reason explicitly and reports profit net of both charges, so the win rate cannot flatter a strategy whose edge is eaten by costs.
-func (backtestPositionDomain BacktestPositionDomain) ClosedAt(
+func (b BacktestPositionDomain) ClosedAt(
 	exitTime time.Time, exitPrice decimal.Decimal, exitReason TradeExitReasonVo,
 ) ClosedTradeVo {
-	exitCost := backtestPositionDomain.transactionCosts.ExitCostFor(
-		backtestPositionDomain.unitCount.Mul(exitPrice))
+	exitCost := b.transactionCosts.ExitCostFor(
+		b.unitCount.Mul(exitPrice))
 
 	return ClosedTradeVo{
 		Direction:  PositionDirectionLong,
-		EntryTime:  backtestPositionDomain.entryTime,
-		EntryPrice: backtestPositionDomain.entryPrice,
+		EntryTime:  b.entryTime,
+		EntryPrice: b.entryPrice,
 		ExitTime:   exitTime.UTC(),
 		ExitPrice:  exitPrice,
-		Stake:      backtestPositionDomain.stake,
-		EntryCost:  backtestPositionDomain.entryCost,
+		Stake:      b.stake,
+		EntryCost:  b.entryCost,
 		ExitCost:   exitCost,
-		Profit: backtestPositionDomain.ProfitAt(exitPrice).
-			Sub(backtestPositionDomain.entryCost).Sub(exitCost),
+		Profit: b.ProfitAt(exitPrice).
+			Sub(b.entryCost).Sub(exitCost),
 		ExitReason: exitReason,
 	}
 }
 
 // CashReturnedFor is the position's value at the exit price less the exit charge; no floor is needed since a spot position cannot go below zero.
-func (backtestPositionDomain BacktestPositionDomain) CashReturnedFor(
+func (b BacktestPositionDomain) CashReturnedFor(
 	closedTrade ClosedTradeVo,
 ) decimal.Decimal {
-	return backtestPositionDomain.ValueAt(closedTrade.ExitPrice).Sub(closedTrade.ExitCost)
+	return b.ValueAt(closedTrade.ExitPrice).Sub(closedTrade.ExitCost)
 }
 
 // spotDeclaration is still accepted because declaring "spot" asks for the same replay as declaring nothing.

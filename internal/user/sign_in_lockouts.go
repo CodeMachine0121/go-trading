@@ -18,19 +18,19 @@ type signInLockouts struct {
 }
 
 // refusalAt is nil unless the account is shut at that moment.
-func (lockouts signInLockouts) refusalAt(user User, moment time.Time) error {
-	return NewSignInLockoutDomain(user, lockouts.policy, moment).Refusal()
+func (s signInLockouts) refusalAt(user User, moment time.Time) error {
+	return NewSignInLockoutDomain(user, s.policy, moment).Refusal()
 }
 
 // recordSuccess ends the streak the user was read with.
-func (lockouts signInLockouts) recordSuccess(executionContext context.Context, user User, moment time.Time) error {
-	return lockouts.record(executionContext, user, NewSignInLockoutDomain(user, lockouts.policy, moment).AfterSuccess())
+func (s signInLockouts) recordSuccess(executionContext context.Context, user User, moment time.Time) error {
+	return s.record(executionContext, user, NewSignInLockoutDomain(user, s.policy, moment).AfterSuccess())
 }
 
 // recordFailure retries on write conflicts so parallel guesses cannot collapse into one increment; running out of retries is an error, not forgiven.
-func (lockouts signInLockouts) recordFailure(executionContext context.Context, user User) error {
+func (s signInLockouts) recordFailure(executionContext context.Context, user User) error {
 	for range signInFailureCountingAttempts {
-		lockout := NewSignInLockoutDomain(user, lockouts.policy, lockouts.now())
+		lockout := NewSignInLockoutDomain(user, s.policy, s.now())
 
 		// Already locked by a concurrent attempt; counting again would push the lock end further out.
 		if lockout.Refusal() != nil {
@@ -39,7 +39,7 @@ func (lockouts signInLockouts) recordFailure(executionContext context.Context, u
 
 		nextStanding := lockout.AfterFailure()
 
-		recordError := lockouts.record(executionContext, user, nextStanding)
+		recordError := s.record(executionContext, user, nextStanding)
 		if !errors.Is(recordError, ErrSignInLockoutStateStale) {
 			if recordError == nil && nextStanding.LockedUntil != nil {
 				// Log only when the account locks, not every failure.
@@ -51,7 +51,7 @@ func (lockouts signInLockouts) recordFailure(executionContext context.Context, u
 			return recordError
 		}
 
-		freshUser, findError := lockouts.userRepository.FindByID(executionContext, user.ID)
+		freshUser, findError := s.userRepository.FindByID(executionContext, user.ID)
 		if findError != nil {
 			return findError
 		}
@@ -59,7 +59,7 @@ func (lockouts signInLockouts) recordFailure(executionContext context.Context, u
 	}
 
 	// Retries exhausted: if the reloaded row is now locked, this attempt is accounted for.
-	if lockouts.refusalAt(user, lockouts.now()) != nil {
+	if s.refusalAt(user, s.now()) != nil {
 		return nil
 	}
 
@@ -67,13 +67,13 @@ func (lockouts signInLockouts) recordFailure(executionContext context.Context, u
 }
 
 // record is a no-op for an unregistered address (user ID zero), so it leaves no trace and reads like any other wrong pair.
-func (lockouts signInLockouts) record(
+func (s signInLockouts) record(
 	executionContext context.Context, user User, state SignInLockoutStateVo,
 ) error {
 	if user.ID == 0 {
 		return nil
 	}
 
-	return lockouts.userRepository.SaveSignInLockoutState(
+	return s.userRepository.SaveSignInLockoutState(
 		executionContext, user.ID, user.FailedSignInCount, state)
 }

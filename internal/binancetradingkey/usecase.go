@@ -27,10 +27,10 @@ func NewBinanceTradingKeyUseCase(
 }
 
 // Get returns the owner's view with the API key tail, or Configured=false when none is stored.
-func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) Get(
+func (u *BinanceTradingKeyUseCase) Get(
 	executionContext context.Context, userID uint,
 ) (BinanceTradingKeyDto, error) {
-	binanceTradingKey, findError := binanceTradingKeyUseCase.binanceTradingKeyRepository.FindByUser(
+	binanceTradingKey, findError := u.binanceTradingKeyRepository.FindByUser(
 		executionContext, userID)
 	if errors.Is(findError, ErrBinanceTradingKeyNotConfigured) {
 		return BinanceTradingKeyDto{Configured: false, TradableMarkets: []string{}}, nil
@@ -43,10 +43,10 @@ func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) Get(
 }
 
 // GetStatus returns only whether a key is stored and what it may trade, for readers such as connectors that must see no part of the key.
-func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) GetStatus(
+func (u *BinanceTradingKeyUseCase) GetStatus(
 	executionContext context.Context, userID uint,
 ) (BinanceTradingKeyStatusDto, error) {
-	binanceTradingKey, findError := binanceTradingKeyUseCase.binanceTradingKeyRepository.FindByUser(
+	binanceTradingKey, findError := u.binanceTradingKeyRepository.FindByUser(
 		executionContext, userID)
 	if errors.Is(findError, ErrBinanceTradingKeyNotConfigured) {
 		return BinanceTradingKeyStatusDto{Configured: false, TradableMarkets: []string{}}, nil
@@ -59,7 +59,7 @@ func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) GetStatus(
 }
 
 // Save seals before asking Binance so a system that cannot store safely refuses without a network round trip; any refusal leaves the stored key and every switch untouched.
-func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) Save(
+func (u *BinanceTradingKeyUseCase) Save(
 	executionContext context.Context, userID uint, writeDto BinanceTradingKeyWriteDto,
 ) (BinanceTradingKeyDto, error) {
 	tradingKey, validationError := NewBinanceTradingKeyDomain(writeDto)
@@ -69,8 +69,8 @@ func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) Save(
 
 	credential := tradingKey.ToCredentialVo()
 
-	sealedApiKey, sealApiKeyError := binanceTradingKeyUseCase.secretSealProxy.Seal(credential.ApiKey)
-	sealedSecretKey, sealSecretKeyError := binanceTradingKeyUseCase.secretSealProxy.Seal(credential.SecretKey)
+	sealedApiKey, sealApiKeyError := u.secretSealProxy.Seal(credential.ApiKey)
+	sealedSecretKey, sealSecretKeyError := u.secretSealProxy.Seal(credential.SecretKey)
 	if sealError := errors.Join(sealApiKeyError, sealSecretKeyError); sealError != nil {
 		// Restated in this feature's words, since the shared sentinel names the Telegram bot key.
 		if errors.Is(sealError, domainerror.ErrSecretSealUnavailable) {
@@ -80,7 +80,7 @@ func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) Save(
 		return BinanceTradingKeyDto{}, sealError
 	}
 
-	verification, verifyError := binanceTradingKeyUseCase.tradingKeyVerificationProxy.VerifyTradingKey(
+	verification, verifyError := u.tradingKeyVerificationProxy.VerifyTradingKey(
 		executionContext, credential)
 	if verifyError != nil {
 		return BinanceTradingKeyDto{}, verifyError
@@ -91,7 +91,7 @@ func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) Save(
 		return BinanceTradingKeyDto{}, refusal
 	}
 
-	savedTradingKey, saveError := binanceTradingKeyUseCase.binanceTradingKeyRepository.Replace(
+	savedTradingKey, saveError := u.binanceTradingKeyRepository.Replace(
 		executionContext,
 		tradingKey.ToEntity(userID, sealedApiKey, sealedSecretKey, tradableMarkets),
 		tradableMarkets.UncoveredBotMarketDataKinds())
@@ -103,8 +103,8 @@ func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) Save(
 }
 
 // Remove also switches every one of the user's bots' auto order off; removing nothing is not a failure.
-func (binanceTradingKeyUseCase *BinanceTradingKeyUseCase) Remove(
+func (u *BinanceTradingKeyUseCase) Remove(
 	executionContext context.Context, userID uint,
 ) error {
-	return binanceTradingKeyUseCase.binanceTradingKeyRepository.DeleteByUser(executionContext, userID)
+	return u.binanceTradingKeyRepository.DeleteByUser(executionContext, userID)
 }

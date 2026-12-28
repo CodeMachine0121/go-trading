@@ -5,6 +5,6 @@ type TestMessageRequest struct {
 	Message string `json:"message"`
 }
 
-func (testMessageRequest TestMessageRequest) ToTestMessageDto() TestMessageDto {
-	return TestMessageDto(testMessageRequest)
+func (t TestMessageRequest) ToTestMessageDto() TestMessageDto {
+	return TestMessageDto(t)
 }

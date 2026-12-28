@@ -15,18 +15,18 @@ type ConnectorClient struct {
 	AuthorizationCodes    []ConnectorAuthorizationCode    `gorm:"foreignKey:ConnectorClientIdentifier;references:ClientIdentifier;constraint:fk_ConnectorClients_authorization_codes,OnDelete:CASCADE"`
 }
 
-func (connectorClient ConnectorClient) TableName() string {
+func (c ConnectorClient) TableName() string {
 	return "ConnectorClients"
 }
 
-func (connectorClient ConnectorClient) ToDto() ConnectorClientDto {
+func (c ConnectorClient) ToDto() ConnectorClientDto {
 	return ConnectorClientDto{
-		ClientIdentifier:         connectorClient.ClientIdentifier,
-		ClientName:               connectorClient.ClientName,
-		RedirectUris:             connectorClient.RedirectUris,
+		ClientIdentifier:         c.ClientIdentifier,
+		ClientName:               c.ClientName,
+		RedirectUris:             c.RedirectUris,
 		GrantTypes:               []string{"authorization_code", "refresh_token"},
 		ResponseTypes:            []string{"code"},
 		TokenEndpointAuthMethod:  "none",
-		ClientIdentifierIssuedAt: connectorClient.CreatedAt.Unix(),
+		ClientIdentifierIssuedAt: c.CreatedAt.Unix(),
 	}
 }

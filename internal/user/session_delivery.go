@@ -5,6 +5,6 @@ type SessionRenewalRequest struct {
 	RefreshToken string `json:"refreshToken"`
 }
 
-func (sessionRenewalRequest SessionRenewalRequest) ToRenewalDto() SessionRenewalDto {
-	return SessionRenewalDto{RefreshToken: sessionRenewalRequest.RefreshToken}
+func (s SessionRenewalRequest) ToRenewalDto() SessionRenewalDto {
+	return SessionRenewalDto{RefreshToken: s.RefreshToken}
 }

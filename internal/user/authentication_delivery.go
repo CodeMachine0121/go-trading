@@ -22,31 +22,31 @@ func NewAuthenticationMiddleware(authenticationUseCase *AuthenticationUseCase) *
 }
 
 // Handle lets through only identified, activated users; activation is decided by the domain, not here.
-func (authenticationMiddleware *AuthenticationMiddleware) Handle(ginContext *gin.Context) {
-	userDto, identifyError := authenticationMiddleware.authenticationUseCase.IdentifyActivatedUser(
+func (a *AuthenticationMiddleware) Handle(ginContext *gin.Context) {
+	userDto, identifyError := a.authenticationUseCase.IdentifyActivatedUser(
 		ginContext.Request.Context(), bearerTokenOf(ginContext))
-	authenticationMiddleware.admitOrRefuse(ginContext, userDto, identifyError)
+	a.admitOrRefuse(ginContext, userDto, identifyError)
 }
 
 // HandleWebSignIn also refuses connector tokens, for the routes only the user in the browser may use.
-func (authenticationMiddleware *AuthenticationMiddleware) HandleWebSignIn(ginContext *gin.Context) {
-	userDto, identifyError := authenticationMiddleware.authenticationUseCase.IdentifyActivatedWebUser(
+func (a *AuthenticationMiddleware) HandleWebSignIn(ginContext *gin.Context) {
+	userDto, identifyError := a.authenticationUseCase.IdentifyActivatedWebUser(
 		ginContext.Request.Context(), bearerTokenOf(ginContext))
-	authenticationMiddleware.admitOrRefuse(ginContext, userDto, identifyError)
+	a.admitOrRefuse(ginContext, userDto, identifyError)
 }
 
 // HandleAdministrator admits connector tokens too, since an administrator may work through a plugin.
-func (authenticationMiddleware *AuthenticationMiddleware) HandleAdministrator(ginContext *gin.Context) {
-	userDto, identifyError := authenticationMiddleware.authenticationUseCase.IdentifyActivatedAdministrator(
+func (a *AuthenticationMiddleware) HandleAdministrator(ginContext *gin.Context) {
+	userDto, identifyError := a.authenticationUseCase.IdentifyActivatedAdministrator(
 		ginContext.Request.Context(), bearerTokenOf(ginContext))
 	if errors.Is(identifyError, ErrAdministratorRequired) {
 		ginContext.AbortWithStatusJSON(http.StatusForbidden, gin.H{"message": identifyError.Error()})
 		return
 	}
-	authenticationMiddleware.admitOrRefuse(ginContext, userDto, identifyError)
+	a.admitOrRefuse(ginContext, userDto, identifyError)
 }
 
-func (authenticationMiddleware *AuthenticationMiddleware) admitOrRefuse(
+func (a *AuthenticationMiddleware) admitOrRefuse(
 	ginContext *gin.Context, userDto UserDto, identifyError error,
 ) {
 	// 403, not 401: callers treat 401 as "sign in again", which cannot help an account awaiting activation; the instruction comes from the domain error.

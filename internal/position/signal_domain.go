@@ -10,13 +10,13 @@ func NewSignalDomain(signal SignalVo) SignalDomain {
 	return SignalDomain{value: signal}
 }
 
-func (signalDomain SignalDomain) Value() SignalVo {
-	return signalDomain.value
+func (s SignalDomain) Value() SignalVo {
+	return s.value
 }
 
 // InWords keeps the script's own vocabulary so readers can trace a conclusion back to its sources; unknown values are shown verbatim rather than guessed.
-func (signalDomain SignalDomain) InWords() string {
-	switch signalDomain.value {
+func (s SignalDomain) InWords() string {
+	switch s.value {
 	case SignalBuy:
 		return "買入"
 	case SignalSell:
@@ -25,12 +25,12 @@ func (signalDomain SignalDomain) InWords() string {
 		return "持有"
 	}
 
-	return string(signalDomain.value)
+	return string(s.value)
 }
 
 // TargetPosition maps buy to long and sell to flat; hold and unrecognised values leave the position unchanged so an unknown signal never closes positions.
-func (signalDomain SignalDomain) TargetPosition() TargetPositionVo {
-	switch signalDomain.value {
+func (s SignalDomain) TargetPosition() TargetPositionVo {
+	switch s.value {
 	case SignalBuy:
 		return TargetPositionLong
 	case SignalSell:
@@ -41,10 +41,10 @@ func (signalDomain SignalDomain) TargetPosition() TargetPositionVo {
 }
 
 // HeadlineVerb renders sell as 出場 because the reader is often already flat and cannot act on 賣出.
-func (signalDomain SignalDomain) HeadlineVerb() string {
-	if signalDomain.value == SignalSell {
+func (s SignalDomain) HeadlineVerb() string {
+	if s.value == SignalSell {
 		return "出場"
 	}
 
-	return signalDomain.InWords()
+	return s.InWords()
 }

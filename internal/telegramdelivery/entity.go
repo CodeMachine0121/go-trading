@@ -23,16 +23,16 @@ type TelegramDelivery struct {
 	Owner user.User `gorm:"foreignKey:UserID;constraint:fk_Users_telegram_delivery,OnDelete:CASCADE"`
 }
 
-func (telegramDelivery TelegramDelivery) TableName() string {
+func (t TelegramDelivery) TableName() string {
 	return "TelegramDeliveries"
 }
 
 // ToDto cannot leak the sealed token because TelegramDeliveryDto has no field for it.
-func (telegramDelivery TelegramDelivery) ToDto() TelegramDeliveryDto {
+func (t TelegramDelivery) ToDto() TelegramDeliveryDto {
 	return TelegramDeliveryDto{
 		Configured:   true,
-		ChatID:       telegramDelivery.ChatID,
-		BotTokenTail: telegramDelivery.BotTokenTail,
-		ConfiguredAt: telegramDelivery.UpdatedAt,
+		ChatID:       t.ChatID,
+		BotTokenTail: t.BotTokenTail,
+		ConfiguredAt: t.UpdatedAt,
 	}
 }

@@ -23,39 +23,39 @@ type ContractClosedTradeVo struct {
 	ExitReason TradeExitReasonVo
 }
 
-func (contractClosedTradeVo ContractClosedTradeVo) IsWin() bool {
-	return contractClosedTradeVo.Profit.IsPositive()
+func (c ContractClosedTradeVo) IsWin() bool {
+	return c.Profit.IsPositive()
 }
 
-func (contractClosedTradeVo ContractClosedTradeVo) ToDto() ContractClosedTradeDto {
+func (c ContractClosedTradeVo) ToDto() ContractClosedTradeDto {
 	return ContractClosedTradeDto{
-		Direction:  string(contractClosedTradeVo.Direction),
-		EntryTime:  contractClosedTradeVo.EntryTime.UTC(),
-		EntryPrice: contractClosedTradeVo.EntryPrice,
-		ExitTime:   contractClosedTradeVo.ExitTime.UTC(),
-		ExitPrice:  contractClosedTradeVo.ExitPrice,
-		Leverage:   contractClosedTradeVo.Leverage,
-		Quantity:   contractClosedTradeVo.Quantity,
-		Margin:     contractClosedTradeVo.Margin,
-		EntryCost:  contractClosedTradeVo.EntryCost,
-		ExitCost:   contractClosedTradeVo.ExitCost,
-		FundingFee: contractClosedTradeVo.FundingFee,
-		Profit:     contractClosedTradeVo.Profit,
-		ExitReason: string(contractClosedTradeVo.ExitReason),
+		Direction:  string(c.Direction),
+		EntryTime:  c.EntryTime.UTC(),
+		EntryPrice: c.EntryPrice,
+		ExitTime:   c.ExitTime.UTC(),
+		ExitPrice:  c.ExitPrice,
+		Leverage:   c.Leverage,
+		Quantity:   c.Quantity,
+		Margin:     c.Margin,
+		EntryCost:  c.EntryCost,
+		ExitCost:   c.ExitCost,
+		FundingFee: c.FundingFee,
+		Profit:     c.Profit,
+		ExitReason: string(c.ExitReason),
 	}
 }
 
 // ToOutcomeVo adds back both charges and the funding, since funding is reported separately from trading charges.
-func (contractClosedTradeVo ContractClosedTradeVo) ToOutcomeVo() TradeOutcomeVo {
-	transactionCost := contractClosedTradeVo.EntryCost.Add(contractClosedTradeVo.ExitCost)
+func (c ContractClosedTradeVo) ToOutcomeVo() TradeOutcomeVo {
+	transactionCost := c.EntryCost.Add(c.ExitCost)
 
 	return TradeOutcomeVo{
-		NetProfit: contractClosedTradeVo.Profit,
-		GrossProfit: contractClosedTradeVo.Profit.Add(transactionCost).
-			Add(contractClosedTradeVo.FundingFee),
+		NetProfit: c.Profit,
+		GrossProfit: c.Profit.Add(transactionCost).
+			Add(c.FundingFee),
 		TransactionCost: transactionCost,
-		EntryTime:       contractClosedTradeVo.EntryTime,
-		ExitTime:        contractClosedTradeVo.ExitTime,
+		EntryTime:       c.EntryTime,
+		ExitTime:        c.ExitTime,
 	}
 }
 
@@ -88,14 +88,14 @@ type ContractOrderRefusalVo struct {
 	TierMaximumLeverage int
 }
 
-func (contractOrderRefusalVo ContractOrderRefusalVo) ToDto() ContractOrderRefusalDto {
+func (c ContractOrderRefusalVo) ToDto() ContractOrderRefusalDto {
 	return ContractOrderRefusalDto{
-		Reason:              string(contractOrderRefusalVo.Reason),
-		Quantity:            contractOrderRefusalVo.Quantity,
-		MinimumQuantity:     contractOrderRefusalVo.MinimumQuantity,
-		Notional:            contractOrderRefusalVo.Notional,
-		MinimumNotional:     contractOrderRefusalVo.MinimumNotional,
-		TierMaximumLeverage: contractOrderRefusalVo.TierMaximumLeverage,
+		Reason:              string(c.Reason),
+		Quantity:            c.Quantity,
+		MinimumQuantity:     c.MinimumQuantity,
+		Notional:            c.Notional,
+		MinimumNotional:     c.MinimumNotional,
+		TierMaximumLeverage: c.TierMaximumLeverage,
 	}
 }
 
@@ -112,8 +112,8 @@ const (
 )
 
 // TradingDirections are the directions this mode faces, long first; blank reads as long-short, the mode nothing said means.
-func (contractTradingModeVo ContractTradingModeVo) TradingDirections() []TradingDirectionVo {
-	switch contractTradingModeVo {
+func (c ContractTradingModeVo) TradingDirections() []TradingDirectionVo {
+	switch c {
 	case ContractTradingModeLongOnly:
 		return []TradingDirectionVo{TradingDirectionLong}
 	case ContractTradingModeShortOnly:

@@ -18,15 +18,15 @@ type SignInLockedError struct {
 	LockedUntil time.Time
 }
 
-func (signInLockedError SignInLockedError) Error() string {
+func (s SignInLockedError) Error() string {
 	// UTC so the message doesn't depend on the process timezone; callers convert to the viewer's.
 	return fmt.Sprintf("%s，%s 之後才能再試",
 		ErrSignInLocked.Error(),
-		signInLockedError.LockedUntil.UTC().Format(time.RFC3339))
+		s.LockedUntil.UTC().Format(time.RFC3339))
 }
 
 // Is lets errors.Is match ErrSignInLocked while errors.As still reaches the lock end.
-func (signInLockedError SignInLockedError) Is(target error) bool {
+func (s SignInLockedError) Is(target error) bool {
 	return target == ErrSignInLocked
 }
 
@@ -52,13 +52,13 @@ func NewSignInDomain(signInDto SignInDto) (SignInDomain, error) {
 }
 
 // Email is trimmed and lowercased, exactly as stored.
-func (signInDomain SignInDomain) Email() string {
-	return signInDomain.email
+func (s SignInDomain) Email() string {
+	return s.email
 }
 
 // Password is as typed, only for checking against the stored proof.
-func (signInDomain SignInDomain) Password() string {
-	return signInDomain.password
+func (s SignInDomain) Password() string {
+	return s.password
 }
 
 // SignInLockoutDomain owns every lockout rule: whether an attempt is refused before the password is checked, and the account's state after a failure or success.
@@ -76,27 +76,27 @@ func NewSignInLockoutDomain(
 }
 
 // Refusal returns nil or the lock error in one call, so callers cannot check "locked" without also getting the message.
-func (signInLockoutDomain SignInLockoutDomain) Refusal() error {
-	if !signInLockoutDomain.isLocked() {
+func (s SignInLockoutDomain) Refusal() error {
+	if !s.isLocked() {
 		return nil
 	}
 
-	return SignInLockedError{LockedUntil: *signInLockoutDomain.user.LockedUntil}
+	return SignInLockedError{LockedUntil: *s.user.LockedUntil}
 }
 
 // AfterFailure counts from zero again after an expired lock, so someone who sat out a lock gets the full threshold back rather than one attempt.
-func (signInLockoutDomain SignInLockoutDomain) AfterFailure() SignInLockoutStateVo {
-	failedSignInCount := signInLockoutDomain.user.FailedSignInCount + 1
+func (s SignInLockoutDomain) AfterFailure() SignInLockoutStateVo {
+	failedSignInCount := s.user.FailedSignInCount + 1
 	// A served lock is more than "not locked": a never-locked account's streak must keep climbing.
-	if signInLockoutDomain.user.LockedUntil != nil && !signInLockoutDomain.isLocked() {
+	if s.user.LockedUntil != nil && !s.isLocked() {
 		failedSignInCount = 1
 	}
 
-	if failedSignInCount < signInLockoutDomain.policy.FailureThreshold {
+	if failedSignInCount < s.policy.FailureThreshold {
 		return SignInLockoutStateVo{FailedSignInCount: failedSignInCount}
 	}
 
-	lockedUntil := signInLockoutDomain.now.Add(signInLockoutDomain.policy.LockoutDuration).UTC()
+	lockedUntil := s.now.Add(s.policy.LockoutDuration).UTC()
 
 	return SignInLockoutStateVo{
 		FailedSignInCount: failedSignInCount,
@@ -105,17 +105,17 @@ func (signInLockoutDomain SignInLockoutDomain) AfterFailure() SignInLockoutState
 }
 
 // AfterSuccess ends any streak regardless of length.
-func (signInLockoutDomain SignInLockoutDomain) AfterSuccess() SignInLockoutStateVo {
+func (s SignInLockoutDomain) AfterSuccess() SignInLockoutStateVo {
 	return SignInLockoutStateVo{FailedSignInCount: 0, LockedUntil: nil}
 }
 
 // isLocked treats the lock's end instant itself as already open.
-func (signInLockoutDomain SignInLockoutDomain) isLocked() bool {
-	if signInLockoutDomain.user.LockedUntil == nil {
+func (s SignInLockoutDomain) isLocked() bool {
+	if s.user.LockedUntil == nil {
 		return false
 	}
 
-	return signInLockoutDomain.now.Before(*signInLockoutDomain.user.LockedUntil)
+	return s.now.Before(*s.user.LockedUntil)
 }
 
 // passwordMinimumLength counts characters, not bytes.
@@ -150,8 +150,8 @@ func NewPasswordDomain(password string) (PasswordDomain, error) {
 }
 
 // Value is exactly as typed and is not stored after being hashed.
-func (passwordDomain PasswordDomain) Value() string {
-	return passwordDomain.value
+func (p PasswordDomain) Value() string {
+	return p.value
 }
 
 // PasswordChangeDomain reuses PasswordDomain's rules and adds only that the new password must differ from the current one.
@@ -180,11 +180,11 @@ func NewPasswordChangeDomain(passwordChangeDto PasswordChangeDto) (PasswordChang
 }
 
 // CurrentPassword is to be checked against the stored proof and kept nowhere.
-func (passwordChangeDomain PasswordChangeDomain) CurrentPassword() string {
-	return passwordChangeDomain.currentPassword
+func (p PasswordChangeDomain) CurrentPassword() string {
+	return p.currentPassword
 }
 
 // NewPassword is to be hashed into the replacement proof and kept nowhere.
-func (passwordChangeDomain PasswordChangeDomain) NewPassword() string {
-	return passwordChangeDomain.newPassword.Value()
+func (p PasswordChangeDomain) NewPassword() string {
+	return p.newPassword.Value()
 }

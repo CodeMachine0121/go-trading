@@ -29,6 +29,6 @@ func NewTestMessageDomain(message string) (TestMessageDomain, error) {
 	return TestMessageDomain{value: trimmedMessage}, nil
 }
 
-func (testMessageDomain TestMessageDomain) Value() string {
-	return testMessageDomain.value
+func (t TestMessageDomain) Value() string {
+	return t.value
 }

@@ -56,7 +56,7 @@ func newTelegramDeliveryRouterUnderTest(t *testing.T) telegramDeliveryRouterUnde
 }
 
 // send makes a signed-in request unless signedIn is false.
-func (fixture telegramDeliveryRouterUnderTest) send(
+func (t telegramDeliveryRouterUnderTest) send(
 	method string, path string, body string, signedIn bool,
 ) *httptest.ResponseRecorder {
 	var reader *strings.Reader
@@ -72,7 +72,7 @@ func (fixture telegramDeliveryRouterUnderTest) send(
 		request.Header.Set("Authorization", testsupport.SignedInProof)
 	}
 	response := httptest.NewRecorder()
-	fixture.engine.ServeHTTP(response, request)
+	t.engine.ServeHTTP(response, request)
 
 	return response
 }

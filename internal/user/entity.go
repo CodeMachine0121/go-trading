@@ -22,16 +22,16 @@ type User struct {
 	Sessions []Session `gorm:"foreignKey:UserID;constraint:fk_Users_sessions,OnDelete:CASCADE"`
 }
 
-func (user User) TableName() string {
+func (u User) TableName() string {
 	return "Users"
 }
 
 // ToDto cannot leak the password proof because UserDto has no field for it; the activation instruction is added by AccountActivationDomain.
-func (user User) ToDto() UserDto {
+func (u User) ToDto() UserDto {
 	return UserDto{
-		ID:        user.ID,
-		Email:     user.Email,
-		IsEnabled: user.IsEnabled,
-		IsAdmin:   user.IsAdmin,
+		ID:        u.ID,
+		Email:     u.Email,
+		IsEnabled: u.IsEnabled,
+		IsAdmin:   u.IsAdmin,
 	}
 }

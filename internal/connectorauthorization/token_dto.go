@@ -12,19 +12,19 @@ type ConnectorTokenGrantDto struct {
 	RefreshToken     string
 }
 
-func (connectorTokenGrantDto ConnectorTokenGrantDto) ToCodeExchangeDto() ConnectorAuthorizationCodeExchangeDto {
+func (c ConnectorTokenGrantDto) ToCodeExchangeDto() ConnectorAuthorizationCodeExchangeDto {
 	return ConnectorAuthorizationCodeExchangeDto{
-		Code:             connectorTokenGrantDto.Code,
-		RedirectUri:      connectorTokenGrantDto.RedirectUri,
-		ClientIdentifier: connectorTokenGrantDto.ClientIdentifier,
-		CodeVerifier:     connectorTokenGrantDto.CodeVerifier,
+		Code:             c.Code,
+		RedirectUri:      c.RedirectUri,
+		ClientIdentifier: c.ClientIdentifier,
+		CodeVerifier:     c.CodeVerifier,
 	}
 }
 
-func (connectorTokenGrantDto ConnectorTokenGrantDto) ToRenewalDto() user.SessionRenewalDto {
+func (c ConnectorTokenGrantDto) ToRenewalDto() user.SessionRenewalDto {
 	return user.SessionRenewalDto{
-		RefreshToken:              connectorTokenGrantDto.RefreshToken,
-		ConnectorClientIdentifier: connectorTokenGrantDto.ClientIdentifier,
+		RefreshToken:              c.RefreshToken,
+		ConnectorClientIdentifier: c.ClientIdentifier,
 	}
 }
 

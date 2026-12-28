@@ -24,35 +24,35 @@ type ClosedTradeVo struct {
 }
 
 // IsWin reports a strictly positive net profit; breaking even or losing to fees is not a win.
-func (closedTradeVo ClosedTradeVo) IsWin() bool {
-	return closedTradeVo.Profit.IsPositive()
+func (c ClosedTradeVo) IsWin() bool {
+	return c.Profit.IsPositive()
 }
 
-func (closedTradeVo ClosedTradeVo) ToDto() ClosedTradeDto {
+func (c ClosedTradeVo) ToDto() ClosedTradeDto {
 	return ClosedTradeDto{
-		Direction:  string(closedTradeVo.Direction),
-		EntryTime:  closedTradeVo.EntryTime.UTC(),
-		EntryPrice: closedTradeVo.EntryPrice,
-		ExitTime:   closedTradeVo.ExitTime.UTC(),
-		ExitPrice:  closedTradeVo.ExitPrice,
-		Stake:      closedTradeVo.Stake,
-		EntryCost:  closedTradeVo.EntryCost,
-		ExitCost:   closedTradeVo.ExitCost,
-		Profit:     closedTradeVo.Profit,
-		ExitReason: string(closedTradeVo.ExitReason),
+		Direction:  string(c.Direction),
+		EntryTime:  c.EntryTime.UTC(),
+		EntryPrice: c.EntryPrice,
+		ExitTime:   c.ExitTime.UTC(),
+		ExitPrice:  c.ExitPrice,
+		Stake:      c.Stake,
+		EntryCost:  c.EntryCost,
+		ExitCost:   c.ExitCost,
+		Profit:     c.Profit,
+		ExitReason: string(c.ExitReason),
 	}
 }
 
 // ToOutcomeVo adds both charges back to the net profit for the trade statistics.
-func (closedTradeVo ClosedTradeVo) ToOutcomeVo() TradeOutcomeVo {
-	transactionCost := closedTradeVo.EntryCost.Add(closedTradeVo.ExitCost)
+func (c ClosedTradeVo) ToOutcomeVo() TradeOutcomeVo {
+	transactionCost := c.EntryCost.Add(c.ExitCost)
 
 	return TradeOutcomeVo{
-		NetProfit:       closedTradeVo.Profit,
-		GrossProfit:     closedTradeVo.Profit.Add(transactionCost),
+		NetProfit:       c.Profit,
+		GrossProfit:     c.Profit.Add(transactionCost),
 		TransactionCost: transactionCost,
-		EntryTime:       closedTradeVo.EntryTime,
-		ExitTime:        closedTradeVo.ExitTime,
+		EntryTime:       c.EntryTime,
+		ExitTime:        c.ExitTime,
 	}
 }
 

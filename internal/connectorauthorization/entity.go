@@ -16,6 +16,6 @@ type ConnectorAuthorizationRequest struct {
 	CreatedAt                 time.Time  `gorm:"column:created_at;type:timestamptz;not null"`
 }
 
-func (connectorAuthorizationRequest ConnectorAuthorizationRequest) TableName() string {
+func (c ConnectorAuthorizationRequest) TableName() string {
 	return "ConnectorAuthorizationRequests"
 }

@@ -125,21 +125,21 @@ func newAggregationIntervalDomain(selectableInterval selectableAggregationInterv
 	return AggregationIntervalDomain(selectableInterval)
 }
 
-func (aggregationIntervalDomain AggregationIntervalDomain) Value() AggregationIntervalVo {
-	return aggregationIntervalDomain.value
+func (a AggregationIntervalDomain) Value() AggregationIntervalVo {
+	return a.value
 }
 
-func (aggregationIntervalDomain AggregationIntervalDomain) Duration() time.Duration {
-	return aggregationIntervalDomain.duration
+func (a AggregationIntervalDomain) Duration() time.Duration {
+	return a.duration
 }
 
 // SummaryInterval is the stored summary a coarse interval is merged from: hours for one and four hours, days for a day; finer intervals have none and keep merging minutes.
-func (aggregationIntervalDomain AggregationIntervalDomain) SummaryInterval() (AggregationIntervalDomain, bool) {
+func (a AggregationIntervalDomain) SummaryInterval() (AggregationIntervalDomain, bool) {
 	summarizedValue := map[AggregationIntervalVo]AggregationIntervalVo{
 		AggregationIntervalOneHour:   AggregationIntervalOneHour,
 		AggregationIntervalFourHours: AggregationIntervalOneHour,
 		AggregationIntervalOneDay:    AggregationIntervalOneDay,
-	}[aggregationIntervalDomain.value]
+	}[a.value]
 
 	for _, selectableInterval := range selectableAggregationIntervals {
 		if selectableInterval.value == summarizedValue {
@@ -150,13 +150,13 @@ func (aggregationIntervalDomain AggregationIntervalDomain) SummaryInterval() (Ag
 	return AggregationIntervalDomain{}, false
 }
 
-func (aggregationIntervalDomain AggregationIntervalDomain) BucketStart(moment time.Time) time.Time {
-	return bucketStartOf(moment, aggregationIntervalDomain.duration)
+func (a AggregationIntervalDomain) BucketStart(moment time.Time) time.Time {
+	return bucketStartOf(moment, a.duration)
 }
 
 // BucketEnd is the last instant of the bucket starting at bucketStart, so a range from one to the other reads exactly one bucket.
-func (aggregationIntervalDomain AggregationIntervalDomain) BucketEnd(bucketStart time.Time) time.Time {
-	return bucketStart.Add(aggregationIntervalDomain.duration - time.Nanosecond)
+func (a AggregationIntervalDomain) BucketEnd(bucketStart time.Time) time.Time {
+	return bucketStart.Add(a.duration - time.Nanosecond)
 }
 
 // bucketStartOf cuts buckets from UTC midnight so a moment always lands in the same bucket; intervals and markets share it to keep that rule in one place.
@@ -165,27 +165,27 @@ func bucketStartOf(moment time.Time, bucketDuration time.Duration) time.Time {
 }
 
 // BucketCount includes both ends, so a range within one bucket counts as one.
-func (aggregationIntervalDomain AggregationIntervalDomain) BucketCount(
+func (a AggregationIntervalDomain) BucketCount(
 	startTime time.Time, endTime time.Time,
 ) int {
-	firstBucketStart := aggregationIntervalDomain.BucketStart(startTime)
-	lastBucketStart := aggregationIntervalDomain.BucketStart(endTime)
+	firstBucketStart := a.BucketStart(startTime)
+	lastBucketStart := a.BucketStart(endTime)
 
-	return int(lastBucketStart.Sub(firstBucketStart)/aggregationIntervalDomain.duration) + 1
+	return int(lastBucketStart.Sub(firstBucketStart)/a.duration) + 1
 }
 
 // TradingSlotCount asks the market to count buckets over its sessions, since a bucket catching one minute of trading is a whole candle (a Taiwan day is five hourly buckets, not four).
 // The floor of one is load-bearing: series queries over a closed stretch must still get an empty series rather than a refusal.
-func (aggregationIntervalDomain AggregationIntervalDomain) TradingSlotCount(
+func (a AggregationIntervalDomain) TradingSlotCount(
 	marketDomain MarketDomain, startTime time.Time, endTime time.Time,
 ) int {
 	return max(1, marketDomain.TradingBucketCountBetween(
-		startTime, endTime, aggregationIntervalDomain.duration))
+		startTime, endTime, a.duration))
 }
 
 // SourceCandleCount is the upper bound of stored K candles the buckets can hold, used as a read limit.
-func (aggregationIntervalDomain AggregationIntervalDomain) SourceCandleCount(bucketCount int) int {
-	candlesPerBucket := int(aggregationIntervalDomain.duration / KCandleInterval)
+func (a AggregationIntervalDomain) SourceCandleCount(bucketCount int) int {
+	candlesPerBucket := int(a.duration / KCandleInterval)
 
 	return bucketCount * candlesPerBucket
 }
@@ -224,11 +224,11 @@ func NewObservationWindowDomain(
 	}, nil
 }
 
-func (observationWindowDomain ObservationWindowDomain) StartTime() time.Time {
-	return observationWindowDomain.startTime
+func (o ObservationWindowDomain) StartTime() time.Time {
+	return o.startTime
 }
 
 // EndTime is also the moment anything reading the window computes up to.
-func (observationWindowDomain ObservationWindowDomain) EndTime() time.Time {
-	return observationWindowDomain.endTime
+func (o ObservationWindowDomain) EndTime() time.Time {
+	return o.endTime
 }

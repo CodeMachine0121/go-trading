@@ -93,27 +93,27 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 	}
 }
 
-func (router connectorRouterUnderTest) send(request *http.Request) *httptest.ResponseRecorder {
+func (c connectorRouterUnderTest) send(request *http.Request) *httptest.ResponseRecorder {
 	recorder := httptest.NewRecorder()
-	router.engine.ServeHTTP(recorder, request)
+	c.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }
 
-func (router connectorRouterUnderTest) postForm(target string, form url.Values) *httptest.ResponseRecorder {
+func (c connectorRouterUnderTest) postForm(target string, form url.Values) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, target, strings.NewReader(form.Encode()))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
-	return router.send(request)
+	return c.send(request)
 }
 
-func (router connectorRouterUnderTest) expectConnectorClientA() {
-	router.connectorClientRepository.EXPECT().FindByClientIdentifier(mock.Anything, "client-A").
+func (c connectorRouterUnderTest) expectConnectorClientA() {
+	c.connectorClientRepository.EXPECT().FindByClientIdentifier(mock.Anything, "client-A").
 		Return(ConnectorClient{
 			ClientIdentifier: "client-A", ClientName: "Claude Code",
 			RedirectUris: []string{"http://localhost:33418/callback"},
 		}, nil).Maybe()
-	router.connectorClientRepository.EXPECT().FindByClientIdentifier(mock.Anything, mock.Anything).
+	c.connectorClientRepository.EXPECT().FindByClientIdentifier(mock.Anything, mock.Anything).
 		Return(ConnectorClient{}, ErrConnectorClientNotFound).Maybe()
 }
 
@@ -341,8 +341,8 @@ func TestConnectorAuthorizationControllerStartsAuthorization(t *testing.T) {
 	})
 }
 
-func (router connectorRouterUnderTest) expectPendingRequest(createdAt time.Time) {
-	router.connectorAuthorizationRequestRepository.EXPECT().FindByRequestIdentifier(mock.Anything, "request-1").
+func (c connectorRouterUnderTest) expectPendingRequest(createdAt time.Time) {
+	c.connectorAuthorizationRequestRepository.EXPECT().FindByRequestIdentifier(mock.Anything, "request-1").
 		Return(ConnectorAuthorizationRequest{
 			ID: 21, RequestIdentifier: "request-1", ConnectorClientIdentifier: "client-A",
 			RedirectUri: "http://localhost:51000/callback", State: "abc", Resource: "https://mcp.example.com/mcp",

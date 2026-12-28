@@ -24,33 +24,33 @@ func NewConnectorAuthorizationRequestDomain(
 }
 
 // IsOpen treats the expiry instant itself as past, a decided request as gone, and one without a resource as gone too since its code could never be exchanged.
-func (connectorAuthorizationRequestDomain ConnectorAuthorizationRequestDomain) IsOpen(now time.Time) bool {
-	return connectorAuthorizationRequestDomain.authorizationRequest.Resource != "" &&
-		connectorAuthorizationRequestDomain.authorizationRequest.DecidedAt == nil &&
-		now.Before(connectorAuthorizationRequestDomain.authorizationRequest.ExpiresAt)
+func (c ConnectorAuthorizationRequestDomain) IsOpen(now time.Time) bool {
+	return c.authorizationRequest.Resource != "" &&
+		c.authorizationRequest.DecidedAt == nil &&
+		now.Before(c.authorizationRequest.ExpiresAt)
 }
 
-func (connectorAuthorizationRequestDomain ConnectorAuthorizationRequestDomain) ID() uint {
-	return connectorAuthorizationRequestDomain.authorizationRequest.ID
+func (c ConnectorAuthorizationRequestDomain) ID() uint {
+	return c.authorizationRequest.ID
 }
 
-func (connectorAuthorizationRequestDomain ConnectorAuthorizationRequestDomain) ConnectorClientIdentifier() string {
-	return connectorAuthorizationRequestDomain.authorizationRequest.ConnectorClientIdentifier
+func (c ConnectorAuthorizationRequestDomain) ConnectorClientIdentifier() string {
+	return c.authorizationRequest.ConnectorClientIdentifier
 }
 
-func (connectorAuthorizationRequestDomain ConnectorAuthorizationRequestDomain) ToDto(
+func (c ConnectorAuthorizationRequestDomain) ToDto(
 	clientName string,
 ) ConnectorAuthorizationRequestDto {
 	return ConnectorAuthorizationRequestDto{
 		ClientName: clientName,
-		ExpiresAt:  connectorAuthorizationRequestDomain.authorizationRequest.ExpiresAt.UTC(),
+		ExpiresAt:  c.authorizationRequest.ExpiresAt.UTC(),
 	}
 }
 
-func (connectorAuthorizationRequestDomain ConnectorAuthorizationRequestDomain) ToAuthorizationCode(
+func (c ConnectorAuthorizationRequestDomain) ToAuthorizationCode(
 	userID uint, codeDigest string, now time.Time, lifetime time.Duration,
 ) ConnectorAuthorizationCode {
-	authorizationRequest := connectorAuthorizationRequestDomain.authorizationRequest
+	authorizationRequest := c.authorizationRequest
 
 	return ConnectorAuthorizationCode{
 		CodeDigest:                codeDigest,
@@ -64,25 +64,25 @@ func (connectorAuthorizationRequestDomain ConnectorAuthorizationRequestDomain) T
 	}
 }
 
-func (connectorAuthorizationRequestDomain ConnectorAuthorizationRequestDomain) ApprovalRedirect(
+func (c ConnectorAuthorizationRequestDomain) ApprovalRedirect(
 	code string,
 ) (ConnectorAuthorizationRedirectDto, error) {
-	return connectorAuthorizationRequestDomain.redirectWith(url.Values{"code": {code}})
+	return c.redirectWith(url.Values{"code": {code}})
 }
 
-func (connectorAuthorizationRequestDomain ConnectorAuthorizationRequestDomain) DenialRedirect() (
+func (c ConnectorAuthorizationRequestDomain) DenialRedirect() (
 	ConnectorAuthorizationRedirectDto, error,
 ) {
-	return connectorAuthorizationRequestDomain.redirectWith(url.Values{"error": {"access_denied"}})
+	return c.redirectWith(url.Values{"error": {"access_denied"}})
 }
 
-func (connectorAuthorizationRequestDomain ConnectorAuthorizationRequestDomain) redirectWith(
+func (c ConnectorAuthorizationRequestDomain) redirectWith(
 	parameters url.Values,
 ) (ConnectorAuthorizationRedirectDto, error) {
-	authorizationRequest := connectorAuthorizationRequestDomain.authorizationRequest
+	authorizationRequest := c.authorizationRequest
 
 	redirectUri, redirectUriError := NewConnectorRedirectUriDomain(
-		authorizationRequest.RedirectUri, connectorAuthorizationRequestDomain.trustedRedirectUris)
+		authorizationRequest.RedirectUri, c.trustedRedirectUris)
 	if redirectUriError != nil {
 		return ConnectorAuthorizationRedirectDto{}, redirectUriError
 	}
@@ -141,10 +141,10 @@ func NewConnectorAuthorizationStartDomain(
 }
 
 // RefusalRedirect sends the browser back to the connector when the request is incomplete; scope is deliberately not looked at, but a resource is required so no connector token can pass for a web one.
-func (connectorAuthorizationStartDomain ConnectorAuthorizationStartDomain) RefusalRedirect() (
+func (c ConnectorAuthorizationStartDomain) RefusalRedirect() (
 	ConnectorAuthorizationRedirectDto, bool,
 ) {
-	startDto := connectorAuthorizationStartDomain.startDto
+	startDto := c.startDto
 	errorCode, description := "invalid_request", ""
 	_, resourceError := NewConnectorResourceDomain(startDto.Resource)
 	switch {
@@ -176,14 +176,14 @@ func (connectorAuthorizationStartDomain ConnectorAuthorizationStartDomain) Refus
 	}
 
 	return ConnectorAuthorizationRedirectDto{
-		RedirectTo: connectorAuthorizationStartDomain.redirectUri.WithParameters(parameters),
+		RedirectTo: c.redirectUri.WithParameters(parameters),
 	}, true
 }
 
-func (connectorAuthorizationStartDomain ConnectorAuthorizationStartDomain) ToEntity(
+func (c ConnectorAuthorizationStartDomain) ToEntity(
 	requestIdentifier string, now time.Time, lifetime time.Duration,
 ) ConnectorAuthorizationRequest {
-	startDto := connectorAuthorizationStartDomain.startDto
+	startDto := c.startDto
 
 	return ConnectorAuthorizationRequest{
 		RequestIdentifier:         requestIdentifier,
@@ -247,22 +247,22 @@ func NewConnectorRedirectUriDomain(
 }
 
 // Matches ignores the port only between loopback addresses, per RFC 8252 §7.3: a loopback connector picks a fresh port on every launch.
-func (connectorRedirectUriDomain ConnectorRedirectUriDomain) Matches(
+func (c ConnectorRedirectUriDomain) Matches(
 	other ConnectorRedirectUriDomain,
 ) bool {
-	if !connectorRedirectUriDomain.loopback || !other.loopback {
-		return connectorRedirectUriDomain.address.String() == other.address.String()
+	if !c.loopback || !other.loopback {
+		return c.address.String() == other.address.String()
 	}
 
-	return strings.EqualFold(connectorRedirectUriDomain.address.Scheme, other.address.Scheme) &&
-		strings.EqualFold(connectorRedirectUriDomain.address.Hostname(), other.address.Hostname()) &&
-		connectorRedirectUriDomain.address.EscapedPath() == other.address.EscapedPath() &&
-		connectorRedirectUriDomain.address.RawQuery == other.address.RawQuery
+	return strings.EqualFold(c.address.Scheme, other.address.Scheme) &&
+		strings.EqualFold(c.address.Hostname(), other.address.Hostname()) &&
+		c.address.EscapedPath() == other.address.EscapedPath() &&
+		c.address.RawQuery == other.address.RawQuery
 }
 
 // WithParameters keeps any query the connector registered and adds the given parameters to it.
-func (connectorRedirectUriDomain ConnectorRedirectUriDomain) WithParameters(parameters url.Values) string {
-	address := *connectorRedirectUriDomain.address
+func (c ConnectorRedirectUriDomain) WithParameters(parameters url.Values) string {
+	address := *c.address
 	query := address.Query()
 	for name, values := range parameters {
 		query[name] = values
@@ -308,12 +308,12 @@ func newTrustedRedirectUriPrefix(rawRule string) (trustedRedirectUriPrefix, bool
 	}, true
 }
 
-func (trustedRedirectUriPrefix trustedRedirectUriPrefix) matches(address *url.URL, rawAddress string) bool {
+func (t trustedRedirectUriPrefix) matches(address *url.URL, rawAddress string) bool {
 	if strings.Contains(rawAddress, "?") {
 		return false
 	}
-	if !strings.EqualFold(address.Hostname(), trustedRedirectUriPrefix.hostname) ||
-		address.Port() != trustedRedirectUriPrefix.port {
+	if !strings.EqualFold(address.Hostname(), t.hostname) ||
+		address.Port() != t.port {
 		return false
 	}
 
@@ -322,7 +322,7 @@ func (trustedRedirectUriPrefix trustedRedirectUriPrefix) matches(address *url.UR
 		return false
 	}
 
-	suffix, hasPrefix := strings.CutPrefix(rawPath, trustedRedirectUriPrefix.path)
+	suffix, hasPrefix := strings.CutPrefix(rawPath, t.path)
 	if !hasPrefix {
 		return false
 	}

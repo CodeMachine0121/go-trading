@@ -121,13 +121,13 @@ func aConnectorClient(clientIdentifier string) ConnectorClient {
 	}
 }
 
-func (fixture connectorAuthorizationUseCaseUnderTest) expectConnectorClients(clientIdentifiers ...string) {
+func (c connectorAuthorizationUseCaseUnderTest) expectConnectorClients(clientIdentifiers ...string) {
 	for _, clientIdentifier := range clientIdentifiers {
-		fixture.connectorClientRepository.EXPECT().
+		c.connectorClientRepository.EXPECT().
 			FindByClientIdentifier(mock.Anything, clientIdentifier).
 			Return(aConnectorClient(clientIdentifier), nil).Maybe()
 	}
-	fixture.connectorClientRepository.EXPECT().
+	c.connectorClientRepository.EXPECT().
 		FindByClientIdentifier(mock.Anything, mock.Anything).
 		Return(ConnectorClient{}, ErrConnectorClientNotFound).Maybe()
 }
@@ -410,10 +410,10 @@ func aPendingAuthorizationRequest(createdAt time.Time, decidedAt *time.Time) Con
 	}
 }
 
-func (fixture connectorAuthorizationUseCaseUnderTest) expectAuthorizationRequest(
+func (c connectorAuthorizationUseCaseUnderTest) expectAuthorizationRequest(
 	authorizationRequest ConnectorAuthorizationRequest,
 ) {
-	fixture.connectorAuthorizationRequestRepository.EXPECT().
+	c.connectorAuthorizationRequestRepository.EXPECT().
 		FindByRequestIdentifier(mock.Anything, "request-1").Return(authorizationRequest, nil).Once()
 }
 
@@ -631,10 +631,10 @@ func anExchangeDto() ConnectorAuthorizationCodeExchangeDto {
 	}
 }
 
-func (fixture connectorAuthorizationUseCaseUnderTest) expectAuthorizationCode(
+func (c connectorAuthorizationUseCaseUnderTest) expectAuthorizationCode(
 	authorizationCode ConnectorAuthorizationCode,
 ) {
-	fixture.connectorAuthorizationCodeRepository.EXPECT().
+	c.connectorAuthorizationCodeRepository.EXPECT().
 		FindByDigest(mock.Anything, "the-code-digest").Return(authorizationCode, nil).Once()
 }
 

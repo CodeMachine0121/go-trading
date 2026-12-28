@@ -52,14 +52,14 @@ func newDoorUnderTest(t *testing.T, storedUser User, proofIsGood bool) doorUnder
 	return doorUnderTest{engine: engine, handlerRunCount: &handlerRunCount}
 }
 
-func (door doorUnderTest) knock(authorization string) *httptest.ResponseRecorder {
+func (d doorUnderTest) knock(authorization string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodGet, "/behind-the-door", nil)
 	if authorization != "" {
 		request.Header.Set("Authorization", authorization)
 	}
 
 	recorder := httptest.NewRecorder()
-	door.engine.ServeHTTP(recorder, request)
+	d.engine.ServeHTTP(recorder, request)
 
 	return recorder
 }

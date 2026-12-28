@@ -75,7 +75,7 @@ func NewUserHandler(userUseCase *UserUseCase, authenticationUseCase *Authenticat
 }
 
 // Register handles POST /users.
-func (userHandler *UserHandler) Register(ginContext *gin.Context) {
+func (h *UserHandler) Register(ginContext *gin.Context) {
 	var userRegistrationRequest UserRegistrationRequest
 
 	if bindError := ginContext.ShouldBindJSON(&userRegistrationRequest); bindError != nil {
@@ -83,10 +83,10 @@ func (userHandler *UserHandler) Register(ginContext *gin.Context) {
 		return
 	}
 
-	userDto, err := userHandler.userUseCase.Register(
+	userDto, err := h.userUseCase.Register(
 		ginContext.Request.Context(), userRegistrationRequest.ToRegistrationDto())
 	if err != nil {
-		userHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -95,7 +95,7 @@ func (userHandler *UserHandler) Register(ginContext *gin.Context) {
 
 // SignIn handles POST /sessions.
 // SignIn stays 200 rather than 201 because a session has no address to look it up at; it is reachable only via its renewal proof.
-func (userHandler *UserHandler) SignIn(ginContext *gin.Context) {
+func (h *UserHandler) SignIn(ginContext *gin.Context) {
 	var signInRequest SignInRequest
 
 	if bindError := ginContext.ShouldBindJSON(&signInRequest); bindError != nil {
@@ -103,10 +103,10 @@ func (userHandler *UserHandler) SignIn(ginContext *gin.Context) {
 		return
 	}
 
-	sessionTokensDto, err := userHandler.userUseCase.SignIn(
+	sessionTokensDto, err := h.userUseCase.SignIn(
 		ginContext.Request.Context(), signInRequest.ToSignInDto())
 	if err != nil {
-		userHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -115,7 +115,7 @@ func (userHandler *UserHandler) SignIn(ginContext *gin.Context) {
 
 // RenewSession handles POST /sessions/renewal.
 // POST because the renewal proof must travel in a body, and clients and intermediaries drop DELETE bodies.
-func (userHandler *UserHandler) RenewSession(ginContext *gin.Context) {
+func (h *UserHandler) RenewSession(ginContext *gin.Context) {
 	var sessionRenewalRequest SessionRenewalRequest
 
 	if bindError := ginContext.ShouldBindJSON(&sessionRenewalRequest); bindError != nil {
@@ -123,10 +123,10 @@ func (userHandler *UserHandler) RenewSession(ginContext *gin.Context) {
 		return
 	}
 
-	sessionTokensDto, err := userHandler.userUseCase.RenewSession(
+	sessionTokensDto, err := h.userUseCase.RenewSession(
 		ginContext.Request.Context(), sessionRenewalRequest.ToRenewalDto())
 	if err != nil {
-		userHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -135,7 +135,7 @@ func (userHandler *UserHandler) RenewSession(ginContext *gin.Context) {
 
 // RevokeSession handles POST /sessions/revocation.
 // Answers 204 whether or not anything was ended, since the requested state holds either way; only a lookup failure errors.
-func (userHandler *UserHandler) RevokeSession(ginContext *gin.Context) {
+func (h *UserHandler) RevokeSession(ginContext *gin.Context) {
 	var sessionRenewalRequest SessionRenewalRequest
 
 	if bindError := ginContext.ShouldBindJSON(&sessionRenewalRequest); bindError != nil {
@@ -143,9 +143,9 @@ func (userHandler *UserHandler) RevokeSession(ginContext *gin.Context) {
 		return
 	}
 
-	if err := userHandler.userUseCase.RevokeSession(
+	if err := h.userUseCase.RevokeSession(
 		ginContext.Request.Context(), sessionRenewalRequest.ToRenewalDto()); err != nil {
-		userHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -153,11 +153,11 @@ func (userHandler *UserHandler) RevokeSession(ginContext *gin.Context) {
 }
 
 // GetCurrentUser handles GET /users/me.
-func (userHandler *UserHandler) GetCurrentUser(ginContext *gin.Context) {
-	userDto, err := userHandler.authenticationUseCase.IdentifyUser(
+func (h *UserHandler) GetCurrentUser(ginContext *gin.Context) {
+	userDto, err := h.authenticationUseCase.IdentifyUser(
 		ginContext.Request.Context(), bearerTokenOf(ginContext))
 	if err != nil {
-		userHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -166,7 +166,7 @@ func (userHandler *UserHandler) GetCurrentUser(ginContext *gin.Context) {
 
 // ChangePassword handles POST /users/me/password.
 // Answers 204 because nothing is returned, and the account comes from the token rather than the body.
-func (userHandler *UserHandler) ChangePassword(ginContext *gin.Context) {
+func (h *UserHandler) ChangePassword(ginContext *gin.Context) {
 	var passwordChangeRequest PasswordChangeRequest
 
 	if bindError := ginContext.ShouldBindJSON(&passwordChangeRequest); bindError != nil {
@@ -174,12 +174,12 @@ func (userHandler *UserHandler) ChangePassword(ginContext *gin.Context) {
 		return
 	}
 
-	if err := userHandler.userUseCase.ChangePassword(
+	if err := h.userUseCase.ChangePassword(
 		ginContext.Request.Context(),
 		CurrentUserID(ginContext),
 		passwordChangeRequest.ToPasswordChangeDto(),
 	); err != nil {
-		userHandler.respondWithError(ginContext, err)
+		h.respondWithError(ginContext, err)
 		return
 	}
 
@@ -187,7 +187,7 @@ func (userHandler *UserHandler) ChangePassword(ginContext *gin.Context) {
 }
 
 // respondWithError maps only this feature's own errors.
-func (userHandler *UserHandler) respondWithError(ginContext *gin.Context, err error) {
+func (h *UserHandler) respondWithError(ginContext *gin.Context, err error) {
 	if errors.Is(err, ErrUserValidation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
@@ -232,6 +232,6 @@ type UserRegistrationRequest struct {
 }
 
 // ToRegistrationDto passes both fields on untouched; trimming and password rules belong to the domain.
-func (userRegistrationRequest UserRegistrationRequest) ToRegistrationDto() UserRegistrationDto {
-	return UserRegistrationDto(userRegistrationRequest)
+func (u UserRegistrationRequest) ToRegistrationDto() UserRegistrationDto {
+	return UserRegistrationDto(u)
 }

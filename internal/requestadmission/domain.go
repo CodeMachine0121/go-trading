@@ -19,16 +19,16 @@ type RequestRateExceededError struct {
 }
 
 // RetryAfterSeconds rounds up so a caller that waits exactly this long is admitted.
-func (requestRateExceededError RequestRateExceededError) RetryAfterSeconds() int {
-	return max(1, int(math.Ceil(requestRateExceededError.RetryAfter.Seconds())))
+func (r RequestRateExceededError) RetryAfterSeconds() int {
+	return max(1, int(math.Ceil(r.RetryAfter.Seconds())))
 }
 
-func (requestRateExceededError RequestRateExceededError) Error() string {
+func (r RequestRateExceededError) Error() string {
 	return fmt.Sprintf("%s，請 %d 秒後再試",
-		ErrRequestRateExceeded.Error(), requestRateExceededError.RetryAfterSeconds())
+		ErrRequestRateExceeded.Error(), r.RetryAfterSeconds())
 }
 
-func (requestRateExceededError RequestRateExceededError) Is(target error) bool {
+func (r RequestRateExceededError) Is(target error) bool {
 	return target == ErrRequestRateExceeded
 }
 
@@ -58,10 +58,10 @@ func NewRequesterDomain(userID uint, clientAddress string) RequesterDomain {
 	return RequesterDomain{userID: userID, addressKey: "address:" + address.String()}
 }
 
-func (requesterDomain RequesterDomain) Key() string {
-	if requesterDomain.userID > 0 {
-		return strconv.FormatUint(uint64(requesterDomain.userID), 10)
+func (r RequesterDomain) Key() string {
+	if r.userID > 0 {
+		return strconv.FormatUint(uint64(r.userID), 10)
 	}
 
-	return requesterDomain.addressKey
+	return r.addressKey
 }

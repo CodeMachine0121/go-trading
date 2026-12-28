@@ -43,23 +43,23 @@ func newStreamRouteUnderTest(t *testing.T) streamRouteUnderTest {
 	}
 }
 
-func (routeUnderTest streamRouteUnderTest) openAndHold(count int) {
-	routeUnderTest.streamsOpen.Add(count)
+func (s streamRouteUnderTest) openAndHold(count int) {
+	s.streamsOpen.Add(count)
 	for range count {
-		routeUnderTest.streamsEnded.Go(func() {
+		s.streamsEnded.Go(func() {
 			recorder := httptest.NewRecorder()
-			routeUnderTest.engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/k-candles/live", nil))
-			routeUnderTest.heldMutex.Lock()
-			defer routeUnderTest.heldMutex.Unlock()
-			*routeUnderTest.heldStatuses = append(*routeUnderTest.heldStatuses, recorder.Code)
+			s.engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/k-candles/live", nil))
+			s.heldMutex.Lock()
+			defer s.heldMutex.Unlock()
+			*s.heldStatuses = append(*s.heldStatuses, recorder.Code)
 		})
 	}
-	routeUnderTest.streamsOpen.Wait()
+	s.streamsOpen.Wait()
 }
 
-func (routeUnderTest streamRouteUnderTest) releaseHeld() {
-	close(routeUnderTest.releaseAll)
-	routeUnderTest.streamsEnded.Wait()
+func (s streamRouteUnderTest) releaseHeld() {
+	close(s.releaseAll)
+	s.streamsEnded.Wait()
 }
 
 func TestLiveStreamLimitRefusesPastTheCapAndFreesAPlaceWhenAStreamEnds(t *testing.T) {

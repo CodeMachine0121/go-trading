@@ -9,6 +9,6 @@ type ConnectorClientRegistrationRequest struct {
 	TokenEndpointAuthMethod string   `json:"token_endpoint_auth_method"`
 }
 
-func (connectorClientRegistrationRequest ConnectorClientRegistrationRequest) ToRegistrationDto() ConnectorClientRegistrationDto {
-	return ConnectorClientRegistrationDto(connectorClientRegistrationRequest)
+func (c ConnectorClientRegistrationRequest) ToRegistrationDto() ConnectorClientRegistrationDto {
+	return ConnectorClientRegistrationDto(c)
 }

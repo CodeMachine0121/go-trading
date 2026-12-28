@@ -19,10 +19,10 @@ type Session struct {
 	Audience                  string `gorm:"column:audience;size:2048;not null;default:''"`
 }
 
-func (session Session) TableName() string {
+func (s Session) TableName() string {
 	return "Sessions"
 }
 
-func (session Session) ToDomain() SessionDomain {
-	return SessionDomain{session: session}
+func (s Session) ToDomain() SessionDomain {
+	return SessionDomain{session: s}
 }

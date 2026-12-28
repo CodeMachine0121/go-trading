@@ -47,20 +47,20 @@ func NewBinanceTradingKeyDomain(
 	return BinanceTradingKeyDomain{apiKey: apiKey, secretKey: secretKey}, nil
 }
 
-func (binanceTradingKeyDomain BinanceTradingKeyDomain) ToCredentialVo() TradingKeyCredentialVo {
+func (b BinanceTradingKeyDomain) ToCredentialVo() TradingKeyCredentialVo {
 	return TradingKeyCredentialVo{
-		ApiKey:    binanceTradingKeyDomain.apiKey,
-		SecretKey: binanceTradingKeyDomain.secretKey,
+		ApiKey:    b.apiKey,
+		SecretKey: b.secretKey,
 	}
 }
 
 // ToEntity takes already-sealed strings because sealing is crypto the domain must not know; a key no longer than the tail shows no tail, so the mask never reveals a whole key.
-func (binanceTradingKeyDomain BinanceTradingKeyDomain) ToEntity(
+func (b BinanceTradingKeyDomain) ToEntity(
 	userID uint, sealedApiKey string, sealedSecretKey string, tradableMarkets TradableMarketsDomain,
 ) BinanceTradingKey {
 	apiKeyTail := ""
-	if len(binanceTradingKeyDomain.apiKey) > apiKeyTailLength {
-		apiKeyTail = binanceTradingKeyDomain.apiKey[len(binanceTradingKeyDomain.apiKey)-apiKeyTailLength:]
+	if len(b.apiKey) > apiKeyTailLength {
+		apiKeyTail = b.apiKey[len(b.apiKey)-apiKeyTailLength:]
 	}
 
 	return BinanceTradingKey{
@@ -96,8 +96,8 @@ type BinanceTradingKeyVerificationError struct {
 	Reason TradingKeyVerificationFailureVo
 }
 
-func (verificationError BinanceTradingKeyVerificationError) Error() string {
-	switch verificationError.Reason {
+func (b BinanceTradingKeyVerificationError) Error() string {
+	switch b.Reason {
 	case TradingKeyVerificationFailureKeyRejected:
 		return "幣安不接受這組金鑰，請確認 API Key 與 Secret Key 後重新填寫"
 	case TradingKeyVerificationFailureTimedOut:
@@ -109,7 +109,7 @@ func (verificationError BinanceTradingKeyVerificationError) Error() string {
 	}
 }
 
-func (verificationError BinanceTradingKeyVerificationError) Is(target error) bool {
+func (b BinanceTradingKeyVerificationError) Is(target error) bool {
 	return target == ErrBinanceTradingKeyVerificationFailed
 }
 
@@ -125,16 +125,16 @@ func NewBinanceTradingKeyVerificationDomain(
 }
 
 // TradableMarkets refuses an accepted key with neither trading permission, since a read-only key can never place an order.
-func (verificationDomain BinanceTradingKeyVerificationDomain) TradableMarkets() (TradableMarketsDomain, error) {
-	if verificationDomain.verification.FailureReason != TradingKeyVerificationFailureNone {
+func (b BinanceTradingKeyVerificationDomain) TradableMarkets() (TradableMarketsDomain, error) {
+	if b.verification.FailureReason != TradingKeyVerificationFailureNone {
 		return TradableMarketsDomain{}, BinanceTradingKeyVerificationError{
-			Reason: verificationDomain.verification.FailureReason,
+			Reason: b.verification.FailureReason,
 		}
 	}
 
 	tradableMarkets := NewTradableMarketsDomain(
-		verificationDomain.verification.SpotTradingEnabled,
-		verificationDomain.verification.ContractTradingEnabled)
+		b.verification.SpotTradingEnabled,
+		b.verification.ContractTradingEnabled)
 	if tradableMarkets.IsEmpty() {
 		return TradableMarketsDomain{}, BinanceTradingKeyVerificationError{
 			Reason: TradingKeyVerificationFailureNoTradingPermission,
@@ -172,32 +172,32 @@ func NewTradableMarketsDomainOf(tradableMarkets []string) TradableMarketsDomain 
 	return tradableMarketsDomain
 }
 
-func (tradableMarketsDomain TradableMarketsDomain) IsEmpty() bool {
-	return !tradableMarketsDomain.spotTradingEnabled && !tradableMarketsDomain.contractTradingEnabled
+func (t TradableMarketsDomain) IsEmpty() bool {
+	return !t.spotTradingEnabled && !t.contractTradingEnabled
 }
 
-func (tradableMarketsDomain TradableMarketsDomain) Covers(tradableMarket market.TradableMarketVo) bool {
+func (t TradableMarketsDomain) Covers(tradableMarket market.TradableMarketVo) bool {
 	switch tradableMarket {
 	case market.TradableMarketSpot:
-		return tradableMarketsDomain.spotTradingEnabled
+		return t.spotTradingEnabled
 	case market.TradableMarketContract:
-		return tradableMarketsDomain.contractTradingEnabled
+		return t.contractTradingEnabled
 	default:
 		return false
 	}
 }
 
 // CheckCovering refuses a bot kind these markets cannot trade; blank kinds are spot, as every bot stored before kinds existed is a spot bot.
-func (tradableMarketsDomain TradableMarketsDomain) CheckCovering(botMarketDataKind string) error {
+func (t TradableMarketsDomain) CheckCovering(botMarketDataKind string) error {
 	if market.MarketDataKindVo(botMarketDataKind) == market.MarketDataKindContractKCandle {
-		if !tradableMarketsDomain.contractTradingEnabled {
+		if !t.contractTradingEnabled {
 			return ErrBinanceTradingKeyWithoutContractTrading
 		}
 
 		return nil
 	}
 
-	if !tradableMarketsDomain.spotTradingEnabled {
+	if !t.spotTradingEnabled {
 		return ErrBinanceTradingKeyWithoutSpotTrading
 	}
 
@@ -205,12 +205,12 @@ func (tradableMarketsDomain TradableMarketsDomain) CheckCovering(botMarketDataKi
 }
 
 // UncoveredBotMarketDataKinds names the stored bot kinds whose auto order must be switched off; blank is listed with spot because bots stored before kinds existed are spot bots.
-func (tradableMarketsDomain TradableMarketsDomain) UncoveredBotMarketDataKinds() []string {
+func (t TradableMarketsDomain) UncoveredBotMarketDataKinds() []string {
 	uncoveredKinds := make([]string, 0, 3)
-	if !tradableMarketsDomain.spotTradingEnabled {
+	if !t.spotTradingEnabled {
 		uncoveredKinds = append(uncoveredKinds, string(market.MarketDataKindKCandle), "")
 	}
-	if !tradableMarketsDomain.contractTradingEnabled {
+	if !t.contractTradingEnabled {
 		uncoveredKinds = append(uncoveredKinds, string(market.MarketDataKindContractKCandle))
 	}
 

@@ -17,69 +17,69 @@ type SessionDomain struct {
 }
 
 // IsRevoked covers renewal, sign-out and chain teardown.
-func (sessionDomain SessionDomain) IsRevoked() bool {
-	return sessionDomain.session.RevokedAt != nil
+func (s SessionDomain) IsRevoked() bool {
+	return s.session.RevokedAt != nil
 }
 
 // IsExpired treats the expiry instant itself as past.
-func (sessionDomain SessionDomain) IsExpired(now time.Time) bool {
-	return !now.Before(sessionDomain.session.ExpiresAt)
+func (s SessionDomain) IsExpired(now time.Time) bool {
+	return !now.Before(s.session.ExpiresAt)
 }
 
-func (sessionDomain SessionDomain) ID() uint {
-	return sessionDomain.session.ID
+func (s SessionDomain) ID() uint {
+	return s.session.ID
 }
 
-func (sessionDomain SessionDomain) UserID() uint {
-	return sessionDomain.session.UserID
+func (s SessionDomain) UserID() uint {
+	return s.session.UserID
 }
 
 // ChainID identifies the sign-in; ending a chain is what both sign-out and reuse detection come down to.
-func (sessionDomain SessionDomain) ChainID() string {
-	return sessionDomain.session.ChainID
+func (s SessionDomain) ChainID() string {
+	return s.session.ChainID
 }
 
 // Renewed restarts the expiry from now rather than carrying it forward, so an active session never needs re-sign-in but an idle one does.
-func (sessionDomain SessionDomain) Renewed(
+func (s SessionDomain) Renewed(
 	refreshTokenDigest string, now time.Time, lifetime time.Duration,
 ) Session {
 	return Session{
-		UserID:                    sessionDomain.session.UserID,
-		ChainID:                   sessionDomain.session.ChainID,
+		UserID:                    s.session.UserID,
+		ChainID:                   s.session.ChainID,
 		RefreshTokenDigest:        refreshTokenDigest,
 		ExpiresAt:                 now.Add(lifetime).UTC(),
-		ConnectorClientIdentifier: sessionDomain.session.ConnectorClientIdentifier,
-		Audience:                  sessionDomain.session.Audience,
+		ConnectorClientIdentifier: s.session.ConnectorClientIdentifier,
+		Audience:                  s.session.Audience,
 	}
 }
 
 // IsHeldBy is true only for the channel that opened the session: web renewals pass an empty identifier.
-func (sessionDomain SessionDomain) IsHeldBy(connectorClientIdentifier string) bool {
-	return sessionDomain.session.ConnectorClientIdentifier == connectorClientIdentifier
+func (s SessionDomain) IsHeldBy(connectorClientIdentifier string) bool {
+	return s.session.ConnectorClientIdentifier == connectorClientIdentifier
 }
 
 // IsConnectorWithoutAudience is a connector chain opened before a resource was required; renewing it would mint a token indistinguishable from a web one.
-func (sessionDomain SessionDomain) IsConnectorWithoutAudience() bool {
-	return sessionDomain.session.ConnectorClientIdentifier != "" && sessionDomain.session.Audience == ""
+func (s SessionDomain) IsConnectorWithoutAudience() bool {
+	return s.session.ConnectorClientIdentifier != "" && s.session.Audience == ""
 }
 
 // CheckRenewalBy refuses without a word on why; none of its reasons is proof of theft, so the chain is left to expire.
 // It expects a session that has not been revoked: that one is theft, and its chain has to be torn down.
-func (sessionDomain SessionDomain) CheckRenewalBy(connectorClientIdentifier string, now time.Time) error {
-	if !sessionDomain.IsHeldBy(connectorClientIdentifier) ||
-		sessionDomain.IsConnectorWithoutAudience() ||
-		sessionDomain.IsExpired(now) {
+func (s SessionDomain) CheckRenewalBy(connectorClientIdentifier string, now time.Time) error {
+	if !s.IsHeldBy(connectorClientIdentifier) ||
+		s.IsConnectorWithoutAudience() ||
+		s.IsExpired(now) {
 		return ErrAuthenticationRequired
 	}
 
 	return nil
 }
 
-func (sessionDomain SessionDomain) ToAccessTokenClaims(expiresAt time.Time) AccessTokenClaimsVo {
+func (s SessionDomain) ToAccessTokenClaims(expiresAt time.Time) AccessTokenClaimsVo {
 	return AccessTokenClaimsVo{
-		UserID:                    sessionDomain.session.UserID,
-		Audience:                  sessionDomain.session.Audience,
-		ConnectorClientIdentifier: sessionDomain.session.ConnectorClientIdentifier,
+		UserID:                    s.session.UserID,
+		Audience:                  s.session.Audience,
+		ConnectorClientIdentifier: s.session.ConnectorClientIdentifier,
 		ExpiresAt:                 expiresAt,
 	}
 }

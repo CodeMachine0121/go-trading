@@ -13,12 +13,12 @@ type AccountNotActivatedError struct {
 	Instruction AccountActivationInstructionDto
 }
 
-func (accountNotActivatedError AccountNotActivatedError) Error() string {
+func (a AccountNotActivatedError) Error() string {
 	return ErrAccountNotActivated.Error()
 }
 
 // Is lets callers match with errors.Is while errors.As still reaches the instruction.
-func (accountNotActivatedError AccountNotActivatedError) Is(target error) bool {
+func (a AccountNotActivatedError) Is(target error) bool {
 	return target == ErrAccountNotActivated
 }
 
@@ -34,16 +34,16 @@ func NewAccountActivationDomain(
 	return AccountActivationDomain{user: user, policy: policy}
 }
 
-func (accountActivationDomain AccountActivationDomain) IsPending() bool {
-	return !accountActivationDomain.user.IsEnabled
+func (a AccountActivationDomain) IsPending() bool {
+	return !a.user.IsEnabled
 }
 
 // ToUserDto attaches the activation instruction only while the account is pending.
-func (accountActivationDomain AccountActivationDomain) ToUserDto() UserDto {
-	userDto := accountActivationDomain.user.ToDto()
+func (a AccountActivationDomain) ToUserDto() UserDto {
+	userDto := a.user.ToDto()
 
-	if accountActivationDomain.IsPending() {
-		instruction := accountActivationDomain.instruction()
+	if a.IsPending() {
+		instruction := a.instruction()
 		userDto.ActivationInstruction = &instruction
 	}
 
@@ -51,15 +51,15 @@ func (accountActivationDomain AccountActivationDomain) ToUserDto() UserDto {
 }
 
 // NotActivatedError carries the instruction so callers never need to know where requests go.
-func (accountActivationDomain AccountActivationDomain) NotActivatedError() error {
-	return AccountNotActivatedError{Instruction: accountActivationDomain.instruction()}
+func (a AccountActivationDomain) NotActivatedError() error {
+	return AccountNotActivatedError{Instruction: a.instruction()}
 }
 
 // instruction uses the stored (normalised) email in the subject so the inbox reader can match it to the account.
-func (accountActivationDomain AccountActivationDomain) instruction() AccountActivationInstructionDto {
+func (a AccountActivationDomain) instruction() AccountActivationInstructionDto {
 	return AccountActivationInstructionDto{
-		RequestMailbox: accountActivationDomain.policy.RequestMailbox,
+		RequestMailbox: a.policy.RequestMailbox,
 		Subject: fmt.Sprintf("%s：%s",
-			accountActivationDomain.policy.SubjectPrefix, accountActivationDomain.user.Email),
+			a.policy.SubjectPrefix, a.user.Email),
 	}
 }

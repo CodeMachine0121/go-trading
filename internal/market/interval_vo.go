@@ -36,6 +36,6 @@ func NewKCandleFetchWindowVo(
 }
 
 // IsEmpty reports a window that covers no K candle, e.g. a backfill with no gap.
-func (kCandleFetchWindowVo KCandleFetchWindowVo) IsEmpty() bool {
-	return kCandleFetchWindowVo.StartTime.After(kCandleFetchWindowVo.EndTime)
+func (k KCandleFetchWindowVo) IsEmpty() bool {
+	return k.StartTime.After(k.EndTime)
 }
