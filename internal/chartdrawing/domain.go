@@ -321,6 +321,8 @@ var chartDrawingKinds = []chartDrawingKindEntry{
 	{value: ChartDrawingKindBrush, label: "奇異筆", minimumAnchorCount: 2, maximumAnchorCount: 200, drawnByHandOnly: true, defaultColor: ChartDrawingColorOrange, defaultLineWidth: 2},
 }
 
+// ChartDrawingKindDomain is what a kind of drawing allows: how many anchors, whether the assistant may draw it, and its
+// default style.
 type ChartDrawingKindDomain struct {
 	entry chartDrawingKindEntry
 }

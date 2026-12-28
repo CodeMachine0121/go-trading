@@ -4,6 +4,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
+// TradeTag is one person's tag; a name is unique within its owner and kind.
 type TradeTag struct {
 	ID      uint   `gorm:"column:id;primaryKey"`
 	OwnerID uint   `gorm:"column:owner_id;not null;uniqueIndex:idx_trade_tags_owner_kind_name,priority:1"`

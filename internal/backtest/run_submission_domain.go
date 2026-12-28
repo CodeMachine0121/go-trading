@@ -205,6 +205,7 @@ func (b *backtestRunOwnerLimitError) Unwrap() error {
 	return ErrBacktestRunOwnerLimitReached
 }
 
+// BacktestRunOwnerLimit reads how many runs a person may have at once out of a refusal; false for any other error.
 func BacktestRunOwnerLimit(err error) (int, bool) {
 	var ownerLimitError *backtestRunOwnerLimitError
 	if !errors.As(err, &ownerLimitError) {

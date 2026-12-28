@@ -2,6 +2,7 @@ package kcandle
 
 import "time"
 
+// KCandleQueryDto is a stretch as asked for, both ends included.
 type KCandleQueryDto struct {
 	Symbol    string
 	StartTime time.Time

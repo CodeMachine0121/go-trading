@@ -16,6 +16,7 @@ const (
 	backtestRunWaitPoll    = time.Second
 )
 
+// BacktestRunUseCase queues runs, follows them and carries out claimed ones.
 type BacktestRunUseCase struct {
 	backtestRunRepository        IBacktestRunRepository
 	backtestRunResultRepository  IBacktestRunResultRepository

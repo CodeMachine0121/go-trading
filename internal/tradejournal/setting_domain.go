@@ -14,6 +14,8 @@ var tradeJournalHundredPercent = decimal.NewFromInt(100)
 // DefaultMistakeTagNames are what every person starts with, so the first review has something to pick from.
 var DefaultMistakeTagNames = []string{"追價進場", "移動止損", "提早出場", "部位過大", "報復性交易"}
 
+// TradeJournalSettingDomain works out fees at the person's own rates, and knows whether they still need the default
+// tags.
 type TradeJournalSettingDomain struct {
 	setting TradeJournalSetting
 }

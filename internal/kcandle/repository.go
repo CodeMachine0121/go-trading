@@ -19,7 +19,9 @@ type IKCandleRepository interface {
 	CountInRange(
 		ctx context.Context, symbol string, startTime time.Time, endTime time.Time,
 	) (int, error)
+	// Update returns ErrKCandleNotFound when there is none.
 	Update(ctx context.Context, kCandle KCandle) (KCandle, error)
+	// FindBySymbolAndOpenTime returns ErrKCandleNotFound when there is none.
 	FindBySymbolAndOpenTime(ctx context.Context, symbol string, openTime time.Time) (KCandle, error)
 	ListInRange(
 		ctx context.Context, query KCandleQueryDomain, limit int,
@@ -36,6 +38,7 @@ type IKCandleRepository interface {
 	ListLatestBefore(
 		ctx context.Context, symbol string, cutoffTime time.Time, limit int,
 	) ([]KCandle, error)
+	// Delete returns ErrKCandleNotFound when there is none.
 	Delete(ctx context.Context, symbol string, openTime time.Time) error
 	// ListLatestBySymbols returns the newest candle of each symbol that has any; symbols without candles are absent and
 	// duplicates count once.
@@ -136,6 +139,7 @@ type IHistorySyncRunDomain[Run any] interface {
 	ID() uint
 	// InProgress is the row with the progress made so far.
 	InProgress() Run
+	// Ended is the row once the sync is over, for whatever reason ending gives.
 	Ended(ending KCandleHistorySyncEndingVo) Run
 }
 

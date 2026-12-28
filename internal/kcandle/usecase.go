@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
+// KCandleUseCase reads and edits stored spot candles; fetching them belongs to KCandleIngestionUseCase.
 type KCandleUseCase struct {
 	kCandleRepository      IKCandleRepository
 	summarizedSeriesReader KCandleSummarizedSeriesReader

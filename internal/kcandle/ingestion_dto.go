@@ -29,6 +29,7 @@ type KCandleSymbolIngestionReportDto struct {
 	PresumedClosedDayCount int `json:"-"`
 }
 
+// SkippedKCandleDto is one candle the source reported and the rules refused, with the reason.
 type SkippedKCandleDto struct {
 	OpenTime time.Time `json:"openTime"`
 	Reason   string    `json:"reason"`

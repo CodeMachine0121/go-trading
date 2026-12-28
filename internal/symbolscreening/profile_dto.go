@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
+// SymbolScreeningProfileDto is what to screen with: a script, how to replay it and what a candidate must reach.
 type SymbolScreeningProfileDto struct {
 	ID                             uint                                             `json:"id"`
 	Name                           string                                           `json:"name"`

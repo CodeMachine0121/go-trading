@@ -33,6 +33,7 @@ var ErrAuthenticationRequired = errors.New("請重新登入")
 // alternative to issuing forgeable tokens.
 var ErrAccessTokenUnavailable = errors.New("access token cannot be issued")
 
+// EmailAlreadyRegistered words ErrEmailAlreadyRegistered with the address that is taken.
 func EmailAlreadyRegistered(email string) error {
 	return fmt.Errorf("%w: 電子郵件「%s」已經有人用了", ErrEmailAlreadyRegistered, email)
 }

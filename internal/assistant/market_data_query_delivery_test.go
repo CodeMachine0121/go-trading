@@ -97,7 +97,7 @@ func newKCandleAssistantQueriesUnderTest(t *testing.T) kCandleAssistantQueriesUn
 	kCandleRepository := kcandle.NewMockKCandleRepository(t)
 	now := func() time.Time { return at(23, 55) }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
+	// Every symbol in these tests trades around the clock, so every minute of a stretch counts.
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
 

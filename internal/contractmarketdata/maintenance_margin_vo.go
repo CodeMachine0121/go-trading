@@ -8,6 +8,8 @@ type ContractMaintenanceMarginLadderVo struct {
 	Tiers  []ContractMaintenanceMarginTierVo
 }
 
+// ContractMaintenanceMarginTierVo is one step of the ladder: within its notional bounds, what margin the venue keeps
+// back and how much leverage it allows.
 type ContractMaintenanceMarginTierVo struct {
 	Tier                  int
 	NotionalFloor         decimal.Decimal

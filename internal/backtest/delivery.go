@@ -132,6 +132,8 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	return feature
 }
 
+// BacktestHandler serves /backtests and /contract-backtests, which only queue a run; its report is read from
+// /backtest-runs.
 type BacktestHandler struct {
 	backtestSubmissionUseCase *BacktestSubmissionUseCase
 }

@@ -12,6 +12,7 @@ type ITradingSymbolRepository interface {
 	List(ctx context.Context) ([]TradingSymbol, error)
 	// ListWatched is ordered by registration time (how follow-limited markets allocate places), ties broken by name.
 	ListWatched(ctx context.Context) ([]TradingSymbol, error)
+	// FindBySymbol returns false when nobody registered the symbol.
 	FindBySymbol(ctx context.Context, symbol string) (TradingSymbol, bool, error)
 	// Save replaces any symbol with the same name, making re-adding a no-op.
 	Save(ctx context.Context, tradingSymbol TradingSymbol) error
@@ -25,6 +26,7 @@ type IContractTradingSymbolRepository interface {
 	List(ctx context.Context) ([]ContractTradingSymbol, error)
 	// ListWatched is re-read every round so watch changes take effect without a restart.
 	ListWatched(ctx context.Context) ([]ContractTradingSymbol, error)
+	// FindBySymbol returns false when nobody registered the contract.
 	FindBySymbol(
 		ctx context.Context, symbol string,
 	) (ContractTradingSymbol, bool, error)

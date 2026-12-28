@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// KCandleDto is one stored minute as it is answered.
 type KCandleDto struct {
 	Symbol              string              `json:"symbol"`
 	OpenTime            time.Time           `json:"openTime"`
@@ -19,6 +20,7 @@ type KCandleDto struct {
 	TakerBuyQuoteVolume decimal.NullDecimal `json:"takerBuyQuoteVolume"`
 }
 
+// KCandleWriteDto is one minute written by hand; the rules of a K candle have not judged it yet.
 type KCandleWriteDto struct {
 	Symbol              string
 	OpenTime            time.Time

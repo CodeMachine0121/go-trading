@@ -9,6 +9,8 @@ import (
 	"time"
 )
 
+// ConnectorAuthorizationRequestDomain follows one request from the connector until a person approves or denies it, or
+// it expires.
 type ConnectorAuthorizationRequestDomain struct {
 	authorizationRequest ConnectorAuthorizationRequest
 	trustedRedirectUris  []string

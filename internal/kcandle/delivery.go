@@ -109,6 +109,7 @@ func (k KCandleRequest) ToWriteDto(symbol string, openTime time.Time) KCandleWri
 	}
 }
 
+// KCandleHandler serves /k-candles.
 type KCandleHandler struct {
 	kCandleUseCase *KCandleUseCase
 }

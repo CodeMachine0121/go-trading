@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
+// IConnectorClientRepository keeps the connectors that registered themselves.
 type IConnectorClientRepository interface {
 	Save(ctx context.Context, connectorClient ConnectorClient) (ConnectorClient, error)
 	// FindByClientIdentifier returns ErrConnectorClientNotFound when absent.
@@ -35,6 +36,7 @@ type IConnectorAuthorizationRequestRepository interface {
 	Deny(ctx context.Context, requestID uint, decidedAt time.Time) error
 }
 
+// IConnectorAuthorizationCodeRepository keeps codes by their digest only, so a stored code cannot be used.
 type IConnectorAuthorizationCodeRepository interface {
 	// FindByDigest returns redeemed codes too, because presenting one is the signal of a leaked code;
 	// ErrConnectorAuthorizationCodeNotFound when absent.
@@ -68,11 +70,13 @@ type ISessionRotator interface {
 	) (user.SessionTokensVo, time.Time, error)
 }
 
+// ISessionChainRevoker ends the sign-in a leaked code was exchanged for.
 type ISessionChainRevoker interface {
 	// RevokeChain ends every session of one sign-in; an ended or unknown chain is a no-op.
 	RevokeChain(ctx context.Context, chainID string) error
 }
 
+// IAccessTokenProxy signs access tokens and reads them back.
 type IAccessTokenProxy interface {
 	// Issue returns user.ErrAccessTokenUnavailable rather than an unsigned token when no signing key is set.
 	Issue(claims user.AccessTokenClaimsVo) (user.AccessTokenVo, error)
@@ -80,6 +84,7 @@ type IAccessTokenProxy interface {
 	ClaimsOf(accessToken string) (user.AccessTokenClaimsVo, error)
 }
 
+// IRefreshTokenProxy makes refresh tokens, of which only the digest is stored.
 type IRefreshTokenProxy interface {
 	// Mint returns the value to hand out together with the digest to store, since the value exists only now.
 	Mint() (user.RefreshTokenVo, error)

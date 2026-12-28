@@ -359,7 +359,8 @@ func TestAssistantExchangeShowsTheAssistantWhatItHasAlreadyLookedAt(t *testing.T
 }
 
 func TestAssistantExchangeKeepsWhatTheAssistantSaidOnTheWay(t *testing.T) {
-	// 思考文字要跟查詢請求一起送回，否則助手下一輪會從看不到的想法接續。
+	// The thinking goes back with the query request, or the assistant's next round would continue from a thought it
+	// cannot see.
 	exchange := anExchange(8).RecordRound(
 		"我先看一下系統裡既有策略腳本的算式寫法。",
 		aRound(anOutcome("list_strategy_scripts", `{"strategyScripts":[]}`, false)))
@@ -371,7 +372,8 @@ func TestAssistantExchangeKeepsWhatTheAssistantSaidOnTheWay(t *testing.T) {
 }
 
 func TestAssistantExchangeKeepsOneRoundsLookupsTogether(t *testing.T) {
-	// 一輪問三件事仍是一輪，拆開送回會教助手不要一次多問。
+	// Asking three things in a round is still one round; sending them back apart would teach the assistant not to ask
+	// several things at once.
 	exchange := anExchange(8).RecordRound("一次查三件", aRound(
 		anOutcome("list_trading_symbols", "{}", false),
 		anOutcome("list_strategy_scripts", "{}", false),
@@ -384,7 +386,7 @@ func TestAssistantExchangeKeepsOneRoundsLookupsTogether(t *testing.T) {
 }
 
 func TestAssistantExchangeCountsEveryLookupInARound(t *testing.T) {
-	// 查詢次數按次計，不按輪計。
+	// Queries are counted one by one, not by the round.
 	exchange := anExchange(8).RecordRound("", aRound(
 		anOutcome("a", "{}", false),
 		anOutcome("b", "{}", false),
@@ -397,7 +399,7 @@ func TestAssistantExchangeCountsEveryLookupInARound(t *testing.T) {
 }
 
 func TestAssistantExchangeRecordsNothingForARoundThatLookedAtNothing(t *testing.T) {
-	// 沒有查詢的一輪不留紀錄。
+	// A round without a query leaves no record.
 	exchange := anExchange(8).RecordRound("只是說說話", aRound())
 
 	assert.Empty(t, exchange.Request().Rounds)
@@ -414,7 +416,7 @@ func TestAssistantExchangeTellsTheAssistantWhenItsQueriesAreSpent(t *testing.T) 
 }
 
 func TestAssistantExchangeAllowsOnlyAsManyLookupsAsItHasLeft(t *testing.T) {
-	// 剩兩次卻要五次時，放行前兩次。
+	// Asking for five with two left lets the first two through.
 	exchange := anExchange(3).RecordRound("", aRound(anOutcome("a", "{}", false)))
 
 	allowed := exchange.AllowedCalls([]AssistantQueryCallVo{

@@ -11,6 +11,7 @@ var ErrContractTradeValidation = errors.New("contract trade validation failed")
 // ErrContractTradeNotFound also covers trades owned by someone else so identifiers can't be probed for existence.
 var ErrContractTradeNotFound = errors.New("contract trade not found")
 
+// ContractTradeNotFound words ErrContractTradeNotFound; somebody else's trade is answered with it too.
 func ContractTradeNotFound(id uint) error {
 	return fmt.Errorf("%w: 找不到這筆交易（識別碼 %d）", ErrContractTradeNotFound, id)
 }
@@ -59,6 +60,7 @@ var ErrSpotTradeValidation = errors.New("spot trade validation failed")
 // ErrSpotTradeNotFound also covers trades owned by someone else so identifiers can't be probed for existence.
 var ErrSpotTradeNotFound = errors.New("spot trade not found")
 
+// SpotTradeNotFound words ErrSpotTradeNotFound; somebody else's trade is answered with it too.
 func SpotTradeNotFound(id uint) error {
 	return fmt.Errorf("%w: 找不到這筆交易（識別碼 %d）", ErrSpotTradeNotFound, id)
 }
@@ -100,6 +102,7 @@ var ErrTradeTagValidation = errors.New("trade tag validation failed")
 // ErrTradeTagNotFound also covers tags owned by someone else.
 var ErrTradeTagNotFound = errors.New("trade tag not found")
 
+// TradeTagNotFound words ErrTradeTagNotFound; somebody else's tag is answered with it too.
 func TradeTagNotFound(id uint) error {
 	return fmt.Errorf("%w: 找不到識別碼為 %d 的標籤", ErrTradeTagNotFound, id)
 }

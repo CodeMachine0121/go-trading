@@ -5,6 +5,8 @@ import (
 	"time"
 )
 
+// StrategyScriptMarketplaceUseCase publishes scripts and hands out copies of them; it never shows a published script's
+// source.
 type StrategyScriptMarketplaceUseCase struct {
 	strategyScriptRepository          IStrategyScriptRepository
 	publishedStrategyScriptRepository IPublishedStrategyScriptRepository

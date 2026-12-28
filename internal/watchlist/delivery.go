@@ -39,6 +39,7 @@ func Register(router gin.IRouter, deps Deps) {
 	router.DELETE("/contract-watchlist/:symbol", deps.RequiresSignIn, contractWatchlistHandler.RemoveFromWatchlist)
 }
 
+// WatchlistHandler serves /watchlist.
 type WatchlistHandler struct {
 	watchlistUseCase *WatchlistUseCase
 }
@@ -98,6 +99,7 @@ func (h *WatchlistHandler) reportWatchlistFailure(
 	ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 }
 
+// WatchlistEntryRequest names a symbol to watch and the market it trades on.
 type WatchlistEntryRequest struct {
 	Symbol string `json:"symbol"`
 	Market string `json:"market"`

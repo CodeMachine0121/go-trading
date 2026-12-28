@@ -23,6 +23,7 @@ type ContractTradeLiveComparisonDto struct {
 	EntrySlippageTradeCount        int      `json:"entrySlippageTradeCount"`
 }
 
+// ContractTradeLiveComparisonRowDto sets one contract's real trades beside the replay of the same stretch.
 type ContractTradeLiveComparisonRowDto struct {
 	Symbol    string                      `json:"symbol"`
 	StartTime time.Time                   `json:"startTime"`
@@ -97,6 +98,7 @@ type SpotTradeLiveComparisonDto struct {
 	EntrySlippageTradeCount        int      `json:"entrySlippageTradeCount"`
 }
 
+// SpotTradeLiveComparisonRowDto sets one symbol's real trades beside the replay of the same stretch.
 type SpotTradeLiveComparisonRowDto struct {
 	Symbol    string                  `json:"symbol"`
 	Market    string                  `json:"market"`

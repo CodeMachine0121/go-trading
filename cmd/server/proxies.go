@@ -95,7 +95,7 @@ func newProxies(
 		),
 	}
 
-	// 每個來源一個節奏，所有打到那個來源的 proxy 共用，因為額度是照來源算的。
+	// One pace per source, shared by every proxy that calls it, because the source counts its allowance as a whole.
 	venuePacers := newVenuePacers(applicationConfig)
 	outboundTransport := newOutboundHttpTransport()
 	ingestion, taiwanStock := applicationConfig.Ingestion, applicationConfig.TaiwanStock
@@ -116,7 +116,8 @@ func newProxies(
 					taiwanStock.IntradayCandlesUrl,
 					taiwanStock.HistoricalCandlesUrl,
 					taiwanStock.ApiKey,
-					// 給市場本身而不是時段，讓它能跳過窗口中間的休市日。
+					// The market itself rather than its hours, so days it stays closed in the middle of a window are
+					// skipped.
 					market.NewMarketCatalogDomain(applicationConfig.MarketRules).MarketOf(string(market.MarketTaiwanStock)),
 					currentTime,
 					taiwanStock.RequestTimeout,

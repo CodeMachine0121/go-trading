@@ -357,7 +357,8 @@ func TestAskRunsTheCapabilityTheAssistantAskedFor(t *testing.T) {
 }
 
 func TestAskDoesNotMistakeWhatTheAssistantSaysOnTheWayForAnAnswer(t *testing.T) {
-	// 助手常在同一則回覆裡同時說話又要求查詢；那句話是旁白不是答案，所以要先判斷有沒有要查。
+	// The assistant often talks and asks for a query in one reply. What it says then is narration, not an answer, so
+	// whether it asked is judged first.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.assistantQuery.EXPECT().Run(mock.Anything, mock.Anything, mock.Anything).
@@ -372,7 +373,8 @@ func TestAskDoesNotMistakeWhatTheAssistantSaysOnTheWayForAnAnswer(t *testing.T) 
 			}, nil).Once(),
 		fixture.assistantProxy.EXPECT().Reply(mock.Anything, mock.Anything).
 			RunAndReturn(func(_ context.Context, request AssistantTurnRequestVo) (AssistantReplyVo, error) {
-				// 旁白要跟著查詢請求一起回去，否則助手會從它看不到的半句話往下接。
+				// The narration goes back with the query request, or the assistant would continue from half a sentence
+				// it cannot see.
 				require.Len(t, request.Rounds, 1)
 				assert.Equal(t, "我先看一下系統裡既有策略腳本的算式寫法。", request.Rounds[0].Narration)
 
@@ -394,7 +396,8 @@ func TestAskDoesNotMistakeWhatTheAssistantSaysOnTheWayForAnAnswer(t *testing.T) 
 }
 
 func TestAskAnswersWithWhatItSaidWhenItsQueriesAreSpent(t *testing.T) {
-	// 查詢次數用完後，把助手僅有的那句話連同「已達上限」標記留下，比回「助手沒有回應」誠實。
+	// Once the queries are used up, keeping the only sentence the assistant said, marked as stopped at the limit, is
+	// more honest than answering that it did not reply.
 	fixture := newAssistantConversationUseCaseUnderTest(t, 1, 300000)
 	fixture.expectUsageToday(0)
 	fixture.assistantQuery.EXPECT().Run(mock.Anything, mock.Anything, mock.Anything).Return("{}", nil).Once()

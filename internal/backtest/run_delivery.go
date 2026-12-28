@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
+// BacktestRunHandler serves /backtest-runs: a person's own runs, their reports and cancelling.
 type BacktestRunHandler struct {
 	backtestRunUseCase *BacktestRunUseCase
 }

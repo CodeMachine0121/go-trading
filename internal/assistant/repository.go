@@ -38,6 +38,7 @@ type IAssistantProxy interface {
 type IAssistantQuery interface {
 	// Name must be unique among the capabilities offered.
 	Name() string
+	// Description tells the assistant what the query answers and when to use it.
 	Description() string
 	// ArgumentSchema is schema text handed to the assistant untouched, so the domain keeps it as an opaque string.
 	ArgumentSchema() string

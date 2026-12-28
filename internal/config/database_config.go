@@ -5,6 +5,7 @@ import (
 	"time"
 )
 
+// DatabaseConfig is shared by the server and the migrate command.
 type DatabaseConfig struct {
 	Host            string
 	Port            string

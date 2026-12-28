@@ -18,6 +18,7 @@ var conversationRefusals = refusalStatuses{
 	{http.StatusConflict, []error{ErrAssistantAnswerInProgress}},
 }
 
+// AssistantConversationHandler serves /chat: asking, and reading back one's own conversations.
 type AssistantConversationHandler struct {
 	assistantConversationUseCase *AssistantConversationUseCase
 }

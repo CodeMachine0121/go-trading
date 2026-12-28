@@ -127,7 +127,7 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	router.POST("/strategy-bots/:id/power", deps.RequiresSignIn, strategyBotHandler.Start)
 	router.DELETE("/strategy-bots/:id/power", deps.RequiresSignIn, strategyBotHandler.Stop)
 	router.GET("/strategy-bots/:id/runs", deps.RequiresSignIn, strategyBotHandler.ListRunRecords)
-	// 立刻跑一輪，與排程那一輪走完全同一條路。
+	// Runs a round at once, by exactly the same path as a scheduled one.
 	router.POST("/strategy-bots/:id/runs", deps.RequiresSignIn, strategyBotHandler.RunRoundNow)
 	// Letting a bot use real money must be pressed by the person, never by a connector.
 	router.POST("/strategy-bots/:id/auto-order", deps.RequiresWebSignIn, strategyBotHandler.EnableAutoOrder)
@@ -136,6 +136,7 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	return feature
 }
 
+// StrategyBotHandler serves /strategy-bots; a bot is seen by its owner only.
 type StrategyBotHandler struct {
 	strategyBotUseCase *StrategyBotUseCase
 	// Used only by the run-now route, which deliberately shares the scheduled scan's path so a manual round behaves
@@ -439,6 +440,7 @@ type StrategyBotNotificationsRequest struct {
 	Hold *bool `json:"hold"`
 }
 
+// PositionPlanRequest is how a bot sizes and protects what it suggests.
 type PositionPlanRequest struct {
 	// Capital is the bot's total, shared among its watched symbols; on a contract bot it is margin, and the notional is
 	// margin × leverage.
@@ -454,6 +456,7 @@ type PositionPlanRequest struct {
 	CapitalAllocations []CapitalAllocationRequest `json:"capitalAllocations"`
 }
 
+// CapitalAllocationRequest gives one watched symbol its share of the capital.
 type CapitalAllocationRequest struct {
 	Symbol string `json:"symbol"`
 	// AllocationPercentage is this symbol's share of the capital in percent: above 0, at most 100, two decimal places

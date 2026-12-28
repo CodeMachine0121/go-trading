@@ -2,6 +2,7 @@ package config
 
 import "time"
 
+// BacktestRunConfig sets how queued replays are carried out and how long their reports are kept.
 type BacktestRunConfig struct {
 	WorkerCount      int
 	OwnerActiveLimit int

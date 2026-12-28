@@ -274,7 +274,8 @@ func TestClaudeAssistantProxyRefusesToOfferACapabilityItCannotDescribe(t *testin
 }
 
 func TestClaudeAssistantProxyReplaysOneRoundAsOneTurn(t *testing.T) {
-	// 一輪的三個請求要以一則助手訊息、三個結果以一則回覆送回，否則助手會學到不該一次問多件事。
+	// The three requests of a round go back as one assistant message and their results as one reply, or the assistant
+	// would learn not to ask several things at once.
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
 	request := aTurnRequest()
@@ -290,7 +291,7 @@ func TestClaudeAssistantProxyReplaysOneRoundAsOneTurn(t *testing.T) {
 	_, err := fixture.assistantProxy.Reply(t.Context(), request)
 
 	require.NoError(t, err)
-	// 三則近期訊息加上這一輪的助手訊息與回覆，共五則。
+	// Three recent messages plus this round's assistant message and reply make five.
 	require.Len(t, fixture.sentRequest.Messages, 5)
 
 	assistantTurn := fixture.sentRequest.Messages[3]
@@ -309,7 +310,7 @@ func TestClaudeAssistantProxyReplaysOneRoundAsOneTurn(t *testing.T) {
 }
 
 func TestClaudeAssistantProxyLeavesOutANarrationThatWasNotThere(t *testing.T) {
-	// 助手沒說話就直接查時，不要插入空白文字區塊，API 會拒絕。
+	// When the assistant asks without saying anything, no blank text block is added: the API refuses one.
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
 	request := aTurnRequest()

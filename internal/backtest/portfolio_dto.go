@@ -12,12 +12,14 @@ type BacktestPortfolioDto struct {
 	Weights []decimal.Decimal `json:"weights"`
 }
 
+// BacktestPortfolioRequestDto asks for the replay of every symbol of the portfolio that Request carries.
 type BacktestPortfolioRequestDto struct {
 	Request BacktestRunRequestDto
 	// TimeAllowance bounds all symbols together; zero sets no bound beyond the caller's context.
 	TimeAllowance time.Duration
 }
 
+// MonthlyStatDto is what an accumulating replay deposited and bought in one month.
 type MonthlyStatDto struct {
 	// Month is written as 2026-01.
 	Month     string          `json:"month"`
@@ -43,6 +45,7 @@ type PortfolioReportDto struct {
 	SymbolResults     []PortfolioSymbolResultDto `json:"symbolResults"`
 }
 
+// PortfolioSymbolResultDto is one symbol's part of a portfolio report.
 type PortfolioSymbolResultDto struct {
 	Symbol  string             `json:"symbol"`
 	Weight  decimal.Decimal    `json:"weight"`

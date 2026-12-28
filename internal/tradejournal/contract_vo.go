@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
+// ContractTradeFillKindVo is whether a fill enlarges or reduces the position; it is stored, so its values never change.
 type ContractTradeFillKindVo string
 
 const (
@@ -39,6 +40,7 @@ func (c ContractTradeMarketFactsVo) ToPriceFacts() TradePriceFactsVo {
 	}
 }
 
+// FundingSettlementVo is one settlement the position was held through.
 type FundingSettlementVo struct {
 	SettlementTime time.Time
 	FundingRate    decimal.Decimal

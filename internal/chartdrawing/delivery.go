@@ -52,6 +52,7 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	return feature
 }
 
+// ChartDrawingAnchorRequest is one point of a drawing made by hand.
 type ChartDrawingAnchorRequest struct {
 	OpenTime time.Time                           `json:"openTime"`
 	Price    submitteddecimal.SubmittedDecimalVo `json:"price"`
@@ -104,12 +105,15 @@ func (c ChartDrawingBoardRequest) ToReplaceDto(placeDto ChartDrawingBoardPlaceDt
 	return ChartDrawingBoardReplaceDto{Place: placeDto, Revision: *c.Revision, Drawings: writeDtos}
 }
 
+// AssistantChartDrawingAnchorRequest is one point of an assistant's drawing: a price, or the name of the candle price
+// to snap to.
 type AssistantChartDrawingAnchorRequest struct {
 	OpenTime time.Time                                   `json:"openTime"`
 	Price    submitteddecimal.OptionalSubmittedDecimalVo `json:"price"`
 	SnapTo   string                                      `json:"snapTo"`
 }
 
+// AssistantChartDrawingRequest is one drawing of the assistant's; a style left blank takes the default of its kind.
 type AssistantChartDrawingRequest struct {
 	Kind      string                               `json:"kind"`
 	Anchors   []AssistantChartDrawingAnchorRequest `json:"anchors"`
@@ -150,6 +154,7 @@ func (a AssistantChartDrawingBatchRequest) ToBatchDto(
 	}
 }
 
+// ChartDrawingHandler serves /users/me/chart-drawings: one board per person, market and symbol.
 type ChartDrawingHandler struct {
 	chartDrawingUseCase *ChartDrawingUseCase
 }

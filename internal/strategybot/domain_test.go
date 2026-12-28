@@ -761,7 +761,7 @@ func TestStrategyBotWatchedSymbolRoundOutcomeRecordedResult(t *testing.T) {
 			expectedResult: StrategyBotRoundResultBuy,
 		},
 		{
-			// 記的是這一輪想的判斷，而非送出的訊號。
+			// What is recorded is what this round concluded, not the signal that was sent.
 			name:           "想了買入但沒送出去，還是記買入",
 			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", tradingstrategy.StrategyBotVerdictBuy, "", false),
 			expectedResult: StrategyBotRoundResultBuy,
@@ -777,7 +777,8 @@ func TestStrategyBotWatchedSymbolRoundOutcomeRecordedResult(t *testing.T) {
 			expectedResult: StrategyBotRoundResultHold,
 		},
 		{
-			// 打架與持有分開記：持有在等市場，打架在等主人改條件。
+			// Conflict and hold are recorded apart: a hold waits for the market, a conflict waits for the owner to
+			// change the condition.
 			name:           "打架就記打架",
 			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", tradingstrategy.StrategyBotVerdictConflict, "", true),
 			expectedResult: StrategyBotRoundResultConflict,

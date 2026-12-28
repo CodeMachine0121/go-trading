@@ -9,6 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
+// ContractBacktestRequestDto is one contract replay as asked for. It is stored with the run, so its JSON keys never
+// change.
 type ContractBacktestRequestDto struct {
 	Symbol               string                                           `json:"Symbol"`
 	AggregationInterval  string                                           `json:"AggregationInterval"`
@@ -117,6 +119,7 @@ func (c ContractBacktestResultDto) ToParameterSweepCellDto(values []decimal.Deci
 	return cellDto
 }
 
+// ContractBacktestSummaryDto is a contract replay in figures; it is stored with the run's report.
 type ContractBacktestSummaryDto struct {
 	BacktestTradeStatisticsDto
 	BacktestRiskAdjustedReturnDto

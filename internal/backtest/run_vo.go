@@ -1,5 +1,6 @@
 package backtest
 
+// BacktestRunKindVo is what a run replays; it is stored, so its values never change.
 type BacktestRunKindVo string
 
 const (
@@ -20,6 +21,7 @@ func NewBacktestRunKindVo(kind string) BacktestRunKindVo {
 	}
 }
 
+// BacktestRunStatusVo is how far a run has come; it is stored, so its values never change.
 type BacktestRunStatusVo string
 
 const (

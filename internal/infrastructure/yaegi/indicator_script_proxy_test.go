@@ -959,7 +959,7 @@ func parametersOf(t *testing.T, declared ...strategyscript.StrategyScriptParamet
 	return parameters
 }
 
-// 參數須以該種類的型別交給算式（回看根數可直接切片、數值可直接相乘）。
+// A parameter reaches the script in the type of its kind: a look-back count can slice, a number can multiply.
 func TestAScriptReadsItsParametersByName(t *testing.T) {
 	parameters := parametersOf(t,
 		strategyscript.StrategyScriptParameterWriteDto{Name: "期數", Kind: "lookbackCount", DefaultValue: 2},
@@ -970,11 +970,11 @@ func TestAScriptReadsItsParametersByName(t *testing.T) {
 		candlesWithClosePrices(100, 110, 120), parameters)
 
 	require.NoError(t, err)
-	// 最後兩根（110、120）的均價 115，乘上 2.5。
+	// The last two closes, 110 and 120, average 115; times 2.5.
 	assert.InDelta(t, 287.5, numberOf(indicatorValues, "ma"), 0.0001)
 }
 
-// 是非參數必須讀成 bool，才能直接用在 if。
+// A yes-or-no parameter reads as a bool, so it can stand in an if as it is.
 func TestAScriptReadsABooleanAsAYesOrNo(t *testing.T) {
 	candles := candlesWithClosePrices(100, 110, 120)
 
@@ -1001,7 +1001,7 @@ func TestAScriptReadsABooleanAsAYesOrNo(t *testing.T) {
 	})
 
 	t.Run("名字對不上時一樣被指名，不會安靜地拿到否", func(t *testing.T) {
-		// 「否」是合法答案，所以「拿不到」不能長得跟「否」一樣。
+		// False is a valid answer, so a value that cannot be had must not look like it.
 		_, err := spotIndicatorScriptProxy(2*time.Second).Execute(
 			t.Context(), booleanSwitchScript, resultTypeOf(t, "float"), candles,
 			parametersOf(t, strategyscript.StrategyScriptParameterWriteDto{
@@ -1014,7 +1014,7 @@ func TestAScriptReadsABooleanAsAYesOrNo(t *testing.T) {
 	})
 }
 
-// 參數改名卻忘了改算式時，必須回報「名字對不上」，而非「算式壞了」。
+// A parameter renamed without the script must be reported as a name that does not match, not as a broken script.
 func TestReachingForAParameterNobodyDeclaredBlamesTheName(t *testing.T) {
 	parameters := parametersOf(t,
 		strategyscript.StrategyScriptParameterWriteDto{Name: "週期", Kind: "lookbackCount", DefaultValue: 2},
@@ -1030,7 +1030,7 @@ func TestReachingForAParameterNobodyDeclaredBlamesTheName(t *testing.T) {
 	assert.Contains(t, err.Error(), "期數", "它必須指出是哪一個名字")
 }
 
-// 數值名稱打錯同樣必須擋下，否則算式會拿到零而算出看似正常的答案。
+// A misspelt number must be stopped as well, or the script would get zero and work out an answer that looks normal.
 func TestReachingForAnUndeclaredNumberBlamesTheNameToo(t *testing.T) {
 	parameters := parametersOf(t,
 		strategyscript.StrategyScriptParameterWriteDto{Name: "期數", Kind: "lookbackCount", DefaultValue: 2},

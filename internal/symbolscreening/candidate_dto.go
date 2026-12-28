@@ -15,6 +15,7 @@ type SymbolScreeningFindingsDto struct {
 	Contribution             *SymbolScreeningContributionDto    `json:"contribution,omitempty"`
 }
 
+// SymbolScreeningSegmentFindingDto is what the replay of one stretch found.
 type SymbolScreeningSegmentFindingDto struct {
 	StartTime        time.Time `json:"startTime"`
 	EndTime          time.Time `json:"endTime"`
@@ -24,6 +25,7 @@ type SymbolScreeningSegmentFindingDto struct {
 	LiquidationCount int       `json:"liquidationCount"`
 }
 
+// SymbolScreeningContributionDto is how well a candidate fills the time in which the baseline holds nothing.
 type SymbolScreeningContributionDto struct {
 	InMarketShare          float64 `json:"inMarketShare"`
 	OverlapShare           float64 `json:"overlapShare"`

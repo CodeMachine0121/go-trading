@@ -143,6 +143,7 @@ func (k KCandleContractRequest) ToWriteDto(
 	}
 }
 
+// ContractKCandleHandler serves /contract-k-candles; spot candles of the same symbol are a separate series.
 type ContractKCandleHandler struct {
 	contractKCandleUseCase *ContractKCandleUseCase
 }

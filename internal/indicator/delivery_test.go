@@ -290,7 +290,8 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 	})
 }
 
-// 每種失敗依「使用者該改哪裡」分開回答；名稱對不上是請求本身的錯，不是系統故障。
+// Every failure is answered by what the user has to change; a name that does not match is the request's own mistake,
+// not a fault of the system.
 func TestCalculateIndicatorTellsAMismatchedParameterNameApartFromEverythingElse(t *testing.T) {
 	fixture := newIndicatorRouterUnderTest(t)
 	fixture.expectTwoUsableCandles()
@@ -306,11 +307,12 @@ func TestCalculateIndicatorTellsAMismatchedParameterNameApartFromEverythingElse(
 		"名字要以一個欄位交出去——靠讀訊息比對，等於讓呼叫端依賴給人看的文字")
 }
 
-// 這種失敗的出路是縮短區間或換粗刻度，呼叫端需從欄位而非句子辨識它。
+// The way out of this failure is a shorter stretch or a coarser interval; the caller must recognise it by a field, not
+// by a sentence.
 func TestCalculateIndicatorNamesTheInputWhenTheSpanNeedsMoreCandlesThanOneCallMayRead(t *testing.T) {
 	fixture := newIndicatorRouterUnderTest(t)
 
-	// 一分鐘刻度下，超過上限的分鐘數就是超過上限的格數。
+	// At one minute, more minutes than the limit are more buckets than the limit.
 	recorder := fixture.post(
 		`{"symbol":"BTCUSDT","startTime":"` +
 			indicatorRouterNow.Add(-time.Duration(queryMaxResults+1)*time.Minute).
@@ -409,7 +411,8 @@ func TestIndicatorCalculationRouterRefusesAnUnstorableSymbol(t *testing.T) {
 	assert.Contains(t, recorder.Body.String(), "NUL")
 }
 
-// 「沒有交易」與「要太多」「湊得太薄」的出路不同（換刻度不會讓週六有成交），呼叫端須能分辨。
+// Nothing traded, too much asked for and too few candles have different ways out (no interval makes a Saturday trade),
+// so the caller must be able to tell them apart.
 func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	tradingSymbolReader := NewMockTradingSymbolReader(t)
@@ -443,7 +446,7 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 	engine.POST("/indicator-calculations",
 		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.Calculate)
 
-	// 2026-09-12 是週六，整天都沒有交易。
+	// 2026-09-12 is a Saturday, without any trading.
 	request := httptest.NewRequest(http.MethodPost, "/indicator-calculations", strings.NewReader(
 		`{"symbol":"2330","startTime":"2026-09-12T00:00:00+08:00",`+
 			`"endTime":"2026-09-13T00:00:00+08:00","strategyScriptId":9}`))

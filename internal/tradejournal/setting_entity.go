@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
+// TradeJournalSetting is one person's journal settings; a null fee rate was never set, which is not a rate of zero.
 type TradeJournalSetting struct {
 	ID           uint                `gorm:"column:id;primaryKey"`
 	UserID       uint                `gorm:"column:user_id;not null;uniqueIndex:idx_trade_journal_settings_user_id"`

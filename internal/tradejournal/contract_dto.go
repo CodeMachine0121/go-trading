@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
+// ContractTradeRecordDto is one contract trade with everything written about it.
 type ContractTradeRecordDto struct {
 	ID          uint                   `json:"id"`
 	Symbol      string                 `json:"symbol"`
@@ -49,6 +50,7 @@ func (c ContractTradeRecordDto) ToTradeResultVo() TradeResultVo {
 	}
 }
 
+// ContractTradeFillDto is one entry or exit as recorded.
 type ContractTradeFillDto struct {
 	ID        uint            `json:"id"`
 	Kind      string          `json:"kind"`
@@ -61,6 +63,7 @@ type ContractTradeFillDto struct {
 	FeeRateMissing bool `json:"feeRateMissing"`
 }
 
+// ContractTradeRecordPageDto is the trades that match, with the count of all of them.
 type ContractTradeRecordPageDto struct {
 	Trades     []ContractTradeRecordDto `json:"trades"`
 	TotalCount int64                    `json:"totalCount"`
@@ -101,6 +104,7 @@ type ContractTradeOutcomeDto struct {
 	ImplausibleFeeFillIDs []uint `json:"implausibleFeeFillIds"`
 }
 
+// ContractTradeFundingDto is what holding the position paid or received; it says so when that cannot be known.
 type ContractTradeFundingDto struct {
 	Available bool `json:"available"`
 	// Amount is positive when received and negative when paid.
@@ -110,6 +114,8 @@ type ContractTradeFundingDto struct {
 	UnavailableReason string `json:"unavailableReason"`
 }
 
+// ContractTradeLiquidationDto is the price at which the venue would close the position; it says so when that cannot be
+// known.
 type ContractTradeLiquidationDto struct {
 	Available          bool            `json:"available"`
 	Price              decimal.Decimal `json:"price"`
@@ -166,6 +172,7 @@ type ContractTradeStatisticsDto struct {
 	FeeToGrossProfitRatio *float64 `json:"feeToGrossProfitRatio"`
 }
 
+// ContractTradeCumulativeRPointDto is the running total after one closed trade.
 type ContractTradeCumulativeRPointDto struct {
 	TradeID             uint      `json:"tradeId"`
 	ClosedAt            time.Time `json:"closedAt"`
@@ -173,6 +180,7 @@ type ContractTradeCumulativeRPointDto struct {
 	CumulativeRMultiple float64   `json:"cumulativeRMultiple"`
 }
 
+// ContractTradeMistakeCostDto is what the trades tagged with one mistake came to.
 type ContractTradeMistakeCostDto struct {
 	TagID          uint    `json:"tagId"`
 	Name           string  `json:"name"`
@@ -180,12 +188,15 @@ type ContractTradeMistakeCostDto struct {
 	TotalRMultiple float64 `json:"totalRMultiple"`
 }
 
+// ContractTradeGroupStatisticsDto is one group of closed trades set beside another; a figure without a trade behind it
+// is null.
 type ContractTradeGroupStatisticsDto struct {
 	TradeCount       int      `json:"tradeCount"`
 	WinRate          *float64 `json:"winRate"`
 	AverageRMultiple *float64 `json:"averageRMultiple"`
 }
 
+// ContractTradeRecordWriteDto is a new contract trade; it always starts with its first entry.
 type ContractTradeRecordWriteDto struct {
 	Symbol    string
 	Direction string
@@ -201,6 +212,7 @@ type ContractTradeRecordWriteDto struct {
 	AdditionalFills []ContractTradeFillWriteDto
 }
 
+// ContractTradeFillWriteDto is an entry or exit to record, not yet judged against the rest of the trade.
 type ContractTradeFillWriteDto struct {
 	Kind string
 	// FilledAt nil means now, as the trading service sees it.

@@ -93,6 +93,7 @@ func AssistantBrokeDown() error {
 	return fmt.Errorf("%w: 這則回答在產生的過程中出錯了，請再問一次", ErrAssistantUnavailable)
 }
 
+// AssistantAnswerInProgress words ErrAssistantAnswerInProgress: one conversation answers one question at a time.
 func AssistantAnswerInProgress() error {
 	return fmt.Errorf(
 		"%w: 這段對話上還有一則回答正在進行中，請等它結束再問下一句",

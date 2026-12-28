@@ -20,10 +20,12 @@ var ErrStrategyScriptNotFound = errors.New("strategy script not found")
 // author's.
 var ErrStrategyScriptFromMarketplace = errors.New("strategy script was adopted from the marketplace")
 
+// StrategyScriptFromMarketplaceNotRewritable words ErrStrategyScriptFromMarketplace for rewriting an adopted copy.
 func StrategyScriptFromMarketplaceNotRewritable() error {
 	return fmt.Errorf("%w: 從市集加入的策略腳本不能改寫", ErrStrategyScriptFromMarketplace)
 }
 
+// StrategyScriptFromMarketplaceNotRepublishable words ErrStrategyScriptFromMarketplace for publishing an adopted copy.
 func StrategyScriptFromMarketplaceNotRepublishable() error {
 	return fmt.Errorf("%w: 從市集加入的策略腳本不能再發佈", ErrStrategyScriptFromMarketplace)
 }
@@ -32,6 +34,7 @@ func StrategyScriptFromMarketplaceNotRepublishable() error {
 // person's bot runs.
 var ErrStrategyScriptNotYours = errors.New("strategy script is not yours")
 
+// StrategyScriptNotYours words ErrStrategyScriptNotYours and says how to make the script one's own.
 func StrategyScriptNotYours(id uint) error {
 	return fmt.Errorf("%w: 識別碼為 %d 的策略腳本不是你的，請先把它加入你的策略腳本", ErrStrategyScriptNotYours, id)
 }
@@ -40,6 +43,7 @@ func StrategyScriptNotYours(id uint) error {
 // straddle two versions of it.
 var ErrStrategyScriptBotRunning = errors.New("strategy script is used by a running bot")
 
+// StrategyScriptBotRunning names the running bots that must be stopped first.
 func StrategyScriptBotRunning(runningBotNames []string) error {
 	return fmt.Errorf(
 		"%w: 這幾台機器人正在用它跑：%s，請先停止它們",
@@ -93,6 +97,7 @@ var ErrStrategyScriptUsageNotCalculation = errors.New("strategy script is for th
 // marketplace copies cannot be rewritten.
 var ErrStrategyScriptUsageNotRewritable = errors.New("strategy script usage is switched, not rewritten")
 
+// StrategyScriptUsageNotRewritable sends the caller to the switch, which is the only way to change a script's usage.
 func StrategyScriptUsageNotRewritable() error {
 	return fmt.Errorf("%w: 改寫策略腳本時不能一併改用途，請改用切換用途", ErrStrategyScriptUsageNotRewritable)
 }
@@ -101,6 +106,7 @@ func StrategyScriptUsageNotRewritable() error {
 // compute with it.
 var ErrStrategyScriptUsageInUse = errors.New("strategy script usage is in use")
 
+// StrategyScriptUsageInUse names the trading strategies and screening profiles that calculate with the script.
 func StrategyScriptUsageInUse(tradingStrategyNames []string, screeningProfileNames []string) error {
 	users := make([]string, 0, len(tradingStrategyNames)+len(screeningProfileNames))
 	for _, tradingStrategyName := range tradingStrategyNames {

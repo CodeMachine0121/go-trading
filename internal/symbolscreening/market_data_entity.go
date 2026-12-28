@@ -9,6 +9,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 )
 
+// SymbolScreeningFundingRateSettlement is a settlement fetched for screening, kept apart from the watched contracts'
+// own and deleted after a while.
 type SymbolScreeningFundingRateSettlement struct {
 	ID             uint                `gorm:"column:id;primaryKey"`
 	Symbol         string              `gorm:"column:symbol;size:64;not null;uniqueIndex:idx_symbol_screening_funding_rate_settlements_symbol_time,priority:1"`

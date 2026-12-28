@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
+// WatchlistUseCase decides which spot symbols are kept up to date, and catches a newly added one up at once.
 type WatchlistUseCase struct {
 	tradingSymbolUseCase    *tradingsymbol.TradingSymbolUseCase
 	kCandleIngestionUseCase *kcandle.KCandleIngestionUseCase

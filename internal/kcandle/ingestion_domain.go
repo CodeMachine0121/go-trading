@@ -161,6 +161,7 @@ var ErrKCandleHistoryLookback = errors.New("k candle history lookback rejected")
 // over the same source allowance and rows.
 var ErrKCandleHistorySyncInProgress = errors.New("k candle history sync already running")
 
+// KCandleHistorySyncInProgress words ErrKCandleHistorySyncInProgress: one symbol syncs once at a time.
 func KCandleHistorySyncInProgress(symbol string) error {
 	return fmt.Errorf(
 		"%w: %s 已經有一趟歷史同步在跑了，等它結束再開下一趟",

@@ -57,9 +57,11 @@ type IContractKCandleRepository interface {
 	CountInRange(
 		ctx context.Context, symbol string, startTime time.Time, endTime time.Time,
 	) (int, error)
+	// Update returns ErrContractKCandleNotFound when there is none.
 	Update(
 		ctx context.Context, contractKCandle ContractKCandle,
 	) (ContractKCandle, error)
+	// FindBySymbolAndOpenTime returns ErrContractKCandleNotFound when there is none.
 	FindBySymbolAndOpenTime(
 		ctx context.Context, symbol string, openTime time.Time,
 	) (ContractKCandle, error)
@@ -76,6 +78,7 @@ type IContractKCandleRepository interface {
 	ListLatestBefore(
 		ctx context.Context, symbol string, cutoffTime time.Time, limit int,
 	) ([]ContractKCandle, error)
+	// Delete returns ErrContractKCandleNotFound when there is none.
 	Delete(ctx context.Context, symbol string, openTime time.Time) error
 	// FindPriceExtremesInRange answers the highest high and lowest low with both ends included, without reading every
 	// candle.
@@ -89,6 +92,8 @@ type IContractKCandleRepository interface {
 	) ([]ContractKCandle, error)
 }
 
+// IContractKCandleSummaryDayRepository keeps the merged days, under the promises of
+// kcandle.IKCandleSummaryDayRepository.
 type IContractKCandleSummaryDayRepository interface {
 	ListDaysInRange(
 		ctx context.Context,

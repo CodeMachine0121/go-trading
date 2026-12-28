@@ -48,6 +48,7 @@ func Register(router gin.IRouter, deps Deps) Feature {
 	return feature
 }
 
+// TradingSymbolHandler serves /trading-symbols: what is registered, and whether it is followed live.
 type TradingSymbolHandler struct {
 	tradingSymbolUseCase *TradingSymbolUseCase
 }

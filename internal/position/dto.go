@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// ClosedTradeDto is one spot position a replay opened and closed.
 type ClosedTradeDto struct {
 	// Symbol is named only in a portfolio report, where trades of several symbols stand together.
 	Symbol     string          `json:"symbol,omitempty"`

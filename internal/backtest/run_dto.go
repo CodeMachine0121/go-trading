@@ -7,6 +7,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// BacktestRunDto is a run without its report.
 type BacktestRunDto struct {
 	ID              uint      `json:"id"`
 	Kind            string    `json:"kind"`
@@ -41,11 +42,13 @@ type BacktestRunDto struct {
 	FailureReason   string   `json:"failureReason"`
 }
 
+// BacktestRunDetailDto adds the report, null until the run succeeded.
 type BacktestRunDetailDto struct {
 	BacktestRunDto
 	Result *BacktestRunResultDto `json:"result"`
 }
 
+// BacktestRunResultDto holds at most one kind of report.
 type BacktestRunResultDto struct {
 	Spot           *BacktestResultDto
 	Contract       *ContractBacktestResultDto
@@ -108,11 +111,13 @@ func (b BacktestRunResultDto) ToEntity(backtestRunID uint) BacktestRunResult {
 	}
 }
 
+// BacktestRunPageDto is the newest runs that match, with the count of all of them.
 type BacktestRunPageDto struct {
 	Runs       []BacktestRunDto `json:"runs"`
 	TotalCount int64            `json:"totalCount"`
 }
 
+// BacktestRunListQueryDto narrows a person's runs; a blank or zero filter matches everything.
 type BacktestRunListQueryDto struct {
 	Status            string
 	StrategyScriptID  uint
@@ -120,6 +125,7 @@ type BacktestRunListQueryDto struct {
 	Limit             int
 }
 
+// BacktestRunSummaryDto is the figures a list shows, kept on the run so that no report has to be read for them.
 type BacktestRunSummaryDto struct {
 	TotalReturnRate float64
 	MaximumDrawdown float64
@@ -160,6 +166,7 @@ func (b BacktestRunRequestDto) SpotExecution() BacktestExecutionDto {
 	return BacktestExecutionDto{}
 }
 
+// BacktestRunSubmissionDto is a run to queue, with the name of what it replays as it is called today.
 type BacktestRunSubmissionDto struct {
 	Kind              string
 	Request           BacktestRunRequestDto

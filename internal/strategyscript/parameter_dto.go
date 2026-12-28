@@ -1,5 +1,6 @@
 package strategyscript
 
+// StrategyScriptParameterDto is one input a script declares, with the value used when none is given.
 type StrategyScriptParameterDto struct {
 	Name         string  `json:"name"`
 	Kind         string  `json:"kind"`

@@ -39,6 +39,7 @@ func Register(router gin.IRouter, deps Deps) *TelegramDeliveryUseCase {
 	return telegramDeliveryUseCase
 }
 
+// TelegramDeliveryHandler serves /users/me/telegram-delivery; no answer ever carries the bot token.
 type TelegramDeliveryHandler struct {
 	telegramDeliveryUseCase *TelegramDeliveryUseCase
 }

@@ -126,6 +126,7 @@ func (s SpotTradeRecord) ToDto() SpotTradeRecordDto {
 	return recordDto
 }
 
+// SpotTradeFill is one buy or sell as stored.
 type SpotTradeFill struct {
 	ID                uint            `gorm:"column:id;primaryKey"`
 	SpotTradeRecordID uint            `gorm:"column:spot_trade_record_id;not null;index:idx_SpotTradeFills_spot_trade_record_id"`
@@ -172,6 +173,7 @@ func (s SpotTradeFill) ToTradeLedgerFillVo() TradeLedgerFillVo {
 	}
 }
 
+// SpotTradeNote is one remark as stored; it is never rewritten.
 type SpotTradeNote struct {
 	ID                uint      `gorm:"column:id;primaryKey"`
 	SpotTradeRecordID uint      `gorm:"column:spot_trade_record_id;not null;index:idx_SpotTradeNotes_spot_trade_record_id"`

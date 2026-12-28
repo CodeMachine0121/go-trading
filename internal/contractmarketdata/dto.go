@@ -19,6 +19,7 @@ type ContractSeriesSymbolReportDto struct {
 	FetchFailureReason      string             `json:"fetchFailureReason"`
 }
 
+// SkippedRecordDto is one record the venue reported and the rules refused, with the reason.
 type SkippedRecordDto struct {
 	RecordTime time.Time `json:"recordTime"`
 	Reason     string    `json:"reason"`

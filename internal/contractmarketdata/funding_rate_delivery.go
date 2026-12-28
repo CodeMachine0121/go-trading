@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
+// ContractFundingRateSettlementHandler serves /contract-funding-rate-settlements.
 type ContractFundingRateSettlementHandler struct {
 	contractFundingRateUseCase *ContractFundingRateUseCase
 }

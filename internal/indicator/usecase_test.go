@@ -695,9 +695,9 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 	})
 }
 
-// 服務把交易標的換成它所屬的市場，計算才問得出「這一段時間有多少市場」。
+// The use case turns the symbol into its market, which is what lets the calculation know how much of a stretch traded.
 func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
-	// 台北 09:00–13:30 的那一天，用世界標準時間說是 01:00–05:30。
+	// A 09:00–13:30 day in Taipei is 01:00–05:30 UTC.
 	sessionStart := time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
 	sessionEnd := time.Date(2026, 9, 7, 5, 30, 0, 0, time.UTC)
 	askedAt := time.Date(2026, 9, 8, 0, 0, 0, 0, time.UTC)
@@ -734,7 +734,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 
 	t.Run("a whole day of a market that shuts asks for one session of slots", func(t *testing.T) {
 		fixture := buildFixture(t, market.MarketTaiwanStock)
-		// 54 格加多讀的一格，五分鐘刻度下一格五根 → 275 根原始 K 線。
+		// 54 buckets plus the one in reserve, five candles each at five minutes: 275 raw K candles.
 		fixture.kCandleRepository.EXPECT().
 			ListLatestBefore(mock.Anything, "2330", sessionEnd, 275).
 			Return([]kcandle.KCandle{}, nil).Once()
@@ -742,13 +742,13 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		_, err := fixture.spotIndicatorCalculationUseCase.Calculate(
 			t.Context(), requestOver(sessionEnd.Add(-24*time.Hour), sessionEnd))
 
-		// 讀到什麼是別的案例在驗的；這裡驗的是它問了多少。
+		// What is read is for other cases to check; this one checks how much was asked for.
 		assert.ErrorIs(t, err, ErrIndicatorCalculationValidation)
 	})
 
 	t.Run("the same day of a market that never shuts asks for a day of slots", func(t *testing.T) {
 		fixture := buildFixture(t, market.MarketCrypto)
-		// 288 格加一 → 1445 根。
+		// 288 buckets plus one: 1445 candles.
 		fixture.kCandleRepository.EXPECT().
 			ListLatestBefore(mock.Anything, "2330", sessionEnd, 1445).
 			Return([]kcandle.KCandle{}, nil).Once()
@@ -774,7 +774,8 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		tradingSymbolReader.EXPECT().FindBySymbol(mock.Anything, "2330").
 			Return(tradingsymbol.TradingSymbol{}, false, nil).Once()
 		now := func() time.Time { return askedAt }
-		// 沒登錄的代號落到永不收盤的市場，所以整段二十四小時都算數：288 格加一。
+		// An unregistered symbol falls to the market that never closes, so all twenty-four hours count: 288 buckets
+		// plus one.
 		kCandleRepository.EXPECT().
 			ListLatestBefore(mock.Anything, "2330", sessionEnd, 1445).
 			Return([]kcandle.KCandle{}, nil).Once()

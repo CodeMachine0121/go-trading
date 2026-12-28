@@ -15,6 +15,7 @@ var ErrTradingStrategyValidation = errors.New("trading strategy validation faile
 // ErrTradingStrategyNotFound covers both missing and not-owned so identifiers cannot be probed.
 var ErrTradingStrategyNotFound = errors.New("trading strategy not found")
 
+// TradingStrategyNotFound words ErrTradingStrategyNotFound; somebody else's strategy is answered with it too.
 func TradingStrategyNotFound(id uint) error {
 	return fmt.Errorf("%w: 找不到識別碼為 %d 的交易策略", ErrTradingStrategyNotFound, id)
 }
@@ -26,6 +27,7 @@ var ErrTradingStrategyNameConflict = errors.New("trading strategy name already i
 // unambiguous rule version.
 var ErrTradingStrategyBotRunning = errors.New("a bot following this trading strategy is running")
 
+// TradingStrategyBotRunning names the running bots that must be stopped first.
 func TradingStrategyBotRunning(runningBotNames []string) error {
 	return fmt.Errorf(
 		"%w: 這幾台機器人正在用它跑：%s，請先停止它們",
@@ -35,6 +37,7 @@ func TradingStrategyBotRunning(runningBotNames []string) error {
 // ErrTradingStrategyInUse refuses deletes while any bot, running or not, still follows these rules.
 var ErrTradingStrategyInUse = errors.New("trading strategy is still in use")
 
+// TradingStrategyInUse says how many bots, running or not, still follow the strategy.
 func TradingStrategyInUse(botCount int) error {
 	return fmt.Errorf(
 		"%w: 還有 %d 台機器人正在用它，請先改掉或刪掉那幾台", ErrTradingStrategyInUse, botCount)

@@ -18,6 +18,7 @@ const (
 	symbolScreeningBrokeDownReason     = "篩選服務壞掉了，這筆沒有跑完"
 )
 
+// SymbolScreeningRunDomain decides how a run moves from queued to an ending, and what a reader is told about it.
 type SymbolScreeningRunDomain struct {
 	run    SymbolScreeningRun
 	status SymbolScreeningRunStatusVo

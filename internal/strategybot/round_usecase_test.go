@@ -140,7 +140,7 @@ type strategyBotRunUnderTest struct {
 // the carrier.
 func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
-	// 歷史寫入與這些測試無關，一律放行。
+	// Writing history is not what these tests are about, so any is let through.
 	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(t)
 	appendedRunRecords := []strategybot.StrategyBotRunRecordWriteDto{}
 	appendFailure := error(nil)
@@ -193,7 +193,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 
 	now := func() time.Time { return botRunNow }
 
-	// 讓測試能模擬「別的分身正在跑的時候按下去」。
+	// Lets a test press the button while another replica is running the round.
 	claimHeldElsewhere := false
 	claimFailure := error(nil)
 	strategyBotRepository.EXPECT().
@@ -242,7 +242,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 			return tradingStrategy, nil
 		}).Maybe()
 
-	// 只有合約機器人會讀到；資金費率與持倉統計與這些測試無關。
+	// Only contract bots read these; funding rates and position statistics are not what these tests are about.
 	contractKCandleRepository := contractkcandle.NewMockContractKCandleRepository(t)
 	contractKCandleSummaryDayRepository := contractkcandle.NewMockContractKCandleSummaryDayRepository(t)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
@@ -336,7 +336,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	}
 }
 
-// expectNoRoundMessage 只禁止對市場說話的訊息；機器人關於自己停擺的通知仍放行。
+// expectNoRoundMessage forbids only messages about the market; a bot's notice that it halted is still let through.
 func (s strategyBotRunUnderTest) expectNoRoundMessage() {
 	s.queue.roundMessagesForbidden = true
 }
@@ -364,7 +364,7 @@ func aDueBot(lastSentSignal string) strategybot.StrategyBot {
 		TradingStrategy:        tradingstrategy.TradingStrategy{ID: botsTradingStrategyID, Name: "黃金交叉"},
 		TriggerIntervalMinutes: 5,
 		RunState:               string(strategybot.StrategyBotRunning),
-		// 送出前與寫回前都會以此時刻確認這台機器人沒被別人動過。
+		// Both sending and writing back first check, by this moment, that nobody else touched the bot.
 		NextRunAt: botRunNow.Add(-time.Minute),
 	}
 }
@@ -891,7 +891,7 @@ func TestStrategyBotRoundUseCaseSaysNothingForABotDeletedMidRound(t *testing.T) 
 
 	underTest.strategyBotRepository.EXPECT().ClaimDue(mock.Anything, botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]strategybot.StrategyBot{aDueBot("")}, nil).Once()
-	// 這一輪算完之後機器人已被刪除。
+	// The bot was deleted after this round was worked out.
 	underTest.strategyBotRepository.EXPECT().FindByID(mock.Anything, strategyBotID).
 		Return(strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(strategyBotID)).Maybe()
 	// The message is composed before the round is booked in; booking is where a changed bot is caught.
@@ -909,7 +909,7 @@ func TestStrategyBotRoundUseCaseDoesNotUndoARestartThatHappenedMidRound(t *testi
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
-	// 這一輪開始後擁有者停了又啟動，NextRunAt 被設成現在、上次訊號被清空。
+	// After this round began the owner stopped and started the bot, so NextRunAt is now and the last signal is cleared.
 	restarted := aDueBot("")
 	restarted.NextRunAt = botRunNow
 
@@ -921,7 +921,8 @@ func TestStrategyBotRoundUseCaseDoesNotUndoARestartThatHappenedMidRound(t *testi
 	underTest.kCandleRepository.EXPECT().ListLatest(mock.Anything, "BTCUSDT", 1).
 		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil).Maybe()
 
-	// 寫回會推遲剛啟動的第一輪並復活被清空的上次訊號，所以一個字都不寫：沒有 UpdateRunState 的預期。
+	// Writing back would delay the first round after the start and bring the cleared signal back, so nothing is
+	// written: UpdateRunState is not expected.
 	underTest.expectNoRoundMessage()
 
 	_, err := underTest.strategyBotRoundUseCase.RunDueRounds(context.Background())
@@ -966,7 +967,7 @@ func TestStrategyBotRoundUseCaseRunsAStoppedBotByHand(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().
 		UpdateRunState(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, updated strategybot.StrategyBot) error {
-			// 手動跑一輪不會啟動它。
+			// Running a round by hand does not start the bot.
 			assert.Equal(t, string(strategybot.StrategyBotStopped), updated.RunState)
 
 			return nil

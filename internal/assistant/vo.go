@@ -1,5 +1,6 @@
 package assistant
 
+// AssistantMessageRole is who a message is from; it is stored, so its values never change.
 type AssistantMessageRole string
 
 const (

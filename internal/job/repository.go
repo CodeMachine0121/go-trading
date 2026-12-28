@@ -64,6 +64,7 @@ type IContractMaintenanceMarginTierRefresher interface {
 // IContractTradingSpecificationRefresher fetches the trading rules of the watched contracts, and counts the
 // refreshed ones.
 type IContractTradingSpecificationRefresher interface {
+	// RefreshTradingSpecifications answers how many contracts changed.
 	RefreshTradingSpecifications(ctx context.Context) (int, error)
 }
 
@@ -77,16 +78,19 @@ type ILiveFollowRefresher interface {
 
 // IStrategyBotRoundRunner runs the rounds of the bots that are due, and counts them.
 type IStrategyBotRoundRunner interface {
+	// RunDueRounds answers how many rounds were run.
 	RunDueRounds(ctx context.Context) (int, error)
 }
 
 // IPendingMessageDispatcher sends the queued messages, and counts them.
 type IPendingMessageDispatcher interface {
+	// Dispatch answers how many messages arrived.
 	Dispatch(ctx context.Context) (int, error)
 }
 
 // IContractAutoOrderExecutor carries out the queued auto orders, and counts them.
 type IContractAutoOrderExecutor interface {
+	// ExecuteDue answers how many orders were settled.
 	ExecuteDue(ctx context.Context) (int, error)
 }
 
@@ -100,6 +104,7 @@ type IBacktestRunner interface {
 
 // IExpiredBacktestRunDeleter deletes the runs that ended longer ago than they are kept, and counts them.
 type IExpiredBacktestRunDeleter interface {
+	// DeleteExpiredRuns answers how many runs were deleted.
 	DeleteExpiredRuns(ctx context.Context) (int, error)
 }
 

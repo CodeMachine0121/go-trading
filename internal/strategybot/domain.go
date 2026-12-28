@@ -192,6 +192,7 @@ var ErrStrategyBotValidation = errors.New("strategy bot validation failed")
 // ErrStrategyBotNotFound also covers bots owned by someone else so identifiers can't be probed for existence.
 var ErrStrategyBotNotFound = errors.New("strategy bot not found")
 
+// StrategyBotNotFound words ErrStrategyBotNotFound; somebody else's bot is answered with it too.
 func StrategyBotNotFound(id uint) error {
 	return fmt.Errorf("%w: 找不到識別碼為 %d 的策略機器人", ErrStrategyBotNotFound, id)
 }
@@ -236,6 +237,8 @@ var ErrStrategyBotAutoOrderKeyChanged = errors.New("strategy bot auto order key 
 // bot gone nothing would cancel or guard it.
 var ErrStrategyBotAutoOrderEntryOutstanding = errors.New("strategy bot has an entry order outstanding")
 
+// StrategyBotAutoOrderEntryOutstanding refuses deleting a bot while its entry order rests at the venue, and says how to
+// clear it.
 func StrategyBotAutoOrderEntryOutstanding() error {
 	return fmt.Errorf("%w: 這台機器人還有一張進場單掛在幣安上，請先關掉自動下單，等它撤單後再刪除",
 		ErrStrategyBotAutoOrderEntryOutstanding)

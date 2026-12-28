@@ -921,7 +921,8 @@ func TestResolvingAStrategyScriptToRunItWritesNothingBack(t *testing.T) {
 }
 
 func TestStrategyScriptUseCaseDoesNotAskTheMarketplaceAboutTheCallersOwnStrategyScript(t *testing.T) {
-	// 自己的策略腳本先短路、不問市集；常駐機器人每輪都解析每個來源，白問會一直累積。
+	// One's own script is settled first, without asking the marketplace: a running bot resolves every source every
+	// round, and needless questions would add up.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
 		FindByID(mock.Anything, uint(7)).Return(aStoredStrategyScript(7, "我的"), nil).Once()
@@ -933,7 +934,7 @@ func TestStrategyScriptUseCaseDoesNotAskTheMarketplaceAboutTheCallersOwnStrategy
 }
 
 func TestStrategyScriptUseCaseStillAsksTheMarketplaceAboutSomebodyElsesStrategyScript(t *testing.T) {
-	// 別人的那一支就非問不可：第二道關卡沒開，第三道才是答案。
+	// Somebody else's has to be asked about: the second gate stays closed, so the third is the answer.
 	fixture := newStrategyScriptUseCaseUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
 		FindByID(mock.Anything, uint(7)).Return(aStrangersStrategyScript(7), nil).Once()

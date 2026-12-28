@@ -1,5 +1,6 @@
 package telegramdelivery
 
+// TestMessageDto is the text a person wants sent to themselves, to see that delivery works.
 type TestMessageDto struct {
 	Message string
 }

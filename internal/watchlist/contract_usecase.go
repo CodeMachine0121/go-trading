@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
+// ContractWatchlistUseCase decides which contracts are kept up to date, and catches a newly added one up at once.
 type ContractWatchlistUseCase struct {
 	contractTradingSymbolUseCase     *tradingsymbol.ContractTradingSymbolUseCase
 	contractKCandleIngestionUseCase  *contractkcandle.ContractKCandleIngestionUseCase

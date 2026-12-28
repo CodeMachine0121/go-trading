@@ -15,6 +15,7 @@ import (
 // defaultTradingSymbols are registered at schema build so the console has something to offer before any ingestion.
 var defaultTradingSymbols = []string{"BTCUSDT", "ETHUSDT"}
 
+// TradingSymbolUseCase registers spot symbols and lists them.
 type TradingSymbolUseCase struct {
 	tradingSymbolRepository ITradingSymbolRepository
 	kCandleSymbolLister     IKCandleSymbolLister

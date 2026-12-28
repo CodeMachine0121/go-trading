@@ -78,7 +78,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	secretSealProxy := binancetradingkey.NewMockSecretSealProxy(t)
 	secretSealProxy.EXPECT().Unseal(mock.Anything).Return("the-token", nil).Maybe()
 	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(t)
-	// 啟停會寫一則待送通知；這些測試只關心路由與狀態碼，故一律放行。
+	// Starting and stopping queue a notice; these tests are only about routes and status codes, so any is let through.
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(t)
 	pendingMessageRepository.EXPECT().Enqueue(mock.Anything, mock.Anything).Return(nil).Maybe()
 
@@ -89,7 +89,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	marketCatalog := market.NewMarketCatalogDomain(
 		map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
-	// 兩邊共用同一組 service，因為一台機器人只有一份狀態。
+	// Both sides share the same use cases, because a bot has only one state.
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(t)
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(t)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(t)
@@ -140,7 +140,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 				pendingMessageRepository, strategyBotAccessUseCase, strategyBotAccessUseCase, telegramDeliveryUseCase, now,
 				"replica-under-test", 2*time.Minute, 8),
 			now),
-		// 「立即運算」那一條走時鐘那一側，而它走的必須是同一條路。
+		// Running a round now goes by the clock's side, and it must be the very same path.
 		NewStrategyBotRoundUseCase(
 			strategyBotAccessUseCase,
 			NewStrategyBotRoundBookingUseCase(

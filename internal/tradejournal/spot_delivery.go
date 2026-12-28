@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
+// SpotTradeRecordHandler serves /spot-trade-records, and the comparison of a strategy's spot trades with its replay.
 type SpotTradeRecordHandler struct {
 	spotTradeJournalUseCase        *SpotTradeJournalUseCase
 	spotTradeLiveComparisonUseCase *SpotTradeLiveComparisonUseCase
@@ -359,6 +360,7 @@ func (s SpotTradeFillBatchRequest) ToWriteDtos() []SpotTradeFillWriteDto {
 	return fillDtos
 }
 
+// SpotTradeFillRequest is one buy or sell of a spot trade.
 type SpotTradeFillRequest struct {
 	Kind string `json:"kind"`
 	// FilledAt left out means now.
@@ -379,6 +381,7 @@ func (s SpotTradeFillRequest) ToWriteDto() SpotTradeFillWriteDto {
 	}
 }
 
+// SpotTradePlanRequest is what the person meant to do; it replaces the whole plan.
 type SpotTradePlanRequest struct {
 	PlannedStopLossPrice   submitteddecimal.OptionalSubmittedDecimalVo `json:"plannedStopLossPrice"`
 	PlannedTakeProfitPrice submitteddecimal.OptionalSubmittedDecimalVo `json:"plannedTakeProfitPrice"`
@@ -395,10 +398,12 @@ func (s SpotTradePlanRequest) ToWriteDto() TradePlanWriteDto {
 	}
 }
 
+// SpotTradeNoteRequest is a remark added while the trade goes on; notes are only ever added.
 type SpotTradeNoteRequest struct {
 	Content string `json:"content"`
 }
 
+// SpotTradeReviewRequest is how the person looks back on a closed trade.
 type SpotTradeReviewRequest struct {
 	WentWell       string `json:"wentWell"`
 	WentWrong      string `json:"wentWrong"`
@@ -411,6 +416,7 @@ func (s SpotTradeReviewRequest) ToWriteDto() TradeReviewWriteDto {
 	return TradeReviewWriteDto(s)
 }
 
+// SpotTradeSetupTagsRequest replaces the setup tags of a trade.
 type SpotTradeSetupTagsRequest struct {
 	SetupTagIDs []uint `json:"setupTagIds"`
 }

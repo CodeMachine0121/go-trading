@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
+// SpotTradeRecordDto is one spot trade with everything written about it.
 type SpotTradeRecordDto struct {
 	ID          uint               `json:"id"`
 	Symbol      string             `json:"symbol"`
@@ -50,6 +51,7 @@ func (s SpotTradeRecordDto) ToTradeResultVo() TradeResultVo {
 	}
 }
 
+// SpotTradeFillDto is one buy or sell as recorded.
 type SpotTradeFillDto struct {
 	ID       uint            `json:"id"`
 	Kind     string          `json:"kind"`
@@ -59,6 +61,7 @@ type SpotTradeFillDto struct {
 	Fee      decimal.Decimal `json:"fee"`
 }
 
+// SpotTradeRecordPageDto is the trades that match, with the count of all of them.
 type SpotTradeRecordPageDto struct {
 	Trades     []SpotTradeRecordDto `json:"trades"`
 	TotalCount int64                `json:"totalCount"`
@@ -138,6 +141,7 @@ type SpotTradeMarketStatisticsDto struct {
 	EntrySlippageTradeCount        int                                 `json:"entrySlippageTradeCount"`
 }
 
+// SpotTradeCumulativeProfitPointDto is the running total after one closed trade, in the currency of its market.
 type SpotTradeCumulativeProfitPointDto struct {
 	TradeID             uint            `json:"tradeId"`
 	ClosedAt            time.Time       `json:"closedAt"`
@@ -145,6 +149,7 @@ type SpotTradeCumulativeProfitPointDto struct {
 	CumulativeNetProfit decimal.Decimal `json:"cumulativeNetProfit"`
 }
 
+// SpotTradeMistakeCostDto is what the trades tagged with one mistake came to.
 type SpotTradeMistakeCostDto struct {
 	TagID             uint            `json:"tagId"`
 	Name              string          `json:"name"`
@@ -153,12 +158,15 @@ type SpotTradeMistakeCostDto struct {
 	AverageReturnRate *float64        `json:"averageReturnRate"`
 }
 
+// SpotTradeGroupStatisticsDto is one group of closed trades set beside another; a figure without a trade behind it is
+// null.
 type SpotTradeGroupStatisticsDto struct {
 	TradeCount        int      `json:"tradeCount"`
 	WinRate           *float64 `json:"winRate"`
 	AverageReturnRate *float64 `json:"averageReturnRate"`
 }
 
+// SpotTradeRecordWriteDto is a new spot trade; it always starts with its first buy.
 type SpotTradeRecordWriteDto struct {
 	Symbol       string
 	FirstBuyFill SpotTradeFillWriteDto
@@ -174,6 +182,7 @@ type SpotTradeRecordWriteDto struct {
 	AdditionalFills []SpotTradeFillWriteDto
 }
 
+// SpotTradeFillWriteDto is a buy or sell to record, not yet judged against the rest of the trade.
 type SpotTradeFillWriteDto struct {
 	Kind string
 	// FilledAt nil means now, as the trading service sees it.

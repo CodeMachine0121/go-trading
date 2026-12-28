@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// ContractClosedTradeDto is one contract position a replay opened and closed, with what it cost and brought in.
 type ContractClosedTradeDto struct {
 	Direction  string          `json:"direction"`
 	EntryTime  time.Time       `json:"entryTime"`
@@ -36,6 +37,7 @@ type ContractOrderRefusalDto struct {
 	TierMaximumLeverage int
 }
 
+// MaintenanceMarginBasisDto says how far a replay's liquidation prices can be trusted.
 type MaintenanceMarginBasisDto struct {
 	// Kind is "tiers" for the full ladder, or "smallestTier" when none existed, which places
 	// large positions' liquidation price too far away.

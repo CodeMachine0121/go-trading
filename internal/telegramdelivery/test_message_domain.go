@@ -9,6 +9,7 @@ import (
 // testMessageMaximumLength is Telegram's single-message limit; longer messages are dropped, not truncated.
 const testMessageMaximumLength = 4096
 
+// TestMessageDomain is a message Telegram would accept whole.
 type TestMessageDomain struct {
 	value string
 }

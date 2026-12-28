@@ -740,7 +740,7 @@ func TestSelectInputCandlesHandsOverExactlyWhatWasAskedForAndNeverGuessesAMinimu
 	}
 }
 
-// `N + L − 1` 只在有回看根數時成立，沒有回看時會少拿一根。
+// `N + L − 1` holds only with a look-back; without one it would read a candle too few.
 func TestInputCandleCountIsDerivedFromTheLookbackCounts(t *testing.T) {
 	testCases := []struct {
 		name          string
@@ -812,7 +812,7 @@ func TestInputCandleCountIsDerivedFromTheLookbackCounts(t *testing.T) {
 	}
 }
 
-// 上限以實際要餵入的根數判斷，短區間配長回看一樣會超過。
+// The limit is judged by the candles actually fed in, so a short stretch with a long look-back can exceed it too.
 func TestTheCeilingIsJudgedAgainstWhatWillActuallyBeFed(t *testing.T) {
 	_, err := NewIndicatorCalculationDomain(
 		IndicatorCalculationRequestDto{
@@ -846,9 +846,10 @@ func taiwanCalculationRequest(
 	}
 }
 
-// 格數照市場自己的交易時段計算，夜裡與週末不產生格子；2026-09-07 週一、09-11 週五。
+// Buckets follow the market's own trading hours, so nights and weekends make none; 2026-09-07 is a Monday and 09-11 a
+// Friday.
 func TestTheSlotsAskedForFollowTheMarketsOwnHours(t *testing.T) {
-	// 一分鐘刻度下格數即根數；起訖兩端都算，所以整整一小時的盤中是 61 格。
+	// At one minute buckets are candles. Both ends count, so a full hour of a session is 61.
 	testCases := []struct {
 		name              string
 		startTime         string
@@ -899,9 +900,9 @@ func TestTheSlotsAskedForFollowTheMarketsOwnHours(t *testing.T) {
 	}
 }
 
-// 永不收盤的市場一格都不少。
+// A market that never closes misses no bucket.
 func TestAMarketThatNeverClosesStillHoldsEverySlotOfTheStretch(t *testing.T) {
-	// 五分鐘刻度下一天是 288 格（一分鐘刻度 1440 格會超過單次上限）。
+	// A day is 288 five-minute buckets; the 1440 of one minute would exceed the limit of one call.
 	requestDto := IndicatorCalculationRequestDto{
 		Symbol:              "BTCUSDT",
 		AggregationInterval: "5m",
@@ -917,7 +918,8 @@ func TestAMarketThatNeverClosesStillHoldsEverySlotOfTheStretch(t *testing.T) {
 	assert.Equal(t, (288+1)*5, calculationDomain.SourceCandleLimit())
 }
 
-// 回看跨過收盤往更早的行情取：計算根數是格數加回看減一。
+// A look-back reaches past the close into earlier market data: the candles calculated on are the buckets plus the
+// look-back minus one.
 func TestLookBackStillReachesBackPastTheClose(t *testing.T) {
 	testCases := []struct {
 		name                string
@@ -934,7 +936,7 @@ func TestLookBackStillReachesBackPastTheClose(t *testing.T) {
 			expectedCandleCount: 54 + 19,
 		},
 		{
-			// 09:00 到 10:00 在五分鐘刻度上是 13 格（兩端都算）。
+			// 09:00 to 10:00 is 13 five-minute buckets, both ends included.
 			name:      "the first hour of a session with a twenty-bar look-back",
 			startTime: "2026-09-07T09:00:00+08:00", endTime: "2026-09-07T10:00:00+08:00",
 			parameters: []strategyscript.StrategyScriptParameterWriteDto{
@@ -957,13 +959,14 @@ func TestLookBackStillReachesBackPastTheClose(t *testing.T) {
 				testsupport.TaiwanStockMarket(), maxCandleCount, testsupport.MustParseTime(t, "2026-09-14T23:00:00+08:00"))
 
 			require.NoError(t, err)
-			// 五分鐘刻度下一格五根：讀取上限是（計算根數 + 備用一格）× 五。
+			// At five minutes a bucket is five candles: the read limit is (candles calculated on + one in reserve) ×
+			// five.
 			assert.Equal(t, (testCase.expectedCandleCount+1)*5, calculationDomain.SourceCandleLimit())
 		})
 	}
 }
 
-// 區間內市場完全沒開是一種可辨識的拒絕。
+// A stretch in which the market never opens is refused in a way that can be recognised.
 func TestAStretchHoldingNoMarketIsRefusedAsItsOwnKind(t *testing.T) {
 	testCases := []struct {
 		name      string
@@ -987,7 +990,7 @@ func TestAStretchHoldingNoMarketIsRefusedAsItsOwnKind(t *testing.T) {
 				testsupport.TaiwanStockMarket(), maxCandleCount, testsupport.MustParseTime(t, "2026-09-14T23:00:00+08:00"))
 
 			require.ErrorIs(t, err, ErrObservationWindowHoldsNoTrading)
-			// 與「湊不出最少可算根數」是不同的拒絕，出路不同。
+			// A refusal of its own, apart from too few candles to calculate on: the ways out differ.
 			assert.NotErrorIs(t, err, ErrIndicatorCalculationCandleCoverageTooThin)
 			assert.ErrorIs(t, err, ErrIndicatorCalculationValidation)
 			assert.Contains(t, err.Error(), "沒有交易")
@@ -995,7 +998,8 @@ func TestAStretchHoldingNoMarketIsRefusedAsItsOwnKind(t *testing.T) {
 	}
 }
 
-// 推算格數不查假日名單，只看交易時段；2026-09-07 週一至 09-09 週三共三段。
+// Counting buckets looks only at trading hours, not at a list of holidays; Monday 2026-09-07 to Wednesday 09-09 has
+// three sessions.
 func TestHolidaysAreNotDeductedFromTheSlotsAskedFor(t *testing.T) {
 	calculationDomain, err := NewIndicatorCalculationDomain(
 		taiwanCalculationRequest(
@@ -1003,11 +1007,12 @@ func TestHolidaysAreNotDeductedFromTheSlotsAskedFor(t *testing.T) {
 		testsupport.TaiwanStockMarket(), maxCandleCount, testsupport.MustParseTime(t, "2026-09-14T23:00:00+08:00"))
 
 	require.NoError(t, err)
-	// 三個交易日 × 54 格 = 162 格，即使其中一天整天沒交易。
+	// Three trading days of 54 buckets are 162, even when one of the days did not trade at all.
 	assert.Equal(t, (162+1)*5, calculationDomain.SourceCandleLimit())
 }
 
-// 較粗刻度下指標計算與圖表問同一段得到相同格數；一分鐘刻度恰好是舊除法也算對的情況，所以另外驗證。
+// At coarser intervals a calculation and a chart of the same stretch get the same buckets. One minute is checked apart,
+// since there dividing trading time by the interval happens to be right as well.
 func TestTheSlotsAskedForAtACoarserInterval(t *testing.T) {
 	testCases := []struct {
 		name              string
@@ -1017,13 +1022,13 @@ func TestTheSlotsAskedForAtACoarserInterval(t *testing.T) {
 		expectedSlotCount int
 	}{
 		{
-			// 四個半小時碰到世界標準時間 01、02、03、04、05 五個整點格子。
+			// Four and a half hours touch five hourly buckets: 01, 02, 03, 04 and 05 UTC.
 			name: "a whole session at one hour is five slots, not four", declaredInterval: "1h",
 			startTime: "2026-09-07T09:00:00+08:00", endTime: "2026-09-07T13:30:00+08:00",
 			expectedSlotCount: 5,
 		},
 		{
-			// 同一段跨過 04:00 那條線，所以是兩格。
+			// The same stretch crosses 04:00, so it is two buckets.
 			name: "a whole session at four hours is two slots, not one", declaredInterval: "4h",
 			startTime: "2026-09-07T09:00:00+08:00", endTime: "2026-09-07T13:30:00+08:00",
 			expectedSlotCount: 2,
@@ -1034,7 +1039,7 @@ func TestTheSlotsAskedForAtACoarserInterval(t *testing.T) {
 			expectedSlotCount: 1,
 		},
 		{
-			// 除法會說不到一格，使用者要的卻是五個位置。
+			// Division would say less than one bucket, while the user wants five places.
 			name: "five sessions at one day are five slots", declaredInterval: "1d",
 			startTime: "2026-09-07T00:00:00+08:00", endTime: "2026-09-12T00:00:00+08:00",
 			expectedSlotCount: 5,
@@ -1049,13 +1054,15 @@ func TestTheSlotsAskedForAtACoarserInterval(t *testing.T) {
 				testsupport.TaiwanStockMarket(), maxCandleCount, testsupport.MustParseTime(t, "2026-09-14T23:00:00+08:00"))
 
 			require.NoError(t, err)
-			// 沒有回看，計算根數即格數；不看讀取上限，因為它以原始 K 線計。
+			// Without a look-back the candles calculated on are the buckets. The read limit is left out, since it
+			// counts raw K candles.
 			assert.Equal(t, testCase.expectedSlotCount, calculationDomain.CandleCount())
 		})
 	}
 }
 
-// 台股較粗刻度的長區間照格數算會超過上限，舊除法卻只算兩百多格。
+// A long stretch of a Taiwan stock at a coarser interval exceeds the limit by buckets, where division would count only
+// some two hundred.
 func TestACoarseTaiwanWindowIsRefusedNowThatTheSlotsAreCounted(t *testing.T) {
 	_, err := NewIndicatorCalculationDomain(
 		taiwanCalculationRequest(
@@ -1066,7 +1073,8 @@ func TestACoarseTaiwanWindowIsRefusedNowThatTheSlotsAreCounted(t *testing.T) {
 	assert.ErrorIs(t, err, ErrIndicatorCalculationValidation)
 }
 
-// 全天候市場短於一格仍算有交易；格數取整為零不能當成沒有交易。
+// Less than one bucket of a market that never closes still trades; a count that rounds to zero must not read as no
+// trading.
 func TestAStretchShorterThanOneSlotStillHoldsTradingOnAMarketThatNeverCloses(t *testing.T) {
 	calculationDomain, err := NewIndicatorCalculationDomain(
 		IndicatorCalculationRequestDto{
@@ -1079,7 +1087,7 @@ func TestAStretchShorterThanOneSlotStillHoldsTradingOnAMarketThatNeverCloses(t *
 		testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 
 	require.NoError(t, err)
-	// 下限一格：不滿一格仍為一個位置取值。
+	// One bucket at least: less than a whole one still gives one place a value.
 	assert.Equal(t, 1, calculationDomain.CandleCount())
 }
 

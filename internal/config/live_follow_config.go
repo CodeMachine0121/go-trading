@@ -2,6 +2,7 @@ package config
 
 import "time"
 
+// LiveFollowConfig sets how live candles are followed and passed on between replicas.
 type LiveFollowConfig struct {
 	UpdateIntervalCeiling time.Duration
 	QuietTimeout          time.Duration

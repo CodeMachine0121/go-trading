@@ -1,5 +1,6 @@
 package symbolscreening
 
+// SymbolScreeningRunStatusVo is how far a run has come; it is stored, so its values never change.
 type SymbolScreeningRunStatusVo string
 
 const (

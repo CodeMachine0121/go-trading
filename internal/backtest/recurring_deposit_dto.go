@@ -62,12 +62,14 @@ type DcaReportDto struct {
 	Orders       []DcaOrderDto    `json:"orders"`
 }
 
+// OrderSizingDto says how much of the budget one purchase of an accumulating replay spends.
 type OrderSizingDto struct {
 	Mode string `json:"mode"`
 	// Value is ignored when half of the remaining budget is spent.
 	Value decimal.Decimal `json:"value"`
 }
 
+// RecurringDepositDto says how much capital arrives, how often and on which day.
 type RecurringDepositDto struct {
 	Amount decimal.Decimal `json:"amount"`
 	// Interval is monthly (blank) or weekly.

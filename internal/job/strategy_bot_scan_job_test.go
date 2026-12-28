@@ -53,7 +53,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBot
 	now := func() time.Time { return scanNow }
 
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
-	// 歷史每一輪都會寫，但寫入成敗不是這些測試關心的事。
+	// Every round writes its history, but whether that works is not what these tests are about.
 	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(t)
 	strategyBotRunRecordRepository.EXPECT().Append(mock.Anything, mock.Anything).Return(1, nil).Maybe()
 	strategyBotRepository.EXPECT().ClaimDue(mock.Anything, scanNow, mock.Anything, mock.Anything, mock.Anything).

@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 )
 
+// ConnectorClientDomain decides which addresses a registered connector may be sent back to.
 type ConnectorClientDomain struct {
 	connectorClient     ConnectorClient
 	trustedRedirectUris []string
@@ -48,6 +49,8 @@ const (
 	connectorCodeResponseType       = "code"
 )
 
+// ConnectorClientRegistrationDomain is a registration that passed every rule; it only accepts connectors that hold no
+// secret.
 type ConnectorClientRegistrationDomain struct {
 	redirectUris []string
 	clientName   string

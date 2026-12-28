@@ -87,6 +87,7 @@ type TradeDistributionBarDto struct {
 	Count int    `json:"count"`
 }
 
+// TradeListQueryDto narrows either journal; a blank filter matches everything.
 type TradeListQueryDto struct {
 	Status string
 	Symbol string

@@ -225,8 +225,8 @@ func displayableCandleCountOf(displayableCandleCount int) *int {
 	return &displayableCandleCount
 }
 
-// 台北 09:00–13:30 換算成世界標準時間是 01:00–05:30。
-// 2026-09-07 是週一、09-12 是週六。
+// 09:00–13:30 in Taipei is 01:00–05:30 UTC.
+// 2026-09-07 is a Monday and 09-12 a Saturday.
 func TestSeriesQueryPicksTheFinestIntervalTheCallerCanDisplay(t *testing.T) {
 	testCases := []struct {
 		name                   string
@@ -239,7 +239,8 @@ func TestSeriesQueryPicksTheFinestIntervalTheCallerCanDisplay(t *testing.T) {
 		{
 			name:   "台股看一整天：那二十四小時裡只有 390 分鐘有交易",
 			market: testsupport.TaiwanStockMarket(),
-			// 前一個交易日收盤（05:30Z）往前推到今天開盤後兩小時（03:00Z）：270 + 120 分鐘。
+			// From the previous trading day's close (05:30Z) to two hours after today's open (03:00Z): 270 + 120
+			// minutes.
 			startTime: "2026-09-07T03:00:00Z", endTime: "2026-09-08T03:00:00Z",
 			displayableCandleCount: 400, expectedInterval: "1m",
 		},
@@ -262,7 +263,8 @@ func TestSeriesQueryPicksTheFinestIntervalTheCallerCanDisplay(t *testing.T) {
 			displayableCandleCount: 400, expectedInterval: "5m",
 		},
 		{
-			// 一整天的全天候行情：四小時一根還要六根，只有一天一根塞得進一格。
+			// A whole day of a market that never closes takes six four-hour candles; only the one-day interval fits it
+			// in one.
 			name:      "邊界：只擺得下一根",
 			market:    testsupport.CryptoMarket(),
 			startTime: "2026-09-07T00:00:00Z", endTime: "2026-09-08T00:00:00Z",
@@ -299,7 +301,7 @@ func TestSeriesQueryRefusesBothWaysOfAskingAtOnce(t *testing.T) {
 	assert.Contains(t, err.Error(), "只能挑一種")
 }
 
-// 零與「沒說」是兩件事：沒說時由系統挑刻度。
+// Zero is not the same as saying nothing: when nothing is said, the system picks the interval.
 func TestSeriesQueryRefusesADisplayThatHoldsNothing(t *testing.T) {
 	testCases := []struct {
 		name                   string
@@ -324,10 +326,10 @@ func TestSeriesQueryRefusesADisplayThatHoldsNothing(t *testing.T) {
 	}
 }
 
-// 由系統挑出來的刻度，不會反過來被系統自己的「一次要太多」擋掉。
+// An interval the system picked is never refused by the system's own limit on one read.
 func TestAChosenIntervalIsNeverRefusedByTheSystemsOwnCeiling(t *testing.T) {
-	// 說擺得下 5000 根，而系統一次最多答 1000 根：以較嚴的那一個為準。
-	// 十天的全天候行情：一分鐘 14400 根、五分鐘 2880 根、十五分鐘 960 根 ≤ 1000。
+	// The caller has room for 5000 and the system answers 1000 at most: the stricter one counts.
+	// Ten days around the clock: 14400 one-minute candles, 2880 of five minutes, 960 of fifteen, which is within 1000.
 	seriesQueryDomain, err := NewKCandleSeriesQueryDomain(
 		KCandleSeriesQueryDto{
 			Symbol:                 "BTCUSDT",
@@ -340,7 +342,7 @@ func TestAChosenIntervalIsNeverRefusedByTheSystemsOwnCeiling(t *testing.T) {
 	assert.Equal(t, "15m", seriesQueryDomain.SeriesOf(nil).ToDto().Interval)
 }
 
-// 上限也以交易格子數計算，否則系統會拒絕自己挑出的刻度。
+// The limit counts trading buckets too, or the system would refuse the interval it picked itself.
 func TestTheCeilingCountsTheBucketsThatHoldTrading(t *testing.T) {
 	t.Run("台股明確指定一分鐘看一整天：271 格，答得出來", func(t *testing.T) {
 		seriesQueryDomain, err := NewKCandleSeriesQueryDomain(
@@ -352,7 +354,8 @@ func TestTheCeilingCountsTheBucketsThatHoldTrading(t *testing.T) {
 			}, testsupport.TaiwanStockMarket(), seriesQueryMaxBucketCount)
 
 		require.NoError(t, err)
-		// 週一 03:00 到收盤 150 格加上週二開盤到 03:00 的 121 格共 271 格，再加一格備用。
+		// 150 buckets from Monday 03:00 to the close plus 121 from Tuesday's open to 03:00 make 271, plus one in
+		// reserve.
 		assert.Equal(t, 272, seriesQueryDomain.SourceCandleLimit())
 	})
 
@@ -370,7 +373,7 @@ func TestTheCeilingCountsTheBucketsThatHoldTrading(t *testing.T) {
 	})
 }
 
-// 完全沒有交易的一段不是錯誤，答案是沒有東西可畫。
+// A stretch without any trading is not an error; the answer is that there is nothing to draw.
 func TestAStretchWithNoTradingIsNotRefused(t *testing.T) {
 	testCases := []struct {
 		name      string
@@ -397,7 +400,8 @@ func TestAStretchWithNoTradingIsNotRefused(t *testing.T) {
 	}
 }
 
-// 挑刻度不查假日名單，只看交易時段；2026-09-07 週一至 09-09 週三共三段交易時段。
+// Picking an interval looks only at trading hours, not at a list of holidays; Monday 2026-09-07 to Wednesday 09-09 has
+// three sessions.
 func TestSeriesQueryDoesNotDeductHolidaysWhenPickingTheInterval(t *testing.T) {
 	displayableCandleCount := 200
 
@@ -410,7 +414,7 @@ func TestSeriesQueryDoesNotDeductHolidaysWhenPickingTheInterval(t *testing.T) {
 		}, testsupport.TaiwanStockMarket(), seriesQueryMaxBucketCount)
 
 	require.NoError(t, err)
-	// 三個交易日 × 54 格 = 162 格擺得下 200 個位置，即使其中一天整天沒交易。
+	// Three trading days of 54 buckets are 162, which fit in 200 places even when one of the days did not trade at all.
 	assert.Equal(t, "5m", seriesQueryDomain.SeriesOf(nil).ToDto().Interval)
 	assert.Equal(t, (162+1)*5, seriesQueryDomain.SourceCandleLimit())
 }
@@ -532,7 +536,8 @@ func TestNewKCandleSeriesQueryDomainStillHonoursADisplayBudgetWhenOneIsNamed(t *
 }
 
 func TestTaiwanYearsAreRefusedNowThatTheBucketsAreCounted(t *testing.T) {
-	// 台股五年以一天一根是 1304 格，舊的除法只算 244 格而放行，使「單次最多一千根」失真。
+	// Five years of a Taiwan stock are 1304 one-day buckets. Dividing trading time by the interval gives only 244 and
+	// would let more than the maximum through.
 	testCases := []struct {
 		name     string
 		queryDto KCandleSeriesQueryDto
@@ -569,7 +574,8 @@ func TestTaiwanYearsAreRefusedNowThatTheBucketsAreCounted(t *testing.T) {
 }
 
 func TestTaiwanAYearAnswersAtAFinerCoarsenessThanBefore(t *testing.T) {
-	// 數格子也讓部分請求拿到更細的刻度：台股一年四小時一根是 500 格擺得下，舊除法算成 1467 格而退到一天。
+	// Counting buckets also gives some requests a finer interval: a year of a Taiwan stock is 500 four-hour buckets and
+	// fits, where division would give 1467 and fall back to one day.
 	seriesQueryDomain, err := NewKCandleSeriesQueryDomain(
 		KCandleSeriesQueryDto{
 			Symbol:    "2330",

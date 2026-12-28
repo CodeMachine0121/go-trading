@@ -43,6 +43,7 @@ type TradingStrategyRequest struct {
 	SellCondition TradingStrategyConditionRequest      `json:"sellCondition"`
 }
 
+// TradingStrategySignalSourceRequest is one script a strategy listens to, under the label its condition uses.
 type TradingStrategySignalSourceRequest struct {
 	Label               string                             `json:"label"`
 	StrategyScriptID    uint                               `json:"strategyScriptId"`
@@ -50,6 +51,7 @@ type TradingStrategySignalSourceRequest struct {
 	ParameterValues     []StrategyBotParameterValueRequest `json:"parameterValues"`
 }
 
+// StrategyBotParameterValueRequest sets one input of a source's script.
 type StrategyBotParameterValueRequest struct {
 	Name  string  `json:"name"`
 	Value float64 `json:"value"`
@@ -115,6 +117,7 @@ func (t TradingStrategyConditionRequest) ToDto() TradingStrategyConditionDto {
 	}
 }
 
+// TradingStrategyHandler serves /trading-strategies; a strategy is seen by its owner only.
 type TradingStrategyHandler struct {
 	tradingStrategyUseCase *TradingStrategyUseCase
 }

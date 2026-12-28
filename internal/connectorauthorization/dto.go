@@ -15,6 +15,7 @@ type ConnectorAuthorizationServerMetadataDto struct {
 	TokenEndpointAuthMethodsSupported []string `json:"token_endpoint_auth_methods_supported"`
 }
 
+// ConnectorAuthorizationStartDto carries the query of an OAuth 2.1 authorization request as it was sent.
 type ConnectorAuthorizationStartDto struct {
 	ResponseType        string
 	ClientIdentifier    string
@@ -25,6 +26,7 @@ type ConnectorAuthorizationStartDto struct {
 	Resource            string
 }
 
+// ConnectorAuthorizationRequestDto is what the person is shown before deciding.
 type ConnectorAuthorizationRequestDto struct {
 	ClientName string    `json:"clientName"`
 	ExpiresAt  time.Time `json:"expiresAt"`

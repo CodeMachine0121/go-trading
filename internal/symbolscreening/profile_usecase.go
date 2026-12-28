@@ -6,6 +6,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
+// SymbolScreeningProfileUseCase keeps the profiles a person screens with.
 type SymbolScreeningProfileUseCase struct {
 	profileRepository           ISymbolScreeningProfileRepository
 	runRepository               ISymbolScreeningRunRepository

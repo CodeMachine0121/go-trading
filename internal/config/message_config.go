@@ -2,6 +2,7 @@ package config
 
 import "time"
 
+// TelegramConfig is where messages are sent; whose bot sends them is each person's own setting.
 type TelegramConfig struct {
 	ApiBaseUrl     string
 	RequestTimeout time.Duration

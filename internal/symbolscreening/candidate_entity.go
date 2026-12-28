@@ -1,5 +1,6 @@
 package symbolscreening
 
+// SymbolScreeningCandidate is one symbol of a run, with how far it came and what was found.
 type SymbolScreeningCandidate struct {
 	ID       uint                       `gorm:"column:id;primaryKey"`
 	RunID    uint                       `gorm:"column:run_id;not null;index:idx_symbol_screening_candidates_run_id_position,priority:1"`

@@ -15,6 +15,7 @@ const passwordProofCost = 12
 // fallbackDecoyProof is a proof of a discarded random password, used only if randomness is unavailable at startup.
 const fallbackDecoyProof = "$2a$12$XnhfeGHwjLbM/cah350NkOeZnpiIZUnm8UF4w3HoxjbuZbxdkrzl6"
 
+// PasswordProofProxy proves passwords with bcrypt.
 type PasswordProofProxy struct {
 	decoyProof string
 }

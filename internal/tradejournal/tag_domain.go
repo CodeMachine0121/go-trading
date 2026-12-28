@@ -9,6 +9,7 @@ import (
 
 const tradeTagNameMaximumLength = 64
 
+// TradeTagDomain is a tag whose kind and name passed the rules.
 type TradeTagDomain struct {
 	kind TradeTagKindVo
 	name string

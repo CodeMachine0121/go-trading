@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
+// MarketRoutedSymbolLookupProxy asks the source of the market in question whether a symbol exists.
 type MarketRoutedSymbolLookupProxy struct {
 	symbolLookupProxies map[market.MarketVo]tradingsymbol.ISymbolLookupProxy
 }

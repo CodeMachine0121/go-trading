@@ -65,6 +65,7 @@ func Register(router gin.IRouter, deps Deps) (*UserUseCase, *UserIdentityMemory,
 	return userUseCase, userIdentityMemory, authenticationMiddleware
 }
 
+// UserHandler serves /users and /sessions: accounts, signing in, and renewing or ending a session.
 type UserHandler struct {
 	userUseCase           *UserUseCase
 	authenticationUseCase *AuthenticationUseCase

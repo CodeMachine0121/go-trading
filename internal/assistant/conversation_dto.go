@@ -10,12 +10,15 @@ type ConversationDto struct {
 	Messages     []ConversationMessageDto `json:"messages"`
 }
 
+// ConversationSummaryDto is one row of the conversation list; the messages are read one conversation at a time.
 type ConversationSummaryDto struct {
 	ID           uint      `json:"id"`
 	LastActiveAt time.Time `json:"lastActiveAt"`
 	MessageCount int       `json:"messageCount"`
 }
 
+// ConversationMessageDto is one message as its reader sees it: a question together with what became of it, or an answer
+// with what it cost.
 type ConversationMessageDto struct {
 	Role      string    `json:"role"`
 	Content   string    `json:"content"`

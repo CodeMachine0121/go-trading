@@ -16,6 +16,7 @@ const (
 	symbolScreeningRunWaitPoll         = time.Second
 )
 
+// SymbolScreeningRunUseCase queues screenings, follows them and carries out claimed ones.
 type SymbolScreeningRunUseCase struct {
 	runRepository           ISymbolScreeningRunRepository
 	candidateRepository     ISymbolScreeningCandidateRepository

@@ -15,6 +15,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
+// ContractTradeRecordHandler serves /contract-trade-records, and the comparison of a strategy's contract trades with
+// its replay.
 type ContractTradeRecordHandler struct {
 	contractTradeJournalUseCase        *ContractTradeJournalUseCase
 	contractTradeLiveComparisonUseCase *ContractTradeLiveComparisonUseCase
@@ -358,6 +360,7 @@ func (c ContractTradeFillBatchRequest) ToWriteDtos() []ContractTradeFillWriteDto
 	return fillDtos
 }
 
+// ContractTradeFillRequest is one entry or exit of a contract trade.
 type ContractTradeFillRequest struct {
 	Kind string `json:"kind"`
 	// FilledAt left out means now.
@@ -380,6 +383,7 @@ func (c ContractTradeFillRequest) ToWriteDto() ContractTradeFillWriteDto {
 	}
 }
 
+// ContractTradePlanRequest is what the person meant to do; it replaces the whole plan.
 type ContractTradePlanRequest struct {
 	PlannedStopLossPrice   submitteddecimal.OptionalSubmittedDecimalVo `json:"plannedStopLossPrice"`
 	PlannedTakeProfitPrice submitteddecimal.OptionalSubmittedDecimalVo `json:"plannedTakeProfitPrice"`
@@ -396,10 +400,12 @@ func (c ContractTradePlanRequest) ToWriteDto() TradePlanWriteDto {
 	}
 }
 
+// ContractTradeNoteRequest is a remark added while the trade goes on; notes are only ever added.
 type ContractTradeNoteRequest struct {
 	Content string `json:"content"`
 }
 
+// ContractTradeReviewRequest is how the person looks back on a closed trade.
 type ContractTradeReviewRequest struct {
 	WentWell       string `json:"wentWell"`
 	WentWrong      string `json:"wentWrong"`
@@ -412,6 +418,7 @@ func (c ContractTradeReviewRequest) ToWriteDto() TradeReviewWriteDto {
 	return TradeReviewWriteDto(c)
 }
 
+// ContractTradeSetupTagsRequest replaces the setup tags of a trade.
 type ContractTradeSetupTagsRequest struct {
 	SetupTagIDs []uint `json:"setupTagIds"`
 }

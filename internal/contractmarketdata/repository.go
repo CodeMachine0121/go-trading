@@ -17,12 +17,14 @@ type IContractFundingRateProxy interface {
 	) ([]ContractFundingRateSettlementVo, error)
 }
 
+// IContractFundingRateSettlementRepository keeps what the venue settled, which it never revises.
 type IContractFundingRateSettlementRepository interface {
 	// SaveAllIfAbsent returns how many were stored; an already-held settlement is left unchanged because the venue
 	// never revises one.
 	SaveAllIfAbsent(
 		ctx context.Context, settlements []ContractFundingRateSettlement,
 	) (int, error)
+	// FindLatest returns false when none is stored.
 	FindLatest(
 		ctx context.Context, symbol string,
 	) (ContractFundingRateSettlement, bool, error)
@@ -49,6 +51,7 @@ type IContractMaintenanceMarginTierProxy interface {
 	FetchMaintenanceMarginLadders(ctx context.Context) ([]ContractMaintenanceMarginLadderVo, error)
 }
 
+// IContractMaintenanceMarginTierRepository keeps each contract's current ladder; earlier ones are not kept.
 type IContractMaintenanceMarginTierRepository interface {
 	// ReplaceLadders atomically replaces each named contract's whole ladder; contracts not named keep theirs.
 	ReplaceLadders(
@@ -82,6 +85,7 @@ type IContractPositionStatisticRepository interface {
 	SaveAllIfAbsent(
 		ctx context.Context, statistics []ContractPositionStatistic,
 	) (int, error)
+	// FindLatest returns false when none is stored.
 	FindLatest(
 		ctx context.Context, symbol string,
 	) (ContractPositionStatistic, bool, error)

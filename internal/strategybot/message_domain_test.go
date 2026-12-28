@@ -333,14 +333,14 @@ func TestStrategyBotLifecycleMessageSaysWhichBotAndWhichSymbol(t *testing.T) {
 }
 
 func TestStrategyBotLifecycleMessageIsToldApartFromARoundInTheFirstCharacters(t *testing.T) {
-	// 開頭三個字就要分得出是機器人自己的動靜還是該處理的訊號。
+	// The first three characters must tell a bot's own news from a signal to act on.
 	assert.Contains(t, aLifecycleMessage(StrategyBotHaltNone).StartedText(), "【已啟動】")
 	assert.Contains(t, aLifecycleMessage(StrategyBotHaltNone).StoppedText(), "【已停止】")
 	assert.Contains(t, aLifecycleMessage(StrategyBotHaltScriptFailed).StoppedText(), "【已停擺】")
 }
 
 func TestStrategyBotLifecycleMessageDistinguishesBeingStoppedFromBreaking(t *testing.T) {
-	// 擁有者手動停止無需處理；系統停下的才需要。
+	// A stop by the owner's own hand needs nothing done; one by the system does.
 	stopped := aLifecycleMessage(StrategyBotHaltNone).StoppedText()
 	assert.NotContains(t, stopped, "原因")
 	assert.NotContains(t, stopped, "再按一次啟動")
@@ -372,7 +372,7 @@ func TestStrategyBotLifecycleMessageSaysWhichHaltItWas(t *testing.T) {
 }
 
 func TestStrategyBotLifecycleMessageDoesNotRepeatTheConditionBackAtItsOwner(t *testing.T) {
-	// 不重述條件：太長，且下次編輯後就過時。
+	// The condition is not repeated: it is too long, and out of date after the next edit.
 	started := aLifecycleMessage(StrategyBotHaltNone).StartedText()
 
 	assert.NotContains(t, started, "買入")

@@ -20,7 +20,8 @@ import (
 
 const internalImportPrefix = "github.com/CodeMachine0121/go-trading/internal/"
 
-// featureLevels are the levels of the architecture rules, 「誰可以 import 誰」. A feature imports lower levels only.
+// featureLevels are the levels of the architecture rules' table of who may import whom. A feature imports lower levels
+// only.
 var featureLevels = map[string]int{
 	"market": 0, "user": 0, "requestadmission": 0, "replica": 0,
 	"connectorauthorization": 1, "telegramdelivery": 1, "tradingsymbol": 1,

@@ -127,6 +127,7 @@ func (c ContractTradeRecord) ToDto() ContractTradeRecordDto {
 	return recordDto
 }
 
+// ContractTradeFill is one entry or exit as stored.
 type ContractTradeFill struct {
 	ID                    uint            `gorm:"column:id;primaryKey"`
 	ContractTradeRecordID uint            `gorm:"column:contract_trade_record_id;not null;index:idx_ContractTradeFills_contract_trade_record_id"`
@@ -167,6 +168,7 @@ func (c ContractTradeFill) ToTradeLedgerFillVo() TradeLedgerFillVo {
 	}
 }
 
+// ContractTradeNote is one remark as stored; it is never rewritten.
 type ContractTradeNote struct {
 	ID                    uint      `gorm:"column:id;primaryKey"`
 	ContractTradeRecordID uint      `gorm:"column:contract_trade_record_id;not null;index:idx_ContractTradeNotes_contract_trade_record_id"`

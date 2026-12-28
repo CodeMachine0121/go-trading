@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// ContractMaintenanceMarginTierHandler serves /contract-maintenance-margin-tiers.
 type ContractMaintenanceMarginTierHandler struct {
 	tierUseCase *ContractMaintenanceMarginTierUseCase
 }

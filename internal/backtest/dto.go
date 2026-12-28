@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
+// BacktestRequestDto is one spot replay as asked for. It is stored with the run, so its JSON keys never change.
 type BacktestRequestDto struct {
 	Symbol string `json:"Symbol"`
 	// AggregationInterval is raw caller input; the domain parses it, including the empty case.
@@ -119,6 +120,7 @@ func (b BacktestResultDto) ToParameterSweepCellDto(values []decimal.Decimal) Par
 	return cellDto
 }
 
+// BacktestSummaryDto is a spot replay in figures; it is stored with the run's report.
 type BacktestSummaryDto struct {
 	BacktestTradeStatisticsDto
 	BacktestRiskAdjustedReturnDto

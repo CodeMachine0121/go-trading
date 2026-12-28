@@ -231,8 +231,8 @@ func TestAggregationIntervalDomainSourceCandleCountBoundsWhatABucketCanHold(t *t
 	}
 }
 
-// 數格子而非以交易時間除以刻度長度：只要裝得到任何交易時間就算一格，例如台股一個交易日在四小時刻度是兩格（跨過 UTC
-// 04:00）。
+// Buckets are counted rather than trading time divided by the interval: one that holds any trading time counts, so a
+// trading day of a Taiwan stock is two four-hour buckets (it crosses 04:00 UTC).
 func TestTradingSlotCountCountsTheBucketsThatHoldTrading(t *testing.T) {
 	testCases := []struct {
 		name              string
@@ -362,7 +362,7 @@ func mustParseIntervalTime(t *testing.T, value string) time.Time {
 	return parsed
 }
 
-// 以格子數而非交易時間判斷，所以會收盤的市場在較粗刻度上得到較大的答案。
+// Judged by buckets rather than trading time, so a market that closes gets the larger answer at coarser intervals.
 func TestFittingAggregationIntervalIsTheFinestThatFits(t *testing.T) {
 	testCases := []struct {
 		name                   string

@@ -65,7 +65,7 @@ func newUseCaseUnderTest(t *testing.T) useCaseUnderTest {
 	kCandleRepository := NewMockKCandleRepository(t)
 	now := func() time.Time { return currentTime }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
+	// Every symbol in these tests trades around the clock, so every minute of a stretch counts.
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
 
@@ -277,7 +277,7 @@ func TestGetKCandleSeries(t *testing.T) {
 		_, err := fixture.kCandleUseCase.GetSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol:    "BTCUSDT",
 			StartTime: at(0, 0),
-			// 剛好 1000 格還在上限之內，多一格才是「要太多」。
+			// Exactly 1000 buckets are within the limit; one more is too many.
 			EndTime:  at(0, 0).Add(time.Duration(queryMaxResults+1) * 5 * time.Minute),
 			Interval: "5m",
 		})
@@ -478,9 +478,10 @@ func TestDeleteKCandle(t *testing.T) {
 	})
 }
 
-// 服務把交易標的換成它所屬的市場，序列查詢才問得出「這一段裡有幾根」。
+// The use case turns the symbol into its market, which is what lets the series query know how many candles a stretch
+// holds.
 func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
-	// 台北 09:00–13:30 換算成世界標準時間是 01:00–05:30；2026-09-07 是週一。
+	// 09:00–13:30 in Taipei is 01:00–05:30 UTC; 2026-09-07 is a Monday.
 	dayStart := time.Date(2026, 9, 7, 3, 0, 0, 0, time.UTC)
 	dayEnd := dayStart.Add(24 * time.Hour)
 	displayableCandleCount := 400
@@ -501,7 +502,7 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 
 	t.Run("會收盤的市場：一整天只有一個交易時段那麼多根，挑得到一分鐘", func(t *testing.T) {
 		kCandleUseCase, kCandleRepository := buildUseCase(t, market.MarketTaiwanStock)
-		// 一整天涵蓋一個交易時段共 271 格，加上多留的一格；一分鐘刻度下一格就是一根。
+		// A whole day covers one session, 271 buckets, plus the one in reserve; at one minute a bucket is one candle.
 		kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, 272).
 			Return([]KCandle{}, nil).Once()
 
@@ -516,7 +517,7 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 
 	t.Run("全天候市場：同一段一分鐘要 1440 根，退到五分鐘", func(t *testing.T) {
 		kCandleUseCase, kCandleRepository := buildUseCase(t, market.MarketCrypto)
-		// 288 根加上多留的一格，五分鐘刻度下一格是五根。
+		// 288 buckets plus the one in reserve; at five minutes a bucket is five candles.
 		kCandleRepository.EXPECT().ListInRange(mock.Anything, mock.Anything, (288+1)*5).
 			Return([]KCandle{}, nil).Once()
 
@@ -559,7 +560,7 @@ func newRoundTheClockUseCaseUnderTest(t *testing.T) roundTheClockUseCaseUnderTes
 	kCandleRepository := NewMockKCandleRepository(t)
 	now := func() time.Time { return at(12, 0) }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
+	// Every symbol in these tests trades around the clock, so every minute of a stretch counts.
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
 	tradingSymbolRepository.EXPECT().RegisterAll(mock.Anything, mock.Anything).
@@ -663,7 +664,7 @@ func TestKCandleUseCaseGetSeries(t *testing.T) {
 		_, err := fixture.kCandleUseCase.GetSeries(t.Context(), KCandleSeriesQueryDto{
 			Symbol:    "BTCUSDT",
 			StartTime: at(0, 0),
-			// 剛好 1000 格還在上限之內，多一格才是「要太多」。
+			// Exactly 1000 buckets are within the limit; one more is too many.
 			EndTime:  at(0, 0).Add(time.Duration(queryMaxResults+1) * 5 * time.Minute),
 			Interval: "5m",
 		})

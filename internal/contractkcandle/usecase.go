@@ -10,6 +10,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
+// ContractKCandleUseCase reads and edits stored contract candles; fetching them belongs to
+// ContractKCandleIngestionUseCase.
 type ContractKCandleUseCase struct {
 	contractKCandleRepository      IContractKCandleRepository
 	summarizedSeriesReader         ContractKCandleSummarizedSeriesReader

@@ -26,6 +26,7 @@ type ContractMaintenanceMarginRefreshReportDto struct {
 	RefusedLadders []RefusedMaintenanceLadderDto `json:"refusedLadders"`
 }
 
+// RefusedMaintenanceLadderDto names a contract whose reported ladder was refused, so it keeps the one it had.
 type RefusedMaintenanceLadderDto struct {
 	Symbol string `json:"symbol"`
 	Reason string `json:"reason"`

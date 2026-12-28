@@ -118,6 +118,7 @@ func UndeclaredParameterName(err error) (string, bool) {
 	return undeclared.name, true
 }
 
+// UndeclaredParameter refuses a value for an input the script never declared, naming it.
 func UndeclaredParameter(name string) error {
 	return &undeclaredParameterError{name: name}
 }

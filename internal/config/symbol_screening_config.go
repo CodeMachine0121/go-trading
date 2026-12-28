@@ -2,6 +2,7 @@ package config
 
 import "time"
 
+// SymbolScreeningConfig bounds a screening and says how long its runs and market data are kept.
 type SymbolScreeningConfig struct {
 	MaximumCandidatesPerRun int
 	TimeAllowance           time.Duration

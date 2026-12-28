@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
+// ConnectorAuthorizationCodeDomain decides whether a code may still be exchanged, and by whom.
 type ConnectorAuthorizationCodeDomain struct {
 	authorizationCode ConnectorAuthorizationCode
 }
@@ -82,6 +83,8 @@ func (c ConnectorAuthorizationCodeDomain) ToSession(
 // connectorCodeVerifierShape is RFC 7636 §4.1: 43 to 128 unreserved characters.
 var connectorCodeVerifierShape = regexp.MustCompile(`^[A-Za-z0-9._~-]{43,128}$`)
 
+// ConnectorAuthorizationCodeExchangeDomain is a well-formed request to exchange a code; whether the code allows it is
+// for ConnectorAuthorizationCodeDomain to say.
 type ConnectorAuthorizationCodeExchangeDomain struct {
 	exchangeDto ConnectorAuthorizationCodeExchangeDto
 }

@@ -65,7 +65,7 @@ func TestAssistantQueryRoundsLeavesTheCountItWasAskedFromAlone(t *testing.T) {
 }
 
 func TestAssistantQueryRoundsRemainingNeverGoesBelowNone(t *testing.T) {
-	// 剩兩次卻要五次時放行前兩次；負數會讓切片 panic。
+	// Asking for five with two left lets the first two through; a negative count would make the slice panic.
 	rounds := NewAssistantQueryRoundsDomain(2).Record(5)
 
 	assert.Equal(t, 0, rounds.Remaining())
@@ -73,7 +73,7 @@ func TestAssistantQueryRoundsRemainingNeverGoesBelowNone(t *testing.T) {
 }
 
 func TestAssistantQueryRoundsRecordsAWholeRoundAtOnce(t *testing.T) {
-	// 查詢次數按次計，不按輪計。
+	// Queries are counted one by one, not by the round.
 	rounds := NewAssistantQueryRoundsDomain(8).Record(3)
 
 	assert.Equal(t, 3, rounds.Used())

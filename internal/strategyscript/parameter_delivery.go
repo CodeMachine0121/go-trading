@@ -1,5 +1,6 @@
 package strategyscript
 
+// StrategyScriptParameterRequest declares one input a script asks its user for.
 type StrategyScriptParameterRequest struct {
 	Name         string  `json:"name"`
 	Kind         string  `json:"kind"`

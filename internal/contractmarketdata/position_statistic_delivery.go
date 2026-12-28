@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
+// ContractPositionStatisticHandler serves /contract-position-statistics.
 type ContractPositionStatisticHandler struct {
 	positionStatisticUseCase *ContractPositionStatisticUseCase
 }

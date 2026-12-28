@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
+// KCandleQueryDomain is a stretch of one symbol's candles, both ends included.
 type KCandleQueryDomain struct {
 	symbol    string
 	startTime time.Time

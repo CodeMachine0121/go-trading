@@ -59,6 +59,7 @@ func (c ContractClosedTradeVo) ToOutcomeVo() TradeOutcomeVo {
 	}
 }
 
+// ContractOpeningOutcomeVo is what became of an attempt to open a position in a replay.
 type ContractOpeningOutcomeVo string
 
 const (
@@ -71,6 +72,7 @@ const (
 	ContractOpeningBlockedByTradingRules ContractOpeningOutcomeVo = "blockedByTradingRules"
 )
 
+// ContractOrderRefusalReasonVo is which rule of the venue an order breaks.
 type ContractOrderRefusalReasonVo string
 
 const (

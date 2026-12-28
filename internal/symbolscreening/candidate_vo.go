@@ -2,6 +2,7 @@ package symbolscreening
 
 import "time"
 
+// SymbolScreeningCandidateStatusVo is how far a candidate has come; it is stored, so its values never change.
 type SymbolScreeningCandidateStatusVo string
 
 const (

@@ -36,6 +36,8 @@ var pendingRevisionRefusals = refusalStatuses{
 	}},
 }
 
+// AssistantPendingRevisionHandler serves /chat/pending-revisions, where a person confirms or rejects a change the
+// assistant proposed.
 type AssistantPendingRevisionHandler struct {
 	assistantRevisionUseCase *AssistantRevisionUseCase
 }

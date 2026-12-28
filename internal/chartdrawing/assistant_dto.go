@@ -16,6 +16,8 @@ type AssistantChartDrawingBatchDto struct {
 	Drawings       []AssistantChartDrawingWriteDto
 }
 
+// AssistantChartDrawingWriteDto is one drawing the assistant asks for; its anchors may name a candle's price instead of
+// giving a number.
 type AssistantChartDrawingWriteDto struct {
 	Kind    string
 	Anchors []AssistantChartDrawingAnchorWriteDto
@@ -29,6 +31,7 @@ type AssistantChartDrawingAnchorWriteDto struct {
 	SnapTo   string
 }
 
+// AssistantChartDrawingAdditionDto is what one batch added, with the board's revision after it.
 type AssistantChartDrawingAdditionDto struct {
 	Revision      int64             `json:"revision"`
 	AddedDrawings []ChartDrawingDto `json:"addedDrawings"`
@@ -40,6 +43,7 @@ type AssistantChartDrawingRemovalDto struct {
 	DrawingIDs []uint
 }
 
+// AssistantChartDrawingRemovalResultDto names what was removed, with the board's revision after it.
 type AssistantChartDrawingRemovalResultDto struct {
 	Revision          int64  `json:"revision"`
 	RemovedCount      int    `json:"removedCount"`

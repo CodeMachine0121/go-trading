@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
+// StrategyScriptMarketplaceHandler serves /marketplace/strategy-scripts, and publishing to it.
 type StrategyScriptMarketplaceHandler struct {
 	strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase
 }

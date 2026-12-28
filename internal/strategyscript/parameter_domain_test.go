@@ -105,7 +105,7 @@ func TestDeclaringParametersAcceptsWhatItShould(t *testing.T) {
 	})
 }
 
-// 這個數字決定要拿幾根 K 線。
+// This number decides how many K candles are read.
 func TestMaximumLookbackCountLooksOnlyAtLookbackCounts(t *testing.T) {
 	testCases := []struct {
 		name     string
@@ -179,7 +179,7 @@ func TestReplayWindowStartReadsNoMoreThanTheDeclaredLookback(t *testing.T) {
 	}
 }
 
-// 套值一次處理四件事，呼叫端不必自己排序也不會漏步。
+// Applying values does four things at once, so a caller neither has to order them nor can miss one.
 func TestApplyingThisRunsValues(t *testing.T) {
 	t.Run("給了值就用給的", func(t *testing.T) {
 		applied, err := parametersOf(t, lookbackCountParameter("期數", 20)).
@@ -200,7 +200,7 @@ func TestApplyingThisRunsValues(t *testing.T) {
 	})
 
 	t.Run("給了沒有宣告的名稱就整次拒絕", func(t *testing.T) {
-		// 安靜忽略會讓人以為調整有作用。
+		// Ignoring it in silence would let people believe the change had an effect.
 		_, err := parametersOf(t, lookbackCountParameter("期數", 20)).
 			Applying([]StrategyScriptParameterValueDto{{Name: "週期", Value: 50}})
 
@@ -225,7 +225,7 @@ func TestApplyingThisRunsValues(t *testing.T) {
 	})
 
 	t.Run("沒有人取用的參數值不是錯誤", func(t *testing.T) {
-		// 系統無法得知算式用了哪些名字。
+		// The system cannot know which names the script uses.
 		applied, err := parametersOf(t, lookbackCountParameter("期數", 20)).
 			Applying([]StrategyScriptParameterValueDto{{Name: "期數", Value: 50}})
 
@@ -234,7 +234,7 @@ func TestApplyingThisRunsValues(t *testing.T) {
 	})
 }
 
-// 第二個回傳值讓「名字對不上」與「算式壞了」分得開。
+// The second return value keeps a name that does not match apart from a broken script.
 func TestReadingAParameterSaysWhetherItWasDeclared(t *testing.T) {
 	parameters := parametersOf(t, lookbackCountParameter("期數", 20), numberParameter("倍數", 2))
 
@@ -257,7 +257,7 @@ func TestReadingAParameterSaysWhetherItWasDeclared(t *testing.T) {
 	})
 }
 
-// 是非仍存成數字，種類只決定怎麼讀它。
+// A yes-or-no is still stored as a number; the kind only decides how it is read.
 func TestABooleanIsOneNumberReadAsYesOrNo(t *testing.T) {
 	t.Run("零是否，非零是是", func(t *testing.T) {
 		parameters := parametersOf(t,
@@ -280,7 +280,7 @@ func TestABooleanIsOneNumberReadAsYesOrNo(t *testing.T) {
 	})
 
 	t.Run("宣告時就把值收成剛好零或一", func(t *testing.T) {
-		// 存下的值要明確是哪一個，而不是留下 0.7 讓人解讀。
+		// What is stored must be plainly one or the other, rather than a 0.7 for somebody to interpret.
 		parameters := parametersOf(t, booleanParameter("要濾掉假突破", 0.7))
 
 		assert.InDelta(t, 1.0, parameters.ToDtos()[0].DefaultValue, 0)
@@ -297,7 +297,7 @@ func TestABooleanIsOneNumberReadAsYesOrNo(t *testing.T) {
 	})
 
 	t.Run("它不是回看根數，所以不影響要拿幾根", func(t *testing.T) {
-		// 只有回看根數會被系統解讀，多一種讀法不該多讀 K 線。
+		// The system interprets only look-back counts, so another way to read a value must not read more K candles.
 		parameters := parametersOf(t, booleanParameter("要濾掉假突破", 1))
 
 		assert.Equal(t, 0, parameters.MaximumLookbackCount())

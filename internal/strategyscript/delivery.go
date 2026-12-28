@@ -106,6 +106,7 @@ type StrategyScriptUsageRequest struct {
 	Usage string `json:"usage"`
 }
 
+// StrategyScriptHandler serves /strategy-scripts: a person's own scripts and the copies they adopted.
 type StrategyScriptHandler struct {
 	strategyScriptUseCase       *StrategyScriptUseCase
 	strategyScriptAccessUseCase *StrategyScriptAccessUseCase

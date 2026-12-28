@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
+// ApplicationConfig is every setting of the server; one feature's own settings are grouped in a config of their own.
 type ApplicationConfig struct {
 	ServerPort             string
 	CorsAllowedOrigins     []string

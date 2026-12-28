@@ -39,6 +39,7 @@ func Register(router gin.IRouter, deps Deps) *BinanceTradingKeyUseCase {
 	return binanceTradingKeyUseCase
 }
 
+// BinanceTradingKeyHandler serves /users/me/binance-trading-key; no answer ever carries a key.
 type BinanceTradingKeyHandler struct {
 	binanceTradingKeyUseCase *BinanceTradingKeyUseCase
 }

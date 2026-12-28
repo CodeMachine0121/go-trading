@@ -58,7 +58,7 @@ type strategyBotUseCaseUnderTest struct {
 // newStrategyBotUseCaseUnderTest wires real domain services, mocking only storage, the seal, the carrier and the clock.
 func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(t)
-	// 歷史寫入與這些測試無關，一律放行。
+	// Writing history is not what these tests are about, so any is let through.
 	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(t)
 	strategyBotRunRecordRepository.EXPECT().Append(mock.Anything, mock.Anything).Return(1, nil).Maybe()
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(t)
@@ -66,7 +66,7 @@ func newStrategyBotUseCaseUnderTest(t *testing.T) strategyBotUseCaseUnderTest {
 	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(t)
 	now := func() time.Time { return time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC) }
 
-	// 啟動與停止會寫一則待送通知；寄送是郵差的事，這裡一則都不該直接送出。
+	// Starting and stopping queue a notice. Sending is the dispatcher's work, so nothing may be sent from here.
 	secretSealProxy := binancetradingkey.NewMockSecretSealProxy(t)
 	secretSealProxy.EXPECT().Unseal(mock.Anything).Return("the-token", nil).Maybe()
 	announcements := &[]string{}
@@ -642,7 +642,8 @@ func TestStrategyBotUseCaseSaysNothingWhenTheButtonChangedNothing(t *testing.T) 
 }
 
 func TestStrategyBotUseCaseStopsEvenWhenItCannotSaySo(t *testing.T) {
-	// 通知寫不進待送訊息不代表停止失敗：機器人已經停了，回報失敗只會讓人再按一次。
+	// A notice that cannot be queued does not make the stop fail: the bot has stopped, and reporting a failure would
+	// only make its owner press again.
 	underTest := newStrategyBotUseCaseUnderTest(t)
 	*underTest.enqueueFailure = errors.New("the database went away")
 

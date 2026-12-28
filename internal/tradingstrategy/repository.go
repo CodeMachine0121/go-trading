@@ -13,6 +13,7 @@ type ITradingStrategyRepository interface {
 	// FindByID returns sources and both trees; ownership checks are the domain's job.
 	FindByID(ctx context.Context, id uint) (TradingStrategy, error)
 
+	// ListByOwner answers the strategies by name.
 	ListByOwner(
 		ctx context.Context, ownerID uint,
 	) ([]TradingStrategy, error)

@@ -15,6 +15,7 @@ const (
 	backtestRunOverAllowanceReason = "超過時間上限"
 )
 
+// BacktestRunDomain decides how a run moves from queued to an ending, and what a reader is told about it.
 type BacktestRunDomain struct {
 	backtestRun BacktestRun
 	status      BacktestRunStatusVo

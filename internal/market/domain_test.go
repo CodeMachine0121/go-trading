@@ -358,7 +358,8 @@ func TestASessionKeepsItsClockReadingOnADayThatLosesAnHour(t *testing.T) {
 		"開盤是「早上九點」，不是「午夜之後九小時」")
 }
 
-// 數格子而非以交易時間除以刻度長度；起訖兩端都算，所以整整一小時的盤中有 61 個一分鐘格子。
+// Buckets are counted rather than trading time divided by the interval. Both ends count, so a full hour of a session
+// has 61 one-minute buckets.
 func TestTradingBucketCountCountsOnlyBucketsThatHoldTrading(t *testing.T) {
 	testCases := []struct {
 		name                string
@@ -403,19 +404,19 @@ func TestTradingBucketCountCountsOnlyBucketsThatHoldTrading(t *testing.T) {
 			bucketDuration: time.Minute, expectedBucketCount: 0,
 		},
 		{
-			// 兩端都算，所以開盤那一刻的那一根落在裡面。
+			// Both ends count, so the candle of the opening moment is inside.
 			name:      "the boundary: it ends exactly at the opening bell",
 			startTime: "2026-09-07T08:00:00+08:00", endTime: "2026-09-07T09:00:00+08:00",
 			bucketDuration: time.Minute, expectedBucketCount: 1,
 		},
 		{
-			// 當日最後一根開在收盤前一分鐘。
+			// The day's last candle opens one minute before the close.
 			name:      "the boundary: it begins exactly at the closing bell",
 			startTime: "2026-09-07T13:30:00+08:00", endTime: "2026-09-07T15:00:00+08:00",
 			bucketDuration: time.Minute, expectedBucketCount: 0,
 		},
 		{
-			// 四個半小時除以一小時是四，但它碰到 UTC 01–05 五個整點格子。
+			// Four and a half hours divided by one is four, but they touch five hourly buckets, 01 to 05 UTC.
 			name:      "a whole session at one hour is five buckets, not four",
 			startTime: "2026-09-07T09:00:00+08:00", endTime: "2026-09-07T13:30:00+08:00",
 			bucketDuration: time.Hour, expectedBucketCount: 5,
@@ -431,7 +432,8 @@ func TestTradingBucketCountCountsOnlyBucketsThatHoldTrading(t *testing.T) {
 			bucketDuration: 24 * time.Hour, expectedBucketCount: 1,
 		},
 		{
-			// 除法會說 22.5 小時 ÷ 24 小時不到一格，使「一次最多一千根」失真。
+			// Division would say 22.5 hours of 24 are less than one bucket, and the limit of a thousand candles would
+			// mean nothing.
 			name:      "five sessions at one day are five buckets, not a fifth of one",
 			startTime: "2026-09-07T00:00:00+08:00", endTime: "2026-09-12T00:00:00+08:00",
 			bucketDuration: 24 * time.Hour, expectedBucketCount: 5,
@@ -497,7 +499,8 @@ func TestTradingBucketCountIsTheWholeStretchForAMarketThatNeverCloses(t *testing
 	}
 }
 
-// 有沒有交易要直接問，不能拿格數當答案：全天候市場的三十秒裝不滿一個一分鐘格子，格數會取整為零。
+// Whether anything trades must be asked directly, not read from the bucket count: thirty seconds of a market that never
+// closes do not fill a one-minute bucket, so the count rounds to zero.
 func TestHoldsTradingAnswersTheQuestionItself(t *testing.T) {
 	testCases := []struct {
 		name                 string
@@ -560,7 +563,8 @@ func TestHoldsTradingAnswersTheQuestionItself(t *testing.T) {
 	}
 }
 
-// 數一個世紀（一分鐘刻度九百萬格）必須用算術而非逐格走訪，否則會在拒絕之前吃掉近 1 GB；這裡只釘住答得出來，不量記憶體。
+// Counting a century, nine million one-minute buckets, must be arithmetic: walking them would take close to 1 GB before
+// the refusal. This only pins that it answers, not how much memory it takes.
 func TestCountingACenturyIsStillAnswered(t *testing.T) {
 	bucketCount := taiwanStockMarket().TradingBucketCountBetween(
 		mustParseTime(t, "1926-01-01T00:00:00Z"),

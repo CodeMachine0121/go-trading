@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
+// TradeJournalSettingHandler serves /users/me/trade-journal-settings and /users/me/trade-tags.
 type TradeJournalSettingHandler struct {
 	tradeJournalSettingUseCase *TradeJournalSettingUseCase
 }
@@ -156,6 +157,7 @@ func (t TradeJournalSettingRequest) ToWriteDto() TradeJournalSettingWriteDto {
 	}
 }
 
+// TradeTagRequest is a new tag; its kind cannot be changed afterwards.
 type TradeTagRequest struct {
 	Kind string `json:"kind"`
 	Name string `json:"name"`
@@ -165,6 +167,7 @@ func (t TradeTagRequest) ToWriteDto() TradeTagWriteDto {
 	return TradeTagWriteDto(t)
 }
 
+// TradeTagRenameRequest gives a tag another name; trades that carry it follow.
 type TradeTagRenameRequest struct {
 	Name string `json:"name"`
 }

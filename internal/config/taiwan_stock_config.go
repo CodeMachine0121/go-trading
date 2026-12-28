@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
+// TaiwanStockConfig is the source of Taiwan stock market data and the hours it trades.
 type TaiwanStockConfig struct {
 	ApiKey               string
 	IntradayCandlesUrl   string

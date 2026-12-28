@@ -19,6 +19,7 @@ type IStrategyBotRepository interface {
 	// FindByID maps storage not-found to the domain's not-found error.
 	FindByID(ctx context.Context, id uint) (StrategyBot, error)
 
+	// ListByOwner answers the bots by name, each with its trading strategy.
 	ListByOwner(ctx context.Context, ownerID uint) ([]StrategyBot, error)
 
 	// ListByTradingStrategy returns every bot using the strategy regardless of owner or state, in one read so both

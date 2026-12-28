@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
+// TradingStrategyBacktestHandler serves the replays of a saved trading strategy, under /trading-strategies/:id.
 type TradingStrategyBacktestHandler struct {
 	tradingStrategyBacktestUseCase *TradingStrategyBacktestUseCase
 }

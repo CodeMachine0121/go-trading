@@ -56,6 +56,7 @@ func BacktestFieldName(err error) (string, bool) {
 	return fieldError.field, true
 }
 
+// BacktestValidationFailure refuses one named field of a request, so a caller can point at it.
 func BacktestValidationFailure(field string, reason string) error {
 	return &backtestFieldError{field: field, reason: reason}
 }

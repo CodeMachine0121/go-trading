@@ -19,6 +19,7 @@ type IContractTradeRecordRepository interface {
 	Save(
 		ctx context.Context, record ContractTradeRecord,
 	) (ContractTradeRecord, error)
+	// FindByID returns ErrContractTradeNotFound when there is none.
 	FindByID(ctx context.Context, id uint) (ContractTradeRecord, error)
 	// ListPageByOwner orders newest first entry first and also answers how many match without the limit.
 	ListPageByOwner(
@@ -28,15 +29,18 @@ type IContractTradeRecordRepository interface {
 	ListClosedByOwner(
 		ctx context.Context, ownerID uint, closedSince *time.Time,
 	) ([]ContractTradeRecord, error)
+	// ListClosedByOwnerAndTradingStrategy answers the trades by when they closed, earliest first.
 	ListClosedByOwnerAndTradingStrategy(
 		ctx context.Context, ownerID uint, tradingStrategyID uint,
 	) ([]ContractTradeRecord, error)
+	// FindOpenByOwnerSymbolDirection returns false when no such trade is open.
 	FindOpenByOwnerSymbolDirection(
 		ctx context.Context, ownerID uint, symbol string, direction string,
 	) (ContractTradeRecord, bool, error)
 	// MarkDeleted keeps the trade on record as deleted; a trade already deleted is reported as
 	// ErrContractTradeNotFound.
 	MarkDeleted(ctx context.Context, id uint, deletedAt time.Time) error
+	// CountByTag counts only trades not deleted.
 	CountByTag(ctx context.Context, tagID uint) (int64, error)
 }
 
@@ -52,6 +56,7 @@ type ISpotTradeRecordRepository interface {
 	Save(
 		ctx context.Context, record SpotTradeRecord,
 	) (SpotTradeRecord, error)
+	// FindByID returns ErrSpotTradeNotFound when there is none.
 	FindByID(ctx context.Context, id uint) (SpotTradeRecord, error)
 	// ListPageByOwner orders newest first buy first and also answers how many match without the limit.
 	ListPageByOwner(
@@ -61,14 +66,17 @@ type ISpotTradeRecordRepository interface {
 	ListClosedByOwner(
 		ctx context.Context, ownerID uint, closedSince *time.Time,
 	) ([]SpotTradeRecord, error)
+	// ListClosedByOwnerAndTradingStrategy answers the trades by when they closed, earliest first.
 	ListClosedByOwnerAndTradingStrategy(
 		ctx context.Context, ownerID uint, tradingStrategyID uint,
 	) ([]SpotTradeRecord, error)
+	// FindOpenByOwnerSymbol returns false when no such trade is open.
 	FindOpenByOwnerSymbol(
 		ctx context.Context, ownerID uint, symbol string,
 	) (SpotTradeRecord, bool, error)
 	// MarkDeleted keeps the trade on record as deleted; a trade already deleted is reported as ErrSpotTradeNotFound.
 	MarkDeleted(ctx context.Context, id uint, deletedAt time.Time) error
+	// CountByTag counts only trades not deleted.
 	CountByTag(ctx context.Context, tagID uint) (int64, error)
 }
 
@@ -84,6 +92,7 @@ type ITradeResult interface {
 
 // ITradeJournalSettingRepository keys every method by user, since each person has at most one setting.
 type ITradeJournalSettingRepository interface {
+	// FindByUser returns false when the person never saved any.
 	FindByUser(
 		ctx context.Context, userID uint,
 	) (TradeJournalSetting, bool, error)
@@ -98,7 +107,9 @@ type ITradeJournalSettingRepository interface {
 type ITradeTagRepository interface {
 	// ListByOwner orders by kind, then name.
 	ListByOwner(ctx context.Context, ownerID uint) ([]TradeTag, error)
+	// FindByID returns ErrTradeTagNotFound when there is none.
 	FindByID(ctx context.Context, id uint) (TradeTag, error)
+	// ListByIDs leaves out the identifiers it does not find.
 	ListByIDs(ctx context.Context, ids []uint) ([]TradeTag, error)
 	// Create reports a name already used by the same owner for the same kind as a name conflict.
 	Create(ctx context.Context, tag TradeTag) (TradeTag, error)

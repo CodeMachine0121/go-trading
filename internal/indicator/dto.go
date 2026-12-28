@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
+// IndicatorCalculationRequestDto is one calculation as asked for, with the script either named or written out.
 type IndicatorCalculationRequestDto struct {
 	Symbol string
 	// StartTime begins the stretch; the value count depends on the symbol's open trading

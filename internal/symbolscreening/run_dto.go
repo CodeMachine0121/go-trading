@@ -2,6 +2,7 @@ package symbolscreening
 
 import "time"
 
+// SymbolScreeningRunDto is a run without its candidates.
 type SymbolScreeningRunDto struct {
 	ID                        uint       `json:"id"`
 	ProfileID                 *uint      `json:"profileId"`
@@ -24,21 +25,26 @@ type SymbolScreeningRunDetailDto struct {
 	Candidates []SymbolScreeningCandidateDto `json:"candidates"`
 }
 
+// SymbolScreeningRunPageDto is the newest runs that match, with the count of all of them.
 type SymbolScreeningRunPageDto struct {
 	Runs       []SymbolScreeningRunDto `json:"runs"`
 	TotalCount int64                   `json:"totalCount"`
 }
 
+// SymbolScreeningRunListQueryDto narrows a person's runs; a blank status matches everything.
 type SymbolScreeningRunListQueryDto struct {
 	Status string
 	Limit  int
 }
 
+// SymbolScreeningRunSubmissionDto asks to screen a list of symbols, still as the text that was typed, with a saved
+// profile.
 type SymbolScreeningRunSubmissionDto struct {
 	ProfileID  uint
 	SymbolList string
 }
 
+// SymbolScreeningCandidateDto is one candidate as its reader sees it: where it stopped, why, and what was found.
 type SymbolScreeningCandidateDto struct {
 	Symbol             string                     `json:"symbol"`
 	Position           int                        `json:"position"`

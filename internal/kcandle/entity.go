@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// KCandle is one spot minute as stored; longer candles are merged from it.
 type KCandle struct {
 	ID                  uint                `gorm:"column:id;primaryKey"`
 	Symbol              string              `gorm:"column:symbol;size:64;not null;uniqueIndex:idx_k_candles_symbol_open_time,priority:1"`

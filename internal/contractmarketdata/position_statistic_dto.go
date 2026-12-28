@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// ContractPositionStatisticDto is how the whole market was positioned in one contract at one moment.
 type ContractPositionStatisticDto struct {
 	Symbol                          string          `json:"symbol"`
 	StatisticTime                   time.Time       `json:"statisticTime"`

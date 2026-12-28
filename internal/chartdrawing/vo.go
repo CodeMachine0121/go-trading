@@ -52,6 +52,7 @@ type ChartDrawingLimitsVo struct {
 	AssistantBatchCapacity int
 }
 
+// ChartDrawingLineStyleVo is how a line is drawn; it is stored, so its values never change.
 type ChartDrawingLineStyleVo string
 
 const (

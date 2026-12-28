@@ -114,6 +114,8 @@ func (i IndicatorCalculationRequest) ToRequestDto() IndicatorCalculationRequestD
 	}
 }
 
+// IndicatorCalculationHandler serves /indicator-calculations and /contract-indicator-calculations; nothing calculated
+// is stored.
 type IndicatorCalculationHandler struct {
 	indicatorCalculationUseCase *IndicatorCalculationUseCase
 }

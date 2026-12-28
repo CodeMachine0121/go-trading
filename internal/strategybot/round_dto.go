@@ -45,6 +45,7 @@ type StrategyBotRoundDto struct {
 	RunNumber int
 }
 
+// StrategyBotSourceSignalDto is what one signal source said in a round, before the condition combined them.
 type StrategyBotSourceSignalDto struct {
 	Label               string
 	AggregationInterval string
@@ -78,6 +79,7 @@ type StrategyBotRunRecordDto struct {
 	AutoOrder *autoorder.ContractAutoOrderResultDto `json:"autoOrder,omitempty"`
 }
 
+// StrategyBotRunRecordWriteDto is one symbol's result in one round, kept for the bot's history.
 type StrategyBotRunRecordWriteDto struct {
 	StrategyBotID uint
 	Symbol        string

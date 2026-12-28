@@ -33,7 +33,7 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 	kCandleRepository := NewMockKCandleRepository(t)
 	now := func() time.Time { return at(12, 0) }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(t)
-	// 這份測試的每一檔都全天候交易，所以每一分鐘都算數。
+	// Every symbol in these tests trades around the clock, so every minute counts.
 	tradingSymbolRepository.EXPECT().FindBySymbol(mock.Anything, mock.Anything).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).Maybe()
 	tradingSymbolRepository.EXPECT().RegisterAll(mock.Anything, mock.Anything).
@@ -493,11 +493,12 @@ func TestKCandleRouterRefusesAnUnstorableSymbolOnEveryWayIn(t *testing.T) {
 	}
 }
 
-// 呼叫端說「我最多擺得下幾根」時，由系統挑刻度並在回覆裡說出挑了哪一種。
+// When the caller says how many candles fit at most, the system picks the interval and says in its answer which one it
+// picked.
 func TestGetKCandleSeriesLetsTheMarketChooseHowLongOneCandleCovers(t *testing.T) {
 	t.Run("說得出擺得下幾根就由系統挑，回覆說出挑到的那一種", func(t *testing.T) {
 		fixture := newRouterUnderTest(t)
-		// 全天候市場的兩小時：一分鐘 120 根擺得下 400 根，加上多留的一格。
+		// Two hours of a market that never closes: 120 one-minute candles fit in 400, plus the one read in reserve.
 		fixture.kCandleRepository.EXPECT().
 			ListInRange(mock.Anything, mock.Anything, 121).
 			Return([]KCandle{}, nil).Once()
