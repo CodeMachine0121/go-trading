@@ -113,7 +113,7 @@ in `REVIEW-REPORT.md`), so `schema.golden.txt`, the foreign key names and the ac
 | **New:** acceptance suite | the program from outside: HTTP, PostgreSQL, script compartment, shutdown | never |
 | **New:** `tools/declarationdiff` | whether a move edited any declaration | – |
 | **New:** import levels | a feature that imports an old layer, its own level or a higher one | shrinks to nothing |
-| `backendanswers -check` in `go-trading-mcp` | recorded answers the connector relies on | never |
+| `backendanswers -check` in `go-trading-mcp`, until it was removed (section 6) | recorded answers the connector relies on | never |
 
 ### 3.3 `tools/declarationdiff`
 
@@ -499,20 +499,19 @@ Older `.sdd/` folders are history and stay as they are.
 
 ## 6. Together with `go-trading-mcp`
 
-The connector reads this API as it is today. From its repository:
+The connector reads this API as it is today. Until wave 26 its tool `backendanswers -check` compared real answers of this
+server with the recorded ones: all 23 were equal, last on `49636d0a`.
 
-```bash
-go run ./tools/backendanswers -backend ../go-trading -commit <commit> -check
-```
+**The tool is gone** (`go-trading-mcp` pull request #56, 2026-12-28): it needed Docker, which no test of ours may need any
+more. The recorded answers stay there as fixtures that are kept by hand, so nothing compares them with this server. A change
+of a route, a JSON field, a status code or a refusal text must be agreed with that repository and its fixtures edited.
 
-It needs Docker and the processor type of the recording. Run it on `d97d9bc` in wave 0, after waves 15, 17, 23 and 28, and
-before the merge. If `d97d9bc` itself differs, that comes from Phase 1 and is settled with that repository first. The two
-pull requests do not depend on each other. Package names match its design; it has no reason to follow ours.
+The two pull requests do not depend on each other. Package names match its design; it has no reason to follow ours.
 
 ## 7. Merge
 
 1. A last review over the whole range `d97d9bc..HEAD`: goldens and pins, guards, import levels, Sensitive paths.
-2. MCP check, `docker build .`, and a start of the image against a copy of the schema:
+2. By hand, because no test does it: `docker build .`, and a start of the image against a copy of the schema:
    `cmd/migrate` must change nothing.
 3. The lead merges **with a merge commit**. That is one release: the deployment starts at once.
 4. While it rolls out, old and new replicas run side by side. That is safe because schema, stored JSON and queue values are

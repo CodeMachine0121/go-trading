@@ -4850,3 +4850,57 @@ The reviewed list is `TEST-NAMES.md` (`b195e474`), committed before the first re
 ### For wave 35
 
 - The testing rule does not say `TestType_Behaviour` yet.
+
+---
+
+## Wave 35 — implementer
+
+- **Date:** 2026-12-28
+- **What changed:** documents, and `tools/declarationdiff` is gone. No production line, no expected value.
+
+| Commit | What |
+|---|---|
+| `docs(rules): the code lives in feature folders` | 「遷移狀態」 and every sentence about code that has not moved are gone. The import level check is described beside the levels. New: `TestType_Behaviour`. The exception for entities of other features (D7) stays in the table of differences. `tools/testshards`, which never existed, is no longer named |
+| `docs(review): follow the code to its new places` | `repositories.go`, `proxies.go` and `background_jobs.go` were cut out of `cmd/server/dependencies.go` and are Sensitive like it. Every other path was checked: each matches a file |
+| `docs: describe the new tree in the README` | The tree, and the steps for a new table, a new interface and a new job |
+| `docs(ul-map): name the types as they are called now` | Six rows named types that are gone. 168 rows said "not implemented" although the code has a name; they name it now |
+| `build: drop declarationdiff` | The tool and its 2 tests: 2807 → 2805 |
+| `docs(refactor): record the reviews and the pull request` | This section, the summary below, `PR.md`, and section 6 of `DESIGN.md` |
+
+- `git grep -nE 'internal/(application|controller|domain)/|gomock' -- ':!.sdd/2026-*'` finds nothing. No document outside the
+  dated `.sdd/` folders tells anyone to run storage or acceptance tests, or Docker for tests.
+- **Left:** 159 rows of `UL-MAP.md` still carry the old blank. Many are a rule or a number without a type of its own. A note at the
+  top says that the blank does not mean the feature is missing. The names filled in were checked to exist; whether each is
+  the best one for its term is for a reader who knows the business.
+
+---
+
+## Summary
+
+Written by the implementer of wave 35 from the rounds above. It adds no verdict of its own.
+
+| Waves | Content | Verdict of the independent review |
+|---|---|---|
+| 0, 1a | Pins and guards; the cuts | PASS |
+| 1b | One registrar per feature | FAIL, then PASS in round 2: the start read the server binary before the trusted proxies |
+| 2–15 | The moves | PASS |
+| 16, 17 | Infrastructure, jobs, composition root | PASS |
+| 18–27 | Shape | PASS |
+| 28, 29 | Names, receivers, comments, test names | see their own round; it was still running when this was written |
+| 30–34 | testify and mockery | PASS |
+| 35 | Rules and documents | not reviewed yet |
+
+- **Important findings:** one, in wave 1b, fixed.
+- **Behaviour:** the reviews found no change left in it, except the fixes that stand as `fix` commits of their own.
+
+### Known gaps
+
+1. **No test talks to a database** (owner decision, 2026-12-28). SQL, migrations, unique indexes, locks, transactions, and the start and
+   shutdown of the built program are checked by nobody. The last runs of the storage and acceptance tests are in the rounds of waves 27 and 31 to 34.
+2. `persistedEntities` in `schema_pins_test.go` is kept by hand: an entity left out is not checked for pinned names.
+3. The recorded backend answers in `go-trading-mcp` are kept by hand (section 6 of `DESIGN.md`).
+4. Three `InOrder` pairs in the `tradejournal` tests do not notice when the two answers are swapped. Older than this work.
+5. An open contract trade with leverage 0 divides by zero (`internal/tradejournal/contract_outcome_domain.go`). Older than this work;
+   the API refuses to store one.
+6. Left for later: imports of another feature's entities and domain models (D7), and the functions with more than five steps that
+   the shape waves list with a reason each.
