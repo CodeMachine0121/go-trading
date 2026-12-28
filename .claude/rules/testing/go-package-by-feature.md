@@ -19,6 +19,16 @@
   `mock.InOrder` 或 `NotBefore`；不該發生的呼叫就不寫預期，發生了測試會失敗。用 `NewMockXxx(t)` 建立。
 - 寫法：**Table-Driven Tests** + `t.Run()` 子測試。每個子測試自己 new 一份 mock。
 
+## 測試名稱
+
+**`TestType_Behaviour`**：型別、一個底線、它做什麼。
+
+- 型別是測試呼叫的公開 method 所屬的那一個，用現在的名字：`TestPasswordDomain_…`、`TestKCandleUseCase_…`、`TestWatchlistHandler_…`。
+  `NewXxxDomain` 的測試算 `XxxDomain` 的。
+- 底線後面說行為，不重複型別的名字：`TestTradableMarketsDomain_RefusesAMarketWithoutNamingTheBot`。
+- 只測一個 function、沒有別的要說時，只寫它的名字：`TestAccessToken`。
+- 測整個組裝根用 `TestRegisteredFeatures_…`；守著原始碼或已存資料的測試，以它守的東西命名：`TestImportLevels_…`、`TestStoredJson_…`。
+
 ## 檔案擺放
 
 | 檔案 | 位置 | 說明 |
@@ -29,7 +39,7 @@
 | 釘住已存 JSON 的測試與樣本 | `internal/infrastructure/postgres/`，樣本在 `testdata/stored/` | 樣本是已存的資料，不得改變 |
 | 多個 feature 共用的準備程式 | `internal/testsupport/` | 小的直接複製一份，不為了三行開共用 |
 
-`cmd/server/routes_test.go` 列出所有對外路由。**整個重構期間它的預期值不得改變**，搬移的 PR 動到它就代表行為變了。
+`cmd/server/routes_test.go` 列出所有對外路由。只有刻意加或改路由時才動它的預期值；重構動到它就代表行為變了。
 
 ## 沒有資料庫測試
 
@@ -56,13 +66,13 @@ go test ./internal/infrastructure/yaegi/ -count=1  # 算式隔間：記憶體上
 
 | 共用規則 | 本架構改成 |
 | :--- | :--- |
-| 測試用外部 `<pkg>_test` package（黑箱） | 測試與原始碼**同一個 package**，方便直接取用同目錄的 mock |
+| 測試用外部 `<pkg>_test` package（黑箱） | 測試與原始碼**同一個 package**，方便直接取用同目錄的 mock。只有會形成循環 import 的才放 `<feature>_test` |
 
 同 package 只是為了方便取用，**仍然只呼叫公開 method、只驗業務結果**，不碰私有欄位。
 
 ## 範本
 
-以 `telegramdelivery` 的「讀取推送設定」為例。這是**搬完之後的樣子**，該資料夾現在還不存在。
+以 `telegramdelivery` 的「讀取推送設定」為例（節錄並簡化，實際程式碼見該資料夾）。
 
 ### `internal/telegramdelivery/repository.go`（節錄）
 
@@ -82,7 +92,12 @@ type ITelegramDeliveryRepository interface {
 
 // ISecretSealProxy seals a secret before it is stored.
 type ISecretSealProxy interface {
-	Seal(secret string) (string, error)
+	Seal(plaintext string) (string, error)
+}
+
+// IMessageDeliveryProxy sends one message a person can read.
+type IMessageDeliveryProxy interface {
+	Deliver(ctx context.Context, credential MessageDeliveryCredentialVo, message string) (DeliveryResultVo, error)
 }
 ```
 
@@ -100,7 +115,7 @@ import (
 	"github.com/stretchr/testify/mock"
 )
 
-func TestTelegramDeliveryUseCase_GetDeliverySetting(t *testing.T) {
+func TestTelegramDeliveryUseCase_ReadsTheDeliverySetting(t *testing.T) {
 	errDatabaseUnreachable := errors.New("database unreachable")
 
 	tests := []struct {
@@ -134,10 +149,10 @@ func TestTelegramDeliveryUseCase_GetDeliverySetting(t *testing.T) {
 			repository.EXPECT().FindByUser(mock.Anything, uint(7)).Return(tt.stored, tt.findError).Once()
 
 			// 2. 初始化 UseCase（外部依賴用 mock，內部純邏輯元件傳真實實例）
-			useCase := NewTelegramDeliveryUseCase(repository, NewMockSecretSealProxy(t))
+			useCase := NewTelegramDeliveryUseCase(repository, NewMockSecretSealProxy(t), NewMockMessageDeliveryProxy(t))
 
 			// 3. 執行
-			setting, err := useCase.GetDeliverySetting(context.Background(), 7)
+			setting, err := useCase.GetSetting(context.Background(), 7)
 
 			// 4. 驗證業務結果
 			assert.ErrorIs(t, err, tt.expectedError)

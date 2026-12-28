@@ -6,25 +6,6 @@
 
 **同一個業務模組的資料模型、商業邏輯、介面定義與測試集中在同一個資料夾**。高內聚、低耦合，不用跨資料夾跳轉，也避免循環依賴。
 
-## 遷移狀態
-
-> **程式碼搬完了。** 每個 feature、`infrastructure`、背景 job 與組裝根都在下面目錄結構寫的位置，舊的層資料夾已經刪掉。
-> 還沒跟上本檔的只剩下表這幾項，之後逐一整理；其餘各節就是現況。
-
-| 還不一樣的 | 現在 | 目標 |
-| :--- | :--- | :--- |
-| 一個 function 最多五件事、`private` 門檻 | `private` 門檻的舊帳已清空，`tools/singleuse/exceptions.go` 只剩 owner 同意的例外；超過五件事的 function 列在審查報告 | 逐一整理 |
-| feature 之間 import 彼此的 entity 與 domain model | 既有的幾十對還在 | 只 import DTO、VO 與哨兵錯誤（見差異表） |
-
-整理期間的規則：
-
-- 新寫與改到的程式碼照目標寫。沒碰到的舊程式碼不順手改。
-- 新的程式碼不要再增加跨 feature 的 entity 或 domain model import。
-- `cmd/server/import_levels_test.go` 讀每個 feature 的 import，對照下面「誰可以 import 誰」的層級；往上、同級或指向外圍的資料夾都會失敗，
-  沒列進層級表的資料夾也會。放在 `<feature>_test` package 的測試也照查：它需要的較高 feature，逐一登記在該檔的
-  `externalTestImports`；不再需要的登記也會失敗。
-- 每整理完一項就更新上表；全部做完就刪掉本節。
-
 ## 目錄結構
 
 ```text
@@ -102,8 +83,7 @@ go-trading/
 │       └── security/          # 密碼、token、密文封存、隨機識別碼的 Proxy
 ├── tools/
 │   ├── declarationdiff/       # 比對兩個 commit：搬走的宣告，內容有沒有變
-│   ├── singleuse/             # CI 檢查：只被一處使用的 private function / method
-│   └── testshards/            # 把一個 package 的測試分給幾個程序同時跑
+│   └── singleuse/             # CI 檢查：只被一處使用的 private function / method
 ├── postman/                   # API 的 collection 與 environment
 ├── go.mod
 └── go.sum
@@ -126,6 +106,9 @@ go-trading/
 | 8 | `backtest`、`strategybot` |
 | 9 | `assistant`、`symbolscreening`、`tradejournal` |
 
+`cmd/server/import_levels_test.go` 讀每個 feature 的 import 來對照這張表：往上、同級或指向外圍的資料夾都會失敗，沒列進表的資料夾也會。
+放在 `<feature>_test` package 的測試也照查：它需要的較高 feature，逐一登記在該檔的 `externalTestImports`；不再需要的登記也會失敗。
+
 ## 角色
 
 | 檔案 | 角色 | 規則 |
@@ -135,7 +118,7 @@ go-trading/
 | `dto.go` | 進出形狀 | 資料，加上只讀自身欄位的查詢（例：從一組成員挑出某些成員）；業務規則仍屬 Domain Model。欄位的 `json` tag 就是 API 的對外名稱 |
 | `vo.go` | 值物件 | `XxxVo` 後綴，不可變。很少時可以放在 `domain.go` |
 | `repository.go` | 消費端介面 | 由**消費端（UseCase）**定義：Repository、Proxy、跨 feature 介面（命名見 [../naming.md](../naming.md)「跨 feature 的消費端介面」） |
-| `usecase.go` | 商業邏輯 | **struct + method**，用 `NewXxxUseCase(...)` 注入依賴與設定。由原本的 Application 與 Domain Service 合併而來 |
+| `usecase.go` | 商業邏輯 | **struct + method**，用 `NewXxxUseCase(...)` 注入依賴與設定 |
 | `delivery.go` | 對外入口（Gin） | **struct + method**。只做 `XxxRequest` 綁定 / 驗證、把業務錯誤轉成 HTTP 狀態碼。每個 feature 自帶 `Register(router gin.IRouter, deps Deps)`，組裝根一行呼叫一個 |
 | `cmd/server/dependencies.go` | 組裝根 | 啟動時由下往上組一次：`Repository / Proxy → UseCase → Handler`，再用各 feature 回傳的 UseCase 組出背景 job |
 
@@ -190,7 +173,7 @@ UseCase → repository 介面拿到 entity → entity.ToDomain() → 執行業�
 | UseCase 的參數用 DTO | 三個以上的值才封裝；`(viewerID, id)` 這種一兩個值直接傳 |
 | 外部資源指外部 API | 算式隔間（子程序）、密碼與 token 運算、密文封存、隨機識別碼也算外部資源，一律走 `Proxy`：`IIndicatorScriptProxy`、`IPasswordProofProxy`、`IAccessTokenProxy`、`ISecretSealProxy` |
 | mock 時間 | 需要「現在」的地方注入 `now func() time.Time`。沒有時鐘介面 |
-| 消費端只 import 提供端的 DTO、VO 與哨兵錯誤 | **暫時的例外**：既有的跨 feature entity 與 domain model import 可以留著，新的不准加。刪掉「遷移狀態」一節之後仍然有效，直到後續工作把剩下的幾對清完，才刪掉這一列。「誰可以 import 誰」的層級不因此放寬 |
+| 消費端只 import 提供端的 DTO、VO 與哨兵錯誤 | **暫時的例外**：既有的跨 feature entity 與 domain model import 可以留著，新的不准加。後續工作把剩下的幾對清完，才刪掉這一列。「誰可以 import 誰」的層級不因此放寬 |
 | `RequireXxx` 只在 `authorization` | 登入與身分的守衛在 `user`（`RequireSignIn` 這類） |
 | 金額（共用規則未規定） | 價格、數量、金額、費用、停損**一律用 `shopspring/decimal`**，禁用浮點數；非金額的權重、比例、分數、指標值可用 `float64` |
 | 給人看的文字用英文 | API 的錯誤與說明文字、送出的訊息用**繁體中文**，照 `.sdd/UL-MAP.md` 的詞，會回給使用者的哨兵錯誤也是。程式碼、註解、測試名稱、commit 與日誌用英文 |
@@ -207,7 +190,7 @@ PTY → 算式隔間；Daemon → server；Worktree 沒有對應，只當命名�
 
 ### 資料庫與 JSON 的名稱要釘住
 
-**改一個 Go 的名字，絕不能改到 schema 或已存的資料。** 這條長期有效，不只在搬遷期間：
+**改一個 Go 的名字，絕不能改到 schema 或已存的資料：**
 
 - 每個會存進資料庫的 entity 欄位都寫明 `column:`。
 - GORM 會從 Go 欄位或 struct 名稱取名的索引與外鍵，都在 tag 寫明名稱。
@@ -228,7 +211,7 @@ PTY → 算式隔間；Daemon → server；Worktree 沒有對應，只當命名�
 | `KCandleRepository`、`ContractKCandleRepository` | 找每個標的最新一根的 `CROSS JOIN LATERAL` | GORM 寫不出 lateral join，別的寫法會讀完每個標的的所有 K 線 |
 
 `SchemaMigrator` 另外有六句 `CREATE UNIQUE INDEX … WHERE`。GORM 的 index tag 有 `where:`，寫得出來，所以它們**不是例外而是待改**：
-另開一份工作改掉，並對一個真的 PostgreSQL 確認，不跟搬移混在一起。不要照著再寫新的。
+另開一份工作改掉，並對一個真的 PostgreSQL 確認。不要照著再寫新的。
 
 ### 長時間工作的輪次記錄
 

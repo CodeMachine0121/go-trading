@@ -9,14 +9,11 @@
 - 每個 feature 的規格與設計：`.sdd/{yyyy-MM-dd}-{feature-slug}/`
 - 審查政策與敏感路徑：[.sdd/REVIEW.md](.sdd/REVIEW.md)
 
-> **程式碼已經是 Package-by-Feature。** 還沒整理完的幾項（超過五件事的 function、跨 feature 的 entity import…）列在架構檔的
-> [「遷移狀態」](.claude/rules/architecture/go-package-by-feature.md#遷移狀態)，動手前先看。
-
 ## 動工前必讀
 
 任何時候要寫或改程式碼，先讀這三份：
 
-- [.claude/rules/architecture/go-package-by-feature.md](.claude/rules/architecture/go-package-by-feature.md) — 本專案採用的架構與遷移狀態（共用原則見 [architecture.md](.claude/rules/architecture.md)）
+- [.claude/rules/architecture/go-package-by-feature.md](.claude/rules/architecture/go-package-by-feature.md) — 本專案採用的架構（共用原則見 [architecture.md](.claude/rules/architecture.md)）
 - [.claude/rules/naming.md](.claude/rules/naming.md) — 東西該叫什麼名字
 - [.claude/rules/code-style.md](.claude/rules/code-style.md) — 程式碼、註解與給人看的文字怎麼寫
 
@@ -28,7 +25,7 @@
 
 | 我正在做的事 | 去讀 |
 | :--- | :--- |
-| 決定一段程式碼要放哪個 feature / 資料夾 | [architecture/go-package-by-feature.md](.claude/rules/architecture/go-package-by-feature.md)（遷移狀態、目錄結構） |
+| 決定一段程式碼要放哪個 feature / 資料夾 | [architecture/go-package-by-feature.md](.claude/rules/architecture/go-package-by-feature.md)（目錄結構） |
 | 一個 feature 能不能 import 另一個 | 架構檔（「誰可以 import 誰」） |
 | 新增 entity、domain model、DTO、VO | 架構檔、[naming.md](.claude/rules/naming.md) |
 | 想把業務邏輯寫進 entity | 架構檔（Entity 保持乾淨，行為放 Domain Model） |
@@ -49,6 +46,7 @@
 | 想手寫 SQL | 架構檔（「GORM 做不到的 SQL」：只有列出的那幾句可以） |
 | 加或改 HTTP 路由、JSON 欄位 | 架構檔（`delivery.go`、守衛）；`cmd/server/routes_test.go` 與 `postman/` 一起更新 |
 | 寫單元測試、需要 mock | [testing.md](.claude/rules/testing.md) → [testing/go-package-by-feature.md](.claude/rules/testing/go-package-by-feature.md)（`testify/mock` + mockery，`make mock`） |
+| 替測試取名 | [testing/go-package-by-feature.md](.claude/rules/testing/go-package-by-feature.md)（`TestType_Behaviour`） |
 | 寫排程 / 背景工作 | [background-jobs.md](.claude/rules/background-jobs.md) |
 | 寫會活得比請求久的工作 | 架構檔（「長時間工作的輪次記錄」） |
 | 選型別、宣告變數、包錯誤 | [code-style.md](.claude/rules/code-style.md) |
@@ -59,7 +57,7 @@
 
 ## 不可妥協的幾條
 
-只有架構檔在「與共用規則的差異」表或「遷移狀態」裡**明確寫出**的才可以例外：
+只有架構檔在「與共用規則的差異」表裡**明確寫出**的才可以例外：
 
 1. **依賴方向永遠指向業務核心**，核心不認識 HTTP / Gin / ORM / 任何 SDK。
 2. **Entity 是乾淨的 Data Model**，業務行為放 Domain Model（`Domain` 後綴）。
