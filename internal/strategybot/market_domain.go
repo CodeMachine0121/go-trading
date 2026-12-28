@@ -116,8 +116,8 @@ func (strategyBotMarketDomain StrategyBotMarketDomain) SymbolLabel(symbol string
 	return symbol + strategyBotContractSymbolSuffix
 }
 
-// RequireCurrentMarket refuses a contract round whose newest one-minute candle is stale (sources' own bars can be legitimately old); spot is exempt because spot markets close.
-func (strategyBotMarketDomain StrategyBotMarketDomain) RequireCurrentMarket(
+// CheckCurrentMarket refuses a contract round whose newest one-minute candle is stale (sources' own bars can be legitimately old); spot is exempt because spot markets close.
+func (strategyBotMarketDomain StrategyBotMarketDomain) CheckCurrentMarket(
 	newestCandleOpenTime time.Time, hasNewestCandle bool, now time.Time,
 ) error {
 	if !strategyBotMarketDomain.isContract {
@@ -200,8 +200,8 @@ func (kindDomain StrategyBotMarketDataKindDomain) Retaining(requested string) (m
 	return retained, nil
 }
 
-// RequireFollowing refuses a trading strategy whose kind differs from the bot's, which would otherwise silently feed the wrong market shape every round.
-func (kindDomain StrategyBotMarketDataKindDomain) RequireFollowing(tradingStrategyKind market.MarketDataKindDomain) error {
+// CheckFollowing refuses a trading strategy whose kind differs from the bot's, which would otherwise silently feed the wrong market shape every round.
+func (kindDomain StrategyBotMarketDataKindDomain) CheckFollowing(tradingStrategyKind market.MarketDataKindDomain) error {
 	if tradingStrategyKind.Value() == kindDomain.marketDataKind.Value() {
 		return nil
 	}

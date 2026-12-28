@@ -77,11 +77,11 @@ func (roundDomain StrategyBotWatchedSymbolRoundDomain) Subject() string {
 	return fmt.Sprintf("strategy bot %d on %s", roundDomain.bot.ID, roundDomain.watchedSymbol.Symbol)
 }
 
-// RequireCurrentMarket refuses a contract round whose market data has stopped arriving; Failed reads the refusal as a skipped round.
-func (roundDomain StrategyBotWatchedSymbolRoundDomain) RequireCurrentMarket(
+// CheckCurrentMarket refuses a contract round whose market data has stopped arriving; Failed reads the refusal as a skipped round.
+func (roundDomain StrategyBotWatchedSymbolRoundDomain) CheckCurrentMarket(
 	reference StrategyBotReferencePriceDto, now time.Time,
 ) error {
-	return roundDomain.market.RequireCurrentMarket(reference.Time, reference.Known, now)
+	return roundDomain.market.CheckCurrentMarket(reference.Time, reference.Known, now)
 }
 
 // Failed is what the round comes to when something it needs could not be had.

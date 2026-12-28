@@ -64,7 +64,7 @@ func (spotIndicatorCalculationUseCase *SpotIndicatorCalculationUseCase) Calculat
 	if validationError != nil {
 		return IndicatorCalculationResultDto{}, validationError
 	}
-	if kindError := calculationDomain.RequireSpotParameters(); kindError != nil {
+	if kindError := calculationDomain.CheckSpotParameters(); kindError != nil {
 		return IndicatorCalculationResultDto{}, kindError
 	}
 

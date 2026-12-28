@@ -201,7 +201,7 @@ func NewSymbolScreeningAdmissionDomain() SymbolScreeningAdmissionDomain {
 	return SymbolScreeningAdmissionDomain{}
 }
 
-func (admissionDomain SymbolScreeningAdmissionDomain) Admit(ownerActiveCount int) error {
+func (admissionDomain SymbolScreeningAdmissionDomain) CheckActiveCount(ownerActiveCount int) error {
 	if ownerActiveCount > 0 {
 		return ErrSymbolScreeningRunAlreadyActive
 	}

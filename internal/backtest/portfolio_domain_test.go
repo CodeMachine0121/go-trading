@@ -251,9 +251,9 @@ func TestAPortfolioStaysInOneMarket(t *testing.T) {
 		portfolioRequest(t, []string{"0050", "2330", "BTCUSDT"}, "0.5", "0.3", "0.2"))
 	require.NoError(t, portfolioError)
 
-	require.NoError(t, portfolio.RequireOneMarket(
+	require.NoError(t, portfolio.CheckOneMarket(
 		[]market.MarketDomain{testsupport.TaiwanStockMarket(), testsupport.TaiwanStockMarket(), testsupport.TaiwanStockMarket()}))
-	assertRefusal(t, portfolio.RequireOneMarket(
+	assertRefusal(t, portfolio.CheckOneMarket(
 		[]market.MarketDomain{testsupport.TaiwanStockMarket(), testsupport.TaiwanStockMarket(), testsupport.CryptoMarket()}), "portfolio.symbols", "0050 和 BTCUSDT")
 }
 

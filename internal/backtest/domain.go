@@ -272,9 +272,9 @@ func (backtestDomain BacktestDomain) Interval() market.AggregationIntervalDomain
 	return backtestDomain.interval
 }
 
-// RequireSpotParameters refuses an order flow declaration on a spot replay, whose bars carry no footprint; contract replays never ask.
-func (backtestDomain BacktestDomain) RequireSpotParameters() error {
-	if kindError := backtestDomain.parameters.RequireMarketDataKind(
+// CheckSpotParameters refuses an order flow declaration on a spot replay, whose bars carry no footprint; contract replays never ask.
+func (backtestDomain BacktestDomain) CheckSpotParameters() error {
+	if kindError := backtestDomain.parameters.CheckMarketDataKind(
 		market.NewSpotMarketDataKindDomain()); kindError != nil {
 		return fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
 	}
@@ -297,8 +297,8 @@ func (backtestDomain BacktestDomain) KCandleQuery() kcandle.KCandleQueryDomain {
 	return kcandle.NewKCandleStretchQueryDomain(backtestDomain.symbol, backtestDomain.readStart(), backtestDomain.readCutoff)
 }
 
-// requireOrderFlowReach refuses a replay whose whole stretch, warm-up included, spans more days of order flow than one run may hold, so it is refused when submitted rather than after it was queued; a script declaring no price step is never refused.
-func (backtestDomain BacktestDomain) requireOrderFlowReach(parameters strategyscript.StrategyScriptParametersDomain) error {
+// checkOrderFlowReach refuses a replay whose whole stretch, warm-up included, spans more days of order flow than one run may hold, so it is refused when submitted rather than after it was queued; a script declaring no price step is never refused.
+func (backtestDomain BacktestDomain) checkOrderFlowReach(parameters strategyscript.StrategyScriptParametersDomain) error {
 	priceStep, declaresOrderFlow := parameters.OrderFlowPriceStep()
 	if !declaresOrderFlow {
 		return nil

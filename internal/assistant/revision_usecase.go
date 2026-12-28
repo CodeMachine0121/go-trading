@@ -132,7 +132,7 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) ConfirmPendingRevision
 		return AssistantPendingRevisionDto{}, inspectError
 	}
 
-	if staleError := revisionDomain.RequireUnchangedSince(target.UpdatedAt); staleError != nil {
+	if staleError := revisionDomain.CheckUnchangedSince(target.UpdatedAt); staleError != nil {
 		return AssistantPendingRevisionDto{}, staleError
 	}
 
@@ -190,7 +190,7 @@ func (assistantRevisionUseCase *AssistantRevisionUseCase) findActionable(
 
 	revisionDomain := assistantPendingRevision.ToDomain()
 
-	return revisionDomain, revisionDomain.RequireActionableBy(viewerID)
+	return revisionDomain, revisionDomain.CheckActionableBy(viewerID)
 }
 
 // transition loses a race to a simultaneous press as "already handled", the same answer the press would get a moment later.

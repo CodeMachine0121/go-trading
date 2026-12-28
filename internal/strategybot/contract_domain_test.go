@@ -111,14 +111,14 @@ func TestStrategyBotDomainFollowsOnlyRulesOfItsOwnKind(t *testing.T) {
 	spotBot, spotBuildError := NewStrategyBotDomain(spotWrite)
 	require.NoError(t, spotBuildError)
 
-	assert.NoError(t, contractBot.RequireFollowing(string(market.MarketDataKindContractKCandle)))
-	assert.NoError(t, spotBot.RequireFollowing(string(market.MarketDataKindKCandle)))
+	assert.NoError(t, contractBot.CheckFollowing(string(market.MarketDataKindContractKCandle)))
+	assert.NoError(t, spotBot.CheckFollowing(string(market.MarketDataKindKCandle)))
 
-	spotFollowingContract := spotBot.RequireFollowing(string(market.MarketDataKindContractKCandle))
+	spotFollowingContract := spotBot.CheckFollowing(string(market.MarketDataKindContractKCandle))
 	require.ErrorIs(t, spotFollowingContract, ErrStrategyBotValidation)
 	assert.ErrorContains(t, spotFollowingContract, "這台機器人吃的是 K 線，那份交易策略吃的是合約行情")
 
-	contractFollowingSpot := contractBot.RequireFollowing(string(market.MarketDataKindKCandle))
+	contractFollowingSpot := contractBot.CheckFollowing(string(market.MarketDataKindKCandle))
 	require.ErrorIs(t, contractFollowingSpot, ErrStrategyBotValidation)
 	assert.ErrorContains(t, contractFollowingSpot, "這台機器人吃的是合約行情，那份交易策略吃的是 K 線")
 }
@@ -191,7 +191,7 @@ func TestContractStrategyBotMarketDomainAdmitsOnlyAFollowedContract(t *testing.T
 		t.Run(testCase.name, func(t *testing.T) {
 			admitError := NewContractStrategyBotMarketDomain(
 				"BTCUSDT", testCase.symbol, testCase.isRegistered, testCase.tiers,
-			).Admit(decimal.RequireFromString(testCase.leverage))
+			).CheckLeverage(decimal.RequireFromString(testCase.leverage))
 
 			if testCase.expectedRefusal == "" {
 				assert.NoError(t, admitError)
@@ -477,7 +477,7 @@ func TestStrategyBotMarketDomainRefusesAContractRoundWhoseCandlesStoppedArriving
 		t.Run(testCase.name, func(t *testing.T) {
 			market := NewStrategyBotMarketDomain("contractKCandle", "longShort")
 
-			staleError := market.RequireCurrentMarket(testCase.newestCandle, testCase.hasCandle, now)
+			staleError := market.CheckCurrentMarket(testCase.newestCandle, testCase.hasCandle, now)
 
 			if testCase.expectsStale {
 				assert.ErrorIs(t, staleError, ErrStrategyBotMarketDataStale)
@@ -496,8 +496,8 @@ func TestStrategyBotMarketDomainDoesNotAskASpotRoundHowOldItsCandlesAre(t *testi
 	now := time.Date(2026, 9, 24, 10, 0, 30, 0, time.UTC)
 	spot := NewStrategyBotMarketDomain("kCandle", "")
 
-	assert.NoError(t, spot.RequireCurrentMarket(now.Add(-72*time.Hour), true, now))
-	assert.NoError(t, spot.RequireCurrentMarket(time.Time{}, false, now))
+	assert.NoError(t, spot.CheckCurrentMarket(now.Add(-72*time.Hour), true, now))
+	assert.NoError(t, spot.CheckCurrentMarket(time.Time{}, false, now))
 }
 
 func TestStrategyBotMessageSuggestsOneTimesForAContractBotSavedWithoutLeverage(t *testing.T) {
@@ -526,19 +526,19 @@ func TestABotFollowsATradingStrategyOfItsOwnKind(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("a bot may follow a trading strategy of its own kind", func(t *testing.T) {
-		assert.NoError(t, NewStrategyBotMarketDataKindDomain(kCandleKind).RequireFollowing(kCandleKind))
-		assert.NoError(t, NewStrategyBotMarketDataKindDomain(contractKind).RequireFollowing(contractKind))
+		assert.NoError(t, NewStrategyBotMarketDataKindDomain(kCandleKind).CheckFollowing(kCandleKind))
+		assert.NoError(t, NewStrategyBotMarketDataKindDomain(contractKind).CheckFollowing(contractKind))
 	})
 
 	t.Run("a spot bot may not follow a contract trading strategy", func(t *testing.T) {
-		followError := NewStrategyBotMarketDataKindDomain(kCandleKind).RequireFollowing(contractKind)
+		followError := NewStrategyBotMarketDataKindDomain(kCandleKind).CheckFollowing(contractKind)
 
 		require.ErrorIs(t, followError, ErrStrategyBotValidation)
 		assert.Contains(t, followError.Error(), "這台機器人吃的是 K 線，那份交易策略吃的是合約行情")
 	})
 
 	t.Run("a contract bot may not follow a K candle trading strategy", func(t *testing.T) {
-		followError := NewStrategyBotMarketDataKindDomain(contractKind).RequireFollowing(kCandleKind)
+		followError := NewStrategyBotMarketDataKindDomain(contractKind).CheckFollowing(kCandleKind)
 
 		require.ErrorIs(t, followError, ErrStrategyBotValidation)
 		assert.Contains(t, followError.Error(), "這台機器人吃的是合約行情，那份交易策略吃的是 K 線")

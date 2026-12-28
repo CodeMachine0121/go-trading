@@ -18,7 +18,7 @@ func NewKCandleHistorySyncCapacityDomain(maximumConcurrentSyncs int) KCandleHist
 	return KCandleHistorySyncCapacityDomain{maximumConcurrentSyncs: max(maximumConcurrentSyncs, 1)}
 }
 
-func (kCandleHistorySyncCapacityDomain KCandleHistorySyncCapacityDomain) Admit(runningCount int) error {
+func (kCandleHistorySyncCapacityDomain KCandleHistorySyncCapacityDomain) CheckRunningCount(runningCount int) error {
 	if runningCount >= kCandleHistorySyncCapacityDomain.maximumConcurrentSyncs {
 		return fmt.Errorf("%w: 同時最多 %d 趟歷史同步，等其中一趟結束再開",
 			ErrKCandleHistorySyncCapacityReached,

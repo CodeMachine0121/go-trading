@@ -146,7 +146,7 @@ func NewContractTradingStrategyBacktestDomain(
 	contractBacktest.backtest = pacedBacktest
 
 	for sourceIndex := range sources.SourceCount() {
-		if reachError := contractBacktest.backtest.requireOrderFlowReach(
+		if reachError := contractBacktest.backtest.checkOrderFlowReach(
 			sources.SourceParameters(sourceIndex)); reachError != nil {
 			return ContractTradingStrategyBacktestDomain{}, reachError
 		}

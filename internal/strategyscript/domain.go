@@ -268,7 +268,7 @@ func NewStrategyScriptDomain(writeDto StrategyScriptWriteDto) (StrategyScriptDom
 		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, parametersError)
 	}
 
-	if kindError := parameters.RequireMarketDataKind(marketDataKind); kindError != nil {
+	if kindError := parameters.CheckMarketDataKind(marketDataKind); kindError != nil {
 		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, kindError)
 	}
 
@@ -311,7 +311,7 @@ var declarableStrategyScriptUsages = []StrategyScriptUsageVo{
 	StrategyScriptUsageCalculation,
 }
 
-// StrategyScriptUsageDomain is where a strategy script may be used; every consumer that computes asks RequireCalculation, so the rule lives here alone.
+// StrategyScriptUsageDomain is where a strategy script may be used; every consumer that computes asks CheckCalculation, so the rule lives here alone.
 type StrategyScriptUsageDomain struct {
 	value StrategyScriptUsageVo
 }
@@ -347,8 +347,8 @@ func (strategyScriptUsageDomain StrategyScriptUsageDomain) IsChart() bool {
 	return strategyScriptUsageDomain.value == StrategyScriptUsageChart
 }
 
-// RequireCalculation refuses a chart script for a consumer that computes; consumerPhrase finishes "不能…", e.g. "當信號來源".
-func (strategyScriptUsageDomain StrategyScriptUsageDomain) RequireCalculation(consumerPhrase string) error {
+// CheckCalculation refuses a chart script for a consumer that computes; consumerPhrase finishes "不能…", e.g. "當信號來源".
+func (strategyScriptUsageDomain StrategyScriptUsageDomain) CheckCalculation(consumerPhrase string) error {
 	if strategyScriptUsageDomain.IsChart() {
 		return fmt.Errorf("%w: 這支策略腳本是圖表用，不能%s——要用請先把它切換成計算用",
 			ErrStrategyScriptUsageNotCalculation, consumerPhrase)
@@ -376,8 +376,8 @@ func (kindDomain StrategyScriptMarketDataKindDomain) Retaining(requested string)
 	return retained, nil
 }
 
-// RequireRunnableAs refuses a mismatched kind up front, rather than letting the script fail as if it were written wrong.
-func (kindDomain StrategyScriptMarketDataKindDomain) RequireRunnableAs(expected market.MarketDataKindVo) error {
+// CheckRunnableAs refuses a mismatched kind up front, rather than letting the script fail as if it were written wrong.
+func (kindDomain StrategyScriptMarketDataKindDomain) CheckRunnableAs(expected market.MarketDataKindVo) error {
 	if kindDomain.marketDataKind.Value() == expected {
 		return nil
 	}
@@ -386,8 +386,8 @@ func (kindDomain StrategyScriptMarketDataKindDomain) RequireRunnableAs(expected 
 		ErrStrategyScriptMarketDataKindMismatch, kindDomain.marketDataKind.Label())
 }
 
-// RequireReplayableAs is RequireRunnableAs worded for a replay.
-func (kindDomain StrategyScriptMarketDataKindDomain) RequireReplayableAs(expected market.MarketDataKindVo) error {
+// CheckReplayableAs is CheckRunnableAs worded for a replay.
+func (kindDomain StrategyScriptMarketDataKindDomain) CheckReplayableAs(expected market.MarketDataKindVo) error {
 	if kindDomain.marketDataKind.Value() == expected {
 		return nil
 	}

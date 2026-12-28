@@ -258,8 +258,8 @@ func (strategyScriptParametersDomain StrategyScriptParametersDomain) OrderFlowPr
 	return contractorderflow.OrderFlowPriceStepDomain{}, false
 }
 
-// RequireMarketDataKind refuses order flow on K candle scripts: spot bars have no footprint to give, and ignoring the declaration would let the author believe it did something.
-func (strategyScriptParametersDomain StrategyScriptParametersDomain) RequireMarketDataKind(
+// CheckMarketDataKind refuses order flow on K candle scripts: spot bars have no footprint to give, and ignoring the declaration would let the author believe it did something.
+func (strategyScriptParametersDomain StrategyScriptParametersDomain) CheckMarketDataKind(
 	marketDataKind market.MarketDataKindDomain,
 ) error {
 	if _, declaresOrderFlow := strategyScriptParametersDomain.OrderFlowPriceStep(); declaresOrderFlow &&

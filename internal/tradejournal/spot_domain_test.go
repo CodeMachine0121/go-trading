@@ -400,8 +400,8 @@ func TestSpotTradeMarketDomain(t *testing.T) {
 	}
 
 	t.Run("whole shares pass and crypto fractions pass", func(t *testing.T) {
-		assert.NoError(t, NewSpotTradeMarketDomain("taiwanStock").RequireQuantity(decimal.RequireFromString("1000")))
-		assert.NoError(t, NewSpotTradeMarketDomain("crypto").RequireQuantity(decimal.RequireFromString("0.05")))
+		assert.NoError(t, NewSpotTradeMarketDomain("taiwanStock").CheckQuantity(decimal.RequireFromString("1000")))
+		assert.NoError(t, NewSpotTradeMarketDomain("crypto").CheckQuantity(decimal.RequireFromString("0.05")))
 	})
 }
 

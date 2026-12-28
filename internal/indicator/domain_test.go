@@ -1090,7 +1090,7 @@ func TestASpotCalculationRefusesAnOrderFlowDeclaration(t *testing.T) {
 		requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 	require.NoError(t, validationError)
 
-	spotError := calculationDomain.RequireSpotParameters()
+	spotError := calculationDomain.CheckSpotParameters()
 
 	require.ErrorIs(t, spotError, ErrIndicatorCalculationValidation)
 	assert.Contains(t, spotError.Error(), orderFlowOnlyForContracts)
@@ -1108,7 +1108,7 @@ func TestASpotCalculationWithoutOrderFlowPasses(t *testing.T) {
 		requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 	require.NoError(t, validationError)
 
-	assert.NoError(t, calculationDomain.RequireSpotParameters())
+	assert.NoError(t, calculationDomain.CheckSpotParameters())
 }
 
 func reachStretch(reachDomain kcandle.IndicatorSourceReachDomain) [2]time.Time {

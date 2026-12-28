@@ -144,7 +144,7 @@ func NewReplaySignalSourceDomain(
 			"%w: %w", ErrBacktestValidation, applyError)
 	}
 
-	if kindError := parameters.RequireMarketDataKind(replayedMarketDataKind); kindError != nil {
+	if kindError := parameters.CheckMarketDataKind(replayedMarketDataKind); kindError != nil {
 		return ReplaySignalSourceDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
 	}
 

@@ -588,7 +588,7 @@ func TestASpotReplayRefusesAnOrderFlowDeclaration(t *testing.T) {
 	backtestDomain, validationError := NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 	require.NoError(t, validationError)
 
-	spotError := backtestDomain.RequireSpotParameters()
+	spotError := backtestDomain.CheckSpotParameters()
 
 	require.ErrorIs(t, spotError, ErrBacktestValidation)
 	assert.Contains(t, spotError.Error(), orderFlowOnlyForContracts)

@@ -42,7 +42,7 @@ func NewContractBacktestDomain(
 		return ContractBacktestDomain{}, backtestError
 	}
 
-	if reachError := backtestDomain.requireOrderFlowReach(backtestDomain.Parameters()); reachError != nil {
+	if reachError := backtestDomain.checkOrderFlowReach(backtestDomain.Parameters()); reachError != nil {
 		return ContractBacktestDomain{}, reachError
 	}
 

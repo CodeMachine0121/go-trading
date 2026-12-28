@@ -582,6 +582,6 @@ func TestSymbolScreeningRunWordsWhyItFailed(t *testing.T) {
 }
 
 func TestSymbolScreeningAdmissionAllowsOneActiveRunPerAdministrator(t *testing.T) {
-	assert.NoError(t, NewSymbolScreeningAdmissionDomain().Admit(0))
-	assert.ErrorIs(t, NewSymbolScreeningAdmissionDomain().Admit(1), ErrSymbolScreeningRunAlreadyActive)
+	assert.NoError(t, NewSymbolScreeningAdmissionDomain().CheckActiveCount(0))
+	assert.ErrorIs(t, NewSymbolScreeningAdmissionDomain().CheckActiveCount(1), ErrSymbolScreeningRunAlreadyActive)
 }

@@ -100,7 +100,7 @@ func (profileDomain SymbolScreeningProfileDomain) AcceptScript(runnableScript st
 	if usageError != nil {
 		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, usageError)
 	}
-	if calculationError := usage.RequireCalculation("用於篩選"); calculationError != nil {
+	if calculationError := usage.CheckCalculation("用於篩選"); calculationError != nil {
 		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, calculationError)
 	}
 	parameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(runnableScript.Parameters)

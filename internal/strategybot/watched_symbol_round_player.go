@@ -33,7 +33,7 @@ func (player watchedSymbolRoundPlayer) play(
 			reference = StrategyBotReferencePriceDto{Price: newestCandle.Close, Time: newestCandle.OpenTime, Known: true}
 		}
 
-		if staleError := round.RequireCurrentMarket(reference, player.now()); staleError != nil {
+		if staleError := round.CheckCurrentMarket(reference, player.now()); staleError != nil {
 			log.Printf("%s: round skipped: %v", round.Subject(), staleError)
 
 			return round.Failed(staleError)

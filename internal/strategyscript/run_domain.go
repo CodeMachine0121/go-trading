@@ -86,9 +86,9 @@ func (strategyScriptAccessDomain StrategyScriptAccessDomain) IsAdoptedFromMarket
 	return strategyScriptAccessDomain.strategyScript.IsAdoptedFromMarketplace
 }
 
-// RequireRewritable guards rewriting and publishing: only the owner's own work, never a marketplace copy, whose
+// CheckRewritable guards rewriting and publishing: only the owner's own work, never a marketplace copy, whose
 // algorithm stays its author's.
-func (strategyScriptAccessDomain StrategyScriptAccessDomain) RequireRewritable(refusal error) error {
+func (strategyScriptAccessDomain StrategyScriptAccessDomain) CheckRewritable(refusal error) error {
 	if ownershipError := strategyScriptAccessDomain.RequireOwnership(); ownershipError != nil {
 		return ownershipError
 	}
@@ -104,7 +104,7 @@ func (strategyScriptAccessDomain StrategyScriptAccessDomain) RequireRewritable(r
 func (strategyScriptAccessDomain StrategyScriptAccessDomain) RewrittenAs(
 	writeDto StrategyScriptWriteDto,
 ) (StrategyScriptDomain, error) {
-	if rewritableError := strategyScriptAccessDomain.RequireRewritable(
+	if rewritableError := strategyScriptAccessDomain.CheckRewritable(
 		StrategyScriptFromMarketplaceNotRewritable()); rewritableError != nil {
 		return StrategyScriptDomain{}, rewritableError
 	}

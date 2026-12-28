@@ -118,7 +118,7 @@ func (backtestRunUseCase *BacktestRunUseCase) Submit(
 			if countError != nil {
 				return countError
 			}
-			if admitError := backtestRunUseCase.admission.Admit(activeCount); admitError != nil {
+			if admitError := backtestRunUseCase.admission.CheckActiveCount(activeCount); admitError != nil {
 				return admitError
 			}
 

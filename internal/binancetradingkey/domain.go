@@ -187,8 +187,8 @@ func (tradableMarketsDomain TradableMarketsDomain) Covers(tradableMarket market.
 	}
 }
 
-// RequireCovering refuses a bot kind these markets cannot trade; blank kinds are spot, as every bot stored before kinds existed is a spot bot.
-func (tradableMarketsDomain TradableMarketsDomain) RequireCovering(botMarketDataKind string) error {
+// CheckCovering refuses a bot kind these markets cannot trade; blank kinds are spot, as every bot stored before kinds existed is a spot bot.
+func (tradableMarketsDomain TradableMarketsDomain) CheckCovering(botMarketDataKind string) error {
 	if market.MarketDataKindVo(botMarketDataKind) == market.MarketDataKindContractKCandle {
 		if !tradableMarketsDomain.contractTradingEnabled {
 			return ErrBinanceTradingKeyWithoutContractTrading

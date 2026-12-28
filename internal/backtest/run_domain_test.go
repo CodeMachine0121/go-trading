@@ -289,7 +289,7 @@ func TestBacktestRunAdmissionCapsWhatOneOwnerHasQueuedOrRunning(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			err := NewBacktestRunAdmissionDomain(testCase.ownerActiveLimit).Admit(testCase.ownerActiveCount)
+			err := NewBacktestRunAdmissionDomain(testCase.ownerActiveLimit).CheckActiveCount(testCase.ownerActiveCount)
 
 			if !testCase.expectedRefused {
 				assert.NoError(t, err)

@@ -53,7 +53,7 @@ func TestStrategyBotAutoOrderDomainRequireEnableable(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			err := NewStrategyBotAutoOrderDomain(
 				StrategyBot{MarketDataKind: testCase.marketDataKind},
-			).RequireEnableable(testCase.keyStatus)
+			).CheckEnableable(testCase.keyStatus)
 
 			if testCase.expectedError == nil {
 				require.NoError(t, err)
@@ -87,7 +87,7 @@ func TestTradableMarketsDomainRequireCovering(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			err := NewStrategyBotAutoOrderDomain(StrategyBot{MarketDataKind: testCase.botKind}).
-				RequireEnableable(binancetradingkey.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: testCase.tradableMarkets})
+				CheckEnableable(binancetradingkey.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: testCase.tradableMarkets})
 
 			if testCase.expectedMessage == "" {
 				assert.NoError(t, err)

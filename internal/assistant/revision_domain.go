@@ -12,8 +12,8 @@ type AssistantPendingRevisionDomain struct {
 	assistantPendingRevision AssistantPendingRevision
 }
 
-// RequireActionableBy checks ownership before state, so probing someone else's proposal reads as not found rather than handled.
-func (assistantPendingRevisionDomain AssistantPendingRevisionDomain) RequireActionableBy(viewerID uint) error {
+// CheckActionableBy checks ownership before state, so probing someone else's proposal reads as not found rather than handled.
+func (assistantPendingRevisionDomain AssistantPendingRevisionDomain) CheckActionableBy(viewerID uint) error {
 	if viewerID == 0 || assistantPendingRevisionDomain.assistantPendingRevision.OwnerID != viewerID {
 		return AssistantPendingRevisionNotFound(assistantPendingRevisionDomain.assistantPendingRevision.ID)
 	}
@@ -26,8 +26,8 @@ func (assistantPendingRevisionDomain AssistantPendingRevisionDomain) RequireActi
 	return nil
 }
 
-// RequireUnchangedSince compares instants, not representations, since the store may hand back another location.
-func (assistantPendingRevisionDomain AssistantPendingRevisionDomain) RequireUnchangedSince(
+// CheckUnchangedSince compares instants, not representations, since the store may hand back another location.
+func (assistantPendingRevisionDomain AssistantPendingRevisionDomain) CheckUnchangedSince(
 	subjectUpdatedAt time.Time,
 ) error {
 	if !assistantPendingRevisionDomain.assistantPendingRevision.SubjectUpdatedAt.Equal(subjectUpdatedAt) {

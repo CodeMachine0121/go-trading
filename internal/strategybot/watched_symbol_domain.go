@@ -26,8 +26,8 @@ func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) IsHalted() bool {
 	return StrategyBotHaltReasonVo(watchedSymbolDomain.watchedSymbol.HaltReason) != StrategyBotHaltNone
 }
 
-// RequireRemovable refuses dropping a symbol that still holds what auto orders opened, or has an auto order not yet done: once dropped, nothing would close or guard it.
-func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) RequireRemovable(hasUnsettledAutoOrder bool) error {
+// CheckRemovable refuses dropping a symbol that still holds what auto orders opened, or has an auto order not yet done: once dropped, nothing would close or guard it.
+func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) CheckRemovable(hasUnsettledAutoOrder bool) error {
 	direction := position.TargetPositionVo(watchedSymbolDomain.watchedSymbol.AutoOrderPositionDirection)
 	if direction != "" && direction != position.TargetPositionFlat {
 		return fmt.Errorf("%w: %s 還有機器人持倉，要先讓它空手才能移除",
@@ -42,8 +42,8 @@ func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) RequireRemovable(hasUn
 	return nil
 }
 
-// RequireFlatForDirectionChange refuses a new trading direction while this symbol holds what auto orders opened or has an auto order not yet done: the new direction could leave it with nothing that closes it.
-func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) RequireFlatForDirectionChange(hasUnsettledAutoOrder bool) error {
+// CheckFlatForDirectionChange refuses a new trading direction while this symbol holds what auto orders opened or has an auto order not yet done: the new direction could leave it with nothing that closes it.
+func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) CheckFlatForDirectionChange(hasUnsettledAutoOrder bool) error {
 	direction := position.TargetPositionVo(watchedSymbolDomain.watchedSymbol.AutoOrderPositionDirection)
 	if direction != "" && direction != position.TargetPositionFlat {
 		return fmt.Errorf("%w: %s 還有機器人持倉，要先讓它空手才能改交易方向",

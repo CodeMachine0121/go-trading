@@ -111,7 +111,7 @@ func (backtestSubmissionUseCase *BacktestSubmissionUseCase) resolveReplayable(
 		return strategyscript.RunnableStrategyScriptDto{}, kindError
 	}
 	if mismatchError := strategyscript.NewStrategyScriptMarketDataKindDomain(marketDataKind).
-		RequireReplayableAs(replayedMarketDataKind); mismatchError != nil {
+		CheckReplayableAs(replayedMarketDataKind); mismatchError != nil {
 		return strategyscript.RunnableStrategyScriptDto{}, mismatchError
 	}
 
@@ -119,7 +119,7 @@ func (backtestSubmissionUseCase *BacktestSubmissionUseCase) resolveReplayable(
 	if usageError != nil {
 		return strategyscript.RunnableStrategyScriptDto{}, usageError
 	}
-	if calculationError := usage.RequireCalculation("回測"); calculationError != nil {
+	if calculationError := usage.CheckCalculation("回測"); calculationError != nil {
 		return strategyscript.RunnableStrategyScriptDto{}, calculationError
 	}
 
@@ -166,7 +166,7 @@ func (backtestUseCase *BacktestUseCase) ValidateBacktest(requestDto BacktestRequ
 		return validationError
 	}
 
-	return backtestDomain.RequireSpotParameters()
+	return backtestDomain.CheckSpotParameters()
 }
 
 func (backtestUseCase *BacktestUseCase) ValidateTradingStrategyBacktest(
@@ -243,7 +243,7 @@ func (backtestUseCase *BacktestUseCase) replayScript(
 	if validationError != nil {
 		return BacktestReplayDomain{}, validationError
 	}
-	if kindError := backtestDomain.RequireSpotParameters(); kindError != nil {
+	if kindError := backtestDomain.CheckSpotParameters(); kindError != nil {
 		return BacktestReplayDomain{}, kindError
 	}
 

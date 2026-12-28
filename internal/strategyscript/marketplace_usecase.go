@@ -34,7 +34,7 @@ func (strategyScriptMarketplaceUseCase *StrategyScriptMarketplaceUseCase) Publis
 	}
 
 	if rewritableError := NewStrategyScriptAccessDomain(strategyScript, ownerID, false).
-		RequireRewritable(StrategyScriptFromMarketplaceNotRepublishable()); rewritableError != nil {
+		CheckRewritable(StrategyScriptFromMarketplaceNotRepublishable()); rewritableError != nil {
 		return rewritableError
 	}
 

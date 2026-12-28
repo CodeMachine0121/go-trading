@@ -23,8 +23,8 @@ func (autoOrderDomain StrategyBotAutoOrderDomain) IsEnabled() bool {
 	return autoOrderDomain.bot.AutoOrderEnabled
 }
 
-// RequireEnableable checks that a key exists before checking its markets, since without a key the markets question has no answer.
-func (autoOrderDomain StrategyBotAutoOrderDomain) RequireEnableable(
+// CheckEnableable checks that a key exists before checking its markets, since without a key the markets question has no answer.
+func (autoOrderDomain StrategyBotAutoOrderDomain) CheckEnableable(
 	binanceTradingKeyStatus binancetradingkey.BinanceTradingKeyStatusDto,
 ) error {
 	if !binanceTradingKeyStatus.Configured {
@@ -33,7 +33,7 @@ func (autoOrderDomain StrategyBotAutoOrderDomain) RequireEnableable(
 	}
 
 	if marketError := binancetradingkey.NewTradableMarketsDomainOf(binanceTradingKeyStatus.TradableMarkets).
-		RequireCovering(autoOrderDomain.bot.MarketDataKind); marketError != nil {
+		CheckCovering(autoOrderDomain.bot.MarketDataKind); marketError != nil {
 		return fmt.Errorf("%w: %w", ErrStrategyBotAutoOrderMarketNotCovered, marketError)
 	}
 

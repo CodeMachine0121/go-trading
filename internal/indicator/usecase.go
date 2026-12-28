@@ -91,7 +91,7 @@ func (indicatorCalculationUseCase *IndicatorCalculationUseCase) resolveRunnable(
 			return IndicatorCalculationRequestDto{}, strategyscript.StrategyScriptAuthorshipDomain{}, kindError
 		}
 		if mismatchError := strategyscript.NewStrategyScriptMarketDataKindDomain(marketDataKind).
-			RequireRunnableAs(fedMarketDataKind); mismatchError != nil {
+			CheckRunnableAs(fedMarketDataKind); mismatchError != nil {
 			return IndicatorCalculationRequestDto{}, strategyscript.StrategyScriptAuthorshipDomain{}, mismatchError
 		}
 

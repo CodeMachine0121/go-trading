@@ -152,7 +152,7 @@ func NewBacktestRunAdmissionDomain(ownerActiveLimit int) BacktestRunAdmissionDom
 	return BacktestRunAdmissionDomain{ownerActiveLimit: ownerActiveLimit}
 }
 
-func (admissionDomain BacktestRunAdmissionDomain) Admit(ownerActiveCount int) error {
+func (admissionDomain BacktestRunAdmissionDomain) CheckActiveCount(ownerActiveCount int) error {
 	if ownerActiveCount >= admissionDomain.ownerActiveLimit {
 		return &backtestRunOwnerLimitError{limit: admissionDomain.ownerActiveLimit}
 	}

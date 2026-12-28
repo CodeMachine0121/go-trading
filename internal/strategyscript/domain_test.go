@@ -281,7 +281,7 @@ func TestStrategyScriptUsageDomainLetsOnlyCalculationScriptsCompute(t *testing.T
 			usage, parseError := NewStrategyScriptUsageDomain(testCase.declared)
 			require.NoError(t, parseError)
 
-			calculationError := usage.RequireCalculation("當信號來源")
+			calculationError := usage.CheckCalculation("當信號來源")
 
 			if !testCase.expectRefuse {
 				assert.NoError(t, calculationError)
@@ -339,7 +339,7 @@ func TestStrategyScriptMarketDataKindDomainRefusesToRunWhereTheOtherKindOfMarket
 			marketDataKind, declarationError := market.NewMarketDataKindDomain(testCase.declared)
 			require.NoError(t, declarationError)
 
-			mismatchError := NewStrategyScriptMarketDataKindDomain(marketDataKind).RequireRunnableAs(testCase.expected)
+			mismatchError := NewStrategyScriptMarketDataKindDomain(marketDataKind).CheckRunnableAs(testCase.expected)
 
 			require.ErrorIs(t, mismatchError, ErrStrategyScriptMarketDataKindMismatch)
 			assert.Contains(t, mismatchError.Error(), testCase.expectedWords)
@@ -351,7 +351,7 @@ func TestStrategyScriptMarketDataKindDomainRunsWhereItsOwnKindOfMarketIsHandedOv
 	marketDataKind, declarationError := market.NewMarketDataKindDomain("")
 	require.NoError(t, declarationError)
 
-	assert.NoError(t, NewStrategyScriptMarketDataKindDomain(marketDataKind).RequireRunnableAs(market.MarketDataKindKCandle))
+	assert.NoError(t, NewStrategyScriptMarketDataKindDomain(marketDataKind).CheckRunnableAs(market.MarketDataKindKCandle))
 }
 
 func TestNewIndicatorResultTypeDomainReadsWhatWasDeclared(t *testing.T) {
@@ -450,9 +450,9 @@ func TestAScriptIsReplayableOnlyOverTheKindItEats(t *testing.T) {
 	contractKind, err := market.NewMarketDataKindDomain("contractKCandle")
 	require.NoError(t, err)
 
-	assert.NoError(t, NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(market.MarketDataKindContractKCandle))
+	assert.NoError(t, NewStrategyScriptMarketDataKindDomain(contractKind).CheckReplayableAs(market.MarketDataKindContractKCandle))
 
-	mismatch := NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(market.MarketDataKindKCandle)
+	mismatch := NewStrategyScriptMarketDataKindDomain(contractKind).CheckReplayableAs(market.MarketDataKindKCandle)
 	require.ErrorIs(t, mismatch, ErrStrategyScriptMarketDataKindMismatch)
 	assert.Contains(t, mismatch.Error(), "吃的是合約行情")
 }

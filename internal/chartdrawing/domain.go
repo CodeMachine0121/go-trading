@@ -245,7 +245,7 @@ func NewChartDrawingDomain(
 		return ChartDrawingDomain{}, kindError
 	}
 
-	if anchorCountError := kind.RequireAnchorCount(len(anchorDtos)); anchorCountError != nil {
+	if anchorCountError := kind.CheckAnchorCount(len(anchorDtos)); anchorCountError != nil {
 		return ChartDrawingDomain{}, anchorCountError
 	}
 
@@ -338,8 +338,8 @@ func (chartDrawingKindDomain ChartDrawingKindDomain) Value() ChartDrawingKindVo 
 	return chartDrawingKindDomain.entry.value
 }
 
-// RequireAnchorCount names the kind in its own words so the refusal reads like the chart's toolbar.
-func (chartDrawingKindDomain ChartDrawingKindDomain) RequireAnchorCount(givenCount int) error {
+// CheckAnchorCount names the kind in its own words so the refusal reads like the chart's toolbar.
+func (chartDrawingKindDomain ChartDrawingKindDomain) CheckAnchorCount(givenCount int) error {
 	entry := chartDrawingKindDomain.entry
 	if givenCount >= entry.minimumAnchorCount && givenCount <= entry.maximumAnchorCount {
 		return nil
@@ -353,7 +353,7 @@ func (chartDrawingKindDomain ChartDrawingKindDomain) RequireAnchorCount(givenCou
 		entry.label, entry.minimumAnchorCount, entry.maximumAnchorCount, givenCount)
 }
 
-func (chartDrawingKindDomain ChartDrawingKindDomain) RequireAssistantDrawable() error {
+func (chartDrawingKindDomain ChartDrawingKindDomain) CheckAssistantDrawable() error {
 	if chartDrawingKindDomain.entry.drawnByHandOnly {
 		return fmt.Errorf("%s只能由使用者手畫，助手不能畫", chartDrawingKindDomain.entry.label)
 	}

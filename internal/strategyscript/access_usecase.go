@@ -85,7 +85,7 @@ func (accessUseCase *StrategyScriptAccessUseCase) ResolveOwnedCalculationScript(
 	if usageError != nil {
 		return RunnableStrategyScriptDto{}, usageError
 	}
-	if calculationError := usage.RequireCalculation("當信號來源"); calculationError != nil {
+	if calculationError := usage.CheckCalculation("當信號來源"); calculationError != nil {
 		return RunnableStrategyScriptDto{}, calculationError
 	}
 

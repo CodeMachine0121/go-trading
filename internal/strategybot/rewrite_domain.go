@@ -20,7 +20,7 @@ func NewStrategyBotRewriteDomain(storedBot StrategyBot) StrategyBotRewriteDomain
 
 // Retaining fills in what a rewrite may not change or leaves out, so renaming a bot never turns it around or silences it; it refuses a running bot and a switch of market data kind.
 func (rewriteDomain StrategyBotRewriteDomain) Retaining(writeDto StrategyBotWriteDto) (StrategyBotWriteDto, error) {
-	if editableError := rewriteDomain.runState.RequireEditable(); editableError != nil {
+	if editableError := rewriteDomain.runState.CheckEditable(); editableError != nil {
 		return StrategyBotWriteDto{}, editableError
 	}
 
@@ -50,9 +50,9 @@ func (rewriteDomain StrategyBotRewriteDomain) Retaining(writeDto StrategyBotWrit
 	return writeDto, nil
 }
 
-// RequireAllowing refuses to rewrite a running bot, or to turn one around while its auto orders are on. Asked on the locked bot, since either may have been switched on meanwhile.
-func (rewriteDomain StrategyBotRewriteDomain) RequireAllowing(rewrittenBot StrategyBotDomain) error {
-	if editableError := rewriteDomain.runState.RequireEditable(); editableError != nil {
+// CheckAllowing refuses to rewrite a running bot, or to turn one around while its auto orders are on. Asked on the locked bot, since either may have been switched on meanwhile.
+func (rewriteDomain StrategyBotRewriteDomain) CheckAllowing(rewrittenBot StrategyBotDomain) error {
+	if editableError := rewriteDomain.runState.CheckEditable(); editableError != nil {
 		return editableError
 	}
 
@@ -94,10 +94,10 @@ func (rewriteDomain StrategyBotWatchedSymbolRewriteDomain) Symbol() string {
 	return rewriteDomain.watchedSymbol.Symbol()
 }
 
-func (rewriteDomain StrategyBotWatchedSymbolRewriteDomain) RequireAllowed(hasUnsettledAutoOrder bool) error {
+func (rewriteDomain StrategyBotWatchedSymbolRewriteDomain) CheckAllowed(hasUnsettledAutoOrder bool) error {
 	if rewriteDomain.isDropped {
-		return rewriteDomain.watchedSymbol.RequireRemovable(hasUnsettledAutoOrder)
+		return rewriteDomain.watchedSymbol.CheckRemovable(hasUnsettledAutoOrder)
 	}
 
-	return rewriteDomain.watchedSymbol.RequireFlatForDirectionChange(hasUnsettledAutoOrder)
+	return rewriteDomain.watchedSymbol.CheckFlatForDirectionChange(hasUnsettledAutoOrder)
 }

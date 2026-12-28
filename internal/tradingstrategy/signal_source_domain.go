@@ -54,9 +54,9 @@ func NewTradingStrategySignalSourcesDomain(
 	return TradingStrategySignalSourcesDomain{sources: settledSources, labels: labels}, nil
 }
 
-// RequireMarketDataKind refuses, by name, a source whose script reads a different kind of
+// CheckMarketDataKind refuses, by name, a source whose script reads a different kind of
 // market than the trading strategy.
-func (tradingStrategySignalSourcesDomain TradingStrategySignalSourcesDomain) RequireMarketDataKind(
+func (tradingStrategySignalSourcesDomain TradingStrategySignalSourcesDomain) CheckMarketDataKind(
 	marketDataKind market.MarketDataKindDomain,
 ) error {
 	for _, signalSource := range tradingStrategySignalSourcesDomain.sources {
@@ -165,7 +165,7 @@ func (sourceDomain TradingStrategySignalSourceDomain) CheckScript() error {
 			"%w: 信號來源 %q 指名的那支策略腳本的用途不對：%w", ErrTradingStrategyValidation, label, usageError)
 	}
 
-	if calculationError := declaredUsage.RequireCalculation("當信號來源"); calculationError != nil {
+	if calculationError := declaredUsage.CheckCalculation("當信號來源"); calculationError != nil {
 		return fmt.Errorf(
 			"%w: 信號來源 %q：%w", ErrTradingStrategyValidation, label, calculationError)
 	}

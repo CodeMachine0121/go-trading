@@ -327,9 +327,9 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) CandleCount() int {
 	return indicatorCalculationDomain.candleCount
 }
 
-// RequireSpotParameters refuses an order flow declaration on a spot calculation, whose bars carry no footprint; the contract calculation never asks.
-func (indicatorCalculationDomain IndicatorCalculationDomain) RequireSpotParameters() error {
-	if kindError := indicatorCalculationDomain.parameters.RequireMarketDataKind(
+// CheckSpotParameters refuses an order flow declaration on a spot calculation, whose bars carry no footprint; the contract calculation never asks.
+func (indicatorCalculationDomain IndicatorCalculationDomain) CheckSpotParameters() error {
+	if kindError := indicatorCalculationDomain.parameters.CheckMarketDataKind(
 		market.NewSpotMarketDataKindDomain()); kindError != nil {
 		return fmt.Errorf("%w: %w", ErrIndicatorCalculationValidation, kindError)
 	}

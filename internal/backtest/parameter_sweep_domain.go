@@ -47,15 +47,15 @@ func NewParameterSweepDomain(
 	sweepDomain := ParameterSweepDomain{kind: kind, request: request, axes: axes}
 	for _, axis := range axes {
 		if maximumCellCount > 0 && axis.ValueCount().GreaterThan(decimal.NewFromInt(int64(maximumCellCount))) {
-			return ParameterSweepDomain{}, sweepDomain.RequireWithin(maximumCellCount)
+			return ParameterSweepDomain{}, sweepDomain.CheckCellCount(maximumCellCount)
 		}
 	}
 
 	return sweepDomain, nil
 }
 
-// RequireWithin refuses more cells than maximumCellCount, naming both; it is judged after every value, so a sweep with a bad value hears about the value first.
-func (sweepDomain ParameterSweepDomain) RequireWithin(maximumCellCount int) error {
+// CheckCellCount refuses more cells than maximumCellCount, naming both; it is judged after every value, so a sweep with a bad value hears about the value first.
+func (sweepDomain ParameterSweepDomain) CheckCellCount(maximumCellCount int) error {
 	cellCount := decimal.NewFromInt(1)
 	for _, axis := range sweepDomain.axes {
 		cellCount = cellCount.Mul(axis.ValueCount())

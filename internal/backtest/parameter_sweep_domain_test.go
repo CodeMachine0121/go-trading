@@ -201,7 +201,7 @@ func TestParameterSweepCountsItsCellsAgainstTheMaximum(t *testing.T) {
 				}}, 100)
 			require.NoError(t, err)
 
-			withinError := sweepDomain.RequireWithin(100)
+			withinError := sweepDomain.CheckCellCount(100)
 
 			if testCase.expectedReasons != nil {
 				require.ErrorIs(t, withinError, ErrParameterSweepInvalid)

@@ -111,14 +111,14 @@ func (strategyBotDomain StrategyBotDomain) ChangesTradingDirectionOf(storedBot S
 	return strategyBotDomain.tradingDirection.Differs(storedBot.ContractTradingMode)
 }
 
-// RequireFollowing refuses a trading strategy written for a different market data kind than this bot's.
-func (strategyBotDomain StrategyBotDomain) RequireFollowing(tradingStrategyMarketDataKind string) error {
+// CheckFollowing refuses a trading strategy written for a different market data kind than this bot's.
+func (strategyBotDomain StrategyBotDomain) CheckFollowing(tradingStrategyMarketDataKind string) error {
 	tradingStrategyKind, kindError := market.NewMarketDataKindDomain(tradingStrategyMarketDataKind)
 	if kindError != nil {
 		return fmt.Errorf("%w: %w", ErrStrategyBotValidation, kindError)
 	}
 
-	return NewStrategyBotMarketDataKindDomain(strategyBotDomain.marketDataKind).RequireFollowing(tradingStrategyKind)
+	return NewStrategyBotMarketDataKindDomain(strategyBotDomain.marketDataKind).CheckFollowing(tradingStrategyKind)
 }
 
 // WatchesContracts reports whether this bot trades perpetual contract bars.

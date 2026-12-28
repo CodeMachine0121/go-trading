@@ -37,7 +37,7 @@ func (sweepUseCase *BacktestParameterSweepUseCase) ValidateSweep(
 
 	trials := sweepDomain.AxisValueTrials()
 	// The combinations are listed only once they fit the cap.
-	cellCountError := sweepDomain.RequireWithin(sweepUseCase.maximumCellCount)
+	cellCountError := sweepDomain.CheckCellCount(sweepUseCase.maximumCellCount)
 	if cellCountError == nil {
 		trials = append(trials, sweepDomain.CombinationTrials()...)
 	}

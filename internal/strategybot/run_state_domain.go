@@ -35,8 +35,8 @@ func (strategyBotRunStateDomain StrategyBotRunStateDomain) IsDueAt(dueAt time.Ti
 	return strategyBotRunStateDomain.bot.NextRunAt.UTC().Equal(dueAt.UTC())
 }
 
-// RequireEditable refuses editing a running bot so every round uses a well-defined version.
-func (strategyBotRunStateDomain StrategyBotRunStateDomain) RequireEditable() error {
+// CheckEditable refuses editing a running bot so every round uses a well-defined version.
+func (strategyBotRunStateDomain StrategyBotRunStateDomain) CheckEditable() error {
 	if !strategyBotRunStateDomain.IsRunning() {
 		return nil
 	}
@@ -45,8 +45,8 @@ func (strategyBotRunStateDomain StrategyBotRunStateDomain) RequireEditable() err
 		"%w: 這台機器人正在執行中，要先停止它才改得動", ErrStrategyBotRunning)
 }
 
-// RequireStartable refuses a bot with no delivery setting (it would reach nobody) or one past the running limit (no other bot is stopped to make room).
-func (strategyBotRunStateDomain StrategyBotRunStateDomain) RequireStartable(
+// CheckStartable refuses a bot with no delivery setting (it would reach nobody) or one past the running limit (no other bot is stopped to make room).
+func (strategyBotRunStateDomain StrategyBotRunStateDomain) CheckStartable(
 	hasDeliverySetting bool, runningBotCount int,
 ) error {
 	if !hasDeliverySetting {

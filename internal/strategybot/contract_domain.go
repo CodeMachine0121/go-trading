@@ -39,8 +39,8 @@ func NewContractStrategyBotMarketDomain(
 	}
 }
 
-// Admit refuses an unwatched contract or leverage above the ladder's ceiling, using the same wording as a contract replay; no ladder means no ceiling.
-func (contractMarketDomain ContractStrategyBotMarketDomain) Admit(leverage decimal.Decimal) error {
+// CheckLeverage refuses an unwatched contract or leverage above the ladder's ceiling, using the same wording as a contract replay; no ladder means no ceiling.
+func (contractMarketDomain ContractStrategyBotMarketDomain) CheckLeverage(leverage decimal.Decimal) error {
 	if !contractMarketDomain.isWatched {
 		return fmt.Errorf(
 			"%w: %s 不在合約追蹤名單上，系統沒有在收它的合約行情——請先把它加進合約追蹤名單",

@@ -159,7 +159,7 @@ func (recordDomain *SpotTradeRecordDomain) RemoveFill(fillID uint, now time.Time
 func (recordDomain *SpotTradeRecordDomain) settle(fills []SpotTradeFill, now time.Time) error {
 	marketDomain := recordDomain.MarketDomain()
 	for _, fill := range fills {
-		if quantityError := marketDomain.RequireQuantity(fill.Quantity); quantityError != nil {
+		if quantityError := marketDomain.CheckQuantity(fill.Quantity); quantityError != nil {
 			return quantityError
 		}
 	}

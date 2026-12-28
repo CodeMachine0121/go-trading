@@ -160,7 +160,7 @@ func (botUseCase *StrategyBotUseCase) UpdateStrategyBot(
 			}
 
 			rewrite := NewStrategyBotRewriteDomain(lockedBot)
-			if refusal := rewrite.RequireAllowing(strategyBotDomain); refusal != nil {
+			if refusal := rewrite.CheckAllowing(strategyBotDomain); refusal != nil {
 				return refusal
 			}
 
@@ -170,7 +170,7 @@ func (botUseCase *StrategyBotUseCase) UpdateStrategyBot(
 				if unsettledError != nil {
 					return unsettledError
 				}
-				if refusal := watchedSymbolRewrite.RequireAllowed(hasUnsettledAutoOrder); refusal != nil {
+				if refusal := watchedSymbolRewrite.CheckAllowed(hasUnsettledAutoOrder); refusal != nil {
 					return refusal
 				}
 			}
@@ -231,7 +231,7 @@ func (botUseCase *StrategyBotUseCase) StartStrategyBot(
 		return StrategyBotDto{}, countError
 	}
 
-	if startableError := runState.RequireStartable(deliverySetting.Configured, runningBotCount); startableError != nil {
+	if startableError := runState.CheckStartable(deliverySetting.Configured, runningBotCount); startableError != nil {
 		return StrategyBotDto{}, startableError
 	}
 
@@ -286,7 +286,7 @@ func (botUseCase *StrategyBotUseCase) EnableAutoOrder(
 	}
 
 	autoOrder := NewStrategyBotAutoOrderDomain(storedBot)
-	if enableableError := autoOrder.RequireEnableable(binanceTradingKeyStatus); enableableError != nil {
+	if enableableError := autoOrder.CheckEnableable(binanceTradingKeyStatus); enableableError != nil {
 		return StrategyBotDto{}, enableableError
 	}
 	if autoOrder.IsEnabled() {
@@ -405,7 +405,7 @@ func (botUseCase *StrategyBotUseCase) settle(
 		return StrategyBotDomain{}, validationError
 	}
 
-	if followError := strategyBotDomain.RequireFollowing(
+	if followError := strategyBotDomain.CheckFollowing(
 		followedTradingStrategy.MarketDataKind); followError != nil {
 		return StrategyBotDomain{}, followError
 	}
@@ -430,7 +430,7 @@ func (botUseCase *StrategyBotUseCase) settle(
 
 		if admitError := NewContractStrategyBotMarketDomain(
 			symbol, contractTradingSymbol, isRegistered, maintenanceMarginTiers,
-		).Admit(strategyBotDomain.Leverage()); admitError != nil {
+		).CheckLeverage(strategyBotDomain.Leverage()); admitError != nil {
 			return StrategyBotDomain{}, admitError
 		}
 	}

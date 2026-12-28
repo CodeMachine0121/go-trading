@@ -84,7 +84,7 @@ func (runUseCase *SymbolScreeningRunUseCase) Submit(
 			if countError != nil {
 				return countError
 			}
-			if admitError := NewSymbolScreeningAdmissionDomain().Admit(activeCount); admitError != nil {
+			if admitError := NewSymbolScreeningAdmissionDomain().CheckActiveCount(activeCount); admitError != nil {
 				return admitError
 			}
 

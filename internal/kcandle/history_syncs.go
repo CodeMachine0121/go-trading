@@ -58,7 +58,7 @@ func (syncs *KCandleHistorySyncs[Run]) Start(executionContext context.Context, s
 		return notStarted, countError
 	}
 
-	if admitError := syncs.capacity.Admit(runningCount); admitError != nil {
+	if admitError := syncs.capacity.CheckRunningCount(runningCount); admitError != nil {
 		return notStarted, admitError
 	}
 

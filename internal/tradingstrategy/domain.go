@@ -97,7 +97,7 @@ func NewTradingStrategyDomain(writeDto TradingStrategyWriteDto) (TradingStrategy
 		return TradingStrategyDomain{}, sourcesError
 	}
 
-	if kindMismatch := signalSources.RequireMarketDataKind(marketDataKind); kindMismatch != nil {
+	if kindMismatch := signalSources.CheckMarketDataKind(marketDataKind); kindMismatch != nil {
 		return TradingStrategyDomain{}, kindMismatch
 	}
 

@@ -222,6 +222,6 @@ func TestTradableMarketsDomainNamesTheBotKindsToSwitchOff(t *testing.T) {
 func TestTradableMarketsDomainRefusesAMarketWithoutNamingTheBot(t *testing.T) {
 	noMarkets := NewTradableMarketsDomain(false, false)
 
-	assert.Equal(t, ErrBinanceTradingKeyWithoutSpotTrading, noMarkets.RequireCovering("kCandle"))
-	assert.Equal(t, ErrBinanceTradingKeyWithoutContractTrading, noMarkets.RequireCovering("contractKCandle"))
+	assert.Equal(t, ErrBinanceTradingKeyWithoutSpotTrading, noMarkets.CheckCovering("kCandle"))
+	assert.Equal(t, ErrBinanceTradingKeyWithoutContractTrading, noMarkets.CheckCovering("contractKCandle"))
 }

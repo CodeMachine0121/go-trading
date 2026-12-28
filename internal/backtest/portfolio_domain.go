@@ -138,8 +138,8 @@ func (portfolioDomain BacktestPortfolioDomain) SleeveRequest(symbolIndex int) Ba
 	return sleeveRequest
 }
 
-// RequireOneMarket takes each symbol's market in the portfolio's order; calendars and trading days could not be shared across two.
-func (portfolioDomain BacktestPortfolioDomain) RequireOneMarket(markets []market.MarketDomain) error {
+// CheckOneMarket takes each symbol's market in the portfolio's order; calendars and trading days could not be shared across two.
+func (portfolioDomain BacktestPortfolioDomain) CheckOneMarket(markets []market.MarketDomain) error {
 	for symbolIndex, market := range markets {
 		if market.Value() != markets[0].Value() {
 			return BacktestValidationFailure(BacktestPortfolioSymbolsField, fmt.Sprintf(

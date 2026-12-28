@@ -51,7 +51,7 @@ func (portfolioUseCase *BacktestPortfolioUseCase) ValidatePortfolioBacktest(
 		markets = append(markets, portfolioUseCase.marketCatalogDomain.MarketOf(registeredSymbol.Market))
 	}
 
-	return portfolio.RequireOneMarket(markets)
+	return portfolio.CheckOneMarket(markets)
 }
 
 // RunPortfolioBacktest gives up on the first symbol that cannot be replayed, naming it, since a portfolio missing one is a different portfolio.

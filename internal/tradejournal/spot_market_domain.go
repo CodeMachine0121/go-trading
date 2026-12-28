@@ -41,8 +41,8 @@ func (marketDomain SpotTradeMarketDomain) Currency() string {
 	return "USDT"
 }
 
-// RequireQuantity refuses part of a share, since Taiwan stock is counted in whole shares.
-func (marketDomain SpotTradeMarketDomain) RequireQuantity(quantity decimal.Decimal) error {
+// CheckQuantity refuses part of a share, since Taiwan stock is counted in whole shares.
+func (marketDomain SpotTradeMarketDomain) CheckQuantity(quantity decimal.Decimal) error {
 	if marketDomain.market == market.MarketTaiwanStock && !quantity.Equal(quantity.Truncate(0)) {
 		return fmt.Errorf("%w: 台股數量以股計，必須是整數", ErrSpotTradeValidation)
 	}

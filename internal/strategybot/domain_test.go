@@ -439,10 +439,10 @@ func TestStrategyBotRunStateStopAndHaltDifferOnlyInWhetherAnybodyHasToFixSomethi
 
 func TestStrategyBotRunStateRequireEditable(t *testing.T) {
 	assert.NoError(t,
-		NewStrategyBotRunStateDomain(aStoredBot(StrategyBotStopped)).RequireEditable())
+		NewStrategyBotRunStateDomain(aStoredBot(StrategyBotStopped)).CheckEditable())
 
 	editableError := NewStrategyBotRunStateDomain(
-		aStoredBot(StrategyBotRunning)).RequireEditable()
+		aStoredBot(StrategyBotRunning)).CheckEditable()
 
 	require.ErrorIs(t, editableError, ErrStrategyBotRunning)
 	assert.ErrorContains(t, editableError, "要先停止它才改得動")
@@ -480,7 +480,7 @@ func TestStrategyBotRunStateRequireStartable(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			startableError := NewStrategyBotRunStateDomain(
-				aStoredBot(StrategyBotStopped)).RequireStartable(
+				aStoredBot(StrategyBotStopped)).CheckStartable(
 				testCase.hasDeliverySetting, testCase.runningBotCount)
 
 			if testCase.expectedSentinel == nil {
@@ -578,7 +578,7 @@ func TestStrategyBotWatchedSymbolRequireRemovable(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			removableError := NewStrategyBotWatchedSymbolDomain(StrategyBotWatchedSymbol{
 				Symbol: "ETHUSDT", AutoOrderPositionDirection: string(testCase.positionDirection),
-			}).RequireRemovable(testCase.hasUnsettledAutoOrder)
+			}).CheckRemovable(testCase.hasUnsettledAutoOrder)
 
 			if testCase.expectedSentinel == nil {
 				assert.NoError(t, removableError)
@@ -1055,7 +1055,7 @@ func TestStrategyBotWatchedSymbolMustBeFlatForADirectionChange(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			flatError := NewStrategyBotWatchedSymbolDomain(StrategyBotWatchedSymbol{
 				Symbol: "BTCUSDT", AutoOrderPositionDirection: testCase.positionDirection,
-			}).RequireFlatForDirectionChange(testCase.hasUnsettledAutoOrder)
+			}).CheckFlatForDirectionChange(testCase.hasUnsettledAutoOrder)
 
 			if testCase.expectedError == nil {
 				assert.NoError(t, flatError)
