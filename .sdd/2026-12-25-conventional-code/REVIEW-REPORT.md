@@ -4388,6 +4388,14 @@ On `46fa5cda`, on top of `77cbbb24` (the suites ran on `aad30de9`; the one commi
 
 - Before the rebase the four packages ran 10 times with `-race`: green. Each commit builds, vets and passes the `-race` tests of the packages it touches, but the storage tests ran on the tip only.
 
+### Follow-up: a test of `backtest` that failed now and then
+
+- CI on `4d5ca0b6` failed in `TestEverySubmissionIsAnsweredReadAndRunTheSameWay`: `close of closed channel`. The fault is in the test's fixture and is older than the mock waves.
+- A run that ends at once frees its worker place, so the queue is looked at again. The fixture took that transaction for a second ending. `546637db` (test only) counts only a transaction that writes something.
+- With 50 ms added after each claim (overlay, not committed) the old fixture fails, also on `21c40670`, before the mocks moved; the new one passes. At normal speed 200 runs with `-race` pass, in four processes of 50.
+- Checks on `546637db`: static checks clean and `go test -race ./...` with storage passes. Acceptance passed on the third run (20 pass, 1 skip); the first two failed on a loaded machine that also went to sleep:
+  five journeys, then only `TestLiveFollowJourney`, whose stream ended early (`EOF`). The cause was not traced.
+
 ## Wave 34 — implementer
 
 - **Date:** 2026-12-27
