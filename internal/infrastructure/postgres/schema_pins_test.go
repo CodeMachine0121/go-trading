@@ -9,91 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm/schema"
-
-	"github.com/CodeMachine0121/go-trading/internal/assistant"
-	"github.com/CodeMachine0121/go-trading/internal/autoorder"
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
-	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
-	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
-	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/kcandle"
-	"github.com/CodeMachine0121/go-trading/internal/livefollow"
-	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
-	"github.com/CodeMachine0121/go-trading/internal/replica"
-	"github.com/CodeMachine0121/go-trading/internal/strategybot"
-	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
-	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
-	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
-	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
-	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
-	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// persistedEntities are all the entities the migrator syncs. No test compares the two lists, so an entity added there
-// has to be added here as well.
-var persistedEntities = []schema.Tabler{
-	&kcandle.KCandle{},
-	&kcandle.KCandleSummaryDay{},
-	&kcandle.KCandleSummary{},
-	&tradingsymbol.TradingSymbol{},
-	&strategyscript.StrategyScript{},
-	&strategyscript.StrategyScriptParameter{},
-	&assistant.Conversation{},
-	&assistant.AssistantTurn{},
-	&assistant.AssistantQueryRecord{},
-	&assistant.AssistantPendingRevision{},
-	&assistant.AssistantCreatedSubject{},
-	&user.User{},
-	&user.Session{},
-	&connectorauthorization.ConnectorClient{},
-	&connectorauthorization.ConnectorAuthorizationRequest{},
-	&connectorauthorization.ConnectorAuthorizationCode{},
-	&strategyscript.PublishedStrategyScript{},
-	&telegramdelivery.TelegramDelivery{},
-	&binancetradingkey.BinanceTradingKey{},
-	&tradingstrategy.TradingStrategy{},
-	&strategybot.StrategyBot{},
-	&strategybot.StrategyBotWatchedSymbol{},
-	&tradingstrategy.TradingStrategySignalSource{},
-	&tradingstrategy.TradingStrategySignalSourceParameterValue{},
-	&tradingstrategy.TradingStrategyConditionNode{},
-	&strategybot.StrategyBotRunRecord{},
-	&kcandle.KCandleHistorySyncRun{},
-	&contractkcandle.ContractKCandle{},
-	&contractkcandle.ContractKCandleSummaryDay{},
-	&contractkcandle.ContractKCandleSummary{},
-	&tradingsymbol.ContractTradingSymbol{},
-	&contractkcandle.ContractKCandleHistorySyncRun{},
-	&contractmarketdata.ContractFundingRateSettlement{},
-	&contractmarketdata.ContractPositionStatistic{},
-	&contractmarketdata.ContractMaintenanceMarginTier{},
-	&tradejournal.TradeJournalSetting{},
-	&tradejournal.TradeTag{},
-	&chartdrawing.ChartDrawingBoard{},
-	&tradejournal.ContractTradeRecord{},
-	&tradejournal.ContractTradeFill{},
-	&tradejournal.ContractTradeNote{},
-	&tradejournal.SpotTradeRecord{},
-	&tradejournal.SpotTradeFill{},
-	&tradejournal.SpotTradeNote{},
-	&replica.JobLeadershipLease{},
-	&pendingmessage.PendingMessage{},
-	&autoorder.ContractAutoOrder{},
-	&replica.ReplicaHeartbeat{},
-	&livefollow.LiveKCandleSnapshot{},
-	&backtest.BacktestRun{},
-	&backtest.BacktestRunResult{},
-	&symbolscreening.SymbolScreeningProfile{},
-	&symbolscreening.SymbolScreeningRun{},
-	&symbolscreening.SymbolScreeningCandidate{},
-	&symbolscreening.SymbolScreeningKCandle{},
-	&symbolscreening.SymbolScreeningFundingRateSettlement{},
-}
-
-func parsedEntity(t *testing.T, entity schema.Tabler) *schema.Schema {
+func parsedEntity(t *testing.T, entity any) *schema.Schema {
 	t.Helper()
 	// The same naming strategy the connection uses, since persistence configures none of its own.
 	entitySchema, err := schema.Parse(entity, &sync.Map{}, schema.NamingStrategy{IdentifierMaxLength: 63})
@@ -109,7 +27,7 @@ var pinnedName = regexp.MustCompile(`^[A-Za-z0-9_]+(,|$)`)
 // Without a pin the database name follows the Go name, so renaming a field would silently add an empty column, a second
 // index or a second foreign key. Each failure names the Entity.Field to pin.
 func TestSchemaPins_EveryColumnIndexAndForeignKeyHasAPinnedName(t *testing.T) {
-	for _, entity := range persistedEntities {
+	for _, entity := range migratedEntities {
 		entitySchema := parsedEntity(t, entity)
 
 		for _, field := range entitySchema.Fields {

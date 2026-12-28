@@ -28,7 +28,68 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// SchemaMigrator syncs the schema from the entities; the loose element type is required by GORM's AutoMigrate.
+// migratedEntities are every entity the migrator syncs, and so every entity the schema pins check; register a new
+// entity here. The loose element type is required by GORM's AutoMigrate.
+var migratedEntities = []any{
+	&kcandle.KCandle{},
+	&kcandle.KCandleSummaryDay{},
+	&kcandle.KCandleSummary{},
+	&tradingsymbol.TradingSymbol{},
+	&strategyscript.StrategyScript{},
+	&strategyscript.StrategyScriptParameter{},
+	&assistant.Conversation{},
+	&assistant.AssistantTurn{},
+	&assistant.AssistantQueryRecord{},
+	&assistant.AssistantPendingRevision{},
+	&assistant.AssistantCreatedSubject{},
+	&user.User{},
+	&user.Session{},
+	&connectorauthorization.ConnectorClient{},
+	&connectorauthorization.ConnectorAuthorizationRequest{},
+	&connectorauthorization.ConnectorAuthorizationCode{},
+	&strategyscript.PublishedStrategyScript{},
+	&telegramdelivery.TelegramDelivery{},
+	&binancetradingkey.BinanceTradingKey{},
+	&tradingstrategy.TradingStrategy{},
+	&strategybot.StrategyBot{},
+	&strategybot.StrategyBotWatchedSymbol{},
+	&tradingstrategy.TradingStrategySignalSource{},
+	&tradingstrategy.TradingStrategySignalSourceParameterValue{},
+	&tradingstrategy.TradingStrategyConditionNode{},
+	&strategybot.StrategyBotRunRecord{},
+	&kcandle.KCandleHistorySyncRun{},
+	&contractkcandle.ContractKCandle{},
+	&contractkcandle.ContractKCandleSummaryDay{},
+	&contractkcandle.ContractKCandleSummary{},
+	&tradingsymbol.ContractTradingSymbol{},
+	&contractkcandle.ContractKCandleHistorySyncRun{},
+	&contractmarketdata.ContractFundingRateSettlement{},
+	&contractmarketdata.ContractPositionStatistic{},
+	&contractmarketdata.ContractMaintenanceMarginTier{},
+	&tradejournal.TradeJournalSetting{},
+	&tradejournal.TradeTag{},
+	&chartdrawing.ChartDrawingBoard{},
+	&tradejournal.ContractTradeRecord{},
+	&tradejournal.ContractTradeFill{},
+	&tradejournal.ContractTradeNote{},
+	&tradejournal.SpotTradeRecord{},
+	&tradejournal.SpotTradeFill{},
+	&tradejournal.SpotTradeNote{},
+	&replica.JobLeadershipLease{},
+	&pendingmessage.PendingMessage{},
+	&autoorder.ContractAutoOrder{},
+	&replica.ReplicaHeartbeat{},
+	&livefollow.LiveKCandleSnapshot{},
+	&backtest.BacktestRun{},
+	&backtest.BacktestRunResult{},
+	&symbolscreening.SymbolScreeningProfile{},
+	&symbolscreening.SymbolScreeningRun{},
+	&symbolscreening.SymbolScreeningCandidate{},
+	&symbolscreening.SymbolScreeningKCandle{},
+	&symbolscreening.SymbolScreeningFundingRateSettlement{},
+}
+
+// SchemaMigrator syncs the schema from the entities.
 type SchemaMigrator struct {
 	database *gorm.DB
 }
@@ -37,68 +98,8 @@ func NewSchemaMigrator(database *gorm.DB) *SchemaMigrator {
 	return &SchemaMigrator{database: database}
 }
 
-// Migrate syncs every registered entity, drops retired columns, and returns the table names; register new entities in
-// the slice below.
+// Migrate syncs every entity in migratedEntities, drops retired columns, and returns the table names.
 func (s *SchemaMigrator) Migrate() ([]string, error) {
-	migratedEntities := []any{
-		&kcandle.KCandle{},
-		&kcandle.KCandleSummaryDay{},
-		&kcandle.KCandleSummary{},
-		&tradingsymbol.TradingSymbol{},
-		&strategyscript.StrategyScript{},
-		&strategyscript.StrategyScriptParameter{},
-		&assistant.Conversation{},
-		&assistant.AssistantTurn{},
-		&assistant.AssistantQueryRecord{},
-		&assistant.AssistantPendingRevision{},
-		&assistant.AssistantCreatedSubject{},
-		&user.User{},
-		&user.Session{},
-		&connectorauthorization.ConnectorClient{},
-		&connectorauthorization.ConnectorAuthorizationRequest{},
-		&connectorauthorization.ConnectorAuthorizationCode{},
-		&strategyscript.PublishedStrategyScript{},
-		&telegramdelivery.TelegramDelivery{},
-		&binancetradingkey.BinanceTradingKey{},
-		&tradingstrategy.TradingStrategy{},
-		&strategybot.StrategyBot{},
-		&strategybot.StrategyBotWatchedSymbol{},
-		&tradingstrategy.TradingStrategySignalSource{},
-		&tradingstrategy.TradingStrategySignalSourceParameterValue{},
-		&tradingstrategy.TradingStrategyConditionNode{},
-		&strategybot.StrategyBotRunRecord{},
-		&kcandle.KCandleHistorySyncRun{},
-		&contractkcandle.ContractKCandle{},
-		&contractkcandle.ContractKCandleSummaryDay{},
-		&contractkcandle.ContractKCandleSummary{},
-		&tradingsymbol.ContractTradingSymbol{},
-		&contractkcandle.ContractKCandleHistorySyncRun{},
-		&contractmarketdata.ContractFundingRateSettlement{},
-		&contractmarketdata.ContractPositionStatistic{},
-		&contractmarketdata.ContractMaintenanceMarginTier{},
-		&tradejournal.TradeJournalSetting{},
-		&tradejournal.TradeTag{},
-		&chartdrawing.ChartDrawingBoard{},
-		&tradejournal.ContractTradeRecord{},
-		&tradejournal.ContractTradeFill{},
-		&tradejournal.ContractTradeNote{},
-		&tradejournal.SpotTradeRecord{},
-		&tradejournal.SpotTradeFill{},
-		&tradejournal.SpotTradeNote{},
-		&replica.JobLeadershipLease{},
-		&pendingmessage.PendingMessage{},
-		&autoorder.ContractAutoOrder{},
-		&replica.ReplicaHeartbeat{},
-		&livefollow.LiveKCandleSnapshot{},
-		&backtest.BacktestRun{},
-		&backtest.BacktestRunResult{},
-		&symbolscreening.SymbolScreeningProfile{},
-		&symbolscreening.SymbolScreeningRun{},
-		&symbolscreening.SymbolScreeningCandidate{},
-		&symbolscreening.SymbolScreeningKCandle{},
-		&symbolscreening.SymbolScreeningFundingRateSettlement{},
-	}
-
 	ruleMove := tradingStrategyRuleMove{database: s.database}
 	// Rename before syncing, or AutoMigrate would create empty new tables beside the old ones.
 	if err := ruleMove.renameTables(); err != nil {
