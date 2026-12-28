@@ -11,7 +11,7 @@ import (
 )
 
 // The index name is repeated because struct tags cannot hold constants.
-func TestTheNameIndexTheRepositoryBlamesIsTheOneTheEntityDeclares(t *testing.T) {
+func TestStrategyScriptRepository_BlamesTheNameIndexTheEntityDeclares(t *testing.T) {
 	nameField, found := reflect.TypeFor[strategyscript.StrategyScript]().FieldByName("Name")
 	require.True(t, found, "the entity has no Name field to carry the index")
 

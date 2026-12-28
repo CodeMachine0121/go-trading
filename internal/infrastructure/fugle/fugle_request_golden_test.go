@@ -19,8 +19,9 @@ import (
 
 const fugleRequestsGolden = "testdata/requests.golden.txt"
 
-// TestFugleIsAskedAndReadAsItAlwaysHas holds each request to the byte, and what is made of every answer.
-func TestFugleIsAskedAndReadAsItAlwaysHas(t *testing.T) {
+// TestFugleIntradayLiveMarketDataProxy_FugleIsAskedAndReadAsItAlwaysHas holds each request to the byte, and what is
+// made of every answer.
+func TestFugleIntradayLiveMarketDataProxy_FugleIsAskedAndReadAsItAlwaysHas(t *testing.T) {
 	const candles = `{"date":"2026-07-01T09:00:00+08:00","open":1,"high":2.50,"low":0.5,"close":1.5,"volume":10},` +
 		`{"date":"2026-07-01T09:01:00+08:00","open":1,"high":2,"low":0.5,"close":1.7,"volume":11}`
 	answers := []struct {

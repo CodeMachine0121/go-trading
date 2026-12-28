@@ -122,7 +122,7 @@ jobs:
             exit 1
           fi
           # Asked for by name, because a folder left without tests passes as well.
-          for proof in TestCompartmentStopsAScriptThatEatsPastTheMemoryCap TestWorkerCapsItsMemoryBeforeServing; do
+          for proof in TestIndicatorScriptProxy_CompartmentStopsAScriptThatEatsPastTheMemoryCap TestIndicatorScriptWorker_WorkerCapsItsMemoryBeforeServing; do
             if ! grep -q "^--- PASS: $proof " script.log; then
               echo "::error::$proof did not pass — nothing proved the memory cap"
               exit 1

@@ -20,7 +20,7 @@ import (
 const scriptFailurePrefix = "indicator script failed: "
 
 // The sentence is all the script's author has to repair the script with, so every word of it is held.
-func TestWorkerNamesTheCauseOfEachFailure(t *testing.T) {
+func TestIndicatorScriptWorker_WorkerNamesTheCauseOfEachFailure(t *testing.T) {
 	header := workerRequestHeader{MarketKind: "kCandle", ExecutionTimeout: 2 * time.Second}
 	asking := func(script string, resultType string) func(*testing.T) io.Reader {
 		return func(t *testing.T) io.Reader {
@@ -107,7 +107,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 	}
 }
 
-func TestCompartmentThatCannotStartNamesTheCause(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentThatCannotStartNamesTheCause(t *testing.T) {
 	isolation := isolationWith(2 * time.Second)
 	missingWorker := filepath.Join(t.TempDir(), "missing-worker")
 	isolation.WorkerCommand = []string{missingWorker}
@@ -124,7 +124,7 @@ func TestCompartmentThatCannotStartNamesTheCause(t *testing.T) {
 
 // A worker started under limits lower than the ones it is asked to set is refused by the system, as only a privileged
 // process may raise them.
-func TestCompartmentThatCannotSetItsLimitsNamesTheCause(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentThatCannotSetItsLimitsNamesTheCause(t *testing.T) {
 	requireMemoryCap(t)
 	if os.Geteuid() == 0 {
 		t.Skip("a privileged process may raise any limit")

@@ -13,7 +13,7 @@ const digestLength = 64
 // minimumRefreshTokenLength is a floor (at least 128 bits of randomness), not an exact length.
 const minimumRefreshTokenLength = 26
 
-func TestRefreshTokenProxyMintNeverHandsBackTheDigestAsTheValue(t *testing.T) {
+func TestRefreshTokenProxy_MintNeverHandsBackTheDigestAsTheValue(t *testing.T) {
 	refreshTokenProxy := NewRefreshTokenProxy()
 
 	refreshToken, err := refreshTokenProxy.Mint()
@@ -26,7 +26,7 @@ func TestRefreshTokenProxyMintNeverHandsBackTheDigestAsTheValue(t *testing.T) {
 	assert.Len(t, refreshToken.Digest, digestLength)
 }
 
-func TestRefreshTokenProxyMintNeverRepeatsItself(t *testing.T) {
+func TestRefreshTokenProxy_MintNeverRepeatsItself(t *testing.T) {
 	refreshTokenProxy := NewRefreshTokenProxy()
 
 	first, firstError := refreshTokenProxy.Mint()
@@ -38,7 +38,7 @@ func TestRefreshTokenProxyMintNeverRepeatsItself(t *testing.T) {
 	assert.NotEqual(t, first.Digest, second.Digest)
 }
 
-func TestRefreshTokenProxyDigestOfAgreesWithWhatWasMinted(t *testing.T) {
+func TestRefreshTokenProxy_DigestOfAgreesWithWhatWasMinted(t *testing.T) {
 	refreshTokenProxy := NewRefreshTokenProxy()
 
 	refreshToken, err := refreshTokenProxy.Mint()
@@ -47,7 +47,7 @@ func TestRefreshTokenProxyDigestOfAgreesWithWhatWasMinted(t *testing.T) {
 	assert.Equal(t, refreshToken.Digest, refreshTokenProxy.DigestOf(refreshToken.Value))
 }
 
-func TestRefreshTokenProxyDigestOfIsTheSameEveryTime(t *testing.T) {
+func TestRefreshTokenProxy_DigestOfIsTheSameEveryTime(t *testing.T) {
 	// Unlike a password proof, the digest must be deterministic so the session can be looked up by it.
 	refreshTokenProxy := NewRefreshTokenProxy()
 
@@ -55,7 +55,7 @@ func TestRefreshTokenProxyDigestOfIsTheSameEveryTime(t *testing.T) {
 		refreshTokenProxy.DigestOf("a-refresh-token"))
 }
 
-func TestRefreshTokenProxyDigestOf(t *testing.T) {
+func TestRefreshTokenProxy_DigestOf(t *testing.T) {
 	refreshTokenProxy := NewRefreshTokenProxy()
 
 	testCases := []struct {
@@ -74,7 +74,7 @@ func TestRefreshTokenProxyDigestOf(t *testing.T) {
 	}
 }
 
-func TestRefreshTokenProxyDigestOfTellsDifferentProofsApart(t *testing.T) {
+func TestRefreshTokenProxy_DigestOfTellsDifferentProofsApart(t *testing.T) {
 	refreshTokenProxy := NewRefreshTokenProxy()
 
 	assert.NotEqual(t, refreshTokenProxy.DigestOf("one"), refreshTokenProxy.DigestOf("two"))

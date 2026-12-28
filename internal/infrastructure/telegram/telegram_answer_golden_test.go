@@ -15,9 +15,9 @@ import (
 
 const deliveriesGolden = "testdata/deliveries.golden.txt"
 
-// TestADeliveryIsSentAndReadAsItAlwaysHas holds the request to the byte, and what every status with every body is taken
-// for.
-func TestADeliveryIsSentAndReadAsItAlwaysHas(t *testing.T) {
+// TestTelegramMessageDeliveryProxy_ADeliveryIsSentAndReadAsItAlwaysHas holds the request to the byte, and what every
+// status with every body is taken for.
+func TestTelegramMessageDeliveryProxy_ADeliveryIsSentAndReadAsItAlwaysHas(t *testing.T) {
 	bodies := []string{
 		`{"ok":true}`,
 		`{"ok":false,"description":"Something new"}`,
@@ -62,8 +62,9 @@ func TestADeliveryIsSentAndReadAsItAlwaysHas(t *testing.T) {
 	assert.Equal(t, string(golden), recorded.String())
 }
 
-// TestADeliveryThatCannotBeBuiltNeverSaysTheToken holds the one error text that could carry the address.
-func TestADeliveryThatCannotBeBuiltNeverSaysTheToken(t *testing.T) {
+// TestTelegramMessageDeliveryProxy_ADeliveryThatCannotBeBuiltNeverSaysTheToken holds the one error text that could
+// carry the address.
+func TestTelegramMessageDeliveryProxy_ADeliveryThatCannotBeBuiltNeverSaysTheToken(t *testing.T) {
 	_, err := NewTelegramMessageDeliveryProxy("http://bad host", http.DefaultClient).Deliver(t.Context(), aCredential, "哈囉")
 
 	assert.EqualError(t, err, "build message request failed")

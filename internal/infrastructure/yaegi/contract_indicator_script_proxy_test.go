@@ -43,7 +43,7 @@ func Calculate(data []indicator.ContractKCandle) map[string]float64 {
 }
 `
 
-func TestContractExecuteReadsTheSpotFiguresUnderTheirSpotNames(t *testing.T) {
+func TestContractIndicatorScriptProxy_ContractExecuteReadsTheSpotFiguresUnderTheirSpotNames(t *testing.T) {
 	indicatorValues, err := contractIndicatorScriptProxy(2*time.Second).
 		Execute(t.Context(), averageCloseOfContractBarsScript, resultTypeOf(t, "float"),
 			contractBarsWithClosePrices(100, 110, 120), noStrategyScriptParameters(t))
@@ -52,7 +52,7 @@ func TestContractExecuteReadsTheSpotFiguresUnderTheirSpotNames(t *testing.T) {
 	assert.Equal(t, 110.0, numberOf(indicatorValues, "ma"))
 }
 
-func TestContractExecuteReadsTheFiguresOnlyAContractBarCarries(t *testing.T) {
+func TestContractIndicatorScriptProxy_ContractExecuteReadsTheFiguresOnlyAContractBarCarries(t *testing.T) {
 	contractBars := contractBarsWithClosePrices(100)
 	contractBars[0].Mark = contractkcandle.PriceLineVo{High: 106}
 	contractBars[0].PremiumIndex = contractkcandle.PriceLineVo{Low: -0.0009}
@@ -102,7 +102,7 @@ func Calculate(data []indicator.ContractKCandle) map[string]float64 {
 	assert.Equal(t, 100.0, numberOf(indicatorValues, "spotClose"))
 }
 
-func TestContractExecuteSaysAnEntryPointWrittenForSpotCandlesIsWrittenWrong(t *testing.T) {
+func TestContractIndicatorScriptProxy_ContractExecuteSaysAnEntryPointWrittenForSpotCandlesIsWrittenWrong(t *testing.T) {
 	indicatorValues, err := contractIndicatorScriptProxy(2*time.Second).
 		Execute(t.Context(), averageCloseScript, resultTypeOf(t, "float"),
 			contractBarsWithClosePrices(100), noStrategyScriptParameters(t))
@@ -112,7 +112,7 @@ func TestContractExecuteSaysAnEntryPointWrittenForSpotCandlesIsWrittenWrong(t *t
 	assert.Nil(t, indicatorValues)
 }
 
-func TestContractExecuteNamesTheKnobNobodyDeclared(t *testing.T) {
+func TestContractIndicatorScriptProxy_ContractExecuteNamesTheKnobNobodyDeclared(t *testing.T) {
 	undeclaredKnobScript := `
 package main
 
@@ -132,7 +132,7 @@ func Calculate(data []indicator.ContractKCandle) map[string]float64 {
 	assert.Equal(t, "週期", parameterName)
 }
 
-func TestContractExecuteGivesUpOnAScriptThatOutlivesItsAllowance(t *testing.T) {
+func TestContractIndicatorScriptProxy_ContractExecuteGivesUpOnAScriptThatOutlivesItsAllowance(t *testing.T) {
 	neverEndingContractScript := `
 package main
 
@@ -152,7 +152,7 @@ func Calculate(data []indicator.ContractKCandle) map[string]float64 {
 	assert.Contains(t, err.Error(), "未能算完")
 }
 
-func TestContractExecuteForEachCandleRunsOnceOverEveryGrowingStretch(t *testing.T) {
+func TestContractIndicatorScriptProxy_ContractExecuteForEachCandleRunsOnceOverEveryGrowingStretch(t *testing.T) {
 	perBarValues, err := contractIndicatorScriptProxy(2*time.Second).
 		ExecuteForEachCandle(t.Context(), averageCloseOfContractBarsScript, resultTypeOf(t, "float"),
 			contractBarsWithClosePrices(100, 110, 120), noStrategyScriptParameters(t), nil)
@@ -164,7 +164,7 @@ func TestContractExecuteForEachCandleRunsOnceOverEveryGrowingStretch(t *testing.
 	assert.Equal(t, 110.0, numberOf(perBarValues[2], "ma"))
 }
 
-func TestContractExecuteForEachCandleReportsABrokenScriptBeforeAnyBar(t *testing.T) {
+func TestContractIndicatorScriptProxy_ContractExecuteForEachCandleReportsABrokenScriptBeforeAnyBar(t *testing.T) {
 	perBarValues, err := contractIndicatorScriptProxy(2*time.Second).
 		ExecuteForEachCandle(t.Context(), "this is not go", resultTypeOf(t, "float"),
 			contractBarsWithClosePrices(100), noStrategyScriptParameters(t), nil)
@@ -199,7 +199,7 @@ func Calculate(data []indicator.ContractKCandle) map[string]float64 {
 }
 `
 
-func TestAContractScriptReadsTheFootprintOfEachBar(t *testing.T) {
+func TestContractIndicatorScriptProxy_AContractScriptReadsTheFootprintOfEachBar(t *testing.T) {
 	bars := contractBarsWithClosePrices(100)
 	bars[0].Footprint = contractkcandle.OrderFlowFootprintVo{
 		PriceStep: 10,
@@ -226,7 +226,7 @@ func TestAContractScriptReadsTheFootprintOfEachBar(t *testing.T) {
 	})
 }
 
-func TestContractExecuteForEachCandleAnswersEveryCandleOfALongReplay(t *testing.T) {
+func TestContractIndicatorScriptProxy_ContractExecuteForEachCandleAnswersEveryCandleOfALongReplay(t *testing.T) {
 	if raceDetectorOn {
 		t.Skip("the race detector's shadow memory counts against the compartment memory cap")
 	}

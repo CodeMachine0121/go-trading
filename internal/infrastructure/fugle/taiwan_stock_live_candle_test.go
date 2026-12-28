@@ -130,7 +130,7 @@ func nextKCandle(t *testing.T, liveKCandles <-chan livefollow.LiveKCandleVo) liv
 	}
 }
 
-func TestTheLatestMinuteIsReportedAsItStands(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_TheLatestMinuteIsReportedAsItStands(t *testing.T) {
 	source := newFugleIntradaySourceUnderTest(t,
 		[]string{fugleIntradayCandle("09:30", "112.9", "344")})
 
@@ -145,7 +145,7 @@ func TestTheLatestMinuteIsReportedAsItStands(t *testing.T) {
 
 // A later minute proves the earlier one finished, and the stored minute is the venue's complete version, not the part
 // the follow witnessed.
-func TestAFinishedMinuteIsStoredWholeEvenIfTheFollowJoinedPartWayThroughIt(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_AFinishedMinuteIsStoredWholeEvenIfTheFollowJoinedPartWayThroughIt(t *testing.T) {
 	source := newFugleIntradaySourceUnderTest(t,
 		[]string{fugleIntradayCandle("09:30", "112.9", "344")},
 		[]string{
@@ -171,7 +171,7 @@ func TestAFinishedMinuteIsStoredWholeEvenIfTheFollowJoinedPartWayThroughIt(t *te
 
 // A venue that answers a rollover with only the new minute has no finished minute to hand over; the follow must carry
 // on rather than fall over.
-func TestARolloverAnsweredWithOnlyTheNewMinuteKeepsTheFeedGoing(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_ARolloverAnsweredWithOnlyTheNewMinuteKeepsTheFeedGoing(t *testing.T) {
 	source := newFugleIntradaySourceUnderTest(t,
 		[]string{fugleIntradayCandle("09:30", "112.9", "344")},
 		[]string{fugleIntradayCandle("09:31", "113", "120")})
@@ -191,7 +191,7 @@ func TestARolloverAnsweredWithOnlyTheNewMinuteKeepsTheFeedGoing(t *testing.T) {
 	assert.Equal(t, "120", stillForming.Volume.String())
 }
 
-func TestEverySymbolOnTheChannelIsAskedAbout(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_EverySymbolOnTheChannelIsAskedAbout(t *testing.T) {
 	source := newFugleIntradaySourceUnderTest(t,
 		[]string{fugleIntradayCandle("09:30", "112.9", "344")})
 
@@ -207,7 +207,7 @@ func TestEverySymbolOnTheChannelIsAskedAbout(t *testing.T) {
 	assert.Subset(t, source.symbolsAsked(), []string{"0050", "2330"})
 }
 
-func TestASymbolWithNoCandlesYetYieldsNothing(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_ASymbolWithNoCandlesYetYieldsNothing(t *testing.T) {
 	source := newFugleIntradaySourceUnderTest(t, []string{})
 
 	liveKCandles, _ := followFugleIntraday(t, source, "1418")
@@ -219,7 +219,7 @@ func TestASymbolWithNoCandlesYetYieldsNothing(t *testing.T) {
 	}
 }
 
-func TestAVenueThatWillNotAnswerNeverHandsBackAFeed(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_AVenueThatWillNotAnswerNeverHandsBackAFeed(t *testing.T) {
 	testCases := []struct {
 		name       string
 		statusCode int
@@ -255,7 +255,7 @@ func TestAVenueThatWillNotAnswerNeverHandsBackAFeed(t *testing.T) {
 	}
 }
 
-func TestEndingAFugleIntradayFollowClosesTheFeed(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_EndingAFugleIntradayFollowClosesTheFeed(t *testing.T) {
 	source := newFugleIntradaySourceUnderTest(t,
 		[]string{fugleIntradayCandle("09:30", "112.9", "344")})
 
@@ -276,7 +276,7 @@ func TestEndingAFugleIntradayFollowClosesTheFeed(t *testing.T) {
 	}, 3*time.Second, 10*time.Millisecond)
 }
 
-func TestAFollowSlowsItselfToWhatTheVenueAllowanceAffords(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_AFollowSlowsItselfToWhatTheVenueAllowanceAffords(t *testing.T) {
 	source := newFugleIntradaySourceUnderTest(t,
 		[]string{fugleIntradayCandle("09:30", "112.9", "344")})
 
@@ -310,7 +310,7 @@ func contextWithCancel(t *testing.T) (context.Context, context.CancelFunc) {
 	return ctx, stopFollowing
 }
 
-func TestACandleWithAnUnreadableDateEndsTheRound(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_ACandleWithAnUnreadableDateEndsTheRound(t *testing.T) {
 	source := newFugleIntradaySourceUnderTest(t, []string{})
 	source.rawBody = `{"symbol":"0050","data":[{"date":"half past nine","open":1,` +
 		`"high":1,"low":1,"close":1,"volume":1,"average":1}]}`
@@ -326,7 +326,7 @@ func TestACandleWithAnUnreadableDateEndsTheRound(t *testing.T) {
 	assert.Nil(t, liveKCandles)
 }
 
-func TestAFollowThatCannotEvenBeAttemptedIsRefusedAtOnce(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_AFollowThatCannotEvenBeAttemptedIsRefusedAtOnce(t *testing.T) {
 	source := newFugleIntradaySourceUnderTest(t,
 		[]string{fugleIntradayCandle("09:30", "112.9", "344")})
 
@@ -364,7 +364,7 @@ func TestAFollowThatCannotEvenBeAttemptedIsRefusedAtOnce(t *testing.T) {
 }
 
 // Cancellation must end a parked follow immediately, not at its next round.
-func TestEndingAFollowWaitingForItsNextRoundEndsItAtOnce(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_EndingAFollowWaitingForItsNextRoundEndsItAtOnce(t *testing.T) {
 	source := newFugleIntradaySourceUnderTest(t,
 		[]string{fugleIntradayCandle("09:30", "112.9", "344")})
 
@@ -395,7 +395,7 @@ func TestEndingAFollowWaitingForItsNextRoundEndsItAtOnce(t *testing.T) {
 }
 
 // Cancellation must release a send blocked on a full channel, or the goroutine leaks.
-func TestEndingAFugleIntradayFollowReleasesASendWaitingForRoom(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_EndingAFugleIntradayFollowReleasesASendWaitingForRoom(t *testing.T) {
 	crowdedSymbols := make([]string, 0, 30)
 	for symbolIndex := range 30 {
 		crowdedSymbols = append(crowdedSymbols, fmt.Sprintf("10%02d", symbolIndex))
@@ -423,7 +423,7 @@ func TestEndingAFugleIntradayFollowReleasesASendWaitingForRoom(t *testing.T) {
 	}, 3*time.Second, 10*time.Millisecond)
 }
 
-func TestAWatchlistTooLongForTheAllowanceIsSaidOutLoud(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_AWatchlistTooLongForTheAllowanceIsSaidOutLoud(t *testing.T) {
 	writtenDown := &lockedLogBuffer{}
 	log.SetOutput(writtenDown)
 	t.Cleanup(func() { log.SetOutput(os.Stderr) })

@@ -20,7 +20,7 @@ const signingKey = "test-signing-key"
 
 var tokenExpiry = time.Date(2099, 9, 6, 8, 0, 0, 0, time.UTC)
 
-func TestAccessTokenProxyIssuesAProofItCanReadBack(t *testing.T) {
+func TestAccessTokenProxy_IssuesAProofItCanReadBack(t *testing.T) {
 	accessTokenProxy := NewAccessTokenProxy(signingKey)
 
 	accessTokenVo, err := accessTokenProxy.Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
@@ -35,7 +35,7 @@ func TestAccessTokenProxyIssuesAProofItCanReadBack(t *testing.T) {
 	assert.Equal(t, uint(7), userID)
 }
 
-func TestAccessTokenProxyRefusesEveryProofThatIsNotOne(t *testing.T) {
+func TestAccessTokenProxy_RefusesEveryProofThatIsNotOne(t *testing.T) {
 	accessTokenProxy := NewAccessTokenProxy(signingKey)
 	issuedToken, issueError := accessTokenProxy.Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
 	require.NoError(t, issueError)
@@ -91,7 +91,7 @@ func TestAccessTokenProxyRefusesEveryProofThatIsNotOne(t *testing.T) {
 	}
 }
 
-func TestAccessTokenProxyWithNoKeyRefusesToSignAnything(t *testing.T) {
+func TestAccessTokenProxy_WithNoKeyRefusesToSignAnything(t *testing.T) {
 	accessTokenProxy := NewAccessTokenProxy("")
 
 	_, err := accessTokenProxy.Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
@@ -100,7 +100,7 @@ func TestAccessTokenProxyWithNoKeyRefusesToSignAnything(t *testing.T) {
 		"沒有鑰匙時簽出一份沒簽章的憑證，等於任何人都能自己寫一份")
 }
 
-func TestAccessTokenProxyWithNoKeyRecognisesNobody(t *testing.T) {
+func TestAccessTokenProxy_WithNoKeyRecognisesNobody(t *testing.T) {
 	signedElsewhere, issueError := NewAccessTokenProxy(signingKey).Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
 	require.NoError(t, issueError)
 
@@ -168,7 +168,7 @@ func hmacSha256(key []byte, message string) []byte {
 	return mac.Sum(nil)
 }
 
-func TestAccessTokenProxyWritesTheAudienceOnlyWhenThereIsOne(t *testing.T) {
+func TestAccessTokenProxy_WritesTheAudienceOnlyWhenThereIsOne(t *testing.T) {
 	testCases := []struct {
 		name     string
 		audience string
@@ -193,7 +193,7 @@ func TestAccessTokenProxyWritesTheAudienceOnlyWhenThereIsOne(t *testing.T) {
 	}
 }
 
-func TestAccessTokenProxyWritesTheConnectorOnlyWhenThereIsOne(t *testing.T) {
+func TestAccessTokenProxy_WritesTheConnectorOnlyWhenThereIsOne(t *testing.T) {
 	testCases := []struct {
 		name                      string
 		connectorClientIdentifier string
@@ -222,7 +222,7 @@ func TestAccessTokenProxyWritesTheConnectorOnlyWhenThereIsOne(t *testing.T) {
 	}
 }
 
-func TestAccessTokenProxyAcceptsAConnectorTokenForTheServiceItself(t *testing.T) {
+func TestAccessTokenProxy_AcceptsAConnectorTokenForTheServiceItself(t *testing.T) {
 	accessTokenProxy := NewAccessTokenProxy(signingKey)
 	accessTokenVo, err := accessTokenProxy.Issue(
 		user.AccessTokenClaimsVo{UserID: 7, Audience: "https://mcp.example.com/mcp", ExpiresAt: tokenExpiry})
@@ -234,7 +234,7 @@ func TestAccessTokenProxyAcceptsAConnectorTokenForTheServiceItself(t *testing.T)
 	assert.Equal(t, uint(7), userID)
 }
 
-func TestAccessTokenProxyReadsNoClaimsFromAnInvalidToken(t *testing.T) {
+func TestAccessTokenProxy_ReadsNoClaimsFromAnInvalidToken(t *testing.T) {
 	expired, issueError := NewAccessTokenProxy(signingKey).Issue(
 		user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)})
 	require.NoError(t, issueError)

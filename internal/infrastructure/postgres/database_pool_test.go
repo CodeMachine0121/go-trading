@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestDatabasePoolSettingsNormalized(t *testing.T) {
+func TestDatabasePoolSettings_Normalized(t *testing.T) {
 	defaults := DefaultDatabasePoolSettings()
 
 	testCases := []struct {

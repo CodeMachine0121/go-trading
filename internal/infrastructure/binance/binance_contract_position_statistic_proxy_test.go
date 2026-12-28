@@ -77,7 +77,7 @@ func (s statisticsVenue) proxy() *BinanceContractPositionStatisticProxy {
 	return NewBinanceContractPositionStatisticProxy(s.baseUrl, requestTimeout, unpaced())
 }
 
-func TestPositionStatisticProxyAlignsTheThreeAnswersOnTheStatisticTime(t *testing.T) {
+func TestBinanceContractPositionStatisticProxy_AlignsTheThreeAnswersOnTheStatisticTime(t *testing.T) {
 	venue := servedByStatisticsVenue(t, map[string]string{
 		"/openInterestHist": "[" + openInterestJson(statisticAt(9, 5), "106479.865") + "," +
 			openInterestJson(statisticAt(9, 10), "106500") + "]",
@@ -109,7 +109,7 @@ func TestPositionStatisticProxyAlignsTheThreeAnswersOnTheStatisticTime(t *testin
 	assert.False(t, second.TopTraderPositionLongShortRatio.Valid)
 }
 
-func TestPositionStatisticProxyNamesBothEndsAndTheFiveMinutePeriod(t *testing.T) {
+func TestBinanceContractPositionStatisticProxy_NamesBothEndsAndTheFiveMinutePeriod(t *testing.T) {
 	venue := servedByStatisticsVenue(t, map[string]string{
 		"/openInterestHist": "[" + openInterestJson(statisticAt(9, 5), "1") + "]",
 	})
@@ -129,7 +129,7 @@ func TestPositionStatisticProxyNamesBothEndsAndTheFiveMinutePeriod(t *testing.T)
 	}
 }
 
-func TestPositionStatisticProxyWalksAWindowLongerThanOnePage(t *testing.T) {
+func TestBinanceContractPositionStatisticProxy_WalksAWindowLongerThanOnePage(t *testing.T) {
 	venue := servedByStatisticsVenue(t, map[string]string{})
 	windowStart := statisticAt(0, 0)
 	// 501 grid moments: one page of 500 and one of 1.
@@ -146,7 +146,7 @@ func TestPositionStatisticProxyWalksAWindowLongerThanOnePage(t *testing.T) {
 	assert.Equal(t, fmt.Sprint(windowEnd.UnixMilli()), questions[1].Query().Get("endTime"))
 }
 
-func TestPositionStatisticProxyAsksNoSplitWhenNothingWasOpen(t *testing.T) {
+func TestBinanceContractPositionStatisticProxy_AsksNoSplitWhenNothingWasOpen(t *testing.T) {
 	venue := servedByStatisticsVenue(t, map[string]string{"/openInterestHist": "[]"})
 
 	statistics, err := venue.proxy().FetchPositionStatistics(
@@ -158,7 +158,7 @@ func TestPositionStatisticProxyAsksNoSplitWhenNothingWasOpen(t *testing.T) {
 	assert.Equal(t, "/openInterestHist", venue.asked()[0].Path)
 }
 
-func TestPositionStatisticProxyKeepsOnlyTheMomentsInsideTheWindow(t *testing.T) {
+func TestBinanceContractPositionStatisticProxy_KeepsOnlyTheMomentsInsideTheWindow(t *testing.T) {
 	venue := servedByStatisticsVenue(t, map[string]string{
 		"/openInterestHist": "[" + openInterestJson(statisticAt(9, 0), "1") + "," +
 			openInterestJson(statisticAt(9, 5), "2") + "," + openInterestJson(statisticAt(9, 15), "3") + "]",
@@ -172,7 +172,7 @@ func TestPositionStatisticProxyKeepsOnlyTheMomentsInsideTheWindow(t *testing.T) 
 	assert.Equal(t, statisticAt(9, 5), statistics[0].StatisticTime)
 }
 
-func TestPositionStatisticProxyFailsWhenAnyOfTheThreeCannotBeRead(t *testing.T) {
+func TestBinanceContractPositionStatisticProxy_FailsWhenAnyOfTheThreeCannotBeRead(t *testing.T) {
 	aMoment := "[" + openInterestJson(statisticAt(9, 5), "1") + "]"
 	testCases := []struct {
 		name   string
@@ -202,7 +202,7 @@ func TestPositionStatisticProxyFailsWhenAnyOfTheThreeCannotBeRead(t *testing.T) 
 	}
 }
 
-func TestPositionStatisticProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
+func TestBinanceContractPositionStatisticProxy_SaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 	for _, address := range []string{"http://127.0.0.1:1", controlCharacterUrl} {
 		positionStatisticProxy := NewBinanceContractPositionStatisticProxy(address, requestTimeout, unpaced())
 
@@ -213,7 +213,7 @@ func TestPositionStatisticProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 	}
 }
 
-func TestPositionStatisticProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
+func TestBinanceContractPositionStatisticProxy_GivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	venue := servedByStatisticsVenue(t, map[string]string{})
 	positionStatisticProxy := NewBinanceContractPositionStatisticProxy(
 		venue.baseUrl, requestTimeout, venuehttp.NewRequestPacer(1))
@@ -226,7 +226,7 @@ func TestPositionStatisticProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	assert.ErrorIs(t, err, context.Canceled)
 }
 
-func TestPositionStatisticProxySaysSoWhenTheAnswerIsCutOff(t *testing.T) {
+func TestBinanceContractPositionStatisticProxy_SaysSoWhenTheAnswerIsCutOff(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		writer.Header().Set("Content-Length", "100")
 		_, _ = writer.Write([]byte("["))

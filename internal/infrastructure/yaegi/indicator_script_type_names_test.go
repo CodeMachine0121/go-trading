@@ -15,7 +15,7 @@ import (
 
 // The interpreter names our own types by package when a script misuses one, and its author reads that sentence. The
 // sentences are frozen: moving or renaming one of the six types a script can name must not reach them.
-func TestABrokenScriptIsAnsweredWithTheSameTypeNames(t *testing.T) {
+func TestIndicatorScriptWorker_ABrokenScriptIsAnsweredWithTheSameTypeNames(t *testing.T) {
 	values := []struct{ expression, shownType string }{
 		{"indicator.KCandle{}", "vo.KCandleVo"},
 		{"data[0]", "vo.ContractKCandleVo"},

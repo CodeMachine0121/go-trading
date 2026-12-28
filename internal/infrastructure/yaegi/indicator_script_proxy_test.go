@@ -52,7 +52,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 }
 `
 
-func TestExecuteProducesIndicatorValues(t *testing.T) {
+func TestIndicatorScriptProxy_ExecuteProducesIndicatorValues(t *testing.T) {
 	t.Run("produces a single named value", func(t *testing.T) {
 		indicatorValues, err := spotIndicatorScriptProxy(2*time.Second).
 			Execute(t.Context(), averageCloseScript, resultTypeOf(t, "float"), candlesWithClosePrices(100, 110, 120), noStrategyScriptParameters(t))
@@ -221,7 +221,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 	})
 }
 
-func TestExecuteRefusesScriptsThatCannotRun(t *testing.T) {
+func TestIndicatorScriptProxy_ExecuteRefusesScriptsThatCannotRun(t *testing.T) {
 	testCases := []struct {
 		name           string
 		script         string
@@ -457,7 +457,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 	}
 }
 
-func TestExecuteGivesUpOnAScriptThatNeverFinishes(t *testing.T) {
+func TestIndicatorScriptProxy_ExecuteGivesUpOnAScriptThatNeverFinishes(t *testing.T) {
 	neverEndingScript := `
 package main
 
@@ -485,7 +485,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 	assert.Less(t, elapsed, 20*allowance)
 }
 
-func TestExecuteLeavesTheCallersCandlesAsTheyWere(t *testing.T) {
+func TestIndicatorScriptProxy_ExecuteLeavesTheCallersCandlesAsTheyWere(t *testing.T) {
 	overwritesItsCandlesScript := `
 package main
 
@@ -506,7 +506,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 	assert.Equal(t, candlesWithClosePrices(100, 110), kCandles)
 }
 
-func TestExecuteStaysUsableAfterGivingUp(t *testing.T) {
+func TestIndicatorScriptProxy_ExecuteStaysUsableAfterGivingUp(t *testing.T) {
 	neverEndingScript := `
 package main
 
@@ -530,7 +530,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 	assert.Equal(t, 110.0, numberOf(indicatorValues, "ma"))
 }
 
-func TestExecuteCollectsValuesInTheDeclaredKind(t *testing.T) {
+func TestIndicatorScriptProxy_ExecuteCollectsValuesInTheDeclaredKind(t *testing.T) {
 	t.Run("a series of numbers keeps its order", func(t *testing.T) {
 		movingAverageScript := `
 package main
@@ -679,7 +679,7 @@ func Calculate(data []indicator.KCandle) map[string][]bool {
 	})
 }
 
-func TestExecuteReadsASignalUnderTheSignalKind(t *testing.T) {
+func TestIndicatorScriptProxy_ExecuteReadsASignalUnderTheSignalKind(t *testing.T) {
 	signalScript := func(pick string) string {
 		return `
 package main
@@ -735,7 +735,7 @@ func Calculate(data []indicator.KCandle) indicator.Signal {
 	})
 }
 
-func TestExecuteRefusesABadSignal(t *testing.T) {
+func TestIndicatorScriptProxy_ExecuteRefusesABadSignal(t *testing.T) {
 	testCases := []struct {
 		name           string
 		script         string
@@ -805,7 +805,7 @@ func Calculate(data []indicator.KCandle) indicator.Signal {
 	})
 }
 
-func TestExecuteRefusesAScriptWhoseShapeIsNotTheDeclaredKind(t *testing.T) {
+func TestIndicatorScriptProxy_ExecuteRefusesAScriptWhoseShapeIsNotTheDeclaredKind(t *testing.T) {
 	numberScript := `
 package main
 
@@ -873,7 +873,7 @@ func Calculate(data []indicator.KCandle) map[string]bool {
 }
 
 // A timeout and a departed caller share one context, so the cause must be carried to report the right reason.
-func TestExecuteGivesUpWhenTheCallerGoesAway(t *testing.T) {
+func TestIndicatorScriptProxy_ExecuteGivesUpWhenTheCallerGoesAway(t *testing.T) {
 	neverEndingScript := `
 package main
 
@@ -960,7 +960,7 @@ func parametersOf(t *testing.T, declared ...strategyscript.StrategyScriptParamet
 }
 
 // A parameter reaches the script in the type of its kind: a look-back count can slice, a number can multiply.
-func TestAScriptReadsItsParametersByName(t *testing.T) {
+func TestIndicatorScriptProxy_AScriptReadsItsParametersByName(t *testing.T) {
 	parameters := parametersOf(t,
 		strategyscript.StrategyScriptParameterWriteDto{Name: "期數", Kind: "lookbackCount", DefaultValue: 2},
 		strategyscript.StrategyScriptParameterWriteDto{Name: "倍數", Kind: "number", DefaultValue: 2.5})
@@ -975,7 +975,7 @@ func TestAScriptReadsItsParametersByName(t *testing.T) {
 }
 
 // A yes-or-no parameter reads as a bool, so it can stand in an if as it is.
-func TestAScriptReadsABooleanAsAYesOrNo(t *testing.T) {
+func TestIndicatorScriptProxy_AScriptReadsABooleanAsAYesOrNo(t *testing.T) {
 	candles := candlesWithClosePrices(100, 110, 120)
 
 	t.Run("是的時候走這一邊", func(t *testing.T) {
@@ -1015,7 +1015,7 @@ func TestAScriptReadsABooleanAsAYesOrNo(t *testing.T) {
 }
 
 // A parameter renamed without the script must be reported as a name that does not match, not as a broken script.
-func TestReachingForAParameterNobodyDeclaredBlamesTheName(t *testing.T) {
+func TestIndicatorScriptProxy_ReachingForAParameterNobodyDeclaredBlamesTheName(t *testing.T) {
 	parameters := parametersOf(t,
 		strategyscript.StrategyScriptParameterWriteDto{Name: "週期", Kind: "lookbackCount", DefaultValue: 2},
 		strategyscript.StrategyScriptParameterWriteDto{Name: "倍數", Kind: "number", DefaultValue: 2.5})
@@ -1031,7 +1031,7 @@ func TestReachingForAParameterNobodyDeclaredBlamesTheName(t *testing.T) {
 }
 
 // A misspelt number must be stopped as well, or the script would get zero and work out an answer that looks normal.
-func TestReachingForAnUndeclaredNumberBlamesTheNameToo(t *testing.T) {
+func TestIndicatorScriptProxy_ReachingForAnUndeclaredNumberBlamesTheNameToo(t *testing.T) {
 	parameters := parametersOf(t,
 		strategyscript.StrategyScriptParameterWriteDto{Name: "期數", Kind: "lookbackCount", DefaultValue: 2},
 		strategyscript.StrategyScriptParameterWriteDto{Name: "係數", Kind: "number", DefaultValue: 2.5})
@@ -1044,7 +1044,7 @@ func TestReachingForAnUndeclaredNumberBlamesTheNameToo(t *testing.T) {
 	assert.Contains(t, err.Error(), "倍數")
 }
 
-func TestAScriptThatReadsNoParametersIsUnaffected(t *testing.T) {
+func TestIndicatorScriptProxy_AScriptThatReadsNoParametersIsUnaffected(t *testing.T) {
 	indicatorValues, err := spotIndicatorScriptProxy(2*time.Second).Execute(
 		t.Context(), averageCloseScript, resultTypeOf(t, "float"),
 		candlesWithClosePrices(100, 110, 120), parametersOf(t))

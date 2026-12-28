@@ -11,7 +11,7 @@ import (
 )
 
 // The index name is repeated because struct tags cannot hold constants.
-func TestTheEmailIndexTheRepositoryBlamesIsTheOneTheEntityDeclares(t *testing.T) {
+func TestUserRepository_BlamesTheEmailIndexTheEntityDeclares(t *testing.T) {
 	emailField, found := reflect.TypeFor[user.User]().FieldByName("Email")
 	require.True(t, found, "the entity has no Email field to carry the index")
 

@@ -118,8 +118,8 @@ func publicAnswers() []venueAnswer {
 	}
 }
 
-// TestEveryPublicRequestReachesTheVenueAsItAlwaysHas holds the requests that need no account, and what is made of each
-// answer.
-func TestEveryPublicRequestReachesTheVenueAsItAlwaysHas(t *testing.T) {
+// TestBinanceContractFundingRateProxy_EveryPublicRequestReachesTheVenueAsItAlwaysHas holds the requests that need no
+// account, and what is made of each answer.
+func TestBinanceContractFundingRateProxy_EveryPublicRequestReachesTheVenueAsItAlwaysHas(t *testing.T) {
 	assertMatchesGolden(t, "testdata/public_requests.golden.txt", recordVenueCalls(t, publicCalls(), publicAnswers()))
 }

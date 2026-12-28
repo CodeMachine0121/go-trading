@@ -46,7 +46,7 @@ func servedBy(t *testing.T, body string) string {
 	return server.URL
 }
 
-func TestFetchKCandlesMapsEveryPositionOfTheSourceArray(t *testing.T) {
+func TestBinanceMarketDataProxy_FetchKCandlesMapsEveryPositionOfTheSourceArray(t *testing.T) {
 	baseUrl := servedBy(t, `[[1788019500000,"1","2","0.5","1.5","10",1788019799999,"2000",7007,"4","800","0"]]`)
 	proxy := NewBinanceMarketDataProxy(baseUrl, requestTimeout, unpaced())
 
@@ -70,7 +70,7 @@ func TestFetchKCandlesMapsEveryPositionOfTheSourceArray(t *testing.T) {
 	assert.Equal(t, "800", marketKCandle.TakerBuyQuoteVolume.Decimal.String())
 }
 
-func TestFetchKCandlesAsksTheSourceForTheWindow(t *testing.T) {
+func TestBinanceMarketDataProxy_FetchKCandlesAsksTheSourceForTheWindow(t *testing.T) {
 	requestedQuery := make(chan map[string]string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		requestedQuery <- map[string]string{
@@ -94,7 +94,7 @@ func TestFetchKCandlesAsksTheSourceForTheWindow(t *testing.T) {
 	assert.Equal(t, strconv.FormatInt(at(9, 0).UnixMilli(), 10), query["endTime"])
 }
 
-func TestFetchKCandlesKeepsAskingUntilTheWindowIsCovered(t *testing.T) {
+func TestBinanceMarketDataProxy_FetchKCandlesKeepsAskingUntilTheWindowIsCovered(t *testing.T) {
 	available := []time.Time{at(8, 40), at(8, 45), at(8, 50), at(8, 55), at(9, 0)}
 	const pageSize = 2
 
@@ -123,7 +123,7 @@ func TestFetchKCandlesKeepsAskingUntilTheWindowIsCovered(t *testing.T) {
 	assert.Greater(t, requestCount, 1)
 }
 
-func TestFetchKCandlesHoldsItselfToTheRateTheSourceAllows(t *testing.T) {
+func TestBinanceMarketDataProxy_FetchKCandlesHoldsItselfToTheRateTheSourceAllows(t *testing.T) {
 	// One call becomes many requests, so pacing belongs where requests are made.
 	available := []time.Time{at(8, 40), at(8, 45), at(8, 50)}
 	const pageSize = 1
@@ -163,7 +163,7 @@ func TestFetchKCandlesHoldsItselfToTheRateTheSourceAllows(t *testing.T) {
 	}
 }
 
-func TestEveryProxyReachingOneVenueSharesItsPace(t *testing.T) {
+func TestBinanceMarketDataProxy_EveryProxyReachingOneVenueSharesItsPace(t *testing.T) {
 	// The allowance is per venue, so both proxies must share one pacer.
 	const requestsPerMinute = 1200
 	venuePacer := venuehttp.NewRequestPacer(requestsPerMinute)
@@ -198,7 +198,7 @@ func TestEveryProxyReachingOneVenueSharesItsPace(t *testing.T) {
 		"同一個來源的兩支 proxy 要共用同一份節奏")
 }
 
-func TestFetchKCandlesAcceptsFewerCandlesThanTheWindowCovers(t *testing.T) {
+func TestBinanceMarketDataProxy_FetchKCandlesAcceptsFewerCandlesThanTheWindowCovers(t *testing.T) {
 	answered := false
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if answered {
@@ -218,7 +218,7 @@ func TestFetchKCandlesAcceptsFewerCandlesThanTheWindowCovers(t *testing.T) {
 	assert.Equal(t, []time.Time{at(8, 40), at(8, 45)}, openTimesOf(marketKCandles))
 }
 
-func TestFetchKCandlesTreatsNothingAvailableAsAnEmptyResult(t *testing.T) {
+func TestBinanceMarketDataProxy_FetchKCandlesTreatsNothingAvailableAsAnEmptyResult(t *testing.T) {
 	proxy := NewBinanceMarketDataProxy(servedBy(t, `[]`), requestTimeout, unpaced())
 
 	marketKCandles, err := proxy.FetchKCandles(t.Context(),
@@ -228,7 +228,7 @@ func TestFetchKCandlesTreatsNothingAvailableAsAnEmptyResult(t *testing.T) {
 	assert.Empty(t, marketKCandles)
 }
 
-func TestFetchKCandlesReportsAnUnusableAnswer(t *testing.T) {
+func TestBinanceMarketDataProxy_FetchKCandlesReportsAnUnusableAnswer(t *testing.T) {
 	testCases := []struct {
 		name           string
 		body           string
@@ -287,7 +287,7 @@ func TestFetchKCandlesReportsAnUnusableAnswer(t *testing.T) {
 	}
 }
 
-func TestFetchKCandlesReportsASourceThatWillNotServe(t *testing.T) {
+func TestBinanceMarketDataProxy_FetchKCandlesReportsASourceThatWillNotServe(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		writer.WriteHeader(http.StatusInternalServerError)
 	}))
@@ -302,7 +302,7 @@ func TestFetchKCandlesReportsASourceThatWillNotServe(t *testing.T) {
 	assert.Nil(t, marketKCandles)
 }
 
-func TestFetchKCandlesReportsASourceItCannotReach(t *testing.T) {
+func TestBinanceMarketDataProxy_FetchKCandlesReportsASourceItCannotReach(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {}))
 	unreachableUrl := server.URL
 	server.Close()
@@ -316,7 +316,7 @@ func TestFetchKCandlesReportsASourceItCannotReach(t *testing.T) {
 	assert.Nil(t, marketKCandles)
 }
 
-func TestFetchKCandlesReportsAnAnswerItCannotFinishReading(t *testing.T) {
+func TestBinanceMarketDataProxy_FetchKCandlesReportsAnAnswerItCannotFinishReading(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		writer.Header().Set("Content-Length", "512")
 		_, _ = writer.Write([]byte(`[`))
@@ -341,7 +341,7 @@ func openTimesOf(marketKCandles []kcandle.MarketKCandleVo) []time.Time {
 	return openTimes
 }
 
-func TestFetchKCandlesDiscardsCandlesOutsideTheWindowAndStopsAsking(t *testing.T) {
+func TestBinanceMarketDataProxy_FetchKCandlesDiscardsCandlesOutsideTheWindowAndStopsAsking(t *testing.T) {
 	requestCount := 0
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		requestCount++

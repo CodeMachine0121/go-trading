@@ -86,7 +86,7 @@ func (a archiveHost) proxy() *BinanceContractPositionStatisticArchiveProxy {
 		a.baseUrl, 5*time.Second, venuehttp.NewRequestPacer(0))
 }
 
-func TestArchiveProxyReadsEveryStatisticOfTheDayOldestFirst(t *testing.T) {
+func TestBinanceContractPositionStatisticArchiveProxy_ReadsEveryStatisticOfTheDayOldestFirst(t *testing.T) {
 	host := servedByArchive(t, http.StatusOK, zippedArchiveDay(t, archiveHeader+
 		"2026-03-01 00:00:00,ETHUSDT,1794474.325,3528901866.675849,2.90719776,1.362087,2.26952564,1.016569\n"+
 		"2026-03-01 00:05:00,ETHUSDT,1793061.383,3513539641.21616,2.8981404,1.362704,2.25912179,0.69297\n"))
@@ -107,7 +107,7 @@ func TestArchiveProxyReadsEveryStatisticOfTheDayOldestFirst(t *testing.T) {
 	assert.True(t, decimal.RequireFromString("1.362704").Equal(statistics[1].TopTraderPositionLongShortRatio.Decimal))
 }
 
-func TestArchiveProxyAsksForTheContractsFileOfThatDay(t *testing.T) {
+func TestBinanceContractPositionStatisticArchiveProxy_AsksForTheContractsFileOfThatDay(t *testing.T) {
 	host := servedByArchive(t, http.StatusOK, zippedArchiveDay(t, archiveHeader))
 
 	_, _, err := host.proxy().FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
@@ -116,7 +116,7 @@ func TestArchiveProxyAsksForTheContractsFileOfThatDay(t *testing.T) {
 	assert.Equal(t, []string{"/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-03-01.zip"}, *host.paths)
 }
 
-func TestArchiveProxyAsksWithoutAnyAccount(t *testing.T) {
+func TestBinanceContractPositionStatisticArchiveProxy_AsksWithoutAnyAccount(t *testing.T) {
 	host := servedByArchive(t, http.StatusOK, zippedArchiveDay(t, archiveHeader))
 
 	_, _, err := host.proxy().FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
@@ -129,7 +129,7 @@ func TestArchiveProxyAsksWithoutAnyAccount(t *testing.T) {
 	}
 }
 
-func TestArchiveProxyAnswersADayWithNoFileAsNotFound(t *testing.T) {
+func TestBinanceContractPositionStatisticArchiveProxy_AnswersADayWithNoFileAsNotFound(t *testing.T) {
 	host := servedByArchive(t, http.StatusNotFound, []byte("<Error><Code>NoSuchKey</Code></Error>"))
 
 	statistics, found, err := host.proxy().FetchDailyPositionStatistics(
@@ -140,7 +140,7 @@ func TestArchiveProxyAnswersADayWithNoFileAsNotFound(t *testing.T) {
 	assert.Empty(t, statistics)
 }
 
-func TestArchiveProxyLeavesABlankFigureAbsent(t *testing.T) {
+func TestBinanceContractPositionStatisticArchiveProxy_LeavesABlankFigureAbsent(t *testing.T) {
 	host := servedByArchive(t, http.StatusOK, zippedArchiveDay(t, archiveHeader+
 		"2026-03-01 00:00:00,ETHUSDT,1794474.325,3528901866.675849,2.90719776,,2.26952564,1.016569\n"))
 
@@ -156,7 +156,7 @@ func TestArchiveProxyLeavesABlankFigureAbsent(t *testing.T) {
 	assert.True(t, statistics[0].OpenInterestValue.Valid)
 }
 
-func TestArchiveProxyFindsColumnsByTheirHeader(t *testing.T) {
+func TestBinanceContractPositionStatisticArchiveProxy_FindsColumnsByTheirHeader(t *testing.T) {
 	host := servedByArchive(t, http.StatusOK, zippedArchiveDay(t,
 		"sum_toptrader_long_short_ratio,count_long_short_ratio,sum_open_interest_value,sum_open_interest,create_time\n"+
 			"1.5,2.5,200,100,2026-03-01 00:10:00\n"))
@@ -173,7 +173,7 @@ func TestArchiveProxyFindsColumnsByTheirHeader(t *testing.T) {
 	assert.True(t, decimal.RequireFromString("1.5").Equal(statistics[0].TopTraderPositionLongShortRatio.Decimal))
 }
 
-func TestArchiveProxyRefusesWhatItCannotRead(t *testing.T) {
+func TestBinanceContractPositionStatisticArchiveProxy_RefusesWhatItCannotRead(t *testing.T) {
 	testCases := []struct {
 		name   string
 		status int
@@ -230,7 +230,7 @@ func TestArchiveProxyRefusesWhatItCannotRead(t *testing.T) {
 	}
 }
 
-func TestArchiveProxyRefusesWhenTheAnswerIsCutShort(t *testing.T) {
+func TestBinanceContractPositionStatisticArchiveProxy_RefusesWhenTheAnswerIsCutShort(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		writer.Header().Set("Content-Length", "1000")
 		writer.WriteHeader(http.StatusOK)
@@ -246,7 +246,7 @@ func TestArchiveProxyRefusesWhenTheAnswerIsCutShort(t *testing.T) {
 	assert.False(t, found)
 }
 
-func TestArchiveProxyRefusesAnAddressItCannotAskAbout(t *testing.T) {
+func TestBinanceContractPositionStatisticArchiveProxy_RefusesAnAddressItCannotAskAbout(t *testing.T) {
 	proxy := NewBinanceContractPositionStatisticArchiveProxy(
 		"http://archive\x7f.invalid", time.Second, venuehttp.NewRequestPacer(0))
 
@@ -256,7 +256,7 @@ func TestArchiveProxyRefusesAnAddressItCannotAskAbout(t *testing.T) {
 	assert.False(t, found)
 }
 
-func TestArchiveProxyStopsWhenTheCallerHasGivenUp(t *testing.T) {
+func TestBinanceContractPositionStatisticArchiveProxy_StopsWhenTheCallerHasGivenUp(t *testing.T) {
 	host := servedByArchive(t, http.StatusOK, zippedArchiveDay(t, archiveHeader))
 	cancelled, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -268,7 +268,7 @@ func TestArchiveProxyStopsWhenTheCallerHasGivenUp(t *testing.T) {
 	assert.Empty(t, *host.paths)
 }
 
-func TestArchiveProxyRefusesWhenTheArchiveCannotBeReached(t *testing.T) {
+func TestBinanceContractPositionStatisticArchiveProxy_RefusesWhenTheArchiveCannotBeReached(t *testing.T) {
 	unreachable := NewBinanceContractPositionStatisticArchiveProxy(
 		"http://127.0.0.1:1", time.Second, venuehttp.NewRequestPacer(0))
 
@@ -278,7 +278,7 @@ func TestArchiveProxyRefusesWhenTheArchiveCannotBeReached(t *testing.T) {
 	assert.False(t, found)
 }
 
-func TestArchiveProxyNamesTheSameCellEveryTimeARowIsWrongInTwo(t *testing.T) {
+func TestBinanceContractPositionStatisticArchiveProxy_NamesTheSameCellEveryTimeARowIsWrongInTwo(t *testing.T) {
 	host := servedByArchive(t, http.StatusOK, zippedArchiveDay(t, archiveHeader+
 		"2026-03-01 00:00:00,ETHUSDT,lots,plenty,2.9,1.36,2.26,1.01\n"))
 

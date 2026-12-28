@@ -35,7 +35,7 @@ func binanceAnswering(t *testing.T, statusCode int, body string) *BinanceTrading
 	return NewBinanceTradingKeyVerificationProxy(server.URL, server.Client(), aClockAt(verificationMoment))
 }
 
-func TestBinanceTradingKeyVerificationProxySendsASignedRequestForThePermissions(t *testing.T) {
+func TestBinanceTradingKeyVerificationProxy_SendsASignedRequestForThePermissions(t *testing.T) {
 	requestedPath := ""
 	requestedQuery := ""
 	sentApiKey := ""
@@ -64,7 +64,7 @@ func TestBinanceTradingKeyVerificationProxySendsASignedRequestForThePermissions(
 	assert.NotContains(t, requestedQuery, "the-secret-key")
 }
 
-func TestBinanceTradingKeyVerificationProxyReadsTheTradingPermissions(t *testing.T) {
+func TestBinanceTradingKeyVerificationProxy_ReadsTheTradingPermissions(t *testing.T) {
 	testCases := []struct {
 		name             string
 		body             string
@@ -89,7 +89,7 @@ func TestBinanceTradingKeyVerificationProxyReadsTheTradingPermissions(t *testing
 	}
 }
 
-func TestBinanceTradingKeyVerificationProxySortsEveryRefusal(t *testing.T) {
+func TestBinanceTradingKeyVerificationProxy_SortsEveryRefusal(t *testing.T) {
 	testCases := []struct {
 		name           string
 		statusCode     int
@@ -118,7 +118,7 @@ func TestBinanceTradingKeyVerificationProxySortsEveryRefusal(t *testing.T) {
 	}
 }
 
-func TestBinanceTradingKeyVerificationProxyReportsUnreachableBinance(t *testing.T) {
+func TestBinanceTradingKeyVerificationProxy_ReportsUnreachableBinance(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	unreachableAddress := server.URL
 	server.Close()
@@ -131,7 +131,7 @@ func TestBinanceTradingKeyVerificationProxyReportsUnreachableBinance(t *testing.
 	assert.Equal(t, binancetradingkey.TradingKeyVerificationFailureUnreachable, verification.FailureReason)
 }
 
-func TestBinanceTradingKeyVerificationProxyReportsAnUnusableAddressAsUnreachable(t *testing.T) {
+func TestBinanceTradingKeyVerificationProxy_ReportsAnUnusableAddressAsUnreachable(t *testing.T) {
 	verification, err := NewBinanceTradingKeyVerificationProxy(
 		"http://bad host", http.DefaultClient, aClockAt(verificationMoment),
 	).VerifyTradingKey(t.Context(), aTradingKeyCredential)
@@ -140,7 +140,7 @@ func TestBinanceTradingKeyVerificationProxyReportsAnUnusableAddressAsUnreachable
 	assert.Equal(t, binancetradingkey.TradingKeyVerificationFailureUnreachable, verification.FailureReason)
 }
 
-func TestBinanceTradingKeyVerificationProxyReportsASlowBinanceAsTimedOut(t *testing.T) {
+func TestBinanceTradingKeyVerificationProxy_ReportsASlowBinanceAsTimedOut(t *testing.T) {
 	testCases := []struct {
 		name          string
 		answerHeaders bool

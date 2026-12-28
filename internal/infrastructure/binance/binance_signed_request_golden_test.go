@@ -144,9 +144,9 @@ func signedAnswers() []venueAnswer {
 	return answers
 }
 
-// TestEverySignedRequestReachesTheVenueAsItAlwaysHas holds each signed request to the byte, and what every answer of
-// the venue is taken for.
-func TestEverySignedRequestReachesTheVenueAsItAlwaysHas(t *testing.T) {
+// TestBinanceContractOrderProxy_EverySignedRequestReachesTheVenueAsItAlwaysHas holds each signed request to the byte,
+// and what every answer of the venue is taken for.
+func TestBinanceContractOrderProxy_EverySignedRequestReachesTheVenueAsItAlwaysHas(t *testing.T) {
 	recorded := recordVenueCalls(t, signedCalls(), signedAnswers())
 
 	assert.NotContains(t, recorded, "the-secret-key")
@@ -154,9 +154,9 @@ func TestEverySignedRequestReachesTheVenueAsItAlwaysHas(t *testing.T) {
 	assertMatchesGolden(t, "testdata/signed_requests.golden.txt", recorded)
 }
 
-// TestASignedRequestIsStampedOnceAndOnlyWhenItIsSent holds when the clock is read, which decides whether the venue
-// still accepts the request.
-func TestASignedRequestIsStampedOnceAndOnlyWhenItIsSent(t *testing.T) {
+// TestBinanceContractOrderProxy_ASignedRequestIsStampedOnceAndOnlyWhenItIsSent holds when the clock is read, which
+// decides whether the venue still accepts the request.
+func TestBinanceContractOrderProxy_ASignedRequestIsStampedOnceAndOnlyWhenItIsSent(t *testing.T) {
 	clockReads := 0
 	clock := func() time.Time {
 		clockReads++

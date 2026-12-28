@@ -65,7 +65,7 @@ func settlementAt(hour int, millisecond int) time.Time {
 	return time.Date(2026, 9, 23, hour, 0, 0, millisecond*int(time.Millisecond), time.UTC)
 }
 
-func TestFundingRateProxyReadsASettlementTheWayTheVenueStatedIt(t *testing.T) {
+func TestBinanceContractFundingRateProxy_ReadsASettlementTheWayTheVenueStatedIt(t *testing.T) {
 	venue := servedByFundingRateVenue(t,
 		"["+settlementJson(settlementAt(8, 1), "-0.00003", "87000.5")+","+
 			settlementJson(settlementAt(16, 0), "0", "")+"]")
@@ -85,7 +85,7 @@ func TestFundingRateProxyReadsASettlementTheWayTheVenueStatedIt(t *testing.T) {
 	assert.False(t, settlements[1].MarkPrice.Valid)
 }
 
-func TestFundingRateProxyAsksFromJustAfterTheLastHeldSettlement(t *testing.T) {
+func TestBinanceContractFundingRateProxy_AsksFromJustAfterTheLastHeldSettlement(t *testing.T) {
 	venue := servedByFundingRateVenue(t, "[]")
 	fundingRateProxy := NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
 
@@ -95,7 +95,7 @@ func TestFundingRateProxyAsksFromJustAfterTheLastHeldSettlement(t *testing.T) {
 	assert.Equal(t, []int64{settlementAt(8, 1).UnixMilli()}, venue.askedFrom())
 }
 
-func TestFundingRateProxyAsksFromBeforeEveryPerpetualWhenNothingIsHeld(t *testing.T) {
+func TestBinanceContractFundingRateProxy_AsksFromBeforeEveryPerpetualWhenNothingIsHeld(t *testing.T) {
 	venue := servedByFundingRateVenue(t, "[]")
 	fundingRateProxy := NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
 
@@ -105,7 +105,7 @@ func TestFundingRateProxyAsksFromBeforeEveryPerpetualWhenNothingIsHeld(t *testin
 	assert.Equal(t, []int64{time.Date(2019, 1, 1, 0, 0, 0, 0, time.UTC).UnixMilli()}, venue.askedFrom())
 }
 
-func TestFundingRateProxyWalksEveryFullPage(t *testing.T) {
+func TestBinanceContractFundingRateProxy_WalksEveryFullPage(t *testing.T) {
 	firstPage := make([]string, 0, 1000)
 	for index := range 1000 {
 		firstPage = append(firstPage, settlementJson(
@@ -126,7 +126,7 @@ func TestFundingRateProxyWalksEveryFullPage(t *testing.T) {
 	assert.Equal(t, lastOfFirstPage.Add(time.Millisecond).UnixMilli(), askedFrom[1])
 }
 
-func TestFundingRateProxyStopsWhenAFullPageDoesNotMoveForward(t *testing.T) {
+func TestBinanceContractFundingRateProxy_StopsWhenAFullPageDoesNotMoveForward(t *testing.T) {
 	stuckPage := make([]string, 0, 1000)
 	for range 1000 {
 		stuckPage = append(stuckPage, settlementJson(time.Date(2018, 1, 1, 0, 0, 0, 0, time.UTC), "0.0001", "1"))
@@ -141,7 +141,7 @@ func TestFundingRateProxyStopsWhenAFullPageDoesNotMoveForward(t *testing.T) {
 	assert.Len(t, venue.askedFrom(), 1)
 }
 
-func TestFundingRateProxySaysSoWhenTheVenueCannotBeReadOrRefuses(t *testing.T) {
+func TestBinanceContractFundingRateProxy_SaysSoWhenTheVenueCannotBeReadOrRefuses(t *testing.T) {
 	testCases := []struct {
 		name       string
 		statusCode int
@@ -171,7 +171,7 @@ func TestFundingRateProxySaysSoWhenTheVenueCannotBeReadOrRefuses(t *testing.T) {
 	}
 }
 
-func TestFundingRateProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
+func TestBinanceContractFundingRateProxy_SaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 	for _, address := range []string{"http://127.0.0.1:1", controlCharacterUrl} {
 		fundingRateProxy := NewBinanceContractFundingRateProxy(address, requestTimeout, unpaced())
 
@@ -181,7 +181,7 @@ func TestFundingRateProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 	}
 }
 
-func TestFundingRateProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
+func TestBinanceContractFundingRateProxy_GivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	venue := servedByFundingRateVenue(t, "[]")
 	fundingRateProxy := NewBinanceContractFundingRateProxy(
 		venue.url, requestTimeout, venuehttp.NewRequestPacer(1))

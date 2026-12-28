@@ -20,9 +20,9 @@ import (
 
 const assistantRequestsGolden = "testdata/assistant_requests.golden.txt"
 
-// TestTheAssistantIsAskedAndReadAsItAlwaysHas holds what is sent to the byte, since the cached part of it must never
-// move, and what an answer is taken for.
-func TestTheAssistantIsAskedAndReadAsItAlwaysHas(t *testing.T) {
+// TestClaudeAssistantProxy_TheAssistantIsAskedAndReadAsItAlwaysHas holds what is sent to the byte, since the cached
+// part of it must never move, and what an answer is taken for.
+func TestClaudeAssistantProxy_TheAssistantIsAskedAndReadAsItAlwaysHas(t *testing.T) {
 	looked := aTurnRequest()
 	looked.Rounds = []assistant.AssistantQueryRoundVo{
 		{Narration: "先看一下", Exchanges: []assistant.AssistantQueryExchangeVo{

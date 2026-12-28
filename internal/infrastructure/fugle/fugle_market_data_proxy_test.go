@@ -138,7 +138,7 @@ func fugleWindow(t *testing.T, startTime string, endTime string) market.KCandleF
 		"2330", market.MarketTaiwanStock, taipeiAt(t, startTime), taipeiAt(t, endTime))
 }
 
-func TestFugleReadsAPushedCandleIntoTheShapeTheDomainKnows(t *testing.T) {
+func TestFugleMarketDataProxy_FugleReadsAPushedCandleIntoTheShapeTheDomainKnows(t *testing.T) {
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("", fugleAnswerJson("2330", fugleCandleJson("2026-09-08T10:00:00.000+08:00")))
 
@@ -158,7 +158,7 @@ func TestFugleReadsAPushedCandleIntoTheShapeTheDomainKnows(t *testing.T) {
 	assert.Equal(t, "8450", marketKCandles[0].Volume.String())
 }
 
-func TestFugleLeavesTheFiguresItDoesNotPublishAbsent(t *testing.T) {
+func TestFugleMarketDataProxy_FugleLeavesTheFiguresItDoesNotPublishAbsent(t *testing.T) {
 	// Absent is not zero: zero would claim no turnover.
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("", fugleAnswerJson("2330", fugleCandleJson("2026-09-08T10:00:00.000+08:00")))
@@ -173,7 +173,7 @@ func TestFugleLeavesTheFiguresItDoesNotPublishAbsent(t *testing.T) {
 	assert.False(t, marketKCandles[0].TakerBuyQuoteVolume.Valid)
 }
 
-func TestFugleAsksTheAddressThatAnswersAboutTheDayWanted(t *testing.T) {
+func TestFugleMarketDataProxy_FugleAsksTheAddressThatAnswersAboutTheDayWanted(t *testing.T) {
 	// Today must use the intraday address; the historical one can return empty for today.
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("", fugleAnswerJson("2330"))
@@ -190,7 +190,7 @@ func TestFugleAsksTheAddressThatAnswersAboutTheDayWanted(t *testing.T) {
 	assert.Equal(t, "a-key", source.askedIntraday()[0].Header.Get("X-API-KEY"))
 }
 
-func TestFugleAsksTheHistoricalAddressForAnEarlierDay(t *testing.T) {
+func TestFugleMarketDataProxy_FugleAsksTheHistoricalAddressForAnEarlierDay(t *testing.T) {
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("", fugleAnswerJson("2330"))
 
@@ -204,7 +204,7 @@ func TestFugleAsksTheHistoricalAddressForAnEarlierDay(t *testing.T) {
 	assert.Equal(t, "2026-09-11", source.askedHistorical()[0].URL.Query().Get("to"))
 }
 
-func TestFugleAsksEachLocalDayAWindowSpansAndMergesTheAnswers(t *testing.T) {
+func TestFugleMarketDataProxy_FugleAsksEachLocalDayAWindowSpansAndMergesTheAnswers(t *testing.T) {
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("2026-09-11",
 		fugleAnswerJson("2330", fugleCandleJson("2026-09-11T13:25:00.000+08:00")))
@@ -220,7 +220,7 @@ func TestFugleAsksEachLocalDayAWindowSpansAndMergesTheAnswers(t *testing.T) {
 	assert.Equal(t, taipeiAt(t, "2026-09-14T09:00:00+08:00").UTC(), marketKCandles[1].OpenTime)
 }
 
-func TestFugleKeepsOnlyTheCandlesInsideTheWindow(t *testing.T) {
+func TestFugleMarketDataProxy_FugleKeepsOnlyTheCandlesInsideTheWindow(t *testing.T) {
 	// The source answers whole days, so out-of-window candles must be trimmed.
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("", fugleAnswerJson("2330",
@@ -239,7 +239,7 @@ func TestFugleKeepsOnlyTheCandlesInsideTheWindow(t *testing.T) {
 	assert.Equal(t, taipeiAt(t, "2026-09-08T10:00:00+08:00").UTC(), marketKCandles[1].OpenTime)
 }
 
-func TestFugleLeavesOutTheClosingAuctionThatEndsATaiwanSession(t *testing.T) {
+func TestFugleMarketDataProxy_FugleLeavesOutTheClosingAuctionThatEndsATaiwanSession(t *testing.T) {
 	// The 13:30 closing auction is published as a candle but falls outside the session window, so it is dropped with
 	// other out-of-window candles.
 	source := newFugleSourceUnderTest(t)
@@ -259,7 +259,7 @@ func TestFugleLeavesOutTheClosingAuctionThatEndsATaiwanSession(t *testing.T) {
 		"當日最新一根的起始時間是 13:29，13:30 那一刻不構成一根")
 }
 
-func TestFugleReportsADayItHasNothingForAsNothing(t *testing.T) {
+func TestFugleMarketDataProxy_FugleReportsADayItHasNothingForAsNothing(t *testing.T) {
 	// An empty stretch is not a failure.
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("", fugleAnswerJson("2330"))
@@ -272,7 +272,7 @@ func TestFugleReportsADayItHasNothingForAsNothing(t *testing.T) {
 	assert.NotNil(t, marketKCandles)
 }
 
-func TestFugleReportsASourceThatWillNotAnswer(t *testing.T) {
+func TestFugleMarketDataProxy_FugleReportsASourceThatWillNotAnswer(t *testing.T) {
 	testCases := []struct {
 		name   string
 		handle http.HandlerFunc
@@ -328,7 +328,7 @@ func TestFugleReportsASourceThatWillNotAnswer(t *testing.T) {
 	}
 }
 
-func TestFugleSaysWhenItHoldsNothingForTheDayAskedAbout(t *testing.T) {
+func TestFugleMarketDataProxy_FugleSaysWhenItHoldsNothingForTheDayAskedAbout(t *testing.T) {
 	// A weekday holiday the calendar does not know is answered as not found, on either address.
 	testCases := []struct {
 		name        string
@@ -373,7 +373,7 @@ func TestFugleSaysWhenItHoldsNothingForTheDayAskedAbout(t *testing.T) {
 	}
 }
 
-func TestFugleAnswersWhetherASymbolExists(t *testing.T) {
+func TestFugleSymbolLookupProxy_FugleAnswersWhetherASymbolExists(t *testing.T) {
 	testCases := []struct {
 		name           string
 		status         int
@@ -416,7 +416,7 @@ func TestFugleAnswersWhetherASymbolExists(t *testing.T) {
 	}
 }
 
-func TestFugleCarriesTheCompanyNameOutOfTheSameAnswer(t *testing.T) {
+func TestFugleSymbolLookupProxy_FugleCarriesTheCompanyNameOutOfTheSameAnswer(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(
 		func(writer http.ResponseWriter, _ *http.Request) {
 			_, _ = writer.Write([]byte(`{"symbol":"2330","name":"台積電","industry":"24"}`))
@@ -432,7 +432,7 @@ func TestFugleCarriesTheCompanyNameOutOfTheSameAnswer(t *testing.T) {
 	assert.Equal(t, "台積電", listing.DisplayName)
 }
 
-func TestFugleStillWatchesASymbolWhoseNameItCouldNotRead(t *testing.T) {
+func TestFugleSymbolLookupProxy_FugleStillWatchesASymbolWhoseNameItCouldNotRead(t *testing.T) {
 	// The code exists, so it may be watched even without a name.
 	server := httptest.NewServer(http.HandlerFunc(
 		func(writer http.ResponseWriter, _ *http.Request) {
@@ -449,7 +449,7 @@ func TestFugleStillWatchesASymbolWhoseNameItCouldNotRead(t *testing.T) {
 	assert.Empty(t, listing.DisplayName)
 }
 
-func TestFugleReportsALookupItCannotReach(t *testing.T) {
+func TestFugleSymbolLookupProxy_FugleReportsALookupItCannotReach(t *testing.T) {
 	_, err := NewFugleSymbolLookupProxy(
 		"http://127.0.0.1:1/ticker", "a-key", 50*time.Millisecond, venuehttp.NewRequestPacer(0)).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
@@ -457,7 +457,7 @@ func TestFugleReportsALookupItCannotReach(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestFugleReportsAnAddressItCannotEvenAskAt(t *testing.T) {
+func TestFugleMarketDataProxy_FugleReportsAnAddressItCannotEvenAskAt(t *testing.T) {
 	// A misconfigured address must fail rather than report an empty market.
 	now := func() time.Time { return taipeiAt(t, "2026-09-08T10:07:00+08:00") }
 
@@ -471,7 +471,7 @@ func TestFugleReportsAnAddressItCannotEvenAskAt(t *testing.T) {
 	assert.NotErrorIs(t, err, kcandle.ErrMarketDataNotHeld)
 }
 
-func TestFugleReportsASourceItCannotReach(t *testing.T) {
+func TestFugleMarketDataProxy_FugleReportsASourceItCannotReach(t *testing.T) {
 	// Unreachable is a refusal, never a closed day.
 	now := func() time.Time { return taipeiAt(t, "2026-09-08T10:07:00+08:00") }
 
@@ -485,14 +485,14 @@ func TestFugleReportsASourceItCannotReach(t *testing.T) {
 	assert.NotErrorIs(t, err, kcandle.ErrMarketDataNotHeld)
 }
 
-func TestFugleReportsALookupAddressItCannotEvenAskAt(t *testing.T) {
+func TestFugleSymbolLookupProxy_FugleReportsALookupAddressItCannotEvenAskAt(t *testing.T) {
 	_, err := NewFugleSymbolLookupProxy("http://\x7f/ticker", "a-key", fugleRequestTimeout, venuehttp.NewRequestPacer(0)).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
 	require.Error(t, err)
 }
 
-func TestFugleNeverAsksAboutADayTheMarketCannotTradeOn(t *testing.T) {
+func TestFugleMarketDataProxy_FugleNeverAsksAboutADayTheMarketCannotTradeOn(t *testing.T) {
 	// Non-trading days must not cost a request, and the market domain decides which days those are.
 	source := newFugleSourceUnderTest(t)
 	source.answersWith("", fugleAnswerJson("2330"))

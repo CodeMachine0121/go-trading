@@ -37,7 +37,7 @@ func requireMemoryCap(t *testing.T) {
 	}
 }
 
-func TestCompartmentStopsAScriptThatEatsPastTheMemoryCap(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentStopsAScriptThatEatsPastTheMemoryCap(t *testing.T) {
 	requireMemoryCap(t)
 
 	t.Run("a single calculation fails and names the cap", func(t *testing.T) {
@@ -96,7 +96,7 @@ func TestCompartmentStopsAScriptThatEatsPastTheMemoryCap(t *testing.T) {
 	})
 }
 
-func TestCompartmentLetsAScriptUseMemoryWithinTheCap(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentLetsAScriptUseMemoryWithinTheCap(t *testing.T) {
 	requireMemoryCap(t)
 
 	// Every page is written so the memory is actually held.
@@ -122,7 +122,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 	assert.Equal(t, 1.0, numberOf(indicatorValues, "done"))
 }
 
-func TestCompartmentLeavesNothingRunningAfterGivingUp(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentLeavesNothingRunningAfterGivingUp(t *testing.T) {
 	neverEndingScript := `
 package main
 
@@ -160,7 +160,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 	assert.LessOrEqual(t, runtime.NumGoroutine(), goroutinesBefore)
 }
 
-func TestCompartmentGivesEveryCandleOfALongReplayItsOwnAllowance(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentGivesEveryCandleOfALongReplayItsOwnAllowance(t *testing.T) {
 	perCandleIndicatorValues, err := spotIndicatorScriptProxy(2*time.Second).ExecuteForEachCandle(
 		t.Context(), candleCountScript, resultTypeOf(t, "float"),
 		candlesWithClosePrices(make([]float64, 1000)...), noStrategyScriptParameters(t), nil)
@@ -170,7 +170,7 @@ func TestCompartmentGivesEveryCandleOfALongReplayItsOwnAllowance(t *testing.T) {
 	assert.Equal(t, 1000.0, numberOf(perCandleIndicatorValues[999], "seen"))
 }
 
-func TestCompartmentReportsAScriptFailureInTheSameWords(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentReportsAScriptFailureInTheSameWords(t *testing.T) {
 	t.Run("a script that panics on purpose fails while running", func(t *testing.T) {
 		const panicsScript = `
 package main
@@ -212,7 +212,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 	})
 }
 
-func TestCompartmentReportsAnyCompartmentThatGoesDownAsTheScriptFailing(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentReportsAnyCompartmentThatGoesDownAsTheScriptFailing(t *testing.T) {
 	testCases := []struct {
 		name           string
 		workerCommand  []string
@@ -253,7 +253,7 @@ func TestCompartmentReportsAnyCompartmentThatGoesDownAsTheScriptFailing(t *testi
 	}
 }
 
-func TestCompartmentStopsWaitingForACompartmentThatNeverAnswers(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentStopsWaitingForACompartmentThatNeverAnswers(t *testing.T) {
 	// A silent child is waited for no longer than the allowance plus the grace period.
 	isolation := isolationWith(100 * time.Millisecond)
 	isolation.WorkerCommand = []string{"/bin/sh", "-c", "sleep 60"}

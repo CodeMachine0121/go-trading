@@ -74,7 +74,7 @@ func sealedInput(t *testing.T, header workerRequestHeader, requests ...workerReq
 	return &input
 }
 
-func TestWorkerAnswersEvenARequestItCannotServe(t *testing.T) {
+func TestIndicatorScriptWorker_WorkerAnswersEvenARequestItCannotServe(t *testing.T) {
 	// No memory cap: an in-process worker would set it on the test process itself.
 	spotHeader := workerRequestHeader{MarketKind: "kCandle", ExecutionTimeout: 2 * time.Second}
 
@@ -130,7 +130,7 @@ func TestWorkerAnswersEvenARequestItCannotServe(t *testing.T) {
 	}
 }
 
-func TestWorkerEndsWithAFailingCodeWhenItCannotEvenAnswer(t *testing.T) {
+func TestIndicatorScriptWorker_WorkerEndsWithAFailingCodeWhenItCannotEvenAnswer(t *testing.T) {
 	answerReader, answerWriter := io.Pipe()
 	require.NoError(t, answerReader.Close())
 
@@ -154,7 +154,7 @@ func serveInProcess(t *testing.T, request workerRequest) workerResponse {
 	return response
 }
 
-func TestWorkerServesTheRequestItWasStartedFor(t *testing.T) {
+func TestIndicatorScriptWorker_WorkerServesTheRequestItWasStartedFor(t *testing.T) {
 	t.Run("a single calculation answers with its values", func(t *testing.T) {
 		response := serveInProcess(t, workerRequest{
 			Script: lastClosePriceScript, ResultType: "float", Input: candlesWithClosePrices(100, 110, 120),
@@ -260,7 +260,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 	})
 }
 
-func TestWorkerServesAContractRequest(t *testing.T) {
+func TestIndicatorScriptWorker_WorkerServesAContractRequest(t *testing.T) {
 	var output bytes.Buffer
 
 	exitCode := NewIndicatorScriptWorker().Serve(sealedContractInput(t, workerContractRequest{
@@ -295,7 +295,7 @@ func sealedContractInput(t *testing.T, request workerContractRequest) io.Reader 
 	return &input
 }
 
-func TestWorkerCapsItsMemoryBeforeServing(t *testing.T) {
+func TestIndicatorScriptWorker_WorkerCapsItsMemoryBeforeServing(t *testing.T) {
 	// A cap far above this process's usage, so setting it in-process changes nothing.
 	var output bytes.Buffer
 
@@ -310,7 +310,7 @@ func TestWorkerCapsItsMemoryBeforeServing(t *testing.T) {
 	assert.Equal(t, []float64{120}, response.Values["close"].Numbers)
 }
 
-func TestWorkerIsStoppedByTheProcessorTimeLimitWithoutAnyHelpFromItsParent(t *testing.T) {
+func TestIndicatorScriptWorker_IsStoppedByTheProcessorTimeLimitWithoutAnyHelpFromItsParent(t *testing.T) {
 	// The allowance is an hour so only the processor time limit can end the script.
 	compartment := exec.Command(os.Args[0])
 	compartment.Env = []string{workerRoleVariable + "=1"}

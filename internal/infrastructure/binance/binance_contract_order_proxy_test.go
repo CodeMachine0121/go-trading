@@ -51,7 +51,7 @@ var aMarketBuy = autoorder.ContractMarketOrderVo{
 	ClientOrderID: "gt-ao-41-open",
 }
 
-func TestBinanceContractOrderProxyPlacesASignedMarketOrderAndReadsTheFill(t *testing.T) {
+func TestBinanceContractOrderProxy_PlacesASignedMarketOrderAndReadsTheFill(t *testing.T) {
 	proxy, received := contractVenueAnswering(t, http.StatusOK,
 		`{"status":"FILLED","executedQty":"0.002","avgPrice":"85000.0"}`)
 
@@ -78,7 +78,7 @@ func TestBinanceContractOrderProxyPlacesASignedMarketOrderAndReadsTheFill(t *tes
 	assert.NotContains(t, request.rawQuery, "the-secret-key")
 }
 
-func TestBinanceContractOrderProxyMarksACloseAsReduceOnly(t *testing.T) {
+func TestBinanceContractOrderProxy_MarksACloseAsReduceOnly(t *testing.T) {
 	proxy, received := contractVenueAnswering(t, http.StatusOK,
 		`{"status":"FILLED","executedQty":"0.002","avgPrice":"85000"}`)
 	closing := aMarketBuy
@@ -89,7 +89,7 @@ func TestBinanceContractOrderProxyMarksACloseAsReduceOnly(t *testing.T) {
 	assert.Equal(t, "true", (*received)[0].query.Get("reduceOnly"))
 }
 
-func TestBinanceContractOrderProxySortsTheVenuesRefusals(t *testing.T) {
+func TestBinanceContractOrderProxy_SortsTheVenuesRefusals(t *testing.T) {
 	testCases := []struct {
 		name            string
 		statusCode      int
@@ -127,7 +127,7 @@ func TestBinanceContractOrderProxySortsTheVenuesRefusals(t *testing.T) {
 	}
 }
 
-func TestBinanceContractOrderProxyPassesTheVenuesOwnWordsOn(t *testing.T) {
+func TestBinanceContractOrderProxy_PassesTheVenuesOwnWordsOn(t *testing.T) {
 	proxy, _ := contractVenueAnswering(t, http.StatusBadRequest,
 		`{"code":-4164,"msg":"Order's notional must be no smaller than 5"}`)
 
@@ -136,7 +136,7 @@ func TestBinanceContractOrderProxyPassesTheVenuesOwnWordsOn(t *testing.T) {
 	assert.Equal(t, "Order's notional must be no smaller than 5", call.ExchangeMessage)
 }
 
-func TestBinanceContractOrderProxyCallsAnUnansweredRequestUncertain(t *testing.T) {
+func TestBinanceContractOrderProxy_CallsAnUnansweredRequestUncertain(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		time.Sleep(200 * time.Millisecond)
 	}))
@@ -149,7 +149,7 @@ func TestBinanceContractOrderProxyCallsAnUnansweredRequestUncertain(t *testing.T
 	assert.Equal(t, autoorder.ContractOrderFailureUncertain, call.Failure)
 }
 
-func TestBinanceContractOrderProxyFindsAnOrderByItsClientID(t *testing.T) {
+func TestBinanceContractOrderProxy_FindsAnOrderByItsClientID(t *testing.T) {
 	proxy, received := contractVenueAnswering(t, http.StatusOK,
 		`{"status":"FILLED","executedQty":"0.002","avgPrice":"85000"}`)
 
@@ -161,7 +161,7 @@ func TestBinanceContractOrderProxyFindsAnOrderByItsClientID(t *testing.T) {
 	assert.Equal(t, "gt-ao-41-open", (*received)[0].query.Get("origClientOrderId"))
 }
 
-func TestBinanceContractOrderProxyReportsAnOrderTheVenueHasNoRecordOf(t *testing.T) {
+func TestBinanceContractOrderProxy_ReportsAnOrderTheVenueHasNoRecordOf(t *testing.T) {
 	proxy, _ := contractVenueAnswering(t, http.StatusBadRequest, `{"code":-2013,"msg":"Order does not exist."}`)
 
 	_, call := proxy.FindMarketOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-41-open")
@@ -169,7 +169,7 @@ func TestBinanceContractOrderProxyReportsAnOrderTheVenueHasNoRecordOf(t *testing
 	assert.Equal(t, autoorder.ContractOrderFailureNotFound, call.Failure)
 }
 
-func TestBinanceContractOrderProxyTakesAContractAlreadyIsolatedAsDone(t *testing.T) {
+func TestBinanceContractOrderProxy_TakesAContractAlreadyIsolatedAsDone(t *testing.T) {
 	requestedPaths := []string{}
 	requestedLeverage := ""
 	server := httptest.NewServer(http.HandlerFunc(
@@ -194,7 +194,7 @@ func TestBinanceContractOrderProxyTakesAContractAlreadyIsolatedAsDone(t *testing
 	assert.Equal(t, "3", requestedLeverage)
 }
 
-func TestBinanceContractOrderProxyCallsAPositionInTheWayAnAccountSettingRefusal(t *testing.T) {
+func TestBinanceContractOrderProxy_CallsAPositionInTheWayAnAccountSettingRefusal(t *testing.T) {
 	proxy, received := contractVenueAnswering(t, http.StatusBadRequest,
 		`{"code":-4048,"msg":"Margin type cannot be changed if there exists position."}`)
 
@@ -204,7 +204,7 @@ func TestBinanceContractOrderProxyCallsAPositionInTheWayAnAccountSettingRefusal(
 	assert.Len(t, *received, 1)
 }
 
-func TestBinanceContractOrderProxyReadsTheAccountsPositionMode(t *testing.T) {
+func TestBinanceContractOrderProxy_ReadsTheAccountsPositionMode(t *testing.T) {
 	proxy, received := contractVenueAnswering(t, http.StatusOK, `{"dualSidePosition":true}`)
 
 	isHedgeMode, call := proxy.ReadPositionMode(t.Context(), aTradingKeyCredential)
@@ -214,7 +214,7 @@ func TestBinanceContractOrderProxyReadsTheAccountsPositionMode(t *testing.T) {
 	assert.Equal(t, "/fapi/v1/positionSide/dual", (*received)[0].path)
 }
 
-func TestBinanceContractOrderProxyReadsANetShortPosition(t *testing.T) {
+func TestBinanceContractOrderProxy_ReadsANetShortPosition(t *testing.T) {
 	proxy, _ := contractVenueAnswering(t, http.StatusOK,
 		`[{"symbol":"BTCUSDT","positionAmt":"-0.003","positionSide":"BOTH"}]`)
 
@@ -225,7 +225,7 @@ func TestBinanceContractOrderProxyReadsANetShortPosition(t *testing.T) {
 	assert.True(t, position.LongQuantity.IsZero())
 }
 
-func TestBinanceContractOrderProxyReadsNoRowsAsNothingHeld(t *testing.T) {
+func TestBinanceContractOrderProxy_ReadsNoRowsAsNothingHeld(t *testing.T) {
 	proxy, _ := contractVenueAnswering(t, http.StatusOK, `[]`)
 
 	position, call := proxy.ReadPosition(t.Context(), aTradingKeyCredential, "BTCUSDT")
@@ -235,7 +235,7 @@ func TestBinanceContractOrderProxyReadsNoRowsAsNothingHeld(t *testing.T) {
 	assert.True(t, position.ShortQuantity.IsZero())
 }
 
-func TestBinanceContractOrderProxyTakesAProtectiveOrderAlreadyGoneAsCancelled(t *testing.T) {
+func TestBinanceContractOrderProxy_TakesAProtectiveOrderAlreadyGoneAsCancelled(t *testing.T) {
 	proxy, received := contractVenueAnswering(t, http.StatusBadRequest, `{"code":-2011,"msg":"Unknown order sent."}`)
 
 	call := proxy.CancelProtectiveOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-30-sl")
@@ -245,7 +245,7 @@ func TestBinanceContractOrderProxyTakesAProtectiveOrderAlreadyGoneAsCancelled(t 
 	assert.Equal(t, "gt-ao-30-sl", (*received)[0].query.Get("clientAlgoId"))
 }
 
-func TestBinanceContractOrderProxyPlacesAMarkPriceStopThatOnlyReduces(t *testing.T) {
+func TestBinanceContractOrderProxy_PlacesAMarkPriceStopThatOnlyReduces(t *testing.T) {
 	proxy, received := contractVenueAnswering(t, http.StatusOK, `{"algoId":1,"clientAlgoId":"gt-ao-41-sl"}`)
 
 	call := proxy.PlaceProtectiveOrder(t.Context(), aTradingKeyCredential, autoorder.ContractProtectiveOrderVo{
@@ -265,7 +265,7 @@ func TestBinanceContractOrderProxyPlacesAMarkPriceStopThatOnlyReduces(t *testing
 	assert.Equal(t, "gt-ao-41-sl", request.query.Get("clientAlgoId"))
 }
 
-func TestBinanceContractOrderProxyPlacesATakeProfitAsATakeProfitMarket(t *testing.T) {
+func TestBinanceContractOrderProxy_PlacesATakeProfitAsATakeProfitMarket(t *testing.T) {
 	proxy, received := contractVenueAnswering(t, http.StatusOK, `{"algoId":2}`)
 
 	proxy.PlaceProtectiveOrder(t.Context(), aTradingKeyCredential, autoorder.ContractProtectiveOrderVo{
@@ -277,7 +277,7 @@ func TestBinanceContractOrderProxyPlacesATakeProfitAsATakeProfitMarket(t *testin
 	assert.Equal(t, "TAKE_PROFIT_MARKET", (*received)[0].query.Get("type"))
 }
 
-func TestBinanceContractOrderProxyTellsAWorkingOrderFromALapsedOne(t *testing.T) {
+func TestBinanceContractOrderProxy_TellsAWorkingOrderFromALapsedOne(t *testing.T) {
 	testCases := []struct {
 		name            string
 		body            string
@@ -300,7 +300,7 @@ func TestBinanceContractOrderProxyTellsAWorkingOrderFromALapsedOne(t *testing.T)
 	}
 }
 
-func TestBinanceContractOrderProxyPassesAFailedReadOn(t *testing.T) {
+func TestBinanceContractOrderProxy_PassesAFailedReadOn(t *testing.T) {
 	proxy, _ := contractVenueAnswering(t, http.StatusBadRequest, `{"code":-2015,"msg":"Invalid API-key"}`)
 
 	_, modeCall := proxy.ReadPositionMode(t.Context(), aTradingKeyCredential)
@@ -312,7 +312,7 @@ func TestBinanceContractOrderProxyPassesAFailedReadOn(t *testing.T) {
 	assert.Equal(t, autoorder.ContractOrderFailureKeyRejected, findCall.Failure)
 }
 
-func TestBinanceContractOrderProxyCallsAnAnswerItCannotReadUncertain(t *testing.T) {
+func TestBinanceContractOrderProxy_CallsAnAnswerItCannotReadUncertain(t *testing.T) {
 	proxy, _ := contractVenueAnswering(t, http.StatusOK, `not json`)
 
 	_, modeCall := proxy.ReadPositionMode(t.Context(), aTradingKeyCredential)
@@ -324,7 +324,7 @@ func TestBinanceContractOrderProxyCallsAnAnswerItCannotReadUncertain(t *testing.
 	assert.Equal(t, autoorder.ContractOrderFailureUncertain, orderCall.Failure)
 }
 
-func TestBinanceContractOrderProxyCallsFiguresItCannotReadUncertain(t *testing.T) {
+func TestBinanceContractOrderProxy_CallsFiguresItCannotReadUncertain(t *testing.T) {
 	positionProxy, _ := contractVenueAnswering(t, http.StatusOK, `[{"positionAmt":"lots","positionSide":"BOTH"}]`)
 	orderProxy, _ := contractVenueAnswering(t, http.StatusOK, `{"status":"FILLED","executedQty":"some","avgPrice":"85000"}`)
 
@@ -335,7 +335,7 @@ func TestBinanceContractOrderProxyCallsFiguresItCannotReadUncertain(t *testing.T
 	assert.Equal(t, autoorder.ContractOrderFailureUncertain, orderCall.Failure)
 }
 
-func TestBinanceContractOrderProxyAddsUpAHedgeModePair(t *testing.T) {
+func TestBinanceContractOrderProxy_AddsUpAHedgeModePair(t *testing.T) {
 	proxy, _ := contractVenueAnswering(t, http.StatusOK,
 		`[{"positionAmt":"0.002","positionSide":"LONG"},{"positionAmt":"0.003","positionSide":"SHORT"}]`)
 
@@ -345,7 +345,7 @@ func TestBinanceContractOrderProxyAddsUpAHedgeModePair(t *testing.T) {
 	assert.True(t, position.ShortQuantity.Equal(decimal.RequireFromString("0.003")))
 }
 
-func TestBinanceContractOrderProxyFindsAProtectiveOrderByItsClientID(t *testing.T) {
+func TestBinanceContractOrderProxy_FindsAProtectiveOrderByItsClientID(t *testing.T) {
 	foundProxy, received := contractVenueAnswering(t, http.StatusOK, `{"algoId":1,"algoStatus":"NEW"}`)
 	missingProxy, _ := contractVenueAnswering(t, http.StatusBadRequest, `{"code":-2013,"msg":"Order does not exist."}`)
 
@@ -359,7 +359,7 @@ func TestBinanceContractOrderProxyFindsAProtectiveOrderByItsClientID(t *testing.
 	assert.Equal(t, autoorder.ContractOrderFailureNotFound, missing.Failure)
 }
 
-func TestBinanceContractOrderProxyPassesAFailedCancelOn(t *testing.T) {
+func TestBinanceContractOrderProxy_PassesAFailedCancelOn(t *testing.T) {
 	proxy, _ := contractVenueAnswering(t, http.StatusServiceUnavailable, `busy`)
 
 	call := proxy.CancelProtectiveOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-30-sl")
@@ -367,7 +367,7 @@ func TestBinanceContractOrderProxyPassesAFailedCancelOn(t *testing.T) {
 	assert.Equal(t, autoorder.ContractOrderFailureUncertain, call.Failure)
 }
 
-func TestBinanceContractOrderProxyReadsARefusalItCannotParse(t *testing.T) {
+func TestBinanceContractOrderProxy_ReadsARefusalItCannotParse(t *testing.T) {
 	testCases := []struct {
 		name            string
 		statusCode      int
@@ -391,7 +391,7 @@ func TestBinanceContractOrderProxyReadsARefusalItCannotParse(t *testing.T) {
 	}
 }
 
-func TestBinanceContractOrderProxyRefusesARequestItCannotBuild(t *testing.T) {
+func TestBinanceContractOrderProxy_RefusesARequestItCannotBuild(t *testing.T) {
 	proxy := NewBinanceContractOrderProxy("http://bad host", http.DefaultClient, aClockAt(verificationMoment))
 
 	_, call := proxy.PlaceMarketOrder(t.Context(), aTradingKeyCredential, aMarketBuy)
@@ -399,7 +399,7 @@ func TestBinanceContractOrderProxyRefusesARequestItCannotBuild(t *testing.T) {
 	assert.Equal(t, autoorder.ContractOrderFailureOtherRefusal, call.Failure)
 }
 
-func TestBinanceContractOrderProxyCallsAnAnswerCutShortUncertain(t *testing.T) {
+func TestBinanceContractOrderProxy_CallsAnAnswerCutShortUncertain(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		writer.Header().Set("Content-Length", "100")
 		_, _ = writer.Write([]byte(`{"status"`))
@@ -417,7 +417,7 @@ var aLimitBuy = autoorder.ContractLimitOrderVo{
 	Price: decimal.RequireFromString("84238.1"), ClientOrderID: "gt-ao-41-open",
 }
 
-func TestBinanceContractOrderProxyRestsALimitOrderUntilCancelled(t *testing.T) {
+func TestBinanceContractOrderProxy_RestsALimitOrderUntilCancelled(t *testing.T) {
 	proxy, received := contractVenueAnswering(t, http.StatusOK,
 		`{"orderId":283194212,"status":"NEW","executedQty":"0","avgPrice":"0.00"}`)
 
@@ -441,7 +441,7 @@ func TestBinanceContractOrderProxyRestsALimitOrderUntilCancelled(t *testing.T) {
 	assert.Empty(t, request.query.Get("reduceOnly"))
 }
 
-func TestBinanceContractOrderProxyReadsWhereAnOrderStands(t *testing.T) {
+func TestBinanceContractOrderProxy_ReadsWhereAnOrderStands(t *testing.T) {
 	testCases := []struct {
 		status           string
 		executedQuantity string
@@ -472,7 +472,7 @@ func TestBinanceContractOrderProxyReadsWhereAnOrderStands(t *testing.T) {
 	}
 }
 
-func TestBinanceContractOrderProxyCancelsAnOrderAndReadsHowItEnded(t *testing.T) {
+func TestBinanceContractOrderProxy_CancelsAnOrderAndReadsHowItEnded(t *testing.T) {
 	proxy, received := contractVenueAnswering(t, http.StatusOK,
 		`{"orderId":7,"status":"CANCELED","executedQty":"0.001","avgPrice":"84200.0"}`)
 
@@ -487,7 +487,7 @@ func TestBinanceContractOrderProxyCancelsAnOrderAndReadsHowItEnded(t *testing.T)
 	assert.Equal(t, "gt-ao-41-open", request.query.Get("origClientOrderId"))
 }
 
-func TestBinanceContractOrderProxyAnswersHowAnOrderCallWent(t *testing.T) {
+func TestBinanceContractOrderProxy_AnswersHowAnOrderCallWent(t *testing.T) {
 	testCases := []struct {
 		name            string
 		statusCode      int

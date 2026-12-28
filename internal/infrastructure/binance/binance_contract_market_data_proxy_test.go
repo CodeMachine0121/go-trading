@@ -120,7 +120,7 @@ func contractWindow(startTime time.Time, endTime time.Time) market.KCandleFetchW
 	return market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, startTime, endTime)
 }
 
-func TestContractProxyMergesTheTwoAnswersIntoOneCandle(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyMergesTheTwoAnswersIntoOneCandle(t *testing.T) {
 	venue := servedByContractVenue(t,
 		"["+tradedKLineJson(at(9, 0), 2541)+"]",
 		"["+markPriceKLineJson(at(9, 0), "85574.49072464")+"]")
@@ -143,7 +143,7 @@ func TestContractProxyMergesTheTwoAnswersIntoOneCandle(t *testing.T) {
 	assert.True(t, decimal.RequireFromString("85572.77281159").Equal(fetchedCandle.MarkLow.Decimal))
 }
 
-func TestContractProxyDropsThePlaceholderZerosOnTheMarkPriceAnswer(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyDropsThePlaceholderZerosOnTheMarkPriceAnswer(t *testing.T) {
 	venue := servedByContractVenue(t,
 		"["+tradedKLineJson(at(9, 0), 2541)+"]",
 		"["+markPriceKLineJson(at(9, 0), "85574.49072464")+"]")
@@ -162,7 +162,7 @@ func TestContractProxyDropsThePlaceholderZerosOnTheMarkPriceAnswer(t *testing.T)
 	assert.Equal(t, int64(2541), fetchedCandle.TradeCount)
 }
 
-func TestContractProxyLeavesTheMarkPriceAbsentWhenThatMinuteIsMissing(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyLeavesTheMarkPriceAbsentWhenThatMinuteIsMissing(t *testing.T) {
 	venue := servedByContractVenue(t,
 		"["+tradedKLineJson(at(9, 0), 2541)+","+tradedKLineJson(at(9, 1), 2000)+"]",
 		"["+markPriceKLineJson(at(9, 0), "85574.49072464")+"]")
@@ -180,7 +180,7 @@ func TestContractProxyLeavesTheMarkPriceAbsentWhenThatMinuteIsMissing(t *testing
 	assert.False(t, contractKCandles[1].MarkClose.Valid)
 }
 
-func TestContractProxyFailsWhenTheMarkPriceAnswerCannotBeRead(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyFailsWhenTheMarkPriceAnswerCannotBeRead(t *testing.T) {
 	requestMultiplexer := http.NewServeMux()
 	requestMultiplexer.HandleFunc("/klines", func(writer http.ResponseWriter, _ *http.Request) {
 		_, _ = writer.Write([]byte("[" + tradedKLineJson(at(9, 0), 2541) + "]"))
@@ -201,7 +201,7 @@ func TestContractProxyFailsWhenTheMarkPriceAnswerCannotBeRead(t *testing.T) {
 	assert.Nil(t, contractKCandles)
 }
 
-func TestContractProxyDoesNotAskForMarkPricesWhenNothingTraded(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyDoesNotAskForMarkPricesWhenNothingTraded(t *testing.T) {
 	venue := servedByContractVenue(t, "[]", "["+markPriceKLineJson(at(9, 0), "85574")+"]")
 	contractProxy := venue.proxyFor(unpaced())
 
@@ -213,7 +213,7 @@ func TestContractProxyDoesNotAskForMarkPricesWhenNothingTraded(t *testing.T) {
 	assert.Equal(t, int32(0), venue.markPriceCall.Load())
 }
 
-func TestContractProxyKeepsOnlyTheRowsInsideTheWindow(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyKeepsOnlyTheRowsInsideTheWindow(t *testing.T) {
 	venue := servedByContractVenue(t,
 		"["+tradedKLineJson(at(8, 59), 1)+","+tradedKLineJson(at(9, 0), 2541)+","+
 			tradedKLineJson(at(9, 5), 3)+"]",
@@ -228,7 +228,7 @@ func TestContractProxyKeepsOnlyTheRowsInsideTheWindow(t *testing.T) {
 	assert.Equal(t, at(9, 0), contractKCandles[0].OpenTime)
 }
 
-func TestContractProxySaysSoWhenTheSourceCannotBeRead(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxySaysSoWhenTheSourceCannotBeRead(t *testing.T) {
 	testCases := []struct {
 		name       string
 		tradedBody string
@@ -268,7 +268,7 @@ func TestContractProxySaysSoWhenTheSourceCannotBeRead(t *testing.T) {
 	}
 }
 
-func TestContractProxySaysSoWhenTheSourceRefuses(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxySaysSoWhenTheSourceRefuses(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(
 		func(writer http.ResponseWriter, _ *http.Request) {
 			writer.WriteHeader(http.StatusTooManyRequests)
@@ -283,7 +283,7 @@ func TestContractProxySaysSoWhenTheSourceRefuses(t *testing.T) {
 	assert.ErrorContains(t, err, "429")
 }
 
-func TestContractProxySaysSoWhenTheSourceCannotBeReached(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxySaysSoWhenTheSourceCannotBeReached(t *testing.T) {
 	contractProxy := NewBinanceContractMarketDataProxy(
 		"http://127.0.0.1:1", "http://127.0.0.1:1", "http://127.0.0.1:1", "http://127.0.0.1:1",
 		requestTimeout, unpaced())
@@ -294,7 +294,7 @@ func TestContractProxySaysSoWhenTheSourceCannotBeReached(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestContractProxyWalksAWindowWiderThanOnePage(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyWalksAWindowWiderThanOnePage(t *testing.T) {
 	tradedCalls := &atomic.Int32{}
 	requestMultiplexer := http.NewServeMux()
 	requestMultiplexer.HandleFunc("/klines", func(writer http.ResponseWriter, _ *http.Request) {
@@ -333,7 +333,7 @@ func TestContractProxyWalksAWindowWiderThanOnePage(t *testing.T) {
 // controlCharacterUrl cannot be turned into a request, reaching the failure before anything is sent.
 const controlCharacterUrl = "http://\x7f"
 
-func TestContractProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	venue := servedByContractVenue(t, "["+tradedKLineJson(at(9, 0), 1)+"]", "[]")
 	contractProxy := venue.proxyFor(venuehttp.NewRequestPacer(1))
 	ctx, abandon := context.WithCancel(t.Context())
@@ -345,7 +345,7 @@ func TestContractProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	assert.ErrorIs(t, err, context.Canceled)
 }
 
-func TestContractProxySaysSoWhenTheAddressCannotBeTurnedIntoARequest(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxySaysSoWhenTheAddressCannotBeTurnedIntoARequest(t *testing.T) {
 	contractProxy := NewBinanceContractMarketDataProxy(
 		controlCharacterUrl, controlCharacterUrl, controlCharacterUrl, controlCharacterUrl,
 		requestTimeout, unpaced())
@@ -356,7 +356,7 @@ func TestContractProxySaysSoWhenTheAddressCannotBeTurnedIntoARequest(t *testing.
 	assert.ErrorContains(t, err, "reach contract market source")
 }
 
-func TestContractProxySaysSoWhenTheMarkPriceAnswerIsMalformed(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxySaysSoWhenTheMarkPriceAnswerIsMalformed(t *testing.T) {
 	testCases := []struct {
 		name          string
 		markPriceBody func() string
@@ -391,7 +391,7 @@ func TestContractProxySaysSoWhenTheMarkPriceAnswerIsMalformed(t *testing.T) {
 	}
 }
 
-func TestContractProxyMergesTheIndexPriceAndPremiumIndexIntoTheCandle(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyMergesTheIndexPriceAndPremiumIndexIntoTheCandle(t *testing.T) {
 	venue := servedByContractVenue(t,
 		"["+tradedKLineJson(at(9, 0), 2541)+"]",
 		"["+markPriceKLineJson(at(9, 0), "85574.49072464")+"]",
@@ -418,7 +418,7 @@ func TestContractProxyMergesTheIndexPriceAndPremiumIndexIntoTheCandle(t *testing
 	assert.True(t, decimal.RequireFromString("55.714").Equal(fetchedCandle.Volume))
 }
 
-func TestContractProxyLeavesThePremiumIndexAbsentWhenThatMinuteIsMissing(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyLeavesThePremiumIndexAbsentWhenThatMinuteIsMissing(t *testing.T) {
 	venue := servedByContractVenue(t,
 		"["+tradedKLineJson(at(9, 0), 2541)+","+tradedKLineJson(at(9, 1), 2000)+"]",
 		"["+markPriceKLineJson(at(9, 0), "1")+","+markPriceKLineJson(at(9, 1), "1")+"]",
@@ -439,7 +439,7 @@ func TestContractProxyLeavesThePremiumIndexAbsentWhenThatMinuteIsMissing(t *test
 	assert.False(t, contractKCandles[1].PremiumIndexClose.Valid)
 }
 
-func TestContractProxyFailsWhenTheIndexPriceOrPremiumIndexAnswerCannotBeRead(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyFailsWhenTheIndexPriceOrPremiumIndexAnswerCannotBeRead(t *testing.T) {
 	for _, failingLine := range []string{"/indexPriceKlines", "/premiumIndexKlines"} {
 		t.Run(failingLine, func(t *testing.T) {
 			requestMultiplexer := http.NewServeMux()
@@ -472,7 +472,7 @@ func TestContractProxyFailsWhenTheIndexPriceOrPremiumIndexAnswerCannotBeRead(t *
 	}
 }
 
-func TestContractProxyAsksForNeitherLaterLineWhenNothingTraded(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyAsksForNeitherLaterLineWhenNothingTraded(t *testing.T) {
 	venue := servedByContractVenue(t, "[]", "[]",
 		"["+indexPriceKLineJson(at(9, 0), "1")+"]", "["+premiumIndexKLineJson(at(9, 0), "0")+"]")
 
@@ -485,7 +485,7 @@ func TestContractProxyAsksForNeitherLaterLineWhenNothingTraded(t *testing.T) {
 	assert.Equal(t, int32(0), venue.premiumIndexCalls.Load())
 }
 
-func TestContractProxyNamesThePairForTheIndexPriceAndTheSymbolForThePremium(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyNamesThePairForTheIndexPriceAndTheSymbolForThePremium(t *testing.T) {
 	venue := servedByContractVenue(t, "["+tradedKLineJson(at(9, 0), 1)+"]", "[]")
 
 	_, err := venue.proxyFor(unpaced()).FetchKCandles(

@@ -14,7 +14,7 @@ import (
 // aSealKey is thirty-two bytes as base64, the only usable key shape.
 var aSealKey = base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32)))
 
-func TestSecretSealProxyGivesBackWhatItWasGiven(t *testing.T) {
+func TestSecretSealProxy_GivesBackWhatItWasGiven(t *testing.T) {
 	secretSealProxy := NewSecretSealProxy(aSealKey)
 
 	sealed, err := secretSealProxy.Seal("123456:AAHqwertyuiop1234")
@@ -27,7 +27,7 @@ func TestSecretSealProxyGivesBackWhatItWasGiven(t *testing.T) {
 }
 
 // A bot token must be recoverable, so it is encrypted rather than hashed.
-func TestSecretSealProxyStoresSomethingThatIsNotTheSecret(t *testing.T) {
+func TestSecretSealProxy_StoresSomethingThatIsNotTheSecret(t *testing.T) {
 	secretSealProxy := NewSecretSealProxy(aSealKey)
 
 	sealed, err := secretSealProxy.Seal("123456:AAHqwertyuiop1234")
@@ -37,7 +37,7 @@ func TestSecretSealProxyStoresSomethingThatIsNotTheSecret(t *testing.T) {
 	assert.NotContains(t, sealed, "123456")
 }
 
-func TestSecretSealProxySealsTheSameSecretDifferentlyEveryTime(t *testing.T) {
+func TestSecretSealProxy_SealsTheSameSecretDifferentlyEveryTime(t *testing.T) {
 	secretSealProxy := NewSecretSealProxy(aSealKey)
 
 	first, firstError := secretSealProxy.Seal("the-same-token")
@@ -54,7 +54,7 @@ func TestSecretSealProxySealsTheSameSecretDifferentlyEveryTime(t *testing.T) {
 	assert.Equal(t, firstOpened, secondOpened)
 }
 
-func TestSecretSealProxyRefusesEverythingWhenItHasNoKey(t *testing.T) {
+func TestSecretSealProxy_RefusesEverythingWhenItHasNoKey(t *testing.T) {
 	testCases := []struct {
 		name string
 		key  string
@@ -81,7 +81,7 @@ func TestSecretSealProxyRefusesEverythingWhenItHasNoKey(t *testing.T) {
 	}
 }
 
-func TestSecretSealProxyRefusesStoredContentItCannotOpen(t *testing.T) {
+func TestSecretSealProxy_RefusesStoredContentItCannotOpen(t *testing.T) {
 	secretSealProxy := NewSecretSealProxy(aSealKey)
 	sealed, err := secretSealProxy.Seal("123456:AAHqwertyuiop1234")
 	require.NoError(t, err)

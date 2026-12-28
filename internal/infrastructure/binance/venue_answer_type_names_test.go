@@ -13,7 +13,7 @@ import (
 
 // A venue's answer in an unexpected shape is refused in a sentence that names our own type for it, and that sentence
 // reaches the caller of the API. The sentences are frozen: moving one of these types must not reach them.
-func TestAnUnreadableVenueAnswerIsReportedWithTheSameTypeNames(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_AnUnreadableVenueAnswerIsReportedWithTheSameTypeNames(t *testing.T) {
 	window := market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(1, 0), at(1, 5))
 	readSpot := func(address string) error {
 		_, err := NewBinanceMarketDataProxy(address, time.Second, unpaced()).

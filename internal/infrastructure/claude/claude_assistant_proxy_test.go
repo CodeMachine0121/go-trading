@@ -101,7 +101,7 @@ const answeredResponse = `{"id":"msg_1","type":"message","role":"assistant",` +
 	`"stop_reason":"end_turn","usage":{"input_tokens":100,"output_tokens":50,` +
 	`"cache_creation_input_tokens":30,"cache_read_input_tokens":20}}`
 
-func TestClaudeAssistantProxyAsksWithWhatItWasGiven(t *testing.T) {
+func TestClaudeAssistantProxy_AsksWithWhatItWasGiven(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
 	reply, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
@@ -117,7 +117,7 @@ func TestClaudeAssistantProxyAsksWithWhatItWasGiven(t *testing.T) {
 	assert.Equal(t, "low", fixture.sentRequest.OutputConfig.Effort)
 }
 
-func TestClaudeAssistantProxyCachesTheOnePartThatNeverChanges(t *testing.T) {
+func TestClaudeAssistantProxy_CachesTheOnePartThatNeverChanges(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
 	_, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
@@ -128,7 +128,7 @@ func TestClaudeAssistantProxyCachesTheOnePartThatNeverChanges(t *testing.T) {
 	assert.NotEmpty(t, fixture.sentRequest.System[0].CacheControl)
 }
 
-func TestClaudeAssistantProxyOffersEachCapabilityWithArgumentsItCanRead(t *testing.T) {
+func TestClaudeAssistantProxy_OffersEachCapabilityWithArgumentsItCanRead(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
 	_, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
@@ -149,7 +149,7 @@ func TestClaudeAssistantProxyOffersEachCapabilityWithArgumentsItCanRead(t *testi
 	assert.Equal(t, []string{"symbol"}, schema.Required)
 }
 
-func TestClaudeAssistantProxyLaysOutTheConversationInTurns(t *testing.T) {
+func TestClaudeAssistantProxy_LaysOutTheConversationInTurns(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
 	_, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
@@ -164,7 +164,7 @@ func TestClaudeAssistantProxyLaysOutTheConversationInTurns(t *testing.T) {
 	assert.Equal(t, "BTCUSDT 最近走勢如何", fixture.sentRequest.Messages[2].Content[0].Text)
 }
 
-func TestClaudeAssistantProxyGivesEveryLookupItsResult(t *testing.T) {
+func TestClaudeAssistantProxy_GivesEveryLookupItsResult(t *testing.T) {
 	// Every tool request must have a result attached, or the API refuses it.
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
@@ -205,7 +205,7 @@ func TestClaudeAssistantProxyGivesEveryLookupItsResult(t *testing.T) {
 	assert.True(t, fixture.sentRequest.Messages[6].Content[0].IsError)
 }
 
-func TestClaudeAssistantProxyTellsTheAssistantWhenItsQueriesAreSpent(t *testing.T) {
+func TestClaudeAssistantProxy_TellsTheAssistantWhenItsQueriesAreSpent(t *testing.T) {
 	// The note goes on the last message so the cached system prompt stays intact.
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
@@ -223,7 +223,7 @@ func TestClaudeAssistantProxyTellsTheAssistantWhenItsQueriesAreSpent(t *testing.
 	}
 }
 
-func TestClaudeAssistantProxyReportsWhichCapabilitiesTheAssistantWants(t *testing.T) {
+func TestClaudeAssistantProxy_ReportsWhichCapabilitiesTheAssistantWants(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK,
 		`{"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5",`+
 			`"content":[{"type":"text","text":"我先查一下"},`+
@@ -241,7 +241,7 @@ func TestClaudeAssistantProxyReportsWhichCapabilitiesTheAssistantWants(t *testin
 	assert.Equal(t, 150, reply.Usage)
 }
 
-func TestClaudeAssistantProxyReportsAnAssistantThatWouldNotAnswer(t *testing.T) {
+func TestClaudeAssistantProxy_ReportsAnAssistantThatWouldNotAnswer(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusInternalServerError, `{"error":"boom"}`, 0)
 
 	_, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
@@ -250,7 +250,7 @@ func TestClaudeAssistantProxyReportsAnAssistantThatWouldNotAnswer(t *testing.T) 
 	assert.Contains(t, err.Error(), "ask assistant")
 }
 
-func TestClaudeAssistantProxyStopsWaitingAfterTheTimeAllowed(t *testing.T) {
+func TestClaudeAssistantProxy_StopsWaitingAfterTheTimeAllowed(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 500*time.Millisecond)
 
 	_, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())
@@ -259,7 +259,7 @@ func TestClaudeAssistantProxyStopsWaitingAfterTheTimeAllowed(t *testing.T) {
 	assert.Contains(t, err.Error(), "ask assistant")
 }
 
-func TestClaudeAssistantProxyRefusesToOfferACapabilityItCannotDescribe(t *testing.T) {
+func TestClaudeAssistantProxy_RefusesToOfferACapabilityItCannotDescribe(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
 	request := aTurnRequest()
@@ -273,7 +273,7 @@ func TestClaudeAssistantProxyRefusesToOfferACapabilityItCannotDescribe(t *testin
 	assert.Contains(t, err.Error(), "broken")
 }
 
-func TestClaudeAssistantProxyReplaysOneRoundAsOneTurn(t *testing.T) {
+func TestClaudeAssistantProxy_ReplaysOneRoundAsOneTurn(t *testing.T) {
 	// The three requests of a round go back as one assistant message and their results as one reply, or the assistant
 	// would learn not to ask several things at once.
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
@@ -309,7 +309,7 @@ func TestClaudeAssistantProxyReplaysOneRoundAsOneTurn(t *testing.T) {
 	assert.Equal(t, "call_3", resultTurn.Content[2].ToolUseID)
 }
 
-func TestClaudeAssistantProxyLeavesOutANarrationThatWasNotThere(t *testing.T) {
+func TestClaudeAssistantProxy_LeavesOutANarrationThatWasNotThere(t *testing.T) {
 	// When the assistant asks without saying anything, no blank text block is added: the API refuses one.
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
@@ -328,7 +328,7 @@ func TestClaudeAssistantProxyLeavesOutANarrationThatWasNotThere(t *testing.T) {
 	assert.Equal(t, "tool_use", assistantTurn.Content[0].Type)
 }
 
-func TestClaudeAssistantProxyTellsTheAssistantAReplayOnlyEverTradesSpot(t *testing.T) {
+func TestClaudeAssistantProxy_TellsTheAssistantAReplayOnlyEverTradesSpot(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
 	_, err := fixture.assistantProxy.Reply(t.Context(), aTurnRequest())

@@ -19,7 +19,7 @@ import (
 
 // Both paths read the same answer, so any difference is something this system introduced; expected values are the raw
 // reported figures with no arithmetic.
-func TestTheLiveFollowAndTheStoredHistoryReportAMinuteIdentically(t *testing.T) {
+func TestFugleIntradayLiveMarketDataProxy_TheLiveFollowAndTheStoredHistoryReportAMinuteIdentically(t *testing.T) {
 	const reportedVolume = "344"
 	const reportedClose = "112.95"
 

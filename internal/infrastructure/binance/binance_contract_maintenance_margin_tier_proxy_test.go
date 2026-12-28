@@ -41,7 +41,7 @@ func clockAt(currentTime time.Time) func() time.Time {
 	return func() time.Time { return currentTime }
 }
 
-func TestMaintenanceMarginProxyReadsEveryContractsLadder(t *testing.T) {
+func TestBinanceContractMaintenanceMarginTierProxy_MaintenanceMarginProxyReadsEveryContractsLadder(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		_, _ = writer.Write([]byte(leverageBracketAnswer))
 	}))
@@ -66,7 +66,7 @@ func TestMaintenanceMarginProxyReadsEveryContractsLadder(t *testing.T) {
 		"數字不該經過浮點數")
 }
 
-func TestMaintenanceMarginProxySignsTheQuestionAsTheAccount(t *testing.T) {
+func TestBinanceContractMaintenanceMarginTierProxy_MaintenanceMarginProxySignsTheQuestionAsTheAccount(t *testing.T) {
 	var receivedKey, receivedQuery string
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		receivedKey = request.Header.Get("X-MBX-APIKEY")
@@ -91,7 +91,7 @@ func TestMaintenanceMarginProxySignsTheQuestionAsTheAccount(t *testing.T) {
 	assert.NotContains(t, receivedQuery, testAccountSecret)
 }
 
-func TestMaintenanceMarginProxyAsksNothingWithoutAnAccount(t *testing.T) {
+func TestBinanceContractMaintenanceMarginTierProxy_MaintenanceMarginProxyAsksNothingWithoutAnAccount(t *testing.T) {
 	asked := &atomic.Int32{}
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		asked.Add(1)
@@ -110,7 +110,7 @@ func TestMaintenanceMarginProxyAsksNothingWithoutAnAccount(t *testing.T) {
 	assert.Equal(t, int32(0), asked.Load())
 }
 
-func TestMaintenanceMarginProxyTellsARefusedAccountFromAnyOtherFailure(t *testing.T) {
+func TestBinanceContractMaintenanceMarginTierProxy_MaintenanceMarginProxyTellsARefusedAccountFromAnyOtherFailure(t *testing.T) {
 	testCases := []struct {
 		name             string
 		statusCode       int
@@ -148,7 +148,7 @@ func TestMaintenanceMarginProxyTellsARefusedAccountFromAnyOtherFailure(t *testin
 	}
 }
 
-func TestMaintenanceMarginProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
+func TestBinanceContractMaintenanceMarginTierProxy_MaintenanceMarginProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 	for _, address := range []string{"http://127.0.0.1:1", controlCharacterUrl} {
 		tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 			address, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(signedAt))
@@ -160,7 +160,7 @@ func TestMaintenanceMarginProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 	}
 }
 
-func TestMaintenanceMarginProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
+func TestBinanceContractMaintenanceMarginTierProxy_MaintenanceMarginProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 		"http://127.0.0.1:1", testAccountKey, testAccountSecret, requestTimeout,
 		venuehttp.NewRequestPacer(1), clockAt(signedAt))

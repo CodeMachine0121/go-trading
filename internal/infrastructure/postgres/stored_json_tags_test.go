@@ -33,7 +33,7 @@ var entitiesHoldingJson = []any{
 }
 
 // Without a tag the Go field name is the stored key, so renaming a field would leave its old rows unread.
-func TestEverythingStoredAsJsonNamesItsKeys(t *testing.T) {
+func TestStoredJson_NamesItsKeys(t *testing.T) {
 	storedColumnCount := 0
 	visited := map[reflect.Type]bool{}
 	for _, entity := range entitiesHoldingJson {

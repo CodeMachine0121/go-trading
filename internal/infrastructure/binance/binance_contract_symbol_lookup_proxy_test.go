@@ -59,7 +59,7 @@ func TestBinanceContractSymbolLookupProxy_FindsAContractAnyoneCanFollow(t *testi
 	}
 }
 
-func TestContractSymbolLookupRejectsAnUnlistedContractDespiteASuccessfulAnswer(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_RejectsAnUnlistedContractDespiteASuccessfulAnswer(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
@@ -100,7 +100,7 @@ func TestBinanceContractSymbolLookupProxy_DoesNotListWhatTheOnlyContractIsNot(t 
 	}
 }
 
-func TestContractSymbolLookupSaysSoWhenTheSourceRefuses(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_SaysSoWhenTheSourceRefuses(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(
 		func(writer http.ResponseWriter, _ *http.Request) {
 			writer.WriteHeader(http.StatusTooManyRequests)
@@ -114,7 +114,7 @@ func TestContractSymbolLookupSaysSoWhenTheSourceRefuses(t *testing.T) {
 	assert.ErrorContains(t, err, "429")
 }
 
-func TestContractSymbolLookupSaysSoWhenTheAnswerCannotBeRead(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_SaysSoWhenTheAnswerCannotBeRead(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, "not json"), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
@@ -123,7 +123,7 @@ func TestContractSymbolLookupSaysSoWhenTheAnswerCannotBeRead(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestContractSymbolLookupSaysSoWhenTheSourceCannotBeReached(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_SaysSoWhenTheSourceCannotBeReached(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		"http://127.0.0.1:1", noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
@@ -132,7 +132,7 @@ func TestContractSymbolLookupSaysSoWhenTheSourceCannotBeReached(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestContractSymbolLookupGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_GivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, venuehttp.NewRequestPacer(1), 0, nil)
 	ctx, abandon := context.WithCancel(t.Context())
@@ -143,7 +143,7 @@ func TestContractSymbolLookupGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	assert.ErrorIs(t, err, context.Canceled)
 }
 
-func TestContractSymbolLookupSaysSoWhenTheAddressCannotBeTurnedIntoARequest(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_SaysSoWhenTheAddressCannotBeTurnedIntoARequest(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		"http://\x7f", noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
@@ -152,7 +152,7 @@ func TestContractSymbolLookupSaysSoWhenTheAddressCannotBeTurnedIntoARequest(t *t
 	assert.ErrorContains(t, err, "reach contract market source")
 }
 
-func TestContractSymbolLookupRefusesAContractNobodyCouldFollow(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_RefusesAContractNobodyCouldFollow(t *testing.T) {
 	testCases := []struct {
 		name   string
 		symbol string
@@ -203,7 +203,7 @@ const fundingIntervalList = `[
   {"symbol":"LPTUSDT","adjustedFundingRateCap":"0.02","adjustedFundingRateFloor":"-0.02","fundingIntervalHours":4,"disclaimer":false}
 ]`
 
-func TestContractSymbolLookupCarriesTheSpecificationOfTheContractItFinds(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_CarriesTheSpecificationOfTheContractItFinds(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, catalogueWithSpecifications), servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
@@ -222,7 +222,7 @@ func TestContractSymbolLookupCarriesTheSpecificationOfTheContractItFinds(t *test
 	assert.Nil(t, specification.FundingIntervalHours)
 }
 
-func TestContractSymbolLookupReadsTheFundingIntervalFromTheListOfExceptions(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_ReadsTheFundingIntervalFromTheListOfExceptions(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, catalogueWithSpecifications), servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
@@ -233,7 +233,7 @@ func TestContractSymbolLookupReadsTheFundingIntervalFromTheListOfExceptions(t *t
 	assert.Equal(t, 4, *listing.Specification.FundingIntervalHours)
 }
 
-func TestContractSymbolLookupStillFollowsAContractWhoseSpecificationCannotBeRead(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_StillFollowsAContractWhoseSpecificationCannotBeRead(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, catalogueWithSpecifications), servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
@@ -244,7 +244,7 @@ func TestContractSymbolLookupStillFollowsAContractWhoseSpecificationCannotBeRead
 	assert.True(t, listing.Specification.TickSize.IsZero())
 }
 
-func TestContractSymbolLookupStillFollowsAContractWhenTheFundingIntervalsCannotBeRead(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_StillFollowsAContractWhenTheFundingIntervalsCannotBeRead(t *testing.T) {
 	// Without the interval list no specification is returned rather than guessing eight hours, but the add still
 	// succeeds.
 	for _, fundingIntervalsUrl := range []string{servedBy(t, "not json"), "http://127.0.0.1:1"} {
@@ -260,7 +260,7 @@ func TestContractSymbolLookupStillFollowsAContractWhenTheFundingIntervalsCannotB
 	}
 }
 
-func TestContractSymbolLookupRefreshesNothingWhenTheFundingIntervalsCannotBeRead(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_RefreshesNothingWhenTheFundingIntervalsCannotBeRead(t *testing.T) {
 	// A refresh that cannot finish changes nothing.
 	for _, fundingIntervalsUrl := range []string{servedBy(t, "not json"), "http://127.0.0.1:1"} {
 		lookupProxy := NewBinanceContractSymbolLookupProxy(
@@ -273,7 +273,7 @@ func TestContractSymbolLookupRefreshesNothingWhenTheFundingIntervalsCannotBeRead
 	}
 }
 
-func TestContractSymbolLookupReportsTheSpecificationOfEveryFollowableContract(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_ReportsTheSpecificationOfEveryFollowableContract(t *testing.T) {
 	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, catalogueWithSpecifications), servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
@@ -292,7 +292,7 @@ func TestContractSymbolLookupReportsTheSpecificationOfEveryFollowableContract(t 
 	assert.Equal(t, 4, *specifications[1].FundingIntervalHours)
 }
 
-func TestContractSymbolLookupSaysSoWhenTheWholeCatalogueCannotBeFetched(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_SaysSoWhenTheWholeCatalogueCannotBeFetched(t *testing.T) {
 	for _, catalogueUrl := range []string{servedBy(t, "not json"), "http://127.0.0.1:1"} {
 		lookupProxy := NewBinanceContractSymbolLookupProxy(
 			catalogueUrl, servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
@@ -304,7 +304,7 @@ func TestContractSymbolLookupSaysSoWhenTheWholeCatalogueCannotBeFetched(t *testi
 	}
 }
 
-func TestContractSymbolLookupSaysSoWhenTheCatalogueIsCutOff(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_SaysSoWhenTheCatalogueIsCutOff(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		writer.Header().Set("Content-Length", "100")
 		_, _ = writer.Write([]byte("{"))
@@ -344,7 +344,7 @@ func newMutableClock(initial time.Time) (func() time.Time, func(time.Duration)) 
 		}
 }
 
-func TestContractSymbolLookupCachesCatalogueAndFundingInfoAcrossFiftySymbols(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_CachesCatalogueAndFundingInfoAcrossFiftySymbols(t *testing.T) {
 	catalogueHits := atomic.Int32{}
 	catalogueServer := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		catalogueHits.Add(1)
@@ -385,7 +385,7 @@ func TestContractSymbolLookupCachesCatalogueAndFundingInfoAcrossFiftySymbols(t *
 	assert.Equal(t, int32(1), fundingHits.Load())
 }
 
-func TestContractSymbolLookupCoalescesConcurrentMissesViaSingleflight(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_CoalescesConcurrentMissesViaSingleflight(t *testing.T) {
 	catalogueHits := atomic.Int32{}
 	catalogueEntered := make(chan struct{})
 	releaseCatalogue := make(chan struct{})
@@ -444,7 +444,7 @@ func TestContractSymbolLookupCoalescesConcurrentMissesViaSingleflight(t *testing
 	assert.Equal(t, int32(1), fundingHits.Load())
 }
 
-func TestContractSymbolLookupRefetchesAfterCacheTTLExpires(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_RefetchesAfterCacheTTLExpires(t *testing.T) {
 	catalogueHits := atomic.Int32{}
 	catalogueServer := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		if catalogueHits.Add(1) == 1 {
@@ -494,7 +494,7 @@ func TestContractSymbolLookupRefetchesAfterCacheTTLExpires(t *testing.T) {
 	assert.Equal(t, int32(2), fundingHits.Load())
 }
 
-func TestContractSymbolLookupNeverCachesUpstreamErrors(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_NeverCachesUpstreamErrors(t *testing.T) {
 	catalogueHits := atomic.Int32{}
 	catalogueServer := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		if catalogueHits.Add(1) == 1 {
@@ -540,7 +540,7 @@ func TestContractSymbolLookupNeverCachesUpstreamErrors(t *testing.T) {
 	assert.Equal(t, int32(2), fundingHits.Load())
 }
 
-func TestContractSymbolLookupCanceledCallerAbortsWithoutBreakingConcurrentSibling(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_CanceledCallerAbortsWithoutBreakingConcurrentSibling(t *testing.T) {
 	catalogueHits := atomic.Int32{}
 	catalogueEntered := make(chan struct{})
 	releaseCatalogue := make(chan struct{})

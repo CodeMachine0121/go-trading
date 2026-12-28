@@ -14,7 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-func TestCachingAccessTokenProxyReusesVerifiedClaimsAndWarmsFromUserIdentifiedBy(t *testing.T) {
+func TestCachingAccessTokenProxy_ReusesVerifiedClaimsAndWarmsFromUserIdentifiedBy(t *testing.T) {
 	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 	expectedClaims := user.AccessTokenClaimsVo{
 		UserID:                    42,
@@ -66,7 +66,7 @@ func TestCachingAccessTokenProxyReusesVerifiedClaimsAndWarmsFromUserIdentifiedBy
 	})
 }
 
-func TestCachingAccessTokenProxyEnforcesTtlAndTokenExpiryStrictly(t *testing.T) {
+func TestCachingAccessTokenProxy_EnforcesTtlAndTokenExpiryStrictly(t *testing.T) {
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 
 	t.Run("entry expires at cachedUntil TTL boundary", func(t *testing.T) {
@@ -114,7 +114,7 @@ func TestCachingAccessTokenProxyEnforcesTtlAndTokenExpiryStrictly(t *testing.T) 
 	})
 }
 
-func TestCachingAccessTokenProxyNeverCachesInvalidTokensOrDisabledTtl(t *testing.T) {
+func TestCachingAccessTokenProxy_NeverCachesInvalidTokensOrDisabledTtl(t *testing.T) {
 	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 
 	t.Run("invalid tokens are never cached", func(t *testing.T) {
@@ -144,7 +144,7 @@ func TestCachingAccessTokenProxyNeverCachesInvalidTokensOrDisabledTtl(t *testing
 	})
 }
 
-func TestCachingAccessTokenProxyEnforcesCapacityBoundAndConcurrencySafety(t *testing.T) {
+func TestCachingAccessTokenProxy_EnforcesCapacityBoundAndConcurrencySafety(t *testing.T) {
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 
 	t.Run("capacity bound evicts entries once full", func(t *testing.T) {

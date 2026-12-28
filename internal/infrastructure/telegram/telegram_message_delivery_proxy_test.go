@@ -34,7 +34,7 @@ func telegramAnswering(
 	return NewTelegramMessageDeliveryProxy(server.URL, server.Client())
 }
 
-func TestTelegramMessageDeliveryProxyReportsAMessageThatWentThrough(t *testing.T) {
+func TestTelegramMessageDeliveryProxy_ReportsAMessageThatWentThrough(t *testing.T) {
 	proxy := telegramAnswering(t, http.StatusOK, `{"ok":true}`)
 
 	result, err := proxy.Deliver(t.Context(), aCredential, "哈囉")
@@ -43,7 +43,7 @@ func TestTelegramMessageDeliveryProxyReportsAMessageThatWentThrough(t *testing.T
 	assert.Equal(t, telegramdelivery.DeliveryFailureNone, result.FailureReason)
 }
 
-func TestTelegramMessageDeliveryProxySendsAsTheBotIntoTheChat(t *testing.T) {
+func TestTelegramMessageDeliveryProxy_SendsAsTheBotIntoTheChat(t *testing.T) {
 	sentPath := ""
 	sentBody := ""
 	server := httptest.NewServer(http.HandlerFunc(
@@ -70,7 +70,7 @@ func TestTelegramMessageDeliveryProxySendsAsTheBotIntoTheChat(t *testing.T) {
 		"測試訊息照使用者打的字面送出，不做任何格式解讀")
 }
 
-func TestTelegramMessageDeliveryProxySortsEveryRefusalIntoOneOfTheFourReasons(t *testing.T) {
+func TestTelegramMessageDeliveryProxy_SortsEveryRefusalIntoOneOfTheFourReasons(t *testing.T) {
 	testCases := []struct {
 		name           string
 		statusCode     int
@@ -154,7 +154,7 @@ func TestTelegramMessageDeliveryProxySortsEveryRefusalIntoOneOfTheFourReasons(t 
 	}
 }
 
-func TestTelegramMessageDeliveryProxyTellsRunningOutOfTimeApartFromNotBeingThere(t *testing.T) {
+func TestTelegramMessageDeliveryProxy_TellsRunningOutOfTimeApartFromNotBeingThere(t *testing.T) {
 	// slowTelegram sleeps rather than waiting on cancellation, since the test server will not shut down while a handler
 	// blocks.
 	slowTelegram := func(t *testing.T) *httptest.Server {
@@ -209,7 +209,7 @@ func TestTelegramMessageDeliveryProxyTellsRunningOutOfTimeApartFromNotBeingThere
 	})
 }
 
-func TestTelegramMessageDeliveryProxyNeverPutsTheAddressInWhatItReturns(t *testing.T) {
+func TestTelegramMessageDeliveryProxy_NeverPutsTheAddressInWhatItReturns(t *testing.T) {
 	proxy := NewTelegramMessageDeliveryProxy(
 		"http://127.0.0.1:1/never-listening", &http.Client{Timeout: 200 * time.Millisecond})
 
@@ -220,7 +220,7 @@ func TestTelegramMessageDeliveryProxyNeverPutsTheAddressInWhatItReturns(t *testi
 	assert.False(t, strings.Contains(string(result.FailureReason), "AAHqwertyuiop"))
 }
 
-func TestTelegramMessageDeliveryProxyReportsItsOwnFailureWithoutTheToken(t *testing.T) {
+func TestTelegramMessageDeliveryProxy_ReportsItsOwnFailureWithoutTheToken(t *testing.T) {
 	proxy := NewTelegramMessageDeliveryProxy("://not-an-address", http.DefaultClient)
 
 	result, err := proxy.Deliver(t.Context(), aCredential, "哈囉")
@@ -231,7 +231,7 @@ func TestTelegramMessageDeliveryProxyReportsItsOwnFailureWithoutTheToken(t *test
 	assert.NotContains(t, err.Error(), "not-an-address")
 }
 
-func TestTelegramMessageDeliveryProxyCarriesTheWaitTelegramAsksFor(t *testing.T) {
+func TestTelegramMessageDeliveryProxy_CarriesTheWaitTelegramAsksFor(t *testing.T) {
 	testCases := []struct {
 		name               string
 		statusCode         int

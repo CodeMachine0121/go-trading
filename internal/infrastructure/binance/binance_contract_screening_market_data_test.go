@@ -26,7 +26,7 @@ func fourHourMarkJson(openTime time.Time, closePrice string) string {
 		openTime.UnixMilli(), closePrice, openTime.Add(4*time.Hour).UnixMilli()-1)
 }
 
-func TestContractProxyFetchesTheVenuesOwnFourHourCandlesWithTheirMarkPrice(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyFetchesTheVenuesOwnFourHourCandlesWithTheirMarkPrice(t *testing.T) {
 	firstOpen := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 	venue := servedByContractVenue(t,
 		"["+fourHourKLineJson(firstOpen, "105")+","+fourHourKLineJson(firstOpen.Add(4*time.Hour), "107")+"]",
@@ -48,7 +48,7 @@ func TestContractProxyFetchesTheVenuesOwnFourHourCandlesWithTheirMarkPrice(t *te
 	assert.Equal(t, int32(0), venue.indexPriceCalls.Load())
 }
 
-func TestContractSymbolLookupKnowsAPerpetualTheVenueNoLongerTrades(t *testing.T) {
+func TestBinanceContractSymbolLookupProxy_KnowsAPerpetualTheVenueNoLongerTrades(t *testing.T) {
 	testCases := []struct {
 		name                   string
 		symbol                 string
@@ -76,7 +76,7 @@ func TestContractSymbolLookupKnowsAPerpetualTheVenueNoLongerTrades(t *testing.T)
 	}
 }
 
-func TestContractProxyAsksTheVenueForTheCoarseIntervalItself(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxyAsksTheVenueForTheCoarseIntervalItself(t *testing.T) {
 	askedIntervals := &atomic.Value{}
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		askedIntervals.Store(request.URL.Query())
@@ -97,7 +97,7 @@ func TestContractProxyAsksTheVenueForTheCoarseIntervalItself(t *testing.T) {
 	assert.Equal(t, "LINKUSDT", query.Get("symbol"))
 }
 
-func TestContractProxySaysSoWhenTheCoarseCandlesCannotBeHad(t *testing.T) {
+func TestBinanceContractMarketDataProxy_ContractProxySaysSoWhenTheCoarseCandlesCannotBeHad(t *testing.T) {
 	firstOpen := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 	window := kcandle.AggregatedKCandleFetchWindowVo{
 		Symbol: "LINKUSDT", Interval: "4h", Step: 4 * time.Hour, StartTime: firstOpen, EndTime: firstOpen.Add(8 * time.Hour),

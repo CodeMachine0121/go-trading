@@ -10,7 +10,7 @@ import (
 // minimumOpaqueIdentifierLength is a floor (at least 128 bits of randomness), not an exact length.
 const minimumOpaqueIdentifierLength = 26
 
-func TestOpaqueIdentifierProxyMint(t *testing.T) {
+func TestOpaqueIdentifierProxy_Mint(t *testing.T) {
 	opaqueIdentifierProxy := NewOpaqueIdentifierProxy()
 
 	first, firstError := opaqueIdentifierProxy.Mint()
@@ -24,7 +24,7 @@ func TestOpaqueIdentifierProxyMint(t *testing.T) {
 	assert.NotEqual(t, first.Value, second.Value, "猜不到是這件事唯一的價值")
 }
 
-func TestOpaqueIdentifierProxyDigestOf(t *testing.T) {
+func TestOpaqueIdentifierProxy_DigestOf(t *testing.T) {
 	opaqueIdentifierProxy := NewOpaqueIdentifierProxy()
 	minted, err := opaqueIdentifierProxy.Mint()
 	require.NoError(t, err)

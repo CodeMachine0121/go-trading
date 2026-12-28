@@ -124,7 +124,7 @@ func occupyEverySlot(t *testing.T, slots *IndicatorScriptCompartmentSlots, capac
 	return occupyWorkloads(t, slots, workloads, InteractiveIndicatorScriptWorkload)
 }
 
-func TestCompartmentSlotsLetACalculationStartWhileASlotIsFree(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentSlotsLetACalculationStartWhileASlotIsFree(t *testing.T) {
 	testCases := []struct {
 		name          string
 		occupiedCount int
@@ -152,7 +152,7 @@ func TestCompartmentSlotsLetACalculationStartWhileASlotIsFree(t *testing.T) {
 	}
 }
 
-func TestCompartmentSlotsMakeACalculationWaitForAFreedSlot(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentSlotsMakeACalculationWaitForAFreedSlot(t *testing.T) {
 	slots := NewIndicatorScriptCompartmentSlots(1, 0)
 	leave := occupyEverySlot(t, slots, 1)[0]
 	time.AfterFunc(300*time.Millisecond, leave)
@@ -163,7 +163,7 @@ func TestCompartmentSlotsMakeACalculationWaitForAFreedSlot(t *testing.T) {
 	assert.Equal(t, 120.0, closePrice)
 }
 
-func TestCompartmentSlotsReportBusyWhenTheCallerStopsWaiting(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentSlotsReportBusyWhenTheCallerStopsWaiting(t *testing.T) {
 	slots := NewIndicatorScriptCompartmentSlots(1, 0)
 	occupyEverySlot(t, slots, 1)
 
@@ -180,7 +180,7 @@ func TestCompartmentSlotsReportBusyWhenTheCallerStopsWaiting(t *testing.T) {
 	assert.Less(t, waited, 2*time.Second)
 }
 
-func TestCompartmentSlotsAreReturnedHoweverACalculationEnds(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentSlotsAreReturnedHoweverACalculationEnds(t *testing.T) {
 	testCases := []struct {
 		name          string
 		endPrevious   func(t *testing.T, slots *IndicatorScriptCompartmentSlots) error
@@ -247,7 +247,7 @@ func TestCompartmentSlotsAreReturnedHoweverACalculationEnds(t *testing.T) {
 	}
 }
 
-func TestCompartmentSlotsServeStrategyBotRoundsFirst(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentSlotsServeStrategyBotRoundsFirst(t *testing.T) {
 	testCases := []struct {
 		name                  string
 		earlierWorkload       IndicatorScriptWorkload
@@ -304,7 +304,7 @@ func TestCompartmentSlotsServeStrategyBotRoundsFirst(t *testing.T) {
 	}
 }
 
-func TestCompartmentSlotsReserveInteractiveCapacityAgainstNonInteractiveSaturation(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentSlotsReserveInteractiveCapacityAgainstNonInteractiveSaturation(t *testing.T) {
 	slots := NewIndicatorScriptCompartmentSlots(6, 2)
 	// Fill all 4 non-interactive slots with background batches and a strategy bot.
 	occupyWorkloads(t, slots, []IndicatorScriptWorkload{
@@ -351,7 +351,7 @@ func TestCompartmentSlotsReserveInteractiveCapacityAgainstNonInteractiveSaturati
 	}
 }
 
-func TestCompartmentSlotsLetInteractiveBurstToFullCapacityWhenIdle(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentSlotsLetInteractiveBurstToFullCapacityWhenIdle(t *testing.T) {
 	slots := NewIndicatorScriptCompartmentSlots(6, 2)
 	// Fill all 6 slots with interactive scripts and free 1, proving 5 interactive holders can coexist and a 6th starts
 	// immediately.
@@ -366,7 +366,7 @@ func TestCompartmentSlotsLetInteractiveBurstToFullCapacityWhenIdle(t *testing.T)
 	assert.Equal(t, 120.0, closePrice)
 }
 
-func TestCompartmentAbortsAlreadyCanceledRequestBeforeClaimingSlotOrForking(t *testing.T) {
+func TestIndicatorScriptProxy_CompartmentAbortsAlreadyCanceledRequestBeforeClaimingSlotOrForking(t *testing.T) {
 	testCases := []struct {
 		name           string
 		occupyAllSlots bool

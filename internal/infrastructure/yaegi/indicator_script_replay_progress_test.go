@@ -13,7 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
-func TestReplayReportsEveryBarAsItIsComputed(t *testing.T) {
+func TestIndicatorScriptProxy_ReplayReportsEveryBarAsItIsComputed(t *testing.T) {
 	progress := indicator.NewMockReplayProgressSink(t)
 	reportsMutex := sync.Mutex{}
 	completedCounts := []int{}
@@ -38,7 +38,7 @@ func TestReplayReportsEveryBarAsItIsComputed(t *testing.T) {
 	}
 }
 
-func TestReplayAnsweredForFewerBarsThanItWasGivenFails(t *testing.T) {
+func TestContractIndicatorScriptProxy_ReplayAnsweredForFewerBarsThanItWasGivenFails(t *testing.T) {
 	isolation := isolationWith(2 * time.Second)
 	isolation.WorkerEnvironment = []string{shortAnswerRoleVariable + "=1"}
 

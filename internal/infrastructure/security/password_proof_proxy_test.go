@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestPasswordProofProxyProveNeverHandsBackThePassword(t *testing.T) {
+func TestPasswordProofProxy_ProveNeverHandsBackThePassword(t *testing.T) {
 	passwordProofProxy := NewPasswordProofProxy()
 
 	passwordProof, err := passwordProofProxy.Prove("correct horse")
@@ -19,7 +19,7 @@ func TestPasswordProofProxyProveNeverHandsBackThePassword(t *testing.T) {
 	assert.NotContains(t, passwordProof, "correct horse")
 }
 
-func TestPasswordProofProxyProveGivesADifferentProofEveryTime(t *testing.T) {
+func TestPasswordProofProxy_ProveGivesADifferentProofEveryTime(t *testing.T) {
 	passwordProofProxy := NewPasswordProofProxy()
 
 	firstProof, firstError := passwordProofProxy.Prove("correct horse")
@@ -33,7 +33,7 @@ func TestPasswordProofProxyProveGivesADifferentProofEveryTime(t *testing.T) {
 	assert.True(t, passwordProofProxy.Matches("correct horse", secondProof))
 }
 
-func TestPasswordProofProxyMatches(t *testing.T) {
+func TestPasswordProofProxy_Matches(t *testing.T) {
 	passwordProofProxy := NewPasswordProofProxy()
 	passwordProof, err := passwordProofProxy.Prove("correct horse")
 	require.NoError(t, err)
@@ -78,7 +78,7 @@ func TestPasswordProofProxyMatches(t *testing.T) {
 	}
 }
 
-func TestPasswordProofProxyProveRefusesAPasswordItCouldOnlyReadTheFrontOf(t *testing.T) {
+func TestPasswordProofProxy_ProveRefusesAPasswordItCouldOnlyReadTheFrontOf(t *testing.T) {
 	passwordProofProxy := NewPasswordProofProxy()
 
 	_, err := passwordProofProxy.Prove(strings.Repeat("a", 73))
@@ -89,7 +89,7 @@ func TestPasswordProofProxyProveRefusesAPasswordItCouldOnlyReadTheFrontOf(t *tes
 // minimumRefusalEffort is far below one derivation yet far above an early return, so the test is machine-independent.
 const minimumRefusalEffort = 10 * time.Millisecond
 
-func TestPasswordProofProxyRefusingNoProofCostsWhatRefusingAWrongOneCosts(t *testing.T) {
+func TestPasswordProofProxy_RefusingNoProofCostsWhatRefusingAWrongOneCosts(t *testing.T) {
 	// Without the decoy, an unknown address would be refused instantly, leaking "not registered" through timing.
 	passwordProofProxy := NewPasswordProofProxy()
 

@@ -19,7 +19,7 @@ var (
 	routedWindowEnd   = time.Date(2026, 8, 30, 9, 20, 0, 0, time.UTC)
 )
 
-func TestFetchingIsSentToTheSourceThatServesTheWindowsMarket(t *testing.T) {
+func TestMarketRoutedMarketDataProxy_FetchingIsSentToTheSourceThatServesTheWindowsMarket(t *testing.T) {
 	taiwanSource := kcandle.NewMockMarketDataProxy(t)
 	cryptoSource := kcandle.NewMockMarketDataProxy(t)
 	window := market.NewKCandleFetchWindowVo(
@@ -39,7 +39,7 @@ func TestFetchingIsSentToTheSourceThatServesTheWindowsMarket(t *testing.T) {
 	assert.Equal(t, "2330", marketKCandles[0].Symbol)
 }
 
-func TestFetchingForAMarketWithNoSourceIsAFailureRatherThanNothing(t *testing.T) {
+func TestMarketRoutedMarketDataProxy_FetchingForAMarketWithNoSourceIsAFailureRatherThanNothing(t *testing.T) {
 	marketKCandles, err := NewMarketRoutedMarketDataProxy(
 		map[market.MarketVo]kcandle.IMarketDataProxy{}).
 		FetchKCandles(t.Context(), market.NewKCandleFetchWindowVo(
@@ -50,7 +50,7 @@ func TestFetchingForAMarketWithNoSourceIsAFailureRatherThanNothing(t *testing.T)
 	assert.Empty(t, marketKCandles)
 }
 
-func TestFollowingIsSentToTheSourceThatServesTheTargetsMarket(t *testing.T) {
+func TestMarketRoutedLiveMarketDataProxy_FollowingIsSentToTheSourceThatServesTheTargetsMarket(t *testing.T) {
 	taiwanSource := livefollow.NewMockLiveMarketDataProxy(t)
 	cryptoSource := livefollow.NewMockLiveMarketDataProxy(t)
 	target := tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"})
@@ -67,7 +67,7 @@ func TestFollowingIsSentToTheSourceThatServesTheTargetsMarket(t *testing.T) {
 	assert.NotNil(t, liveKCandles)
 }
 
-func TestFollowingAMarketWithNoSourceIsAFailure(t *testing.T) {
+func TestMarketRoutedLiveMarketDataProxy_FollowingAMarketWithNoSourceIsAFailure(t *testing.T) {
 	_, err := NewMarketRoutedLiveMarketDataProxy(
 		map[market.MarketVo]livefollow.ILiveMarketDataProxy{}).
 		FollowKCandles(t.Context(), tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"}))
@@ -76,7 +76,7 @@ func TestFollowingAMarketWithNoSourceIsAFailure(t *testing.T) {
 	assert.Contains(t, err.Error(), "taiwanStock")
 }
 
-func TestALookupIsSentToTheSourceThatServesThatMarket(t *testing.T) {
+func TestMarketRoutedSymbolLookupProxy_ALookupIsSentToTheSourceThatServesThatMarket(t *testing.T) {
 	taiwanSource := tradingsymbol.NewMockSymbolLookupProxy(t)
 	cryptoSource := tradingsymbol.NewMockSymbolLookupProxy(t)
 	taiwanSource.EXPECT().LookUpSymbol(mock.Anything, market.MarketTaiwanStock, "2330").
@@ -94,7 +94,7 @@ func TestALookupIsSentToTheSourceThatServesThatMarket(t *testing.T) {
 	assert.Equal(t, "台積電", listing.DisplayName)
 }
 
-func TestALookupForAMarketWithNoSourceIsAFailureRatherThanANo(t *testing.T) {
+func TestMarketRoutedSymbolLookupProxy_ALookupForAMarketWithNoSourceIsAFailureRatherThanANo(t *testing.T) {
 	listing, err := NewMarketRoutedSymbolLookupProxy(
 		map[market.MarketVo]tradingsymbol.ISymbolLookupProxy{}).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
@@ -103,7 +103,7 @@ func TestALookupForAMarketWithNoSourceIsAFailureRatherThanANo(t *testing.T) {
 	assert.False(t, listing.IsListed)
 }
 
-func TestRoutingWorksFromItsOwnCopyOfTheSources(t *testing.T) {
+func TestMarketRoutedMarketDataProxy_RoutingWorksFromItsOwnCopyOfTheSources(t *testing.T) {
 	// The map is copied, so a later change by its owner does not repoint routing.
 	taiwanSource := kcandle.NewMockMarketDataProxy(t)
 	window := market.NewKCandleFetchWindowVo("2330", market.MarketTaiwanStock, routedWindowStart, routedWindowEnd)

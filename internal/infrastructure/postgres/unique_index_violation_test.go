@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestOnlyTheNamedUniqueIndexIsTakenForItsRule(t *testing.T) {
+func TestViolatesUniqueIndex_OnlyTheNamedUniqueIndexIsTakenForItsRule(t *testing.T) {
 	const indexName = "idx_strategy_bots_owner_name"
 	tests := []struct {
 		name       string

@@ -33,7 +33,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 }
 `
 
-func TestExecuteForEachCandle(t *testing.T) {
+func TestIndicatorScriptProxy_ExecuteForEachCandle(t *testing.T) {
 	t.Run("runs once per candle, in order", func(t *testing.T) {
 		perCandleIndicatorValues, err := spotIndicatorScriptProxy(2*time.Second).
 			ExecuteForEachCandle(
@@ -280,7 +280,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 	})
 }
 
-func TestExecuteForEachCandleUnderTheSignalKind(t *testing.T) {
+func TestIndicatorScriptProxy_ExecuteForEachCandleUnderTheSignalKind(t *testing.T) {
 	const signalPerCandleScript = `
 package main
 

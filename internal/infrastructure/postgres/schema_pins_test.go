@@ -108,7 +108,7 @@ var pinnedName = regexp.MustCompile(`^[A-Za-z0-9_]+(,|$)`)
 
 // Without a pin the database name follows the Go name, so renaming a field would silently add an empty column, a second
 // index or a second foreign key. Each failure names the Entity.Field to pin.
-func TestEveryColumnIndexAndForeignKeyHasAPinnedName(t *testing.T) {
+func TestSchemaPins_EveryColumnIndexAndForeignKeyHasAPinnedName(t *testing.T) {
 	for _, entity := range persistedEntities {
 		entitySchema := parsedEntity(t, entity)
 

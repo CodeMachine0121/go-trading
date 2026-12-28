@@ -62,7 +62,7 @@ func storedSampleBytes(t *testing.T, sample storedSample) []byte {
 
 // Reading alone would let Symbol become symbol, because decoding ignores the case of a key; writing the value again and
 // comparing it with the record does not.
-func TestStoredJsonIsReadAndWrittenAsRecorded(t *testing.T) {
+func TestStoredJson_IsReadAndWrittenAsRecorded(t *testing.T) {
 	for _, sample := range storedSamples() {
 		t.Run(sample.fileName, func(t *testing.T) {
 			recorded := storedSampleBytes(t, sample)
@@ -79,7 +79,7 @@ func TestStoredJsonIsReadAndWrittenAsRecorded(t *testing.T) {
 }
 
 // A field added without a sample fails here, so the samples keep covering everything that is stored.
-func TestStoredSamplesFillEveryField(t *testing.T) {
+func TestStoredJson_SamplesFillEveryField(t *testing.T) {
 	declared := map[string]bool{}
 	filled := map[string]bool{}
 	for _, sample := range storedSamples() {
@@ -139,7 +139,7 @@ func markFilledFields(value reflect.Value, filled map[string]bool) {
 
 // Nothing given is written out as nothing given, never left out, apart from the fields added after the first runs were
 // stored.
-func TestAStoredRequestWritesItsEmptyFieldsToo(t *testing.T) {
+func TestStoredJson_ARequestWritesItsEmptyFieldsToo(t *testing.T) {
 	scriptKeys := []string{
 		"Symbol", "AggregationInterval", "StartTime", "EndTime", "Script", "Parameters", "ParameterValues",
 		"InitialCapital", "PositionSizingMode", "PositionSizingValue", "TradingMode", "StopLossPercentage",

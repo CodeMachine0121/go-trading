@@ -12,7 +12,7 @@ import (
 )
 
 // The sentences reach the caller of the API and are frozen: moving one of these types must not reach them.
-func TestAnUnreadableFugleAnswerIsReportedWithTheSameTypeNames(t *testing.T) {
+func TestFugleMarketDataProxy_AnUnreadableFugleAnswerIsReportedWithTheSameTypeNames(t *testing.T) {
 	tests := []struct {
 		name     string
 		answer   string
